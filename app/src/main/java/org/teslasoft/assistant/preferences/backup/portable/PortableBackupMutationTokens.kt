@@ -62,18 +62,21 @@ internal object PortableBackupMutationTokens {
         relativePath == "${Logger.LOG_PREFERENCES_FILE}.xml" ||
             relativePath == "${Logger.LOG_PREFERENCES_FILE}.xml.bak"
 
-    private fun digestDatabase(context: Context, name: String): String {
-        val main = context.getDatabasePath(name)
-        return digestFiles(
-            listOf(
-                main,
-                File(main.path + "-wal"),
-                File(main.path + "-shm"),
-                File(main.path + "-journal")
-            ),
-            includeContents = true
-        )
-    }
+    /**
+     * A database's content lives in its main file, its write-ahead log and,
+     * during a rollback-journal transaction, its journal. The `-shm` file is
+     * SQLite's shared-memory index of the log: readers rewrite it just by
+     * reading, and SQLite can rebuild it from the log, so it holds no data and
+     * a change to it alone is not a change to the database.
+     */
+    private fun digestDatabase(context: Context, name: String): String =
+        digestFiles(databaseContentFiles(context.getDatabasePath(name)), includeContents = true)
+
+    internal fun databaseContentFiles(main: File): List<File> = listOf(
+        main,
+        File(main.path + "-wal"),
+        File(main.path + "-journal")
+    )
 
     private fun digestTree(
         root: File?,

@@ -50,6 +50,26 @@ class PortableBackupMutationTokensTest {
         assertNotEquals(again["shared_preferences"], tokens()["shared_preferences"])
     }
 
+    @Test fun readingADatabaseIsNotAChangeButWritingItIs() {
+        val db = context.getDatabasePath(org.teslasoft.assistant.preferences.memory.MemoryStore.DATABASE_NAME)
+        db.parentFile!!.mkdirs()
+        db.writeText("pages")
+        File(db.path + "-wal").writeText("frames")
+        File(db.path + "-shm").writeText("read marks 1")
+        val before = tokens()
+        // A reader updates SQLite's shared-memory index; nothing is written.
+        File(db.path + "-shm").writeText("read marks 2")
+        assertEquals(before, tokens())
+        // A committed write lands in the log, or (after a checkpoint) the file.
+        File(db.path + "-wal").writeText("frames and one more")
+        val afterWal = tokens()
+        assertNotEquals(before["memory_database"], afterWal["memory_database"])
+        db.writeText("pages changed")
+        assertNotEquals(afterWal["memory_database"], tokens()["memory_database"])
+        File(db.path + "-journal").writeText("rollback journal")
+        assertNotEquals(afterWal["memory_database"], tokens()["memory_database"])
+    }
+
     @Test fun onlyTheLogFileAndItsWriteCopyAreSkipped() {
         assertTrue(PortableBackupMutationTokens.isDiagnosticLogFile("logs.xml"))
         assertTrue(PortableBackupMutationTokens.isDiagnosticLogFile("logs.xml.bak"))
