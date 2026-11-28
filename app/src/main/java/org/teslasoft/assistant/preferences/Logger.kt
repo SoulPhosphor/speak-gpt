@@ -922,6 +922,9 @@ class Logger {
         private const val LAST_EXIT_TS_KEY = "last_exit_ts"
 
         /** The System Logs channel's storage key and [log] type. */
+        /** The encrypted preferences file that holds every diagnostic log. */
+        const val LOG_PREFERENCES_FILE = "logs"
+
         const val SYSTEM_LOG_TYPE = "system"
 
         /** The Indexing Log channel's storage key and [log] type. */

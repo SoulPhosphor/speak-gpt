@@ -7,6 +7,7 @@ package org.teslasoft.assistant.preferences.backup.portable
 
 import android.content.Context
 import java.io.File
+import org.teslasoft.assistant.preferences.Logger
 import java.security.MessageDigest
 import org.teslasoft.assistant.preferences.generatedimages.GeneratedImageCatalogStore
 import org.teslasoft.assistant.preferences.lorebook.LoreBookStore
@@ -28,7 +29,9 @@ internal object PortableBackupMutationTokens {
     fun read(context: Context): Map<String, String>? = try {
         val app = context.applicationContext
         linkedMapOf(
-            "shared_preferences" to digestTree(File(app.dataDir, "shared_prefs"), includeContents = true),
+            "shared_preferences" to digestTree(
+                File(app.dataDir, "shared_prefs"), includeContents = true, skip = ::isDiagnosticLogFile
+            ),
             "memory_database" to digestDatabase(app, MemoryStore.DATABASE_NAME),
             "lorebook_database" to digestDatabase(app, LoreBookStore.DATABASE_NAME),
             "profile_image_database" to digestDatabase(app, ProfileImageDb.DATABASE_NAME),
@@ -49,6 +52,16 @@ internal object PortableBackupMutationTokens {
         null
     }
 
+    /**
+     * The diagnostic logs' preferences file (and the copy Android keeps while
+     * writing it). No backup captures the logs, and the app writes them at any
+     * moment (log lines, the minute memory sample), so a log written during a
+     * capture is not a change to anything backed up.
+     */
+    internal fun isDiagnosticLogFile(relativePath: String): Boolean =
+        relativePath == "${Logger.LOG_PREFERENCES_FILE}.xml" ||
+            relativePath == "${Logger.LOG_PREFERENCES_FILE}.xml.bak"
+
     private fun digestDatabase(context: Context, name: String): String {
         val main = context.getDatabasePath(name)
         return digestFiles(
@@ -62,10 +75,16 @@ internal object PortableBackupMutationTokens {
         )
     }
 
-    private fun digestTree(root: File?, includeContents: Boolean): String {
+    private fun digestTree(
+        root: File?,
+        includeContents: Boolean,
+        skip: (relativePath: String) -> Boolean = { false }
+    ): String {
         if (root == null) return "unavailable"
         if (!root.exists()) return "absent"
-        val files = root.walkTopDown().filter(File::isFile).toList()
+        val files = root.walkTopDown().filter(File::isFile)
+            .filterNot { skip(it.relativeTo(root).invariantSeparatorsPath) }
+            .toList()
         return digestFiles(files, includeContents, root)
     }
 
