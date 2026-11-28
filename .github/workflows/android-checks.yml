@@ -67,6 +67,19 @@ jobs:
           echo "4dda02faaf32bc91031dc8c88457ac272b00c1016cc679757d1c441b248b9c47  $RUNNER_TEMP/tokenizer.json" | sha256sum --check
           echo "GEMMA_TOKENIZER_JSON=$RUNNER_TEMP/tokenizer.json" >> "$GITHUB_ENV"
 
+      - name: Run native Whisper ownership tests
+        # Builds the app's own loaded_whisper_model.cpp on the host against a
+        # fake whisper backend, with the headers of the pinned, patched
+        # whisper.cpp (which also checks the patches still apply), under the
+        # address and undefined-behaviour sanitizers. Fails if no test runs.
+        run: |
+          set -euo pipefail
+          cmake -S app/src/test/cpp -B "$RUNNER_TEMP/native-tests"
+          cmake --build "$RUNNER_TEMP/native-tests"
+          ctest --test-dir "$RUNNER_TEMP/native-tests" --output-on-failure --no-tests=error
+          "$RUNNER_TEMP/native-tests/loaded_whisper_model_test" | tee "$RUNNER_TEMP/native-tests.log"
+          grep -Eq '^[1-9][0-9]* tests, [1-9][0-9]* checks, 0 failed tests$' "$RUNNER_TEMP/native-tests.log"
+
       - name: Run unit tests
         # The three app variants have a large Android/PDF/OCR classpath. Keep
         # their Kotlin compilation and JVM test workers inside runner memory.

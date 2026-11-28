@@ -263,6 +263,8 @@ import org.teslasoft.assistant.ui.chat.MemoryAttachmentController
 import org.teslasoft.assistant.ui.util.IncludeStripController
 import org.teslasoft.assistant.ui.util.IncludesPopupController
 import org.teslasoft.assistant.ui.util.LocalWhisperMissingDialog
+import org.teslasoft.assistant.ui.util.LocalWhisperFailedDialog
+import org.teslasoft.assistant.ui.chat.LocalWhisperFailureReport
 import org.teslasoft.assistant.stt.api.ApiSttSettings
 import org.teslasoft.assistant.stt.api.SttTransport
 import org.teslasoft.assistant.stt.api.SttWording
@@ -287,6 +289,8 @@ import org.teslasoft.assistant.preferences.lorebook.LoreBookStore
 import org.teslasoft.assistant.preferences.lorebook.LoreDedup
 import org.teslasoft.assistant.preferences.dto.ApiEndpointObject
 import org.teslasoft.assistant.stt.LocalWhisperEngine
+import org.teslasoft.assistant.stt.LocalWhisperFailure
+import org.teslasoft.assistant.stt.LocalWhisperTranscription
 import org.teslasoft.assistant.stt.SpeechTextFormatter
 import org.teslasoft.assistant.stt.LocalWhisperModels
 import org.teslasoft.assistant.stt.LocalWhisperStorage
@@ -8132,7 +8136,11 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                     restoreUIState()
                     return@launch
                 }
-                processLocalWhisperTranscript(transcription)
+                when (transcription) {
+                    is LocalWhisperTranscription.Text -> processLocalWhisperTranscript(transcription.text)
+                    is LocalWhisperTranscription.NoTranscript -> processLocalWhisperTranscript(null)
+                    is LocalWhisperTranscription.Failed -> handleLocalWhisperFailure(transcription.failure)
+                }
             } catch (_: CancellationException) {
                 restoreUIState()
             } catch (e: Exception) {
@@ -8151,6 +8159,29 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                 restoreUIState()
             }
         }
+    }
+
+    /**
+     * On-device Whisper could not finish this recording. Nothing is added to
+     * the message. Hands-free stops with the give-up cue rather than reopening
+     * the mic as it would for silence; push-to-talk shows the failure pop-up.
+     */
+    private fun handleLocalWhisperFailure(failure: LocalWhisperFailure) {
+        transcriptionInProgress = false
+        val handsFree = preferences?.getHandsFreeMode() == true && !handsFreeStopped
+        val mode = if (handsFree) LocalWhisperFailureReport.Mode.HANDS_FREE
+        else LocalWhisperFailureReport.Mode.PUSH_TO_TALK
+        LocalWhisperFailureReport.record(this, failure, mode)
+        if (handsFree) {
+            voiceLogGroup.run {
+                val reason = LocalWhisperFailureReport.handsFreeStopReason(failure)
+                logVoiceEventAlways(reason)
+                stopHandsFreeLoop(reason, notify = true)
+            }
+        } else {
+            LocalWhisperFailedDialog.show(this, failure)
+        }
+        restoreUIState()
     }
 
     private fun processLocalWhisperTranscript(transcription: String?) {
