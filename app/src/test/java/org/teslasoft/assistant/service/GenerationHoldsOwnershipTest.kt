@@ -74,6 +74,25 @@ class GenerationHoldsOwnershipTest {
         } finally { GenerationForegroundService.end(app, owner = a); GenerationForegroundService.end(app, owner = b); controller.destroy() }
     }
 
+    @Test fun aNewHoldForTheSameOwnerRefreshesItsChatName() {
+        val owner = SessionOwner("a", "same-session")
+        val controller = org.robolectric.Robolectric.buildService(GenerationForegroundService::class.java).create()
+        try {
+            assertTrue(GenerationForegroundService.begin(app, "a", "Old Name", owner = owner))
+            assertTrue(GenerationForegroundService.begin(app, "a", "Current Name", reading = true, owner = owner))
+            val old = org.robolectric.Shadows.shadowOf(app as Application).nextStartedService!!
+            val latest = org.robolectric.Shadows.shadowOf(app as Application).nextStartedService!!
+            controller.get().onStartCommand(old, 0, 1)
+            controller.get().onStartCommand(latest, 0, 2)
+            val shown = org.robolectric.Shadows.shadowOf(controller.get()).lastForegroundNotification!!
+            assertEquals("Current Name", org.robolectric.Shadows.shadowOf(shown.contentIntent).savedIntent.getStringExtra("name"))
+        } finally {
+            GenerationForegroundService.end(app, owner = owner)
+            GenerationForegroundService.end(app, reading = true, owner = owner)
+            controller.destroy()
+        }
+    }
+
     @Test fun aRefusedStartAndItsLaterCleanupNeverDecrementAnotherChatsHold() {
         val a = SessionOwner("a", "a-session"); val b = SessionOwner("b", "b-session")
         val refused = object : ContextWrapper(app) {

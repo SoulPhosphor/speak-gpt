@@ -67,13 +67,14 @@ class ChatSessionOwnershipTest {
     }
     @Test fun aNotificationTapDeliveredToAnotherChatOpensTheExplicitDestinationWithoutClosingThatChat() {
         val other = ChatSession(app).apply { chatId = "other" }
-        val activity = Robolectric.buildActivity(ChatActivity::class.java).get().apply { session = other }
+        val controller = Robolectric.buildActivity(ChatActivity::class.java)
+        val activity = controller.get().apply { session = other }
         try {
-            activity.onNewIntent(Intent(app, ChatActivity::class.java).putExtra("chatId", "owning-chat").setFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            controller.newIntent(Intent(app, ChatActivity::class.java).putExtra("chatId", "owning-chat").setFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP))
             val routed = org.robolectric.Shadows.shadowOf(activity).nextStartedActivity
             assertEquals("owning-chat", routed.getStringExtra("chatId")); assertEquals(0, routed.flags)
             assertFalse(other.closed); assertFalse(activity.isFinishing)
-            activity.onNewIntent(Intent().putExtra("chatId", "other")); assertNull(org.robolectric.Shadows.shadowOf(activity).nextStartedActivity)
+            controller.newIntent(Intent().putExtra("chatId", "other")); assertNull(org.robolectric.Shadows.shadowOf(activity).nextStartedActivity)
         } finally { other.close() }
     }
     @Test fun aReplacementViewKeepsTheHeldWordsAndOwnerAndRetiresOnlyItsOldView() {

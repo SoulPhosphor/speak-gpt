@@ -124,7 +124,7 @@ class GenerationForegroundService : Service() {
          */
         fun begin(context: Context, chatId: String?, chatName: String?, reading: Boolean = false, owner: org.teslasoft.assistant.conversation.voice.SessionOwner? = null): Boolean {
             synchronized(workLock) {
-                val held = work.remove(owner) ?: Work(owner, chatId, chatName, 0, 0)
+                val held = (work.remove(owner) ?: Work(owner, chatId, chatName, 0, 0)).copy(chatId = chatId, name = chatName)
                 work[owner] = if (reading) held.copy(reading = held.reading + 1) else held.copy(text = held.text + 1)
                 activeGenerations.incrementAndGet()
                 if (!reading) activeTextGenerations.incrementAndGet()
