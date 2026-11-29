@@ -490,6 +490,174 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         cancelWork()
         closed = true
         screen = null
+        if (hangUpRegistered) {
+            hangUpRegistered = false
+            try { app.unregisterReceiver(hangUpReceiver) } catch (_: Exception) { /* not registered */ }
+        }
+        ChatSessionRegistry.release(this)
+    }
+
+    // ---- The conversation with and without its screen ----
+
+    private var hangUpRegistered = false
+    private var ending = false
+
+    /** The chat kept marked open for the username fill while no screen shows it. */
+    private var keptOpenChatId: String? = null
+
+    /** True when the screen attached to a conversation that was already running. */
+    var resumedWithoutReload = false
+        private set
+
+    /** [shown] shows this conversation from now on. */
+    fun attachScreen(shown: ChatActivity, alreadyRunning: Boolean) {
+        screen = shown
+        resumedWithoutReload = alreadyRunning
+        ChatSessionRegistry.release(this)
+        keptOpenChatId = null
+        if (!hangUpRegistered) {
+            // For the life of the conversation, so the notification's Hang Up
+            // reaches it with the screen off or closed. Not exported: only our
+            // own services post this package-scoped broadcast.
+            ContextCompat.registerReceiver(
+                app,
+                hangUpReceiver,
+                IntentFilter(ACTION_HANG_UP),
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+            hangUpRegistered = true
+        }
+    }
+
+    /**
+     * Whether the conversation goes on when its screen closes now: only a
+     * running hands-free conversation does, on a chat that is not being
+     * deleted and whose storage can be written.
+     */
+    fun continuesWithoutScreen(): Boolean =
+        !closed && chatId.isNotBlank() && isHandsFreeEngaged() && HandsFreeService.isRunning &&
+            !deletingChat && !holdSavesForDeletion && !chatStorageUnavailable
+
+    /** [closing] closed while its hands-free conversation goes on. */
+    fun detachScreen(closing: ChatActivity, openChatId: String?) {
+        if (screen !== closing) return
+        screen = null
+        keptOpenChatId = openChatId
+        ChatSessionRegistry.keep(this)
+    }
+
+    /**
+     * Everything the conversation holds, released as it ends: the voice, the
+     * microphone and the loop. A reply already sent keeps going without the
+     * conversation and is saved (ReplyRun.handOff).
+     */
+    fun releaseConversation(serviceStopReason: String) {
+        if (tts != null) {
+            tts!!.stop()
+            tts!!.shutdown()
+        }
+        // Null-safe: when the locked-storage gate finishes onCreate early,
+        // mediaPlayer was never constructed but onDestroy still runs.
+        if (mediaPlayer?.isPlaying == true) {
+            mediaPlayer?.stop()
+            mediaPlayer?.reset()
+        }
+
+        speechSelectionGate.cancel()
+        speechRecoveryGate.cancel()
+        speechSettings?.unregisterOnSharedPreferenceChangeListener(speechSelectionListener)
+        apiReadback?.shutdown()
+        // Release the last ML Kit language-detector client (see pronounce()).
+        try { languageIdentifier?.close() } catch (_: Exception) { /* ignore */ }
+        // The read-aloud keep-alive must not outlive the conversation: its poll
+        // runs on a handler tied to it, so without this the service could hold
+        // a wake lock with nothing to release it.
+        releaseReadbackKeepAlive()
+        readbackKeepAliveHandler.removeCallbacksAndMessages(null)
+
+        // A reply already sent keeps going and is saved (ReplyRun.handOff);
+        // everything below then stops only the conversation's own work.
+        handOffRunningReply()
+        killAllProcesses()
+        stopHandsFreeService(serviceStopReason)
+
+        // Fully release the microphone. The SpeechRecognizer holds a live
+        // binding to the system recognition service; if it's never destroyed
+        // it can keep the mic/recognizer tied up system-wide and starve other
+        // apps' voice input (keyboard voice typing, other AI voice). Releasing
+        // the whisper AudioRecord here covers the on-device path the same way.
+        try { recognizer?.cancel() } catch (_: Exception) { /* ignore */ }
+        try { recognizer?.destroy() } catch (_: Exception) { /* ignore */ }
+        recognizer = null
+        try { LocalWhisperEngine.get().cancel() } catch (_: Exception) { /* ignore */ }
+    }
+
+    /**
+     * What tapping the progress indicator stops now. Kept here so a screen
+     * that attaches while the turn runs gets the same Stop.
+     */
+    var progressStop: android.view.View.OnClickListener? = null
+        private set
+
+    private fun setProgressStop(stop: (android.view.View) -> Unit) {
+        val listener = android.view.View.OnClickListener(stop)
+        progressStop = listener
+        progress?.setOnClickListener(listener)
+    }
+
+    /** The hands-free conversation ended while no screen showed it. */
+    fun endWithoutScreen(reason: String) {
+        if (screen != null || closed || ending) return
+        ending = true
+        val removed = deletingChat
+        releaseConversation("ended without the chat screen: $reason")
+        if (!removed && pendingConversation && chatId.isNotBlank()) {
+            // Only a conversation that is genuinely empty is discarded; the
+            // coordinator finishes the first commit for one that holds turns.
+            NewConversationCoordinator(this).abandonPendingConversation(chatId, chatName)
+        }
+        keptOpenChatId?.let { DefaultUsernameFill.markClosed(it) }
+        keptOpenChatId = null
+        close()
+    }
+
+    /** Ended the way Hang Up ends it (a reply already sent is kept), with no screen showing it. */
+    fun hangUpWithoutScreen() {
+        if (screen != null || closed) return
+        cancelAllAiActivity("another chat started the microphone", keepSentReply = true)
+        endWithoutScreen("another chat started the microphone")
+    }
+
+    /** The chat was deleted, or replaced by a restore, while no screen showed it. */
+    fun chatRemovedWithoutScreen() {
+        if (screen != null || closed) return
+        deletingChat = true
+        holdSavesForDeletion = true
+        retireRunningWorkForDeletion()
+        endWithoutScreen("the chat was deleted or replaced")
+    }
+
+    /**
+     * After a Hang Up of a hands-free conversation: with the app in front,
+     * its chat is shown; otherwise nothing opens. A conversation with no
+     * screen has ended.
+     */
+    private fun afterHandsFreeHangUp() {
+        val shown = screen
+        val showingIt = shown != null && shown.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+        val chat = chatId
+        val name = chatName
+        if (shown == null) endWithoutScreen("Hang Up")
+        if (AppScreens.visible && !showingIt && chat.isNotBlank()) {
+            try {
+                app.startActivity(
+                    Intent(app, ChatActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                        .putExtra("chatId", chat)
+                        .putExtra("name", name)
+                )
+            } catch (_: Exception) { /* the conversation is already over */ }
+        }
     }
     fun runOnUiThread(action: () -> Unit) {
         if (Looper.myLooper() == Looper.getMainLooper()) action() else mainHandler.post(action)
@@ -535,6 +703,28 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     /* screen */ private var keyboardMode: Boolean?
         get() = screen?.keyboardMode
         set(value) { screen?.let { s -> value?.let { s.keyboardMode = it } } }
+    /**
+     * Shows what the hands-free conversation is doing in its notification.
+     * Called where the screen shows it: the conversation button's listening
+     * and reading looks, and the progress indicator.
+     */
+    internal fun showHandsFreePhase() {
+        if (!isHandsFreeEngaged()) return
+        val reading = handsFreeReadbackExpected ||
+            (try { tts?.isSpeaking == true } catch (_: Exception) { false }) ||
+            (try { mediaPlayer?.isPlaying == true } catch (_: Exception) { false })
+        val turn = requestPreparationInProgress || generationRequestActive || providerRequestDispatched ||
+            currentToolTurn != null || replyJob?.isActive == true
+        HandsFreeService.showPhase(
+            this, chatId,
+            org.teslasoft.assistant.conversation.voice.HandsFreePhase.of(
+                readingAloud = reading,
+                hearingUser = isRecording || transcriptionInProgress,
+                turnInProgress = turn
+            )
+        )
+    }
+
     /** The chat's setup refuses this send: the screen explains why; with none open it is refused quietly. */
     private fun setupBlocksSend(preferences: Preferences?, handsFree: Boolean = false): Boolean {
         val shown = screen
@@ -610,7 +800,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     /* screen */ private var messageInput: EditText?
         get() = screen?.messageInput
         set(value) { screen?.messageInput = value }
-    /* screen */ private fun micHandsFreeActive(listening: Boolean) { screen?.micHandsFreeActive(listening = listening) }
+    /* screen */ private fun micHandsFreeActive(listening: Boolean) { screen?.micHandsFreeActive(listening = listening); showHandsFreePhase() }
     /* screen */ private fun micIdle() { screen?.micIdle() }
     /* screen */ private fun micReadbackStop() { screen?.micReadbackStop() }
     /* screen */ private fun micRecording() { screen?.micRecording() }
@@ -622,7 +812,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         set(value) { screen?.progress = value }
     /* screen */ private fun refreshConversationButton() { screen?.refreshConversationButton() }
     /* screen */ private fun restoreUIState() { screen?.restoreUIState() }
-    /* screen */ private fun setGenerationProgressVisible(visible: Boolean) { screen?.setGenerationProgressVisible(visible = visible) }
+    /* screen */ private fun setGenerationProgressVisible(visible: Boolean) { screen?.setGenerationProgressVisible(visible = visible); showHandsFreePhase() }
     /* screen */ private fun showApiVoiceServiceMissingDialog() { screen?.showApiVoiceServiceMissingDialog() }
     /* screen */ private fun showAudioCaptureErrorDialog() { screen?.showAudioCaptureErrorDialog() }
     /* screen */ private fun showLocalWhisperMissingDialog() { screen?.showLocalWhisperMissingDialog() }
@@ -1546,7 +1736,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             whisperScope = CoroutineScope(Dispatchers.Main)
 
             whisperScope?.launch {
-                progress?.setOnClickListener {
+                setProgressStop {
                     sttGate.cancel()
                     cancel()
                     restoreUIState()
@@ -1586,6 +1776,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         return null
     }
     internal fun handleWhisperSpeechRecognition() {
+        ChatSessionRegistry.microphoneWanted(this)
         if (isRecording) {
             micIdle()
             isRecording = false
@@ -1614,6 +1805,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         }
     }
     internal fun handleLocalWhisperSpeechRecognition() {
+        ChatSessionRegistry.microphoneWanted(this)
         val handsFree = preferences?.getHandsFreeMode() == true
 
         if (isRecording) {
@@ -2054,7 +2246,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
 
         whisperScope = CoroutineScope(Dispatchers.Main)
         whisperScope?.launch {
-            progress?.setOnClickListener {
+            setProgressStop {
                 if (isHandsFreeEngaged()) {
                     // In hands-free the red conversation button is hidden behind
                     // this cancel ring during transcription. Cancelling here only
@@ -2179,7 +2371,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
 
             processRecordingScope = CoroutineScope(Dispatchers.Main + turnFence.element())
             processRecordingScope?.launch {
-                progress?.setOnClickListener {
+                setProgressStop {
                     userRequestedStop = true
                     cancel()
                     restoreUIState()
@@ -2196,6 +2388,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         }
     }
     internal fun handleGoogleSpeechRecognition() {
+        ChatSessionRegistry.microphoneWanted(this)
         stopReadback()
         if (isRecording) {
             try {
@@ -2380,6 +2573,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
      *  the button just runs a single transcription turn (never engaging a loop
      *  that could never re-arm and would strand the flag on). */
     internal fun startHandsFreeByUser() {
+        ChatSessionRegistry.microphoneWanted(this)
         if (setupBlocksSend(preferences, handsFree = true)) return
         if (chatStorageUnavailable) return
         if (isAiCurrentlyBusy()) {
@@ -2521,6 +2715,8 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         try {
             HandsFreeService.stop(this)
         } catch (_: Exception) { /* ignore */ }
+        // With no screen, the conversation was the loop: it ends with it.
+        if (screen == null && !closed && !ending) runOnUiThread { endWithoutScreen(reason) }
     }
     /** True when this turn is part of voice interaction (hands-free mode, an
      *  active recording, or a pending readback). Used for the `Voice` flag on the
@@ -3221,7 +3417,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                     processRecordingScope = CoroutineScope(Dispatchers.Main + turnFence.element())
 
                     processRecordingScope?.launch {
-                        progress?.setOnClickListener {
+                        setProgressStop {
                             userRequestedStop = true
                             cancel()
                             restoreUIState()
@@ -3405,7 +3601,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         setGenerationProgressVisible(true)
         parseMessageScope = CoroutineScope(Dispatchers.Main + turnFence.element())
         parseMessageScope?.launch {
-            progress?.setOnClickListener {
+            setProgressStop {
                 userRequestedStop = true
                 cancel()
                 restoreUIState()
@@ -3458,7 +3654,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         takeOverRegenerationOf(rowId)
         disableTurnControlsUnlessTheyAreStops()
         setGenerationProgressVisible(true)
-        progress?.setOnClickListener { run.stopByUser() }
+        setProgressStop { run.stopByUser() }
         // This adapter is a display subscription only. ReplyRun keeps its original
         // row objects and its single persistence owner through final bookkeeping.
         detachReplyDisplay?.invoke()
@@ -4210,7 +4406,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 setupScope = CoroutineScope(Dispatchers.Main + turnFence.element())
 
                 setupScope?.launch {
-                    progress?.setOnClickListener {
+                    setProgressStop {
                         userRequestedStop = true
                         cancel()
                         restoreUIState()
@@ -4515,7 +4711,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
 
                 parseMessageScope = CoroutineScope(Dispatchers.Main + turnFence.element())
                 parseMessageScope?.launch {
-                    progress?.setOnClickListener {
+                    setProgressStop {
                         userRequestedStop = true
                         cancel()
                         restoreUIState()
@@ -4583,7 +4779,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     internal fun sendCoordinatorImageRequest(request: ImageGenerationRequest) {
         disableTurnControlsUnlessTheyAreStops()
         setGenerationProgressVisible(true)
-        progress?.setOnClickListener { ImageGenerationJobRegistry.cancel(chatId) }
+        setProgressStop { ImageGenerationJobRegistry.cancel(chatId) }
         showImageProgressCard()
         // Attach (idempotent) before starting: a chat whose id was assigned
         // after onCreate must still receive the terminal state here.
@@ -4727,6 +4923,8 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         ToolCapability.UNSUPPORTED -> "Unsupported"
     }
     /** Resolved by the inline confirmation card's Create/Cancel tap. */
+    /** The prompt of the image waiting for Create or Cancel, for a screen that attaches meanwhile. */
+    internal var pendingImageConfirmationPrompt = ""
     internal var pendingImageConfirmation: CompletableDeferred<Boolean>? = null
     /** §5 confirmation: the inline card naming the companion, prompt
      *  collapsed behind View Prompt, plus the spoken announcement over the
@@ -4744,6 +4942,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 globalPreferences.getAskBeforeAiImages(), preferences?.getPendingImageApproval())) return true
         val decision = CompletableDeferred<Boolean>()
         pendingImageConfirmation = decision
+        pendingImageConfirmationPrompt = prompt
         saveWaitingImageApproval()
         runOnUiThread { showImageConfirmationCard(prompt) }
         pronounce(
@@ -7991,6 +8190,116 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     /** Set when an update was held back because the summary or compacted
      *  text was open for review; it runs when the review screen closes. */
     internal var summarizerCycleHeld = false
+
+
+    // Receiver for the notification "Hang Up" action (GenerationForegroundService
+    // / HandsFreeService). A package-scoped, non-exported broadcast is the way the
+    // service reaches the live activity that owns the TTS / recognizer / loop
+    // state; on receipt it runs the same teardown as the in-app stop control.
+    internal val hangUpReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != ACTION_HANG_UP) return
+            runOnUiThread { voiceLogGroup.run {
+                // Always persisted: a Hang Up can be fired without any human
+                // tap on this phone (a paired watch/car surface, or any app
+                // granted notification access can press notification buttons).
+                // When a session ends "by itself", this line is the evidence.
+                logVoiceEventAlways("Hang Up received from the notification action " +
+                        "(the notification button, a paired device, or an app with notification access) — stopping everything")
+                val handsFree = isHandsFreeEngaged() || screen == null
+                cancelAllAiActivity("notification Hang Up action", keepSentReply = true)
+                // A reply still being received keeps the screen busy (Stop stays
+                // available) until it ends; the reply's own ending restores it.
+                if (!sentReplyRunning()) restoreUIState()
+                if (handsFree) afterHandsFreeHangUp()
+            } }
+        }
+    }
+
+
+    /**
+     * Stops everything that could still write to this conversation, at once
+     * and without waiting, ending each the way it would have ended itself:
+     * the reply in progress gets its terminal state and usage, a stopped
+     * image its Cancelled row, a regeneration its settled reply. The stopped
+     * work then winds down in the background, fenced off from the
+     * conversation, the composer and the next turn's state.
+     */
+    internal fun retireRunningWorkForDeletion() {
+        // A reconnected reply is stopped and let go of: it saves its stopped
+        // ending, and its finish no longer touches this screen's next turn.
+        attachedReply?.let { run ->
+            attachedReply = null
+            detachReplyDisplay?.invoke()
+            detachReplyDisplay = null
+            run.stopByUser()
+        }
+        parallelChat?.abandonForDeletion()
+        val generationJobs = listOfNotNull(
+            parseMessageScope?.coroutineContext?.get(kotlinx.coroutines.Job),
+            onSpeechResultsScope?.coroutineContext?.get(kotlinx.coroutines.Job),
+            replyJob
+        ).distinct()
+        replyJob = null
+        val imageJob = if (chatId.isNotBlank()) ImageGenerationJobRegistry.activeJob(chatId) else null
+        turnFence.retire()
+        generationJobs.forEach { it.cancel() }
+        stopReadback()
+        val confirmation = pendingImageConfirmation
+        pendingImageConfirmation = null
+        confirmation?.cancel()
+        removeImageConfirmationCard()
+
+        if (replyTerminalPending) {
+            // Exactly what the reply's own cancellation handler would write.
+            val carrier = usageCarrier()
+            val plan = org.teslasoft.assistant.ui.chat.CancelledReplyTerminal.plan(
+                userRequestedStop, isFinishing || isDestroyed,
+                messages.isNotEmpty() && messages[messages.size - 1]["isBot"] == true,
+                providerRequestDispatched,
+                getString(R.string.gen_interrupt_reason_screen_closed)
+            )
+            val claimed = claimTerminalState(keepCompletedUsage = true)
+            applyCancelledReplyPlan(plan)
+            try { generationNetworkMonitor?.close() } catch (_: Throwable) {}
+            generationNetworkMonitor = null
+            recordTurnMemoryScope()
+            // The usage record waits briefly for its price; it is attached to
+            // its row, or only logged when that row is among those deleted.
+            CoroutineScope(Dispatchers.Main).launch {
+                val attached = completeClaimedTerminal(
+                    claimed, carrier, plan.outcome, "missing", true, plan.termination, plan.lifecycleError
+                )
+                if (attached && carrier != null && messages.any { it === carrier }) saveSettingsInBackground()
+            }
+        }
+        requestPreparationInProgress = false
+        generationRequestActive = false
+        showPendingContextHelperFailure()
+
+        if (imageJob != null && imageJob.chatId == chatId) {
+            // Its own late ending is delivered nowhere; this is its ending.
+            ImageGenerationJobRegistry.discardDelivery(imageJob)
+            applyImageTerminal(
+                imageJob,
+                ImageGenerationJobRegistry.Terminal.Cancelled(
+                    ImageGenerationJobRegistry.cancelledMetadata(imageJob)
+                )
+            )
+        }
+        // The terminal image row now owns the earlier versions; transient
+        // progress/confirmation rows must never be their only carrier.
+        settlePendingRegeneration()
+        // Stops a running summary update before the bookmark is realigned;
+        // its unfinished batch is discarded.
+        summarizerController?.cancelSummarizing()
+        calculateCost()
+        restoreUIState()
+    }
+    internal fun claimTerminalState(keepCompletedUsage: Boolean = false): ClaimedTerminal =
+        replyRun.claimTerminalState(keepCompletedUsage = keepCompletedUsage)
+    internal suspend fun completeClaimedTerminal(claimed: ClaimedTerminal, carrier: HashMap<String, Any>?, outcome: ResponseLifecycle.Outcome, finishReasonDisplay: String, streamClosed: Boolean, termination: ResponseLifecycle.Termination, errorText: String?): Boolean =
+        replyRun.completeClaimedTerminal(claimed = claimed, carrier = carrier, outcome = outcome, finishReasonDisplay = finishReasonDisplay, streamClosed = streamClosed, termination = termination, errorText = errorText)
 
     // @@MOVED@@
 }

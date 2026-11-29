@@ -837,6 +837,13 @@
     <string name="generation_notification_text">Tap to return to the chat</string>
     <string name="voice_reading_notification_title">Reading reply aloud…</string>
     <string name="notification_hang_up">Hang up</string>
+    <!-- Hands-free conversation notification: the conversation's current state. -->
+    <string name="hands_free_state_listening">Listening</string>
+    <string name="hands_free_state_generating">Generating Response</string>
+    <string name="hands_free_state_reading">Reading Reply Aloud</string>
+    <!-- Shown after Android ended the app while a hands-free conversation was running. -->
+    <string name="hands_free_interrupted_title">Conversation Interrupted</string>
+    <string name="hands_free_interrupted_text">Tap to continue</string>
     <!-- Memory analysis keep-alive notification (approved progress pattern,
          Memory System/plan_one_page.md): indeterminate before the run's fixed
          total is known, then a determinate bar with "X% complete". -->

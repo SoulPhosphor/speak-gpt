@@ -32,7 +32,10 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import androidx.core.app.NotificationCompat
+import androidx.core.app.Person
 import org.teslasoft.assistant.R
+import org.teslasoft.assistant.conversation.voice.HandsFreeNotificationText
+import org.teslasoft.assistant.conversation.voice.HandsFreePhase
 import org.teslasoft.assistant.preferences.Logger
 import org.teslasoft.assistant.preferences.Preferences
 import org.teslasoft.assistant.ui.activities.ChatActivity
@@ -121,6 +124,44 @@ class HandsFreeService : Service() {
         fun stop(context: Context) {
             context.stopService(Intent(context, HandsFreeService::class.java))
         }
+
+        /** The notification id the hands-free conversation shows its state under. */
+        internal const val SHARED_NOTIFICATION_ID = NOTIFICATION_ID
+
+        /**
+         * Shows [phase] in the conversation's notification. Only the running
+         * service's own chat changes it; nothing happens when none runs.
+         */
+        fun showPhase(context: Context, chatId: String?, phase: HandsFreePhase) {
+            val service = activeService ?: return
+            if (!isRunning || service.chatId != chatId) return
+            service.mainHandler.post { service.applyPhase(phase) }
+        }
+
+        /**
+         * The conversation's notification as it is now, for another keep-alive
+         * service of the same conversation to show instead of a second one.
+         * Null while no hands-free conversation runs.
+         */
+        fun sharedNotification(): Notification? {
+            val service = activeService ?: return null
+            if (!isRunning) return null
+            return service.buildNotification(service.chatId, service.chatName, service.phase)
+        }
+    }
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+    @Volatile private var chatId: String? = null
+    @Volatile private var chatName: String? = null
+    @Volatile private var phase: HandsFreePhase = HandsFreePhase.LISTENING
+
+    private fun applyPhase(next: HandsFreePhase) {
+        if (!isRunning || activeService !== this || phase == next) return
+        phase = next
+        try {
+            getSystemService(NotificationManager::class.java)
+                ?.notify(NOTIFICATION_ID, buildNotification(chatId, chatName, phase))
+        } catch (_: Throwable) { /* the conversation goes on with the previous title */ }
     }
 
     @Volatile private var wakeLock: PowerManager.WakeLock? = null
@@ -134,12 +175,16 @@ class HandsFreeService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val chatId = intent?.getStringExtra(EXTRA_CHAT_ID)
-        val chatName = intent?.getStringExtra(EXTRA_CHAT_NAME)
+        val startChatId = intent?.getStringExtra(EXTRA_CHAT_ID)
+        // A new conversation starts listening; a repeated start for the same
+        // conversation keeps the state it shows.
+        if (!isRunning || startChatId != chatId) phase = HandsFreePhase.LISTENING
+        chatId = startChatId
+        chatName = intent?.getStringExtra(EXTRA_CHAT_NAME)
 
         createChannelIfNeeded()
 
-        val notification = buildNotification(chatId, chatName)
+        val notification = buildNotification(chatId, chatName, phase)
         try {
             // Typed startForeground (3-arg, with FOREGROUND_SERVICE_TYPE_MICROPHONE)
             // was added in API 29 and is what tells the OS this service is the
@@ -187,6 +232,9 @@ class HandsFreeService : Service() {
             replaceWakeLock("unexpected loss recovered on service start", unexpectedLoss = true)
         }
         acquireWifiLock()
+        // A reply already being received for this conversation shows under
+        // this one notification from now on.
+        GenerationForegroundService.handsFreeNotificationChanged()
         // NOT sticky: if the OS kills this service (or the app is closed), it must
         // stay dead. START_STICKY would have Android resurrect it with a null
         // intent and no Activity driving it — a zombie that re-holds the mic
@@ -373,7 +421,7 @@ class HandsFreeService : Service() {
         nm.createNotificationChannel(channel)
     }
 
-    private fun buildNotification(chatId: String?, chatName: String?): Notification {
+    private fun buildNotification(chatId: String?, chatName: String?, phase: HandsFreePhase): Notification {
         val openIntent = Intent(this, ChatActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra("chatId", chatId)
@@ -385,22 +433,27 @@ class HandsFreeService : Service() {
             openIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val contentText = chatName?.takeIf { it.isNotBlank() }
-            ?: getString(R.string.hands_free_notification_text)
+        // A call-style notification: Android draws its Hang Up button, always
+        // visible. The title is the conversation's state, the line under it
+        // the chat. Hang Up stops any readback and ends the listening loop in
+        // one tap, the same as the in-app stop control (ChatSession's
+        // ACTION_HANG_UP receiver).
+        val state = Person.Builder()
+            .setName(getString(HandsFreeNotificationText.titleRes(phase)))
+            .setImportant(true)
+            .build()
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_microphone)
-            .setContentTitle(getString(R.string.hands_free_notification_title))
-            .setContentText(contentText)
+            .setContentText(
+                HandsFreeNotificationText.text(chatName, getString(R.string.hands_free_notification_text))
+            )
+            .setStyle(NotificationCompat.CallStyle.forOngoingCall(state, buildHangUpIntent()))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
             .setContentIntent(pi)
-            // Hang Up: stops any readback and ends the listening loop in one tap,
-            // the same as the in-app stop control. Routed to the live ChatActivity
-            // via a package-scoped broadcast (ChatActivity.ACTION_HANG_UP).
-            .addAction(R.drawable.ic_stop_recording, getString(R.string.notification_hang_up), buildHangUpIntent())
             .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setCategory(NotificationCompat.CATEGORY_CALL)
             .build()
     }
 
@@ -432,6 +485,11 @@ class HandsFreeService : Service() {
         val before = snapshotWakeLockDiagnostics()
         cancelWakeLockRenewal()
         isRunning = false
+        // A reply still being received after the conversation ended goes
+        // back to its own notification.
+        GenerationForegroundService.handsFreeNotificationChanged()
+        // A conversation running with no screen cannot go on without its service.
+        org.teslasoft.assistant.ui.activities.ChatSessionRegistry.serviceEnded()
         releaseLocks()
         val afterHeld = try { wakeLock?.isHeld == true } catch (_: Throwable) { false }
         logWakeLockEvent(

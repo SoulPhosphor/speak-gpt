@@ -133,6 +133,16 @@ class GenerationForegroundService : Service() {
             }
         }
 
+        /**
+         * The hands-free conversation started or ended. While it runs this
+         * service shows its notification instead of a second one; when it
+         * ends, a reply still being received gets this service's own again.
+         */
+        fun handsFreeNotificationChanged() {
+            val service = activeService ?: return
+            service.mainHandler.post { service.showCurrentNotification() }
+        }
+
         /** Call when a generation finishes (success, error, or cancellation); [reading] as passed to [begin]. */
         fun end(context: Context, reading: Boolean = false) {
             if (!reading) activeTextGenerations.updateAndGet { (it - 1).coerceAtLeast(0) }
@@ -145,6 +155,14 @@ class GenerationForegroundService : Service() {
             }
         }
     }
+
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    // The notification this service is in the foreground with: its own, or
+    // the hands-free conversation's (shared, so only one is shown).
+    private var shownNotificationId = 0
+    private var ownChatId: String? = null
+    private var ownChatName: String? = null
+    private var ownReading = false
 
     private var wakeLock: PowerManager.WakeLock? = null
     @Volatile private var wifiManager: WifiManager? = null
@@ -164,7 +182,12 @@ class GenerationForegroundService : Service() {
 
         createChannelIfNeeded()
 
-        val notification = buildNotification(chatId, chatName, reading)
+        ownChatId = chatId
+        ownChatName = chatName
+        ownReading = reading
+        val shared = HandsFreeService.sharedNotification()
+        val notificationId = if (shared != null) HandsFreeService.SHARED_NOTIFICATION_ID else NOTIFICATION_ID
+        val notification = shared ?: buildNotification(chatId, chatName, reading)
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 // mediaPlayback (not dataSync): this keep-alive now spans both the
@@ -174,13 +197,14 @@ class GenerationForegroundService : Service() {
                 // manifest declares the matching type + permission; mismatching the
                 // two throws here on Android 14+.
                 startForeground(
-                    NOTIFICATION_ID,
+                    notificationId,
                     notification,
                     ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
                 )
             } else {
-                startForeground(NOTIFICATION_ID, notification)
+                startForeground(notificationId, notification)
             }
+            shownNotificationId = notificationId
         } catch (e: Exception) {
             lastKeepAliveFailure = "${e.javaClass.simpleName}: ${e.message}"
             // If startForeground fails, bail out cleanly rather than crash;
@@ -202,6 +226,24 @@ class GenerationForegroundService : Service() {
         // NOT sticky: a resurrected copy with no generation in flight would
         // just hold a wake lock for nothing.
         return START_NOT_STICKY
+    }
+
+    /** Moves this service onto the notification it should show now (see [handsFreeNotificationChanged]). */
+    private fun showCurrentNotification() {
+        if (serviceDestroyed || activeService !== this || shownNotificationId == 0) return
+        val shared = HandsFreeService.sharedNotification()
+        val id = if (shared != null) HandsFreeService.SHARED_NOTIFICATION_ID else NOTIFICATION_ID
+        if (id == shownNotificationId) return
+        val notification = shared ?: buildNotification(ownChatId, ownChatName, ownReading)
+        try {
+            // Already in the foreground: this changes only its notification.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(id, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+            } else {
+                startForeground(id, notification)
+            }
+            shownNotificationId = id
+        } catch (_: Exception) { /* keeps the notification it has */ }
     }
 
     @Suppress("DEPRECATION")

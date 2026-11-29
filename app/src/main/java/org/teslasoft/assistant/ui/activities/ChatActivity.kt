@@ -433,7 +433,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
     private var currentReplyRun: org.teslasoft.assistant.conversation.reply.ReplyRun?
         get() = this.session.currentReplyRun
         set(value) { this.session.currentReplyRun = value }
-    private val replyRun: org.teslasoft.assistant.conversation.reply.ReplyRun
+    internal val replyRun: org.teslasoft.assistant.conversation.reply.ReplyRun
         get() = this.session.replyRun
 
     private fun newReplyRun() { this.session.newReplyRun() }
@@ -469,10 +469,10 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
 
     private suspend fun resumeToolTurn(resumed: ResumedToolTurn) { this.session.resumeToolTurn(resumed = resumed) }
 
-    private var attachedReply: org.teslasoft.assistant.conversation.reply.ReplyRun?
+    internal var attachedReply: org.teslasoft.assistant.conversation.reply.ReplyRun?
         get() = this.session.attachedReply
         set(value) { this.session.attachedReply = value }
-    private var detachReplyDisplay: (() -> Unit)?
+    internal var detachReplyDisplay: (() -> Unit)?
         get() = this.session.detachReplyDisplay
         set(value) { this.session.detachReplyDisplay = value }
 
@@ -611,7 +611,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         set(value) { this.session.pendingContextHelperFailure = value }
     private var btnActiveProfile: ImageButton? = null
     private var summarizerErrorBadge: TextView? = null
-    private var summarizerController: org.teslasoft.assistant.util.summarizer.SummarizerController?
+    internal var summarizerController: org.teslasoft.assistant.util.summarizer.SummarizerController?
         get() = this.session.summarizerController
         set(value) { this.session.summarizerController = value }
     private var summarizerOperationChip: com.google.android.material.card.MaterialCardView? = null
@@ -1184,27 +1184,6 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
     private val readbackKeepAliveHandler: Handler
         get() = this.session.readbackKeepAliveHandler
 
-    // Receiver for the notification "Hang Up" action (GenerationForegroundService
-    // / HandsFreeService). A package-scoped, non-exported broadcast is the way the
-    // service reaches the live activity that owns the TTS / recognizer / loop
-    // state; on receipt it runs the same teardown as the in-app stop control.
-    private val hangUpReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action != ACTION_HANG_UP) return
-            runOnUiThread { voiceLogGroup.run {
-                // Always persisted: a Hang Up can be fired without any human
-                // tap on this phone (a paired watch/car surface, or any app
-                // granted notification access can press notification buttons).
-                // When a session ends "by itself", this line is the evidence.
-                logVoiceEventAlways("Hang Up received from the notification action " +
-                        "(the notification button, a paired device, or an app with notification access) — stopping everything")
-                cancelAllAiActivity("notification Hang Up action", keepSentReply = true)
-                // A reply still being received keeps the screen busy (Stop stays
-                // available) until it ends; the reply's own ending restores it.
-                if (!sentReplyRunning()) restoreUIState()
-            } }
-        }
-    }
 
     internal var preferences: Preferences?
         get() = this.session.preferences
@@ -1228,21 +1207,21 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
     internal var speakScope: CoroutineScope?
         get() = this.session.speakScope
         set(value) { this.session.speakScope = value }
-    private var parseMessageScope: CoroutineScope?
+    internal var parseMessageScope: CoroutineScope?
         get() = this.session.parseMessageScope
         set(value) { this.session.parseMessageScope = value }
-    private var requestPreparationInProgress: Boolean
+    internal var requestPreparationInProgress: Boolean
         get() = this.session.requestPreparationInProgress
         set(value) { this.session.requestPreparationInProgress = value }
 
     internal val turnFence: org.teslasoft.assistant.ui.chat.ConversationTurnFence
         get() = this.session.turnFence
 
-    private var replyTerminalPending: Boolean
+    internal var replyTerminalPending: Boolean
         get() = this.session.replyTerminalPending
         set(value) { this.session.replyTerminalPending = value }
 
-    private var replyJob: kotlinx.coroutines.Job?
+    internal var replyJob: kotlinx.coroutines.Job?
         get() = this.session.replyJob
         set(value) { this.session.replyJob = value }
 
@@ -2273,7 +2252,11 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
     private var heldWindowBackground: android.graphics.drawable.Drawable? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        session = ChatSession(applicationContext).also { it.screen = this }
+        // A hands-free conversation still running on this chat is shown
+        // again as it is; otherwise the chat is read from storage.
+        val running = ChatSessionRegistry.continuing(intent?.getStringExtra("chatId"))
+        session = running ?: ChatSession(applicationContext)
+        session.attachScreen(this, alreadyRunning = running != null)
         org.teslasoft.assistant.util.ResourceDiagnostics.chatScreenCreated(this, this, savedInstanceState != null)
         if (Build.VERSION.SDK_INT >= 30) {
             enableEdgeToEdge(
@@ -2500,12 +2483,15 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
 
         // Hands-free is a live, per-session control started from the conversation
         // button — never a persisted setting (there is no settings toggle any
-        // more). Opening a chat always starts disengaged; the flag is only ever
-        // turned on by an explicit button tap, so a value left over from a
-        // previous session (or a hard kill mid-loop) can never auto-resume a
-        // conversation the moment the chat opens.
-        preferences?.setHandsFreeMode(false)
-        handsFreeStopped = false
+        // more). Opening a chat starts disengaged; the flag is only ever turned
+        // on by an explicit button tap, so a value left over from a previous
+        // session (or a hard kill mid-loop) can never auto-resume a conversation
+        // the moment the chat opens. A conversation still running without its
+        // screen is shown as it is.
+        if (!session.resumedWithoutReload) {
+            preferences?.setHandsFreeMode(false)
+            handsFreeStopped = false
+        }
 
         if (Build.VERSION.SDK_INT >= 33) {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(
@@ -2558,18 +2544,6 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                 heldWindowBackground = null
             }
         }
-
-        // Listen for the notification "Hang Up" action. Registered for the life of
-        // the activity (not just the foreground window) so it still fires while the
-        // chat is backgrounded with the screen off — exactly when the keep-alive
-        // bar is the only way to stop a readback. Not exported: only our own
-        // services post this package-scoped broadcast.
-        ContextCompat.registerReceiver(
-            this,
-            hangUpReceiver,
-            IntentFilter(ACTION_HANG_UP),
-            ContextCompat.RECEIVER_NOT_EXPORTED
-        )
 
         preloadAmoled()
         reloadAmoled()
@@ -2690,9 +2664,11 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
     }
 
     public override fun onDestroy() {
-        // The screen's coroutines end as the screen is destroyed; the
-        // conversation's own work ends with them.
-        session.cancelWork()
+        // A running hands-free conversation goes on without this screen;
+        // otherwise the screen's coroutines end as the screen is destroyed and
+        // the conversation's own work ends with them.
+        val continuing = session.continuesWithoutScreen()
+        if (!continuing) session.cancelWork()
         parallelChat.close()
         org.teslasoft.assistant.util.ResourceDiagnostics.chatScreenDestroyed(
             this, this, isFinishing, isChangingConfigurations
@@ -2750,30 +2726,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             // audio route was doing at that moment.
             logVoiceEventAlways("AudioRoute [chat destroy]: ${describeAudioOutputRoute()}")
         }
-        if (tts != null) {
-            tts!!.stop()
-            tts!!.shutdown()
-        }
-        // Null-safe: when the locked-storage gate finishes onCreate early,
-        // mediaPlayer was never constructed but onDestroy still runs.
-        if (mediaPlayer?.isPlaying == true) {
-            mediaPlayer?.stop()
-            mediaPlayer?.reset()
-        }
-
-        speechSelectionGate.cancel()
-        speechRecoveryGate.cancel()
-        speechSettings?.unregisterOnSharedPreferenceChangeListener(speechSelectionListener)
-        apiReadback?.shutdown()
         speechNotice?.dismiss()
-        try { unregisterReceiver(hangUpReceiver) } catch (_: Exception) { /* not registered */ }
-        // Release the last ML Kit language-detector client (see pronounce()).
-        try { languageIdentifier?.close() } catch (_: Exception) { /* ignore */ }
-        // The read-aloud keep-alive must not outlive the activity: its poll runs on
-        // a handler tied to this instance, so without this the service could hold a
-        // wake lock with nothing to release it.
-        releaseReadbackKeepAlive()
-        readbackKeepAliveHandler.removeCallbacksAndMessages(null)
 
         // Navigation only detaches this screen. The process-wide controller
         // keeps summarizing/compacting until it completes or the user cancels.
@@ -2792,23 +2745,16 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         // Compacting continues without the screen; only its dialog closes.
         compactionDialog?.dismiss()
         compactionDialog = null
-        // A reply already sent keeps going and is saved (ReplyRun.handOff);
-        // everything below then stops only this screen's own work.
-        handOffRunningReply()
-        killAllProcesses()
-        stopHandsFreeService("chat screen destroyed")
-
-        // Fully release the microphone when the chat is destroyed (app closed).
-        // The SpeechRecognizer holds a live binding to the system recognition
-        // service; if it's never destroyed it can keep the mic/recognizer tied
-        // up system-wide and starve other apps' voice input (keyboard voice
-        // typing, other AI voice). Releasing the whisper AudioRecord here covers
-        // the on-device path the same way. Background/screen-off hands-free is
-        // intentionally untouched — this only runs when the activity is gone.
-        try { recognizer?.cancel() } catch (_: Exception) { /* ignore */ }
-        try { recognizer?.destroy() } catch (_: Exception) { /* ignore */ }
-        recognizer = null
-        try { LocalWhisperEngine.get().cancel() } catch (_: Exception) { /* ignore */ }
+        // A running hands-free conversation goes on; otherwise everything it
+        // holds is released (a reply already sent keeps going and is saved,
+        // ReplyRun.handOff), and everything below stops this screen's own work.
+        if (continuing) {
+            // The conversation keeps the chat marked open while it runs.
+            session.detachScreen(this, fillOpenChatId)
+            fillOpenChatId = null
+        } else {
+            session.releaseConversation("chat screen destroyed")
+        }
 
         // Release the read-only audio-route observer with this Activity instance.
         unregisterAudioRouteDiagnostics()
@@ -2821,7 +2767,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         }
         imageImportScopes.clear()
 
-        if (isFinishing && pendingConversation && chatId.isNotBlank() && !recreatingForSettings) {
+        if (!continuing && isFinishing && pendingConversation && chatId.isNotBlank() && !recreatingForSettings) {
             // Only a conversation that is genuinely empty is discarded here;
             // the coordinator finishes the first commit for one that holds
             // turns rather than deleting it.
@@ -2830,7 +2776,28 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         super.onDestroy()
         fillOpenChatId?.let { DefaultUsernameFill.markClosed(it) }
         fillOpenChatId = null
-        session.close()
+        if (!continuing) session.close()
+    }
+
+    /**
+     * Shows a hands-free conversation that kept running while no screen
+     * showed it, as it is now: the conversation button's live look, the
+     * progress indicator (with its Stop) while a turn runs, and an image
+     * waiting for Create or Cancel.
+     */
+    private fun showRunningConversation() {
+        val turnRunning = requestPreparationInProgress || generationRequestActive ||
+            providerRequestDispatched || currentToolTurn != null || replyJob?.isActive == true
+        if (turnRunning || transcriptionInProgress) {
+            disableTurnControlsUnlessTheyAreStops()
+            setGenerationProgressVisible(true)
+            if (turnRunning) session.progressStop?.let { progress?.setOnClickListener(it) }
+        }
+        if (isHandsFreeEngaged()) {
+            micHandsFreeActive(listening = isRecording && !handsFreeReadbackExpected)
+            if (transcriptionInProgress) micTranscribing()
+        }
+        if (pendingImageConfirmation != null) showImageConfirmationCard(session.pendingImageConfirmationPrompt)
     }
 
     /** SYSTEM INITIALIZATION START **/
@@ -2881,8 +2848,11 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             startActivity(Intent(this, WelcomeActivity::class.java).setAction(Intent.ACTION_VIEW))
             finishActivity()
         } else {
-            autoLangDetect = preferences!!.getAutoLangDetect()
-            messages = historyResult.messages
+            val live = session.resumedWithoutReload
+            if (!live) autoLangDetect = preferences!!.getAutoLangDetect()
+            // A conversation that kept running without its screen keeps its
+            // own messages: its reply and turns are written there as they go.
+            if (!live) messages = historyResult.messages
 
             // A LOCKED/CORRUPT/FAILED history must never render as an empty
             // conversation the user can talk into (Round 4): the encrypted
@@ -2909,44 +2879,46 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             // to "interrupted" once so it can't masquerade as a finished reply,
             // and persist. Idempotent; the partial text is untouched.
             var reconciledStreaming = false
-            // A reply still being received (with no screen) keeps its row as is.
-            val liveReplyRowId = org.teslasoft.assistant.conversation.reply.ReplyRunRegistry.active(chatId)
-                ?.takeIf { !it.ended }?.replyRowId.orEmpty()
-            for (message: HashMap<String, Any> in messages) {
-                if (liveReplyRowId.isNotBlank() &&
-                    org.teslasoft.assistant.preferences.MessageIdentity.idOf(message) == liveReplyRowId
-                ) continue
-                if (message.containsKey(org.teslasoft.assistant.conversation.responsegroups.ResponseGroupCodec.KEY)) {
-                    if (org.teslasoft.assistant.conversation.responsegroups.ResponseGroupRecovery.reconcile(message)) reconciledStreaming = true
-                    continue
+            if (!live) {
+                // A reply still being received (with no screen) keeps its row as is.
+                val liveReplyRowId = org.teslasoft.assistant.conversation.reply.ReplyRunRegistry.active(chatId)
+                    ?.takeIf { !it.ended }?.replyRowId.orEmpty()
+                for (message: HashMap<String, Any> in messages) {
+                    if (liveReplyRowId.isNotBlank() &&
+                        org.teslasoft.assistant.preferences.MessageIdentity.idOf(message) == liveReplyRowId
+                    ) continue
+                    if (message.containsKey(org.teslasoft.assistant.conversation.responsegroups.ResponseGroupCodec.KEY)) {
+                        if (org.teslasoft.assistant.conversation.responsegroups.ResponseGroupRecovery.reconcile(message)) reconciledStreaming = true
+                        continue
+                    }
+                    val reconciled = MessageCompletionState.reconcileOnLoad(
+                        message[MessageCompletionState.KEY_STATE]?.toString()
+                    )
+                    if (reconciled != null) {
+                        message[MessageCompletionState.KEY_STATE] = reconciled
+                        message[MessageCompletionState.KEY_STATE_DETAIL] = MessageCompletionState.DETAIL_PROCESS_DEATH
+                        reconciledStreaming = true
+                    }
                 }
-                val reconciled = MessageCompletionState.reconcileOnLoad(
-                    message[MessageCompletionState.KEY_STATE]?.toString()
-                )
-                if (reconciled != null) {
-                    message[MessageCompletionState.KEY_STATE] = reconciled
-                    message[MessageCompletionState.KEY_STATE_DETAIL] = MessageCompletionState.DETAIL_PROCESS_DEATH
-                    reconciledStreaming = true
-                }
-            }
-            if (reconciledStreaming) saveSettings()
+                if (reconciledStreaming) saveSettings()
 
-            for (message: HashMap<String, Any> in messages) {
-                if (MessageVisibility.isHidden(message)) continue
-                if (message["isBot"] == true) {
-                    chatMessages.add(
-                        ChatMessage(
-                            role = ChatRole.Assistant,
-                            content = modelFacingContent(message)
+                for (message: HashMap<String, Any> in messages) {
+                    if (MessageVisibility.isHidden(message)) continue
+                    if (message["isBot"] == true) {
+                        chatMessages.add(
+                            ChatMessage(
+                                role = ChatRole.Assistant,
+                                content = modelFacingContent(message)
+                            )
                         )
-                    )
-                } else {
-                    chatMessages.add(
-                        ChatMessage(
-                            role = ChatRole.User,
-                            content = modelFacingContent(message)
+                    } else {
+                        chatMessages.add(
+                            ChatMessage(
+                                role = ChatRole.User,
+                                content = modelFacingContent(message)
+                            )
                         )
-                    )
+                    }
                 }
             }
 
@@ -2975,16 +2947,23 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             refreshNewChatButton()
             refreshActiveProfileButton()
             reloadAmoled()
-            initSpeechListener()
-            initTTS()
+            // A running conversation keeps its microphone, voice and client.
+            if (!live) {
+                initSpeechListener()
+                initTTS()
+            }
             initLogic()
-            initAI()
+            if (!live) initAI()
 
             // The chat UI now exists, so a missing/absent configuration can be
             // surfaced (a dialog + Summoning Circle, or the API Endpoints screen).
             handleProviderRestoreOutcome()
-            attachToRunningReply()
-            resumeWaitingImageApproval()
+            if (live) {
+                showRunningConversation()
+            } else {
+                attachToRunningReply()
+                resumeWaitingImageApproval()
+            }
         }
     }
 
@@ -6548,7 +6527,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
 
     private fun saveSettings(synchronous: Boolean = false, bookmarkChanged: Boolean = false): ChatStorageHealth.WriteOutcome = this.session.saveSettings(synchronous = synchronous, bookmarkChanged = bookmarkChanged)
 
-    private fun saveSettingsInBackground() { this.session.saveSettingsInBackground() }
+    internal fun saveSettingsInBackground() { this.session.saveSettingsInBackground() }
 
     internal fun resumeHandsFreeForManualTurn() { this.session.resumeHandsFreeForManualTurn() }
 
@@ -6575,7 +6554,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         applyImageTerminal(job, terminal)
     }
 
-    private fun applyImageTerminal(job: ImageGenerationJobRegistry.ActiveJob, terminal: ImageGenerationJobRegistry.Terminal) { this.session.applyImageTerminal(job = job, terminal = terminal) }
+    internal fun applyImageTerminal(job: ImageGenerationJobRegistry.ActiveJob, terminal: ImageGenerationJobRegistry.Terminal) { this.session.applyImageTerminal(job = job, terminal = terminal) }
 
     private fun attachGeneratedImageRecord(metadata: GeneratedImageMetadata) { this.session.attachGeneratedImageRecord(metadata = metadata) }
 
@@ -6780,15 +6759,15 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
 
     private suspend fun <T> withGenerationRequestContext(block: suspend () -> T): T = this.session.withGenerationRequestContext(block = block)
 
-    private var generationNetworkMonitor: org.teslasoft.assistant.util.GenerationNetworkMonitor?
+    internal var generationNetworkMonitor: org.teslasoft.assistant.util.GenerationNetworkMonitor?
         get() = this.session.generationNetworkMonitor
         set(value) { this.session.generationNetworkMonitor = value }
 
-    private var providerRequestDispatched: Boolean
+    internal var providerRequestDispatched: Boolean
         get() = this.session.providerRequestDispatched
         set(value) { this.session.providerRequestDispatched = value }
 
-    private var generationRequestActive: Boolean
+    internal var generationRequestActive: Boolean
         get() = this.session.generationRequestActive
         set(value) { this.session.generationRequestActive = value }
 
@@ -6834,13 +6813,11 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
     private suspend fun finalizeLifecycleTerminal(outcome: ResponseLifecycle.Outcome, finishReasonDisplay: String, streamClosed: Boolean, termination: ResponseLifecycle.Termination, errorText: String?, keepCompletedUsage: Boolean = false) { this.session.finalizeLifecycleTerminal(outcome = outcome, finishReasonDisplay = finishReasonDisplay, streamClosed = streamClosed, termination = termination, errorText = errorText, keepCompletedUsage = keepCompletedUsage) }
 
 
-    private fun claimTerminalState(keepCompletedUsage: Boolean = false): ClaimedTerminal =
-        replyRun.claimTerminalState(keepCompletedUsage = keepCompletedUsage)
+    private fun claimTerminalState(keepCompletedUsage: Boolean = false): ClaimedTerminal = this.session.claimTerminalState(keepCompletedUsage = keepCompletedUsage)
 
-    private fun usageCarrier(): HashMap<String, Any>? = this.session.usageCarrier()
+    internal fun usageCarrier(): HashMap<String, Any>? = this.session.usageCarrier()
 
-    private suspend fun completeClaimedTerminal(claimed: ClaimedTerminal, carrier: HashMap<String, Any>?, outcome: ResponseLifecycle.Outcome, finishReasonDisplay: String, streamClosed: Boolean, termination: ResponseLifecycle.Termination, errorText: String?): Boolean =
-        replyRun.completeClaimedTerminal(claimed = claimed, carrier = carrier, outcome = outcome, finishReasonDisplay = finishReasonDisplay, streamClosed = streamClosed, termination = termination, errorText = errorText)
+    private suspend fun completeClaimedTerminal(claimed: ClaimedTerminal, carrier: HashMap<String, Any>?, outcome: ResponseLifecycle.Outcome, finishReasonDisplay: String, streamClosed: Boolean, termination: ResponseLifecycle.Termination, errorText: String?): Boolean = this.session.completeClaimedTerminal(claimed = claimed, carrier = carrier, outcome = outcome, finishReasonDisplay = finishReasonDisplay, streamClosed = streamClosed, termination = termination, errorText = errorText)
 
     private fun mirrorUsageRecordsToCanonicalVariant(message: HashMap<String, Any>) =
         replyRun.mirrorUsageRecordsToCanonicalVariant(message = message)
@@ -7017,9 +6994,9 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
 
     private fun isAiCurrentlyBusy(): Boolean = this.session.isAiCurrentlyBusy()
 
-    private fun cancelAllAiActivity(source: String, keepSentReply: Boolean = false) { this.session.cancelAllAiActivity(source = source, keepSentReply = keepSentReply) }
+    internal fun cancelAllAiActivity(source: String, keepSentReply: Boolean = false) { this.session.cancelAllAiActivity(source = source, keepSentReply = keepSentReply) }
 
-    private fun sentReplyRunning(): Boolean = this.session.sentReplyRunning()
+    internal fun sentReplyRunning(): Boolean = this.session.sentReplyRunning()
 
     internal var replyReadbackEnded: Boolean
         get() = this.session.replyReadbackEnded
@@ -7122,7 +7099,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
 
     private fun mergePendingRetryVariants() { this.session.mergePendingRetryVariants() }
 
-    private fun settlePendingRegeneration() { this.session.settlePendingRegeneration() }
+    internal fun settlePendingRegeneration() { this.session.settlePendingRegeneration() }
 
     /** Startup worker: settles a regeneration saved by a run that ended
      *  before it could. The history is written before the marker is cleared. */
@@ -7396,7 +7373,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
 
     private fun recentTurnsContext(requestMessages: List<ChatMessage> = chatMessages): String = this.session.recentTurnsContext(requestMessages = requestMessages)
 
-    private fun recordTurnMemoryScope() { this.session.recordTurnMemoryScope() }
+    internal fun recordTurnMemoryScope() { this.session.recordTurnMemoryScope() }
 
     internal fun isVoiceLive(): Boolean = session.isVoiceLive()
 
@@ -8112,87 +8089,9 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         }
     }
 
-    /**
-     * Stops everything that could still write to this conversation, at once
-     * and without waiting, ending each the way it would have ended itself:
-     * the reply in progress gets its terminal state and usage, a stopped
-     * image its Cancelled row, a regeneration its settled reply. The stopped
-     * work then winds down in the background, fenced off from the
-     * conversation, the composer and the next turn's state.
-     */
-    private fun retireRunningWorkForDeletion() {
-        // A reconnected reply is stopped and let go of: it saves its stopped
-        // ending, and its finish no longer touches this screen's next turn.
-        attachedReply?.let { run ->
-            attachedReply = null
-            detachReplyDisplay?.invoke()
-            detachReplyDisplay = null
-            run.stopByUser()
-        }
-        parallelChat.abandonForDeletion()
-        val generationJobs = listOfNotNull(
-            parseMessageScope?.coroutineContext?.get(kotlinx.coroutines.Job),
-            onSpeechResultsScope?.coroutineContext?.get(kotlinx.coroutines.Job),
-            replyJob
-        ).distinct()
-        replyJob = null
-        val imageJob = if (chatId.isNotBlank()) ImageGenerationJobRegistry.activeJob(chatId) else null
-        turnFence.retire()
-        generationJobs.forEach { it.cancel() }
-        stopReadback()
-        val confirmation = pendingImageConfirmation
-        pendingImageConfirmation = null
-        confirmation?.cancel()
-        removeImageConfirmationCard()
+    private fun retireRunningWorkForDeletion() { this.session.retireRunningWorkForDeletion() }
 
-        if (replyTerminalPending) {
-            // Exactly what the reply's own cancellation handler would write.
-            val carrier = usageCarrier()
-            val plan = org.teslasoft.assistant.ui.chat.CancelledReplyTerminal.plan(
-                userRequestedStop, isFinishing || isDestroyed,
-                messages.isNotEmpty() && messages[messages.size - 1]["isBot"] == true,
-                providerRequestDispatched,
-                getString(R.string.gen_interrupt_reason_screen_closed)
-            )
-            val claimed = claimTerminalState(keepCompletedUsage = true)
-            applyCancelledReplyPlan(plan)
-            try { generationNetworkMonitor?.close() } catch (_: Throwable) {}
-            generationNetworkMonitor = null
-            recordTurnMemoryScope()
-            // The usage record waits briefly for its price; it is attached to
-            // its row, or only logged when that row is among those deleted.
-            CoroutineScope(Dispatchers.Main).launch {
-                val attached = completeClaimedTerminal(
-                    claimed, carrier, plan.outcome, "missing", true, plan.termination, plan.lifecycleError
-                )
-                if (attached && carrier != null && messages.any { it === carrier }) saveSettingsInBackground()
-            }
-        }
-        requestPreparationInProgress = false
-        generationRequestActive = false
-        showPendingContextHelperFailure()
-
-        if (imageJob != null && imageJob.chatId == chatId) {
-            // Its own late ending is delivered nowhere; this is its ending.
-            ImageGenerationJobRegistry.discardDelivery(imageJob)
-            applyImageTerminal(
-                imageJob,
-                ImageGenerationJobRegistry.Terminal.Cancelled(
-                    ImageGenerationJobRegistry.cancelledMetadata(imageJob)
-                )
-            )
-        }
-        // The terminal image row now owns the earlier versions; transient
-        // progress/confirmation rows must never be their only carrier.
-        settlePendingRegeneration()
-        // Stops a running summary update before the bookmark is realigned;
-        // its unfinished batch is discarded.
-        summarizerController?.cancelSummarizing()
-        calculateCost()
-        restoreUIState()
-    }
-
-    private fun applyCancelledReplyPlan(plan: org.teslasoft.assistant.ui.chat.CancelledReplyTerminal.Plan) { this.session.applyCancelledReplyPlan(plan = plan) }
+    internal fun applyCancelledReplyPlan(plan: org.teslasoft.assistant.ui.chat.CancelledReplyTerminal.Plan) { this.session.applyCancelledReplyPlan(plan = plan) }
 
     /**
      * Deleting messages that were already compacted leaves compacted text
