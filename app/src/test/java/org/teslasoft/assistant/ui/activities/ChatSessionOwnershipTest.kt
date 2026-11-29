@@ -13,7 +13,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 @RunWith(RobolectricTestRunner::class)
-@Config(manifest = Config.NONE, sdk = [33], application = Application::class)
+@Config(sdk = [33], application = Application::class)
 @ConscryptMode(ConscryptMode.Mode.OFF)
 class ChatSessionOwnershipTest {
     private val app get() = RuntimeEnvironment.getApplication()

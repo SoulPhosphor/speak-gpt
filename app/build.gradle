@@ -52,6 +52,7 @@ android {
     }
 
     testOptions {
+        unitTests.includeAndroidResources = true
         unitTests.all {
             // Keep framework regression failures diagnosable in CI logs.
             testLogging.exceptionFormat = 'full'
