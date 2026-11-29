@@ -197,26 +197,17 @@ class HandsFreeNotificationInstrumentedTest {
         }
     }
 
-    /** Keep the actual rendered shade when an assertion fails, rather than guessing from extras. */
+    /** Keep the rendered shade as test evidence when an assertion fails. */
     private fun captureNotificationFailure() {
         runCatching {
             val automation = instrumentation.uiAutomation
-            val queue = ArrayDeque(automation.windows.mapNotNull { it.root })
-            var count = 0
-            while (queue.isNotEmpty() && count++ < 500) {
-                val node = queue.removeFirst()
-                android.util.Log.e("HandsFreeNotificationTest",
-                    "shade node id=${node.viewIdResourceName} text=${node.text} " +
-                        "description=${node.contentDescription} visible=${node.isVisibleToUser}")
-                for (i in 0 until node.childCount) node.getChild(i)?.let(queue::add)
-            }
             automation.takeScreenshot()?.let { screenshot ->
                 try {
                     java.io.File(app.getExternalFilesDir(null), "hands-free-notification-failure.png")
                         .outputStream().use { screenshot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
                 } finally { screenshot.recycle() }
             }
-        }.onFailure { android.util.Log.e("HandsFreeNotificationTest", "Could not capture notification failure", it) }
+        }
     }
 
     private fun shell(command: String) {
