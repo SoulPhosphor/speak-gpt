@@ -688,14 +688,15 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         if (offset == savedReadbackOffset) return
         savedReadbackOffset = offset
         val spoken = readbackSpoken
-        org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryStore.later {
+        org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryStore.laterFor(owner.chatId, sessionId) {
+            if (!handsFreeReadbackExpected || readbackOwner != owner || readbackSpoken != spoken) return@laterFor
             org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryStore.reading(
                 applicationContext, owner.chatId,
                 org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryState.Readback(
                     voice, owner.messageId,
                     org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryState.fingerprint(spoken),
                     offset
-                )
+                ), sessionId
             )
         }
     }
@@ -1674,8 +1675,8 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         if (!handsFreeReadbackExpected) return
         handsFreeReadbackExpected = false
         val endedChat = chatId
-        org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryStore.later {
-            org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryStore.readingEnded(applicationContext, endedChat)
+        org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryStore.laterFor(endedChat, sessionId) {
+            org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryStore.readingEnded(applicationContext, endedChat, sessionId)
         }
         handsFreeReadbackToken++
         // TTS completion arrives on a binder thread, but all loop state
@@ -2891,7 +2892,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         if (chatId.isBlank() || chatStorageUnavailable) return
         val state = org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryStore.read(this) ?: return
         if (!state.recovers || state.chatId != chatId) return
-        org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryStore.clear(this)
+        if (!org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryStore.consume(this, state.interruptionId)) return
         org.teslasoft.assistant.service.HandsFreeRecoveryNotice.cancel(this)
         val saved = state.readback
         val row = saved?.let { readback ->
@@ -3032,9 +3033,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         // ends is recovered (and one that ends while the app runs is cleared).
         val startedChat = chatId
         val startedName = chatName
-        org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryStore.later {
-            org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryStore.started(applicationContext, startedChat, startedName)
-        }
+        org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryStore.started(applicationContext, startedChat, startedName, sessionId)
         try {
             HandsFreeService.start(this, owner, chatName)
         } catch (e: Exception) {
@@ -3049,14 +3048,12 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     }
     internal fun stopHandsFreeService(reason: String) {
         // Another chat's conversation (running without its screen) keeps its service.
-        if (HandsFreeService.runningForAnotherChat(chatId)) return
+        val serviceOwned = HandsFreeService.runningFor(owner)
         // The conversation ended while the app ran: there is nothing to recover.
         val endedChat = chatId
-        org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryStore.later {
-            org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryStore.clearFor(applicationContext, endedChat)
-        }
+        org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryStore.clearFor(applicationContext, endedChat, sessionId)
         // System Logs records a running conversation ending, and why.
-        if (HandsFreeService.isRunning) {
+        if (serviceOwned) {
             org.teslasoft.assistant.util.ResourceDiagnostics.handsFreeEnded(this, reason)
         }
         try {

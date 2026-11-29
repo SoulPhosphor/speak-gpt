@@ -59,6 +59,19 @@ import java.util.concurrent.atomic.AtomicInteger
 class GenerationForegroundService : Service() {
 
     companion object {
+        private data class Work(val owner: org.teslasoft.assistant.conversation.voice.SessionOwner?, val chatId: String?, val name: String?, val text: Int, val reading: Int)
+        private val workLock = Any()
+        private val work = LinkedHashMap<org.teslasoft.assistant.conversation.voice.SessionOwner?, Work>()
+        private fun release(owner: org.teslasoft.assistant.conversation.voice.SessionOwner?, reading: Boolean): Int? = synchronized(workLock) {
+            val held = work[owner] ?: return null
+            if ((if (reading) held.reading else held.text) <= 0) return null
+            val next = if (reading) held.copy(reading = held.reading - 1) else held.copy(text = held.text - 1)
+            if (next.text + next.reading == 0) work.remove(owner) else work[owner] = next
+            if (!reading) activeTextGenerations.decrementAndGet()
+            activeGenerations.decrementAndGet()
+        }
+        private fun latestWork(): Work? = synchronized(workLock) { work.values.lastOrNull() }
+
         private const val CHANNEL_ID = "generation_channel"
         private const val NOTIFICATION_ID = 9922
         private const val WAKE_LOCK_TAG = "PhosphorShines:Generation"
@@ -99,9 +112,13 @@ class GenerationForegroundService : Service() {
          * notification with the reading title while the ref count keeps the
          * service alive across both phases.
          */
-        fun begin(context: Context, chatId: String?, chatName: String?, reading: Boolean = false): Boolean {
-            activeGenerations.incrementAndGet()
-            if (!reading) activeTextGenerations.incrementAndGet()
+        fun begin(context: Context, chatId: String?, chatName: String?, reading: Boolean = false, owner: org.teslasoft.assistant.conversation.voice.SessionOwner? = null): Boolean {
+            synchronized(workLock) {
+                val held = work.remove(owner) ?: Work(owner, chatId, chatName, 0, 0)
+                work[owner] = if (reading) held.copy(reading = held.reading + 1) else held.copy(text = held.text + 1)
+                activeGenerations.incrementAndGet()
+                if (!reading) activeTextGenerations.incrementAndGet()
+            }
             val intent = Intent(context, GenerationForegroundService::class.java).apply {
                 putExtra(EXTRA_CHAT_ID, chatId)
                 putExtra(EXTRA_CHAT_NAME, chatName)
@@ -127,8 +144,7 @@ class GenerationForegroundService : Service() {
                         "keep-alive service refused to start: ${e.javaClass.simpleName}: ${e.message} — " +
                                 "generation continues without screen-off protection")
                 } catch (_: Throwable) { /* logging must never break generation */ }
-                activeGenerations.decrementAndGet()
-                if (!reading) activeTextGenerations.updateAndGet { (it - 1).coerceAtLeast(0) }
+                release(owner, reading)
                 return false
             }
         }
@@ -144,22 +160,20 @@ class GenerationForegroundService : Service() {
         }
 
         /** Call when a generation finishes (success, error, or cancellation); [reading] as passed to [begin]. */
-        fun end(context: Context, reading: Boolean = false) {
-            if (!reading) activeTextGenerations.updateAndGet { (it - 1).coerceAtLeast(0) }
-            val remaining = activeGenerations.decrementAndGet()
-            if (remaining <= 0) {
-                activeGenerations.set(0)
-                try {
-                    context.stopService(Intent(context, GenerationForegroundService::class.java))
-                } catch (_: Exception) { /* already stopped */ }
-            }
+        fun end(context: Context, reading: Boolean = false, owner: org.teslasoft.assistant.conversation.voice.SessionOwner? = null) {
+            val remaining = release(owner, reading) ?: return
+            if (remaining == 0) {
+                try { context.stopService(Intent(context, GenerationForegroundService::class.java)) } catch (_: Exception) { }
+            } else handsFreeNotificationChanged()
         }
+
     }
 
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
     // The notification this service is in the foreground with: its own, or
     // the hands-free conversation's (shared, so only one is shown).
     private var shownNotificationId = 0
+    private var ownSessionOwner: org.teslasoft.assistant.conversation.voice.SessionOwner? = null
     private var ownChatId: String? = null
     private var ownChatName: String? = null
     private var ownReading = false
@@ -176,16 +190,18 @@ class GenerationForegroundService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val chatId = intent?.getStringExtra(EXTRA_CHAT_ID)
-        val chatName = intent?.getStringExtra(EXTRA_CHAT_NAME)
-        val reading = intent?.getBooleanExtra(EXTRA_READING, false) == true
+        val held = latestWork() ?: run { stopSelf(startId); return START_NOT_STICKY }
+        val chatId = held.chatId
+        val chatName = held.name
+        val reading = held.reading > 0
 
         createChannelIfNeeded()
 
+        ownSessionOwner = held.owner
         ownChatId = chatId
         ownChatName = chatName
         ownReading = reading
-        val shared = HandsFreeService.sharedNotification(chatId)
+        val shared = HandsFreeService.sharedNotification(ownSessionOwner)
         val notificationId = if (shared != null) HandsFreeService.SHARED_NOTIFICATION_ID else NOTIFICATION_ID
         val notification = shared ?: buildNotification(chatId, chatName, reading)
         try {
@@ -231,9 +247,15 @@ class GenerationForegroundService : Service() {
     /** Moves this service onto the notification it should show now (see [handsFreeNotificationChanged]). */
     private fun showCurrentNotification() {
         if (serviceDestroyed || activeService !== this || shownNotificationId == 0) return
-        val shared = HandsFreeService.sharedNotification(ownChatId)
+        val held = latestWork() ?: return
+        val ownerChanged = ownSessionOwner != held.owner || ownChatId != held.chatId || ownReading != (held.reading > 0)
+        ownSessionOwner = held.owner
+        ownChatId = held.chatId
+        ownChatName = held.name
+        ownReading = held.reading > 0
+        val shared = HandsFreeService.sharedNotification(ownSessionOwner)
         val id = if (shared != null) HandsFreeService.SHARED_NOTIFICATION_ID else NOTIFICATION_ID
-        if (id == shownNotificationId) return
+        if (id == shownNotificationId && !ownerChanged) return
         val notification = shared ?: buildNotification(ownChatId, ownChatName, ownReading)
         try {
             // Already in the foreground: this changes only its notification.
@@ -358,6 +380,8 @@ class GenerationForegroundService : Service() {
             flags = Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra("chatId", chatId)
             putExtra("name", chatName)
+            data = android.net.Uri.Builder().scheme("conversation").authority("open")
+                .appendPath(chatId.orEmpty()).appendPath(ownSessionOwner?.sessionId.orEmpty()).build()
         }
         val pi = PendingIntent.getActivity(
             this,
@@ -392,6 +416,7 @@ class GenerationForegroundService : Service() {
 
     private fun buildHangUpIntent(): PendingIntent {
         val intent = Intent(ChatActivity.ACTION_HANG_UP).setPackage(packageName)
+        ownSessionOwner?.putInto(intent)
         return PendingIntent.getBroadcast(
             this,
             1,

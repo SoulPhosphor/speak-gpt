@@ -69,6 +69,7 @@ class TtsPlayback(
         onlyPreserved: Boolean = false,
         onUnavailable: () -> Unit = {}) {
         stop()
+        val audioGeneration = PreservedVoiceAudio.generation()
         stateChanged = onPlayer
         invalidatedCallback = onInvalidated
         activeSourceId = sourceId
@@ -78,6 +79,7 @@ class TtsPlayback(
             var endpointName = ""
             var staged: File? = null
             var keptFile: File? = null
+            var playingRecord: PreservedVoiceAudio.Record? = null
             var startAtMs = 0
             var preparing = false
             try {
@@ -89,10 +91,12 @@ class TtsPlayback(
                     activeEndpointId = source.endpoint.id
                     endpointName = source.endpoint.label
                     val speech = PreservedVoiceAudio.speechFingerprint(source)
-                    val reusable = preserveFor?.let { PreservedVoiceAudio.matching(app, it, text, speech) }
+                    val reusable = preserveFor?.let { PreservedVoiceAudio.playbackCopy(app, it, text, speech, onlyPreserved, audioGeneration) }
                     if (reusable != null) {
                         // The same speech is already on the device: no new synthesis or charge.
                         keptFile = reusable.second
+                        staged = reusable.second
+                        playingRecord = reusable.first
                         if (onlyPreserved) startAtMs = reusable.first.positionMs
                     } else if (onlyPreserved) {
                         throw PreservedAudioUnavailable()
@@ -105,9 +109,15 @@ class TtsPlayback(
                         val latest = resolver.saved(sourceId, voiceId).getOrThrow()
                         if (latest.target != source.target || !latest.endpoint.sameConfiguration(source.endpoint))
                             throw CancellationException()
-                        keptFile = preserveFor?.let {
-                            PreservedVoiceAudio.keep(app, it, text, speech, audio.extension, audio.bytes)
+                        val kept = preserveFor?.let {
+                            PreservedVoiceAudio.keep(app, it, text, speech, audio.extension, audio.bytes, audioGeneration)
                         }
+                        val snapshot = if (kept != null) preserveFor?.let {
+                            PreservedVoiceAudio.playbackCopy(app, it, text, speech, resume = false, expectedGeneration = audioGeneration)
+                        } else null
+                        keptFile = snapshot?.second
+                        staged = snapshot?.second
+                        playingRecord = snapshot?.first
                         if (keptFile == null) {
                             staged = File.createTempFile("tts-audio-", audio.extension, app.cacheDir)
                             staged!!.writeBytes(audio.bytes)
@@ -117,10 +127,10 @@ class TtsPlayback(
                 token.deliver {
                     if (!stillCurrent()) return@deliver
                     preparing = true
-                    // Preserved audio is played in place and kept; a temporary file is deleted after.
+                    // Playback owns a temporary copy; the latest paid source stays preserved.
                     audioFile = staged
                     staged = null
-                    preservedPlaying = keptFile?.let { file -> preserveFor?.let { file to it } }
+                    preservedPlaying = playingRecord
                     val next = newPlayer()
                     player = next
                     stateChanged(next)
@@ -181,18 +191,18 @@ class TtsPlayback(
     private class PreservedAudioUnavailable : Exception()
 
     /** The preserved audio being played and its reply, so how far it got is saved. */
-    private var preservedPlaying: Pair<File, PreservedVoiceAudio.Owner>? = null
+    private var preservedPlaying: PreservedVoiceAudio.Record? = null
 
     /** Saves how far preserved audio has played, about every second, while it plays. */
     private fun trackPosition() {
-        val owner = preservedPlaying?.second ?: return
+        val record = preservedPlaying ?: return
         val current = player ?: return
         val poll = object : Runnable {
             override fun run() {
-                if (player !== current || preservedPlaying?.second != owner) return
+                if (player !== current || preservedPlaying != record) return
                 val position = runCatching { if (current.isPlaying) current.currentPosition else -1 }.getOrDefault(-1)
                 if (position >= 0) scope.launch(ioDispatcher) {
-                    runCatching { PreservedVoiceAudio.savePosition(app, owner, position) }
+                    runCatching { PreservedVoiceAudio.savePosition(app, record.owner, position, record.audioId, record.playbackId) }
                 }
                 main.postDelayed(this, POSITION_SAVE_MS)
             }

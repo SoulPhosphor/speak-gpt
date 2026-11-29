@@ -49,8 +49,9 @@ internal object ParallelRuntime {
         }, { transport }, { request -> TokenPricingCatalogClient.load(endpoint(request.assignment), request.assignment.modelId) },
             tools = ParallelImageTools({ ParallelImageRules.global(app) }, confirmImage, images::generate),
             keepAlive = {
-                val acquired = GenerationForegroundService.begin(app, chat.currentId, null)
-                AutoCloseable { if (acquired) GenerationForegroundService.end(app) }
+                val owner = org.teslasoft.assistant.conversation.voice.SessionOwner(chat.currentId, java.util.UUID.randomUUID().toString())
+                val acquired = GenerationForegroundService.begin(app, chat.currentId, null, owner = owner)
+                AutoCloseable { if (acquired) GenerationForegroundService.end(app, owner = owner) }
             })
     }
 }
