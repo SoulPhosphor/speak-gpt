@@ -31,9 +31,11 @@ import android.util.Log
  * attempting a model load.
  *
  * Transcription functions:
- *   - [initContextNative]    load a ggml model file → opaque handle (0 fail)
- *   - [releaseContextNative] free an init'd context
- *   - [transcribeNative]     run whisper_full on int16 PCM, return text
+ *   - [initContextNative]    load a ggml model file → opaque handle (0 fail):
+ *                            the weights plus the model's small continuity
+ *   - [releaseContextNative] free a loaded model (weights and continuity)
+ *   - [transcribeNative]     build a working state, run whisper_full on int16
+ *                            PCM, free the state; text on success
  */
 object LocalWhisperNative {
 
@@ -54,6 +56,11 @@ object LocalWhisperNative {
      * settings). The defaults that match the previously hardcoded behaviour:
      * useBeam=true, beamSize=5, temperature=0, suppressBlank=true,
      * singleSegment=false, noContext=true, initialPrompt="".
+     *
+     * The run's large working state exists only during this call. The typed
+     * result is written to [outResult] (read it with [WhisperNativeResult.read]);
+     * the returned text is non-null only when the run succeeded, so an empty
+     * string always means Whisper finished and produced nothing.
      */
     @JvmStatic external fun transcribeNative(
         handle: Long,
@@ -66,8 +73,9 @@ object LocalWhisperNative {
         suppressBlank: Boolean,
         singleSegment: Boolean,
         noContext: Boolean,
-        initialPrompt: String
-    ): String
+        initialPrompt: String,
+        outResult: LongArray
+    ): String?
 
     // Cooperative abort for an in-flight transcribeNative call. whisper_full
     // polls a callback between decode steps, so signalling here lets a hung

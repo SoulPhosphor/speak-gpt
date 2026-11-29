@@ -29,7 +29,7 @@ class ChatSearchIndexJournal private constructor(context: Context) {
     fun clearAll(): Boolean = prefs.edit().clear().commit()
 
     companion object {
-        private const val FILE_NAME = "chat_search_journal"
+        internal const val FILE_NAME = "chat_search_journal"
         fun get(context: Context) = ChatSearchIndexJournal(context)
     }
 }

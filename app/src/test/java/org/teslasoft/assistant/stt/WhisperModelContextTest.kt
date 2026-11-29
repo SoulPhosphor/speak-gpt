@@ -43,10 +43,37 @@ class WhisperModelContextTest {
         }
         override fun free(handle: Long) {
             frees.incrementAndGet()
+            if (workingStates.contains(handle)) violations.add("freed $handle while its working state was in use")
             if (!live.remove(handle)) violations.add("double free of $handle")
+            continuity.remove(handle)
         }
+
+        /** Handles whose transcription currently holds a working state. */
+        val workingStates: MutableSet<Long> = Collections.synchronizedSet(HashSet())
+        val statesBuilt = AtomicInteger()
+        /** Each loaded model's continuity: the turns it has transcribed. */
+        val continuity: MutableMap<Long, Int> = Collections.synchronizedMap(HashMap())
         override fun signalAbort() = abort.set(true)
         override fun clearAbort() = abort.set(false)
+
+        /**
+         * One native transcription as the JNI bridge runs it: a working state
+         * is built, used for the decode and freed before returning; the
+         * model's continuity is read and updated. Returns the turns this model
+         * had transcribed before.
+         */
+        fun transcribeInOwnState(handle: Long, steps: Int = 20, whileRunning: () -> Unit = {}): Int {
+            if (!live.contains(handle)) violations.add("working state built on freed $handle")
+            if (!workingStates.add(handle)) violations.add("two working states on $handle")
+            statesBuilt.incrementAndGet()
+            try {
+                whileRunning()
+                decode(handle, steps)
+                return continuity.merge(handle, 1, Int::plus)!! - 1
+            } finally {
+                workingStates.remove(handle)
+            }
+        }
 
         /** A decode that polls the abort flag, as whisper_full does. */
         fun decode(handle: Long, steps: Int = 20) {
@@ -133,6 +160,51 @@ class WhisperModelContextTest {
         assertTrue(native.violations.isEmpty())
     }
 
+    @Test fun eachTranscriptionBuildsAndFreesItsOwnWorkingState() = runBlocking {
+        ensure("small")
+        repeat(3) { turn ->
+            val earlier = context.withTranscription("small") { native.transcribeInOwnState(it) }
+            assertEquals("the model's continuity carries across turns", turn, earlier)
+            assertTrue("no working state is kept between turns", native.workingStates.isEmpty())
+        }
+        assertEquals(3, native.statesBuilt.get())
+        assertTrue(native.violations.isEmpty())
+    }
+
+    @Test fun releaseOrSwitchDuringATranscriptionWaitsForItsWorkingStateToBeFreed() =
+        runBlocking(Dispatchers.Default) {
+            for (switch in listOf(false, true)) {
+                ensure("base")
+                val started = CountDownLatch(1)
+                val transcription = async(Dispatchers.IO) {
+                    context.withTranscription("base") { handle ->
+                        native.transcribeInOwnState(handle, steps = 5_000) { started.countDown() }
+                    }
+                }
+                assertTrue(started.await(5, TimeUnit.SECONDS))
+                withTimeout(5_000) {
+                    if (switch) assertTrue(ensure("small")) else context.release()
+                }
+                transcription.await()
+                assertTrue(native.workingStates.isEmpty())
+                assertTrue(native.violations.joinToString(), native.violations.isEmpty())
+                context.release()
+            }
+            assertTrue(native.live.isEmpty())
+        }
+
+    @Test fun aModelLoadedAfterASwitchOrReleaseStartsWithNoContinuity() = runBlocking {
+        ensure("base")
+        context.withTranscription("base") { native.transcribeInOwnState(it) }
+        context.withTranscription("base") { native.transcribeInOwnState(it) }
+        ensure("small")
+        assertEquals(0, context.withTranscription("small") { native.transcribeInOwnState(it) })
+        context.release()
+        ensure("small")
+        assertEquals(0, context.withTranscription("small") { native.transcribeInOwnState(it) })
+        assertTrue(native.violations.isEmpty())
+    }
+
     @Test fun staleReleaseDoesNotFreeTheModelLoadedAfterIt() = runBlocking {
         ensure("base")
         val ticket = context.requestRelease()
@@ -216,13 +288,14 @@ class WhisperModelContextTest {
                         context.releaseLoadedBefore(ticket)
                     }
                     else -> context.withTranscription(model) { handle ->
-                        if (handle != 0L) native.decode(handle, steps = 3 + i % 5)
+                        if (handle != 0L) native.transcribeInOwnState(handle, steps = 3 + i % 5)
                     }
                 }
             }
         }
         jobs.forEach { it.join() }
         assertTrue(native.violations.joinToString(), native.violations.isEmpty())
+        assertTrue(native.workingStates.isEmpty())
         // At most the one loaded context remains; nothing leaked.
         val current = context.current()
         assertEquals(if (current == null) emptySet() else setOf(current.handle), native.live.toSet())

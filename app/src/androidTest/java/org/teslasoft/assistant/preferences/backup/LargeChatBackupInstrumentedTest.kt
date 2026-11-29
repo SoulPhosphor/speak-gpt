@@ -16,6 +16,7 @@
 
 package org.teslasoft.assistant.preferences.backup
 
+import org.teslasoft.assistant.preferences.backup.portable.BackupSourceChangeProbe
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -101,8 +102,10 @@ class LargeChatBackupInstrumentedTest {
         assertTrue(SecurePrefs.get(context, "chat_list").edit().putString("data", rows.toString()).commit())
 
         val output = tempFile("large.sgbak")
-        val written = PortableRecoveryWriter.createPackage(context, output, null, null, "large-chat-test")
-        assertTrue("writer result: $written", written is PortableRecoveryWriter.Result.Ok)
+        val (written, changes) = BackupSourceChangeProbe.around(context) {
+            PortableRecoveryWriter.createPackage(context, output, null, null, "large-chat-test")
+        }
+        assertTrue("writer result: $written; $changes", written is PortableRecoveryWriter.Result.Ok)
         written as PortableRecoveryWriter.Result.Ok
         assertEquals(FULL_CHATS + 2, written.chatCount)
         assertEquals(RecoveryBackupReceipt.STORAGE_LEGACY, written.chatSource?.storage)

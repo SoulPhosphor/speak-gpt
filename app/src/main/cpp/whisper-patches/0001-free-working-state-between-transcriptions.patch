@@ -1,0 +1,89 @@
+diff --git a/include/whisper.h b/include/whisper.h
+index 03ce110..7aef538 100644
+--- a/include/whisper.h
++++ b/include/whisper.h
+@@ -667,6 +667,19 @@ extern "C" {
+ 
+     // Get the no_speech probability for the specified segment
+     WHISPER_API float whisper_full_get_segment_no_speech_prob           (struct whisper_context * ctx, int i_segment);
++
++    // [phosphor] Continuity carried from one working state to the next, so the
++    // large working state can be freed between transcriptions without changing
++    // what later transcriptions produce: the previous text context and decoder
++    // zero's sampling generator. A new continuity matches a newly created state.
++    // The caller owns a continuity and frees it once with whisper_continuity_free.
++    struct whisper_continuity;
++    WHISPER_API struct whisper_continuity * whisper_continuity_init(void);
++    WHISPER_API void whisper_continuity_free(struct whisper_continuity * continuity);
++    // Copies the state's continuity into continuity (after whisper_full_with_state).
++    WHISPER_API void whisper_continuity_save(struct whisper_continuity * continuity, const struct whisper_state * state);
++    // Copies continuity into the state (before whisper_full_with_state).
++    WHISPER_API void whisper_continuity_restore(struct whisper_state * state, const struct whisper_continuity * continuity);
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/src/whisper.cpp b/src/whisper.cpp
+index 5a9f3df..3a5cc72 100644
+--- a/src/whisper.cpp
++++ b/src/whisper.cpp
+@@ -959,6 +959,8 @@ static bool whisper_kv_cache_init(
+ 
+ static void whisper_kv_cache_free(struct whisper_kv_cache & cache) {
+     ggml_backend_buffer_free(cache.buffer);
++    // [phosphor] forget the freed buffer so a later free is a no-op
++    cache.buffer = nullptr;
+ }
+ 
+ static bool whisper_kv_cache_find_slot(
+@@ -5644,7 +5646,10 @@ int whisper_full_with_state(
+                                 ctx->model.hparams.n_text_layer,
+                                 GGML_PAD(ctx->model.hparams.n_text_ctx, 256)*factor)) {
+                         WHISPER_LOG_ERROR("%s: whisper_kv_cache_init() failed for self-attention cache\n", __func__);
+-                        whisper_free_state(state);
++                        // [phosphor] the caller owns the state and frees it; freeing it here
++                        // left the caller with a dangling pointer. Mark the cache as needing
++                        // to be recreated in case the state is used again.
++                        state->kv_self_n_dec = 0;
+                         return -7;
+                     }
+ 
+@@ -7396,3 +7401,39 @@ static void whisper_log_callback_default(ggml_log_level level, const char * text
+     fputs(text, stderr);
+     fflush(stderr);
+ }
++
++// [phosphor] Continuity between working states.
++//
++// A whisper_state carries two pieces of information from one whisper_full
++// call to the next that change what later calls produce:
++//   - prompt_past: the previous text context (used when no_context is false;
++//     written at the end of every call, even one made with no_context true);
++//   - decoders[0].rng: the sampling generator of decoder 0, which is seeded
++//     only when the state is created (decoders 1.. are reseeded every call).
++// Everything else a call reads is either rewritten by the call before it is
++// read or does not affect the result. Saving these two after a call and
++// restoring them into a newly created state therefore lets the caller free
++// the large working state between calls without changing later results.
++
++struct whisper_continuity {
++    std::vector<whisper_token> prompt_past;
++    std::mt19937 rng0 = std::mt19937(0); // the seed whisper_init_state uses
++};
++
++struct whisper_continuity * whisper_continuity_init(void) {
++    return new whisper_continuity;
++}
++
++void whisper_continuity_free(struct whisper_continuity * continuity) {
++    delete continuity;
++}
++
++void whisper_continuity_save(struct whisper_continuity * continuity, const struct whisper_state * state) {
++    continuity->prompt_past = state->prompt_past;
++    continuity->rng0        = state->decoders[0].rng;
++}
++
++void whisper_continuity_restore(struct whisper_state * state, const struct whisper_continuity * continuity) {
++    state->prompt_past        = continuity->prompt_past;
++    state->decoders[0].rng    = continuity->rng0;
++}

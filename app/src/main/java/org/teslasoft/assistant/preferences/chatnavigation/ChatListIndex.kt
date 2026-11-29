@@ -37,6 +37,9 @@ import org.teslasoft.assistant.usage.UsageLogStore
  */
 object ChatListIndex {
 
+    /** The preferences file holding chat-list detail changes not yet applied. */
+    internal const val PENDING_FILE_NAME = "chat_list_details_pending"
+
     data class Entry(
         val hasBookmarks: Boolean,
         val mostUsedModel: String?,
@@ -460,7 +463,7 @@ object ChatListIndex {
     /** The records of changes not yet applied, kept in the app's private storage.
      *  Holds only chat IDs and which kind of detail changed. */
     private class PendingStore(context: Context) : Pending {
-        private val preferences = context.getSharedPreferences("chat_list_details_pending", Context.MODE_PRIVATE)
+        private val preferences = context.getSharedPreferences(PENDING_FILE_NAME, Context.MODE_PRIVATE)
         private var lastMark = 0L
 
         @Synchronized
