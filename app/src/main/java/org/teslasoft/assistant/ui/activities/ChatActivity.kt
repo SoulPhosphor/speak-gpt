@@ -1261,6 +1261,8 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
      * while generation cleanup or the hidden auto-title request is still busy.
      */
     internal fun disableTurnControlsUnlessTheyAreStops() {
+        // A turn is starting: an unanswered last message no longer offers Retry.
+        adapter?.setTrailingUserRetry(false)
         btnMicro?.isEnabled = transcriptionInProgress ||
             (readbackKeepAliveActive && !isHandsFreeEngaged())
         btnSend?.isEnabled = isHandsFreeEngaged()
@@ -2967,6 +2969,14 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             } else {
                 attachToRunningReply()
                 resumeWaitingImageApproval()
+                // A last message with no reply (Android ended the app before
+                // its turn could finish) offers Retry; nothing resends it by itself.
+                adapter?.setTrailingUserRetry(
+                    messages.lastOrNull()?.get("isBot") == false &&
+                        org.teslasoft.assistant.conversation.reply.ReplyRunRegistry.active(chatId)?.ended != false &&
+                        pendingImageConfirmation == null && !requestPreparationInProgress
+                )
+                session.recoverInterruptedHandsFree()
             }
         }
     }
@@ -7599,7 +7609,9 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         ttsRemainingText = ""
         finalTtsUtteranceId = null
         ttsUtteranceText.clear()
-        speak(toSpokenText(message))
+        val spoken = toSpokenText(message)
+        session.beginReadback(messages.getOrNull(position)?.takeIf { it["isBot"] == true }, spoken)
+        speak(spoken)
     }
 
     override fun hasParallelUnsaved(position: Int) = parallelChat.unsaved(position)
@@ -7664,7 +7676,14 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         if (parallelChat.regenerate(position)) return
         if (org.teslasoft.assistant.ui.chat.setup.ExperimentalSetupGuard.block(this, preferences)) return
         if (position < 0 || position >= messages.size) return
-        if (messages[position]["isBot"] != true) return
+        if (messages[position]["isBot"] != true) {
+            // Retry on the last message, which has no reply: sends it again, once, on request.
+            if (position == messages.lastIndex && !isAiCurrentlyBusy()) {
+                adapter?.setTrailingUserRetry(false)
+                withResummarizeDecision(position) { onRetryClick() }
+            }
+            return
+        }
         // Adapter rows explain this with an anchored popup. Keep this guard so
         // stale/recycled UI or any future caller can never bypass the history lock.
         if (regenerateLockKind(position) != null) return

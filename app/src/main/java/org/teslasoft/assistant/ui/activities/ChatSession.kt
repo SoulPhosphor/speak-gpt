@@ -441,6 +441,7 @@ import org.teslasoft.assistant.ui.activities.ChatActivity.Companion.DICTATION_RE
 import org.teslasoft.assistant.ui.activities.ChatActivity.Companion.EXTRA_QUICK_SETTINGS_COMPOSER_TOKEN
 import org.teslasoft.assistant.ui.activities.ChatActivity.Companion.STATE_EXPLICIT_IMAGINE_DRAFT
 import org.teslasoft.assistant.ui.activities.ChatActivity.Companion.ACTION_HANG_UP
+import org.teslasoft.assistant.tts.api.PreservedVoiceAudio
 import org.teslasoft.assistant.ui.activities.ChatActivity.Companion.INCLUDES_KEY
 import org.teslasoft.assistant.ui.activities.ChatActivity.Companion.REPLY_SAVE_DETECTED_DURING
 import org.teslasoft.assistant.ui.activities.ChatActivity.Companion.memoryDegradedNotified
@@ -603,6 +604,48 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         val listener = android.view.View.OnClickListener(stop)
         progressStop = listener
         progress?.setOnClickListener(listener)
+    }
+
+    // ---- What is being read aloud, so an interrupted readback can be finished ----
+
+    /** The reply being read aloud (its chat and permanent ID), or null when the speech is not a reply's. */
+    internal var readbackOwner: PreservedVoiceAudio.Owner? = null
+    /** The whole spoken text of that readback. */
+    internal var readbackSpoken: String = ""
+    /** Where the part being spoken by the phone's voice starts in [readbackSpoken]; -1 when unknown. */
+    @Volatile internal var ttsChunkBase = -1
+    private var savedReadbackOffset = -1
+
+    /** A readback of [row] (a reply) speaking [spoken] begins; any other speech has no owner. */
+    internal fun beginReadback(row: Map<String, Any>?, spoken: String) {
+        val id = row?.let { org.teslasoft.assistant.preferences.MessageIdentity.idOf(it) }.orEmpty()
+        readbackOwner = if (id.isNotBlank() && chatId.isNotBlank()) PreservedVoiceAudio.Owner(chatId, id) else null
+        readbackSpoken = spoken
+        ttsChunkBase = -1
+        savedReadbackOffset = -1
+    }
+
+    /**
+     * A hands-free readback reached [offset] of the reply: saved so a
+     * conversation Android ends can finish it from there. Only forward, and
+     * only for a loop readback of a reply.
+     */
+    private fun readbackProgressed(voice: org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryState.Voice, offset: Int) {
+        val owner = readbackOwner ?: return
+        if (!handsFreeReadbackExpected || offset < savedReadbackOffset) return
+        if (offset == savedReadbackOffset) return
+        savedReadbackOffset = offset
+        val spoken = readbackSpoken
+        org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryStore.later {
+            org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryStore.reading(
+                applicationContext, owner.chatId,
+                org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryState.Readback(
+                    voice, owner.messageId,
+                    org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryState.fingerprint(spoken),
+                    offset
+                )
+            )
+        }
     }
 
     /** The hands-free conversation ended while no screen showed it. */
@@ -1271,6 +1314,13 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 start > ttsSpokenRangeStart
             ) {
                 ttsSpokenRangeStart = start
+                val base = ttsChunkBase
+                if (base >= 0) {
+                    readbackProgressed(
+                        org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryState.Voice.DEVICE,
+                        org.teslasoft.assistant.conversation.voice.SentenceStarts.startOfSentence(readbackSpoken, base + start)
+                    )
+                }
             }
         }
         override fun onDone(utteranceId: String?) {
@@ -1444,6 +1494,13 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 return
             }
             handsFreeTurnRetries = 0
+            val freshStart = listenAfterRecoveredReadback
+            listenAfterRecoveredReadback = null
+            if (freshStart != null) {
+                // The recovered conversation's first listening turn starts as a fresh start does.
+                voiceLogGroup.run { startHandsFreeListening(freshStart) }
+                return
+            }
             voiceLogGroup.run {
                 logVoiceEvent("readback finished; reopening mic ($effModel)")
                 if (effModel == "whisper-local") {
@@ -1472,6 +1529,10 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     internal fun onHandsFreeReadbackFinished() {
         if (!handsFreeReadbackExpected) return
         handsFreeReadbackExpected = false
+        val endedChat = chatId
+        org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryStore.later {
+            org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryStore.readingEnded(applicationContext, endedChat)
+        }
         handsFreeReadbackToken++
         // TTS completion arrives on a binder thread, but all loop state
         // (isRecording, cancelState, …) is owned by the main thread. Deciding
@@ -2572,13 +2633,25 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
      *  end-of-speech and therefore loop; cloud Whisper cannot, so on that engine
      *  the button just runs a single transcription turn (never engaging a loop
      *  that could never re-arm and would strand the flag on). */
-    internal fun startHandsFreeByUser() {
+    internal fun startHandsFreeByUser() = startHandsFree(recovered = null)
+
+    /**
+     * Starts the hands-free conversation the way the conversation button
+     * does. [recovered] is the readback to finish when this chat is
+     * recovering a conversation Android ended: it is finished first, and the
+     * conversation then listens. A recovered start never cancels anything; it
+     * listens to answer an image still waiting for Create or Cancel.
+     */
+    private fun startHandsFree(recovered: RecoveredReadback?) {
         ChatSessionRegistry.microphoneWanted(this)
         if (setupBlocksSend(preferences, handsFree = true)) return
         if (chatStorageUnavailable) return
         if (isAiCurrentlyBusy()) {
-            cancelAllAiActivity("conversation button tap (busy) on this screen")
-            return
+            if (recovered == null) {
+                cancelAllAiActivity("conversation button tap (busy) on this screen")
+                return
+            }
+            if (pendingImageConfirmation == null) return
         }
         var engine = preferences!!.getEffectiveAudioModel()
         if (engine == "whisper-local" && !org.teslasoft.assistant.stt.NativeCpuSupport.isSupported()) {
@@ -2599,9 +2672,116 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         preferences?.setHandsFreeMode(true)
         handsFreeStopped = false
         voiceLogGroup.run {
-            logVoiceEvent("hands-free engaged (conversation button)")
-            if (engine == "google") handleGoogleSpeechRecognition() else handleLocalWhisperSpeechRecognition()
+            logVoiceEvent(
+                if (recovered == null) "hands-free engaged (conversation button)"
+                else "hands-free engaged (recovered after Android ended the app)"
+            )
+            if (recovered != null && recovered.plan !is org.teslasoft.assistant.conversation.voice.ReadbackRecovery.None &&
+                recovered.plan !is org.teslasoft.assistant.conversation.voice.ReadbackRecovery.Skip &&
+                pendingImageConfirmation == null
+            ) {
+                finishRecoveredReadback(recovered, engine)
+            } else {
+                startHandsFreeListening(engine)
+            }
         }
+    }
+
+    /** Opens the microphone for a hands-free conversation that is starting. */
+    private fun startHandsFreeListening(engine: String) {
+        if (engine == "google") handleGoogleSpeechRecognition() else handleLocalWhisperSpeechRecognition()
+    }
+
+    /** The reply a recovering conversation was reading when Android ended the app, and how to finish it. */
+    internal class RecoveredReadback(
+        val row: Map<String, Any>,
+        val spoken: String,
+        val plan: org.teslasoft.assistant.conversation.voice.ReadbackRecovery
+    )
+
+    /** The engine to start listening with once a recovered readback finishes; null otherwise. */
+    private var listenAfterRecoveredReadback: String? = null
+    /** The next API readback plays only the preserved audio, from where it stopped. */
+    private var preservedAudioOnly = false
+
+    /**
+     * Finishes the interrupted readback: the phone's voice reads the rest
+     * from the saved sentence, or the preserved API audio plays from where it
+     * stopped. Its ending starts listening as a fresh start does.
+     */
+    private fun finishRecoveredReadback(recovered: RecoveredReadback, engine: String) {
+        startHandsFreeService()
+        handsFreeReadbackExpected = true
+        listenAfterRecoveredReadback = engine
+        micHandsFreeActive(listening = false)
+        beginHandsFreeReadbackWatch(startTimeoutMs = HANDS_FREE_HARD_FALLBACK_MS)
+        ttsErrorRetries = 0
+        ttsRemainingText = ""
+        finalTtsUtteranceId = null
+        ttsUtteranceText.clear()
+        beginReadback(recovered.row, recovered.spoken)
+        when (val plan = recovered.plan) {
+            is org.teslasoft.assistant.conversation.voice.ReadbackRecovery.Device -> speak(plan.text)
+            org.teslasoft.assistant.conversation.voice.ReadbackRecovery.PreservedAudio -> {
+                preservedAudioOnly = true
+                speak(recovered.spoken)
+            }
+            else -> onHandsFreeReadbackFinished()
+        }
+    }
+
+    /**
+     * This chat is opening after Android ended the app during its hands-free
+     * conversation (and the Conversation Interrupted notification was not
+     * dismissed): the recovery is used up, the unfinished readback is
+     * finished where it can be exactly, and the conversation listens again.
+     * Nothing is sent or synthesized again.
+     */
+    internal fun recoverInterruptedHandsFree() {
+        if (chatId.isBlank() || chatStorageUnavailable) return
+        val state = org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryStore.read(this) ?: return
+        if (!state.recovers || state.chatId != chatId) return
+        org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryStore.clear(this)
+        org.teslasoft.assistant.service.HandsFreeRecoveryNotice.cancel(this)
+        val saved = state.readback
+        val row = saved?.let { readback ->
+            messages.firstOrNull {
+                it["isBot"] == true && org.teslasoft.assistant.preferences.MessageIdentity.idOf(it) == readback.messageId
+            }
+        }
+        val spoken = row?.let { toSpokenText(it["message"].toString()) }
+        // Only the voice kind still selected can play its own kind of
+        // recovery; the preserved API audio is proven again when it is played.
+        val apiSelected = preferences?.getSelectedTtsVoice()?.kind == TtsVoiceKind.API
+        val plan = org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryRules.readback(
+            saved,
+            spoken.takeIf {
+                saved == null || (saved.voice == org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryState.Voice.API) == apiSelected
+            },
+            preservedAudioMatches = apiSelected
+        )
+        if (saved != null) {
+            val voice = saved.voice.name.lowercase()
+            logVoiceEventAlways(when (plan) {
+                is org.teslasoft.assistant.conversation.voice.ReadbackRecovery.Device ->
+                    "recovering the interrupted readback with the phone's voice from character ${plan.offset} " +
+                        "of ${spoken?.length ?: 0}, then listening"
+                org.teslasoft.assistant.conversation.voice.ReadbackRecovery.PreservedAudio ->
+                    "recovering the interrupted readback from the preserved voice audio, then listening"
+                org.teslasoft.assistant.conversation.voice.ReadbackRecovery.None ->
+                    "the interrupted readback had already reached the end; listening"
+                org.teslasoft.assistant.conversation.voice.ReadbackRecovery.Skip -> "recovered readback skipped: " + when {
+                    row == null -> "the reply being read ($voice voice) is no longer in the chat"
+                    (saved.voice == org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryState.Voice.API) != apiSelected ->
+                        "the selected voice changed from the $voice voice used for the readback"
+                    else -> "the reply's text changed since it was read"
+                } + "; listening"
+            })
+        }
+        startHandsFree(
+            if (row != null && spoken != null) RecoveredReadback(row, spoken, plan)
+            else RecoveredReadback(emptyMap(), "", plan)
+        )
     }
     /** Stop hands-free from the conversation button. cancelAllAiActivity is the
      *  same full teardown the mic-tap stop and the notification Hang Up use
@@ -2695,6 +2875,13 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     }
     internal fun startHandsFreeService() {
         ensurePostNotificationsPermission()
+        // Saved before anything can end the process, so a conversation Android
+        // ends is recovered (and one that ends while the app runs is cleared).
+        val startedChat = chatId
+        val startedName = chatName
+        org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryStore.later {
+            org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryStore.started(applicationContext, startedChat, startedName)
+        }
         try {
             HandsFreeService.start(this, chatId, chatName)
         } catch (e: Exception) {
@@ -2708,6 +2895,13 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         }
     }
     internal fun stopHandsFreeService(reason: String) {
+        // Another chat's conversation (running without its screen) keeps its service.
+        if (HandsFreeService.runningForAnotherChat(chatId)) return
+        // The conversation ended while the app ran: there is nothing to recover.
+        val endedChat = chatId
+        org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryStore.later {
+            org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryStore.clearFor(applicationContext, endedChat)
+        }
         // System Logs records a running conversation ending, and why.
         if (HandsFreeService.isRunning) {
             org.teslasoft.assistant.util.ResourceDiagnostics.handsFreeEnded(this, reason)
@@ -3090,6 +3284,11 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             ttsRemainingText = ""
             finalTtsUtteranceId = null
             ttsUtteranceText.clear()
+            // The reply this readback reads, when the text is a reply's.
+            beginReadback(
+                messages.lastOrNull { it["isBot"] == true }?.takeIf { it["message"]?.toString() == message },
+                toSpokenText(message)
+            )
         }
 
         if (handsFree && willReadAloud) {
@@ -3267,6 +3466,12 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 // monotonic, so a stale marker can never match a new failure).
                 ttsRangeUtteranceId = utteranceId
                 ttsSpokenRangeStart = 0
+                // Where this part starts in the whole reply, so recovery can
+                // continue from it even if the engine reports no finer position.
+                ttsChunkBase = readbackSpoken.takeIf { it.endsWith(message) }?.let { it.length - message.length } ?: -1
+                if (ttsChunkBase >= 0) {
+                    readbackProgressed(org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryState.Voice.DEVICE, ttsChunkBase)
+                }
                 ttsUtteranceText[utteranceId] = chunk
                 finalTtsUtteranceId = if (ttsRemainingText.isEmpty()) utteranceId else null
                 val result = engine.speak(chunk, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
@@ -3286,7 +3491,18 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         } else {
             val playback = apiReadback ?: TtsPlayback(this).also { apiReadback = it }
             val usagePreferences = preferences
+            val owner = readbackOwner?.takeIf { readbackSpoken == message }
+            val onlyPreserved = preservedAudioOnly && owner != null
+            preservedAudioOnly = false
             playback.play(selected.sourceId, selected.voiceId, message, TtsOperation.SPEECH,
+                preserveFor = owner,
+                onlyPreserved = onlyPreserved,
+                // The preserved audio no longer matches: the readback is skipped, never paid for again.
+                onUnavailable = {
+                    logVoiceEventAlways("recovered readback skipped: the preserved voice audio is missing or " +
+                            "no longer matches this reply's text and voice settings (nothing was synthesized); listening")
+                    finishApiReadback()
+                },
                 // Read-aloud and hands-free readback belong to this chat. The charge is recorded
                 // when the audio arrives, whatever playback does afterwards.
                 onSynthesized = { billed ->
@@ -3302,6 +3518,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 onStart = {
                     logTtsLifecycle("TTS onStart engine=openai")
                     beginHandsFreeReadbackWatch()
+                    readbackProgressed(org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryState.Voice.API, 0)
                 },
                 onDone = {
                     logTtsLifecycle("TTS onDone engine=openai")

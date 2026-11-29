@@ -760,6 +760,10 @@
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
+        <receiver
+            android:name=".service.HandsFreeRecoveryNotice$Dismissed"
+            android:exported="false" />
+
         <service
             android:name=".service.GenerationForegroundService"
             android:exported="false"

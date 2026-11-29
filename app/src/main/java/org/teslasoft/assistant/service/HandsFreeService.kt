@@ -125,6 +125,12 @@ class HandsFreeService : Service() {
             context.stopService(Intent(context, HandsFreeService::class.java))
         }
 
+        /** A hands-free conversation runs, on a chat other than [chatId]. */
+        fun runningForAnotherChat(chatId: String?): Boolean {
+            val service = activeService ?: return false
+            return isRunning && service.chatId != chatId
+        }
+
         /** The notification id the hands-free conversation shows its state under. */
         internal const val SHARED_NOTIFICATION_ID = NOTIFICATION_ID
 
@@ -175,6 +181,15 @@ class HandsFreeService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent == null) {
+            // Android restarted this service on its own after it ended the
+            // app's process mid-conversation. Nothing is listening and nothing
+            // is taken (no microphone, no locks, no foreground): the user is
+            // told the conversation was interrupted, and the service stops.
+            HandsFreeRecoveryNotice.postIfDue(this, conversationRunning = false)
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
         val startChatId = intent?.getStringExtra(EXTRA_CHAT_ID)
         // A new conversation starts listening; a repeated start for the same
         // conversation keeps the state it shows.
@@ -235,11 +250,11 @@ class HandsFreeService : Service() {
         // A reply already being received for this conversation shows under
         // this one notification from now on.
         GenerationForegroundService.handsFreeNotificationChanged()
-        // NOT sticky: if the OS kills this service (or the app is closed), it must
-        // stay dead. START_STICKY would have Android resurrect it with a null
-        // intent and no Activity driving it — a zombie that re-holds the mic
-        // foreground type + wake lock and starves other apps' voice/mic input.
-        return START_NOT_STICKY
+        // Sticky so that, when Android ends the app's process mid-conversation,
+        // it starts this service again: that restart (a null intent, above)
+        // only tells the user the conversation was interrupted and stops. It
+        // never re-holds the microphone, its foreground type or a wake lock.
+        return START_STICKY
     }
 
     private fun beginWakeLockSession() {
