@@ -1,0 +1,311 @@
+/**************************************************************************
+ * Copyright (c) 2023-2026 Dmytro Ostapenko. All rights reserved.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *  http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ **************************************************************************/
+
+package org.teslasoft.assistant.ui.activities
+
+import android.app.Notification
+import android.app.NotificationManager
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.ParcelFileDescriptor
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.FileInputStream
+import java.util.UUID
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryRules
+import org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryState
+import org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryStore
+import org.teslasoft.assistant.preferences.ChatPreferences
+import org.teslasoft.assistant.preferences.MessageIdentity
+import org.teslasoft.assistant.preferences.Preferences
+import org.teslasoft.assistant.preferences.SecurePrefs
+import org.teslasoft.assistant.preferences.chatstore.ChatStorageAuthority
+import org.teslasoft.assistant.preferences.damaged.DamagedChatOperation
+import org.teslasoft.assistant.service.HandsFreeRecoveryNotice
+import org.teslasoft.assistant.service.HandsFreeService
+
+/**
+ * A hands-free conversation keeps going with no chat screen: a screen
+ * opened on its chat finds it again; Hang Up, deletion, a restore, the
+ * service ending or the microphone used on another chat end it; and a
+ * conversation Android ended is recovered once, without sending anything.
+ */
+@RunWith(AndroidJUnit4::class)
+class ChatSessionContinuityInstrumentedTest {
+
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val app: Context = instrumentation.targetContext.applicationContext
+    private val chats get() = ChatPreferences.getChatPreferences()
+    private val ids = ArrayList<String>()
+    private val sessions = ArrayList<ChatSession>()
+    private val reply = "First sentence of the reply. Second sentence follows here. Third one ends it."
+
+    @Before fun setUp() {
+        ChatStorageAuthority.clearForTest(app)
+        shell("pm grant ${app.packageName} android.permission.RECORD_AUDIO")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            shell("pm grant ${app.packageName} android.permission.POST_NOTIFICATIONS")
+        }
+        HandsFreeRecoveryStore.clear(app)
+    }
+
+    @After fun tearDown() {
+        onMain { sessions.forEach { s -> if (!s.closed) { s.releaseConversation("test ended"); s.close() } } }
+        onMain { HandsFreeService.stop(app) }
+        waitFor("hands-free stops") { !HandsFreeService.isRunning }
+        HandsFreeRecoveryStore.clear(app)
+        HandsFreeRecoveryNotice.cancel(app)
+        ids.forEach { id ->
+            SecurePrefs.get(app, "chat_$id").edit().clear().commit()
+            SecurePrefs.get(app, "settings.$id").edit().clear().commit()
+        }
+    }
+
+    private fun row(text: String, bot: Boolean) = hashMapOf<String, Any>(
+        "message" to text, "isBot" to bot, MessageIdentity.KEY to UUID.randomUUID().toString()
+    )
+
+    private fun storedChat(): String {
+        val id = UUID.randomUUID().toString().also(ids::add)
+        chats.saveChatHistory(app, id, arrayListOf(row("Tell me a story", false), row(reply, true)), synchronous = true)
+        return id
+    }
+
+    private fun stored(chatId: String) =
+        chats.getChatByIdResult(app, chatId, DamagedChatOperation.OPENING_A_CHAT).messages
+
+    /** The conversation as a chat screen sets it up, with no screen attached. */
+    private fun session(chatId: String): ChatSession = onMain {
+        ChatSession(app).apply {
+            this.chatId = chatId
+            chatName = "Story time"
+            preferences = Preferences.getPreferences(app, chatId)
+            messages = ArrayList(stored(chatId).map { HashMap(it) })
+            listenForHangUp()
+        }.also(sessions::add)
+    }
+
+    /** Starts its hands-free conversation the way the loop does, while the app is in front. */
+    private fun engage(session: ChatSession) {
+        ActivityScenario.launch(MemoryControlsActivity::class.java).use {
+            onMain {
+                session.preferences?.setHandsFreeMode(true)
+                session.handsFreeStopped = false
+                session.startHandsFreeService()
+            }
+            waitFor("hands-free starts") { HandsFreeService.isRunning }
+        }
+        waitFor("the conversation is saved for recovery") { HandsFreeRecoveryStore.read(app)?.chatId == session.chatId }
+    }
+
+    private fun continueWithoutScreen(session: ChatSession) = onMain {
+        assertTrue(session.continuesWithoutScreen())
+        ChatSessionRegistry.keep(session)
+    }
+
+    private fun hangUp() = app.sendBroadcast(Intent(ChatActivity.ACTION_HANG_UP).setPackage(app.packageName))
+
+    @Test fun aRunningConversationGoesOnWithoutItsScreenAndItsChatFindsItAgain() {
+        val chat = storedChat()
+        val session = session(chat)
+        assertFalse("not a running conversation yet", onMain { session.continuesWithoutScreen() })
+        engage(session)
+        continueWithoutScreen(session)
+        assertSame(session, onMain { ChatSessionRegistry.continuing(chat) })
+        assertNull(onMain { ChatSessionRegistry.continuing("another chat") })
+        assertTrue(HandsFreeService.isRunning)
+        assertFalse(session.closed)
+        // A chat being deleted is never kept going.
+        onMain { session.deletingChat = true }
+        assertFalse(onMain { session.continuesWithoutScreen() })
+        onMain { session.deletingChat = false }
+    }
+
+    @Test fun hangUpEndsAConversationWithNoScreenAndLeavesNothingToRecover() {
+        val chat = storedChat()
+        val session = session(chat)
+        engage(session)
+        continueWithoutScreen(session)
+        hangUp()
+        waitFor("the conversation ends") { session.closed }
+        waitFor("its service stops") { !HandsFreeService.isRunning }
+        assertNull(onMain { ChatSessionRegistry.current() })
+        assertFalse(Preferences.getPreferences(app, chat).getHandsFreeMode())
+        waitFor("nothing is left to recover") { HandsFreeRecoveryStore.read(app) == null }
+        assertEquals("the chat is unchanged", 2, stored(chat).size)
+    }
+
+    @Test fun anotherChatsScreenClosingNeverStopsTheRunningConversation() {
+        val running = session(storedChat())
+        engage(running)
+        continueWithoutScreen(running)
+        val other = session(storedChat())
+        onMain { other.releaseConversation("chat screen destroyed"); other.close() }
+        Thread.sleep(1_000)
+        assertTrue(HandsFreeService.isRunning)
+        assertFalse(running.closed)
+        assertEquals(running.chatId, HandsFreeRecoveryStore.read(app)?.chatId)
+    }
+
+    @Test fun usingTheMicrophoneOnAnotherChatHangsUpTheRunningConversationFirst() {
+        val running = session(storedChat())
+        engage(running)
+        continueWithoutScreen(running)
+        val other = session(storedChat())
+        onMain { ChatSessionRegistry.microphoneWanted(other) }
+        waitFor("the running conversation ends") { running.closed }
+        waitFor("its service stops") { !HandsFreeService.isRunning }
+        assertFalse(other.closed)
+    }
+
+    @Test fun deletingTheChatEndsItsConversationAndNothingIsWrittenAfterwards() {
+        val chat = storedChat()
+        val session = session(chat)
+        engage(session)
+        continueWithoutScreen(session)
+        ChatSessionRegistry.chatsDeleted(setOf(chat))
+        HandsFreeRecoveryStore.chatsRemoved(app, setOf(chat))
+        waitFor("the conversation ends") { session.closed }
+        onMain {
+            session.messages.add(row("written after deletion", false))
+            session.saveSettings(synchronous = true)
+        }
+        assertEquals("nothing written after deletion", 2, stored(chat).size)
+        assertNull(HandsFreeRecoveryStore.read(app))
+    }
+
+    @Test fun aRestoreEndsTheConversationAndItsRecovery() {
+        val session = session(storedChat())
+        engage(session)
+        continueWithoutScreen(session)
+        ChatSessionRegistry.chatSetReplaced()
+        HandsFreeRecoveryStore.chatsRemoved(app, null)
+        waitFor("the conversation ends") { session.closed }
+        assertNull(HandsFreeRecoveryStore.read(app))
+    }
+
+    @Test fun theServiceEndingEndsAConversationWithNoScreen() {
+        val session = session(storedChat())
+        engage(session)
+        continueWithoutScreen(session)
+        onMain { HandsFreeService.stop(app) }
+        waitFor("the conversation ends") { session.closed }
+    }
+
+    /**
+     * What a conversation Android ended leaves behind (its saved state, with
+     * the reply read up to the second sentence) is recovered once: the
+     * notification is posted, the next opening goes to the chat, the reply
+     * continues from the saved sentence, and nothing is sent.
+     */
+    @Test fun aConversationAndroidEndedIsRecoveredOnceFromTheSavedSentenceWithoutSendingAnything() {
+        val chat = storedChat()
+        val replyId = MessageIdentity.idOf(stored(chat).last())
+        val offset = reply.indexOf("Second")
+        HandsFreeRecoveryStore.started(app, chat, "Story time")
+        HandsFreeRecoveryStore.reading(app, chat, HandsFreeRecoveryState.Readback(
+            HandsFreeRecoveryState.Voice.DEVICE, replyId, HandsFreeRecoveryState.fingerprint(reply), offset))
+
+        // Android starts the service again on its own: it only tells the user.
+        HandsFreeRecoveryNotice.postIfDue(app, conversationRunning = false)
+        val manager = app.getSystemService(NotificationManager::class.java)
+        val notice = waitForValue("Conversation Interrupted") { manager.activeNotifications.firstOrNull { it.id == 9924 } }
+        assertEquals("Conversation Interrupted", notice.notification.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString())
+        assertEquals("Tap to continue", notice.notification.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString())
+        assertNotNull(notice.notification.deleteIntent)
+        assertFalse(HandsFreeService.isRunning)
+        assertTrue(HandsFreeRecoveryStore.read(app)!!.notified)
+        HandsFreeRecoveryNotice.postIfDue(app, conversationRunning = false)
+        assertEquals("posted once", 1, manager.activeNotifications.count { it.id == 9924 })
+
+        // The next opening goes to the chat.
+        assertEquals(chat, HandsFreeRecoveryRules.launchChat(HandsFreeRecoveryStore.read(app)) { it == chat })
+
+        // The chat opens in a new process: the conversation recovers.
+        val before = stored(chat).map { it["message"] }
+        val session = session(chat)
+        val rest = reply.substring(offset)
+        ActivityScenario.launch(MemoryControlsActivity::class.java).use {
+            onMain { session.recoverInterruptedHandsFree() }
+            // Waiting for the voice to start, or already handed to it: only the unfinished part.
+            waitFor("the rest of the reply is handed to the phone's voice") {
+                onMain { session.pendingSpeak == rest || rest in session.ttsUtteranceText.values || session.ttsChunkBase == offset }
+            }
+        }
+        assertEquals(reply, onMain { session.readbackSpoken })
+        assertTrue(Preferences.getPreferences(app, chat).getHandsFreeMode())
+        assertEquals("nothing sent or added", before, stored(chat).map { it["message"] })
+        assertEquals(2, onMain { session.messages.size })
+        waitFor("the notification goes") { manager.activeNotifications.none { it.id == 9924 } }
+        // Recovered once: the interruption is used up. What is saved now is
+        // the recovered conversation running again (not yet announced, and
+        // no longer the old readback position).
+        waitFor("the interruption is used up") {
+            HandsFreeRecoveryStore.read(app)?.let { !it.notified && it.readback?.offset != offset } ?: true
+        }
+    }
+
+    @Test fun dismissingTheNotificationWithdrawsTheRecoveryAndLeavesTheChatAlone() {
+        val chat = storedChat()
+        HandsFreeRecoveryStore.started(app, chat, "Story time")
+        HandsFreeRecoveryNotice.postIfDue(app, conversationRunning = false)
+        HandsFreeRecoveryNotice.Dismissed().onReceive(app, Intent())
+        waitFor("dismissed") { HandsFreeRecoveryStore.read(app)?.dismissed == true }
+        assertNull(HandsFreeRecoveryRules.launchChat(HandsFreeRecoveryStore.read(app)) { true })
+        val session = session(chat)
+        onMain { session.recoverInterruptedHandsFree() }
+        assertFalse(Preferences.getPreferences(app, chat).getHandsFreeMode())
+        assertNull(onMain { session.pendingSpeak })
+        assertEquals(2, stored(chat).size)
+    }
+
+    private fun <T> onMain(block: () -> T): T {
+        var result: Result<T>? = null
+        instrumentation.runOnMainSync { result = runCatching(block) }
+        return result!!.getOrThrow()
+    }
+
+    private fun waitFor(what: String, timeoutMillis: Long = 15_000, condition: () -> Boolean) {
+        waitForValue(what, timeoutMillis) { if (condition()) Unit else null }
+    }
+
+    private fun <T : Any> waitForValue(what: String, timeoutMillis: Long = 15_000, value: () -> T?): T {
+        val until = System.currentTimeMillis() + timeoutMillis
+        while (true) {
+            value()?.let { return it }
+            if (System.currentTimeMillis() > until) throw AssertionError("Timed out waiting for: $what")
+            Thread.sleep(100)
+        }
+    }
+
+    private fun shell(command: String) {
+        val output: ParcelFileDescriptor = instrumentation.uiAutomation.executeShellCommand(command)
+        FileInputStream(output.fileDescriptor).use { it.readBytes() }
+        output.close()
+    }
+}

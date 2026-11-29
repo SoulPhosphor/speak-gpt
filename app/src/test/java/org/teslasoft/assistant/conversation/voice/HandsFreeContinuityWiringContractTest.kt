@@ -1,0 +1,106 @@
+/**************************************************************************
+ * Copyright (c) 2023-2026 Dmytro Ostapenko. All rights reserved.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *  http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ **************************************************************************/
+
+package org.teslasoft.assistant.conversation.voice
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.teslasoft.assistant.testing.readChatSource
+import java.io.File
+
+/** How the chat screen, its conversation and the services connect for hands-free continuity. */
+class HandsFreeContinuityWiringContractTest {
+
+    private fun file(relative: String): File =
+        listOf(File("src/main/java/org/teslasoft/assistant/$relative"), File("app/src/main/java/org/teslasoft/assistant/$relative"))
+            .first { it.isFile }
+
+    private val chat by lazy { file("ui/activities/ChatActivity.kt").readChatSource() }
+    private fun source(relative: String) = file(relative).readText()
+    private fun body(text: String, start: String) = text.substringAfter(start).substringBefore("\n    }\n")
+
+    @Test fun closingTheScreenLetsARunningHandsFreeConversationGoOnAndReleasesEverythingElse() {
+        val destroy = body(chat, "public override fun onDestroy() {")
+        assertTrue(destroy.contains("val continuing = session.continuesWithoutScreen()"))
+        assertTrue(destroy.contains("if (!continuing) session.cancelWork()"))
+        assertTrue(destroy.indexOf("session.detachScreen(this, fillOpenChatId)") in 0 until
+            destroy.indexOf("session.releaseConversation(\"chat screen destroyed\")"))
+        assertTrue(destroy.contains("if (!continuing) session.close()"))
+        assertTrue(destroy.contains("if (!continuing && isFinishing && pendingConversation"))
+        val continues = body(chat, "fun continuesWithoutScreen(): Boolean =")
+        for (rule in listOf("isHandsFreeEngaged()", "HandsFreeService.isRunning", "!deletingChat", "!holdSavesForDeletion", "!chatStorageUnavailable"))
+            assertTrue(rule, continues.contains(rule))
+    }
+
+    @Test fun reopeningTheChatAttachesToTheRunningConversationWithoutReadingOrRestartingAnything() {
+        assertTrue(chat.contains("val running = ChatSessionRegistry.continuing(intent?.getStringExtra(\"chatId\"))"))
+        assertTrue(chat.contains("session.attachScreen(this, alreadyRunning = running != null)"))
+        val settings = chat.substringAfter("val live = session.resumedWithoutReload")
+        assertTrue(settings.contains("if (!live) messages = historyResult.messages"))
+        assertTrue(settings.contains("if (!live) {\n                initSpeechListener()\n                initTTS()\n            }"))
+        assertTrue(settings.contains("if (!live) initAI()"))
+        assertTrue(settings.contains("showRunningConversation()"))
+        assertTrue(chat.contains("if (!session.resumedWithoutReload) {\n            preferences?.setHandsFreeMode(false)"))
+    }
+
+    @Test fun deletionRestoreAndTheServiceEndingReachAConversationWithNoScreen() {
+        val deletion = source("preferences/chatdeletion/ChatDeletionCoordinator.kt")
+        assertTrue(deletion.contains("ChatSessionRegistry.chatsDeleted(it)"))
+        assertTrue(deletion.contains("HandsFreeRecoveryStore.chatsRemoved(app, it)"))
+        assertTrue(deletion.contains("PreservedVoiceAudio.chatsDeleted(app, it)"))
+        val restore = source("preferences/backup/ChatSetReplacementCoordinator.kt")
+        assertTrue(restore.contains("ChatSessionRegistry.chatSetReplaced()"))
+        assertTrue(restore.contains("HandsFreeRecoveryStore.chatsRemoved(appContext, null)"))
+        assertTrue(source("service/HandsFreeService.kt").contains("ChatSessionRegistry.serviceEnded()"))
+    }
+
+    @Test fun anotherChatNeverStopsTheRunningConversationsServiceAndUsingTheMicHangsItUp() {
+        val stop = body(chat, "fun stopHandsFreeService(reason: String) {")
+        assertTrue(stop.indexOf("HandsFreeService.runningForAnotherChat(chatId)") in 0 until stop.indexOf("HandsFreeService.stop(this)"))
+        for (start in listOf("startHandsFree(recovered: RecoveredReadback?)", "handleGoogleSpeechRecognition()",
+                "handleLocalWhisperSpeechRecognition()", "handleWhisperSpeechRecognition()")) {
+            assertTrue(start, chat.substringAfter("fun $start {").trimStart().startsWith("ChatSessionRegistry.microphoneWanted(this)"))
+        }
+    }
+
+    @Test fun androidsRestartOfTheServiceOnlyAnnouncesTheInterruptionAndTakesNothing() {
+        val service = source("service/HandsFreeService.kt")
+        val restart = service.substringAfter("if (intent == null) {").substringBefore("return START_NOT_STICKY")
+        assertTrue(restart.contains("HandsFreeRecoveryNotice.postIfDue(this, conversationRunning = false)"))
+        for (taken in listOf("startForeground", "WakeLock", "wifiLock", "acquire")) assertFalse(taken, restart.contains(taken))
+        assertTrue(service.contains("return START_STICKY"))
+    }
+
+    @Test fun theNextOpeningGoesToTheInterruptedChatAndItRecoversOnce() {
+        assertTrue(source("ui/activities/MainActivity.kt").contains(
+            "return interruptedHandsFreeChat() ?: lastUsedChat(preferences) ?: StartupDestination.BlankChat(pending)"))
+        val recover = body(chat, "fun recoverInterruptedHandsFree() {")
+        assertTrue(recover.indexOf("HandsFreeRecoveryStore.clear(this)") in 0 until recover.indexOf("startHandsFree("))
+        assertTrue(recover.contains("HandsFreeRecoveryNotice.cancel(this)"))
+        // Recovery never sends a message or calls the send path.
+        for (send in listOf("prepareTypedTurn(", "parseMessage(", "generateResponse(", "onRetryClick("))
+            assertFalse(send, recover.contains(send))
+    }
+
+    @Test fun anUnansweredLastMessageOffersRetryAndNothingResendsItByItself() {
+        assertTrue(chat.contains("adapter?.setTrailingUserRetry(\n                    messages.lastOrNull()?.get(\"isBot\") == false"))
+        val regenerate = body(chat, "override fun onRegenerate(position: Int) {")
+        assertTrue(regenerate.contains("if (position == messages.lastIndex && !isAiCurrentlyBusy())"))
+        val adapter = source("ui/adapters/chat/ChatAdapter.kt")
+        assertTrue(adapter.contains("if (!isBot && isLast && trailingUserRetry)"))
+    }
+}

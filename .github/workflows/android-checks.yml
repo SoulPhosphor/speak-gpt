@@ -281,6 +281,8 @@ jobs:
         run: |
           .github/scripts/emulator-suite.sh run-suite \
             org.teslasoft.assistant.conversation.reply.ReplyHandOffInstrumentedTest \
+            org.teslasoft.assistant.ui.activities.ChatSessionContinuityInstrumentedTest \
+            org.teslasoft.assistant.service.HandsFreeNotificationInstrumentedTest \
             org.teslasoft.assistant.preferences.memory.Step2RecallInstrumentedTest \
             org.teslasoft.assistant.preferences.memory.MemoryLengthInstrumentedTest \
             org.teslasoft.assistant.ui.widgets.MemoryTokenMeterTest \

@@ -50,8 +50,12 @@ class ReplyProtectionWiringContractTest {
     }
 
     @Test fun closingTheScreenHandsTheReplyOffBeforeStoppingTheScreensWork() {
-        val destroy = chat.substringAfter("public override fun onDestroy() {")
-        assertTrue(destroy.indexOf("handOffRunningReply()") in 0 until destroy.indexOf("killAllProcesses()"))
+        // The screen closing releases its conversation unless a hands-free
+        // conversation goes on without it; releasing hands the reply off first.
+        val destroy = chat.substringAfter("public override fun onDestroy() {").substringBefore("\n    }\n")
+        assertTrue(destroy.contains("session.releaseConversation(\"chat screen destroyed\")"))
+        val release = chat.substringAfter("fun releaseConversation(serviceStopReason: String) {").substringBefore("\n    }\n")
+        assertTrue(release.indexOf("handOffRunningReply()") in 0 until release.indexOf("killAllProcesses()"))
         val handOff = chat.substringAfter("private fun handOffRunningReply() {").substringBefore("\n    }\n")
         // Waiting for an image approval: parked, not handed off.
         assertTrue(handOff.indexOf("run.park()") in 0 until handOff.indexOf("run.handOff("))
@@ -82,7 +86,8 @@ class ReplyProtectionWiringContractTest {
     @Test fun aReopenedChatReconnectsAndKeepsTheLiveRowAsItIs() {
         assertTrue(chat.contains("val liveReplyRowId = org.teslasoft.assistant.conversation.reply.ReplyRunRegistry.active(chatId)"))
         val attach = chat.substringAfter("private fun attachToRunningReply() {").substringBefore("\n    }\n")
-        assertTrue(attach.contains("progress?.setOnClickListener { run.stopByUser() }"))
+        // Tapping the progress indicator stops the reconnected reply (kept for a screen that attaches later).
+        assertTrue(attach.contains("setProgressStop { run.stopByUser() }"))
         assertTrue(attach.contains("run.attach("))
     }
 

@@ -516,7 +516,12 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         resumedWithoutReload = alreadyRunning
         ChatSessionRegistry.release(this)
         keptOpenChatId = null
-        if (!hangUpRegistered) {
+        listenForHangUp()
+    }
+
+    /** The notification's Hang Up reaches this conversation from now until it closes. */
+    fun listenForHangUp() {
+        if (!hangUpRegistered && !closed) {
             // For the life of the conversation, so the notification's Hang Up
             // reaches it with the screen off or closed. Not exported: only our
             // own services post this package-scoped broadcast.
@@ -2760,6 +2765,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             },
             preservedAudioMatches = apiSelected
         )
+        voiceLogGroup.run {
         if (saved != null) {
             val voice = saved.voice.name.lowercase()
             logVoiceEventAlways(when (plan) {
@@ -2782,6 +2788,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             if (row != null && spoken != null) RecoveredReadback(row, spoken, plan)
             else RecoveredReadback(emptyMap(), "", plan)
         )
+        }
     }
     /** Stop hands-free from the conversation button. cancelAllAiActivity is the
      *  same full teardown the mic-tap stop and the notification Hang Up use
@@ -3499,9 +3506,11 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 onlyPreserved = onlyPreserved,
                 // The preserved audio no longer matches: the readback is skipped, never paid for again.
                 onUnavailable = {
-                    logVoiceEventAlways("recovered readback skipped: the preserved voice audio is missing or " +
-                            "no longer matches this reply's text and voice settings (nothing was synthesized); listening")
-                    finishApiReadback()
+                    voiceLogGroup.run {
+                        logVoiceEventAlways("recovered readback skipped: the preserved voice audio is missing or " +
+                                "no longer matches this reply's text and voice settings (nothing was synthesized); listening")
+                        finishApiReadback()
+                    }
                 },
                 // Read-aloud and hands-free readback belong to this chat. The charge is recorded
                 // when the audio arrives, whatever playback does afterwards.

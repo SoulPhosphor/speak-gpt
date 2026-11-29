@@ -85,7 +85,7 @@ object HandsFreeRecoveryNotice {
         override fun onReceive(context: Context, intent: Intent?) {
             val pending = goAsync()
             HandsFreeRecoveryStore.later {
-                try { HandsFreeRecoveryStore.dismissed(context.applicationContext) } finally { pending.finish() }
+                try { HandsFreeRecoveryStore.dismissed(context.applicationContext) } finally { pending?.finish() }
             }
         }
     }
