@@ -90,13 +90,3 @@ Currently the chat screen owns the listening/transcription/send/readback/re-arm 
 If assigned, move the loop into a suitable service-owned session. The screen should observe the session and expose its existing controls. Reuse the reply owner; do not create a second provider request or reconstruct an unsaved original tool request. Request construction must preserve the prompt, memory/lore selection, attachments, routing, reasoning and accounting contracts.
 
 Before implementing user-visible differences, resolve notification behavior, Hang Up, reopening during listening/readback and saved image approval. Preserve existing Bluetooth routing, wake-lock rules, watchdogs and spoken confirmation. Test close/reopen during every phase, configuration changes, Stop, Hang Up, deletion, restore, delayed storage and process death. Prove no duplicate sends, charges, image jobs or readback.
-
-### Status: built in this branch
-
-The chat's conversation, send path and voice loop moved out of `ChatActivity` into `ChatSession` without behavior changes. A running hands-free conversation continues when its chat screen is destroyed, including after a swipe from Recents (`ChatSessionRegistry` keeps it); reopening the chat attaches to it without reading the chat again. Deletion, a restore, the service ending, or the microphone used on another chat end it. While no screen is attached, the conversation receives a finished image itself, so the result cannot be lost.
-
-Hands-free shows one call-style notification (Listening, Generating Response, Reading Reply Aloud); the reply keep-alive shares it for the same chat. After a Hang Up, the chat is shown if the app is in front; otherwise nothing opens.
-
-If Android ends the process during hands-free, the restarted service posts Conversation Interrupted. It takes no microphone, foreground state or lock. The next opening of the app goes to that chat and, unless the notification was dismissed, restarts hands-free. A phone-voice readback continues from the saved sentence, or from the last part handed to the engine when it reports no positions. The latest paid API voice audio is kept in app-private storage (not encrypted by the app, unlike chat text) with its playback position, and is reused only for the same reply, text and voice settings. Otherwise the readback is skipped, with no new charge. A last user message with no reply offers the existing Retry; nothing is resent automatically.
-
-Verification: JVM rules and source contracts; `ChatSessionContinuityInstrumentedTest` and `HandsFreeNotificationInstrumentedTest` on the CI emulator (API 35 only). A real process kill, Android's restart of the service, and other Android versions are not exercised by these tests.

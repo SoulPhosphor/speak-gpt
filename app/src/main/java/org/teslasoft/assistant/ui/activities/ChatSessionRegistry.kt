@@ -16,87 +16,54 @@
 
 package org.teslasoft.assistant.ui.activities
 
-import android.app.Activity
-import android.app.Application
-import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import org.teslasoft.assistant.conversation.voice.SessionOwner
 
-/**
- * The hands-free conversation that is running without its chat screen.
- *
- * At most one: only a hands-free conversation continues after its screen
- * closes, and only one can use the microphone. A chat screen opened on the
- * same chat attaches to it instead of reading the chat again. Touched on the
- * main thread only; the deletion and restore hooks hop to it.
- */
+/** Live sessions and the explicit owner of the one microphone, including attached screens. */
 internal object ChatSessionRegistry {
-
     private val main = Handler(Looper.getMainLooper())
-    private var continuing: ChatSession? = null
-
-    /** The conversation running without a screen on [chatId], if any. */
-    fun continuing(chatId: String?): ChatSession? =
-        continuing?.takeIf { !it.closed && !chatId.isNullOrBlank() && it.chatId == chatId }
-
-    /** The conversation running without a screen, on any chat. */
-    fun current(): ChatSession? = continuing?.takeIf { !it.closed }
-
-    /** [session]'s screen closed and its hands-free conversation goes on. */
-    fun keep(session: ChatSession) {
-        val previous = continuing
-        continuing = session
-        if (previous != null && previous !== session && !previous.closed) {
-            previous.endWithoutScreen("another conversation continued without its screen")
+    private val sessions = LinkedHashSet<ChatSession>()
+    private var microphoneOwner: SessionOwner? = null
+    @Synchronized fun register(session: ChatSession) { sessions.add(session) }
+    @Synchronized fun continuing(chatId: String?): ChatSession? = sessions.firstOrNull {
+        !it.closed && it.chatId == chatId && it.continuesWithoutScreen()
+    }
+    @Synchronized fun current(): ChatSession? = sessions.firstOrNull {
+        !it.closed && it.owner == microphoneOwner && it.screen == null && it.continuesWithoutScreen()
+    }
+    @Synchronized fun keep(session: ChatSession) { register(session) }
+    @Synchronized fun closed(session: ChatSession) { sessions.remove(session); releaseMicrophone(session) }
+    @Synchronized fun anyHandsFreeEngaged(): Boolean = sessions.any { !it.closed && it.isHandsFreeEngaged() }
+    @Synchronized fun ownsMicrophone(session: ChatSession): Boolean = microphoneOwner == session.owner
+    @Synchronized fun releaseMicrophone(session: ChatSession) { if (microphoneOwner == session.owner) microphoneOwner = null }
+    /** Called after the new microphone start has passed configuration and permission checks. */
+    @Synchronized fun microphoneWanted(starting: ChatSession) {
+        register(starting)
+        val previous = microphoneOwner
+        if (previous == starting.owner) return
+        sessions.firstOrNull { it.owner == previous && !it.closed }?.hangUpForMicrophone()
+        microphoneOwner = starting.owner
+    }
+    @Synchronized fun mayStart(owner: SessionOwner): Boolean = microphoneOwner == owner &&
+        sessions.any { !it.closed && it.owner == owner && it.isHandsFreeEngaged() }
+    @Synchronized fun serviceEnded(owner: SessionOwner) {
+        val session = sessions.firstOrNull { it.owner == owner && !it.closed } ?: return
+        main.post {
+            if (!session.closed && session.owner == owner &&
+                !org.teslasoft.assistant.service.HandsFreeService.runningFor(owner)) {
+                session.endWithoutScreen("the hands-free service ended")
+            }
         }
     }
-
-    /** [session] has a screen again, or it ended. */
-    fun release(session: ChatSession) {
-        if (continuing === session) continuing = null
+    @Synchronized fun chatsDeleted(chatIds: Set<String>) {
+        val affected = sessions.filter { it.chatId in chatIds }
+        affected.forEach { it.blockWritesForRemoval() }
+        main.post { affected.forEach { it.chatRemoved() } }
     }
-
-    /** The hands-free service ended: a conversation with no screen ends with it. */
-    fun serviceEnded() {
-        main.post { current()?.endWithoutScreen("the hands-free service ended") }
+    @Synchronized fun chatSetReplaced() {
+        val affected = sessions.toList()
+        affected.forEach { it.blockWritesForRemoval() }
+        main.post { affected.forEach { it.chatRemoved() } }
     }
-
-    /**
-     * The microphone is about to be used on [starting]'s chat: a conversation
-     * running with no screen on another chat is hung up first.
-     */
-    fun microphoneWanted(starting: ChatSession) {
-        current()?.takeIf { it !== starting }?.hangUpWithoutScreen()
-    }
-
-    /** Chats were deleted: a conversation on one of them stops and writes nothing more. */
-    fun chatsDeleted(chatIds: Set<String>) {
-        main.post { current()?.takeIf { it.chatId in chatIds }?.chatRemovedWithoutScreen() }
-    }
-
-    /** A restore replaced every chat: the conversation's copy is no longer the chat. */
-    fun chatSetReplaced() {
-        main.post { current()?.chatRemovedWithoutScreen() }
-    }
-}
-
-/**
- * Whether any of the app's screens is showing now (started and not yet
- * stopped). Registered by the application.
- */
-internal object AppScreens : Application.ActivityLifecycleCallbacks {
-
-    @Volatile private var started = 0
-
-    val visible: Boolean get() = started > 0
-
-    fun register(app: Application) = app.registerActivityLifecycleCallbacks(this)
-
-    override fun onActivityStarted(activity: Activity) { started++ }
-    override fun onActivityStopped(activity: Activity) { if (started > 0) started-- }
-    override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
-    override fun onActivityResumed(activity: Activity) {}
-    override fun onActivityPaused(activity: Activity) {}
-    override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
-    override fun onActivityDestroyed(activity: Activity) {}
 }
