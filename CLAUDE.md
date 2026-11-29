@@ -206,7 +206,7 @@ User-facing failures should explain **what failed, the known cause, what was pre
 
 Before requesting more crash reports, backup files, or diagnostic artifacts, verify that supplied evidence is readable and usable. If not, say exactly why and what would work instead.
 
-**All logging changes require owner approval first.** This covers adding, moving, removing, or rewording any Logcat, persistent event, error, voice/Whisper performance, or other diagnostic line. State the proposed content, purpose, and destination. Wanting better diagnostics does not itself authorize adding logs. A pure revert restoring the exact previously approved line is allowed.
+**Diagnostic logs are not product copy.** Add or correct diagnostic lines (the Voice Debug Log, Logcat, persistent event and error logs, voice/Whisper performance lines) whenever they are needed to describe accurately what happened, or to make a failure or recovery path understandable. A line says what actually happened and the known reason; never vague wording, and never hide useful information. Do not remove a useful diagnostic. Bring logging to the owner only when it is a genuine product choice about what information is exposed (for example private content, or a new place the log is kept). Normal user-facing text still needs the owner's wording.
 
 ## 8. Branches, checks, reviews, and merges
 
