@@ -188,9 +188,34 @@ class HandsFreeNotificationInstrumentedTest {
         val until = System.currentTimeMillis() + timeoutMillis
         while (true) {
             value()?.let { return it }
-            if (System.currentTimeMillis() > until) throw AssertionError("Timed out waiting for: $what")
+            if (System.currentTimeMillis() > until) {
+                captureNotificationFailure()
+                throw AssertionError("Timed out waiting for: $what")
+            }
             Thread.sleep(100)
         }
+    }
+
+    /** Keep the actual rendered shade when an assertion fails, rather than guessing from extras. */
+    private fun captureNotificationFailure() {
+        runCatching {
+            val automation = instrumentation.uiAutomation
+            val queue = ArrayDeque(automation.windows.mapNotNull { it.root })
+            var count = 0
+            while (queue.isNotEmpty() && count++ < 500) {
+                val node = queue.removeFirst()
+                android.util.Log.e("HandsFreeNotificationTest",
+                    "shade node id=${node.viewIdResourceName} text=${node.text} " +
+                        "description=${node.contentDescription} visible=${node.isVisibleToUser}")
+                for (i in 0 until node.childCount) node.getChild(i)?.let(queue::add)
+            }
+            automation.takeScreenshot()?.let { screenshot ->
+                try {
+                    java.io.File(app.getExternalFilesDir(null), "hands-free-notification-failure.png")
+                        .outputStream().use { screenshot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                } finally { screenshot.recycle() }
+            }
+        }.onFailure { android.util.Log.e("HandsFreeNotificationTest", "Could not capture notification failure", it) }
     }
 
     private fun shell(command: String) {
