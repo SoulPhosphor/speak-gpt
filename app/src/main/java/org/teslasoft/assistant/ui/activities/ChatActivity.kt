@@ -2793,6 +2793,12 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
      */
     private fun showRunningConversation() {
         session.releaseKeptOpenMark()
+        // Words a turn still holds until it is committed go back into the message box.
+        session.heldComposerText?.let { held ->
+            messageInput?.setText(held)
+            messageInput?.setSelection(held.length)
+            session.heldComposerText = null
+        }
         val turnRunning = requestPreparationInProgress || generationRequestActive ||
             providerRequestDispatched || currentToolTurn != null || replyJob?.isActive == true
         if (turnRunning || transcriptionInProgress) {

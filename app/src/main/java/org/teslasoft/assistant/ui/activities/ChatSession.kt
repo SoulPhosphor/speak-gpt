@@ -618,7 +618,11 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         try { recognizer?.cancel() } catch (_: Exception) { /* ignore */ }
         try { recognizer?.destroy() } catch (_: Exception) { /* ignore */ }
         recognizer = null
-        try { LocalWhisperEngine.get().cancel() } catch (_: Exception) { /* ignore */ }
+        // The on-device engine is shared by the whole app: a conversation on
+        // another chat that runs without its screen keeps its capture.
+        if (ChatSessionRegistry.current()?.let { it !== this } != true) {
+            try { LocalWhisperEngine.get().cancel() } catch (_: Exception) { /* ignore */ }
+        }
     }
 
     /**
@@ -751,7 +755,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     /* screen */ private val artifactJobs: MutableMap<String, Job>? get() = screen?.artifactJobs
     /* screen */ private fun askToRecompactAfterDelete(compactedBefore: Int, sourceChanged: Boolean = false) { screen?.askToRecompactAfterDelete(compactedBefore = compactedBefore, sourceChanged = sourceChanged) }
     /* screen */ private fun calculateCost() { screen?.calculateCost() }
-    /* screen */ private fun clearComposerAfterCommittedSend() { screen?.clearComposerAfterCommittedSend() }
+    /* screen */ private fun clearComposerAfterCommittedSend() { heldComposerText = null; screen?.clearComposerAfterCommittedSend() }
     /* screen */ private var composerSurface: ChatComposerLayout?
         get() = screen?.composerSurface
         set(value) { screen?.composerSurface = value }
@@ -795,6 +799,28 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             )
         )
     }
+
+    /**
+     * The words a send keeps in the message box until it is committed. With
+     * no screen attached the conversation holds them itself, so a spoken turn
+     * is checked and sent the same way; a screen that attaches before the
+     * commit shows them in its message box.
+     */
+    internal var heldComposerText: String? = null
+
+    private fun setComposerText(text: String) {
+        val box = messageInput
+        if (box != null) {
+            box.setText(text)
+            box.setSelection(text.length)
+            heldComposerText = null
+        } else {
+            heldComposerText = text
+        }
+    }
+
+    /** The message box's text: the screen's, or the words held while no screen is attached. */
+    private fun composerText(): String? = messageInput?.text?.toString() ?: heldComposerText
 
     /** The chat's setup refuses this send: the screen explains why; with none open it is refused quietly. */
     private fun setupBlocksSend(preferences: Preferences?, handsFree: Boolean = false): Boolean {
@@ -4780,7 +4806,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             // remove after projection creation belongs to the next request.
             // Composer-owned pending Includes remain exact until committed.
             val stillExact = message == preparedTurn.rawMessage &&
-                messageInput?.text?.toString() == preparedTurn.rawMessage &&
+                composerText() == preparedTurn.rawMessage &&
                 pendingIncludes.toList() == preparedTurn.pendingIncludes &&
                 manualMemoryDraftIds() == preparedTurn.manualMemoryIds &&
                 model == preparedTurn.selectedModel &&
@@ -5609,8 +5635,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             }
             is org.teslasoft.assistant.util.summarizer.CompactCommand.Parse.CompactAndSend -> {
                 compactThroughLastAssistantResponse()
-                messageInput?.setText(compactCommand.message)
-                messageInput?.setSelection(compactCommand.message.length)
+                setComposerText(compactCommand.message)
                 compactCommand.message
             }
         }
@@ -8352,8 +8377,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         // Voice/hands-free crosses the same prepared-turn and durable first
         // commit boundary as a typed send. The recognized words remain in the
         // composer if storage refuses that commit; no request starts early.
-        messageInput?.setText(recognizedText)
-        messageInput?.setSelection(recognizedText.length)
+        setComposerText(recognizedText)
         // prepareTypedTurn refuses an over-limit message, and nothing then
         // re-arms the microphone, so an engaged hands-free conversation ends
         // here the same way the Whisper refusal ends it.

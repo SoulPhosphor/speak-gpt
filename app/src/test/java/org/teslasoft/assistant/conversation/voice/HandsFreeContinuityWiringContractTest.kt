@@ -103,4 +103,19 @@ class HandsFreeContinuityWiringContractTest {
         val adapter = source("ui/adapters/chat/ChatAdapter.kt")
         assertTrue(adapter.contains("if (!isBot && isLast && trailingUserRetry)"))
     }
+
+    @Test fun aSpokenTurnWithNoScreenIsCheckedAgainstTheWordsTheConversationHolds() {
+        val parse = body(chat, "fun parseMessage(")
+        assertTrue(parse.contains("composerText() == preparedTurn.rawMessage"))
+        assertFalse(parse.contains("messageInput?.text?.toString() == preparedTurn.rawMessage"))
+        assertTrue(body(chat, "fun submitRecognizedText(recognizedText: String) {").contains("setComposerText(recognizedText)"))
+        val set = body(chat, "fun setComposerText(text: String) {")
+        assertTrue(set.contains("heldComposerText = text"))
+        assertTrue(chat.contains("private fun composerText(): String? = messageInput?.text?.toString() ?: heldComposerText"))
+    }
+
+    @Test fun closingAnotherChatNeverCancelsTheSharedOnDeviceCaptureOfARunningConversation() {
+        val release = body(chat, "fun releaseConversation(serviceStopReason: String) {")
+        assertTrue(release.contains("if (ChatSessionRegistry.current()?.let { it !== this } != true) {\n            try { LocalWhisperEngine.get().cancel() }"))
+    }
 }
