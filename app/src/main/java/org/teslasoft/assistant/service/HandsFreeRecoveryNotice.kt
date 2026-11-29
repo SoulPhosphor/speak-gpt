@@ -49,12 +49,15 @@ object HandsFreeRecoveryNotice {
             Intent(app, ChatActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 .putExtra("chatId", state.chatId)
-                .putExtra("name", state.chatName),
+                .putExtra("name", state.chatName)
+                .setData(android.net.Uri.Builder().scheme("conversation").authority("interrupted-open")
+                    .appendPath(state.chatId).appendPath(state.interruptionId).build()),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val interruptedOwner = org.teslasoft.assistant.conversation.voice.SessionOwner(state.chatId, state.interruptionId)
         val dismissed = PendingIntent.getBroadcast(
             app, 3,
-            Intent(app, Dismissed::class.java),
+            interruptedOwner.putInto(Intent(app, Dismissed::class.java)),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(app, CHANNEL_ID)
@@ -68,8 +71,7 @@ object HandsFreeRecoveryNotice {
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
         try {
-            nm.notify(NOTIFICATION_ID, notification)
-            HandsFreeRecoveryStore.markNotified(app)
+            HandsFreeRecoveryStore.announce(app, state.interruptionId) { nm.notify(NOTIFICATION_ID, notification) }
         } catch (_: Throwable) { /* without notification permission the next opening still recovers */ }
     }
 
@@ -83,10 +85,9 @@ object HandsFreeRecoveryNotice {
     /** The user dismissed the notification: no automatic recovery. */
     class Dismissed : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent?) {
-            val pending = goAsync()
-            HandsFreeRecoveryStore.later {
-                try { HandsFreeRecoveryStore.dismissed(context.applicationContext) } finally { pending?.finish() }
-            }
+            val owner = org.teslasoft.assistant.conversation.voice.SessionOwner.from(intent) ?: return
+            // The next opening must observe dismissal before this receiver returns.
+            HandsFreeRecoveryStore.dismissed(context.applicationContext, owner.sessionId)
         }
     }
 }

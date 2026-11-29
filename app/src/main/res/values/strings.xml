@@ -836,7 +836,7 @@
     <string name="generation_notification_title">Generating response…</string>
     <string name="generation_notification_text">Tap to return to the chat</string>
     <string name="voice_reading_notification_title">Reading reply aloud…</string>
-    <string name="notification_hang_up">Hang up</string>
+    <string name="notification_hang_up">Hang Up</string>
     <!-- Hands-free conversation notification: the conversation's current state. -->
     <string name="hands_free_state_listening">Listening</string>
     <string name="hands_free_state_generating">Generating Response</string>

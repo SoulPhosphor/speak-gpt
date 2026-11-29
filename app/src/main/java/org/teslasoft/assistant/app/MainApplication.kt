@@ -101,7 +101,6 @@ class MainApplication : Application() {
         // Conversation indexing continues after the app is closed (Step 13).
         org.teslasoft.assistant.service.AppBackgroundIndexing.register(this)
         // Whether one of the app's screens is in front (a hands-free Hang Up shows its chat then).
-        org.teslasoft.assistant.ui.activities.AppScreens.register(this)
         ThemeManager.getThemeManager().applyTheme(this, isDarkThemeEnabled() && GlobalPreferences.getPreferences(this).getAmoledPitchBlack())
 
         if (android.os.Build.VERSION.SDK_INT <= android.os.Build.VERSION_CODES.P) {

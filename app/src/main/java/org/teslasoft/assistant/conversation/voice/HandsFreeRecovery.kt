@@ -33,6 +33,8 @@ import java.security.MessageDigest
 data class HandsFreeRecoveryState(
     val chatId: String,
     val chatName: String,
+    val interruptionId: String = java.util.UUID.randomUUID().toString(),
+    val ownerSessionId: String = interruptionId,
     /** The user dismissed the Conversation Interrupted notification: nothing recovers. */
     val dismissed: Boolean = false,
     /** The Conversation Interrupted notification was already posted for this interruption. */
@@ -62,6 +64,8 @@ data class HandsFreeRecoveryState(
         put("version", VERSION)
         put("chatId", chatId)
         put("chatName", chatName)
+        put("interruptionId", interruptionId)
+        put("ownerSessionId", ownerSessionId)
         put("dismissed", dismissed)
         put("notified", notified)
         readback?.let {
@@ -96,6 +100,8 @@ data class HandsFreeRecoveryState(
                 HandsFreeRecoveryState(
                     chatId = chatId,
                     chatName = root.optString("chatName"),
+                    interruptionId = root.optString("interruptionId", "legacy:$chatId"),
+                    ownerSessionId = root.optString("ownerSessionId", root.optString("interruptionId", "legacy:$chatId")),
                     dismissed = root.optBoolean("dismissed"),
                     notified = root.optBoolean("notified"),
                     readback = readback
@@ -205,62 +211,69 @@ object HandsFreeRecoveryStore {
     private const val STORE = "hands_free_recovery"
     private const val KEY = "state"
 
+    private val lock = Any()
+    private var generation = 0L
+    private val sessionVersions = HashMap<Pair<String, String>, Long>()
+    private val chatVersions = HashMap<String, Long>()
     private val writes = java.util.concurrent.Executors.newSingleThreadExecutor()
-
-    /** Runs [write] off the calling thread, after every write handed over before it. */
-    fun later(write: () -> Unit) {
-        writes.execute { try { write() } catch (_: Throwable) { } }
+    fun later(write: () -> Unit) { writes.execute { runCatching(write) } }
+    /** Clears invalidate work already queued, before that work can recreate recovery. */
+    fun laterFor(chatId: String, sessionId: String? = null, write: () -> Unit) {
+        val stamp = synchronized(lock) { Triple(generation, chatVersions[chatId] ?: 0L, sessionVersions[chatId to sessionId.orEmpty()] ?: 0L) }
+        writes.execute { synchronized(lock) {
+            if (stamp == Triple(generation, chatVersions[chatId] ?: 0L, sessionVersions[chatId to sessionId.orEmpty()] ?: 0L)) runCatching(write)
+        } }
     }
-
-    private fun prefs(context: Context) =
-        org.teslasoft.assistant.preferences.SecurePrefs.get(context.applicationContext, STORE)
-
-    fun read(context: Context): HandsFreeRecoveryState? =
+    private fun prefs(context: Context) = org.teslasoft.assistant.preferences.SecurePrefs.get(context.applicationContext, STORE)
+    fun read(context: Context): HandsFreeRecoveryState? = synchronized(lock) {
         try { HandsFreeRecoveryState.decode(prefs(context).getString(KEY, null)) } catch (_: Throwable) { null }
-
-    /** A hands-free conversation started on [chatId]. Written at once: the process may end any time. */
-    fun started(context: Context, chatId: String, chatName: String) {
-        write(context, HandsFreeRecoveryState(chatId, chatName), synchronous = true)
     }
-
-    /** Reading [messageId]'s reply aloud reached [offset] (or began at it). */
-    fun reading(context: Context, chatId: String, readback: HandsFreeRecoveryState.Readback) {
-        val current = read(context)?.takeIf { it.chatId == chatId } ?: return
+    fun started(context: Context, chatId: String, chatName: String, sessionId: String = java.util.UUID.randomUUID().toString()) = synchronized(lock) {
+        sessionVersions[chatId to sessionId] = (sessionVersions[chatId to sessionId] ?: 0L) + 1L
+        write(context, HandsFreeRecoveryState(chatId, chatName, ownerSessionId = sessionId), synchronous = true)
+    }
+    fun reading(context: Context, chatId: String, readback: HandsFreeRecoveryState.Readback, sessionId: String? = null) = synchronized(lock) {
+        val current = read(context)?.takeIf { it.chatId == chatId && (sessionId == null || it.ownerSessionId == sessionId) } ?: return
         if (current.readback == readback) return
         write(context, current.copy(readback = readback), synchronous = false)
     }
-
-    /** The reply was read to the end, or reading it stopped: there is nothing to resume. */
-    fun readingEnded(context: Context, chatId: String) {
-        val current = read(context)?.takeIf { it.chatId == chatId && it.readback != null } ?: return
+    fun readingEnded(context: Context, chatId: String, sessionId: String? = null) = synchronized(lock) {
+        val current = read(context)?.takeIf { it.chatId == chatId && (sessionId == null || it.ownerSessionId == sessionId) && it.readback != null } ?: return
         write(context, current.copy(readback = null), synchronous = false)
     }
-
-    /** The conversation ended while the app ran, or its recovery began: nothing is left to recover. */
-    fun clear(context: Context) {
+    fun clear(context: Context) = synchronized(lock) {
+        generation++
         try { prefs(context).edit().remove(KEY).commit() } catch (_: Throwable) { }
     }
-
-    /** Clears the saved conversation when it is [chatId]'s. */
-    fun clearFor(context: Context, chatId: String) {
-        if (read(context)?.chatId == chatId) clear(context)
+    fun clearFor(context: Context, chatId: String, sessionId: String? = null) = synchronized(lock) {
+        if (sessionId == null) chatVersions[chatId] = (chatVersions[chatId] ?: 0L) + 1L
+        else sessionVersions[chatId to sessionId] = (sessionVersions[chatId to sessionId] ?: 0L) + 1L
+        val state = read(context)
+        if (state?.chatId == chatId && (sessionId == null || state.ownerSessionId == sessionId)) prefs(context).edit().remove(KEY).commit()
+        Unit
     }
-
-    fun markNotified(context: Context) {
+    fun consume(context: Context, interruptionId: String): Boolean = synchronized(lock) {
+        val current = read(context) ?: return false
+        if (current.interruptionId != interruptionId || !current.recovers) return false
+        clear(context)
+        true
+    }
+    fun announce(context: Context, interruptionId: String, post: () -> Unit) = synchronized(lock) {
+        val current = read(context)?.takeIf { it.interruptionId == interruptionId && it.recovers && !it.notified } ?: return
+        post()
+        write(context, current.copy(notified = true), synchronous = true)
+    }
+    fun markNotified(context: Context) = synchronized(lock) {
         val current = read(context) ?: return
         write(context, current.copy(notified = true), synchronous = true)
     }
-
-    /** The user dismissed the Conversation Interrupted notification. The chat itself is not touched. */
-    fun dismissed(context: Context) {
-        val current = read(context) ?: return
+    /** Cancels automatic recovery for this interruption; never touches chat content. */
+    fun dismissed(context: Context, interruptionId: String? = null) = synchronized(lock) {
+        val current = read(context)?.takeIf { interruptionId == null || it.interruptionId == interruptionId } ?: return
         write(context, current.copy(dismissed = true), synchronous = true)
     }
-
-    /** Chats were deleted (or every chat replaced): a recovery for one of them is withdrawn. */
-    fun chatsRemoved(context: Context, chatIds: Set<String>?) {
-        val current = read(context) ?: return
-        if (chatIds == null || current.chatId in chatIds) clear(context)
+    fun chatsRemoved(context: Context, chatIds: Set<String>?) = synchronized(lock) {
+        if (chatIds == null) clear(context) else chatIds.forEach { clearFor(context, it) }
     }
 
     private fun write(context: Context, state: HandsFreeRecoveryState, synchronous: Boolean) {

@@ -894,7 +894,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
     internal var apiEndpointObject: ApiEndpointObject?
         get() = this.session.apiEndpointObject
         set(value) { this.session.apiEndpointObject = value }
-    private var chatStartupComplete = false
+    internal var chatStartupComplete = false
 
     internal data class PreparedChatStartup(
         val chatId: String,
@@ -1572,8 +1572,32 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
 
     private fun submitRecognizedText(recognizedText: String) { this.session.submitRecognizedText(recognizedText = recognizedText) }
 
+    private val heldDialogWindows = LinkedHashSet<AlertDialog>()
+    internal fun trackHeldDialog(dialog: AlertDialog) {
+        if (!session.pendingScreenDialog.waiting) return
+        heldDialogWindows.add(dialog)
+        dialog.setOnDismissListener { heldDialogWindows.remove(dialog) }
+    }
+    private fun detachHeldDialogs() {
+        heldDialogWindows.toList().forEach { it.dismiss() }
+        heldDialogWindows.clear()
+        session.pendingScreenDialog.detached(this)
+    }
+    override fun onPause() {
+        super.onPause()
+        detachHeldDialogs()
+    }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val requestedChat = intent.getStringExtra("chatId") ?: return
+        if (requestedChat != chatId) {
+            // Activity reuse identifies a component, not a conversation.
+            startActivity(Intent(intent).setFlags(0))
+        }
+    }
     override fun onResume() {
         super.onResume()
+        window.decorView.post { if (!isFinishing && !isDestroyed) session.showHeldDialog() }
         // Keyboard Chat Interaction Debugging follows the saved switch.
         preferences?.let { ResizeTrace.enabled = it.getKeyboardChatInteractionDebugging() }
 
@@ -1651,7 +1675,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         // failure, not left to surface later as mysterious silence.
         if (isRecording && !hasRecordAudioPermission()) {
             logVoiceEventAlways("microphone permission was revoked while a voice session was active — stopping capture")
-            try { LocalWhisperEngine.get().cancel() } catch (_: Exception) { /* ignore */ }
+            try { session.cancelOwnedWhisper() } catch (_: Exception) { /* ignore */ }
             try { recognizer?.cancel() } catch (_: Exception) { /* ignore */ }
             if (handsFreeMode && !handsFreeStopped) {
                 stopHandsFreeLoop("microphone permission revoked", notify = false)
@@ -1670,7 +1694,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         if (!isRecording && !isHandsFreeEngaged() &&
             LocalWhisperEngine.get().isRecording()
         ) {
-            try { LocalWhisperEngine.get().cancel() } catch (_: Exception) { /* ignore */ }
+            try { session.cancelOwnedWhisper() } catch (_: Exception) { /* ignore */ }
             micIdle()
         }
 
@@ -2353,6 +2377,18 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             return ChatStartupResult(storageLocked = true)
         }
 
+        if (session.resumedWithoutReload && !session.closed) {
+            val live = session
+            DefaultUsernameFill.markOpen(live.chatId)
+            fillOpenChatId = live.chatId
+            return ChatStartupResult(false, preparedChat = PreparedChatStartup(
+                live.chatId, live.chatName, live.preferences!!, live.apiEndpointPreferences!!,
+                live.logitBiasPreferences!!, live.apiEndpointObject!!,
+                ChatPreferences.ChatHistoryResult(ChatStorageHealth.ReadState.OK, live.messages),
+                live.pendingConversation, live.conversationMode, null,
+                org.teslasoft.assistant.conversation.reply.ReplyRunRegistry.capture(live.chatId)))
+        }
+
         val extras: Bundle? = intent.extras
         val preparedChatId = extras?.getString("chatId", "") ?: ""
         val preparedChatName = extras?.getString("name", "") ?: ""
@@ -2452,7 +2488,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
 
     /** Build the chat screen only after its encrypted startup data is ready. */
     private fun initializeChatUi(prepared: PreparedChatStartup, savedInstanceState: Bundle?) {
-        if (!org.teslasoft.assistant.conversation.reply.ReplyRunRegistry.isCurrent(prepared.chatId, prepared.replyReadStamp)) {
+        if (!session.resumedWithoutReload && !org.teslasoft.assistant.conversation.reply.ReplyRunRegistry.isCurrent(prepared.chatId, prepared.replyReadStamp)) {
             // A reply finished while startup was reading. Reload the complete
             // transaction (including carrier updates and removals), never one row.
             Thread {
@@ -2463,23 +2499,25 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             }.start()
             return
         }
-        chatId = prepared.chatId
+        if (!session.resumedWithoutReload) chatId = prepared.chatId
         // Opening a chat screen starts every Summarizer prompt from its
         // collection's default. A Quick Settings rebuild of this same screen
         // carries the choices over, and so does recreation.
-        if (savedInstanceState == null &&
+        if (!session.resumedWithoutReload && savedInstanceState == null &&
             !intent.getBooleanExtra(SummarizerPromptSession.EXTRA_KEEP_CHOICES, false)
         ) {
             SummarizerPromptSession.reset(chatId)
         }
-        chatName = prepared.chatName
-        preferences = prepared.preferences
-        ResizeTrace.enabled = prepared.preferences.getKeyboardChatInteractionDebugging()
-        apiEndpointPreferences = prepared.apiEndpointPreferences
-        logitBiasPreferences = prepared.logitBiasPreferences
-        apiEndpointObject = prepared.apiEndpointObject
-        pendingConversation = prepared.pendingConversation
-        conversationMode = prepared.conversationMode
+        if (!session.resumedWithoutReload) {
+            chatName = prepared.chatName
+            preferences = prepared.preferences
+            apiEndpointPreferences = prepared.apiEndpointPreferences
+            logitBiasPreferences = prepared.logitBiasPreferences
+            apiEndpointObject = prepared.apiEndpointObject
+            pendingConversation = prepared.pendingConversation
+            conversationMode = prepared.conversationMode
+        }
+        ResizeTrace.enabled = preferences?.getKeyboardChatInteractionDebugging() == true
         title = chatName
         // Remembered for Client Opens With Last Used Chat Open; a new chat
         // not yet sent clears it, so launch opens a new chat as usual.
@@ -2552,7 +2590,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         preloadAmoled()
         reloadAmoled()
 
-        mediaPlayer = MediaPlayer()
+        if (!session.resumedWithoutReload) mediaPlayer = MediaPlayer()
 
         // Read-only audio output-route observer (Bluetooth / wired headset
         // connect & disconnect). Diagnostics only; it never changes routing.
@@ -2574,10 +2612,10 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         // exist; onAttachedToWindow may have run before setContentView.
         adjustPaddings()
 
-        if (savedInstanceState != null) {
+        if (savedInstanceState != null && !session.resumedWithoutReload) {
             onRestoredState(savedInstanceState)
         }
-        quickSettingsComposerState?.let { state ->
+        quickSettingsComposerState?.takeIf { !session.resumedWithoutReload }?.let { state ->
             explicitImagineDraft = state.explicitImagineDraft
             composerSurface?.restoreHierarchyState(state.hierarchy)
         }
@@ -2591,6 +2629,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         }
 
         chatStartupComplete = true
+        session.showHeldDialog()
         // onResume may have run before this chat's preferences were installed;
         // load the active user identity now so the first message is stamped
         // with the Roleplay or Glamour name in effect.
@@ -2668,10 +2707,11 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
     }
 
     public override fun onDestroy() {
+        detachHeldDialogs()
         // A running hands-free conversation goes on without this screen;
         // otherwise the screen's coroutines end as the screen is destroyed and
         // the conversation's own work ends with them.
-        val continuing = session.continuesWithoutScreen()
+        val continuing = session.screen !== this || session.continuesWithoutScreen()
         if (!continuing) session.cancelWork()
         parallelChat.close()
         org.teslasoft.assistant.util.ResourceDiagnostics.chatScreenDestroyed(
@@ -2758,8 +2798,10 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         // ReplyRun.handOff), and everything below stops this screen's own work.
         if (continuing) {
             // The conversation keeps the chat marked open while it runs.
-            session.detachScreen(this, fillOpenChatId)
-            fillOpenChatId = null
+            if (session.screen === this) {
+                session.detachScreen(this, fillOpenChatId)
+                fillOpenChatId = null
+            }
         } else {
             session.releaseConversation("chat screen destroyed")
         }
@@ -2806,7 +2848,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         if (turnRunning || transcriptionInProgress) {
             disableTurnControlsUnlessTheyAreStops()
             setGenerationProgressVisible(true)
-            if (turnRunning) session.progressStop?.let { progress?.setOnClickListener(it) }
+            session.progressStop?.let { progress?.setOnClickListener(it) }
         }
         if (isHandsFreeEngaged()) {
             micHandsFreeActive(listening = isRecording && !handsFreeReadbackExpected)
@@ -2837,7 +2879,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         replyRunAtRead: org.teslasoft.assistant.conversation.reply.ReplyRun? = null,
         readStamp: org.teslasoft.assistant.conversation.reply.ReplyRunRegistry.ReadStamp? = null
     ) {
-        if (readStamp != null && !org.teslasoft.assistant.conversation.reply.ReplyRunRegistry.isCurrent(chatId, readStamp)) {
+        if (!session.resumedWithoutReload && readStamp != null && !org.teslasoft.assistant.conversation.reply.ReplyRunRegistry.isCurrent(chatId, readStamp)) {
             initSettings()
             return
         }
@@ -2845,7 +2887,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         // successfully used, before the endpoint/key below are read. Updates
         // apiEndpointObject when it restores; otherwise records what the UI must
         // do once it exists (a dialog, or the API Endpoints screen).
-        maybeRestoreProviderForNewChat(historyResult)
+        if (!session.resumedWithoutReload) maybeRestoreProviderForNewChat(historyResult)
 
         key = apiEndpointObject?.apiKey!!
         // The auxiliary client (cloud Whisper, TTS, image generation,
@@ -2937,9 +2979,11 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                 }
             }
 
-            loadPendingIncludes()
-            reconcileChatImages()
-            reconcileChatPdfs()
+            if (!live) {
+                loadPendingIncludes()
+                reconcileChatImages()
+                reconcileChatPdfs()
+            }
 
             selectionMode.rebuild(messages)
 
@@ -6246,13 +6290,13 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
 
     /** The provider itself returned a definite model-not-found on send. Okay
      *  opens the Summoning Circle. */
-    internal fun showModelUnavailableDialog() {
+    internal fun showModelUnavailableDialog(onDismiss: () -> Unit = {}) {
         if (isFinishing || isDestroyed) return
         MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
             .setMessage(R.string.new_chat_model_unavailable)
             .setCancelable(false)
-            .setPositiveButton(R.string.okay) { _, _ -> openSummoningCircle() }
-            .show()
+            .setPositiveButton(R.string.okay) { _, _ -> onDismiss(); openSummoningCircle() }
+            .show().also { trackHeldDialog(it) }
     }
 
     /** Open the Summoning Circle (Quick Settings) sheet for this chat. Shared by
@@ -6515,13 +6559,14 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
 
     private fun finishPendingCommit() { this.session.finishPendingCommit() }
 
-    internal fun showPendingCommitFailure() {
+    internal fun showPendingCommitFailure(onDismiss: () -> Unit = {}) {
         restoreUIState()
         MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
             .setTitle(R.string.label_error)
             .setMessage(R.string.new_conversation_create_failed)
-            .setPositiveButton(R.string.btn_ok, null)
-            .show()
+            .setPositiveButton(R.string.btn_ok) { _, _ -> onDismiss() }
+            .setOnCancelListener { onDismiss() }
+            .show().also { trackHeldDialog(it) }
     }
 
     override fun commitPendingPlaygroundTurn(input: String): Boolean {
@@ -6588,26 +6633,9 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
 
     /** Transient §5 Creating Image row — never persisted; restored on
      *  reopen while the registry still holds the chat's job. */
-    internal fun showImageProgressCard() {
-        if (messages.any { it[ChatAdapter.KEY_IMAGE_PROGRESS] == true }) return
-        val card = HashMap<String, Any>()
-        card["isBot"] = true
-        card["message"] = ""
-        card[ChatAdapter.KEY_IMAGE_PROGRESS] = true
-        messages.add(card)
-        adapter?.notifyItemInserted(messages.size - 1)
-        selectionMode.rebuild(messages)
-        scroll(true)
-    }
+    internal fun showImageProgressCard() { this.session.showImageProgressCard() }
 
-    internal fun removeImageProgressCard() {
-        val index = messages.indexOfLast { it[ChatAdapter.KEY_IMAGE_PROGRESS] == true }
-        if (index >= 0) {
-            messages.removeAt(index)
-            adapter?.notifyItemRemoved(index)
-            selectionMode.rebuild(messages)
-        }
-    }
+    internal fun removeImageProgressCard() { this.session.removeImageProgressCard() }
 
     /** §5 recovery: reopening (or recreating) the chat while its
      *  generation is still running re-shows the Creating Image row; an
@@ -6699,20 +6727,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
      *  response in the separate failed-message detail field. This is the
      *  established chat error formula, and keeping the fields separate also
      *  prevents either string from entering later model context as AI prose. */
-    internal fun appendImageGenerationFailure(
-        failure: ImageGenerationJobRegistry.Terminal.Failed
-    ) {
-        putMessage(getString(imageFailureMessageRes(failure.cause)), true)
-        attachGeneratedImageRecord(failure.metadata)
-        val last = messages.lastOrNull() ?: return
-        if (last["isBot"] == true) {
-            last[MessageCompletionState.KEY_STATE] = MessageCompletionState.FAILED
-            last[MessageCompletionState.KEY_STATE_DETAIL] = failure.cause.name
-            last[MessageCompletionState.KEY_ERROR_TEXT] =
-                imageFailureProviderDetailBlock(this, failure)
-            adapter?.notifyItemChanged(messages.lastIndex)
-        }
-    }
+    internal fun appendImageGenerationFailure(failure: ImageGenerationJobRegistry.Terminal.Failed) { this.session.appendImageGenerationFailure(failure = failure) }
 
     /* --------------- Model-initiated image creation (§6/§7/§8) --------------- */
 
@@ -6740,28 +6755,9 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         pendingImageConfirmation?.complete(approved)
     }
 
-    internal fun showImageConfirmationCard(prompt: String) {
-        val card = HashMap<String, Any>()
-        card["isBot"] = true
-        card["message"] = ""
-        card[ChatAdapter.KEY_IMAGE_CONFIRMATION] = true
-        card[ChatAdapter.KEY_IMAGE_CONFIRMATION_PROMPT] = prompt
-        card[ChatAdapter.KEY_IMAGE_CONFIRMATION_COMPANION] =
-            currentCompanionLabel().ifBlank { getString(R.string.chat_role_assistant) }
-        messages.add(card)
-        adapter?.notifyItemInserted(messages.size - 1)
-        selectionMode.rebuild(messages)
-        scroll(true)
-    }
+    internal fun showImageConfirmationCard(prompt: String) { this.session.showImageConfirmationCard(prompt = prompt) }
 
-    internal fun removeImageConfirmationCard() {
-        val index = messages.indexOfLast { it[ChatAdapter.KEY_IMAGE_CONFIRMATION] == true }
-        if (index >= 0) {
-            messages.removeAt(index)
-            adapter?.notifyItemRemoved(index)
-            selectionMode.rebuild(messages)
-        }
-    }
+    internal fun removeImageConfirmationCard() { this.session.removeImageConfirmationCard() }
 
     private suspend fun requestImageConfirmation(prompt: String, globalPreferences: Preferences, shouldPronounce: Boolean): Boolean = this.session.requestImageConfirmation(prompt = prompt, globalPreferences = globalPreferences, shouldPronounce = shouldPronounce)
 
@@ -6881,40 +6877,44 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
 
     internal fun storedFormOfTypedSend(rawMessage: String): String? = this.session.storedFormOfTypedSend(rawMessage = rawMessage)
 
-    internal fun showMessageTooLong(text: String) {
+    internal fun showMessageTooLong(text: String, onDismiss: () -> Unit = {}) {
         showRequestHardBlock(
             R.string.message_too_long_title,
             getString(
                 R.string.message_too_long_send_body,
                 MessageLengthLimit.formatCount(MessageLengthLimit.characterCount(text)),
                 MessageLengthLimit.formatCount(MessageLengthLimit.MAX_CHARACTERS)
-            )
+            ), onDismiss
         )
     }
 
     private fun refuseOverLimitTranscript(transcription: String): Boolean = this.session.refuseOverLimitTranscript(transcription = transcription)
 
-    internal fun showRequestHardBlock(titleRes: Int, body: String) {
+    internal fun showRequestHardBlock(titleRes: Int, body: String, onDismiss: () -> Unit = {}) {
         MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
             .setTitle(titleRes)
             .setMessage(body)
-            .setPositiveButton(R.string.okay, null)
-            .show()
+            .setPositiveButton(R.string.okay) { _, _ -> onDismiss() }
+            .setOnCancelListener { onDismiss() }
+            .show().also { trackHeldDialog(it) }
     }
 
     internal fun showRequestWarning(
         body: String,
         prepared: PreparedRegularTurn,
-        hasFullImages: Boolean = false
+        hasFullImages: Boolean = false,
+        onSend: () -> Unit = { visionCheckAndCommit(prepared, hasFullImages) },
+        onCancel: () -> Unit = {}
     ) {
         MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
             .setTitle(R.string.request_context_warning_title)
             .setMessage(body)
             .setPositiveButton(R.string.send_anyway) { _, _ ->
-                visionCheckAndCommit(prepared, hasFullImages)
+                onSend()
             }
-            .setNegativeButton(R.string.btn_cancel, null)
-            .show()
+            .setNegativeButton(R.string.btn_cancel) { _, _ -> onCancel() }
+            .setOnCancelListener { onCancel() }
+            .show().also { trackHeldDialog(it) }
     }
 
     private fun visionCheckAndCommit(prepared: PreparedRegularTurn, hasFullImages: Boolean) { this.session.visionCheckAndCommit(prepared = prepared, hasFullImages = hasFullImages) }
@@ -6943,7 +6943,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
 
     private suspend fun resolvePdfCapability(modelId: String): ResolvedPdfCapabilityCheck = this.session.resolvePdfCapability(modelId = modelId)
 
-    internal fun showImageCapabilityBlock(decision: ImageCapabilityDecision) {
+    internal fun showImageCapabilityBlock(decision: ImageCapabilityDecision, onDismiss: () -> Unit = {}) {
         val providerBlocked = decision.blocker == ImageCapabilityBlocker.PROVIDER
         showRequestHardBlock(
             if (providerBlocked) R.string.image_provider_unsupported_title
@@ -6951,7 +6951,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             getString(
                 if (providerBlocked) R.string.image_provider_unsupported_body
                 else R.string.image_model_unsupported_body
-            )
+            ), onDismiss
         )
     }
 
@@ -6960,9 +6960,10 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
     internal fun showUnknownImageCapabilityWarning(
         check: ResolvedImageCapabilityCheck,
         onSend: () -> Unit,
-        onCancel: () -> Unit = {}
+        onCancel: () -> Unit = {},
+        forceShow: Boolean = false
     ) {
-        if (isImageWarningSuppressed(check)) {
+        if (!forceShow && isImageWarningSuppressed(check)) {
             onSend()
             return
         }
@@ -6989,6 +6990,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             .create()
         dialog.setOnCancelListener { onCancel() }
         dialog.show()
+        trackHeldDialog(dialog)
     }
 
     private fun recordVisionCapability(capability: ImageCapability, actualServingProvider: String? = null) { this.session.recordVisionCapability(capability = capability, actualServingProvider = actualServingProvider) }
@@ -7258,51 +7260,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
      * downgraded — only a still-streaming reply or a freshly-created empty
      * bubble is stamped.
      */
-    internal fun showTerminalFailure(
-        state: String,
-        detail: String,
-        reason: String?,
-        logAsError: Boolean,
-        errorTag: String,
-        errorSummary: String
-    ) {
-        // A retired reply's row was settled by the message deletion.
-        if (turnFence.isStale()) return
-        if (messages.isEmpty() || messages[messages.size - 1]["isBot"] == false) {
-            putMessage("", true)
-        }
-        val idx = messages.size - 1
-        if (idx >= 0 && messages[idx]["isBot"] == true) {
-            val existing = messages[idx][MessageCompletionState.KEY_STATE]?.toString()
-            val stampable = existing == MessageCompletionState.STREAMING ||
-                (existing.isNullOrBlank() && messages[idx]["message"]?.toString().isNullOrEmpty())
-            if (stampable) {
-                messages[idx][MessageCompletionState.KEY_STATE] = state
-                messages[idx][MessageCompletionState.KEY_STATE_DETAIL] = detail
-                if (!reason.isNullOrBlank()) {
-                    messages[idx][MessageCompletionState.KEY_ERROR_TEXT] = reason
-                }
-                if (messages.size > 2) {
-                    adapter?.notifyItemRangeChanged(messages.size - 3, 3)
-                } else {
-                    adapter?.notifyItemChanged(messages.size - 1)
-                }
-            }
-        }
-        mergePendingRetryVariants()
-        saveSettings()
-        if (logAsError) {
-            try {
-                org.teslasoft.assistant.preferences.Logger.log(
-                    this, "crash", errorTag, "error",
-                    errorSummary +
-                        "\nModel: ${model.ifBlank { "unknown" }}" +
-                        "\nScreen: ${screenState()}" +
-                        "\nNetwork: ${networkState()}"
-                )
-            } catch (_: Throwable) { /* diagnostics must never crash the failure path */ }
-        }
-    }
+    internal fun showTerminalFailure(state: String, detail: String, reason: String?, logAsError: Boolean, errorTag: String, errorSummary: String) { this.session.showTerminalFailure(state = state, detail = detail, reason = reason, logAsError = logAsError, errorTag = errorTag, errorSummary = errorSummary) }
 
     private fun modelFacingContent(message: HashMap<String, Any>): String = this.session.modelFacingContent(message = message)
 
@@ -7601,7 +7559,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         if (handsFreeMode && isRecording) {
             stopHandsFreeLoop("speak button pressed on a message while listening")
             if (preferences?.getEffectiveAudioModel() == "whisper-local") {
-                LocalWhisperEngine.get().cancel()
+                session.cancelOwnedWhisper()
             }
         }
         // Stop any current playback so taps don't pile up.
