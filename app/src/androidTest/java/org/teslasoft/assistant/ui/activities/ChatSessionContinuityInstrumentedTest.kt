@@ -114,7 +114,7 @@ class ChatSessionContinuityInstrumentedTest {
     private fun engage(session: ChatSession) {
         ActivityScenario.launch(MemoryControlsActivity::class.java).use {
             onMain {
-                session.preferences?.setHandsFreeMode(true)
+                session.setHandsFreeEngaged(true)
                 session.handsFreeStopped = false
                 session.startHandsFreeService()
             }
@@ -155,7 +155,7 @@ class ChatSessionContinuityInstrumentedTest {
         waitFor("the conversation ends") { session.closed }
         waitFor("its service stops") { !HandsFreeService.isRunning }
         assertNull(onMain { ChatSessionRegistry.current() })
-        assertFalse(Preferences.getPreferences(app, chat).getHandsFreeMode())
+        assertFalse(onMain { session.handsFreeMode })
         waitFor("nothing is left to recover") { HandsFreeRecoveryStore.read(app) == null }
         assertEquals("the chat is unchanged", 2, stored(chat).size)
     }
@@ -170,6 +170,18 @@ class ChatSessionContinuityInstrumentedTest {
         assertTrue(HandsFreeService.isRunning)
         assertFalse(running.closed)
         assertEquals(running.chatId, HandsFreeRecoveryStore.read(app)?.chatId)
+    }
+
+    @Test fun openingAnotherChatNeverDisengagesTheRunningConversation() {
+        val running = session(storedChat())
+        engage(running)
+        continueWithoutScreen(running)
+        val other = session(storedChat())
+        // A chat screen opening starts its own conversation disengaged.
+        onMain { other.setHandsFreeEngaged(false) }
+        assertTrue(onMain { running.isHandsFreeEngaged() })
+        assertTrue(onMain { running.continuesWithoutScreen() })
+        assertTrue(Preferences.getPreferences(app, "").getHandsFreeMode())
     }
 
     @Test fun usingTheMicrophoneOnAnotherChatHangsUpTheRunningConversationFirst() {
@@ -258,7 +270,7 @@ class ChatSessionContinuityInstrumentedTest {
             }
         }
         assertEquals(reply, onMain { session.readbackSpoken })
-        assertTrue(Preferences.getPreferences(app, chat).getHandsFreeMode())
+        assertTrue(onMain { session.handsFreeMode })
         assertEquals("nothing sent or added", before, stored(chat).map { it["message"] })
         assertEquals(2, onMain { session.messages.size })
         waitFor("the notification goes") { manager.activeNotifications.none { it.id == 9924 } }
@@ -279,7 +291,7 @@ class ChatSessionContinuityInstrumentedTest {
         assertNull(HandsFreeRecoveryRules.launchChat(HandsFreeRecoveryStore.read(app)) { true })
         val session = session(chat)
         onMain { session.recoverInterruptedHandsFree() }
-        assertFalse(Preferences.getPreferences(app, chat).getHandsFreeMode())
+        assertFalse(onMain { session.handsFreeMode })
         assertNull(onMain { session.pendingSpeak })
         assertEquals(2, stored(chat).size)
     }

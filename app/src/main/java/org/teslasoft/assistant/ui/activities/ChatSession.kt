@@ -822,6 +822,36 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     /** The message box's text: the screen's, or the words held while no screen is attached. */
     private fun composerText(): String? = messageInput?.text?.toString() ?: heldComposerText
 
+    /**
+     * Whether this conversation's hands-free loop is engaged. It belongs to
+     * this conversation: another chat opening or closing never changes it.
+     * The app-wide setting still says whether a hands-free conversation runs
+     * (the experimental setup screen reads it); another chat never clears it
+     * while this one runs without its screen.
+     */
+    internal var handsFreeMode = false
+        private set
+
+    internal fun setHandsFreeEngaged(engaged: Boolean) {
+        handsFreeMode = engaged
+        val running = ChatSessionRegistry.current()
+        if (engaged || running == null || running === this) preferences?.setHandsFreeMode(engaged)
+    }
+
+    /**
+     * A turn of a hands-free conversation with no screen open cannot go on:
+     * it needs the user to read or answer something on the chat screen.
+     * Nothing is sent, and the conversation stops with the existing audible
+     * signal, as when it gives up listening.
+     */
+    private fun turnNeedsTheScreen(reason: String) {
+        if (screen != null || !isHandsFreeEngaged()) return
+        voiceLogGroup.run {
+            logVoiceEventAlways("turn not sent: $reason, and no chat screen is open; hands-free stopped")
+            stopHandsFreeLoop("a turn needed the chat screen ($reason)", notify = true)
+        }
+    }
+
     /** The chat's setup refuses this send: the screen explains why; with none open it is refused quietly. */
     private fun setupBlocksSend(preferences: Preferences?, handsFree: Boolean = false): Boolean {
         val shown = screen
@@ -862,19 +892,38 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     /* screen */ private fun removeImageProgressCard() { screen?.removeImageProgressCard() }
     /* screen */ private fun scroll(mode: Boolean) { screen?.scroll(mode = mode) }
     /* screen */ private val selectionMode: ChatSelectionMode? get() = screen?.selectionMode
-    /* screen */ private fun showImageCapabilityBlock(decision: ImageCapabilityDecision) { screen?.showImageCapabilityBlock(decision = decision) }
+    /* screen */ private fun showImageCapabilityBlock(decision: ImageCapabilityDecision) {
+        val shown = screen
+        if (shown != null) shown.showImageCapabilityBlock(decision = decision) else turnNeedsTheScreen("the model cannot receive this image")
+    }
     /* screen */ private fun showImageConfirmationCard(prompt: String) { screen?.showImageConfirmationCard(prompt = prompt) }
     /* screen */ private fun showImageProgressCard() { screen?.showImageProgressCard() }
-    /* screen */ private fun showModelUnavailableDialog() { screen?.showModelUnavailableDialog() }
+    /* screen */ private fun showModelUnavailableDialog() {
+        val shown = screen
+        if (shown != null) shown.showModelUnavailableDialog() else turnNeedsTheScreen("the chat's model is unavailable")
+    }
     /* screen */ private fun showPendingCommitFailure() { screen?.showPendingCommitFailure() }
     /* screen */ private fun showPendingContextHelperFailure() { screen?.showPendingContextHelperFailure() }
-    /* screen */ private fun showRequestHardBlock(titleRes: Int, body: String) { screen?.showRequestHardBlock(titleRes = titleRes, body = body) }
-    /* screen */ private fun showRequestWarning(body: String, prepared: PreparedRegularTurn, hasFullImages: Boolean = false) { screen?.showRequestWarning(body = body, prepared = prepared, hasFullImages = hasFullImages) }
+    /* screen */ private fun showRequestHardBlock(titleRes: Int, body: String) {
+        val shown = screen
+        if (shown != null) shown.showRequestHardBlock(titleRes = titleRes, body = body) else turnNeedsTheScreen("the request was refused before sending")
+    }
+    /* screen */ private fun showRequestWarning(body: String, prepared: PreparedRegularTurn, hasFullImages: Boolean = false) {
+        val shown = screen
+        if (shown != null) shown.showRequestWarning(body = body, prepared = prepared, hasFullImages = hasFullImages) else turnNeedsTheScreen("the request may not fit the model and must be confirmed")
+    }
     /* screen */ private fun showTerminalFailure(state: String, detail: String, reason: String?, logAsError: Boolean, errorTag: String, errorSummary: String) { screen?.showTerminalFailure(state = state, detail = detail, reason = reason, logAsError = logAsError, errorTag = errorTag, errorSummary = errorSummary) }
-    /* screen */ private fun showUnknownImageCapabilityWarning(check: ResolvedImageCapabilityCheck, onSend: () -> Unit,         onCancel: () -> Unit = {}) { screen?.showUnknownImageCapabilityWarning(check = check, onSend = onSend) }
+    /* screen */ private fun showUnknownImageCapabilityWarning(check: ResolvedImageCapabilityCheck, onSend: () -> Unit, onCancel: () -> Unit = {}) {
+        val shown = screen
+        if (shown != null) shown.showUnknownImageCapabilityWarning(check = check, onSend = onSend, onCancel = onCancel)
+        else { onCancel(); turnNeedsTheScreen("the model's image support is unknown and must be confirmed") }
+    }
     /* screen */ private fun startManualCompaction(requestedSnapshot: org.teslasoft.assistant.util.summarizer.SummarizerController.Snapshot? = null, fromScratch: Boolean = false, redoNewest: Boolean = false) { screen?.startManualCompaction(requestedSnapshot = requestedSnapshot, fromScratch = fromScratch, redoNewest = redoNewest) }
     /* screen */ private suspend fun summarizerChatTitle(namingMessages: List<ChatMessage>): String? = screen?.summarizerChatTitle(namingMessages = namingMessages)
-    /* screen */ private fun showMessageTooLong(text: String) { screen?.showMessageTooLong(text = text) }
+    /* screen */ private fun showMessageTooLong(text: String) {
+        val shown = screen
+        if (shown != null) shown.showMessageTooLong(text = text) else turnNeedsTheScreen("the message is over the length limit")
+    }
     /* screen */ private val parallelChat: ParallelChatController? get() = screen?.parallelChat
     /* screen */ private var adapter: ChatAdapter?
         get() = screen?.adapter
@@ -1047,7 +1096,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
      *  toggle), and it is reset to false on every chat open so hands-free never
      *  auto-resumes. */
     internal fun isHandsFreeEngaged(): Boolean =
-        preferences?.getHandsFreeMode() == true && !handsFreeStopped
+        handsFreeMode && !handsFreeStopped
     internal val speechListener = object : RecognitionListener {
         override fun onReadyForSpeech(params: Bundle?) { /* unused */ }
         override fun onBeginningOfSpeech() {
@@ -1066,7 +1115,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
 
         override fun onEndOfSpeech() {
             // In hands-free mode the loop manages the recording state itself.
-            if (preferences?.getHandsFreeMode() == true && !handsFreeStopped) return
+            if (handsFreeMode && !handsFreeStopped) return
             // A manual dictation turn is ended by the user, not by the OS
             // recogniser deciding you paused. Keep the mic open.
             if (isRecording && !dictationStopRequested) return
@@ -1075,7 +1124,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         }
 
         override fun onError(error: Int) {
-            if (preferences?.getHandsFreeMode() == true && !cancelState && !handsFreeStopped && isRecording) {
+            if (handsFreeMode && !cancelState && !handsFreeStopped && isRecording) {
                 val harmless = error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
                 val waitingForFirstWord = !handsFreeUserSpoke && System.currentTimeMillis() < handsFreeListenDeadline
                 val midUtterance = handsFreeBuffer.isNotEmpty() || handsFreeSubmitRunnable != null
@@ -1151,7 +1200,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             // a late callback after cancel(). Acting on it would either
             // double-submit the turn or transcribe the assistant's own voice and
             // tear down the dark-red mic state mid-readback.
-            if (preferences?.getHandsFreeMode() == true &&
+            if (handsFreeMode &&
                 (handsFreeStopped || handsFreeReadbackExpected || !isRecording)
             ) {
                 return
@@ -1160,7 +1209,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
             val recognizedText = matches?.firstOrNull().orEmpty().trim()
 
-            if (preferences?.getHandsFreeMode() == true && !handsFreeStopped && isRecording) {
+            if (handsFreeMode && !handsFreeStopped && isRecording) {
                 // Hands-free: buffer this fragment, keep the mic open, and
                 // schedule submission after the configured silence window so
                 // we honour the user's "give me time to think" setting even
@@ -1213,7 +1262,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         if (isFinishing || isDestroyed || cancelState || !isRecording) return
         handsFreeHandler.postDelayed({
             if (!isFinishing && !isDestroyed && isRecording && !cancelState &&
-                !dictationStopRequested && preferences?.getHandsFreeMode() != true
+                !dictationStopRequested && !handsFreeMode
             ) {
                 startRecognition(false)
             }
@@ -1528,7 +1577,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
      * to make this diagnosable from logcat.
      */
     internal fun maybeRestartHandsFreeAfterReadback() {
-        val handsFree = preferences?.getHandsFreeMode() == true
+        val handsFree = handsFreeMode
         val effModel = preferences?.getEffectiveAudioModel()
         val sttSupported = effModel == "google" || effModel == "whisper-local"
         // Auto-send governs only the manual mic button (owner ruling, July
@@ -1614,7 +1663,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     internal fun beginHandsFreeReadbackWatch(
         startTimeoutMs: Long = HANDS_FREE_READBACK_START_TIMEOUT_MS
     ) {
-        if (preferences?.getHandsFreeMode() != true) return
+        if (!handsFreeMode) return
         // Manual speaker-button re-reads are not loop readbacks and get no
         // watchdog — finishing one must not reopen the mic.
         if (!handsFreeReadbackExpected) return
@@ -1921,7 +1970,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     }
     internal fun handleLocalWhisperSpeechRecognition() {
         ChatSessionRegistry.microphoneWanted(this)
-        val handsFree = preferences?.getHandsFreeMode() == true
+        val handsFree = handsFreeMode
 
         if (isRecording) {
             if (handsFree) {
@@ -2205,7 +2254,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         voiceLogGroup.run { onWhisperCaptureErrorGrouped(reason, detail) }
     internal fun onWhisperCaptureErrorGrouped(reason: org.teslasoft.assistant.stt.CaptureErrorReason, detail: String) {
         logVoiceEventAlways("on-device capture failed ($reason): $detail")
-        val wasHandsFreeTurn = preferences?.getHandsFreeMode() == true &&
+        val wasHandsFreeTurn = handsFreeMode &&
                 !handsFreeStopped && !cancelState && isRecording
         isRecording = false
         if (wasHandsFreeTurn) {
@@ -2229,7 +2278,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         btnMicro?.isEnabled = true
         btnSend?.isEnabled = true
         setGenerationProgressVisible(false)
-        if (preferences?.getHandsFreeMode() != true) showAudioCaptureErrorDialog()
+        if (!handsFreeMode) showAudioCaptureErrorDialog()
     }
     /** Surface the per-recording diagnostics when a hands-free turn ends. Two
      *  independent sources, each behind its own toggle: the active VAD detector
@@ -2416,7 +2465,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 // the screen off the user got no cue at all. Give up through
                 // the one funnel that logs the reason, plays the give-up cue
                 // and tears the loop down properly.
-                if (preferences?.getHandsFreeMode() == true && !handsFreeStopped) {
+                if (handsFreeMode && !handsFreeStopped) {
                     logVoiceEventAlways("on-device transcription threw: ${e.message}")
                     stopHandsFreeLoop("on-device transcription threw", notify = true)
                 } else {
@@ -2433,7 +2482,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
      */
     internal fun handleLocalWhisperFailure(failure: LocalWhisperFailure) {
         transcriptionInProgress = false
-        val handsFree = preferences?.getHandsFreeMode() == true && !handsFreeStopped
+        val handsFree = handsFreeMode && !handsFreeStopped
         val mode = if (handsFree) LocalWhisperFailureReport.Mode.HANDS_FREE
         else LocalWhisperFailureReport.Mode.PUSH_TO_TALK
         LocalWhisperFailureReport.record(this, failure, mode)
@@ -2459,7 +2508,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             // Hands-free: a blank result (background noise tripped the VAD, or
             // whisper produced nothing) shouldn't end the conversation — just
             // re-open the mic for another turn.
-            if (preferences?.getHandsFreeMode() == true && !handsFreeStopped && !cancelState) {
+            if (handsFreeMode && !handsFreeStopped && !cancelState) {
                 logVoiceEvent("transcription came back empty; reopening mic")
                 startLocalWhisperHandsFreeTurn(freshTurn = false)
             }
@@ -2513,7 +2562,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 }
                 tts!!.stop()
             } catch (_: java.lang.Exception) {/* unused */}
-            if (preferences?.getHandsFreeMode() == true) {
+            if (handsFreeMode) {
                 stopHandsFreeLoop("mic button tapped while listening (google)")
             } else {
                 // The user ends this turn. Ask the recogniser for its final
@@ -2537,7 +2586,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 }
                 tts!!.stop()
             } catch (_: java.lang.Exception) {/* unused */}
-            if (preferences?.getHandsFreeMode() == true) micHandsFreeActive(listening = true)
+            if (handsFreeMode) micHandsFreeActive(listening = true)
             else { dictationBuffer = ""; dictationStopRequested = false; micRecording() }
             if (ContextCompat.checkSelfPermission(
                     this, Manifest.permission.RECORD_AUDIO
@@ -2576,7 +2625,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
      * doesn't log or change anything.
      */
     internal fun resumeHandsFreeForManualTurn() {
-        if (preferences?.getHandsFreeMode() != true) return
+        if (!handsFreeMode) return
         if (!handsFreeStopped && !cancelState) return
         handsFreeStopped = false
         cancelState = false
@@ -2594,7 +2643,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             logVoiceEventAlways("microphone permission is missing/revoked at " +
                     (if (freshTurn) "recognition start" else "recognition re-arm") +
                     " — not opening the mic (this is a permission problem, not silence)")
-            if (preferences?.getHandsFreeMode() == true && !handsFreeStopped) {
+            if (handsFreeMode && !handsFreeStopped) {
                 stopHandsFreeLoop("microphone permission revoked", notify = true)
             } else {
                 isRecording = false
@@ -2607,7 +2656,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, LocaleParser.parse(preferences!!.getDictationLanguage()))
         intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
 
-        if (preferences?.getHandsFreeMode() == true) {
+        if (handsFreeMode) {
             if (freshTurn) {
                 handsFreeUserSpoke = false
                 handsFreeStopped = false
@@ -2667,7 +2716,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         // The conversation is over: clear the engaged flag (there is no settings
         // toggle any more — the button is the only control) and return the
         // conversation/send button from its red "live" look to resting.
-        preferences?.setHandsFreeMode(false)
+        setHandsFreeEngaged(false)
         refreshConversationButton()
         stopHandsFreeService("loop stopped: $reason")
     }
@@ -2676,7 +2725,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
      *  endless retry cycle that keeps erroring without the user touching the
      *  mic. Stopping the loop here means a fresh mic tap is required to resume. */
     internal fun stopHandsFreeOnError() {
-        if (preferences?.getHandsFreeMode() == true) {
+        if (handsFreeMode) {
             runOnUiThread { stopHandsFreeLoop("the response failed with an error") }
         }
     }
@@ -2723,7 +2772,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             showLocalWhisperMissingDialog()
             return
         }
-        preferences?.setHandsFreeMode(true)
+        setHandsFreeEngaged(true)
         handsFreeStopped = false
         voiceLogGroup.run {
             logVoiceEvent(
@@ -2972,7 +3021,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
      *  active recording, or a pending readback). Used for the `Voice` flag on the
      *  Error Log entry (see ERROR_CODES.md). */
     internal fun isVoiceLive(): Boolean =
-        preferences?.getHandsFreeMode() == true || isRecording || handsFreeReadbackExpected
+        handsFreeMode || isRecording || handsFreeReadbackExpected
     /** Short name for an AudioDeviceInfo type, for the AudioRoute diagnostics. */
     internal fun audioDeviceTypeName(type: Int): String = when (type) {
         android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> "bluetooth_sco"
@@ -3007,7 +3056,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
      *  a short state summary, not the per-turn firehose (ERROR_CODES.md section 5). */
     internal fun compactVoiceContext(): String {
         val engine = try { LocalWhisperEngine.get() } catch (_: Throwable) { null }
-        val loop = if (preferences?.getHandsFreeMode() == true) "hands-free" else "push-to-talk"
+        val loop = if (handsFreeMode) "hands-free" else "push-to-talk"
         val stt = if (preferences?.getActiveLocalWhisperModel().orEmpty().isNotEmpty()) "local-whisper" else "google"
         val mic = engine?.lastMicRouteDiagnostics().orEmpty().lineSequence().firstOrNull().orEmpty()
         val vad = engine?.lastVadDiagnostics().orEmpty().lineSequence().firstOrNull().orEmpty()
@@ -3315,7 +3364,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     internal fun pronounce(st: Boolean, message: String) {
         // Voice was ended (Hang Up, hands-free off) while this reply was received.
         if (replyReadbackEnded) return
-        val handsFree = preferences?.getHandsFreeMode() == true
+        val handsFree = handsFreeMode
         // Hands-free is a spoken conversation: it must read the reply back (that
         // completion is also what re-arms the mic) regardless of the Always-speak
         // setting — turning Always-speak off must never break hands-free (owner
@@ -3808,7 +3857,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         val storedForm = prefix + transcription + endSeparator
         if (!MessageLengthLimit.exceeds(storedForm)) return false
         transcriptionInProgress = false
-        if (preferences?.getHandsFreeMode() == true && !handsFreeStopped) {
+        if (handsFreeMode && !handsFreeStopped) {
             stopHandsFreeLoop("transcript over the message limit", notify = true)
         }
         restoreUIState()
@@ -6141,7 +6190,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         // Any stop (in-app, notification Hang Up, mid-generation tap) also ends a
         // hands-free conversation: clear the engaged flag and reset the
         // conversation/send button from its red "live" look to resting.
-        preferences?.setHandsFreeMode(false)
+        setHandsFreeEngaged(false)
         refreshConversationButton()
         stopHandsFreeService("stopped: $source")
     }
@@ -8383,7 +8432,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         // here the same way the Whisper refusal ends it.
         val storedForm = storedFormOfTypedSend(recognizedText)
         if (storedForm != null && MessageLengthLimit.exceeds(storedForm) &&
-            preferences?.getHandsFreeMode() == true && !handsFreeStopped
+            handsFreeMode && !handsFreeStopped
         ) {
             stopHandsFreeLoop("transcript over the message limit", notify = true)
         }

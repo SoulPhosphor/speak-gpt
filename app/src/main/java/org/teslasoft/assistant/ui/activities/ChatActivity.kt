@@ -426,6 +426,8 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
     ImageGenerationJobRegistry.Listener, PlaygroundFragment.PendingCommitHost {
     /** The conversation this screen shows (see [ChatSession]). */
     internal lateinit var session: ChatSession
+    private val handsFreeMode: Boolean get() = session.handsFreeMode
+    private fun setHandsFreeEngaged(engaged: Boolean) { session.setHandsFreeEngaged(engaged) }
     internal val requestState: org.teslasoft.assistant.conversation.reply.ChatRequestState
         get() = this.session.requestState
     internal val requestHooks: org.teslasoft.assistant.conversation.reply.ChatRequestHooks
@@ -1651,7 +1653,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             logVoiceEventAlways("microphone permission was revoked while a voice session was active — stopping capture")
             try { LocalWhisperEngine.get().cancel() } catch (_: Exception) { /* ignore */ }
             try { recognizer?.cancel() } catch (_: Exception) { /* ignore */ }
-            if (preferences?.getHandsFreeMode() == true && !handsFreeStopped) {
+            if (handsFreeMode && !handsFreeStopped) {
                 stopHandsFreeLoop("microphone permission revoked", notify = false)
             } else {
                 isRecording = false
@@ -2491,7 +2493,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         // the moment the chat opens. A conversation still running without its
         // screen is shown as it is.
         if (!session.resumedWithoutReload) {
-            preferences?.setHandsFreeMode(false)
+            setHandsFreeEngaged(false)
             handsFreeStopped = false
         }
 
@@ -2720,7 +2722,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                         " providerDispatched=$providerRequestDispatched" +
                         " readbackActive=$voiceWasLive" +
                         " readbackExpected=$handsFreeReadbackExpected" +
-                        " handsFreePref=${preferences?.getHandsFreeMode() == true}" +
+                        " handsFreePref=${handsFreeMode}" +
                         " handsFreeService=${HandsFreeService.isRunning}" +
                         " turn=${currentLifecycleTurnId.ifBlank { "none" }}" +
                         " action=$teardownAction" +
@@ -7596,7 +7598,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         // If the loop is currently listening, the re-read would be transcribed
         // as the user's speech — end the loop; the mic button restarts it
         // explicitly when the user wants the conversation back.
-        if (preferences?.getHandsFreeMode() == true && isRecording) {
+        if (handsFreeMode && isRecording) {
             stopHandsFreeLoop("speak button pressed on a message while listening")
             if (preferences?.getEffectiveAudioModel() == "whisper-local") {
                 LocalWhisperEngine.get().cancel()
@@ -7613,7 +7615,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         // is user-initiated playback that should survive leaving the app / screen
         // off. Hands-free is already covered by HandsFreeService, so skip there to
         // avoid a second keep-alive bar.
-        if (preferences?.getHandsFreeMode() != true) acquireReadbackKeepAlive()
+        if (!handsFreeMode) acquireReadbackKeepAlive()
         // Fresh manual readback → fresh TTS failure budget.
         ttsErrorRetries = 0
         ttsRemainingText = ""

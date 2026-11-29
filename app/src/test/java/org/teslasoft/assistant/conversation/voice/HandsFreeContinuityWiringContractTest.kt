@@ -30,6 +30,7 @@ class HandsFreeContinuityWiringContractTest {
             .first { it.isFile }
 
     private val chat by lazy { file("ui/activities/ChatActivity.kt").readChatSource() }
+    private val sessionFile by lazy { file("ui/activities/ChatSession.kt").readText() }
     private fun source(relative: String) = file(relative).readText()
     private fun body(text: String, start: String) = text.substringAfter(start).substringBefore("\n    }\n")
 
@@ -54,7 +55,7 @@ class HandsFreeContinuityWiringContractTest {
         assertTrue(settings.contains("if (!live) {\n                initSpeechListener()\n                initTTS()\n            }"))
         assertTrue(settings.contains("if (!live) initAI()"))
         assertTrue(settings.contains("showRunningConversation()"))
-        assertTrue(chat.contains("if (!session.resumedWithoutReload) {\n            preferences?.setHandsFreeMode(false)"))
+        assertTrue(chat.contains("if (!session.resumedWithoutReload) {\n            setHandsFreeEngaged(false)"))
     }
 
     @Test fun deletionRestoreAndTheServiceEndingReachAConversationWithNoScreen() {
@@ -117,5 +118,20 @@ class HandsFreeContinuityWiringContractTest {
     @Test fun closingAnotherChatNeverCancelsTheSharedOnDeviceCaptureOfARunningConversation() {
         val release = body(chat, "fun releaseConversation(serviceStopReason: String) {")
         assertTrue(release.contains("if (ChatSessionRegistry.current()?.let { it !== this } != true) {\n            try { LocalWhisperEngine.get().cancel() }"))
+    }
+
+    @Test fun handsFreeEngagementBelongsToItsConversationAndAnotherChatNeverClearsIt() {
+        assertFalse(chat.contains("preferences?.getHandsFreeMode()"))
+        val engage = body(sessionFile, "internal fun setHandsFreeEngaged(engaged: Boolean) {")
+        assertTrue(engage.contains("if (engaged || running == null || running === this) preferences?.setHandsFreeMode(engaged)"))
+    }
+
+    @Test fun aTurnThatNeedsTheScreenIsNotSentAndStopsTheConversationWhenNoneIsOpen() {
+        val warning = sessionFile.substringAfter("private fun showUnknownImageCapabilityWarning(").substringBefore("\n    }\n")
+        assertTrue(warning.contains("onCancel = onCancel"))
+        assertTrue(warning.contains("else { onCancel(); turnNeedsTheScreen("))
+        for (name in listOf("showRequestWarning", "showRequestHardBlock", "showImageCapabilityBlock", "showMessageTooLong", "showModelUnavailableDialog"))
+            assertTrue(name, sessionFile.substringAfter("/* screen */ private fun $name(").substringBefore("\n    }\n").contains("else turnNeedsTheScreen("))
+        assertTrue(body(sessionFile, "private fun turnNeedsTheScreen(reason: String) {").contains("stopHandsFreeLoop("))
     }
 }
