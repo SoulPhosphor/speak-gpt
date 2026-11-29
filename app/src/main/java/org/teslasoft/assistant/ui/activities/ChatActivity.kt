@@ -2690,7 +2690,9 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                 (try { mediaPlayer?.isPlaying == true } catch (_: Exception) { false })
         voiceLogGroup.run {
             if (voiceWasLive) {
-                logVoiceEvent("chat screen destroyed while voice was active — readback and mic loop torn down" +
+                logVoiceEvent("chat screen destroyed while voice was active — " +
+                        (if (continuing) "voice conversation continues without the chat screen"
+                        else "readback and mic loop torn down") +
                         if (isFinishing) " (screen was closed)" else " (destroyed by the system)")
             }
             // Decisive lifecycle record for the screen-off / route-change interruption
@@ -2704,7 +2706,9 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             // the fix, a different configuration change is recreating the Activity and
             // the teardown must learn to distinguish the two. Always persisted (bounded
             // to once per destroy) so the next reproduction is conclusive.
-            val teardownAction = if (isChangingConfigurations)
+            val teardownAction = if (continuing)
+                "voice conversation continues without the chat screen"
+            else if (isChangingConfigurations)
                 "full teardown (configuration recreation — session state will be lost)"
             else "full teardown (genuine destroy)"
             logVoiceEventAlways(
