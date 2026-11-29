@@ -28,6 +28,41 @@ class GenerationHoldsOwnershipTest {
         } finally { GenerationForegroundService.end(app, owner = a); GenerationForegroundService.end(app, reading = true, owner = b) }
         assertEquals(0, GenerationForegroundService.diagnostics().activeGenerations)
     }
+    @Test fun releasingTheLastHoldCannotStopAReplacementAcquiredOnAnotherThread() {
+        val a = SessionOwner("a", "old"); val b = SessionOwner("b", "new")
+        val reachedStop = java.util.concurrent.CountDownLatch(1)
+        val allowStop = java.util.concurrent.CountDownLatch(1)
+        val beganReplacement = java.util.concurrent.CountDownLatch(1)
+        val failures = java.util.concurrent.ConcurrentLinkedQueue<Throwable>()
+        val events = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val context = object : ContextWrapper(app) {
+            override fun startForegroundService(service: Intent): ComponentName {
+                if (service.getStringExtra("chatId") == "b") { events.add("start B"); beganReplacement.countDown() }
+                return ComponentName(packageName, GenerationForegroundService::class.java.name)
+            }
+            override fun stopService(service: Intent): Boolean {
+                reachedStop.countDown()
+                check(allowStop.await(10, java.util.concurrent.TimeUnit.SECONDS))
+                events.add("stop finished")
+                return true
+            }
+        }
+        assertTrue(GenerationForegroundService.begin(context, "a", "A", owner = a))
+        val ending = Thread { try { GenerationForegroundService.end(context, owner = a) } catch (e: Throwable) { failures.add(e) } }
+        val starting = Thread { try { GenerationForegroundService.begin(context, "b", "B", owner = b) } catch (e: Throwable) { failures.add(e) } }
+        try {
+            ending.start(); assertTrue(reachedStop.await(10, java.util.concurrent.TimeUnit.SECONDS)); starting.start()
+            val deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(10)
+            while (starting.state != Thread.State.BLOCKED && beganReplacement.count > 0 && System.nanoTime() < deadline) Thread.yield()
+            assertEquals("the replacement must wait until the previous stop is dispatched", Thread.State.BLOCKED, starting.state)
+        } finally {
+            allowStop.countDown(); ending.join(10000); starting.join(10000)
+            GenerationForegroundService.end(context, owner = b)
+        }
+        assertTrue(failures.toString(), failures.isEmpty()); assertFalse(ending.isAlive); assertFalse(starting.isAlive)
+        assertTrue(events.toString(), events.indexOf("stop finished") < events.indexOf("start B"))
+    }
+
     @Test fun aRefusedStartAndItsLaterCleanupNeverDecrementAnotherChatsHold() {
         val a = SessionOwner("a", "a-session"); val b = SessionOwner("b", "b-session")
         val refused = object : ContextWrapper(app) {

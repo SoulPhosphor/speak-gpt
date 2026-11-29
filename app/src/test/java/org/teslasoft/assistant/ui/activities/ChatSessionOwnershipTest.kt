@@ -92,6 +92,44 @@ class ChatSessionOwnershipTest {
         try { old.hangUpReceiver.onReceive(app, action); assertTrue(queuedWork.isActive); assertFalse(old.cancelState) }
         finally { queuedWork.cancel() }
     }
+    @Test fun transientImageCardsAreOwnedByTheSessionEvenWithNoScreen() {
+        val session = heldSession()
+        try {
+            session.showImageProgressCard(); session.showImageProgressCard()
+            assertEquals(1, session.messages.count { it[org.teslasoft.assistant.ui.adapters.chat.ChatAdapter.KEY_IMAGE_PROGRESS] == true })
+            session.removeImageProgressCard(); assertTrue(session.messages.isEmpty())
+            session.showImageConfirmationCard("a red fox"); session.showImageConfirmationCard("a red fox")
+            assertEquals(1, session.messages.count { it[org.teslasoft.assistant.ui.adapters.chat.ChatAdapter.KEY_IMAGE_CONFIRMATION] == true })
+            session.removeImageConfirmationCard(); assertTrue(session.messages.isEmpty())
+        } finally { session.close() }
+    }
+    @Test fun aScreenlessCancelledReplyRetainsItsPartialWordsAndTerminalStatus() {
+        val session = heldSession()
+        val state = org.teslasoft.assistant.preferences.MessageCompletionState
+        session.messages.add(hashMapOf("isBot" to true, "message" to "partial reply", state.KEY_STATE to state.STREAMING))
+        try {
+            session.applyCancelledReplyPlan(org.teslasoft.assistant.ui.chat.CancelledReplyTerminal.plan(
+                userStop = true, destroying = false, replyStarted = true, requestDispatched = true, screenClosedReason = "fixture"))
+            assertEquals("partial reply", session.messages.single()["message"])
+            assertEquals(state.STOPPED, session.messages.single()[state.KEY_STATE])
+        } finally { session.close() }
+    }
+    @Test fun aScreenlessImageFailureKeepsItsCauseAndProviderDetail() {
+        val session = heldSession()
+        val metadata = org.teslasoft.assistant.imagegen.GeneratedImageMetadata(
+            imageId = "image", fileHash = null, mimeType = null, width = null, height = null,
+            endpointId = "endpoint", modelId = "model", prompt = "a red fox", description = null,
+            createdAt = 1L, status = "failed", failureCode = "PROVIDER_ERROR")
+        try {
+            session.appendImageGenerationFailure(org.teslasoft.assistant.imagegen.ImageGenerationJobRegistry.Terminal.Failed(
+                org.teslasoft.assistant.imagegen.ImageErrorCause.PROVIDER_ERROR, metadata, "fixture provider error"))
+            val row = session.messages.single()
+            assertEquals(org.teslasoft.assistant.preferences.MessageCompletionState.FAILED, row[org.teslasoft.assistant.preferences.MessageCompletionState.KEY_STATE])
+            assertTrue(row[org.teslasoft.assistant.preferences.MessageCompletionState.KEY_ERROR_TEXT].toString().contains("fixture provider error"))
+            assertTrue(row.containsKey(org.teslasoft.assistant.imagegen.GeneratedImageMetadata.KEY))
+        } finally { session.close() }
+    }
+
     @Test fun anotherChatsNotificationCannotCancelThisChatsPreparationOrReadback() {
         val owner = ChatSession(app).apply { chatId = "a" }; val other = ChatSession(app).apply { chatId = "b" }; val preparation = SupervisorJob()
         try {

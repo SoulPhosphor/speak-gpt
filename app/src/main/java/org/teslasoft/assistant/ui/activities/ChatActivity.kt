@@ -6633,26 +6633,9 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
 
     /** Transient §5 Creating Image row — never persisted; restored on
      *  reopen while the registry still holds the chat's job. */
-    internal fun showImageProgressCard() {
-        if (messages.any { it[ChatAdapter.KEY_IMAGE_PROGRESS] == true }) return
-        val card = HashMap<String, Any>()
-        card["isBot"] = true
-        card["message"] = ""
-        card[ChatAdapter.KEY_IMAGE_PROGRESS] = true
-        messages.add(card)
-        adapter?.notifyItemInserted(messages.size - 1)
-        selectionMode.rebuild(messages)
-        scroll(true)
-    }
+    internal fun showImageProgressCard() { this.session.showImageProgressCard() }
 
-    internal fun removeImageProgressCard() {
-        val index = messages.indexOfLast { it[ChatAdapter.KEY_IMAGE_PROGRESS] == true }
-        if (index >= 0) {
-            messages.removeAt(index)
-            adapter?.notifyItemRemoved(index)
-            selectionMode.rebuild(messages)
-        }
-    }
+    internal fun removeImageProgressCard() { this.session.removeImageProgressCard() }
 
     /** §5 recovery: reopening (or recreating) the chat while its
      *  generation is still running re-shows the Creating Image row; an
@@ -6744,20 +6727,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
      *  response in the separate failed-message detail field. This is the
      *  established chat error formula, and keeping the fields separate also
      *  prevents either string from entering later model context as AI prose. */
-    internal fun appendImageGenerationFailure(
-        failure: ImageGenerationJobRegistry.Terminal.Failed
-    ) {
-        putMessage(getString(imageFailureMessageRes(failure.cause)), true)
-        attachGeneratedImageRecord(failure.metadata)
-        val last = messages.lastOrNull() ?: return
-        if (last["isBot"] == true) {
-            last[MessageCompletionState.KEY_STATE] = MessageCompletionState.FAILED
-            last[MessageCompletionState.KEY_STATE_DETAIL] = failure.cause.name
-            last[MessageCompletionState.KEY_ERROR_TEXT] =
-                imageFailureProviderDetailBlock(this, failure)
-            adapter?.notifyItemChanged(messages.lastIndex)
-        }
-    }
+    internal fun appendImageGenerationFailure(failure: ImageGenerationJobRegistry.Terminal.Failed) { this.session.appendImageGenerationFailure(failure = failure) }
 
     /* --------------- Model-initiated image creation (§6/§7/§8) --------------- */
 
@@ -6785,28 +6755,9 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         pendingImageConfirmation?.complete(approved)
     }
 
-    internal fun showImageConfirmationCard(prompt: String) {
-        val card = HashMap<String, Any>()
-        card["isBot"] = true
-        card["message"] = ""
-        card[ChatAdapter.KEY_IMAGE_CONFIRMATION] = true
-        card[ChatAdapter.KEY_IMAGE_CONFIRMATION_PROMPT] = prompt
-        card[ChatAdapter.KEY_IMAGE_CONFIRMATION_COMPANION] =
-            currentCompanionLabel().ifBlank { getString(R.string.chat_role_assistant) }
-        messages.add(card)
-        adapter?.notifyItemInserted(messages.size - 1)
-        selectionMode.rebuild(messages)
-        scroll(true)
-    }
+    internal fun showImageConfirmationCard(prompt: String) { this.session.showImageConfirmationCard(prompt = prompt) }
 
-    internal fun removeImageConfirmationCard() {
-        val index = messages.indexOfLast { it[ChatAdapter.KEY_IMAGE_CONFIRMATION] == true }
-        if (index >= 0) {
-            messages.removeAt(index)
-            adapter?.notifyItemRemoved(index)
-            selectionMode.rebuild(messages)
-        }
-    }
+    internal fun removeImageConfirmationCard() { this.session.removeImageConfirmationCard() }
 
     private suspend fun requestImageConfirmation(prompt: String, globalPreferences: Preferences, shouldPronounce: Boolean): Boolean = this.session.requestImageConfirmation(prompt = prompt, globalPreferences = globalPreferences, shouldPronounce = shouldPronounce)
 
@@ -7309,51 +7260,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
      * downgraded — only a still-streaming reply or a freshly-created empty
      * bubble is stamped.
      */
-    internal fun showTerminalFailure(
-        state: String,
-        detail: String,
-        reason: String?,
-        logAsError: Boolean,
-        errorTag: String,
-        errorSummary: String
-    ) {
-        // A retired reply's row was settled by the message deletion.
-        if (turnFence.isStale()) return
-        if (messages.isEmpty() || messages[messages.size - 1]["isBot"] == false) {
-            putMessage("", true)
-        }
-        val idx = messages.size - 1
-        if (idx >= 0 && messages[idx]["isBot"] == true) {
-            val existing = messages[idx][MessageCompletionState.KEY_STATE]?.toString()
-            val stampable = existing == MessageCompletionState.STREAMING ||
-                (existing.isNullOrBlank() && messages[idx]["message"]?.toString().isNullOrEmpty())
-            if (stampable) {
-                messages[idx][MessageCompletionState.KEY_STATE] = state
-                messages[idx][MessageCompletionState.KEY_STATE_DETAIL] = detail
-                if (!reason.isNullOrBlank()) {
-                    messages[idx][MessageCompletionState.KEY_ERROR_TEXT] = reason
-                }
-                if (messages.size > 2) {
-                    adapter?.notifyItemRangeChanged(messages.size - 3, 3)
-                } else {
-                    adapter?.notifyItemChanged(messages.size - 1)
-                }
-            }
-        }
-        mergePendingRetryVariants()
-        saveSettings()
-        if (logAsError) {
-            try {
-                org.teslasoft.assistant.preferences.Logger.log(
-                    this, "crash", errorTag, "error",
-                    errorSummary +
-                        "\nModel: ${model.ifBlank { "unknown" }}" +
-                        "\nScreen: ${screenState()}" +
-                        "\nNetwork: ${networkState()}"
-                )
-            } catch (_: Throwable) { /* diagnostics must never crash the failure path */ }
-        }
-    }
+    internal fun showTerminalFailure(state: String, detail: String, reason: String?, logAsError: Boolean, errorTag: String, errorSummary: String) { this.session.showTerminalFailure(state = state, detail = detail, reason = reason, logAsError = logAsError, errorTag = errorTag, errorSummary = errorSummary) }
 
     private fun modelFacingContent(message: HashMap<String, Any>): String = this.session.modelFacingContent(message = message)
 

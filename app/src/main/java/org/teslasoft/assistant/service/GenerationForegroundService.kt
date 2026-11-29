@@ -144,7 +144,7 @@ class GenerationForegroundService : Service() {
                         "keep-alive service refused to start: ${e.javaClass.simpleName}: ${e.message} — " +
                                 "generation continues without screen-off protection")
                 } catch (_: Throwable) { /* logging must never break generation */ }
-                release(owner, reading)
+                end(context, reading, owner)
                 return false
             }
         }
@@ -161,10 +161,13 @@ class GenerationForegroundService : Service() {
 
         /** Call when a generation finishes (success, error, or cancellation); [reading] as passed to [begin]. */
         fun end(context: Context, reading: Boolean = false, owner: org.teslasoft.assistant.conversation.voice.SessionOwner? = null) {
-            val remaining = release(owner, reading) ?: return
-            if (remaining == 0) {
-                try { context.stopService(Intent(context, GenerationForegroundService::class.java)) } catch (_: Exception) { }
-            } else handsFreeNotificationChanged()
+            synchronized(workLock) {
+                val remaining = release(owner, reading) ?: return
+                // A new owner cannot acquire a hold between zero and the stop command.
+                if (remaining == 0) {
+                    try { context.stopService(Intent(context, GenerationForegroundService::class.java)) } catch (_: Exception) { }
+                } else handsFreeNotificationChanged()
+            }
         }
 
     }

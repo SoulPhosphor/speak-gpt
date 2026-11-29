@@ -586,7 +586,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     /** Receives a finished image while no screen is attached. */
     private val imageResults = object : ImageGenerationJobRegistry.Listener {
         override fun onImageJobFinished(job: ImageGenerationJobRegistry.ActiveJob, terminal: ImageGenerationJobRegistry.Terminal) {
-            if (job.chatId != chatId) return
+            if (closed || job.chatId != chatId) return
             if (deletingChat) {
                 ImageGenerationJobRegistry.detach(chatId, this)
                 return
@@ -769,7 +769,21 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     /* screen */ private var activityTitle: TextView?
         get() = screen?.activityTitle
         set(value) { screen?.activityTitle = value }
-    /* screen */ private fun appendImageGenerationFailure(failure: ImageGenerationJobRegistry.Terminal.Failed) { screen?.appendImageGenerationFailure(failure = failure) }
+    internal fun appendImageGenerationFailure(
+        failure: ImageGenerationJobRegistry.Terminal.Failed
+    ) {
+        if (closed || deletingChat) return
+        putMessage(getString(imageFailureMessageRes(failure.cause)), true)
+        attachGeneratedImageRecord(failure.metadata)
+        val last = messages.lastOrNull() ?: return
+        if (last["isBot"] == true) {
+            last[MessageCompletionState.KEY_STATE] = MessageCompletionState.FAILED
+            last[MessageCompletionState.KEY_STATE_DETAIL] = failure.cause.name
+            last[MessageCompletionState.KEY_ERROR_TEXT] =
+                imageFailureProviderDetailBlock(this, failure)
+            adapter?.notifyItemChanged(messages.lastIndex)
+        }
+    }
     /* screen */ private val artifactJobs: MutableMap<String, Job>? get() = screen?.artifactJobs
     /* screen */ private fun askToRecompactAfterDelete(compactedBefore: Int, sourceChanged: Boolean = false) { screen?.askToRecompactAfterDelete(compactedBefore = compactedBefore, sourceChanged = sourceChanged) }
     /* screen */ private fun calculateCost() { screen?.calculateCost() }
@@ -904,15 +918,56 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     /* screen */ private fun refreshIncludeStrip() { screen?.refreshIncludeStrip() }
     /* screen */ private fun refreshManualCompactionMarker() { screen?.refreshManualCompactionMarker() }
     /* screen */ private fun refreshPersistentIncludeControls() { screen?.refreshPersistentIncludeControls() }
-    /* screen */ private fun removeImageConfirmationCard() { screen?.removeImageConfirmationCard() }
-    /* screen */ private fun removeImageProgressCard() { screen?.removeImageProgressCard() }
+    internal fun removeImageConfirmationCard() {
+        if (closed || deletingChat) return
+        val index = messages.indexOfLast { it[ChatAdapter.KEY_IMAGE_CONFIRMATION] == true }
+        if (index >= 0) {
+            messages.removeAt(index)
+            adapter?.notifyItemRemoved(index)
+            selectionMode?.rebuild(messages)
+        }
+    }
+    internal fun removeImageProgressCard() {
+        if (closed || deletingChat) return
+        val index = messages.indexOfLast { it[ChatAdapter.KEY_IMAGE_PROGRESS] == true }
+        if (index >= 0) {
+            messages.removeAt(index)
+            adapter?.notifyItemRemoved(index)
+            selectionMode?.rebuild(messages)
+        }
+    }
     /* screen */ private fun scroll(mode: Boolean) { screen?.scroll(mode = mode) }
     /* screen */ private val selectionMode: ChatSelectionMode? get() = screen?.selectionMode
     private fun showImageCapabilityBlock(decision: ImageCapabilityDecision) {
         holdForScreen { shown, done -> shown.showImageCapabilityBlock(decision) { if (screenVisible(shown)) done() } }
     }
-    /* screen */ private fun showImageConfirmationCard(prompt: String) { screen?.showImageConfirmationCard(prompt = prompt) }
-    /* screen */ private fun showImageProgressCard() { screen?.showImageProgressCard() }
+    internal fun showImageConfirmationCard(prompt: String) {
+        if (closed || deletingChat) return
+        if (messages.any { it[ChatAdapter.KEY_IMAGE_CONFIRMATION] == true }) return
+        val card = HashMap<String, Any>()
+        card["isBot"] = true
+        card["message"] = ""
+        card[ChatAdapter.KEY_IMAGE_CONFIRMATION] = true
+        card[ChatAdapter.KEY_IMAGE_CONFIRMATION_PROMPT] = prompt
+        card[ChatAdapter.KEY_IMAGE_CONFIRMATION_COMPANION] =
+            currentCompanionLabel().ifBlank { getString(R.string.chat_role_assistant) }
+        messages.add(card)
+        adapter?.notifyItemInserted(messages.size - 1)
+        selectionMode?.rebuild(messages)
+        scroll(true)
+    }
+    internal fun showImageProgressCard() {
+        if (closed || deletingChat) return
+        if (messages.any { it[ChatAdapter.KEY_IMAGE_PROGRESS] == true }) return
+        val card = HashMap<String, Any>()
+        card["isBot"] = true
+        card["message"] = ""
+        card[ChatAdapter.KEY_IMAGE_PROGRESS] = true
+        messages.add(card)
+        adapter?.notifyItemInserted(messages.size - 1)
+        selectionMode?.rebuild(messages)
+        scroll(true)
+    }
     private fun showModelUnavailableDialog() {
         holdForScreen { shown, done -> shown.showModelUnavailableDialog { if (screenVisible(shown)) done() } }
     }
@@ -934,7 +989,52 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 }, onCancel = { if (screenVisible(shown)) done() })
         }
     }
-    /* screen */ private fun showTerminalFailure(state: String, detail: String, reason: String?, logAsError: Boolean, errorTag: String, errorSummary: String) { screen?.showTerminalFailure(state = state, detail = detail, reason = reason, logAsError = logAsError, errorTag = errorTag, errorSummary = errorSummary) }
+    internal fun showTerminalFailure(
+        state: String,
+        detail: String,
+        reason: String?,
+        logAsError: Boolean,
+        errorTag: String,
+        errorSummary: String
+    ) {
+        if (closed || deletingChat) return
+        // A retired reply's row was settled by the message deletion.
+        if (turnFence.isStale()) return
+        if (messages.isEmpty() || messages[messages.size - 1]["isBot"] == false) {
+            putMessage("", true)
+        }
+        val idx = messages.size - 1
+        if (idx >= 0 && messages[idx]["isBot"] == true) {
+            val existing = messages[idx][MessageCompletionState.KEY_STATE]?.toString()
+            val stampable = existing == MessageCompletionState.STREAMING ||
+                (existing.isNullOrBlank() && messages[idx]["message"]?.toString().isNullOrEmpty())
+            if (stampable) {
+                messages[idx][MessageCompletionState.KEY_STATE] = state
+                messages[idx][MessageCompletionState.KEY_STATE_DETAIL] = detail
+                if (!reason.isNullOrBlank()) {
+                    messages[idx][MessageCompletionState.KEY_ERROR_TEXT] = reason
+                }
+                if (messages.size > 2) {
+                    adapter?.notifyItemRangeChanged(messages.size - 3, 3)
+                } else {
+                    adapter?.notifyItemChanged(messages.size - 1)
+                }
+            }
+        }
+        mergePendingRetryVariants()
+        saveSettings()
+        if (logAsError) {
+            try {
+                org.teslasoft.assistant.preferences.Logger.log(
+                    this, "crash", errorTag, "error",
+                    errorSummary +
+                        "\nModel: ${model.ifBlank { "unknown" }}" +
+                        "\nScreen: ${screenState()}" +
+                        "\nNetwork: ${networkState()}"
+                )
+            } catch (_: Throwable) { /* diagnostics must never crash the failure path */ }
+        }
+    }
     private fun showUnknownImageCapabilityWarning(check: ResolvedImageCapabilityCheck, onSend: () -> Unit, onCancel: () -> Unit = {}) {
         if (isImageWarningSuppressed(check)) { onSend(); return }
         val stamp = heldInputStamp()
@@ -5165,6 +5265,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         job: ImageGenerationJobRegistry.ActiveJob,
         terminal: ImageGenerationJobRegistry.Terminal
     ) {
+        if (closed || deletingChat) return
         removeImageProgressCard()
         val fromImagine = job.origin == ImageGenerationJobRegistry.Origin.IMAGINE
         when (terminal) {
