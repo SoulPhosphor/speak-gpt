@@ -80,6 +80,24 @@ jobs:
           "$RUNNER_TEMP/native-tests/loaded_whisper_model_test" | tee "$RUNNER_TEMP/native-tests.log"
           grep -Eq '^[1-9][0-9]* tests, [1-9][0-9]* checks, 0 failed tests$' "$RUNNER_TEMP/native-tests.log"
 
+      - name: Compare Whisper's working state per transcription with a kept one
+        # Builds the real, pinned and patched whisper.cpp on the host and runs
+        # the same recorded clip (the pinned source's samples/jfk.wav) through
+        # one working state kept for the model's life and through the app's
+        # LoadedWhisperModel. Every turn must give the same tokens, and the
+        # app's path must free its working state after every turn.
+        run: |
+          set -euo pipefail
+          model="$RUNNER_TEMP/ggml-tiny.en.bin"
+          curl --fail --location --retry 3 \
+            https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-tiny.en.bin \
+            -o "$model"
+          echo "921e4cf8686fdd993dcd081a5da5b6c365bfde1162e72b08d75ac75289920b1f  $model" | sha256sum --check
+          cmake -S app/src/test/cpp/real-whisper -B "$RUNNER_TEMP/real-whisper" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/real-whisper" -j "$(nproc)"
+          "$RUNNER_TEMP/real-whisper/whisper_continuity_equivalence_test" "$model" \
+            "$RUNNER_TEMP/real-whisper/_deps/whisper-src/samples/jfk.wav"
+
       - name: Run unit tests
         # The three app variants have a large Android/PDF/OCR classpath. Keep
         # their Kotlin compilation and JVM test workers inside runner memory.
@@ -226,6 +244,34 @@ jobs:
             > "$model_dir/host-hashes.txt"
           diff -u "$model_dir/host-hashes.txt" "$model_dir/device-hashes.txt"
 
+      - name: Prepare Whisper working-memory validation
+        # The real tiny.en model and a recorded clip from the pinned
+        # whisper.cpp source, for LocalWhisperWorkingMemoryInstrumentedTest.
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/whisper-validation"
+          mkdir -p "$dir"
+          curl --fail --location --retry 3 \
+            https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-tiny.en.bin \
+            -o "$dir/ggml-tiny.en.bin"
+          curl --fail --location --retry 3 \
+            https://raw.githubusercontent.com/ggerganov/whisper.cpp/8a9ad7844d6e2a10cddf4b92de4089d7ac2b14a9/samples/jfk.wav \
+            -o "$dir/jfk.wav"
+          (cd "$dir" && sha256sum --check <<'HASHES'
+          921e4cf8686fdd993dcd081a5da5b6c365bfde1162e72b08d75ac75289920b1f  ggml-tiny.en.bin
+          59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e  jfk.wav
+          HASHES
+          )
+          package=com.soulphosphor.phosphorshines
+          adb shell run-as "$package" mkdir -p files/whisper-validation
+          for name in ggml-tiny.en.bin jfk.wav; do
+            adb shell -T "run-as $package sh -c 'cat > files/whisper-validation/$name'" < "$dir/$name"
+          done
+          adb shell "run-as $package sh -c 'cd files/whisper-validation && sha256sum ggml-tiny.en.bin jfk.wav'" \
+            | tr -d '\r' > "$dir/device-hashes.txt"
+          (cd "$dir" && sha256sum ggml-tiny.en.bin jfk.wav) > "$dir/host-hashes.txt"
+          diff -u "$dir/host-hashes.txt" "$dir/device-hashes.txt"
+
       - name: Run recovery instrumentation and fault suite
         # Each class runs in its own instrumentation call. The script records
         # every attempt in recovery-results/suite-summary.tsv and the job
@@ -269,7 +315,9 @@ jobs:
             org.teslasoft.assistant.ui.chat.parallel.ParallelControllerInstrumentedTest \
             org.teslasoft.assistant.preferences.chatstore.ChatStoreInstrumentedTest \
             org.teslasoft.assistant.preferences.chatstore.ChatStorageFoundationsInstrumentedTest \
-            org.teslasoft.assistant.preferences.backup.LargeChatBackupInstrumentedTest
+            org.teslasoft.assistant.preferences.backup.LargeChatBackupInstrumentedTest \
+            org.teslasoft.assistant.stt.LocalWhisperWorkingMemoryInstrumentedTest \
+            org.teslasoft.assistant.util.AllocationFootprintInstrumentedTest
 
       - name: Collect end-of-job emulator diagnostics
         if: always()
