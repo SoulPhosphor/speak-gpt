@@ -13,9 +13,35 @@ import org.robolectric.annotation.ConscryptMode
 import org.teslasoft.assistant.ui.activities.ChatSession
 import org.teslasoft.assistant.ui.activities.ChatSessionRegistry
 @RunWith(RobolectricTestRunner::class)
-@Config(manifest = Config.NONE, sdk = [28], application = Application::class)
+@Config(sdk = [28], application = Application::class)
 @ConscryptMode(ConscryptMode.Mode.OFF)
 class HandsFreeRestartTest {
+    @Test fun aNewSessionForTheSameChatStartsListeningAndAnOldOwnerCannotStopIt() {
+        val controller = Robolectric.buildService(HandsFreeService::class.java).create()
+        val service = controller.get()
+        val first = ChatSession(service).apply { chatId = "same-chat"; setHandsFreeEngaged(true) }
+        val next = ChatSession(service).apply { chatId = "same-chat" }
+        val oldOwner = first.owner
+        try {
+            ChatSessionRegistry.microphoneWanted(first)
+            HandsFreeService.start(service, first.owner, "Chat")
+            service.onStartCommand(shadowOf(service.application).nextStartedService, 0, 1)
+            HandsFreeService.showPhase(service, first.owner, org.teslasoft.assistant.conversation.voice.HandsFreePhase.GENERATING)
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            next.setHandsFreeEngaged(true)
+            ChatSessionRegistry.microphoneWanted(next)
+            HandsFreeService.start(service, next.owner, "Chat")
+            service.onStartCommand(shadowOf(service.application).nextStartedService, 0, 2)
+            assertEquals("Listening", shadowOf(service).lastForegroundNotification!!.extras.getCharSequence(android.app.Notification.EXTRA_TITLE).toString())
+            HandsFreeService.stop(service, oldOwner)
+            assertTrue(HandsFreeService.runningFor(next.owner))
+            assertNull(HandsFreeService.sharedNotification(oldOwner))
+            assertNotNull(HandsFreeService.sharedNotification(next.owner))
+        } finally {
+            HandsFreeService.stop(service, next.owner)
+            first.close(); next.close(); controller.destroy()
+        }
+    }
     @Test fun nullAndPendingNonNullCommandsFromADeadProcessTakeNoForegroundOrLocks() {
         val controller = Robolectric.buildService(HandsFreeService::class.java).create(); val service = controller.get()
         try {

@@ -208,11 +208,12 @@ class HandsFreeService : Service() {
             if (!liveOwner) stopSelf(startId)
             return if (liveOwner) START_STICKY else START_NOT_STICKY
         }
+        val previousOwner = owner
         owner = commandOwner
         val startChatId = intent?.getStringExtra(EXTRA_CHAT_ID)
         // A new conversation starts listening; a repeated start for the same
         // conversation keeps the state it shows.
-        if (!isRunning || startChatId != chatId) phase = HandsFreePhase.LISTENING
+        if (!isRunning || previousOwner != commandOwner) phase = HandsFreePhase.LISTENING
         chatId = startChatId
         chatName = intent?.getStringExtra(EXTRA_CHAT_NAME)
 
@@ -250,7 +251,7 @@ class HandsFreeService : Service() {
                             "hands-free keep-alive unavailable (screen-off listening may be cut off)")
             } catch (_: Throwable) { /* logging must never crash the service */ }
             isRunning = false
-            stopSelf()
+            stopSelfResult(startId)
             return START_NOT_STICKY
         }
 

@@ -159,6 +159,7 @@ class HandsFreeNotificationInstrumentedTest {
         val stillExpanded = automation.windows.mapNotNull { it.root }.any { expandToggle(it, collapse = true) != null }
         android.util.Log.i("HandsFreeNotificationTest",
             "api=${Build.VERSION.SDK_INT} hangUpVisible=$collapsed stillExpanded=$stillExpanded")
+        if (!collapsed) captureNotificationFailure()
         assertTrue("Hang Up is visible on the collapsed conversation notification", collapsed)
     }
 
