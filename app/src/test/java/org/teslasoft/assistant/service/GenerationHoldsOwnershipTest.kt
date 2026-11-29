@@ -28,39 +28,50 @@ class GenerationHoldsOwnershipTest {
         } finally { GenerationForegroundService.end(app, owner = a); GenerationForegroundService.end(app, reading = true, owner = b) }
         assertEquals(0, GenerationForegroundService.diagnostics().activeGenerations)
     }
-    @Test fun releasingTheLastHoldCannotStopAReplacementAcquiredOnAnotherThread() {
-        val a = SessionOwner("a", "old"); val b = SessionOwner("b", "new")
-        val reachedStop = java.util.concurrent.CountDownLatch(1)
-        val allowStop = java.util.concurrent.CountDownLatch(1)
-        val beganReplacement = java.util.concurrent.CountDownLatch(1)
-        val failures = java.util.concurrent.ConcurrentLinkedQueue<Throwable>()
-        val events = java.util.Collections.synchronizedList(mutableListOf<String>())
-        val context = object : ContextWrapper(app) {
-            override fun startForegroundService(service: Intent): ComponentName {
-                if (service.getStringExtra("chatId") == "b") { events.add("start B"); beganReplacement.countDown() }
-                return ComponentName(packageName, GenerationForegroundService::class.java.name)
-            }
-            override fun stopService(service: Intent): Boolean {
-                reachedStop.countDown()
-                check(allowStop.await(10, java.util.concurrent.TimeUnit.SECONDS))
-                events.add("stop finished")
-                return true
-            }
-        }
-        assertTrue(GenerationForegroundService.begin(context, "a", "A", owner = a))
-        val ending = Thread { try { GenerationForegroundService.end(context, owner = a) } catch (e: Throwable) { failures.add(e) } }
-        val starting = Thread { try { GenerationForegroundService.begin(context, "b", "B", owner = b) } catch (e: Throwable) { failures.add(e) } }
+    @org.junit.After fun acknowledgePendingStarts() {
+        val controller = org.robolectric.Robolectric.buildService(GenerationForegroundService::class.java).create()
         try {
-            ending.start(); assertTrue(reachedStop.await(10, java.util.concurrent.TimeUnit.SECONDS)); starting.start()
-            val deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(10)
-            while (starting.state != Thread.State.BLOCKED && beganReplacement.count > 0 && System.nanoTime() < deadline) Thread.yield()
-            assertEquals("the replacement must wait until the previous stop is dispatched", Thread.State.BLOCKED, starting.state)
-        } finally {
-            allowStop.countDown(); ending.join(10000); starting.join(10000)
-            GenerationForegroundService.end(context, owner = b)
-        }
-        assertTrue(failures.toString(), failures.isEmpty()); assertFalse(ending.isAlive); assertFalse(starting.isAlive)
-        assertTrue(events.toString(), events.indexOf("stop finished") < events.indexOf("start B"))
+            var id = 100
+            while (true) {
+                val intent = org.robolectric.Shadows.shadowOf(app as Application).nextStartedService ?: break
+                if (intent.component?.className == GenerationForegroundService::class.java.name)
+                    controller.get().onStartCommand(intent, 0, id++)
+            }
+        } finally { controller.destroy() }
+    }
+    @Test fun workThatEndsBeforeItsStartCommandIsAcknowledgedTakesNoLocksAndStopsAfterForeground() {
+        val owner = SessionOwner("a", "pending")
+        val controller = org.robolectric.Robolectric.buildService(GenerationForegroundService::class.java).create()
+        try {
+            assertTrue(GenerationForegroundService.begin(app, "a", "A", owner = owner))
+            GenerationForegroundService.end(app, owner = owner)
+            assertNull("a pending foreground request is never stopped through Context.stopService", org.robolectric.Shadows.shadowOf(app as Application).nextStoppedService)
+            val pending = org.robolectric.Shadows.shadowOf(app as Application).nextStartedService!!
+            controller.get().onStartCommand(pending, 0, 1)
+            assertNotNull(org.robolectric.Shadows.shadowOf(controller.get()).lastForegroundNotification)
+            assertTrue(org.robolectric.Shadows.shadowOf(controller.get()).isStoppedBySelf)
+            assertFalse(GenerationForegroundService.diagnostics().wakeLockHeld)
+            assertFalse(GenerationForegroundService.diagnostics().wifiLockHeld)
+        } finally { controller.destroy(); GenerationForegroundService.end(app, owner = owner) }
+    }
+    @Test fun anOldPendingStartCannotStopOrShowTheWrongChatForItsReplacement() {
+        val a = SessionOwner("a", "old"); val b = SessionOwner("b", "new")
+        val controller = org.robolectric.Robolectric.buildService(GenerationForegroundService::class.java).create()
+        try {
+            assertTrue(GenerationForegroundService.begin(app, "a", "A", owner = a))
+            val old = org.robolectric.Shadows.shadowOf(app as Application).nextStartedService!!
+            GenerationForegroundService.end(app, owner = a)
+            assertTrue(GenerationForegroundService.begin(app, "b", "B", owner = b))
+            val replacement = org.robolectric.Shadows.shadowOf(app as Application).nextStartedService!!
+            controller.get().onStartCommand(old, 0, 1)
+            assertFalse(org.robolectric.Shadows.shadowOf(controller.get()).isStoppedBySelf)
+            val shown = org.robolectric.Shadows.shadowOf(controller.get()).lastForegroundNotification!!
+            assertEquals("b", org.robolectric.Shadows.shadowOf(shown.contentIntent).savedIntent.getStringExtra("chatId"))
+            GenerationForegroundService.end(app, owner = b)
+            assertFalse("its replacement command still needs acknowledgement", org.robolectric.Shadows.shadowOf(controller.get()).isStoppedBySelf)
+            controller.get().onStartCommand(replacement, 0, 2)
+            assertTrue(org.robolectric.Shadows.shadowOf(controller.get()).isStoppedBySelf)
+        } finally { GenerationForegroundService.end(app, owner = a); GenerationForegroundService.end(app, owner = b); controller.destroy() }
     }
 
     @Test fun aRefusedStartAndItsLaterCleanupNeverDecrementAnotherChatsHold() {

@@ -28,6 +28,28 @@ class HandsFreeRestartTest {
             }
         } finally { controller.destroy() }
     }
+    @Test fun aFreshCancelledRequestDoesNotLeaveAForegroundStartupObligationForAndroid() {
+        val controller = Robolectric.buildService(HandsFreeService::class.java).create()
+        val service = controller.get()
+        val live = ChatSession(service).apply { chatId = "fresh"; setHandsFreeEngaged(true) }
+        var started: Intent? = null
+        val caller = object : android.content.ContextWrapper(service) {
+            override fun startForegroundService(intent: Intent): android.content.ComponentName? = throw AssertionError("a stale command must never inherit a foreground obligation")
+            override fun startService(intent: Intent): android.content.ComponentName {
+                started = intent
+                return android.content.ComponentName(packageName, HandsFreeService::class.java.name)
+            }
+        }
+        try {
+            ChatSessionRegistry.microphoneWanted(live); HandsFreeService.start(caller, live.owner, "Fresh")
+            assertNotNull(started); HandsFreeService.stop(caller, live.owner)
+            assertEquals(Service.START_NOT_STICKY, service.onStartCommand(started, 0, 1))
+            assertNull(shadowOf(service).lastForegroundNotification)
+            assertFalse(HandsFreeService.connectionDiagnostics().wakeLockHeld)
+            assertFalse(HandsFreeService.connectionDiagnostics().wifiLockHeld)
+        } finally { HandsFreeService.stop(caller, live.owner); live.close(); controller.destroy() }
+    }
+
     @Test fun aSameChatWithADifferentSessionCannotBorrowTheNewSessionsStartLease() {
         val controller = Robolectric.buildService(HandsFreeService::class.java).create(); val service = controller.get()
         val live = ChatSession(service).apply { chatId = "same-chat"; setHandsFreeEngaged(true) }

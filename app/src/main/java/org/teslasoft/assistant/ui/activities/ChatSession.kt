@@ -1029,7 +1029,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                     this, "crash", errorTag, "error",
                     errorSummary +
                         "\nModel: ${model.ifBlank { "unknown" }}" +
-                        "\nScreen: ${screenState()}" +
+                        "\nScreen: ${org.teslasoft.assistant.util.DeviceStateDiagnostics.screen(this)}" +
                         "\nNetwork: ${networkState()}"
                 )
             } catch (_: Throwable) { /* diagnostics must never crash the failure path */ }

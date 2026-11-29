@@ -120,17 +120,22 @@ class HandsFreeService : Service() {
                 putExtra(EXTRA_CHAT_NAME, chatName)
             }
             try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent)
-                else context.startService(intent)
+                // Starts originate in the foreground UI or its existing foreground voice service.
+                // Do not create a direct-to-foreground obligation that a dead process's pending
+                // command would inherit. The validated onStartCommand promotes the live owner.
+                context.startService(intent)
             } catch (error: Exception) {
                 if (requestedOwner == owner) requestedOwner = null
                 throw error
             }
         }
+        @Suppress("UNUSED_PARAMETER")
         fun stop(context: Context, owner: SessionOwner) {
             if (requestedOwner == owner) requestedOwner = null
-            if (activeService?.owner == owner && (requestedOwner == null || requestedOwner == owner)) {
-                context.stopService(Intent(context, HandsFreeService::class.java))
+            val service = activeService ?: return
+            val deliveredStart = service.latestStartId
+            if (service.owner == owner && (requestedOwner == null || requestedOwner == owner)) {
+                service.stopSelfResult(deliveredStart)
             }
         }
         fun runningFor(owner: SessionOwner): Boolean = isRunning && activeService?.owner == owner
@@ -161,6 +166,7 @@ class HandsFreeService : Service() {
     }
 
     @Volatile private var owner: SessionOwner? = null
+    @Volatile private var latestStartId = 0
     private val mainHandler = Handler(Looper.getMainLooper())
     @Volatile private var chatId: String? = null
     @Volatile private var chatName: String? = null
@@ -186,6 +192,7 @@ class HandsFreeService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        latestStartId = startId
         val commandOwner = intent?.getStringExtra(EXTRA_CHAT_ID)?.let { chat ->
             intent.getStringExtra("sessionId")?.let { SessionOwner(chat, it) }
         }
