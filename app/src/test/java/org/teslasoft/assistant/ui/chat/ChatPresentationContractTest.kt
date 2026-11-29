@@ -6,6 +6,8 @@
 
 package org.teslasoft.assistant.ui.chat
 
+import org.teslasoft.assistant.testing.readChatSource
+
 import java.io.File
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -27,7 +29,7 @@ class ChatPresentationContractTest {
 
     private fun source(relative: String): String {
         val candidates = listOf(File(relative), File("app/$relative"), File("../$relative"))
-        return candidates.firstOrNull { it.exists() }?.readText()
+        return candidates.firstOrNull { it.exists() }?.readChatSource()
             ?: throw AssertionError("$relative not found from " + File(".").absolutePath)
     }
 

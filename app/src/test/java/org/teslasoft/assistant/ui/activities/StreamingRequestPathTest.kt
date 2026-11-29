@@ -1,5 +1,7 @@
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.testing.readChatSource
+
 import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -12,12 +14,12 @@ import org.junit.Test
  */
 class StreamingRequestPathTest {
 
-    private val source: String by lazy { chatActivitySource().readText() }
+    private val source: String by lazy { chatActivitySource().readChatSource() }
     private val runSource: String by lazy {
-        mainSource("src/main/java/org/teslasoft/assistant/conversation/reply/ReplyRun.kt").readText()
+        mainSource("src/main/java/org/teslasoft/assistant/conversation/reply/ReplyRun.kt").readChatSource()
     }
     private val hooksSource: String by lazy {
-        mainSource("src/main/java/org/teslasoft/assistant/conversation/reply/ChatRequestHooks.kt").readText()
+        mainSource("src/main/java/org/teslasoft/assistant/conversation/reply/ChatRequestHooks.kt").readChatSource()
     }
 
     @Test

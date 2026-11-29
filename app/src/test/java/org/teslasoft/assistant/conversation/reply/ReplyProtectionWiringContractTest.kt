@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.conversation.reply
 
+import org.teslasoft.assistant.testing.readChatSource
+
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -29,7 +31,7 @@ import java.io.File
 class ReplyProtectionWiringContractTest {
     private fun source(relative: String): String {
         val path = "src/main/java/org/teslasoft/assistant/$relative"
-        return listOf(File(path), File("app/$path")).firstOrNull { it.exists() }?.readText()
+        return listOf(File(path), File("app/$path")).firstOrNull { it.exists() }?.readChatSource()
             ?: throw AssertionError("$relative not found from " + File(".").absolutePath)
     }
 

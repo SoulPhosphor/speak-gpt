@@ -1,5 +1,7 @@
 package org.teslasoft.assistant.ui
 
+import org.teslasoft.assistant.testing.readChatSource
+
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -50,6 +52,6 @@ class SettingsSlideContractTest {
 
     private fun source(relative: String): String {
         val path = "src/main/$relative"
-        return listOf(File(path), File("app/$path")).firstOrNull { it.isFile }?.readText() ?: error("Missing $relative")
+        return listOf(File(path), File("app/$path")).firstOrNull { it.isFile }?.readChatSource() ?: error("Missing $relative")
     }
 }

@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui
 
+import org.teslasoft.assistant.testing.readChatSource
+
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -40,7 +42,7 @@ class PreDispatchLifecycleTest {
         val candidates = listOf(File(relative), File("app/$relative"))
         val file = candidates.firstOrNull { it.exists() }
             ?: throw AssertionError("$relative not found from " + File(".").absolutePath)
-        return file.readText()
+        return file.readChatSource()
     }
 
     private val chatActivity =

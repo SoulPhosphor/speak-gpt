@@ -1,5 +1,7 @@
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.testing.readChatSource
+
 import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -17,7 +19,7 @@ import org.junit.Test
  */
 class ChatRequestOrderingSourceTest {
 
-    private val source: String by lazy { chatActivitySource().readText() }
+    private val source: String by lazy { chatActivitySource().readChatSource() }
 
     @Test
     fun frozenTypedRequestKeepsVolatileLayersImmediatelyBeforeNewestMessage() {

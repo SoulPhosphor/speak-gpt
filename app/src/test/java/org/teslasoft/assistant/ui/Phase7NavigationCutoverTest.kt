@@ -1,5 +1,7 @@
 package org.teslasoft.assistant.ui
 
+import org.teslasoft.assistant.testing.readChatSource
+
 import java.io.File
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -8,7 +10,7 @@ import org.junit.Test
 class Phase7NavigationCutoverTest {
     private fun source(relative: String): String {
         val roots = listOf(File("src/main"), File("app/src/main"), File("../app/src/main"))
-        return File(roots.first { it.isDirectory }, relative).readText()
+        return File(roots.first { it.isDirectory }, relative).readChatSource()
     }
 
     @Test fun launcherRoutesDirectlyToOnePendingChatWithoutInflatingTabs() {

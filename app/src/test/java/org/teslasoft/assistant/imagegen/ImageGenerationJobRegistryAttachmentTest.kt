@@ -1,5 +1,7 @@
 package org.teslasoft.assistant.imagegen
 
+import org.teslasoft.assistant.testing.readChatSource
+
 import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -66,7 +68,7 @@ class ImageGenerationJobRegistryAttachmentTest {
     @Test fun chatScreenAlwaysDetachesWhenDestroyed() {
         // The leak was a deleted chat's onDestroy skipping detach. Pin that the
         // detach is unconditional inside onDestroy.
-        val source = chatActivitySource().readText()
+        val source = chatActivitySource().readChatSource()
         val start = source.indexOf("public override fun onDestroy()")
         assertTrue("ChatActivity.onDestroy not found", start >= 0)
         val end = source.indexOf("\n    }\n", start)

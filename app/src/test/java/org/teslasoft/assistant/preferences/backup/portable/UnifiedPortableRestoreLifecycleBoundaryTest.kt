@@ -4,6 +4,8 @@
  **************************************************************************/
 package org.teslasoft.assistant.preferences.backup.portable
 
+import org.teslasoft.assistant.testing.readChatSource
+
 import java.io.File
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -135,7 +137,7 @@ class UnifiedPortableRestoreLifecycleBoundaryTest {
         assertTrue(activity.contains("runOffThread {\n                            val duplicate = currentFolderNameAlreadyUsed(name)"))
     }
 
-    private fun source(relative: String): String = mainRoot().resolve(relative).readText()
+    private fun source(relative: String): String = mainRoot().resolve(relative).readChatSource()
 
     private fun mainRoot(): File = listOf(
         File("src/main/java/org/teslasoft/assistant"),

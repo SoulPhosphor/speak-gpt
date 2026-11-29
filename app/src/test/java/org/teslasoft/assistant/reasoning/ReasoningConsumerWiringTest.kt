@@ -7,6 +7,8 @@
 
 package org.teslasoft.assistant.reasoning
 
+import org.teslasoft.assistant.testing.readChatSource
+
 import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -56,6 +58,6 @@ class ReasoningConsumerWiringTest {
             File(System.getProperty("user.dir"), "app/$projectRelative")
         ).firstOrNull { it.isFile }
             ?: error("Could not locate $relative")
-        return file.readText()
+        return file.readChatSource()
     }
 }
