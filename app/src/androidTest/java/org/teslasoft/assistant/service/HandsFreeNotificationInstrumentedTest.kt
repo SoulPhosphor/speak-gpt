@@ -51,6 +51,7 @@ class HandsFreeNotificationInstrumentedTest {
     private val app: Context = instrumentation.targetContext.applicationContext
     private val notifications = app.getSystemService(NotificationManager::class.java)
     private val chatId = "hands-free-notification-test"
+    private lateinit var session: org.teslasoft.assistant.ui.activities.ChatSession
 
     @Before fun setUp() {
         shell("pm grant ${app.packageName} android.permission.RECORD_AUDIO")
@@ -61,16 +62,23 @@ class HandsFreeNotificationInstrumentedTest {
     }
 
     @After fun tearDown() {
-        onMain { HandsFreeService.stop(app) }
+        onMain { if (::session.isInitialized) { HandsFreeService.stop(app, session.owner); session.close() } }
         waitFor("hands-free stops") { !HandsFreeService.isRunning }
-        while (GenerationForegroundService.diagnostics().activeGenerations > 0) onMain { GenerationForegroundService.end(app) }
+        while (GenerationForegroundService.diagnostics().activeGenerations > 0) onMain { GenerationForegroundService.end(app, owner = if (::session.isInitialized) session.owner else null) }
         shell("cmd statusbar collapse")
         notifications.cancelAll()
     }
 
     private fun startConversation() {
         ActivityScenario.launch(MemoryControlsActivity::class.java).use {
-            onMain { HandsFreeService.start(app, chatId, "Trip plans") }
+            onMain {
+                session = org.teslasoft.assistant.ui.activities.ChatSession(app).apply {
+                    this.chatId = this@HandsFreeNotificationInstrumentedTest.chatId
+                    chatName = "Trip plans"; setHandsFreeEngaged(true)
+                }
+                org.teslasoft.assistant.ui.activities.ChatSessionRegistry.microphoneWanted(session)
+                HandsFreeService.start(app, session.owner, "Trip plans")
+            }
             waitFor("hands-free starts") { HandsFreeService.isRunning }
         }
     }
@@ -97,30 +105,30 @@ class HandsFreeNotificationInstrumentedTest {
         assertNotNull("tapping opens the chat", listening.notification.contentIntent)
         assertTrue("its Hang Up", listening.notification.actions.orEmpty().isNotEmpty())
 
-        onMain { HandsFreeService.showPhase(app, chatId, HandsFreePhase.GENERATING) }
+        onMain { HandsFreeService.showPhase(app, session.owner, HandsFreePhase.GENERATING) }
         shown("Generating Response")
 
         // The reply's own keep-alive starts: it shows this same notification.
         ActivityScenario.launch(MemoryControlsActivity::class.java).use {
-            onMain { GenerationForegroundService.begin(app, chatId, "Trip plans") }
+            onMain { GenerationForegroundService.begin(app, chatId, "Trip plans", owner = session.owner) }
             waitFor("the reply keep-alive runs") { GenerationForegroundService.diagnostics().serviceRunning }
         }
         Thread.sleep(1_500)
         assertNull("no second notification", find(GENERATION_ID))
         assertNotNull(find(HANDS_FREE_ID))
 
-        onMain { HandsFreeService.showPhase(app, chatId, HandsFreePhase.READING) }
+        onMain { HandsFreeService.showPhase(app, session.owner, HandsFreePhase.READING) }
         shown("Reading Reply Aloud")
-        onMain { HandsFreeService.showPhase(app, "another-chat", HandsFreePhase.LISTENING) }
+        onMain { HandsFreeService.showPhase(app, org.teslasoft.assistant.conversation.voice.SessionOwner("another-chat", "other"), HandsFreePhase.LISTENING) }
         Thread.sleep(500)
         assertEquals("another chat never changes it", "Reading Reply Aloud", title(find(HANDS_FREE_ID)!!))
 
         // The conversation ends while the reply is still being received: the
         // reply keeps a notification of its own, and nothing is left after it.
-        onMain { HandsFreeService.stop(app) }
+        onMain { if (::session.isInitialized) { HandsFreeService.stop(app, session.owner); session.close() } }
         waitForValue("the reply's own notification") { find(GENERATION_ID) }
         waitFor("the conversation notification goes") { find(HANDS_FREE_ID) == null }
-        onMain { GenerationForegroundService.end(app) }
+        onMain { GenerationForegroundService.end(app, owner = if (::session.isInitialized) session.owner else null) }
         waitFor("nothing is left") { find(GENERATION_ID) == null && find(HANDS_FREE_ID) == null }
     }
 

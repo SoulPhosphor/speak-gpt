@@ -76,7 +76,7 @@ class ChatSessionContinuityInstrumentedTest {
 
     @After fun tearDown() {
         onMain { sessions.forEach { s -> if (!s.closed) { s.releaseConversation("test ended"); s.close() } } }
-        onMain { HandsFreeService.stop(app) }
+        onMain { sessions.forEach { HandsFreeService.stop(app, it.owner) } }
         waitFor("hands-free stops") { !HandsFreeService.isRunning }
         HandsFreeRecoveryStore.clear(app)
         HandsFreeRecoveryNotice.cancel(app)
@@ -114,6 +114,7 @@ class ChatSessionContinuityInstrumentedTest {
     private fun engage(session: ChatSession) {
         ActivityScenario.launch(MemoryControlsActivity::class.java).use {
             onMain {
+                ChatSessionRegistry.microphoneWanted(session)
                 session.setHandsFreeEngaged(true)
                 session.handsFreeStopped = false
                 session.startHandsFreeService()
@@ -128,7 +129,7 @@ class ChatSessionContinuityInstrumentedTest {
         ChatSessionRegistry.keep(session)
     }
 
-    private fun hangUp() = app.sendBroadcast(Intent(ChatActivity.ACTION_HANG_UP).setPackage(app.packageName))
+    private fun hangUp() = app.sendBroadcast(onMain { ChatSessionRegistry.current()!!.owner.putInto(Intent(ChatActivity.ACTION_HANG_UP).setPackage(app.packageName)) })
 
     @Test fun aRunningConversationGoesOnWithoutItsScreenAndItsChatFindsItAgain() {
         val chat = storedChat()
@@ -225,7 +226,7 @@ class ChatSessionContinuityInstrumentedTest {
         val session = session(storedChat())
         engage(session)
         continueWithoutScreen(session)
-        onMain { HandsFreeService.stop(app) }
+        onMain { sessions.forEach { HandsFreeService.stop(app, it.owner) } }
         waitFor("the conversation ends") { session.closed }
     }
 
@@ -286,7 +287,9 @@ class ChatSessionContinuityInstrumentedTest {
         val chat = storedChat()
         HandsFreeRecoveryStore.started(app, chat, "Story time")
         HandsFreeRecoveryNotice.postIfDue(app, conversationRunning = false)
-        HandsFreeRecoveryNotice.Dismissed().onReceive(app, Intent())
+        val state = HandsFreeRecoveryStore.read(app)!!
+        HandsFreeRecoveryNotice.Dismissed().onReceive(app,
+            org.teslasoft.assistant.conversation.voice.SessionOwner(state.chatId, state.interruptionId).putInto(Intent()))
         waitFor("dismissed") { HandsFreeRecoveryStore.read(app)?.dismissed == true }
         assertNull(HandsFreeRecoveryRules.launchChat(HandsFreeRecoveryStore.read(app)) { true })
         val session = session(chat)
@@ -294,6 +297,27 @@ class ChatSessionContinuityInstrumentedTest {
         assertFalse(onMain { session.handsFreeMode })
         assertNull(onMain { session.pendingSpeak })
         assertEquals(2, stored(chat).size)
+    }
+
+    @Test fun stoppingAndClosingAnotherChatNeverCancelsTheOwnedWhisperCapture() {
+        val running = session(storedChat()); engage(running); continueWithoutScreen(running)
+        val engine = org.teslasoft.assistant.stt.LocalWhisperEngine.get()
+        ActivityScenario.launch(MemoryControlsActivity::class.java).use {
+            assertTrue(onMain { engine.startRecording(context = app) }); val other = session(storedChat())
+            onMain { other.cancelAllAiActivity("test stop on another chat"); other.releaseConversation("other screen closed"); other.close() }
+            assertTrue("the owner's real capture is still running", engine.isRecording()); assertTrue(onMain { ChatSessionRegistry.ownsMicrophone(running) })
+        }
+        onMain { running.cancelOwnedWhisper() }
+    }
+    @Test fun notificationHangUpLeavesAnotherChatsGenerationAndReadbackAlone() {
+        val running = session(storedChat()); engage(running); continueWithoutScreen(running)
+        val other = session(storedChat()); val job = kotlinx.coroutines.SupervisorJob()
+        onMain { other.parseMessageScope = kotlinx.coroutines.CoroutineScope(job + kotlinx.coroutines.Dispatchers.Main); other.handsFreeReadbackExpected = true }
+        ActivityScenario.launch(MemoryControlsActivity::class.java).use { foreground ->
+            hangUp(); waitFor("only the owning conversation ends") { running.closed }
+            foreground.onActivity { assertEquals("Hang Up leaves the foreground screen in place", androidx.lifecycle.Lifecycle.State.RESUMED, it.lifecycle.currentState) }
+            assertTrue("unrelated preparation stays active", job.isActive); assertTrue("unrelated readback is not silenced", other.handsFreeReadbackExpected); assertFalse(other.closed)
+        }
     }
 
     private fun <T> onMain(block: () -> T): T {

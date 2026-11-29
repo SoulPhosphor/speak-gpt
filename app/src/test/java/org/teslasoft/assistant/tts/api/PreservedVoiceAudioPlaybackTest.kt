@@ -56,7 +56,7 @@ class PreservedVoiceAudioPlaybackTest {
     private val charges = mutableListOf<TtsBilledSynthesis>()
     private val players = mutableListOf<Player>()
     private val playbacks = mutableListOf<TtsPlayback>()
-    private val reply = PreservedVoiceAudio.Owner("chat-1", "reply-1")
+    private val reply = PreservedVoiceAudio.Owner("chat-" + java.util.UUID.randomUUID(), "reply-1")
 
     @Before fun clean() { File(context.filesDir, "preserved_voice_audio").deleteRecursively() }
     @After fun shutdown() { playbacks.forEach { it.shutdown() } }
@@ -83,13 +83,14 @@ class PreservedVoiceAudioPlaybackTest {
         val playback = playback()
         play(playback, "The reply.")
         assertEquals(1, requests.size)
-        val kept = players.single().path
-        assertTrue(kept.contains("preserved_voice_audio"))
+        val kept = PreservedVoiceAudio.audioFile(context, PreservedVoiceAudio.record(context)!!)!!
+        val firstCopy = players.single().path
+        assertFalse(firstCopy.contains("preserved_voice_audio"))
         play(playback, "The reply.")
         assertEquals("no second synthesis", 1, requests.size)
         assertEquals("no second charge", 1, charges.size)
-        assertEquals(kept, players.last().path)
-        assertTrue("the preserved audio is kept after playing", File(kept).isFile)
+        assertNotEquals(firstCopy, players.last().path)
+        assertTrue("the preserved audio is kept after playing", kept.isFile)
     }
 
     @Test fun aChangedReplyOrVoiceSynthesizesAgainAndReplacesTheOlderAudio() {
@@ -144,10 +145,10 @@ class PreservedVoiceAudioPlaybackTest {
 
     @Test fun deletingTheChatDeletesItsPreservedAudio() {
         play(playback(), "The reply.")
-        val kept = File(players.single().path)
+        val kept = PreservedVoiceAudio.audioFile(context, PreservedVoiceAudio.record(context)!!)!!
         PreservedVoiceAudio.chatsDeleted(context, setOf("another-chat"))
         assertTrue(kept.isFile)
-        PreservedVoiceAudio.chatsDeleted(context, setOf("chat-1"))
+        PreservedVoiceAudio.chatsDeleted(context, setOf(reply.chatId))
         assertFalse(kept.exists())
         assertNull(PreservedVoiceAudio.record(context))
     }
@@ -157,6 +158,26 @@ class PreservedVoiceAudioPlaybackTest {
         val record = File(context.filesDir, "preserved_voice_audio/record.json").readText()
         assertFalse(record.contains("key"))
         assertNotEquals("", record)
+    }
+
+    @Test fun anotherChatsNewAudioCannotChangeBytesAlreadyHandedToPlayback() {
+        val owner = PreservedVoiceAudio.Owner("first", "reply")
+        PreservedVoiceAudio.keep(context, owner, "text", "voice", "mp3", byteArrayOf(1, 2, 3))
+        val playing = PreservedVoiceAudio.playbackCopy(context, owner, "text", "voice", false)!!
+        PreservedVoiceAudio.keep(context, PreservedVoiceAudio.Owner("second", "reply"), "different", "voice", "mp3", byteArrayOf(7, 8, 9))
+        assertTrue(playing.second.readBytes().contentEquals(byteArrayOf(1, 2, 3))); playing.second.delete()
+    }
+    @Test fun anOlderPlaybackCannotOverwriteTheNewPlaybacksRecoveryPosition() {
+        PreservedVoiceAudio.keep(context, reply, "text", "voice", "mp3", byteArrayOf(1))
+        val first = PreservedVoiceAudio.playbackCopy(context, reply, "text", "voice", false)!!
+        val next = PreservedVoiceAudio.playbackCopy(context, reply, "text", "voice", false)!!
+        PreservedVoiceAudio.savePosition(context, reply, 50, next.first.audioId, next.first.playbackId)
+        PreservedVoiceAudio.savePosition(context, reply, 800, first.first.audioId, first.first.playbackId)
+        assertEquals(50, PreservedVoiceAudio.record(context)!!.positionMs); first.second.delete(); next.second.delete()
+    }
+    @Test fun aSynthesisThatStartedBeforeRestoreCannotRecreateTheOldAudio() {
+        val generation = PreservedVoiceAudio.generation(); PreservedVoiceAudio.chatSetReplaced(context)
+        assertNull(PreservedVoiceAudio.keep(context, reply, "old", "voice", "mp3", byteArrayOf(1), generation)); assertNull(PreservedVoiceAudio.record(context))
     }
 
     private class Player : MediaPlayer() {

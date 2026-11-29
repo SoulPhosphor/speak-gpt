@@ -36,14 +36,14 @@ class HandsFreeContinuityWiringContractTest {
 
     @Test fun closingTheScreenLetsARunningHandsFreeConversationGoOnAndReleasesEverythingElse() {
         val destroy = body(chat, "public override fun onDestroy() {")
-        assertTrue(destroy.contains("val continuing = session.continuesWithoutScreen()"))
+        assertTrue(destroy.contains("val continuing = session.screen !== this || session.continuesWithoutScreen()"))
         assertTrue(destroy.contains("if (!continuing) session.cancelWork()"))
         assertTrue(destroy.indexOf("session.detachScreen(this, fillOpenChatId)") in 0 until
             destroy.indexOf("session.releaseConversation(\"chat screen destroyed\")"))
         assertTrue(destroy.contains("if (!continuing) session.close()"))
         assertTrue(destroy.contains("if (!continuing && isFinishing && pendingConversation"))
         val continues = body(chat, "fun continuesWithoutScreen(): Boolean =")
-        for (rule in listOf("isHandsFreeEngaged()", "HandsFreeService.isRunning", "!deletingChat", "!holdSavesForDeletion", "!chatStorageUnavailable"))
+        for (rule in listOf("isHandsFreeEngaged()", "HandsFreeService.runningFor(owner)", "!deletingChat", "!holdSavesForDeletion", "!chatStorageUnavailable"))
             assertTrue(rule, continues.contains(rule))
     }
 
@@ -66,22 +66,22 @@ class HandsFreeContinuityWiringContractTest {
         val restore = source("preferences/backup/ChatSetReplacementCoordinator.kt")
         assertTrue(restore.contains("ChatSessionRegistry.chatSetReplaced()"))
         assertTrue(restore.contains("HandsFreeRecoveryStore.chatsRemoved(appContext, null)"))
-        assertTrue(source("service/HandsFreeService.kt").contains("ChatSessionRegistry.serviceEnded()"))
+        assertTrue(source("service/HandsFreeService.kt").contains("ChatSessionRegistry.serviceEnded(it)"))
     }
 
     @Test fun anotherChatNeverStopsTheRunningConversationsServiceAndUsingTheMicHangsItUp() {
         val stop = body(chat, "fun stopHandsFreeService(reason: String) {")
-        assertTrue(stop.indexOf("HandsFreeService.runningForAnotherChat(chatId)") in 0 until stop.indexOf("HandsFreeService.stop(this)"))
-        for (start in listOf("startHandsFree(recovered: RecoveredReadback?)", "handleGoogleSpeechRecognition()",
-                "handleLocalWhisperSpeechRecognition()", "handleWhisperSpeechRecognition()")) {
-            assertTrue(start, chat.substringAfter("fun $start {").trimStart().startsWith("ChatSessionRegistry.microphoneWanted(this)"))
+        assertTrue(stop.contains("HandsFreeService.stop(this, owner)"))
+        for (start in listOf("startRecognition(freshTurn: Boolean = true)", "startLocalWhisper()", "startWhisper()")) {
+            val method = body(chat, "fun $start {")
+            assertTrue(start, method.indexOf("hasRecordAudioPermission()") in 0 until method.indexOf("ChatSessionRegistry.microphoneWanted(this)"))
         }
     }
 
     @Test fun androidsRestartOfTheServiceOnlyAnnouncesTheInterruptionAndTakesNothing() {
         val service = source("service/HandsFreeService.kt")
-        val restart = service.substringAfter("if (intent == null) {").substringBefore("return START_NOT_STICKY")
-        assertTrue(restart.contains("HandsFreeRecoveryNotice.postIfDue(this, conversationRunning = false)"))
+        val restart = service.substringAfter("if (commandOwner == null || requestedOwner != commandOwner ||").substringBefore("owner = commandOwner")
+        assertTrue(restart.contains("HandsFreeRecoveryNotice.postIfDue(this, conversationRunning = liveOwner ||"))
         for (taken in listOf("startForeground", "WakeLock", "wifiLock", "acquire")) assertFalse(taken, restart.contains(taken))
         assertTrue(service.contains("return START_STICKY"))
     }
@@ -90,7 +90,7 @@ class HandsFreeContinuityWiringContractTest {
         assertTrue(source("ui/activities/MainActivity.kt").contains(
             "return interruptedHandsFreeChat() ?: lastUsedChat(preferences) ?: StartupDestination.BlankChat(pending)"))
         val recover = body(chat, "fun recoverInterruptedHandsFree() {")
-        assertTrue(recover.indexOf("HandsFreeRecoveryStore.clear(this)") in 0 until recover.indexOf("startHandsFree("))
+        assertTrue(recover.indexOf("HandsFreeRecoveryStore.consume(this, state.interruptionId)") in 0 until recover.indexOf("startHandsFree("))
         assertTrue(recover.contains("HandsFreeRecoveryNotice.cancel(this)"))
         // Recovery never sends a message or calls the send path.
         for (send in listOf("prepareTypedTurn(", "parseMessage(", "generateResponse(", "onRetryClick("))
@@ -117,21 +117,24 @@ class HandsFreeContinuityWiringContractTest {
 
     @Test fun closingAnotherChatNeverCancelsTheSharedOnDeviceCaptureOfARunningConversation() {
         val release = body(chat, "fun releaseConversation(serviceStopReason: String) {")
-        assertTrue(release.contains("if (ChatSessionRegistry.current()?.let { it !== this } != true) {\n            try { LocalWhisperEngine.get().cancel() }"))
+        assertTrue(release.contains("cancelOwnedWhisper()"))
+        assertTrue(body(sessionFile, "internal fun cancelOwnedWhisper() {").contains("ChatSessionRegistry.ownsMicrophone(this)"))
+        assertFalse(release.contains("ChatSessionRegistry.current()"))
     }
 
     @Test fun handsFreeEngagementBelongsToItsConversationAndAnotherChatNeverClearsIt() {
         assertFalse(chat.contains("preferences?.getHandsFreeMode()"))
         val engage = body(sessionFile, "internal fun setHandsFreeEngaged(engaged: Boolean) {")
-        assertTrue(engage.contains("if (engaged || running == null || running === this) preferences?.setHandsFreeMode(engaged)"))
+        assertTrue(engage.contains("preferences?.setHandsFreeMode(ChatSessionRegistry.anyHandsFreeEngaged())"))
     }
 
-    @Test fun aTurnThatNeedsTheScreenIsNotSentAndStopsTheConversationWhenNoneIsOpen() {
-        val warning = sessionFile.substringAfter("private fun showUnknownImageCapabilityWarning(").substringBefore("\n    }\n")
-        assertTrue(warning.contains("onCancel = onCancel"))
-        assertTrue(warning.contains("else { onCancel(); turnNeedsTheScreen("))
-        for (name in listOf("showRequestWarning", "showRequestHardBlock", "showImageCapabilityBlock", "showMessageTooLong", "showModelUnavailableDialog"))
-            assertTrue(name, sessionFile.substringAfter("/* screen */ private fun $name(").substringBefore("\n    }\n").contains("else turnNeedsTheScreen("))
-        assertTrue(body(sessionFile, "private fun turnNeedsTheScreen(reason: String) {").contains("stopHandsFreeLoop("))
+    @Test fun aTurnThatNeedsTheScreenIsHeldUntilItsOwningChatCanShowTheExistingDialog() {
+        val held = body(sessionFile, "private fun holdForScreen(")
+        assertTrue(held.contains("heldComposerText = composerText()"))
+        assertTrue(held.contains("pendingScreenDialog.hold(keepsSession = isHandsFreeEngaged(), show = show)"))
+        assertFalse(held.contains("stopHandsFreeLoop(")); assertFalse(sessionFile.contains("turnNeedsTheScreen("))
+        val warning = body(sessionFile, "private fun showRequestWarning(")
+        assertTrue(warning.contains("screenVisible(shown)")); assertTrue(warning.contains("stamp == heldInputStamp()"))
+        assertTrue(warning.contains("prepareTypedTurn(prepared.rawMessage)"))
     }
 }
