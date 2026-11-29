@@ -51,6 +51,16 @@ Required verification:
 
 Unloading all weights while idle is a separate behavior/performance tradeoff, not an automatic extension of this assignment.
 
+### Status: built in PR #275, verified afterwards
+
+PR #275 built the per-transcription working state (`loaded_whisper_model.cpp`, the patch in `app/src/main/cpp/whisper-patches`) and tested its ownership against a fake backend. The checks below were added afterwards and run in Android Checks on every commit.
+
+- **Identical transcription.** `app/src/test/cpp/real-whisper` runs the real pinned, patched whisper.cpp on the host. It sends the same recorded clip (the pinned source's `samples/jfk.wav`, plus silence, noise, half and doubled versions) through one working state kept for the model's life (the old behavior) and through `LoadedWhisperModel`. The script has 17 turns: consecutive turns, silence, noise, an initial prompt, previous context off→on and on→off, forced temperature fallback (beam and greedy, which samples with decoder zero's generator), a starting temperature of 0.4, a run stopped part way, and the turn after it. Every turn produced the same return code, the same tokens and the same text, for tiny.en in CI and for small.en in a one-off run.
+- **Memory between turns (host, glibc).** small.en, beam 5: live heap between turns 1,164 MB with the kept state, 476 MB per transcription (weights only), so the freed working state is about 690 MB. Resident memory between turns was about 890–920 MB with the kept state and 499 MB per transcription. Peak resident memory during a transcription is unchanged (919 MB vs 936 MB): the working state still exists while it runs.
+- **Memory between turns (Android emulator, the app's own native library).** `LocalWhisperWorkingMemoryInstrumentedTest`, tiny.en, beam 5, x86_64 emulator: native heap 87 MB after loading, 527 MB at the peak of each turn, 88 MB after every turn including a stopped one. PSS 194 MB after loading, 200–208 MB after each turn. Releasing the model returned native heap to 7 MB. No growth across turns. So on Android's allocator the freed memory really leaves the process; it is not only an accounting change.
+- **Added latency.** Building the working state took 5–13 ms (tiny.en, emulator) and 27–55 ms (small.en, a 4-core x86 host shared with other work). Not measured on a phone; the app reports `stateBuild` in its Whisper failure details.
+- **Failure paths.** Allocation failure (`-7`), ordinary failure, abort, repeated release and release during loading or transcription are covered by the fake-backend tests in `app/src/test/cpp/loaded_whisper_model_test.cpp` under address and undefined-behavior sanitizers. A real allocation failure on a phone was not reproduced.
+
 ## Remaining Allocation Investigation
 
 After the measured Whisper reduction, attribute the remaining native allocations using the same runtime and representative sessions. Check audio/model/session lifetimes and simultaneous work without assuming a small model file implies a small runtime footprint. Silero's per-frame tensors are closed in the current source; that does not measure the retained ONNX session/allocator footprint.
@@ -58,6 +68,18 @@ After the measured Whisper reduction, attribute the remaining native allocations
 Measure temporary Java peaks around log appends, chat saving and request construction. Reducing allocations must preserve encryption, complete logs and their approved retention, durability, attachments, full conversation content and responsiveness. Moving identical work off main alone does not reduce its memory footprint. Avoid a broad chat-storage rewrite without evidence that it is necessary.
 
 Validate the future overlap with a loaded embedding model once available. An absent model cannot be part of the current measurement; a future loaded model will need additional memory.
+
+### Findings (Android emulator, `AllocationFootprintInstrumentedTest`)
+
+These measurements come from an x86_64 emulator, not a phone. The test reports them on every Android Checks run as `allocation_footprint_*` instrumentation status lines.
+
+- **Silero voice detection.** Loading the session: native heap +16 MB, PSS +28 MB, no new threads. Six minutes of frames: native heap flat (no per-frame native growth), PSS +7 MB, and about 18 MB of short-lived Java allocations per minute of audio (per-frame arrays and tensor wrappers, collected normally). Silero is not a meaningful part of the large native footprint.
+- **Voice Debug Log append at its full 1,000 entries** (about 190,000 characters; `logs.xml` 264 KB): about 7 MB of Java allocations per appended line, with a 3 MB peak rise in Java heap. The whole log is decrypted, concatenated, re-parsed, trimmed, re-encrypted and written for every line, and all logs share one encrypted preferences file. This is Java garbage, not native memory, and only happens while the corresponding logging is on.
+- **Saving a long chat** (601 messages, about 970,000 characters of JSON): about 35 MB of Java allocations per save, with a 28 MB peak rise in Java heap, about 37 bytes allocated per stored character. The cost scales with the whole chat, not the new message, and replies are saved repeatedly while streaming. A chat several times larger would make each save's temporary peak a significant share of the Java heap limit. The planned move of chat storage to `chats.db` (`ChatStorageAuthority`, still not activated) is the existing path that removes whole-chat serialization; no storage change was made here.
+- **Request construction** was not measured. It is built inside `ChatActivity` from the in-memory messages and cannot be run on its own without restructuring that screen, which was not authorized. Its size was not estimated.
+- **Not measured:** peaks during capture, reply generation and readback in a real hands-free session on a phone, and overlap with a loaded embedding model, which has not been installed on the owner's phone.
+
+**Attribution so far.** The largest retained native allocation was Whisper's working state, now freed between turns. What stays loaded between turns is the Whisper weights (about 476 MB for small.en) plus the Silero session (about 16 MB native). The remaining large swings are Java-heap temporaries from whole-chat saves and whole-log appends, which grow with chat and log size. No leak was found in the measured paths.
 
 ## Later Feature: Hands-Free Continuity After Screen Destruction
 
