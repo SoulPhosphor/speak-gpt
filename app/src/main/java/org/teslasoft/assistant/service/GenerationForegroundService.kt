@@ -185,7 +185,7 @@ class GenerationForegroundService : Service() {
         ownChatId = chatId
         ownChatName = chatName
         ownReading = reading
-        val shared = HandsFreeService.sharedNotification()
+        val shared = HandsFreeService.sharedNotification(chatId)
         val notificationId = if (shared != null) HandsFreeService.SHARED_NOTIFICATION_ID else NOTIFICATION_ID
         val notification = shared ?: buildNotification(chatId, chatName, reading)
         try {
@@ -231,7 +231,7 @@ class GenerationForegroundService : Service() {
     /** Moves this service onto the notification it should show now (see [handsFreeNotificationChanged]). */
     private fun showCurrentNotification() {
         if (serviceDestroyed || activeService !== this || shownNotificationId == 0) return
-        val shared = HandsFreeService.sharedNotification()
+        val shared = HandsFreeService.sharedNotification(ownChatId)
         val id = if (shared != null) HandsFreeService.SHARED_NOTIFICATION_ID else NOTIFICATION_ID
         if (id == shownNotificationId) return
         val notification = shared ?: buildNotification(ownChatId, ownChatName, ownReading)

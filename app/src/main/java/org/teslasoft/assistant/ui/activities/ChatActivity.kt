@@ -2792,6 +2792,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
      * waiting for Create or Cancel.
      */
     private fun showRunningConversation() {
+        session.releaseKeptOpenMark()
         val turnRunning = requestPreparationInProgress || generationRequestActive ||
             providerRequestDispatched || currentToolTurn != null || replyJob?.isActive == true
         if (turnRunning || transcriptionInProgress) {
@@ -6607,6 +6608,9 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
     private fun restoreImageGenerationJobState() {
         if (chatId == "") return
         ImageGenerationJobRegistry.attach(chatId, this)
+        // A conversation that kept running already holds its Creating Image
+        // row and busy state; this screen only receives the result now.
+        if (session.resumedWithoutReload) return
         val activeJob = ImageGenerationJobRegistry.activeJob(chatId) ?: return
         if (pendingRetryVariants == null) {
             org.teslasoft.assistant.ui.chat.RegenerationRecovery

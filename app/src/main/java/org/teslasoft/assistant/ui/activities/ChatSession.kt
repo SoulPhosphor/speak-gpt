@@ -495,6 +495,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             hangUpRegistered = false
             try { app.unregisterReceiver(hangUpReceiver) } catch (_: Exception) { /* not registered */ }
         }
+        if (chatId.isNotBlank()) ImageGenerationJobRegistry.detach(chatId, imageResults)
         ChatSessionRegistry.release(this)
     }
 
@@ -515,8 +516,13 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         screen = shown
         resumedWithoutReload = alreadyRunning
         ChatSessionRegistry.release(this)
-        keptOpenChatId = null
         listenForHangUp()
+    }
+
+    /** The attached screen marked the chat open itself: the conversation's own mark goes. */
+    fun releaseKeptOpenMark() {
+        keptOpenChatId?.let { DefaultUsernameFill.markClosed(it) }
+        keptOpenChatId = null
     }
 
     /** The notification's Hang Up reaches this conversation from now until it closes. */
@@ -542,6 +548,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
      */
     fun continuesWithoutScreen(): Boolean =
         !closed && chatId.isNotBlank() && isHandsFreeEngaged() && HandsFreeService.isRunning &&
+            !HandsFreeService.runningForAnotherChat(chatId) &&
             !deletingChat && !holdSavesForDeletion && !chatStorageUnavailable
 
     /** [closing] closed while its hands-free conversation goes on. */
@@ -549,7 +556,23 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         if (screen !== closing) return
         screen = null
         keptOpenChatId = openChatId
+        // An image finishing now is written into this conversation's own
+        // messages, as its screen would, never straight into stored history
+        // behind it (where the conversation's next save would overwrite it).
+        ImageGenerationJobRegistry.attach(chatId, imageResults)
         ChatSessionRegistry.keep(this)
+    }
+
+    /** Receives a finished image while no screen is attached. */
+    private val imageResults = object : ImageGenerationJobRegistry.Listener {
+        override fun onImageJobFinished(job: ImageGenerationJobRegistry.ActiveJob, terminal: ImageGenerationJobRegistry.Terminal) {
+            if (job.chatId != chatId) return
+            if (deletingChat) {
+                ImageGenerationJobRegistry.detach(chatId, this)
+                return
+            }
+            applyImageTerminal(job, terminal)
+        }
     }
 
     /**

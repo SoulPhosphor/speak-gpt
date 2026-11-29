@@ -149,9 +149,9 @@ class HandsFreeService : Service() {
          * service of the same conversation to show instead of a second one.
          * Null while no hands-free conversation runs.
          */
-        fun sharedNotification(): Notification? {
+        fun sharedNotification(chatId: String?): Notification? {
             val service = activeService ?: return null
-            if (!isRunning) return null
+            if (!isRunning || service.chatId != chatId) return null
             return service.buildNotification(service.chatId, service.chatName, service.phase)
         }
     }
