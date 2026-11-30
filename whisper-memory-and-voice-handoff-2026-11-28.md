@@ -4,9 +4,9 @@
 
 Read `CLAUDE.md`, this handoff, current `origin/main`, and the current source/tests before changing anything. Work from `origin/main` on a feature branch and preserve the side-by-side Beta identity. The old implementation plan is archived at `legacy/whisper-local-plan.md`: it describes features already built and contains an unsafe simplification of the proposed memory change. It is not an active work order.
 
-PR #274 protects replies when their chat screen closes. It does not implement a Whisper memory reduction or a hands-free session that continues after screen destruction. Finish and verify that repair before starting voice continuity work. Its live reply owns its state and persistence; reopening observes that owner rather than taking over its message objects or save retries.
+PR #274 protects replies when their chat screen closes: its live reply owns its state and persistence, and reopening observes that owner rather than taking over its message objects or save retries. PR #275 built the Whisper working-memory reduction and PR #277 the hands-free conversation that continues after its screen closes; both are described below.
 
-This document hands off remaining work; it does not authorize the larger voice-continuity feature or changes to settings, transcription accuracy, logging, notifications, or controls. The owner's actual assignment determines which work begins.
+This document hands off remaining work; it does not authorize changes to settings, transcription accuracy, logging, notifications, or controls. The owner's actual assignment determines which work begins.
 
 ## Evidence and Unresolved Questions
 
@@ -81,19 +81,17 @@ These measurements come from an x86_64 emulator, not a phone. The test reports t
 
 **Attribution so far.** The largest retained native allocation was Whisper's working state, now freed between turns. What stays loaded between turns is the Whisper weights (about 476 MB for small.en) plus the Silero session (about 16 MB native). The remaining large swings are Java-heap temporaries from whole-chat saves and whole-log appends, which grow with chat and log size. No leak was found in the measured paths.
 
-## Later Feature: Hands-Free Continuity After Screen Destruction
+## Hands-Free Continuity After Screen Destruction (PR #277)
 
-This is larger than PR #274 and requires its own explicit assignment and any necessary product decisions.
+A hands-free conversation no longer depends on its chat screen staying open. The pieces, as built:
 
-Currently the chat screen owns the listening/transcription/send/readback/re-arm loop. Saving a reply after screen destruction does not keep that loop going, and in-process ownership does not survive a whole-process kill.
+- **`ChatSession` owns the conversation.** It holds the chat's messages and request state, builds every provider request (`freezeConversationProjection`, `buildFrozenRegularRequest`), owns the reply, and runs the voice loop: listening, transcription, send, readback and re-arm. It lives on the application context, not on a screen. The prompt, memory and Lorebook selection, attachments, routing, reasoning and accounting are built there by the same code the screen used to run, so there is one provider request per turn and no reconstruction of an unsaved tool request.
+- **`ChatActivity` shows a session.** On opening, it asks `ChatSessionRegistry.continuing(chatId)` for a conversation of that chat still running without a screen. If there is one, the screen attaches to it as it is (`attachScreen(…, alreadyRunning = true)`), without reloading the chat or restarting anything; otherwise it makes a new session. The screen's own request and voice entry points delegate to its session. Closing the screen detaches it; the session continues only while hands-free is engaged and its service runs, or a held dialog keeps it.
+- **`ChatSessionRegistry` keeps the live sessions and the one microphone owner** (`SessionOwner`: the chat and the session's own ID). A conversation starting the microphone hangs up the one that held it. Deleting a chat, or a restore replacing the chat set, blocks the affected sessions' writes at once and then ends them. When the hands-free service ends, a session with no screen ends with it.
+- **`HandsFreeService` keeps the conversation alive in the background.** It holds the wake locks and shows the call-style notification described below. Bluetooth routing, watchdogs and spoken confirmation moved with the loop unchanged.
+- **`HandsFreeRecoveryStore` covers Android ending the process.** It keeps the recovery state in the app's encrypted preferences, so the next start can show Conversation Interrupted without resending anything.
 
-If assigned, move the loop into a suitable service-owned session. The screen should observe the session and expose its existing controls. Reuse the reply owner; do not create a second provider request or reconstruct an unsaved original tool request. Request construction must preserve the prompt, memory/lore selection, attachments, routing, reasoning and accounting contracts.
-
-Before implementing user-visible differences, resolve notification behavior, Hang Up, reopening during listening/readback and saved image approval. Preserve existing Bluetooth routing, wake-lock rules, watchdogs and spoken confirmation. Test close/reopen during every phase, configuration changes, Stop, Hang Up, deletion, restore, delayed storage and process death. Prove no duplicate sends, charges, image jobs or readback.
-
-### Status: built in PR #277
-
-The conversation, its request state and the voice loop live in `ChatSession`; the chat screen observes it. A running hands-free conversation continues when its screen closes, and reopening the chat attaches to it without reloading or restarting anything. Bluetooth routing, watchdogs and spoken confirmation moved with the loop unchanged; the hands-free service holds the wake locks.
+### Behavior and verification
 
 - **Notification (owner's decision).** One call-style notification: its title is the state (Listening, Generating Response, Reading Reply Aloud), the line under it the chat, and a Hang Up button. Pulling down the shade must show all three without expanding it. Android 16 keeps a promoted ongoing call notification open; promotion needs a title, `setRequestPromotedOngoing(true)` and the `POST_PROMOTED_NOTIFICATIONS` permission. Android 15 and older cannot promote it, and their collapsed call layout has no buttons. `HandsFreeNotificationInstrumentedTest` checks the shade on an Android 16 (QPR1) emulator, before and after collapsing.
 - **Hang Up** ends only its own conversation. Its broadcast carries the owner's `conversation://hang-up/…` data, so the receiver's filter must name that data (`SessionOwner.filterFor`); a filter without it never receives the broadcast.
