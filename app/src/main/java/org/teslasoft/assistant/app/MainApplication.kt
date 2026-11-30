@@ -21,6 +21,7 @@ import android.content.ComponentCallbacks2
 import android.content.res.Configuration
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.Looper
 import cat.ereza.customactivityoncrash.config.CaocConfig
 import com.google.android.material.color.DynamicColors
 import org.conscrypt.Conscrypt
@@ -73,21 +74,29 @@ class MainApplication : Application() {
     // active or was used in the last five minutes. Reading logs does not renew it.
     private var memSampleThread: HandlerThread? = null
     private var memSampleHandler: Handler? = null
+    private val memActivityHandler = Handler(Looper.getMainLooper())
     private lateinit var chatMemorySampling: org.teslasoft.assistant.util.ChatMemorySampling
     private val memSampleRunnable = object : Runnable {
         override fun run() {
-            try {
-                val activity = chatMemorySampling.state()
-                val sample = "activity=${activity.activity} | " + MemoryDiagnostics.snapshotFull(this@MainApplication) + " | " +
-                    org.teslasoft.assistant.util.ResourceDiagnostics.fields()
-                // Always kept (replacing the previous one) so a memory kill
-                // can be reported with it on the next start.
-                Logger.saveLastMemorySample(this@MainApplication, sample)
-                if (activity.shouldLog && Preferences.getPreferences(this@MainApplication, "").getMemoryUsageLogging()) {
-                    Logger.log(this@MainApplication, "memory_usage", "MemSample", "info", sample)
+            // Session flags belong to the main thread; PSS, encryption and disk
+            // work stay on the sampler thread. Neither thread waits for the other.
+            memActivityHandler.post {
+                val activity = try { chatMemorySampling.state() } catch (_: Throwable) { null }
+                memSampleHandler?.post {
+                    try {
+                        val sample = "activity=${activity?.activity ?: "unavailable"} | " +
+                            MemoryDiagnostics.snapshotFull(this@MainApplication) + " | " +
+                            org.teslasoft.assistant.util.ResourceDiagnostics.fields()
+                        // Keep only the newest reading for a memory-kill report.
+                        Logger.saveLastMemorySample(this@MainApplication, sample)
+                        if (activity?.shouldLog == true &&
+                            Preferences.getPreferences(this@MainApplication, "").getMemoryUsageLogging()) {
+                            Logger.log(this@MainApplication, "memory_usage", "MemSample", "info", sample)
+                        }
+                    } catch (_: Throwable) { /* diagnostics must never crash the app */ }
+                    memSampleHandler?.postDelayed(this, MEM_SAMPLE_INTERVAL_MS)
                 }
-            } catch (_: Throwable) { /* a diagnostic must never crash the app */ }
-            memSampleHandler?.postDelayed(this, MEM_SAMPLE_INTERVAL_MS)
+            }
         }
     }
 

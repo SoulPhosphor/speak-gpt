@@ -41,7 +41,7 @@ internal object ChatSessionRegistry {
             if (it.transcriptionInProgress) add("transcribing")
             else if (it.isRecording) add("listening")
             if (it.handsFreeReadbackExpected) add("reading reply aloud")
-            if (it.requestPreparationInProgress || it.generationRequestActive || it.providerRequestDispatched)
+            if (it.requestPreparationInProgress || it.generationRequestActive)
                 add("generating response")
             if (it.isHandsFreeEngaged() && isEmpty()) add("hands-free active")
         }

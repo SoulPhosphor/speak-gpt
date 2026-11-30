@@ -16,6 +16,26 @@ import org.teslasoft.assistant.ui.activities.ChatSessionRegistry
 @Config(sdk = [28], application = Application::class)
 @ConscryptMode(ConscryptMode.Mode.OFF)
 class HandsFreeRestartTest {
+    @Test fun memorySamplingNamesCurrentWorkAndIgnoresACompletedRequestsDispatchFlag() {
+        val controller = Robolectric.buildService(HandsFreeService::class.java).create()
+        val session = ChatSession(controller.get())
+        try {
+            ChatSessionRegistry.register(session)
+            session.providerRequestDispatched = true
+            assertEquals("", ChatSessionRegistry.memorySamplingActivity())
+            session.isRecording = true
+            assertEquals("listening", ChatSessionRegistry.memorySamplingActivity())
+            session.transcriptionInProgress = true
+            assertEquals("transcribing", ChatSessionRegistry.memorySamplingActivity())
+            session.transcriptionInProgress = false
+            session.isRecording = false
+            assertEquals("", ChatSessionRegistry.memorySamplingActivity())
+        } finally {
+            session.close()
+            controller.destroy()
+        }
+    }
+
     @Test fun aScreenlessTranscriptionChangesTheActualNotificationTitle() {
         val controller = Robolectric.buildService(HandsFreeService::class.java).create()
         val service = controller.get()
