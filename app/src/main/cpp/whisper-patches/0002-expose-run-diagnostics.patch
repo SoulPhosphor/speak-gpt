@@ -5,7 +5,7 @@ index 7aef538..afb25a8 100644
 @@ -668,6 +668,20 @@ extern "C" {
      // Get the no_speech probability for the specified segment
      WHISPER_API float whisper_full_get_segment_no_speech_prob           (struct whisper_context * ctx, int i_segment);
- 
+
 +    // [phosphor] Read-only counters from a caller-owned working state. Times
 +    // are totals in microseconds, not per-token averages. Read before freeing
 +    // the state. This does not use ctx->state (which is null for no-state loads).
@@ -32,16 +32,16 @@ index 3a5cc72..d9a7b59 100644
      int32_t n_fail_p = 0; // number of logprob threshold failures
      int32_t n_fail_h = 0; // number of entropy threshold failures
 +    int64_t phosphor_fallback_retries = 0; // actual extra temperature attempts, not rejected beam candidates
- 
+
      // number of decoders for which we have constructed the KV cache
      int32_t kv_self_n_dec = 0;
 @@ -5559,6 +5560,7 @@ int whisper_full_with_state(
          int best_decoder_id = 0;
- 
+
          for (int it = 0; it < (int) temperatures.size(); ++it) {
 +            if (it > 0) ++state->phosphor_fallback_retries;
              const float t_cur = temperatures[it];
- 
+
              int n_decoders_cur = 1;
 @@ -7437,3 +7439,14 @@ void whisper_continuity_restore(struct whisper_state * state, const struct whisp
      state->prompt_past        = continuity->prompt_past;
