@@ -180,6 +180,17 @@ class ChatSessionOwnershipTest {
         } finally { reply.cancel(); session.close() }
     }
 
+    @Test fun aScreenlessReplyWithoutAContextHelperFailureDoesNotInventAWaitingDialog() {
+        val session = heldSession()
+        try {
+            ChatSession::class.java.getDeclaredMethod("showPendingContextHelperFailure").apply {
+                isAccessible = true
+                invoke(session)
+            }
+            assertFalse(session.pendingScreenDialog.waiting)
+        } finally { session.close() }
+    }
+
     /** A reply read when it arrives, from its speaker button and by recovery is the same spoken text. */
     @Test fun theSpokenTextOfAStoredReplyMatchesTheReplyAsItArrived() {
         val session = ChatSession(app)
