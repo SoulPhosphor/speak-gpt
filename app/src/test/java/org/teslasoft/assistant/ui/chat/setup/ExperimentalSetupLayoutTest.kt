@@ -1,0 +1,48 @@
+/*
+ * Copyright (c) 2023-2026 Dmytro Ostapenko. All rights reserved.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ */
+
+package org.teslasoft.assistant.ui.chat.setup
+
+import android.app.Activity
+import android.app.Application
+import android.view.LayoutInflater
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import com.google.android.material.button.MaterialButton
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.ConscryptMode
+import org.teslasoft.assistant.R
+
+@RunWith(RobolectricTestRunner::class)
+@Config(manifest = Config.NONE, application = Application::class, sdk = [28, 36])
+// Layout-only test: it does not use TLS and must not initialize the device-only
+// security provider.
+@ConscryptMode(ConscryptMode.Mode.OFF)
+class ExperimentalSetupLayoutTest {
+
+    @Test
+    fun theSetupScreenOpensAndSelectModelsIsSizedToItsLabel() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        activity.setTheme(R.style.UI_Material)
+        activity.theme.applyStyle(R.style.ThemeOverlay_Phosphor_Violet, true)
+        val parent = FrameLayout(activity)
+
+        // The screen as the setup dialog inflates it; a child without a width
+        // throws here, as it did on the device when Set Up was tapped.
+        val screen = LayoutInflater.from(activity)
+            .inflate(R.layout.fragment_experimental_setup, parent, false)
+
+        val selectModels = screen.findViewById<MaterialButton>(R.id.experimental_choose_models)
+        assertNotNull(selectModels)
+        assertEquals(ViewGroup.LayoutParams.WRAP_CONTENT, selectModels.layoutParams.width)
+    }
+}
