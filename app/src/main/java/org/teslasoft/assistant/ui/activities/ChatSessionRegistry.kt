@@ -35,6 +35,17 @@ internal object ChatSessionRegistry {
     @Synchronized fun keep(session: ChatSession) { register(session) }
     @Synchronized fun closed(session: ChatSession) { sessions.remove(session); releaseMicrophone(session) }
     @Synchronized fun anyHandsFreeEngaged(): Boolean = sessions.any { !it.closed && it.isHandsFreeEngaged() }
+    /** Only activity labels, never chat names, identifiers or message content. */
+    @Synchronized fun memorySamplingActivity(): String = sessions.filter { !it.closed }.flatMap {
+        buildList {
+            if (it.transcriptionInProgress) add("transcribing")
+            else if (it.isRecording) add("listening")
+            if (it.handsFreeReadbackExpected) add("reading reply aloud")
+            if (it.requestPreparationInProgress || it.generationRequestActive || it.providerRequestDispatched)
+                add("generating response")
+            if (it.isHandsFreeEngaged() && isEmpty()) add("hands-free active")
+        }
+    }.distinct().joinToString(", ")
     @Synchronized fun ownsMicrophone(session: ChatSession): Boolean = microphoneOwner == session.owner
     @Synchronized fun releaseMicrophone(session: ChatSession) { if (microphoneOwner == session.owner) microphoneOwner = null }
     /** Called after the new microphone start has passed configuration and permission checks. */

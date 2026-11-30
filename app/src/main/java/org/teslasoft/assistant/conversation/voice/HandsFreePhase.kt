@@ -20,8 +20,10 @@ import org.teslasoft.assistant.R
 
 /** What a hands-free conversation is doing now, as its notification names it. */
 enum class HandsFreePhase {
-    /** The microphone is open for the user, or their words are becoming text. */
+    /** The microphone is open for the user. */
     LISTENING,
+    /** The recording is becoming text; the microphone is no longer listening. */
+    TRANSCRIBING,
     /** The user's turn was sent and its reply (text, or an image the AI creates) is on its way. */
     GENERATING,
     /** The reply is being read aloud. */
@@ -31,13 +33,20 @@ enum class HandsFreePhase {
         /**
          * The phase for the conversation's state. Reading aloud wins: a reply
          * can still be finishing its bookkeeping while it is read. Hearing the
-         * user (the microphone open, or their words becoming text) is
-         * listening. A turn being prepared, sent or received is generating,
+         * user means the microphone is open. Transcription has its own state,
+         * before the recording flag (which can still be set during shutdown).
+         * A turn being prepared, sent or received is generating,
          * and anything else is listening (an image approval waits for the
          * next spoken answer).
          */
-        fun of(readingAloud: Boolean, hearingUser: Boolean, turnInProgress: Boolean): HandsFreePhase = when {
+        fun of(
+            readingAloud: Boolean,
+            hearingUser: Boolean,
+            turnInProgress: Boolean,
+            transcribing: Boolean = false
+        ): HandsFreePhase = when {
             readingAloud -> READING
+            transcribing -> TRANSCRIBING
             hearingUser -> LISTENING
             turnInProgress -> GENERATING
             else -> LISTENING
@@ -51,6 +60,7 @@ object HandsFreeNotificationText {
     /** The notification's title: the conversation's state. */
     fun titleRes(phase: HandsFreePhase): Int = when (phase) {
         HandsFreePhase.LISTENING -> R.string.hands_free_state_listening
+        HandsFreePhase.TRANSCRIBING -> R.string.hands_free_state_transcribing
         HandsFreePhase.GENERATING -> R.string.hands_free_state_generating
         HandsFreePhase.READING -> R.string.hands_free_state_reading
     }

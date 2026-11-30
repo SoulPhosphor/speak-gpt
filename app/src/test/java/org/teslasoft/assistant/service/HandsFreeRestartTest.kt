@@ -16,6 +16,30 @@ import org.teslasoft.assistant.ui.activities.ChatSessionRegistry
 @Config(sdk = [28], application = Application::class)
 @ConscryptMode(ConscryptMode.Mode.OFF)
 class HandsFreeRestartTest {
+    @Test fun aScreenlessTranscriptionChangesTheActualNotificationTitle() {
+        val controller = Robolectric.buildService(HandsFreeService::class.java).create()
+        val service = controller.get()
+        val session = ChatSession(service).apply { chatId = "transcription-test"; setHandsFreeEngaged(true) }
+        try {
+            ChatSessionRegistry.microphoneWanted(session)
+            HandsFreeService.start(service, session.owner, "Chat")
+            service.onStartCommand(shadowOf(service.application).nextStartedService, 0, 1)
+            session.isRecording = true
+            session.transcriptionInProgress = true
+            session.showHandsFreePhase()
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            val manager = service.getSystemService(android.app.NotificationManager::class.java)
+            val notification = shadowOf(manager).allNotifications.single()
+            assertEquals("Transcribing", notification.extras.getCharSequence(android.app.Notification.EXTRA_TITLE).toString())
+        } finally {
+            session.transcriptionInProgress = false
+            session.isRecording = false
+            HandsFreeService.stop(service, session.owner)
+            session.close()
+            controller.destroy()
+        }
+    }
+
     @Test fun aNewSessionForTheSameChatStartsListeningAndAnOldOwnerCannotStopIt() {
         val controller = Robolectric.buildService(HandsFreeService::class.java).create()
         val service = controller.get()

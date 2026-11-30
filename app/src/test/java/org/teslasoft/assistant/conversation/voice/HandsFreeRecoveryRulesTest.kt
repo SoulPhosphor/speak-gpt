@@ -37,6 +37,7 @@ class HandsFreeRecoveryRulesTest {
         // Waiting for a spoken image answer: listening.
         assertEquals(HandsFreePhase.LISTENING, HandsFreePhase.of(readingAloud = false, hearingUser = false, turnInProgress = false))
         assertEquals(R.string.hands_free_state_listening, HandsFreeNotificationText.titleRes(HandsFreePhase.LISTENING))
+        assertEquals(R.string.hands_free_state_transcribing, HandsFreeNotificationText.titleRes(HandsFreePhase.TRANSCRIBING))
         assertEquals(R.string.hands_free_state_generating, HandsFreeNotificationText.titleRes(HandsFreePhase.GENERATING))
         assertEquals(R.string.hands_free_state_reading, HandsFreeNotificationText.titleRes(HandsFreePhase.READING))
         assertEquals("Trip plans", HandsFreeNotificationText.text("Trip plans", "fallback"))

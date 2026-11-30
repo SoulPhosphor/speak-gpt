@@ -829,7 +829,8 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             this, owner,
             org.teslasoft.assistant.conversation.voice.HandsFreePhase.of(
                 readingAloud = reading,
-                hearingUser = isRecording || transcriptionInProgress,
+                hearingUser = isRecording,
+                transcribing = transcriptionInProgress,
                 turnInProgress = turn
             )
         )
