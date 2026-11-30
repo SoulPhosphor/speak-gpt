@@ -90,3 +90,13 @@ Currently the chat screen owns the listening/transcription/send/readback/re-arm 
 If assigned, move the loop into a suitable service-owned session. The screen should observe the session and expose its existing controls. Reuse the reply owner; do not create a second provider request or reconstruct an unsaved original tool request. Request construction must preserve the prompt, memory/lore selection, attachments, routing, reasoning and accounting contracts.
 
 Before implementing user-visible differences, resolve notification behavior, Hang Up, reopening during listening/readback and saved image approval. Preserve existing Bluetooth routing, wake-lock rules, watchdogs and spoken confirmation. Test close/reopen during every phase, configuration changes, Stop, Hang Up, deletion, restore, delayed storage and process death. Prove no duplicate sends, charges, image jobs or readback.
+
+### Status: built in PR #277
+
+The conversation, its request state and the voice loop live in `ChatSession`; the chat screen observes it. A running hands-free conversation continues when its screen closes, and reopening the chat attaches to it without reloading or restarting anything. Bluetooth routing, watchdogs and spoken confirmation moved with the loop unchanged; the hands-free service holds the wake locks.
+
+- **Notification (owner's decision).** One call-style notification: its title is the state (Listening, Generating Response, Reading Reply Aloud), the line under it the chat, and a Hang Up button. Pulling down the shade must show all three without expanding it. Android 16 keeps a promoted ongoing call notification open; promotion needs a title, `setRequestPromotedOngoing(true)` and the `POST_PROMOTED_NOTIFICATIONS` permission. Android 15 and older cannot promote it, and their collapsed call layout has no buttons. `HandsFreeNotificationInstrumentedTest` checks the shade on an Android 16 (QPR1) emulator, before and after collapsing.
+- **Hang Up** ends only its own conversation. Its broadcast carries the owner's `conversation://hang-up/…` data, so the receiver's filter must name that data (`SessionOwner.filterFor`); a filter without it never receives the broadcast.
+- **Recovery after Android ends the app** shows Conversation Interrupted. It never resends a request or pays for new audio; it replays only the preserved audio of the last reply.
+- **Covered by tests:** close and reopen while running, Stop, Hang Up, another chat taking the microphone, deletion, restore, a delayed or stale service start, process death and recovery, held dialogs, and no duplicate sends, audio charges, image jobs or readback.
+- **Not verified on a phone:** a real process kill followed by Android's restart of the service, and the notification on the owner's device.

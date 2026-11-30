@@ -60,8 +60,16 @@ class TtsPlayback(
         onPlaybackError: (Int, Int) -> Unit = { _, _ -> }, onInvalidated: () -> Unit = {},
         /** Runs on a background thread once per synthesis the service charged for, as soon
          *  as valid audio arrives: before playback, and even if Stop or a player error follows. */
-        onSynthesized: (TtsBilledSynthesis) -> Unit = {}) {
+        onSynthesized: (TtsBilledSynthesis) -> Unit = {},
+        /** The reply this speech reads: its preserved audio is reused when it is still the
+         *  same speech, and a new synthesis becomes the preserved audio (PreservedVoiceAudio). */
+        preserveFor: PreservedVoiceAudio.Owner? = null,
+        /** Play only preserved audio, from where it stopped; when there is none that matches,
+         *  [onUnavailable] runs and nothing is synthesized or charged. */
+        onlyPreserved: Boolean = false,
+        onUnavailable: () -> Unit = {}) {
         stop()
+        val audioGeneration = PreservedVoiceAudio.generation()
         stateChanged = onPlayer
         invalidatedCallback = onInvalidated
         activeSourceId = sourceId
@@ -70,6 +78,9 @@ class TtsPlayback(
             var target = TtsTarget("", sourceId = sourceId, voiceId = voiceId)
             var endpointName = ""
             var staged: File? = null
+            var keptFile: File? = null
+            var playingRecord: PreservedVoiceAudio.Record? = null
+            var startAtMs = 0
             var preparing = false
             try {
                 // Keep ownership in this coroutine until Main accepts the file. Cancellation
@@ -79,30 +90,58 @@ class TtsPlayback(
                     target = source.target
                     activeEndpointId = source.endpoint.id
                     endpointName = source.endpoint.label
-                    val audio = transport.synthesize(source, text, token, operation, onBilled = { billed ->
-                        // Accounting can never break speech.
-                        runCatching { onSynthesized(TtsBilledSynthesis(source, text, operation, billed)) }
-                    })
-                    token.check()
-                    val latest = resolver.saved(sourceId, voiceId).getOrThrow()
-                    if (latest.target != source.target || !latest.endpoint.sameConfiguration(source.endpoint))
-                        throw CancellationException()
-                    staged = File.createTempFile("tts-audio-", audio.extension, app.cacheDir)
-                    staged!!.writeBytes(audio.bytes)
+                    val speech = PreservedVoiceAudio.speechFingerprint(source)
+                    val reusable = preserveFor?.let { PreservedVoiceAudio.playbackCopy(app, it, text, speech, onlyPreserved, audioGeneration) }
+                    if (reusable != null) {
+                        // The same speech is already on the device: no new synthesis or charge.
+                        keptFile = reusable.second
+                        staged = reusable.second
+                        playingRecord = reusable.first
+                        if (onlyPreserved) startAtMs = reusable.first.positionMs
+                    } else if (onlyPreserved) {
+                        throw PreservedAudioUnavailable()
+                    } else {
+                        val audio = transport.synthesize(source, text, token, operation, onBilled = { billed ->
+                            // Accounting can never break speech.
+                            runCatching { onSynthesized(TtsBilledSynthesis(source, text, operation, billed)) }
+                        })
+                        token.check()
+                        val latest = resolver.saved(sourceId, voiceId).getOrThrow()
+                        if (latest.target != source.target || !latest.endpoint.sameConfiguration(source.endpoint))
+                            throw CancellationException()
+                        val kept = preserveFor?.let {
+                            PreservedVoiceAudio.keep(app, it, text, speech, audio.extension, audio.bytes, audioGeneration)
+                        }
+                        val snapshot = if (kept != null) preserveFor?.let {
+                            PreservedVoiceAudio.playbackCopy(app, it, text, speech, resume = false, expectedGeneration = audioGeneration)
+                        } else null
+                        keptFile = snapshot?.second
+                        staged = snapshot?.second
+                        playingRecord = snapshot?.first
+                        if (keptFile == null) {
+                            staged = File.createTempFile("tts-audio-", audio.extension, app.cacheDir)
+                            staged!!.writeBytes(audio.bytes)
+                        }
+                    }
                 }
                 token.deliver {
                     if (!stillCurrent()) return@deliver
                     preparing = true
+                    // Playback owns a temporary copy; the latest paid source stays preserved.
                     audioFile = staged
                     staged = null
+                    preservedPlaying = playingRecord
                     val next = newPlayer()
                     player = next
                     stateChanged(next)
-                    next.setDataSource(audioFile!!.absolutePath)
+                    next.setDataSource((keptFile ?: audioFile!!).absolutePath)
                     next.setOnPreparedListener { ready ->
                         token.deliver {
                             if (!stillCurrent()) { stop(); return@deliver }
-                            try { ready.start(); onStart() }
+                            try {
+                                if (startAtMs > 0 && startAtMs < ready.duration) ready.seekTo(startAtMs)
+                                ready.start(); onStart(); trackPosition()
+                            }
                             catch (_: Exception) {
                                 gate.cancel()
                                 releaseAudio()
@@ -128,6 +167,8 @@ class TtsPlayback(
                 }
             } catch (_: CancellationException) {
                 // Stop and changed targets are not failures or implicit retries.
+            } catch (_: PreservedAudioUnavailable) {
+                token.deliver { gate.cancel(); releaseAudio(); if (stillCurrent()) onUnavailable() }
             } catch (error: Exception) {
                 val failure = (error as? TtsException)?.failure?.copy(operation = operation)
                     ?: TtsFailure(operation, target, endpointName,
@@ -146,7 +187,31 @@ class TtsPlayback(
         releaseAudio()
     }
 
+    /** No preserved audio matches the speech asked for (see [play]'s onlyPreserved). */
+    private class PreservedAudioUnavailable : Exception()
+
+    /** The preserved audio being played and its reply, so how far it got is saved. */
+    private var preservedPlaying: PreservedVoiceAudio.Record? = null
+
+    /** Saves how far preserved audio has played, about every second, while it plays. */
+    private fun trackPosition() {
+        val record = preservedPlaying ?: return
+        val current = player ?: return
+        val poll = object : Runnable {
+            override fun run() {
+                if (player !== current || preservedPlaying != record) return
+                val position = runCatching { if (current.isPlaying) current.currentPosition else -1 }.getOrDefault(-1)
+                if (position >= 0) scope.launch(ioDispatcher) {
+                    runCatching { PreservedVoiceAudio.savePosition(app, record.owner, position, record.audioId, record.playbackId) }
+                }
+                main.postDelayed(this, POSITION_SAVE_MS)
+            }
+        }
+        main.postDelayed(poll, POSITION_SAVE_MS)
+    }
+
     private fun releaseAudio() {
+        preservedPlaying = null
         player?.let {
             runCatching {
                 it.setOnPreparedListener(null); it.setOnCompletionListener(null); it.setOnErrorListener(null)
@@ -159,6 +224,7 @@ class TtsPlayback(
     }
 
     private companion object {
+        const val POSITION_SAVE_MS = 1_000L
         val speechProfileKeys = setOf("_label", "_host", "_api_key", "_speech_endpoint", "_auth_type",
             "_timeout", "_response_timeout", "_provider_discovery_path", "_identity")
     }

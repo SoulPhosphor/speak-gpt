@@ -221,6 +221,11 @@ object ChatSetReplacementCoordinator {
         runCatching { org.teslasoft.assistant.preferences.ChatHistoryWriteOrder.shared.discardAll() }
         // Nor may a reply still being received with no screen write to it.
         runCatching { org.teslasoft.assistant.conversation.reply.ReplyRunRegistry.discardAll() }
+        // A hands-free conversation running with no screen held the replaced chat.
+        runCatching { org.teslasoft.assistant.ui.activities.ChatSessionRegistry.chatSetReplaced() }
+        runCatching { org.teslasoft.assistant.tts.api.PreservedVoiceAudio.chatSetReplaced(appContext) }
+        // An interrupted conversation saved before the restore is not recovered into the restored chats.
+        runCatching { org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryStore.chatsRemoved(appContext, null) }
 
         // Step 10: evict cached handles for every replaced name (the chat list
         // plus each restored chat's history and settings).

@@ -685,6 +685,16 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
         }, 1800L)
     }
 
+    /** The last message is the user's, with no reply: it offers Retry (see [setTrailingUserRetry]). */
+    private var trailingUserRetry = false
+
+    /** Whether an unanswered last user message offers the Retry control. */
+    fun setTrailingUserRetry(enabled: Boolean) {
+        if (trailingUserRetry == enabled) return
+        trailingUserRetry = enabled
+        if (dataArray.isNotEmpty()) notifyItemChanged(dataArray.size - 1)
+    }
+
     fun setSpeakingPosition(position: Int) {
         if (position == speakingPosition) return
         val old = speakingPosition
@@ -2148,7 +2158,19 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
             val isBot = chatMessage["isBot"] == true
             val isImage = chatMessage["message"].toString().startsWith("~file:")
             val isLast = position == dataArray.size - 1
-            if (isBot && (!isImage || isLast)) {
+            // An unanswered last message of the user's offers Retry, which sends it again.
+            if (!isBot && isLast && trailingUserRetry) {
+                btnRetry.visibility = View.VISIBLE
+                btnRetry.setImageResource(R.drawable.ic_retry)
+                btnRetry.contentDescription = context.getString(R.string.btn_msg_retry)
+                btnRetry.tooltipText = context.getString(R.string.btn_msg_retry)
+                btnRetry.setOnClickListener {
+                    if (!bulkActionMode) {
+                        val pos = bindingAdapterPosition
+                        listener?.onRegenerate(if (pos != RecyclerView.NO_POSITION) pos else position)
+                    }
+                }
+            } else if (isBot && (!isImage || isLast)) {
                 btnRetry.visibility = View.VISIBLE
                 // A summarized reply regenerates in a Summarizer chat; its
                 // section is then resummarized or kept (owner ruling, Oct 4 2026).

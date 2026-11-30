@@ -1,5 +1,7 @@
 package org.teslasoft.assistant.tts.api
 
+import org.teslasoft.assistant.testing.readChatSource
+
 import org.junit.Assert.*
 import org.junit.Test
 import org.teslasoft.assistant.preferences.dto.ApiEndpointObject
@@ -168,7 +170,7 @@ class TtsPickerStateTest {
 
     @Test fun pickerWiringHasNoChatWritesOrFavoritesLanding() {
         val files = listOf("TtsPickerActivity", "TtsModelPickerActivity", "TtsProviderPickerActivity", "TtsProviderFiltersActivity")
-            .map { source("java/org/teslasoft/assistant/ui/activities/$it.kt").readText() }
+            .map { source("java/org/teslasoft/assistant/ui/activities/$it.kt").readChatSource() }
         for (text in files) {
             assertFalse(text.contains("FavoriteModelsPreferences"))
             assertFalse(text.contains("import org.teslasoft.assistant.preferences.Preferences"))
@@ -184,7 +186,7 @@ class TtsPickerStateTest {
     }
 
     @Test fun tableHasExactlySixApprovedDataHeadingsAndNoPrivacyFilters() {
-        val provider = source("java/org/teslasoft/assistant/ui/activities/TtsProviderPickerActivity.kt").readText()
+        val provider = source("java/org/teslasoft/assistant/ui/activities/TtsProviderPickerActivity.kt").readChatSource()
         val block = provider.substringAfter("private val columns = listOf(").substringBefore("\n    )")
         val names = Regex("R.string.([a-z_]+) to").findAll(block).map { it.groupValues[1] }.toList()
         val strings = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(source("res/values/strings.xml"))
@@ -193,7 +195,7 @@ class TtsPickerStateTest {
             val e = elements.item(i) as Element; e.getAttribute("name") to e.textContent
         }
         assertEquals(listOf("Provider", "Price", "Latency", "Uptime", "ZDR", "Training/Data Use"), names.map { labels[it] })
-        val filters = source("res/layout/activity_tts_provider_filters.xml").readText()
+        val filters = source("res/layout/activity_tts_provider_filters.xml").readChatSource()
         for (excluded in listOf("zdr", "training", "quantization", "throughput", "tool_support", "caching"))
             assertFalse(filters.contains(excluded))
         assertFalse(provider.contains("buildIgnoreControl"))
@@ -215,7 +217,7 @@ class TtsPickerStateTest {
         assertSame(providerRow, byId.getValue("tts_routing_mode").parentNode)
         assertFalse(byId.containsKey("btn_save"))
         assertEquals("@style/Widget.App.Row.Selector.Value", byId.getValue("tts_provider_value").getAttribute("style"))
-        val activity = source("java/org/teslasoft/assistant/ui/activities/ApiVoiceModelsActivity.kt").readText()
+        val activity = source("java/org/teslasoft/assistant/ui/activities/ApiVoiceModelsActivity.kt").readChatSource()
         assertTrue(activity.contains("model.openProvider()?.let(providerPicker::launch)"))
         assertTrue(activity.contains("model.openProvider(source)?.let(providerPicker::launch)"))
         assertFalse(activity.contains("hasOpenRouterCatalogAuthority"))
@@ -253,18 +255,18 @@ class TtsPickerStateTest {
     }
 
     @Test fun selectedVoiceIsTheOnlySpeechEngineControlAndPermanentDialogOpensVoiceBrowser() {
-        val settings = source("res/layout/activity_voice_settings.xml").readText()
+        val settings = source("res/layout/activity_voice_settings.xml").readChatSource()
         assertFalse(settings.contains("@+id/tile_tts"))
-        val activity = source("java/org/teslasoft/assistant/ui/activities/VoiceSettingsActivity.kt").readText()
+        val activity = source("java/org/teslasoft/assistant/ui/activities/VoiceSettingsActivity.kt").readChatSource()
         assertFalse(activity.contains("tileTTS"))
         assertFalse(activity.contains("setTtsEngine"))
-        val chat = source("java/org/teslasoft/assistant/ui/activities/ChatActivity.kt").readText()
+        val chat = source("java/org/teslasoft/assistant/ui/activities/ChatActivity.kt").readChatSource()
         assertFalse(chat.contains("openAIAI!!.speech"))
         assertTrue(chat.contains("playback.play(selected.sourceId, selected.voiceId"))
-        val browser = source("java/org/teslasoft/assistant/ui/activities/VoiceBrowserActivity.kt").readText()
+        val browser = source("java/org/teslasoft/assistant/ui/activities/VoiceBrowserActivity.kt").readChatSource()
         assertTrue(browser.contains("selections.activate(next)"))
         assertTrue(browser.contains("SavedTtsSourcesPreferences.getPreferences"))
-        val dialogs = source("java/org/teslasoft/assistant/tts/api/TtsVoiceDialogs.kt").readText()
+        val dialogs = source("java/org/teslasoft/assistant/tts/api/TtsVoiceDialogs.kt").readChatSource()
         assertTrue(dialogs.contains("VoiceBrowserActivity::class.java"))
         assertFalse(dialogs.contains("ApiVoiceModelsActivity::class.java"))
         assertTrue(dialogs.contains("if (permanent) R.string.btn_ok else R.string.btn_cancel"))
@@ -272,15 +274,15 @@ class TtsPickerStateTest {
     }
 
     @Test fun voiceStorageAndReadbackObservationAreGlobal() {
-        val preferences = source("java/org/teslasoft/assistant/preferences/Preferences.kt").readText()
+        val preferences = source("java/org/teslasoft/assistant/preferences/Preferences.kt").readChatSource()
         assertTrue(preferences.contains("AppTtsVoicePreferences.getPreferences(context)"))
         assertFalse(preferences.contains("tts_history_scope"))
-        val chat = source("java/org/teslasoft/assistant/ui/activities/ChatActivity.kt").readText()
+        val chat = source("java/org/teslasoft/assistant/ui/activities/ChatActivity.kt").readChatSource()
         assertTrue(chat.contains("AppTtsVoicePreferences.STORE_NAME"))
-        val newChat = source("java/org/teslasoft/assistant/ui/fragments/dialogs/AddChatDialogFragment.kt").readText()
+        val newChat = source("java/org/teslasoft/assistant/ui/fragments/dialogs/AddChatDialogFragment.kt").readChatSource()
         assertFalse(newChat.contains("newPreferences.setVoice("))
         assertFalse(newChat.contains("newPreferences.setTtsEngine("))
-        val registry = source("java/org/teslasoft/assistant/tts/voices/LastKnownGoodVoiceRegistry.kt").readText()
+        val registry = source("java/org/teslasoft/assistant/tts/voices/LastKnownGoodVoiceRegistry.kt").readChatSource()
         assertFalse(registry.contains("chatId"))
         assertTrue(registry.contains("AppTtsVoicePreferences.STORE_NAME"))
     }
@@ -297,7 +299,7 @@ class TtsPickerStateTest {
             "@string/model_cleanup_recents_heading", "@string/model_cleanup_rules_heading",
             "@string/model_cleanup_tts_heading"), headings)
         assertEquals(1, document.getElementsByTagName("ScrollView").length)
-        val activity = source("java/org/teslasoft/assistant/ui/activities/ModelCleanupActivity.kt").readText()
+        val activity = source("java/org/teslasoft/assistant/ui/activities/ModelCleanupActivity.kt").readChatSource()
         val confirmation = activity.substringAfter("private fun confirmDeleteTts()").substringBefore("private fun ttsFailure")
         assertTrue(confirmation.contains("R.layout.dialog_two_actions_cancel_first"))
         val cancel = confirmation.substringAfter("R.id.btn_dialog_destructive_action").substringBefore("R.id.btn_dialog_primary_action")
@@ -309,7 +311,7 @@ class TtsPickerStateTest {
         assertTrue(okay.contains("ttsCleanup.remove(targets)"))
         assertFalse(confirmation.contains("ModelCatalogAvailabilityClient"))
         assertTrue(activity.contains("TtsVoiceDialogs.show(this, \"\", failure, retry)"))
-        val strings = source("res/values/strings.xml").readText()
+        val strings = source("res/values/strings.xml").readChatSource()
         assertTrue(strings.contains(">Remove Unavailable TTS Models?</string>"))
         assertTrue(strings.contains("Remove the saved TTS combinations whose models were reported unavailable by the last check? This removes them from Select API Voice Models and Select Voice."))
     }

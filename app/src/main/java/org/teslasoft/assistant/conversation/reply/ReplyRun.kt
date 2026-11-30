@@ -183,6 +183,7 @@ internal class ReplyRun(
      * stops the provider request. Once true, the request continues and its
      * remaining output stays readable from the same relay.
      */
+    private var keepAliveOwner: org.teslasoft.assistant.conversation.voice.SessionOwner? = null
     @Volatile var handedOff: Boolean = false
 
     /** The current request's reply text as received so far. */
@@ -1045,7 +1046,9 @@ internal class ReplyRun(
         host = detached
         // The reply's own hold keeps the app running until the reply is saved;
         // the closing screen releases its hold separately.
-        org.teslasoft.assistant.service.GenerationForegroundService.begin(app, state.chatId, chatName)
+        val owner = org.teslasoft.assistant.conversation.voice.SessionOwner(state.chatId, java.util.UUID.randomUUID().toString())
+        keepAliveOwner = owner
+        org.teslasoft.assistant.service.GenerationForegroundService.begin(app, state.chatId, chatName, owner = owner)
         ReplyRunRegistry.register(state.chatId, this)
         // Carries the reply's deletion fence, so a deletion that retired it is still seen.
         kotlinx.coroutines.MainScope().launch(fence.element()) { finishOnOwn(screenReleased) }
@@ -1141,7 +1144,7 @@ internal class ReplyRun(
             ended = true
             releaseRequestPayload()
             ReplyRunRegistry.unregister(state.chatId, this)
-            org.teslasoft.assistant.service.GenerationForegroundService.end(app)
+            org.teslasoft.assistant.service.GenerationForegroundService.end(app, owner = keepAliveOwner)
             host.replyFinished()
             screenObserver?.replyFinished()
             detachScreen()

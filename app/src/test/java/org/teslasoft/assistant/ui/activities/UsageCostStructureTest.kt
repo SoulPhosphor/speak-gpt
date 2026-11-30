@@ -1,5 +1,7 @@
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.testing.readChatSource
+
 import java.io.File
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -107,13 +109,13 @@ class UsageCostStructureTest {
 
     private fun resource(relative: String): String {
         val candidates = listOf(File("src/main/res/$relative"), File("app/src/main/res/$relative"))
-        return candidates.firstOrNull { it.exists() }?.readText()
+        return candidates.firstOrNull { it.exists() }?.readChatSource()
             ?: throw AssertionError("$relative not found from " + File(".").absolutePath)
     }
 
     private fun source(relative: String): String {
         val candidates = listOf(File(relative), File("app/$relative"), File("../$relative"))
-        return candidates.firstOrNull { it.exists() }?.readText()
+        return candidates.firstOrNull { it.exists() }?.readChatSource()
             ?: throw AssertionError("$relative not found from " + File(".").absolutePath)
     }
 }

@@ -1,5 +1,7 @@
 package org.teslasoft.assistant.preferences.chatdeletion
 
+import org.teslasoft.assistant.testing.readChatSource
+
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -13,7 +15,7 @@ class ChatDeletionCallSiteContractTest {
             ?: throw AssertionError("src/main not found from ${File(".").absolutePath}")
     }
 
-    private fun source(relative: String): String = File(root(), relative).readText()
+    private fun source(relative: String): String = File(root(), relative).readChatSource()
 
     @Test fun everyReachableChatDeletionPathUsesOneRequestCoordinator() {
         val activity = source("java/org/teslasoft/assistant/ui/activities/ChatActivity.kt")

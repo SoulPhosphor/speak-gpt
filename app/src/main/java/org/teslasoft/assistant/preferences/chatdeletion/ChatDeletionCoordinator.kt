@@ -150,6 +150,11 @@ class ChatDeletionCoordinator internal constructor(
                     ImageGenerationJobRegistry.markChatsDeleted(it)
                     // Nor can a reply still being received with no screen.
                     org.teslasoft.assistant.conversation.reply.ReplyRunRegistry.markChatsDeleted(it)
+                    // Nor a hands-free conversation running with no screen.
+                    org.teslasoft.assistant.ui.activities.ChatSessionRegistry.chatsDeleted(it)
+                    // A deleted chat is never recovered, and its kept voice audio goes with it.
+                    org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryStore.chatsRemoved(app, it)
+                    org.teslasoft.assistant.tts.api.PreservedVoiceAudio.chatsDeleted(app, it)
                     // Nor can a kept message-deletion save.
                     org.teslasoft.assistant.preferences.ChatHistoryWriteOrder.shared.discard(it)
                     ChatSearchIndexManager.get(app).scheduleChatsDeleted(it)

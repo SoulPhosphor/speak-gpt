@@ -281,6 +281,7 @@ jobs:
         run: |
           .github/scripts/emulator-suite.sh run-suite \
             org.teslasoft.assistant.conversation.reply.ReplyHandOffInstrumentedTest \
+            org.teslasoft.assistant.ui.activities.ChatSessionContinuityInstrumentedTest \
             org.teslasoft.assistant.preferences.memory.Step2RecallInstrumentedTest \
             org.teslasoft.assistant.preferences.memory.MemoryLengthInstrumentedTest \
             org.teslasoft.assistant.ui.widgets.MemoryTokenMeterTest \
@@ -361,6 +362,95 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: recovery-instrumentation-results
+          path: |
+            ${{ runner.temp }}/recovery-results
+            ${{ runner.temp }}/recovery-emulator.log
+          if-no-files-found: error
+
+  hands-free-notification:
+    # Android 16 (QPR1) keeps a promoted ongoing call notification open in
+    # the shade; Android 15 has no such notification, so this check needs
+    # its own emulator image.
+    name: Hands-free notification on Android 16
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SYSTEM_IMAGE: system-images;android-36.1;google_apis;x86_64
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install emulator and build dependencies
+        run: |
+          set -euo pipefail
+          packages=(
+            "platform-tools"
+            "emulator"
+            "$SYSTEM_IMAGE"
+            "ndk;26.3.11579264"
+            "cmake;3.22.1"
+          )
+          attempts=3
+          for attempt in $(seq 1 "$attempts"); do
+            if sdkmanager --install "${packages[@]}"; then
+              break
+            fi
+            if [ "$attempt" -eq "$attempts" ]; then
+              echo "SDK package download failed after $attempts attempts." >&2
+              exit 1
+            fi
+            echo "SDK package download failed (attempt $attempt of $attempts); clearing partial files and retrying." >&2
+            rm -rf \
+              "$ANDROID_HOME/.temp" \
+              "$ANDROID_HOME/.downloadIntermediates" \
+              "$ANDROID_HOME/emulator" \
+              "$ANDROID_HOME/system-images/android-36.1/google_apis/x86_64"
+            sleep $((attempt * 15))
+          done
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/26.3.11579264" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/26.3.11579264" >> "$GITHUB_ENV"
+          chmod +x ./gradlew
+
+      - name: Start disposable x86_64 emulator
+        run: .github/scripts/emulator-suite.sh start
+
+      - name: Build x86_64 test APKs
+        run: >-
+          ./gradlew --no-daemon
+          -PrecoveryInstrumentationAbi=x86_64
+          assembleDebug assembleDebugAndroidTest
+
+      - name: Install test APKs
+        run: |
+          set -euo pipefail
+          adb install -t app/build/outputs/apk/debug/app-debug.apk
+          adb install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+
+      - name: Run the hands-free notification tests
+        run: |
+          .github/scripts/emulator-suite.sh run-suite \
+            org.teslasoft.assistant.service.HandsFreeNotificationInstrumentedTest
+
+      - name: Collect end-of-job emulator diagnostics
+        if: always()
+        run: .github/scripts/emulator-suite.sh diagnostics job-end || true
+
+      - name: Archive notification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hands-free-notification-results
           path: |
             ${{ runner.temp }}/recovery-results
             ${{ runner.temp }}/recovery-emulator.log
