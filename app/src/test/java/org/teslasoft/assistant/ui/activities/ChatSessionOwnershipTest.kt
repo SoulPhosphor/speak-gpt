@@ -142,4 +142,22 @@ class ChatSessionOwnershipTest {
             finally { reopened.close() }
         } finally { preparation.cancel(); owner.close(); other.close() }
     }
+
+    /** Through Android's delivery, not by calling the receiver: the notification's Hang Up must reach its conversation. */
+    @Test fun theNotificationsHangUpBroadcastIsDeliveredToItsOwnConversationOnly() {
+        val session = ChatSession(app).apply { chatId = "hang-up-delivery" }; val other = ChatSession(app).apply { chatId = "another-chat" }
+        try {
+            session.listenForHangUp(); other.listenForHangUp()
+            session.handsFreeReadbackExpected = true; other.handsFreeReadbackExpected = true
+            val hangUp = session.owner.putInto(Intent(ChatActivity.ACTION_HANG_UP).setPackage(app.packageName))
+            assertTrue("the receiver's filter accepts the owner's intent",
+                org.teslasoft.assistant.conversation.voice.SessionOwner.filterFor(ChatActivity.ACTION_HANG_UP)
+                    .match(app.contentResolver, hangUp, false, "test") >= 0)
+            app.sendBroadcast(hangUp)
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            assertFalse("Hang Up reached its conversation", session.handsFreeReadbackExpected)
+            assertTrue("with no screen, Hang Up ends the conversation", session.closed)
+            assertTrue("another chat's conversation is untouched", other.handsFreeReadbackExpected); assertFalse(other.closed)
+        } finally { session.close(); other.close() }
+    }
 }

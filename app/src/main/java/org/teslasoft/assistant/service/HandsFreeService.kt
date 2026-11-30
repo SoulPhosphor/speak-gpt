@@ -474,12 +474,19 @@ class HandsFreeService : Service() {
         // the chat. Hang Up stops any readback and ends the listening loop in
         // one tap, the same as the in-app stop control (ChatSession's
         // ACTION_HANG_UP receiver).
+        val status = getString(HandsFreeNotificationText.titleRes(phase))
         val state = Person.Builder()
-            .setName(getString(HandsFreeNotificationText.titleRes(phase)))
+            .setName(status)
             .setImportant(true)
             .build()
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_microphone)
+            // Shown open in the shade, with the status, the chat and Hang Up,
+            // without being expanded: Android 16 keeps a promoted ongoing call
+            // notification open. Promotion needs this request, a title, the
+            // POST_PROMOTED_NOTIFICATIONS permission and no colorized style.
+            .setContentTitle(status)
+            .setRequestPromotedOngoing(true)
             .setContentText(
                 HandsFreeNotificationText.text(chatName, getString(R.string.hands_free_notification_text))
             )

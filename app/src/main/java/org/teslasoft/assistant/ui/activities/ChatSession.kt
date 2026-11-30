@@ -552,7 +552,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             ContextCompat.registerReceiver(
                 app,
                 hangUpReceiver,
-                IntentFilter(ACTION_HANG_UP),
+                org.teslasoft.assistant.conversation.voice.SessionOwner.filterFor(ACTION_HANG_UP),
                 ContextCompat.RECEIVER_NOT_EXPORTED
             )
             hangUpRegistered = true

@@ -24,6 +24,8 @@ RESULTS_DIR="${RESULTS_DIR:-${RUNNER_TEMP:-/tmp}/recovery-results}"
 EMULATOR_LOG="${EMULATOR_LOG:-${RUNNER_TEMP:-/tmp}/recovery-emulator.log}"
 EMULATOR_PID_FILE="${EMULATOR_PID_FILE:-${RUNNER_TEMP:-/tmp}/recovery-emulator.pid}"
 AVD_NAME="${AVD_NAME:-recovery-matrix}"
+# The emulator's system image. Android 15 unless a job names another.
+SYSTEM_IMAGE="${SYSTEM_IMAGE:-system-images;android-35;google_apis;x86_64}"
 APP_PACKAGE="${APP_PACKAGE:-com.soulphosphor.phosphorshines}"
 TEST_RUNNER="${TEST_RUNNER:-com.soulphosphor.phosphorshines.test/androidx.test.runner.AndroidJUnitRunner}"
 APP_APK="${APP_APK:-app/build/outputs/apk/debug/app-debug.apk}"
@@ -102,7 +104,7 @@ cmd_start() {
   echo no | avdmanager create avd \
     --force \
     --name "$AVD_NAME" \
-    --package "system-images;android-35;google_apis;x86_64" \
+    --package "$SYSTEM_IMAGE" \
     --device pixel_6 \
     --path "$ANDROID_AVD_HOME/$AVD_NAME.avd"
   sudo chmod 666 /dev/kvm

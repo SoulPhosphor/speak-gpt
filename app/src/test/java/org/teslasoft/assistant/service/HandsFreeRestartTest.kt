@@ -86,4 +86,44 @@ class HandsFreeRestartTest {
             assertNull(shadowOf(service).lastForegroundNotification); assertFalse(HandsFreeService.isRunning)
         } finally { HandsFreeService.stop(service, live.owner); live.close(); controller.destroy() }
     }
+
+    /**
+     * Android 16 keeps a promoted ongoing call notification open in the shade,
+     * so the status, the chat and Hang Up show without expanding it. Each
+     * condition Android checks before promoting it is asserted here.
+     */
+    @Config(sdk = [36])
+    @Test fun theConversationNotificationQualifiesToStayOpenInTheShade() {
+        val controller = Robolectric.buildService(HandsFreeService::class.java).create()
+        val service = controller.get()
+        val session = ChatSession(service).apply { chatId = "open-in-shade"; setHandsFreeEngaged(true) }
+        try {
+            ChatSessionRegistry.microphoneWanted(session)
+            HandsFreeService.start(service, session.owner, "Trip plans")
+            service.onStartCommand(shadowOf(service.application).nextStartedService, 0, 1)
+            val notification = shadowOf(service).lastForegroundNotification!!
+            val extras = notification.extras
+            assertEquals("the status is its title", "Listening", extras.getCharSequence(android.app.Notification.EXTRA_TITLE).toString())
+            assertEquals("Trip plans", extras.getCharSequence(android.app.Notification.EXTRA_TEXT).toString())
+            assertTrue("promotion is requested", extras.getBoolean("android.requestPromotedOngoing"))
+            assertEquals("an ongoing call", android.app.Notification.CallStyle::class.java.name, extras.getString(android.app.Notification.EXTRA_TEMPLATE))
+            assertEquals(android.app.Notification.CallStyle.CALL_TYPE_ONGOING, extras.getInt(android.app.Notification.EXTRA_CALL_TYPE))
+            assertTrue("ongoing", notification.flags and android.app.Notification.FLAG_ONGOING_EVENT != 0)
+            assertFalse("not colorized", extras.getBoolean(android.app.Notification.EXTRA_COLORIZED))
+            @Suppress("DEPRECATION")
+            assertTrue("no custom views", notification.contentView == null && notification.bigContentView == null)
+            assertTrue("Hang Up", notification.actions.orEmpty().any { it.title.toString() == "Hang Up" })
+            assertEquals("the permission Android requires for promotion is declared",
+                android.content.pm.PackageManager.PERMISSION_GRANTED,
+                service.packageManager.checkPermission("android.permission.POST_PROMOTED_NOTIFICATIONS", service.packageName))
+            HandsFreeService.showPhase(service, session.owner, org.teslasoft.assistant.conversation.voice.HandsFreePhase.READING)
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            val reading = HandsFreeService.sharedNotification(session.owner)!!
+            assertEquals("Reading Reply Aloud", reading.extras.getCharSequence(android.app.Notification.EXTRA_TITLE).toString())
+            assertTrue(reading.extras.getBoolean("android.requestPromotedOngoing"))
+        } finally {
+            HandsFreeService.stop(service, session.owner)
+            session.close(); controller.destroy()
+        }
+    }
 }
