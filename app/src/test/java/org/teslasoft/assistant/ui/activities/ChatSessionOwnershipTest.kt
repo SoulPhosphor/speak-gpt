@@ -17,6 +17,19 @@ import org.robolectric.annotation.ConscryptMode
 @ConscryptMode(ConscryptMode.Mode.OFF)
 class ChatSessionOwnershipTest {
     private val app get() = RuntimeEnvironment.getApplication()
+    @Test fun anOwnedHangUpBroadcastReachesItsRegisteredReceiverAndLeavesOtherChatsAlone() {
+        val owner = ChatSession(app).apply { chatId = "broadcast-owner"; setHandsFreeEngaged(true); listenForHangUp() }
+        val other = ChatSession(app).apply { chatId = "other-chat"; handsFreeReadbackExpected = true; listenForHangUp() }
+        val preparation = SupervisorJob()
+        try {
+            other.parseMessageScope = CoroutineScope(preparation + Dispatchers.Main)
+            app.sendBroadcast(owner.owner.putInto(Intent(ChatActivity.ACTION_HANG_UP).setPackage(app.packageName)))
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            assertTrue("the owning receiver actually handled the Android broadcast", owner.closed)
+            assertFalse(owner.isHandsFreeEngaged())
+            assertTrue(preparation.isActive); assertTrue(other.handsFreeReadbackExpected); assertFalse(other.closed)
+        } finally { preparation.cancel(); owner.close(); other.close() }
+    }
     @Test fun attachingAScreenAndClosingAnotherChatNeverTransfersMicrophoneOwnership() {
         val a = ChatSession(app).apply { chatId = "a"; setHandsFreeEngaged(true) }; val b = ChatSession(app).apply { chatId = "b" }
         try {

@@ -141,26 +141,34 @@ class HandsFreeNotificationInstrumentedTest {
         shown("Listening")
         val automation = instrumentation.uiAutomation
         automation.serviceInfo = automation.serviceInfo.apply {
-            flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+            flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or
+                AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS or
+                AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
         }
         shell("cmd statusbar expand-notifications")
         val row = waitForValue("the conversation in the notification shade") {
-            automation.windows.firstNotNullOfOrNull { w -> w.root?.findAccessibilityNodeInfosByText("Trip plans")?.firstOrNull() }
+            shadeRoots().firstNotNullOfOrNull { it.findAccessibilityNodeInfosByText("Trip plans").firstOrNull { node -> node.isVisibleToUser } }
         }
         // Collapse it if Android opened it expanded, so the collapsed form is what is checked.
         val card = generateSequence(row) { it.parent }.take(8).lastOrNull { node ->
             node.findAccessibilityNodeInfosByText("Listening").isNotEmpty()
         } ?: row
         expandToggle(card, collapse = true)?.let { it.performAction(AccessibilityNodeInfo.ACTION_CLICK); Thread.sleep(800) }
-        val collapsed = automation.windows.mapNotNull { it.root }.any { root ->
+        val collapsed = shadeRoots().any { root ->
             root.findAccessibilityNodeInfosByText("Trip plans").isNotEmpty() &&
                 root.findAccessibilityNodeInfosByText("Hang Up").any { it.isVisibleToUser }
         }
-        val stillExpanded = automation.windows.mapNotNull { it.root }.any { expandToggle(it, collapse = true) != null }
+        val stillExpanded = shadeRoots().any { expandToggle(it, collapse = true) != null }
         android.util.Log.i("HandsFreeNotificationTest",
             "api=${Build.VERSION.SDK_INT} hangUpVisible=$collapsed stillExpanded=$stillExpanded")
         if (!collapsed) captureNotificationFailure()
         assertTrue("Hang Up is visible on the collapsed conversation notification", collapsed)
+        assertTrue("the conversation notification is collapsed", !stillExpanded)
+    }
+
+    private fun shadeRoots(): List<AccessibilityNodeInfo> {
+        val automation = instrumentation.uiAutomation
+        return listOfNotNull(automation.rootInActiveWindow) + automation.windows.mapNotNull { it.root }
     }
 
     /** The notification's expand/collapse control, found by its spoken description. */

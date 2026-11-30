@@ -252,6 +252,8 @@ class ChatComposerLayoutTest {
                 addView(composer)
             }
             activity.setContentView(host)
+            // Finish the initial window attachment before simulating a user focus gesture.
+            shadowOf(Looper.getMainLooper()).idle()
             if (focusableHost) host.requestFocus()
         }
 

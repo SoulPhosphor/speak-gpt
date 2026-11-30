@@ -552,7 +552,10 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             ContextCompat.registerReceiver(
                 app,
                 hangUpReceiver,
-                IntentFilter(ACTION_HANG_UP),
+                IntentFilter(ACTION_HANG_UP).apply {
+                    addDataScheme("conversation")
+                    addDataAuthority("hang-up", null)
+                },
                 ContextCompat.RECEIVER_NOT_EXPORTED
             )
             hangUpRegistered = true
