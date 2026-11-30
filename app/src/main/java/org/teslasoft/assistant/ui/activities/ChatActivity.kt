@@ -925,6 +925,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         override val manualMemoryIds get() = memoryAttachments.ids()
         override val unavailable get() = chatStorageUnavailable || deletingChat
         override val imagineCommandEnabled get() = preferences?.getImagineCommandGlobal() == true || explicitImagineDraft
+        override val conversationOwner get() = session.owner
         override suspend fun prepareBase(raw: String, setup: ExperimentalSetup): ParallelTurnBase {
             ensureImageSummaries()
             val stored = prefix + raw + endSeparator

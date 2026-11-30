@@ -1,4 +1,5 @@
 package org.teslasoft.assistant.service
+import kotlinx.coroutines.cancel
 import android.app.Application
 import android.content.Context
 import android.content.ContextWrapper
@@ -103,5 +104,23 @@ class GenerationHoldsOwnershipTest {
             assertFalse(GenerationForegroundService.begin(refused, "b", "B", owner = b)); GenerationForegroundService.end(app, owner = b)
             assertEquals(1, GenerationForegroundService.diagnostics().activeGenerations)
         } finally { GenerationForegroundService.end(app, owner = a) }
+    }
+
+    /** A parallel response's keep-alive names the chat's conversation, so its notification's Hang Up reaches it. */
+    @Test fun aParallelResponsesKeepAliveBelongsToItsChatsConversation() {
+        val conversation = SessionOwner("parallel-chat", "the-chats-session")
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob())
+        try {
+            val coordinator = org.teslasoft.assistant.conversation.parallel.ParallelRuntime.forChat(app, "parallel-chat", scope,
+                canonicalSourcesChanged = {}, confirmImage = { _, _ -> false }, keepAliveOwner = { conversation })
+            val field = coordinator.javaClass.getDeclaredField("keepAlive").apply { isAccessible = true }
+            @Suppress("UNCHECKED_CAST")
+            val lease = (field.get(coordinator) as (org.teslasoft.assistant.conversation.responsegroups.ResponseGroupTarget) -> AutoCloseable)
+                .invoke(org.teslasoft.assistant.conversation.responsegroups.ResponseGroupTarget("parallel-chat", "reply", "group"))
+            val started = org.robolectric.Shadows.shadowOf(app as Application).peekNextStartedService()!!
+            assertEquals("the chat's own conversation", conversation.sessionId, started.getStringExtra("sessionId"))
+            lease.close()
+            assertEquals(0, GenerationForegroundService.diagnostics().activeGenerations)
+        } finally { scope.cancel() }
     }
 }

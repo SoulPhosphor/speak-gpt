@@ -20,7 +20,8 @@ internal object ParallelRuntime {
     fun forChat(context: Context, chatId: String, owner: CoroutineScope,
         canonicalSourcesChanged: (ResponseGroupHistory.Change) -> Unit,
         confirmImage: suspend (ParallelRequest, String) -> Boolean,
-        persistence: ParallelGroupPersistence? = null): ParallelRequestCoordinator {
+        persistence: ParallelGroupPersistence? = null,
+        keepAliveOwner: () -> org.teslasoft.assistant.conversation.voice.SessionOwner? = { null }): ParallelRequestCoordinator {
         val app = context.applicationContext
         val chat = ParallelChatScope(chatId)
         val store = persistence ?: StoredParallelGroups(app, chat, canonicalSourcesChanged)
@@ -49,7 +50,9 @@ internal object ParallelRuntime {
         }, { transport }, { request -> TokenPricingCatalogClient.load(endpoint(request.assignment), request.assignment.modelId) },
             tools = ParallelImageTools({ ParallelImageRules.global(app) }, confirmImage, images::generate),
             keepAlive = {
-                val owner = org.teslasoft.assistant.conversation.voice.SessionOwner(chat.currentId, java.util.UUID.randomUUID().toString())
+                // The chat's conversation, so the notification's Hang Up reaches it and stops these requests.
+                val owner = keepAliveOwner()
+                    ?: org.teslasoft.assistant.conversation.voice.SessionOwner(chat.currentId, java.util.UUID.randomUUID().toString())
                 val acquired = GenerationForegroundService.begin(app, chat.currentId, null, owner = owner)
                 AutoCloseable { if (acquired) GenerationForegroundService.end(app, owner = owner) }
             })

@@ -30,6 +30,8 @@ internal class ParallelChatController(private val activity: FragmentActivity, pr
         val manualMemoryIds: List<String>
         val unavailable: Boolean
         val imagineCommandEnabled: Boolean get() = false
+        /** The conversation the keep-alive notification's Hang Up reaches; null for none. */
+        val conversationOwner: org.teslasoft.assistant.conversation.voice.SessionOwner? get() = null
         suspend fun prepareBase(raw: String, setup: ExperimentalSetup): ParallelTurnBase
         /** Persist both message rows before composer/attachment transfer. */
         fun commitTurn(raw: String, base: ParallelTurnBase, group: ResponseGroup): Boolean
@@ -122,7 +124,7 @@ internal class ParallelChatController(private val activity: FragmentActivity, pr
     private val coordinatorDelegate = lazy { coordinatorFactory?.invoke(scope, persistence) ?: ParallelRuntime.forChat(activity, host.chatId, scope,
         canonicalSourcesChanged = {}, confirmImage = { request, prompt ->
             confirm("${request.assignment.label}\n\n$prompt", R.string.image_gen_action_create)
-        }, persistence = persistence) }
+        }, persistence = persistence, keepAliveOwner = { host.conversationOwner }) }
     private val coordinator by coordinatorDelegate
 
     fun configured(): Boolean = prefs.readExperimentalSetup()?.mode == ExperimentalSetup.Mode.PARALLEL

@@ -144,4 +144,9 @@ class HandsFreeContinuityWiringContractTest {
         assertTrue(warning.contains("screenVisible(shown)")); assertTrue(warning.contains("stamp == heldInputStamp()"))
         assertTrue(warning.contains("prepareTypedTurn(prepared.rawMessage)"))
     }
+
+    @Test fun aParallelResponsesNotificationHangUpReachesItsChatsConversation() {
+        assertTrue(file("ui/activities/ChatActivity.kt").readText().contains("override val conversationOwner get() = session.owner"))
+        assertTrue(file("ui/chat/parallel/ParallelChatController.kt").readText().contains("keepAliveOwner = { host.conversationOwner }"))
+    }
 }
