@@ -975,7 +975,13 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         holdForScreen { shown, done -> shown.showModelUnavailableDialog { if (screenVisible(shown)) done() } }
     }
     private fun showPendingCommitFailure() { holdForScreen { shown, done -> shown.showPendingCommitFailure { if (screenVisible(shown)) done() } } }
-    private fun showPendingContextHelperFailure() { holdForScreen { shown, done -> shown.showPendingContextHelperFailure(); done() } }
+    private fun showPendingContextHelperFailure() {
+        // With no screen attached, holdForScreen queues its action. Do not queue
+        // an empty action after every reply: it would make the hands-free loop
+        // believe a dialog is waiting and permanently block the next mic turn.
+        if (pendingContextHelperFailure == null) return
+        holdForScreen { shown, done -> shown.showPendingContextHelperFailure(); done() }
+    }
     private fun showRequestHardBlock(titleRes: Int, body: String) {
         holdForScreen { shown, done -> shown.showRequestHardBlock(titleRes, body) { if (screenVisible(shown)) done() } }
     }
