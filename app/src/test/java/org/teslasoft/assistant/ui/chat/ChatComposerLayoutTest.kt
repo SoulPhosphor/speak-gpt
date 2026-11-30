@@ -66,7 +66,7 @@ class ChatComposerLayoutTest {
         shadowOf(Looper.getMainLooper()).idle()
 
         assertFalse(fixture.messageTookFocus)
-        assertTrue(fixture.editor.hasFocus())
+        assertTrue(fixture.focusState(), fixture.editor.hasFocus())
         assertFalse(fixture.composer.isFocusable)
         assertFalse(fixture.composer.isFocusableInTouchMode)
     }
@@ -84,7 +84,7 @@ class ChatComposerLayoutTest {
         shadowOf(Looper.getMainLooper()).idle()
 
         fixture.assertEditorIn(fixture.content)
-        assertTrue(fixture.editor.hasFocus())
+        assertTrue(fixture.focusState(), fixture.editor.hasFocus())
         assertEquals("draft text", fixture.editor.text.toString())
         assertEquals(2, fixture.editor.selectionStart)
         assertEquals(5, fixture.editor.selectionEnd)
@@ -108,7 +108,7 @@ class ChatComposerLayoutTest {
         shadowOf(Looper.getMainLooper()).idle()
 
         restored.assertEditorIn(restored.content)
-        assertTrue(restored.editor.hasFocus())
+        assertTrue(restored.focusState(), restored.editor.hasFocus())
         assertEquals("restored draft", restored.editor.text.toString())
         assertTrue(restored.composer.isExpanded())
     }
@@ -232,7 +232,7 @@ class ChatComposerLayoutTest {
             content.addView(editor)
             controls.addView(ImageButton(activity).apply { id = R.id.btn_attach })
             controls.addView(ImageButton(activity).apply { id = R.id.btn_persistent_includes })
-            controls.addView(spacer)
+            controls.addView(spacer, LinearLayout.LayoutParams(0, 1, 1f))
             controls.addView(expand)
             controls.addView(ImageButton(activity).apply { id = R.id.btn_collapse_content })
             content.addView(controls, LinearLayout.LayoutParams(-1, -2))
@@ -269,6 +269,10 @@ class ChatComposerLayoutTest {
             shadowOf(Looper.getMainLooper()).idle()
             if (focusableHost) host.requestFocus()
         }
+
+        fun focusState(): String = "editor=${editor.width}x${editor.height} shown=${editor.isShown} focusable=${editor.isFocusable} touch=${editor.isInTouchMode} " +
+            "composer=${composer.width}x${composer.height} content=${content.width}x${content.height} " +
+            "focused=${composer.rootView.findFocus()} parent=${editor.parent}"
 
         fun assertEditorIn(parent: ViewGroup) {
             assertSame(parent, editor.parent)
