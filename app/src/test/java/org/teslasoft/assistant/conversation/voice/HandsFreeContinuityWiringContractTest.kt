@@ -123,7 +123,14 @@ class HandsFreeContinuityWiringContractTest {
     }
 
     @Test fun handsFreeEngagementBelongsToItsConversationAndAnotherChatNeverClearsIt() {
-        assertFalse(chat.contains("preferences?.getHandsFreeMode()"))
+        // Behavior never reads the saved setting. Its one reader is the accessor
+        // that diagnostic lines use, and nothing else calls that accessor.
+        val accessor = "fun savedHandsFreeSetting(): Boolean = preferences?.getHandsFreeMode() == true"
+        assertTrue(sessionFile.contains(accessor))
+        assertFalse(chat.replace(accessor, "").contains("preferences?.getHandsFreeMode()"))
+        val uses = chat.lines().filter { it.contains("savedHandsFreeSetting()") && !it.contains(accessor) }
+        assertTrue(uses.isNotEmpty())
+        assertTrue("only diagnostic lines report the saved setting", uses.all { it.trim().startsWith("\" handsFreePref=") })
         val engage = body(sessionFile, "internal fun setHandsFreeEngaged(engaged: Boolean) {")
         assertTrue(engage.contains("preferences?.setHandsFreeMode(ChatSessionRegistry.anyHandsFreeEngaged())"))
     }

@@ -160,4 +160,36 @@ class ChatSessionOwnershipTest {
             assertTrue("another chat's conversation is untouched", other.handsFreeReadbackExpected); assertFalse(other.closed)
         } finally { session.close(); other.close() }
     }
+
+    /** With no screen there is no progress view: a turn being prepared or received still counts as busy. */
+    @Test fun aQueuedSpokenTurnWaitsForAScreenlessRequestToFinish() {
+        val session = ChatSession(app).apply { chatId = "screenless-busy" }
+        val reply = SupervisorJob()
+        try {
+            assertFalse("idle with nothing running", session.isAiCurrentlyBusy())
+            session.requestPreparationInProgress = true
+            assertTrue("a request being prepared", session.isAiCurrentlyBusy())
+            session.requestPreparationInProgress = false
+            session.replyJob = reply
+            assertTrue("a reply being received", session.isAiCurrentlyBusy())
+            session.submitRecognizedTextWhenIdle("the next thing I said")
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(3))
+            assertTrue("the queued turn waits", session.messages.isEmpty()); assertFalse(session.providerRequestDispatched)
+            reply.cancel()
+            assertFalse("idle once the reply ends", session.isAiCurrentlyBusy())
+        } finally { reply.cancel(); session.close() }
+    }
+
+    /** A reply read when it arrives, from its speaker button and by recovery is the same spoken text. */
+    @Test fun theSpokenTextOfAStoredReplyMatchesTheReplyAsItArrived() {
+        val session = ChatSession(app)
+        val global = org.teslasoft.assistant.preferences.GlobalPreferences.getPreferences(app)
+        val before = global.getReadFormattingLanguage()
+        try {
+            for (readFormatting in listOf(true, false)) {
+                global.setReadFormattingLanguage(readFormatting)
+                assertEquals("read formatting=$readFormatting", session.toSpokenText("The answer."), session.toSpokenText("The answer.\n"))
+            }
+        } finally { global.setReadFormattingLanguage(before); session.close() }
+    }
 }

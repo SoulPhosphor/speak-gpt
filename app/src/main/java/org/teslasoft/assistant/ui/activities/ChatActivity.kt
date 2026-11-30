@@ -2762,7 +2762,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                         " providerDispatched=$providerRequestDispatched" +
                         " readbackActive=$voiceWasLive" +
                         " readbackExpected=$handsFreeReadbackExpected" +
-                        " handsFreePref=${preferences?.getHandsFreeMode() == true}" +
+                        " handsFreePref=${session.savedHandsFreeSetting()}" +
                         " handsFreeEngaged=${handsFreeMode}" +
                         " handsFreeService=${HandsFreeService.isRunning}" +
                         " turn=${currentLifecycleTurnId.ifBlank { "none" }}" +

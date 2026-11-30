@@ -543,6 +543,9 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         keptOpenChatId = null
     }
 
+    /** The saved hands-free setting, for diagnostic lines only; behavior follows [isHandsFreeEngaged]. */
+    internal fun savedHandsFreeSetting(): Boolean = preferences?.getHandsFreeMode() == true
+
     /** The notification's Hang Up reaches this conversation from now until it closes. */
     fun listenForHangUp() {
         if (!hangUpRegistered && !closed) {
@@ -3536,7 +3539,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             ttsUtteranceText.clear()
             // The reply this readback reads, when the text is a reply's.
             beginReadback(
-                messages.lastOrNull { it["isBot"] == true }?.takeIf { it["message"]?.toString() == message },
+                org.teslasoft.assistant.conversation.voice.ReadbackRow.of(messages, message),
                 toSpokenText(message)
             )
         }
@@ -3637,8 +3640,10 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
      *  original text elsewhere and is never changed here. Applied once at each
      *  top-level entry to the speech path, before the text is chunked. */
     internal fun toSpokenText(raw: String): String {
+        // Trimmed either way, so a reply read when it arrives, from its speaker
+        // button or by recovery is the same text (its stored row ends in a line break).
         return if (GlobalPreferences.getPreferences(this).getReadFormattingLanguage()) {
-            raw
+            raw.trim()
         } else {
             SpeechTextFormatter.forSpeech(raw)
         }
@@ -3981,11 +3986,14 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         val ttsSpeaking = try { tts?.isSpeaking == true } catch (_: Exception) { false }
         val mediaPlaying = try { mediaPlayer?.isPlaying == true } catch (_: Exception) { false }
         val progressVisible = progress?.visibility == View.VISIBLE
+        // A turn being prepared, sent or received, also with no screen (and so no progress view).
+        val turnRunning = requestPreparationInProgress || generationRequestActive ||
+            currentToolTurn != null || replyJob?.isActive == true
         val readbackPending = handsFreeReadbackExpected ||        // loop readback in flight
                 readbackKeepAliveActive ||                        // plain read-aloud in flight
                 pendingSpeak != null ||                           // utterance parked behind a TTS init
                 (adapter?.getSpeakingPosition() ?: -1) != -1      // manual speaker-button readback
-        return ttsSpeaking || mediaPlaying || progressVisible || readbackPending
+        return ttsSpeaking || mediaPlaying || progressVisible || turnRunning || readbackPending
     }
 
 
