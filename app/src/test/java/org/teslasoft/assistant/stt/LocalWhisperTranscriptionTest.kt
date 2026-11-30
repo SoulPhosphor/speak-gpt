@@ -88,6 +88,6 @@ class LocalWhisperTranscriptionTest {
                 WhisperNativeResult.Status.DECODE_FAILED
             ).map { it.code }
         )
-        assertEquals(4, WhisperNativeResult.RESULT_SIZE)
+        assertEquals(12, WhisperNativeResult.RESULT_SIZE)
     }
 }

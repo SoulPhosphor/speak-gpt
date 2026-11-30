@@ -107,6 +107,7 @@ const phosphor::WhisperBackend kWhisperBackend = {
     /*.full               =*/ whisper_full_with_state,
     /*.n_segments         =*/ segmentCount,
     /*.segment_text       =*/ segmentText,
+    /*.diagnostics        =*/ whisper_get_run_diagnostics,
 };
 
 // Layout of transcribeNative's outResult; keep in step with
@@ -115,7 +116,15 @@ constexpr jsize kResultStatus = 0;
 constexpr jsize kResultWhisperCode = 1;
 constexpr jsize kResultStateBuildMs = 2;
 constexpr jsize kResultInferenceMs = 3;
-constexpr jsize kResultSize = 4;
+constexpr jsize kResultMelMs = 4;
+constexpr jsize kResultEncodeMs = 5;
+constexpr jsize kResultTokenDecodeMs = 6;
+constexpr jsize kResultBatchDecodeMs = 7;
+constexpr jsize kResultPromptDecodeMs = 8;
+constexpr jsize kResultSearchMs = 9;
+constexpr jsize kResultFallbackRetries = 10;
+constexpr jsize kResultProcessCpuMs = 11;
+constexpr jsize kResultSize = 12;
 
 void writeResult(JNIEnv * env, jlongArray out, const phosphor::TranscriptionResult & result) {
     jlong values[kResultSize];
@@ -123,6 +132,15 @@ void writeResult(JNIEnv * env, jlongArray out, const phosphor::TranscriptionResu
     values[kResultWhisperCode] = result.whisper_code;
     values[kResultStateBuildMs] = result.state_build_ms;
     values[kResultInferenceMs] = result.inference_ms;
+    const auto & stats = result.diagnostics;
+    values[kResultMelMs] = result.diagnostics_available ? stats.mel_us / 1000 : -1;
+    values[kResultEncodeMs] = result.diagnostics_available ? stats.encode_us / 1000 : -1;
+    values[kResultTokenDecodeMs] = result.diagnostics_available ? stats.decode_us / 1000 : -1;
+    values[kResultBatchDecodeMs] = result.diagnostics_available ? stats.batchd_us / 1000 : -1;
+    values[kResultPromptDecodeMs] = result.diagnostics_available ? stats.prompt_us / 1000 : -1;
+    values[kResultSearchMs] = result.diagnostics_available ? stats.sample_us / 1000 : -1;
+    values[kResultFallbackRetries] = result.diagnostics_available ? stats.fallback_retries : -1;
+    values[kResultProcessCpuMs] = result.process_cpu_ms;
     env->SetLongArrayRegion(out, 0, kResultSize, values);
 }
 

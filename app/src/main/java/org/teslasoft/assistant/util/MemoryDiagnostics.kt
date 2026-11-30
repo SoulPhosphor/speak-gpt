@@ -86,7 +86,7 @@ object MemoryDiagnostics {
      * fast again after leaving and returning to the same long conversation,
      * so conversation size itself can't be the driver). "?" when unreadable.
      */
-    private fun thermalStatus(context: Context): String {
+    internal fun thermalStatus(context: Context): String {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return "?"
         return try {
             val pm = context.applicationContext

@@ -940,6 +940,8 @@ class LocalWhisperEngine private constructor() {
                 var nativeMs = 0L
                 var stateBuildMs = 0L
                 var inferenceMs = 0L
+                var performance = WhisperRunPerformance()
+                val thermalBefore = if (perfLog) MemoryDiagnostics.thermalStatus(appContext) else "?"
                 var nativeBeforeDecodeMb = 0L
                 var outcome = "native-error"
                 val nativeStartedAtMs = SystemClock.elapsedRealtime()
@@ -960,6 +962,7 @@ class LocalWhisperEngine private constructor() {
                     val result = WhisperNativeResult.read(out, text)
                     stateBuildMs = result.stateBuildMs
                     inferenceMs = result.inferenceMs
+                    performance = result.performance
                     val failure = LocalWhisperFailure.fromNative(
                         result, activeModelId, audioMs, decoder, captureTurn
                     )
@@ -1023,7 +1026,8 @@ class LocalWhisperEngine private constructor() {
                                     "audio=${audioMs}ms load=${loadMs}ms stateBuild=${stateBuildMs}ms " +
                                     "decode=${inferenceMs}ms model=$activeModelId decoder=$decoder " +
                                     "nativeBefore=${nativeBeforeDecodeMb}MB | " +
-                                    MemoryDiagnostics.snapshotCompact(appContext)
+                                    MemoryDiagnostics.snapshotCompact(appContext) + " | " +
+                                    performance.asLogFields() + " thermalBefore=$thermalBefore"
                             Logger.log(appContext, "whisper_perf", "WhisperPerf", "info", perfLine)
                         } catch (_: Throwable) { /* diagnostics must never break STT */ }
                     }

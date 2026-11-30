@@ -30,6 +30,10 @@ class HandsFreeRestartTest {
             session.transcriptionInProgress = false
             session.isRecording = false
             assertEquals("", ChatSessionRegistry.memorySamplingActivity())
+            session.readbackKeepAliveActive = true
+            assertEquals("reading reply aloud", ChatSessionRegistry.memorySamplingActivity())
+            session.readbackKeepAliveActive = false
+            assertEquals("", ChatSessionRegistry.memorySamplingActivity())
         } finally {
             session.close()
             controller.destroy()
