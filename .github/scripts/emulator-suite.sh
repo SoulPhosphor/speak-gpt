@@ -144,6 +144,8 @@ collect_diagnostics() {
   adb_t 30 logcat -d -v threadtime -t 400 > "$dir/device-logcat-tail.txt" 2>&1 || true
   adb_t 30 pull "/sdcard/Android/data/$APP_PACKAGE/files/hands-free-notification-failure.png" \
     "$dir/hands-free-notification-failure.png" >/dev/null 2>&1 || true
+  adb_t 30 pull "/sdcard/Android/data/$APP_PACKAGE/files/hands-free-notification-failure.xml" \
+    "$dir/hands-free-notification-failure.xml" >/dev/null 2>&1 || true
   echo "$dir"
 }
 

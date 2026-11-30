@@ -166,12 +166,26 @@ class HandsFreeNotificationInstrumentedTest {
     }
 
     private fun assertAllShown(device: UiDevice, moment: String) {
-        val missing = listOf("Listening", "Trip plans", "Hang Up").filter { text ->
-            device.findObjects(By.text(text)).none { it.visibleBounds.height() > 0 }
-        }
+        val missing = listOf("Listening", "Trip plans", "Hang Up").filter { label -> !shownOnScreen(device, label) }
         if (missing.isNotEmpty()) {
             captureNotificationFailure()
             throw AssertionError("Not visible $moment: ${missing.joinToString()}")
+        }
+    }
+
+    /**
+     * Whether [label] is on screen, as a view's text or its spoken description
+     * (Android may expose a notification button's label either way), allowing
+     * a few seconds for the shade to finish laying the notification out.
+     */
+    private fun shownOnScreen(device: UiDevice, label: String): Boolean {
+        val pattern = Pattern.compile("(?i)\\s*" + Pattern.quote(label) + "\\s*")
+        val until = System.currentTimeMillis() + 5_000
+        while (true) {
+            val found = device.findObjects(By.text(pattern)) + device.findObjects(By.desc(pattern))
+            if (found.any { it.visibleBounds.height() > 0 }) return true
+            if (System.currentTimeMillis() > until) return false
+            Thread.sleep(200)
         }
     }
 
@@ -206,6 +220,11 @@ class HandsFreeNotificationInstrumentedTest {
                     java.io.File(app.getExternalFilesDir(null), "hands-free-notification-failure.png")
                         .outputStream().use { screenshot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
                 } finally { screenshot.recycle() }
+            }
+        }
+        runCatching {
+            java.io.File(app.getExternalFilesDir(null), "hands-free-notification-failure.xml").outputStream().use {
+                UiDevice.getInstance(instrumentation).dumpWindowHierarchy(it)
             }
         }
     }
