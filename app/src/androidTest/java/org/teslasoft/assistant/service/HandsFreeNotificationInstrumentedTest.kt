@@ -161,8 +161,15 @@ class HandsFreeNotificationInstrumentedTest {
         if (collapse != null) {
             collapse.click()
             Thread.sleep(800)
-            assertAllShown(device, "after collapsing the notification")
         }
+        val collapsed = shownOnScreen(device, "Trip plans") && shownOnScreen(device, "Hang Up")
+        val stillExpanded = device.findObjects(By.desc(Pattern.compile("(?i)collapse"))).any { toggle ->
+            generateSequence(toggle) { it.parent }.take(10).any { it.hasObject(By.text("Trip plans")) }
+        }
+        android.util.Log.i("HandsFreeNotificationTest",
+            "api=${Build.VERSION.SDK_INT} hangUpVisible=$collapsed stillExpanded=$stillExpanded")
+        if (!collapsed) captureNotificationFailure()
+        assertAllShown(device, if (collapse != null) "after collapsing the notification" else "with no collapse control offered")
     }
 
     private fun assertAllShown(device: UiDevice, moment: String) {
