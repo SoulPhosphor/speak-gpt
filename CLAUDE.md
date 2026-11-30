@@ -208,7 +208,7 @@ Before requesting more crash reports, backup files, or diagnostic artifacts, ver
 
 **All logging changes require owner approval first.** This covers adding, moving, removing, or rewording any Logcat, persistent event, error, voice/Whisper performance, or other diagnostic line. State the proposed content, purpose, and destination. Wanting better diagnostics does not itself authorize adding logs. A pure revert restoring the exact previously approved line is allowed.
 
-**Never remove a diagnostic line unless the owner specifically tells you to remove that line.** This includes diagnostic lines in tests. You cannot know what the owner approved elsewhere, so never treat an existing line as unapproved. If a change makes a line's values unavailable, keep the line and supply the same values.
+**Never remove a diagnostic line unless the owner specifically tells you to remove that line.** This includes diagnostic lines in tests. You cannot know what the owner approved elsewhere, so never treat an existing line as unapproved. If a change makes a line's values unavailable, keep the line and supply the same values. Tests may gain diagnostic lines where they help find a failure later: place each at the moment it describes, and make it clear and readable where it is shown.
 
 ## 8. Branches, checks, reviews, and merges
 
