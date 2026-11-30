@@ -235,21 +235,34 @@ class ChatComposerLayoutTest {
             controls.addView(spacer)
             controls.addView(expand)
             controls.addView(ImageButton(activity).apply { id = R.id.btn_collapse_content })
-            content.addView(controls)
-            composer.addView(content, ConstraintLayout.LayoutParams(-1, -2))
+            content.addView(controls, LinearLayout.LayoutParams(-1, -2))
+            composer.addView(content, ConstraintLayout.LayoutParams(0, -2).apply {
+                startToStart = ConstraintLayout.LayoutParams.PARENT_ID
+                endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
+                topToTop = ConstraintLayout.LayoutParams.PARENT_ID
+                bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
+            })
             // Dispatch the same initialization LayoutInflater calls once its
             // children exist; production methods/state are otherwise untouched.
             ChatComposerLayout::class.java.getDeclaredMethod("onFinishInflate").apply {
                 isAccessible = true
             }.invoke(composer)
             val host = LinearLayout(activity).apply {
+                orientation = LinearLayout.VERTICAL
                 if (focusableHost) {
                     isFocusableInTouchMode = true
                     descendantFocusability = ViewGroup.FOCUS_BEFORE_DESCENDANTS
                 } else {
-                    addView(message)
+                    addView(message, LinearLayout.LayoutParams(-1, 100))
                 }
-                addView(composer)
+                addView(composer, LinearLayout.LayoutParams(-1, -2))
+            }
+            // ChatActivity supplies the expanded height in the real screen. A zero-height
+            // stand-in cannot retain focus after Android performs its layout traversal.
+            composer.setExpansionListener { expanded ->
+                composer.layoutParams = composer.layoutParams.apply {
+                    height = if (expanded) activity.resources.displayMetrics.heightPixels / 2 else -2
+                }
             }
             activity.setContentView(host)
             // Finish the initial window attachment before simulating a user focus gesture.
