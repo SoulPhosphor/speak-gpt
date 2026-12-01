@@ -1,13 +1,7 @@
 name: Side-by-side Beta APK
 
 on:
-  workflow_run:
-    workflows:
-      - Android Checks
-    types:
-      - completed
-    branches:
-      - main
+  workflow_call:
 
 concurrency:
   group: side-by-side-beta
@@ -17,13 +11,9 @@ concurrency:
 
 jobs:
   build-and-publish:
-    # Only successful main-push checks may publish. PR artifacts and manual
-    # branch runs cannot enter this job, including PRs from the same repo.
-    if: >-
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.head_branch == 'main' &&
-      github.event.workflow_run.head_repository.full_name == github.repository
+    # The caller waits for all checks. Keep a second guard here so PR and
+    # manual runs cannot publish if the caller is changed later.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -31,17 +21,17 @@ jobs:
     env:
       GH_REPO: ${{ github.repository }}
       GH_TOKEN: ${{ github.token }}
-      TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+      TESTED_SHA: ${{ github.sha }}
 
     steps:
-      # Download only the Beta artifact from this exact successful run. Do not
+      # Download only the Beta artifact from this same check run. Do not
       # check out or execute source code in this write-enabled publisher.
       - name: Download verified Beta APK
         uses: actions/download-artifact@v4
         with:
           name: app-beta-apk
           path: ${{ runner.temp }}/verified-beta
-          run-id: ${{ github.event.workflow_run.id }}
+          run-id: ${{ github.run_id }}
           github-token: ${{ github.token }}
 
       - name: Set up Android SDK

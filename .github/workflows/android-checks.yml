@@ -456,3 +456,17 @@ jobs:
             ${{ runner.temp }}/recovery-results
             ${{ runner.temp }}/recovery-emulator.log
           if-no-files-found: error
+
+  publish-beta:
+    name: Publish Verified Beta
+    # A local reusable workflow uses this exact main commit, regardless of
+    # which branch GitHub still lists as the repository default.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs:
+      - test
+      - recovery-instrumentation
+      - hands-free-notification
+    permissions:
+      actions: read
+      contents: write
+    uses: ./.github/workflows/beta-release.yml
