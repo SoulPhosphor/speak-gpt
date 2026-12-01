@@ -55,7 +55,10 @@ class ParallelFailureLogTest {
         val record = Record()
         val usage = rateLimited()
         val failure = ParallelTransportFailure("http_error")
-        log(record, logChatFailures = true).ended(request(usage), MessageCompletionState.FAILED, "http_error", failure)
+        val shown = log(record, logChatFailures = true).ended(request(usage), MessageCompletionState.FAILED, "http_error", failure)
+        // The reply shows the same explanation and provider detail a regular reply shows.
+        assertNotNull(shown)
+        assertTrue(shown!!, shown.contains("Rate limit exceeded: free-models-per-min."))
 
         val (tag, text) = record.errors.single()
         assertEquals("GenError", tag)
@@ -94,14 +97,21 @@ class ParallelFailureLogTest {
         assertEquals("GenError", tag)
         // The actual cause, not the parallel wrapper, is what the entry reports.
         assertTrue(text, text.contains("Software caused connection abort"))
+
+        // A failure with no underlying exception still names what failed.
+        val incomplete = Record()
+        log(incomplete, logChatFailures = true).ended(request(ProviderUsageAttempt(model, "Not Reported", baseUrl)),
+            MessageCompletionState.FAILED, "incomplete_stream", ParallelTransportFailure("incomplete_stream"))
+        assertTrue(incomplete.errors.single().second, incomplete.errors.single().second.contains("incomplete_stream"))
         assertTrue(record.providerFailures.isEmpty())
     }
 
     @Test fun anInterruptionByTheAppIsLoggedWithItsReasonAndAStopIsNotLogged() = runBlocking {
         val record = Record()
         val log = log(record, logChatFailures = true)
-        log.ended(request(ProviderUsageAttempt(model, "Not Reported", baseUrl)), MessageCompletionState.INTERRUPTED,
+        val reason = log.ended(request(ProviderUsageAttempt(model, "Not Reported", baseUrl)), MessageCompletionState.INTERRUPTED,
             MessageCompletionState.DETAIL_SCREEN_CLOSED, null)
+        assertEquals(app.getString(R.string.gen_interrupt_reason_screen_closed), reason)
         val (tag, text) = record.errors.single()
         assertEquals("GenInterrupted", tag)
         assertTrue(text, text.startsWith("app interrupted the reply: " + app.getString(R.string.gen_interrupt_reason_screen_closed)))

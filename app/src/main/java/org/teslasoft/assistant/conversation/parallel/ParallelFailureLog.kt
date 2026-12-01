@@ -12,6 +12,9 @@ import org.teslasoft.assistant.ui.chat.CancelledReplyTerminal
 import org.teslasoft.assistant.util.DeviceStateDiagnostics
 import org.teslasoft.assistant.util.GenerationErrorClassifier
 import org.teslasoft.assistant.util.GenerationLogEntries
+import org.teslasoft.assistant.util.chatMessage
+import org.teslasoft.assistant.util.providerDetailBlock
+import org.teslasoft.assistant.util.providerLimitMessage
 import org.teslasoft.assistant.util.reachedServer
 
 /**
@@ -54,19 +57,20 @@ internal class ParallelFailureLog(
         )
     }
 
-    override suspend fun ended(request: ParallelRequest, state: String, detail: String?, error: Throwable?) {
+    override suspend fun ended(request: ParallelRequest, state: String, detail: String?, error: Throwable?): String? =
         when (state) {
             MessageCompletionState.FAILED -> failed(request, error ?: ParallelTransportFailure(detail ?: "transport_failure"))
             MessageCompletionState.INTERRUPTED -> interrupted(request)
+            else -> null
         }
-    }
 
     private fun endpoint(request: ParallelRequest) = try {
         ApiEndpointPreferences.getApiEndpointPreferences(app).getApiEndpoint(app, request.assignment.endpointProfileId)
             .takeIf { it.id == request.assignment.endpointProfileId }
     } catch (_: Exception) { null }
 
-    private suspend fun failed(request: ParallelRequest, error: Throwable) {
+    /** Returns the cause shown under the reply: the app's explanation and the provider's detail, as a regular reply shows them. */
+    private suspend fun failed(request: ParallelRequest, error: Throwable): String {
         // The transport keeps what actually failed as the cause.
         val e = (error as? ParallelTransportFailure)?.cause ?: error
         val evidence = request.usage.diagnosticSnapshot()
@@ -89,30 +93,36 @@ internal class ParallelFailureLog(
                 configuredProvider = configured, requestedRoutedProvider = requestedRouted, voiceContext = null))
         } catch (_: Throwable) { /* never let diagnostics crash the error path */ }
 
+        val notReported = app.getString(R.string.provider_value_not_reported)
+        val apiProvider = configured ?: notReported
+        val modelServiceProvider = evidence.actualServingProvider?.trim()?.ifBlank { null } ?: notReported
+        val modelName = model.trim().ifBlank { null } ?: notReported
+        val function = app.getString(R.string.provider_function_chat)
         // Recorded only when the log is on AND the server actually answered.
         if (logChatFailures(chatId()) && genError.reachedServer()) {
-            val notReported = app.getString(R.string.provider_value_not_reported)
             val providerErrorRaw = evidence.errorMessages.joinToString("\n").ifBlank { null }
                 ?: e.message?.trim()?.ifBlank { null } ?: "(no message)"
             try {
                 sink.providerFailureLog(ProviderFailure(
-                    configured ?: notReported,
-                    evidence.actualServingProvider?.trim()?.ifBlank { null } ?: notReported,
-                    model.trim().ifBlank { null } ?: notReported,
-                    app.getString(R.string.provider_function_chat), providerErrorRaw,
+                    apiProvider, modelServiceProvider, modelName, function, providerErrorRaw,
                     requestedRouted, evidence.outerHttpStatus, evidence.embeddedHttpStatus,
                     evidence.providerCode, evidence.providerType, evidence.providerErrorType,
                     evidence.contentFilterSide?.wire, evidence.attemptId))
             } catch (_: Throwable) { }
         }
+        return (genError.providerLimitMessage(app) ?: genError.chatMessage(app)) + "\n" +
+            genError.providerDetailBlock(app, e.message, apiProvider, modelServiceProvider, modelName, function,
+                rawProviderMessage = evidence.errorMessages.joinToString("\n"), providerEvidence = evidence,
+                requestedRoutedProvider = requestedRouted)
     }
 
-    private fun interrupted(request: ParallelRequest) {
+    /** Returns the known reason shown under the reply. */
+    private fun interrupted(request: ParallelRequest): String? {
         val plan = CancelledReplyTerminal.plan(
             userStop = false, destroying = true, replyStarted = true, requestDispatched = true,
             screenClosedReason = app.getString(R.string.gen_interrupt_reason_screen_closed)
         )
-        if (!plan.logAsError) return
+        if (!plan.logAsError) return plan.reason
         try {
             sink.errorLog(plan.errorTag,
                 plan.errorSummary +
@@ -120,5 +130,6 @@ internal class ParallelFailureLog(
                     "\nScreen: ${DeviceStateDiagnostics.screen(app)}" +
                     "\nNetwork: ${DeviceStateDiagnostics.network(app)}")
         } catch (_: Throwable) { }
+        return plan.reason
     }
 }

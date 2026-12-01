@@ -68,8 +68,11 @@ internal class ParallelChatTransport(
             }
             val choice = json.getAsJsonArray("choices")?.firstOrNull()?.asJsonObject ?: return
             sawChoice = true
+            // A stream chunk may carry no delta, as a provider's final chunk
+            // with only its finish reason often does; a regular reply reads it
+            // the same way. A complete response must carry its message.
             val node = choice.getAsJsonObject(if (streaming) "delta" else "message")
-                ?: throw ParallelTransportFailure("malformed_response")
+                ?: if (streaming) JsonObject() else throw ParallelTransportFailure("malformed_response")
             val finish = choice.get("finish_reason")?.takeUnless { it.isJsonNull }?.asString
             if (finish != null) terminal = true
             val delta = node.get("content")?.takeUnless { it.isJsonNull }?.let {

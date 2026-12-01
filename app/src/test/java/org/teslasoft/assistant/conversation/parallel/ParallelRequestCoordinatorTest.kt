@@ -198,6 +198,7 @@ class ParallelRequestCoordinatorTest {
             val endings = java.util.concurrent.CopyOnWriteArrayList<Ending>()
             val f = Fixture(group(2), this, ParallelEndingReport { request, state, detail, error ->
                 endings += Ending(request.slotId, state, detail, error)
+                "shown cause"
             })
             val run = f.start()
             f.completePricing()
@@ -210,7 +211,10 @@ class ParallelRequestCoordinatorTest {
             assertEquals(MessageCompletionState.FAILED, ending.state)
             assertEquals("transport_failure", ending.detail)
             assertSame(failure, ending.error)
+            // The cause is saved with the failed reply and shown under it, as for a regular reply.
+            assertEquals("shown cause", f.version(0).fields[MessageCompletionState.KEY_ERROR_TEXT])
             assertEquals(MessageCompletionState.STOPPED, f.version(1).fields["state"])
+            assertNull(f.version(1).fields[MessageCompletionState.KEY_ERROR_TEXT])
         }
     }
 
