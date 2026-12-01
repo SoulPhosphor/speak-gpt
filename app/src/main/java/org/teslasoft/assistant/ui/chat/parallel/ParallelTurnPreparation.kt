@@ -93,9 +93,17 @@ internal object ParallelTurnPreparation {
                 endpoint.reasoningRejectedLevelsByModel, selection.modelId,
                 providerPath = ReasoningProviderPath.forEndpoint(endpoint.host, endpoint.isOpenRouterRouting()))
             val reasoning = ReasoningSettingsResolver.resolve(null, ReasoningEffort.fromSerialized(settings.reasoningEffort), settings.showReasoning, capability)
-            ReasoningRequestSerializer.requestFields(reasoning, endpoint.isOpenRouterRouting(), capability.isReasoningCapable)
-                ?.entrySet()?.forEach { (key, value) -> root.add(key, value) }
+            val reasoningFields = ReasoningRequestSerializer.requestFields(reasoning, endpoint.isOpenRouterRouting(), capability.isReasoningCapable)
+            reasoningFields?.entrySet()?.forEach { (key, value) -> root.add(key, value) }
+            val reasoningAttached = reasoningFields != null && reasoningFields.size() > 0
             val routing = ProviderRoutingResolver.resolve(endpoint.isOpenRouterRouting(), settings)
+            // The Response Lifecycle lines a regular reply's entry carries, from this request's own body.
+            val lifecycle = mapOf(
+                ParallelChatSnapshot.REASONING_OUTBOUND to org.teslasoft.assistant.util.GenerationLogEntries.reasoningOutbound(
+                    reasoningAttached, reasoningAttached, reasoning, endpoint.isOpenRouterRouting(), capability, false),
+                ParallelChatSnapshot.ROUTING_LINE to "\n" + org.teslasoft.assistant.providers.ProviderRoutingDiagnostics.describe(
+                    endpoint.isOpenRouterRouting(), settings,
+                    if (routing.providerJson != null) "provider object attached" else "no provider object (Automatic / no saved routing)"))
             if (routing.block != RoutingBlock.NONE) throw ParallelPreparationRefused(context.getString(R.string.experimental_setup_invalid))
             routing.providerJson?.let { root.add("provider", it) }
             val toolScope = ToolCapabilityScope.key(selection.modelId, endpoint.isOpenRouterRouting(), settings.routingType,
@@ -164,7 +172,7 @@ internal object ParallelTurnPreparation {
             val body = if (endpoint.isOpenRouterRouting()) PromptCachingRequestSerializer.augmentOpenRouterChatBody(root.toString(), chatId, false) else root.toString()
             val assignment = ParallelChatSnapshot.assignment(ResponseModelAssignment(selection.modelId, selection.modelId,
                 endpoint.id, endpoint.host, "chat_completions", mapOf("settings" to selection.settingsJson), emptyMap(), emptyMap(), emptyMap()),
-                endpoint, body, setup.allowImages, settings.showReasoning)
+                endpoint, body, setup.allowImages, settings.showReasoning, lifecycle)
             val frames = JsonParser.parseString(body).asJsonObject.getAsJsonArray("messages").map { ParallelChatSnapshot.message(it.asJsonObject) }
             val prompt = frames + attachmentParts.distinct()
             bodies += assignment to prompt

@@ -43,10 +43,18 @@ internal class ParallelTransportFailure(val category: String, cause: Throwable? 
     init { require(category.matches(Regex("[a-z_]+"))) }
 }
 
-/** How a request ended, for the same logs a regular reply writes. Never told about the user's Stop. */
+/** How each request ended, for the same logs a regular reply writes. */
 internal fun interface ParallelEndingReport {
-    /** [error] is what failed the request, when it failed. Returns the cause shown under the reply, as a regular reply shows it. */
-    suspend fun ended(request: ParallelRequest, state: String, detail: String?, error: Throwable?): String?
+    /**
+     * [error] is what failed the request, when it failed; [retrying] when a
+     * retry without tools follows at once. Returns the cause shown under the
+     * reply, as a regular reply shows it.
+     */
+    suspend fun ended(request: ParallelRequest, state: String, detail: String?, error: Throwable?, retrying: Boolean): String?
+    /** One send or regeneration of [target] launched requests for [slotIds], in the group's order. */
+    fun launchStarted(target: ResponseGroupTarget, slotIds: List<String>) {}
+    /** Every request of that launch, continuations included, has ended. */
+    fun launchEnded(target: ResponseGroupTarget) {}
 }
 
 /** Hidden request engine. It has no Send/Stop UI policy, tools policy, setup or voice callbacks.
@@ -275,7 +283,10 @@ internal class ParallelRequestCoordinator(
         // One supervisor prevents either a transport failure or save failure from cancelling siblings.
         val parent = SupervisorJob(scope.coroutineContext[Job])
         val lease = keepAlive(prepared.first().request.target)
+        val launched = prepared.first().request.target
+        try { report?.launchStarted(launched, prepared.map { it.request.slotId }) } catch (_: Throwable) { }
         parent.invokeOnCompletion {
+            try { report?.launchEnded(launched) } catch (_: Throwable) { }
             lease.close()
             prepared.map { it.request.target }.distinct().forEach { target ->
                 if (requests.values.none { it.request.target == target && it.state == MessageCompletionState.STREAMING })
@@ -316,6 +327,7 @@ internal class ParallelRequestCoordinator(
                                 transport(attempt.request).execute(attempt.request, output(attempt))
                                 if (attempt.toolMessage != null && (tools == null || attempt.request.omitTools))
                                     throw ParallelTransportFailure("unexpected_tool_call")
+                                reportEnding(attempt, MessageCompletionState.DONE, null, null)
                                 attempt.lock.withLock { settle(attempt, MessageCompletionState.DONE) }
                             } catch (e: CancellationException) { throw e }
                             catch (e: Exception) {
@@ -324,8 +336,8 @@ internal class ParallelRequestCoordinator(
                                 val category = (e as? ParallelTransportFailure)?.category ?: "transport_failure"
                                 val streaming = attempt.lock.withLock { attempt.state == MessageCompletionState.STREAMING }
                                 // A retry without tools follows at once, as a regular reply's does.
-                                val shown = if (streaming && !retryWithoutTools)
-                                    reportEnding(attempt, MessageCompletionState.FAILED, category, e) else null
+                                val shown = if (streaming)
+                                    reportEnding(attempt, MessageCompletionState.FAILED, category, e, retryWithoutTools) else null
                                 attempt.lock.withLock {
                                     attempt.errorText = shown
                                     settle(attempt, MessageCompletionState.FAILED, category)
@@ -375,8 +387,9 @@ internal class ParallelRequestCoordinator(
                 } catch (e: CancellationException) {
                     withContext(NonCancellable) {
                         val streaming = running.lock.withLock { running.state == MessageCompletionState.STREAMING }
-                        val shown = if (streaming && e !is ParallelUserStop)
-                            reportEnding(running, MessageCompletionState.INTERRUPTED, MessageCompletionState.DETAIL_SCREEN_CLOSED, null) else null
+                        val shown = if (!streaming) null
+                            else if (e is ParallelUserStop) reportEnding(running, MessageCompletionState.STOPPED, MessageCompletionState.DETAIL_USER_STOP, null)
+                            else reportEnding(running, MessageCompletionState.INTERRUPTED, MessageCompletionState.DETAIL_SCREEN_CLOSED, null)
                         running.lock.withLock {
                             if (running.state == MessageCompletionState.STREAMING) {
                                 running.errorText = shown
@@ -431,9 +444,9 @@ internal class ParallelRequestCoordinator(
     }
 
     /** A failure of the log never changes how the request ended. */
-    private suspend fun reportEnding(running: Running, state: String, detail: String?, error: Throwable?): String? {
+    private suspend fun reportEnding(running: Running, state: String, detail: String?, error: Throwable?, retrying: Boolean = false): String? {
         val sink = report ?: return null
-        return try { withContext(NonCancellable) { sink.ended(running.request, state, detail, error) } }
+        return try { withContext(NonCancellable) { sink.ended(running.request, state, detail, error, retrying) } }
         catch (_: Throwable) { null }
     }
 

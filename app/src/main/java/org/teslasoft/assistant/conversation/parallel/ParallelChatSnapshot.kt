@@ -15,6 +15,10 @@ internal object ParallelChatSnapshot {
     const val OPTIONS = "parallel_wire_options"
     const val ALLOW_IMAGES = "parallel_allow_images"
     const val SHOW_REASONING = "parallel_show_reasoning"
+    /** Response Lifecycle facts frozen at preparation, as a regular reply's entry reports them. */
+    const val PROVIDER_LABEL = "parallel_lifecycle_provider"
+    const val ROUTING_LINE = "parallel_lifecycle_routing"
+    const val REASONING_OUTBOUND = "parallel_lifecycle_reasoning"
     private const val PREFIX = "parallel-snapshot:"
     private const val UPLOADED_SNAPSHOT = "parallel_uploaded_snapshot"
 
@@ -42,7 +46,8 @@ internal object ParallelChatSnapshot {
         endpoint: ApiEndpointObject,
         preparedBody: String,
         allowImages: Boolean = true,
-        showReasoning: Boolean
+        showReasoning: Boolean,
+        lifecycle: Map<String, String> = emptyMap()
     ): ResponseModelAssignment {
         require(original.endpointProfileId == endpoint.id && original.endpoint == endpoint.host)
         val options = JsonParser.parseString(preparedBody).asJsonObject.deepCopy()
@@ -61,7 +66,9 @@ internal object ParallelChatSnapshot {
             "parallel_chat_path" to endpoint.chatEndpoint,
             "parallel_connect_seconds" to endpoint.connectTimeoutSeconds.toString(),
             "parallel_response_seconds" to endpoint.responseTimeoutSeconds.toString()),
-            capabilities = original.capabilities + mapOf("parallel_auth_type" to endpoint.authType, "parallel_endpoint_identity" to endpoint.identity))
+            capabilities = original.capabilities + mapOf("parallel_auth_type" to endpoint.authType, "parallel_endpoint_identity" to endpoint.identity,
+                PROVIDER_LABEL to (endpoint.provider.trim().ifBlank { null } ?: endpoint.label.trim().ifBlank { null } ?: endpoint.host.trim())) +
+                lifecycle.filterKeys { it == ROUTING_LINE || it == REASONING_OUTBOUND })
     }
 
     fun body(request: ParallelRequest): String {

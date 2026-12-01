@@ -24,6 +24,53 @@ internal object GenerationLogEntries {
             else -> null
         }
 
+    /** The Response Lifecycle entry's outbound reasoning facts: what the request body carried. */
+    fun reasoningOutbound(
+        bodyChanged: Boolean,
+        paramAttached: Boolean,
+        resolved: org.teslasoft.assistant.reasoning.ResolvedReasoning,
+        isOpenRouter: Boolean,
+        capability: org.teslasoft.assistant.reasoning.ReasoningCapability,
+        continuationAttached: Boolean
+    ): String {
+        if (!bodyChanged) return if (!capability.isReasoningCapable) {
+            "no reasoning fields (model not known to reason)"
+        } else {
+            "no reasoning fields (Auto / provider default)"
+        }
+        // On OpenRouter, a visible summary is positively requested whenever
+        // reasoning is wanted for display and not being disabled. Report it so
+        // the request shape is explicit in the log.
+        val summaryRequested = isOpenRouter && resolved.showReasoning && !resolved.disablesReasoning
+        return buildString {
+            append(
+                if (paramAttached) {
+                    "reasoning attached (effort=${resolved.effort.serialized}, show=${resolved.showReasoning}, " +
+                        "summary_requested=$summaryRequested, " +
+                        "source=${resolved.source}, capability=${capability.source})"
+                } else {
+                    "no reasoning param (Auto / provider default)"
+                }
+            )
+            if (continuationAttached) append("; reasoning_details echoed on tool-call continuation")
+            resolved.clampedFrom?.let { append(", dropped unsupported=${it.serialized}") }
+        }
+    }
+
+    /** The Response Lifecycle entry's inbound reasoning facts: presence and count only, never the text. */
+    fun reasoningInbound(inbound: org.teslasoft.assistant.reasoning.InboundReasoningDiagnostics, shown: Boolean): String =
+        "reasoning=${inbound.reasoning}, " +
+            "reasoning_content=${inbound.reasoningContent}, " +
+            "reasoning_details=${inbound.reasoningDetails}, " +
+            "summary_field=${inbound.summaryField}, " +
+            "chars=${inbound.characters}, " +
+            "shown=$shown"
+
+    /** The reasoning lines appended to a Response Lifecycle entry. */
+    fun reasoningLines(outbound: String?, inbound: String?): String =
+        "\nReasoning (outbound intent): ${outbound ?: "reasoning hook did not run"}" +
+            "\nReasoning (inbound observed): ${inbound ?: "not observed (display off or no reasoning observation this turn)"}"
+
     /** Rich technical facts shared by Error Log errors and warnings. */
     fun appendProviderEvidence(
         out: StringBuilder,

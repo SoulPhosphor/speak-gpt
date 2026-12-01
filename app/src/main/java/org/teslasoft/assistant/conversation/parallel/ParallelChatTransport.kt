@@ -22,9 +22,12 @@ import kotlin.coroutines.resumeWithException
  * The immutable assignment supplies path/auth/timeouts; no activity client, settings or callbacks are reused.
  */
 internal class ParallelChatTransport(
+    private val evidence: ParallelRequestEvidence? = null,
     private val credential: (org.teslasoft.assistant.conversation.responsegroups.ResponseModelAssignment) -> String
 ) : ParallelTransport {
     override suspend fun execute(request: ParallelRequest, output: ParallelOutput): Unit = coroutineScope {
+        val observed = evidence?.begin(request)
+        val recorder = observed?.recorder
         if (request.assignment.protocol != "chat_completions" || request.assignment.modelId.contains(":ft") ||
             request.assignment.modelId.contains("ft:")) throw ParallelTransportFailure("protocol_preparation_required")
         val a = request.assignment
@@ -66,12 +69,14 @@ internal class ParallelChatTransport(
             if (a.parameters[ParallelChatSnapshot.SHOW_REASONING] != "false" && normalized.length > reasonLength) {
                 output.reasoning(normalized.substring(reasonLength)); reasonLength = normalized.length
             }
-            val choice = json.getAsJsonArray("choices")?.firstOrNull()?.asJsonObject ?: return
+            val choice = json.get("choices")?.takeIf { it.isJsonArray }?.asJsonArray?.firstOrNull()
+                ?.takeIf { it.isJsonObject }?.asJsonObject ?: return
             sawChoice = true
             // A stream chunk may carry no delta, as a provider's final chunk
             // with only its finish reason often does; a regular reply reads it
             // the same way. A complete response must carry its message.
-            val node = choice.getAsJsonObject(if (streaming) "delta" else "message")
+            // A null field reads as absent, as the regular reply's parser reads it.
+            val node = choice.get(if (streaming) "delta" else "message")?.takeIf { it.isJsonObject }?.asJsonObject
                 ?: if (streaming) JsonObject() else throw ParallelTransportFailure("malformed_response")
             val finish = choice.get("finish_reason")?.takeUnless { it.isJsonNull }?.asString
             if (finish != null) terminal = true
@@ -80,15 +85,19 @@ internal class ParallelChatTransport(
                 it.asString
             }.orEmpty()
             if (delta.isNotEmpty()) { content.append(delta); output.text(delta) }
-            request.usage.noteTypedChunk(finish, json.get("id")?.takeUnless { it.isJsonNull }?.asString, delta.length)
-            node.getAsJsonArray("tool_calls")?.forEachIndexed { index, el ->
-                val c = el.asJsonObject
-                val fn = c.getAsJsonObject("function")
-                calls.accept(if (streaming) c.get("index")?.asInt else index,
-                    c.get("id")?.asString, fn?.get("name")?.asString, fn?.get("arguments")?.asString)
+            val chunkId = json.get("id")?.takeUnless { it.isJsonNull }?.asString
+            request.usage.noteTypedChunk(finish, chunkId, delta.length)
+            recorder?.noteChunk(finish, chunkId, delta.length, null, null, null)
+            node.get("tool_calls")?.takeIf { it.isJsonArray }?.asJsonArray?.forEachIndexed { index, el ->
+                val c = el.takeIf { it.isJsonObject }?.asJsonObject ?: throw ParallelTransportFailure("malformed_tool_call")
+                val fn = c.get("function")?.takeIf { it.isJsonObject }?.asJsonObject
+                fun text(o: JsonObject?, key: String) = o?.get(key)?.takeUnless { it.isJsonNull }?.asString
+                calls.accept(if (streaming) c.get("index")?.takeUnless { it.isJsonNull }?.asInt else index,
+                    text(c, "id"), text(fn, "name"), text(fn, "arguments"))
             }
         }
         try {
+            observed?.let { evidence?.dispatching(it) }
             val response = suspendCancellableCoroutine<Response> { continuation ->
                 continuation.invokeOnCancellation { call.cancel() }
                 call.enqueue(object : Callback {
@@ -100,6 +109,7 @@ internal class ParallelChatTransport(
             }
             response.use {
                 request.usage.beginObservation(it.code)
+                if (it.isSuccessful) recorder?.beginProviderObservation(it.code)
                 if (!it.isSuccessful) {
                     val raw = it.body?.string()
                     request.usage.noteHttpResponse(it.code, raw)
@@ -145,10 +155,12 @@ internal class ParallelChatTransport(
                     }
                     if (!terminal || !sawChoice) throw ParallelTransportFailure("incomplete_stream")
                 } else {
+                    recorder?.markNonStreamingResponse()
                     val raw = it.body?.string() ?: throw ParallelTransportFailure("empty_response")
                     val observation = ReportedProviderParser.observeCompletedBody(raw)
                         ?: throw ParallelTransportFailure("malformed_response")
                     request.usage.noteRawObservation(observation)
+                    recorder?.noteRawObservation(observation)
                     observation.providerDiagnostics.filter { event -> event.isWarning }.flatMap { event ->
                         listOfNotNull(event.message) + event.additionalMessages
                     }.distinct().mapNotNull { warning -> ImageErrorSanitizer.sanitize(warning, key) }
@@ -175,10 +187,19 @@ internal class ParallelChatTransport(
         } catch (e: Exception) {
             failure = e
             currentCoroutineContext().ensureActive()
+            observed?.let { evidence?.failed(it) }
             if (e is ParallelTransportFailure) throw e
             throw ParallelTransportFailure("transport_failure", e)
         } finally {
-            if (inspectingStream) request.usage.noteRawObservation(failure?.let(inspector::finishByException) ?: inspector.finishNormally())
+            if (inspectingStream) {
+                val raw = failure?.let(inspector::finishByException) ?: inspector.finishNormally()
+                request.usage.noteRawObservation(raw)
+                recorder?.noteRawObservation(raw)
+            }
+            recorder?.finishProviderObservation()
+            observed?.reasoningInbound = org.teslasoft.assistant.util.GenerationLogEntries.reasoningInbound(
+                reasoning.inboundDiagnostics(), a.parameters[ParallelChatSnapshot.SHOW_REASONING] != "false")
+            observed?.let { evidence?.finished(it) }
             request.usage.finishObservation()
             withContext(NonCancellable) { cancelWatch.cancelAndJoin() }
             client.dispatcher.executorService.shutdown()

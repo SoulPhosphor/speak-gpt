@@ -193,12 +193,12 @@ class ParallelRequestCoordinatorTest {
 
     private data class Ending(val slotId: String, val state: String, val detail: String?, val error: Throwable?)
 
-    @Test fun aFailureIsReportedWithWhatFailedItAndTheUsersStopIsNot() = runBlocking {
+    @Test fun aFailureIsReportedWithWhatFailedItAndOnlyItShowsACause() = runBlocking {
         withTimeout(10_000) {
             val endings = java.util.concurrent.CopyOnWriteArrayList<Ending>()
-            val f = Fixture(group(2), this, ParallelEndingReport { request, state, detail, error ->
+            val f = Fixture(group(2), this, ParallelEndingReport { request, state, detail, error, _ ->
                 endings += Ending(request.slotId, state, detail, error)
-                "shown cause"
+                if (state == MessageCompletionState.FAILED) "shown cause" else null
             })
             val run = f.start()
             f.completePricing()
@@ -206,7 +206,9 @@ class ParallelRequestCoordinatorTest {
             f.lanes.getValue(f.g.slots[0].slotId).commands.send { _, _ -> throw failure }
             f.engine.signalCancel(f.lanes.getValue(f.g.slots[1].slotId).started.await().requestId)
             run.await()
-            val ending = endings.single()
+            // Every ending is reported, the user's Stop included (it reaches the Response Lifecycle record only).
+            assertEquals(MessageCompletionState.STOPPED, endings.single { it.slotId == f.g.slots[1].slotId }.state)
+            val ending = endings.single { it.slotId == f.g.slots[0].slotId }
             assertEquals(f.g.slots[0].slotId, ending.slotId)
             assertEquals(MessageCompletionState.FAILED, ending.state)
             assertEquals("transport_failure", ending.detail)

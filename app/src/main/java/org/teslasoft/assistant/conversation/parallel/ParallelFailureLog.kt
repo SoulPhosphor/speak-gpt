@@ -29,7 +29,7 @@ internal class ParallelFailureLog(
     private val chatId: () -> String,
     private val logChatFailures: (String) -> Boolean = { Preferences.getPreferences(context.applicationContext, it).getLogChatFailures() },
     private val sink: Sink = LoggerSink(context.applicationContext)
-) : ParallelEndingReport {
+) {
     private val app = context.applicationContext
 
     /** A Provider Failure Log entry's fields, exactly as a regular reply passes them. */
@@ -57,9 +57,11 @@ internal class ParallelFailureLog(
         )
     }
 
-    override suspend fun ended(request: ParallelRequest, state: String, detail: String?, error: Throwable?): String? =
-        when (state) {
-            MessageCompletionState.FAILED -> failed(request, error ?: ParallelTransportFailure(detail ?: "transport_failure"))
+    /** [evidence] is what the request observed; returns the cause shown under the reply. */
+    suspend fun ended(request: ParallelRequest, state: String, detail: String?, error: Throwable?,
+                      retrying: Boolean = false, evidence: ParallelRequestEvidence.Entry? = null): String? =
+        if (retrying) null else when (state) {
+            MessageCompletionState.FAILED -> failed(request, error ?: ParallelTransportFailure(detail ?: "transport_failure"), evidence)
             MessageCompletionState.INTERRUPTED -> interrupted(request)
             else -> null
         }
@@ -70,7 +72,7 @@ internal class ParallelFailureLog(
     } catch (_: Exception) { null }
 
     /** Returns the cause shown under the reply: the app's explanation and the provider's detail, as a regular reply shows them. */
-    private suspend fun failed(request: ParallelRequest, error: Throwable): String {
+    private suspend fun failed(request: ParallelRequest, error: Throwable, observed: ParallelRequestEvidence.Entry?): String {
         // The transport keeps what actually failed as the cause.
         val e = (error as? ParallelTransportFailure)?.cause ?: error
         val evidence = request.usage.diagnosticSnapshot()
@@ -89,7 +91,8 @@ internal class ParallelFailureLog(
                 screen = DeviceStateDiagnostics.screen(app),
                 network = DeviceStateDiagnostics.network(app),
                 powerSave = DeviceStateDiagnostics.powerSave(app),
-                failureSnapshot = null, providerEvidence = evidence,
+                // The network at send and at failure, and every change between.
+                failureSnapshot = observed?.failureSnapshot, providerEvidence = evidence,
                 configuredProvider = configured, requestedRoutedProvider = requestedRouted, voiceContext = null))
         } catch (_: Throwable) { /* never let diagnostics crash the error path */ }
 
@@ -132,4 +135,20 @@ internal class ParallelFailureLog(
         } catch (_: Throwable) { }
         return plan.reason
     }
+}
+
+/** Each ending goes to the Error Log and Provider Failure Log entries and to the turn's Response Lifecycle entry. */
+internal class ParallelEndings(
+    private val evidence: ParallelRequestEvidence,
+    private val failures: ParallelFailureLog,
+    private val lifecycle: ParallelLifecycleLog
+) : ParallelEndingReport {
+    override suspend fun ended(request: ParallelRequest, state: String, detail: String?, error: Throwable?, retrying: Boolean): String? {
+        val observed = evidence.take(request.requestId)
+        try { lifecycle.ended(request, state, detail, error, observed) } catch (_: Throwable) { }
+        return failures.ended(request, state, detail, error, retrying, observed)
+    }
+    override fun launchStarted(target: org.teslasoft.assistant.conversation.responsegroups.ResponseGroupTarget, slotIds: List<String>) =
+        lifecycle.launchStarted(target, slotIds)
+    override fun launchEnded(target: org.teslasoft.assistant.conversation.responsegroups.ResponseGroupTarget) = lifecycle.launchEnded(target)
 }

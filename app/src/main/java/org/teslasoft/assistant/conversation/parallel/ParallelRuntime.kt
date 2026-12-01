@@ -38,7 +38,11 @@ internal object ParallelRuntime {
                 responseTimeoutSeconds = assignment.parameters.getValue("parallel_response_seconds").toInt(),
                 id = current.id, identity = assignment.capabilities["parallel_endpoint_identity"] ?: current.identity)
         }
-        val transport = ParallelChatTransport { assignment -> endpoint(assignment).apiKey }
+        // What each request observed, for the same logs a regular reply writes.
+        val evidence = ParallelRequestEvidence(app, { chat.currentId }) { id ->
+            org.teslasoft.assistant.preferences.Preferences.getPreferences(app, id).getResponseLifecycleLogging()
+        }
+        val transport = ParallelChatTransport(evidence) { assignment -> endpoint(assignment).apiKey }
         return ParallelRequestCoordinator(owner, store, { target, attachment ->
             val actual = chat.target(target)
             val dir = when (attachment.store) {
@@ -55,6 +59,6 @@ internal object ParallelRuntime {
                     ?: org.teslasoft.assistant.conversation.voice.SessionOwner(chat.currentId, java.util.UUID.randomUUID().toString())
                 val acquired = GenerationForegroundService.begin(app, chat.currentId, null, owner = owner)
                 AutoCloseable { if (acquired) GenerationForegroundService.end(app, owner = owner) }
-            }, report = ParallelFailureLog(app, chatId = { chat.currentId }))
+            }, report = ParallelEndings(evidence, ParallelFailureLog(app, chatId = { chat.currentId }), ParallelLifecycleLog(app)))
     }
 }
