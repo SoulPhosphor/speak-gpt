@@ -839,6 +839,7 @@
     <string name="notification_hang_up">Hang Up</string>
     <!-- Hands-free conversation notification: the conversation's current state. -->
     <string name="hands_free_state_listening">Listening</string>
+    <string name="hands_free_state_transcribing">Transcribing</string>
     <string name="hands_free_state_generating">Generating Response</string>
     <string name="hands_free_state_reading">Reading Reply Aloud</string>
     <!-- Shown after Android ended the app while a hands-free conversation was running. -->

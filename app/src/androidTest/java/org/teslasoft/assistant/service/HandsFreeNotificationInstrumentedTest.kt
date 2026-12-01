@@ -107,6 +107,11 @@ class HandsFreeNotificationInstrumentedTest {
         assertNotNull("tapping opens the chat", listening.notification.contentIntent)
         assertTrue("its Hang Up", listening.notification.actions.orEmpty().isNotEmpty())
 
+        // Follow the session state, with no chat screen attached, rather than setting the service phase directly.
+        onMain { session.transcriptionInProgress = true }
+        shown("Transcribing")
+        onMain { session.transcriptionInProgress = false }
+        shown("Listening")
         onMain { HandsFreeService.showPhase(app, session.owner, HandsFreePhase.GENERATING) }
         shown("Generating Response")
 

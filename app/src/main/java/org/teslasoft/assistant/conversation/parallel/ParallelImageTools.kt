@@ -4,8 +4,6 @@ import android.content.Context
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import org.teslasoft.assistant.imagegen.*
 import org.teslasoft.assistant.preferences.Preferences
 
@@ -33,15 +31,14 @@ internal data class ParallelImageRules(
     }
 }
 
-/** Confirmation callbacks carry their exact slot/request owner. Only confirmation presentation is queued;
- * generating an approved image never holds the confirmation mutex or blocks a sibling text stream.
+/** Confirmation callbacks carry their exact slot/request owner. Every request can wait independently;
+ * the screen presents a decision only when its highlighted tab is selected.
  */
 internal class ParallelImageTools(
     private val rules: () -> ParallelImageRules,
     private val confirm: suspend (ParallelRequest, String) -> Boolean,
     private val generate: suspend (ParallelRequest, String, ImageGenerationRequest, suspend (String, String) -> Unit) -> String
 ) : ParallelToolExecutor {
-    private val confirmations = Mutex()
 
     override suspend fun execute(owner: ParallelRequest, assistantMessage: String,
         reserveImage: suspend () -> String, recordImage: suspend (String, String) -> Unit): List<String> {
@@ -63,16 +60,22 @@ internal class ParallelImageTools(
                         when {
                             !CreateImageTool.shouldOfferTool(global.enabled, global.endpointId, global.modelId) ->
                                 CreateImageTool.errorResult("image generation is not enabled or no image generator is configured")
-                            global.askBefore && !confirmations.withLock { confirm(owner, valid.prompt) } -> CreateImageTool.cancelledResult()
+                            global.askBefore && !confirm(owner, valid.prompt) -> CreateImageTool.cancelledResult()
                             else -> {
-                                // Reserve the image identity durably before invoking the paid image pipeline.
-                                val imageId = reserveImage()
-                                val request = ImageGenerationRequest(valid.prompt, valid.shapeOverride ?: ImageShape.AUTOMATIC,
-                                    ImageQuality.AUTOMATIC, global.endpointId, global.modelId, valid.description,
-                                    parameters = global.parameters, defaultShape = global.shape, defaultQuality = global.quality)
-                                try { generate(owner, imageId, request, recordImage) }
-                                catch (e: CancellationException) { throw e }
-                                catch (_: Exception) { CreateImageTool.errorResult("image generation failed") }
+                                // The owner may have changed the global image settings while deciding.
+                                val approved = rules()
+                                if (!CreateImageTool.shouldOfferTool(approved.enabled, approved.endpointId, approved.modelId)) {
+                                    CreateImageTool.errorResult("image generation is not enabled or no image generator is configured")
+                                } else {
+                                    // Reserve the image identity durably before invoking the paid image pipeline.
+                                    val imageId = reserveImage()
+                                    val request = ImageGenerationRequest(valid.prompt, valid.shapeOverride ?: ImageShape.AUTOMATIC,
+                                        ImageQuality.AUTOMATIC, approved.endpointId, approved.modelId, valid.description,
+                                        parameters = approved.parameters, defaultShape = approved.shape, defaultQuality = approved.quality)
+                                    try { generate(owner, imageId, request, recordImage) }
+                                    catch (e: CancellationException) { throw e }
+                                    catch (_: Exception) { CreateImageTool.errorResult("image generation failed") }
+                                }
                             }
                         }
                     }

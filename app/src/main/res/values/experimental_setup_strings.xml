@@ -17,4 +17,12 @@
     <string name="experimental_setup_unavailable">These model selections need attention: %1$s. Their model or API profile is unavailable, has changed, or has no API key. Your selections and primary model have been preserved. Fix the API profile or reselect the affected models in Setup before sending.</string>
     <string name="experimental_parallel_not_ready">Parallel Responses is not available yet. Your message and attachments have been preserved.</string>
     <string name="experimental_parallel_hands_free">Hands-free is unavailable while Parallel Responses is active. Change Experimental Mode in Setup before starting hands-free. Your recorded and transcribed input has been preserved.</string>
+    <string name="experimental_make_primary">Make Primary Response</string>
+    <string name="experimental_remove_model">Remove</string>
+    <string name="parallel_image_requested_title">%1$s Requested to Make an Image</string>
+    <string name="parallel_image_multiple_models">Multiple Models</string>
+    <plurals name="parallel_image_before_send">
+        <item quantity="one">Before your prompt can be sent, please accept or decline the model’s request to create an image.</item>
+        <item quantity="other">Before your prompt can be sent, please accept or decline the models’ requests to create an image.</item>
+    </plurals>
 </resources>

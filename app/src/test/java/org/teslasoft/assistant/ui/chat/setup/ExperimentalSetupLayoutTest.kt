@@ -14,12 +14,18 @@ import android.widget.FrameLayout
 import com.google.android.material.button.MaterialButton
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
+import org.teslasoft.assistant.preferences.dto.FavoriteModelObject
+import org.teslasoft.assistant.reasoning.ReasoningCapability
+import org.teslasoft.assistant.reasoning.ReasoningSupport
+import org.teslasoft.assistant.reasoning.ReasoningEffort
 import org.teslasoft.assistant.R
 
 @RunWith(RobolectricTestRunner::class)
@@ -28,6 +34,21 @@ import org.teslasoft.assistant.R
 // security provider.
 @ConscryptMode(ConscryptMode.Mode.OFF)
 class ExperimentalSetupLayoutTest {
+    @Test fun theThinkingValueAndRowAreInteractiveWithoutMutatingTheSavedSettings() {
+        val activity = Robolectric.buildActivity(androidx.fragment.app.FragmentActivity::class.java).get()
+        activity.setTheme(R.style.UI_Material)
+        activity.theme.applyStyle(R.style.ThemeOverlay_Phosphor_Violet, true)
+        val row = LayoutInflater.from(activity).inflate(R.layout.view_experimental_primary_model, FrameLayout(activity), false)
+        val settings = FavoriteModelObject("fixture", "profile")
+        val capability = ReasoningCapability(ReasoningSupport.KNOWN, effortConfigurable = true,
+            supportedEfforts = listOf(ReasoningEffort.LOW, ReasoningEffort.HIGH))
+        ExperimentalModelBlock.bindThinking(row, settings, capability) { }
+        val value = row.findViewById<android.widget.TextView>(R.id.text_reasoning_effort)
+        // Both are independent clickable views; a missing value listener consumes the visible dropdown's tap.
+        org.junit.Assert.assertTrue(value.hasOnClickListeners())
+        org.junit.Assert.assertTrue(row.findViewById<android.view.View>(R.id.row_reasoning).hasOnClickListeners())
+        assertEquals(FavoriteModelObject.REASONING_AUTO, settings.reasoningEffort)
+    }
 
     @Test
     fun theSetupScreenOpensAndSelectModelsIsSizedToItsLabel() {
@@ -44,5 +65,14 @@ class ExperimentalSetupLayoutTest {
         val selectModels = screen.findViewById<MaterialButton>(R.id.experimental_choose_models)
         assertNotNull(selectModels)
         assertEquals(ViewGroup.LayoutParams.WRAP_CONTENT, selectModels.layoutParams.width)
+        val model = LayoutInflater.from(activity).inflate(R.layout.view_experimental_primary_model, parent, false)
+        assertNotNull(model.findViewById<android.view.View>(R.id.btn_select_model))
+        assertNotNull(model.findViewById<android.view.View>(R.id.provider_mode_tile))
+        assertNotNull(model.findViewById<android.view.View>(R.id.row_reasoning))
+        assertNull(model.findViewById<android.view.View>(R.id.row_api_endpoint))
+        assertEquals("Remove", model.findViewById<android.widget.TextView>(R.id.experimental_model_remove).text.toString())
+        assertNotNull(model.findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.experimental_model_primary))
+        assertFalse(screen.findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.parallel_allow_image_generation).isChecked)
+
     }
 }

@@ -6,6 +6,9 @@ import androidx.fragment.app.FragmentActivity
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
 import com.google.gson.Gson
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
@@ -30,6 +33,84 @@ import java.util.concurrent.CopyOnWriteArrayList
 class ParallelControllerInstrumentedTest {
     private val context: Context get() = ApplicationProvider.getApplicationContext()
     private fun id() = UUID.randomUUID().toString()
+
+    @Test fun pendingImageRequestsSurviveReopenAndRefuseASendWithoutChangingItsDraft() = fixture { activity, host ->
+        val first = withContext(Dispatchers.Main.immediate) {
+            ParallelChatController(activity, host) { owner, store ->
+                ParallelRequestCoordinator(owner, store, { _, _ -> null }, { ParallelTransport { request, out ->
+                    val index = request.assignment.modelId.substringAfterLast('-').toInt()
+                    if (index == 1 || index == 3) {
+                        val allow = ParallelReplyRuns.find(host.chatId)!!.imageApprovals.request(request, "image prompt $index")
+                        out.text("image allowed=$allow")
+                    } else out.text("whole answer")
+                } }, { TokenPricingCatalog(it.assignment.modelId) })
+            }.also { it.send("current message") }
+        }
+        eventually { ParallelReplyRuns.find(host.chatId)?.imageApprovals?.snapshot()?.size == 2 }
+        withContext(Dispatchers.Main.immediate) { first.close() }
+        val reopened = Host(host.chatId).apply { rawInput = "Keep this unsent prompt exactly." }
+        val second = withContext(Dispatchers.Main.immediate) {
+            reopened.messages.addAll(ChatPreferences.getChatPreferences()
+                .getChatByIdResult(context, host.chatId, DamagedChatOperation.OPENING_A_CHAT).messages)
+            ParallelChatController(activity, reopened) { _, _ -> error("Reuse the existing requests") }
+                .also { assertTrue(it.attachRunning(HashSet()) { true }) }
+        }
+        try {
+            val approvals = ParallelReplyRuns.find(host.chatId)!!.imageApprovals
+            withContext(Dispatchers.Main.immediate) {
+                assertEquals(2, second.pendingImageSlots(1).size)
+                assertTrue(second.beforeSend { error("The pending request must block sending") })
+                assertEquals("Keep this unsent prompt exactly.", reopened.rawInput)
+                assertEquals(2, reopened.messages.size)
+                assertEquals(reopened.group().slots[1].slotId, reopened.group().foregroundSlotId)
+            }
+            val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+            assertNotNull(device.wait(Until.findObject(By.text("Multiple Models Requested to Make an Image")), 5_000))
+            device.wait(Until.findObject(By.res("android:id/button1")), 5_000)!!.click()
+            assertTrue("Dismiss the reminder before tapping the model tab",
+                device.wait(Until.gone(By.text("Multiple Models Requested to Make an Image")), 5_000))
+            device.waitForIdle()
+            withContext(Dispatchers.Main.immediate) {
+                val group = reopened.group()
+                second.browseModel(1, group.slots[1].slotId, group.slots[1].foregroundVersionId)
+            }
+            assertNotNull(device.wait(Until.findObject(By.text("image prompt 1")), 5_000))
+            device.wait(Until.findObject(By.res("android:id/button2")), 5_000)!!.click()
+            eventually { second.pendingImageSlots(1).size == 1 }
+            assertEquals("Keep this unsent prompt exactly.", reopened.rawInput)
+            val remaining = approvals.snapshot().single()
+            assertEquals("fixture-3", remaining.request.assignment.modelId)
+            approvals.decide(remaining, true)
+            reopened.finished.await()
+            assertEquals("Keep this unsent prompt exactly.", reopened.rawInput)
+            assertTrue(second.pendingImageSlots(1).isEmpty())
+            assertEquals("image allowed=false", reopened.group().slots[1].versions.single().fields["message"])
+            assertEquals("image allowed=true", reopened.group().slots[3].versions.single().fields["message"])
+            // Regenerate, then browse the previous version while its model waits for approval.
+            val prior = reopened.group().slots[1]
+            withContext(Dispatchers.Main.immediate) {
+                reopened.finished = CompletableDeferred()
+                assertTrue(second.regenerate(1))
+            }
+            eventually { approvals.snapshot().size == 1 }
+            val waiting = approvals.snapshot().single()
+            withContext(Dispatchers.Main.immediate) {
+                second.browse(1, prior.slotId, prior.foregroundVersionId)
+                assertEquals(prior.foregroundVersionId, reopened.group().slots[1].foregroundVersionId)
+                assertEquals(setOf(prior.slotId), second.pendingImageSlots(1))
+                second.browseModel(1, prior.slotId, prior.foregroundVersionId)
+                assertEquals(waiting.request.versionId, reopened.group().slots[1].foregroundVersionId)
+            }
+            assertNotNull(device.wait(Until.findObject(By.text("image prompt 1")), 5_000))
+            device.wait(Until.findObject(By.res("android:id/button2")), 5_000)!!.click()
+            reopened.finished.await()
+            assertTrue(second.pendingImageSlots(1).isEmpty())
+            assertEquals("Keep this unsent prompt exactly.", reopened.rawInput)
+        } finally { withContext(Dispatchers.Main.immediate) {
+            ParallelReplyRuns.find(host.chatId)?.coordinator?.signalCancelAll()
+            second.close()
+        } }
+    }
 
     @Test fun outOfOrderFailureStopBrowsingAndOneSlotRegenerationKeepTheirOwners() = fixture { activity, host ->
         val gates = List(4) { CompletableDeferred<Unit>() }
@@ -97,8 +178,9 @@ class ParallelControllerInstrumentedTest {
         } finally { withContext(Dispatchers.Main.immediate) { controller.close() } }
     }
 
-    @Test fun screenTeardownReconcilesOwnedPartialsWithoutResendingAndKeepsTheBrowsedTab() = fixture { activity, host ->
+    @Test fun closingTheScreenKeepsRequestsRunningAndSavesTheirFinishedRepliesWithoutResending() = fixture { activity, host ->
         val started = Channel<Unit>(Channel.UNLIMITED)
+        val release = CompletableDeferred<Unit>()
         val requests = CopyOnWriteArrayList<ParallelRequest>()
         val controller = withContext(Dispatchers.Main.immediate) {
             ParallelChatController(activity, host) { owner, store ->
@@ -106,7 +188,8 @@ class ParallelControllerInstrumentedTest {
                     requests += request
                     out.text("retained partial ${request.assignment.modelId}")
                     started.send(Unit)
-                    awaitCancellation()
+                    release.await()
+                    out.text(" and the rest")
                 } }, { TokenPricingCatalog(it.assignment.modelId) })
             }.also { it.send("current message") }
         }
@@ -116,17 +199,90 @@ class ParallelControllerInstrumentedTest {
             controller.browse(1, before.slots[3].slotId, before.slots[3].foregroundVersionId)
             controller.close()
         }
-        var reopened = host.stored()
-        while (ParallelResponseSelection.running(reopened)) { delay(20); reopened = host.stored() }
+        // The replies arrive after the screen closed.
+        release.complete(Unit)
+        var saved = host.stored()
+        while (ParallelResponseSelection.running(saved)) { delay(20); saved = host.stored() }
         assertEquals(4, requests.size)
-        assertEquals(before.slots[3].slotId, reopened.foregroundSlotId)
+        assertEquals(before.slots[3].slotId, saved.foregroundSlotId)
         assertEquals(before.slots.flatMap { it.versions }.flatMap { it.attempts }.map { it.requestId },
-            reopened.slots.flatMap { it.versions }.flatMap { it.attempts }.map { it.requestId })
-        assertTrue(reopened.slots.all { it.versions.single().fields["state"] == "interrupted" })
-        assertTrue(reopened.slots.all { it.versions.single().fields["message"]!!.startsWith("retained partial") })
-        val row = host.storedRow()
-        assertFalse(ResponseGroupRecovery.reconcile(row))
-        assertEquals(reopened.foregroundSlotId, (ResponseGroupCodec.read(row) as ResponseGroupRead.Valid).group.foregroundSlotId)
+            saved.slots.flatMap { it.versions }.flatMap { it.attempts }.map { it.requestId })
+        assertTrue(saved.slots.all { it.versions.single().fields["state"] == MessageCompletionState.DONE })
+        saved.slots.forEach { slot ->
+            assertEquals("retained partial ${slot.assignment.modelId} and the rest", slot.versions.single().fields["message"])
+        }
+        assertFalse(ResponseGroupRecovery.reconcile(host.storedRow()))
+        eventually { ParallelReplyRuns.find(host.chatId) == null }
+    }
+
+    @Test fun aReopenedScreenShowsWhatWasSavedMeanwhileAndReceivesTheRestWithoutResending() = fixture { activity, host ->
+        val started = Channel<ParallelRequest>(Channel.UNLIMITED)
+        val gates = List(4) { CompletableDeferred<Unit>() }
+        val requests = CopyOnWriteArrayList<ParallelRequest>()
+        val first = withContext(Dispatchers.Main.immediate) {
+            ParallelChatController(activity, host) { owner, store ->
+                ParallelRequestCoordinator(owner, store, { _, _ -> null }, { ParallelTransport { request, out ->
+                    requests += request
+                    val index = request.assignment.modelId.substringAfterLast('-').toInt()
+                    out.text("answer-$index")
+                    started.send(request)
+                    gates[index].await()
+                } }, { TokenPricingCatalog(it.assignment.modelId) })
+            }.also { it.send("current message") }
+        }
+        repeat(4) { started.receive() }
+        withContext(Dispatchers.Main.immediate) { first.close() }
+        // One reply finishes while no screen shows the chat.
+        gates[0].complete(Unit)
+        eventually { host.stored().slots[0].versions.single().fields["state"] == MessageCompletionState.DONE }
+
+        // The chat is opened again: a new screen reads it and links itself.
+        val reopened = Host(host.chatId)
+        val running = HashSet<String>()
+        val second = withContext(Dispatchers.Main.immediate) {
+            reopened.messages.addAll(ChatPreferences.getChatPreferences()
+                .getChatByIdResult(context, host.chatId, DamagedChatOperation.OPENING_A_CHAT).messages)
+            ParallelChatController(activity, reopened) { _, _ -> error("The running requests are reused, never made again") }
+                .also { assertTrue(it.attachRunning(running) { true }) }
+        }
+        try {
+            val assistantId = withContext(Dispatchers.Main.immediate) { reopened.messages.last()["message_id"] as String }
+            assertEquals(setOf(assistantId), running)
+            withContext(Dispatchers.Main.immediate) {
+                assertTrue(second.busy)
+                assertEquals(MessageCompletionState.DONE, reopened.group().slots[0].versions.single().fields["state"])
+            }
+            gates.forEach { it.complete(Unit) }
+            reopened.finished.await()
+            withContext(Dispatchers.Main.immediate) {
+                assertFalse(second.busy)
+                assertTrue(reopened.group().slots.all { it.versions.single().fields["state"] == MessageCompletionState.DONE })
+            }
+            assertEquals(reopened.group().slots.map { it.versions.single().fields["message"] }, host.stored().slots.map { it.versions.single().fields["message"] })
+            assertEquals(4, requests.size)
+        } finally { withContext(Dispatchers.Main.immediate) { second.close() } }
+    }
+
+    @Test fun deletingTheChatWhileNoScreenShowsItStopsItsRequestsAndWritesNothingMore() = fixture { activity, host ->
+        val started = Channel<Unit>(Channel.UNLIMITED)
+        val stopped = CompletableDeferred<Unit>()
+        val controller = withContext(Dispatchers.Main.immediate) {
+            ParallelChatController(activity, host) { owner, store ->
+                ParallelRequestCoordinator(owner, store, { _, _ -> null }, { ParallelTransport { _, out ->
+                    out.text("partial")
+                    started.send(Unit)
+                    try { awaitCancellation() } finally { stopped.complete(Unit) }
+                } }, { TokenPricingCatalog(it.assignment.modelId) })
+            }.also { it.send("current message") }
+        }
+        repeat(4) { started.receive() }
+        withContext(Dispatchers.Main.immediate) { controller.close() }
+        val before = host.storedRow()
+        ParallelReplyRuns.markChatsDeleted(setOf(host.chatId))
+        stopped.await()
+        assertNull(ParallelReplyRuns.find(host.chatId))
+        delay(200)
+        assertEquals(before, host.storedRow())
     }
 
     @Test fun deletingOnlyTheVisibleUserKeepsRegenerationAndTheNextTurnUsable() = fixture { activity, host ->

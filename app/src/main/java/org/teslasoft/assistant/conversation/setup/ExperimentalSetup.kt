@@ -15,16 +15,24 @@ data class ExperimentalSetup(
     val lastMessageOnly: Boolean = true,
     val models: List<SetupModel> = emptyList(),
     val primaryId: String? = null,
-    val allowImages: Boolean = true
+    val allowImages: Boolean = false
 ) {
     @Keep
     enum class Mode { OFF, SINGLE, PARALLEL }
     val enabled get() = mode != Mode.OFF
     val usesLastMessageOnly get() = enabled && lastMessageOnly
 
-    fun withoutModel(id: String): ExperimentalSetup = copy(
-        models = models.filterNot { it.id == id }, primaryId = primaryId?.takeUnless { it == id }
+    fun withModels(selected: List<SetupModel>): ExperimentalSetup = copy(
+        models = selected, primaryId = primaryId?.takeIf { id -> selected.any { it.id == id } }
+            ?: selected.firstOrNull()?.id
     )
+
+    fun withoutModel(id: String): ExperimentalSetup = withModels(models.filterNot { it.id == id })
+
+    fun makePrimary(id: String): ExperimentalSetup {
+        require(models.any { it.id == id })
+        return copy(primaryId = id)
+    }
 
     fun validate() {
         require(models.size <= MAX_MODELS)

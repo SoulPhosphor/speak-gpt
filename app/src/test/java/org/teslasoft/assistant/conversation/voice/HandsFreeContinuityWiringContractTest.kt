@@ -147,6 +147,9 @@ class HandsFreeContinuityWiringContractTest {
 
     @Test fun aParallelResponsesNotificationHangUpReachesItsChatsConversation() {
         assertTrue(file("ui/activities/ChatActivity.kt").readText().contains("override val conversationOwner get() = session.owner"))
-        assertTrue(file("ui/chat/parallel/ParallelChatController.kt").readText().contains("keepAliveOwner = { host.conversationOwner }"))
+        // The requests' keep-alive asks the linked screen, whose owner is the chat's conversation.
+        val controller = file("ui/chat/parallel/ParallelChatController.kt").readText()
+        assertTrue(controller.contains("keepAliveOwner = { created.screen?.conversationOwner }"))
+        assertTrue(controller.contains("override val conversationOwner get() = host.conversationOwner"))
     }
 }
