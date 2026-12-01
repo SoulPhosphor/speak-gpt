@@ -67,6 +67,9 @@ class ParallelControllerInstrumentedTest {
             val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
             assertNotNull(device.wait(Until.findObject(By.text("Multiple Models Requested to Make an Image")), 5_000))
             device.wait(Until.findObject(By.res("android:id/button1")), 5_000)!!.click()
+            assertTrue("Dismiss the reminder before tapping the model tab",
+                device.wait(Until.gone(By.text("Multiple Models Requested to Make an Image")), 5_000))
+            device.waitForIdle()
             withContext(Dispatchers.Main.immediate) {
                 val group = reopened.group()
                 second.browseModel(1, group.slots[1].slotId, group.slots[1].foregroundVersionId)
