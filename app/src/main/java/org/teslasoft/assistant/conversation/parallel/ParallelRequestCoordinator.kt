@@ -204,6 +204,11 @@ internal class ParallelRequestCoordinator(
         requests[requestId]?.job?.cancel(ParallelUserStop())
     }
 
+    /** Nonblocking Stop of [target]'s requests, as the user's Stop. */
+    fun signalCancel(target: ResponseGroupTarget) {
+        requests.values.filter { it.request.target == target }.map { it.request.requestId }.forEach(::signalCancel)
+    }
+
     /** Nonblocking stop of every owned request, for a caller that cannot wait. */
     fun signalCancelAll() {
         stopAllGeneration += 1

@@ -20,7 +20,7 @@ import java.util.UUID
 
 /** A chat's parallel requests with no screen showing them. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [28], application = Application::class)
+@Config(sdk = [33], application = Application::class)
 @ConscryptMode(ConscryptMode.Mode.OFF)
 class ParallelReplyRunsTest {
     private val app: Context get() = RuntimeEnvironment.getApplication()
@@ -96,5 +96,23 @@ class ParallelReplyRunsTest {
             assertEquals(MessageCompletionState.DONE, slot.versions.single().fields["state"])
             assertEquals("the whole answer", slot.versions.single().fields["message"])
         }
+    }
+
+    @Test fun theNotificationsHangUpStopsTheRequestsWhileTheyHoldItAndOnlyForItsOwnConversation() {
+        val owner = org.teslasoft.assistant.conversation.voice.SessionOwner("chat", "the-requests-conversation")
+        var stops = 0
+        val hangUp = ParallelHangUp(app, owner) { stops++ }
+        fun press(who: org.teslasoft.assistant.conversation.voice.SessionOwner) {
+            app.sendBroadcast(who.putInto(android.content.Intent(
+                org.teslasoft.assistant.ui.activities.ChatActivity.ACTION_HANG_UP).setPackage(app.packageName)))
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+        press(org.teslasoft.assistant.conversation.voice.SessionOwner("chat", "another-conversation"))
+        assertEquals(0, stops)
+        press(owner)
+        assertEquals(1, stops)
+        hangUp.close()
+        press(owner)
+        assertEquals(1, stops)
     }
 }

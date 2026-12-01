@@ -43,6 +43,7 @@ internal object ParallelRuntime {
             org.teslasoft.assistant.preferences.Preferences.getPreferences(app, id).getResponseLifecycleLogging()
         }
         val transport = ParallelChatTransport(evidence) { assignment -> endpoint(assignment).apiKey }
+        var requests: ParallelRequestCoordinator? = null
         return ParallelRequestCoordinator(owner, store, { target, attachment ->
             val actual = chat.target(target)
             val dir = when (attachment.store) {
@@ -53,12 +54,47 @@ internal object ParallelRuntime {
             File(dir, attachment.fileName).takeIf { it.isFile && it.length() == attachment.sizeBytes }?.readBytes()
         }, { transport }, { request -> TokenPricingCatalogClient.load(endpoint(request.assignment), request.assignment.modelId) },
             tools = ParallelImageTools({ ParallelImageRules.global(app) }, confirmImage, images::generate),
-            keepAlive = {
+            keepAlive = { target ->
                 // The chat's conversation, so the notification's Hang Up reaches it and stops these requests.
                 val owner = keepAliveOwner()
                     ?: org.teslasoft.assistant.conversation.voice.SessionOwner(chat.currentId, java.util.UUID.randomUUID().toString())
                 val acquired = GenerationForegroundService.begin(app, chat.currentId, null, owner = owner)
-                AutoCloseable { if (acquired) GenerationForegroundService.end(app, owner = owner) }
+                // The requests also hear Hang Up themselves for as long as they
+                // hold the notification, so it stops them after the chat screen
+                // (and its conversation) closed, as it does while it is open.
+                val hangUp = ParallelHangUp(app, owner) { requests?.signalCancel(target) }
+                AutoCloseable {
+                    hangUp.close()
+                    if (acquired) GenerationForegroundService.end(app, owner = owner)
+                }
             }, report = ParallelEndings(evidence, ParallelFailureLog(app, chatId = { chat.currentId }), ParallelLifecycleLog(app)))
+            .also { requests = it }
+    }
+}
+
+/** Hears the notification's Hang Up for [owner] until closed. Main thread for [stop]. */
+internal class ParallelHangUp(
+    private val app: android.content.Context,
+    private val owner: org.teslasoft.assistant.conversation.voice.SessionOwner,
+    private val stop: () -> Unit
+) : AutoCloseable {
+    private val receiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
+            if (intent?.action != org.teslasoft.assistant.ui.activities.ChatActivity.ACTION_HANG_UP ||
+                org.teslasoft.assistant.conversation.voice.SessionOwner.from(intent) != owner) return
+            stop()
+        }
+    }
+    private val registered = try {
+        // Not exported: only our own services post this package-scoped broadcast.
+        androidx.core.content.ContextCompat.registerReceiver(app, receiver,
+            org.teslasoft.assistant.conversation.voice.SessionOwner.filterFor(
+                org.teslasoft.assistant.ui.activities.ChatActivity.ACTION_HANG_UP),
+            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
+        true
+    } catch (_: Exception) { false }
+
+    override fun close() {
+        if (registered) try { app.unregisterReceiver(receiver) } catch (_: Exception) { }
     }
 }
