@@ -78,6 +78,18 @@ class ParallelReplyRunsTest {
         assertSame(entry, ParallelReplyRuns.find(chatId))
         assertTrue(store.read(target).slots.all { it.versions.single().fields["state"] == MessageCompletionState.STREAMING })
 
+        // A screen reopening now leaves that reply's row alone: its save is still on its way.
+        val reopened = object : ParallelScreenLink {
+            override val persistence: ParallelGroupPersistence get() = store
+            override val conversationOwner: org.teslasoft.assistant.conversation.voice.SessionOwner? get() = null
+            override suspend fun confirmImage(request: ParallelRequest, prompt: String) = false
+            override fun keepsAfterClose(target: ResponseGroupTarget) = false
+            override fun keepsAnyAfterClose() = false
+            override fun install(groups: Collection<ResponseGroup>) = emptyList<Int>()
+        }
+        assertEquals(setOf(group.assistantMessageId), ParallelReplyRuns.link(chatId, reopened) { true })
+        ParallelReplyRuns.unlink(chatId, reopened, keepsWriting = false)
+
         store.failing = false
         waitFor { ParallelReplyRuns.find(chatId) == null }
         store.read(target).slots.forEach { slot ->

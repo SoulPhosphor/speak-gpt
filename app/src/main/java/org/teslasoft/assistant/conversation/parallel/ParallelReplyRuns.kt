@@ -143,7 +143,7 @@ internal object ParallelReplyRuns {
      * Links [screen] to [chatId]'s requests, after it read the chat. Main
      * thread. Returns null when [readIsCurrent] says the read is out of date
      * (the screen reads the chat again); otherwise the assistant message IDs
-     * whose requests are still running.
+     * whose requests are still running or hold a reply not yet saved.
      */
     fun link(chatId: String, screen: ParallelScreenLink, readIsCurrent: () -> Boolean): Set<String>? =
         synchronized(lock) {
@@ -153,7 +153,10 @@ internal object ParallelReplyRuns {
             entry.writtenWithoutScreen.clear()
             entry.screen = screen
             entry.screenOpen = true
-            entry.coordinator.runningTargets().mapTo(HashSet()) { it.assistantMessageId }
+            // A finished reply whose save has not landed yet is still owned
+            // here: its save goes on through this screen, so it is not reconciled.
+            (entry.coordinator.runningTargets() + entry.coordinator.unsavedTargets())
+                .mapTo(HashSet()) { it.assistantMessageId }
         }
 
     /** The screen [screen] sent from: it holds the rows already. Main thread. */
