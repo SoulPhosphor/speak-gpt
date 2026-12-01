@@ -5337,6 +5337,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     internal fun chatToolCapabilityScopeKey(selectedModel: String): String =
         replyRun.chatToolCapabilityScopeKey(selectedModel)
     internal fun chatModelMayReceiveImageTool(selectedModel: String): Boolean {
+        if (preferences?.readExperimentalSetup()?.let { it.enabled && !it.allowImages } == true) return false
         return try {
             val chatEndpointId = preferences?.getApiEndpointId().orEmpty()
             if (chatEndpointId.isEmpty()) return true

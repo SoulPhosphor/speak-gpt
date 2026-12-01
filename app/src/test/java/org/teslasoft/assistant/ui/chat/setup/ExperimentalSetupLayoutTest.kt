@@ -14,6 +14,8 @@ import android.widget.FrameLayout
 import com.google.android.material.button.MaterialButton
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -44,5 +46,14 @@ class ExperimentalSetupLayoutTest {
         val selectModels = screen.findViewById<MaterialButton>(R.id.experimental_choose_models)
         assertNotNull(selectModels)
         assertEquals(ViewGroup.LayoutParams.WRAP_CONTENT, selectModels.layoutParams.width)
+        val model = LayoutInflater.from(activity).inflate(R.layout.view_experimental_primary_model, parent, false)
+        assertNotNull(model.findViewById<android.view.View>(R.id.btn_select_model))
+        assertNotNull(model.findViewById<android.view.View>(R.id.provider_mode_tile))
+        assertNotNull(model.findViewById<android.view.View>(R.id.row_reasoning))
+        assertNull(model.findViewById<android.view.View>(R.id.row_api_endpoint))
+        assertEquals("Remove", model.findViewById<android.widget.TextView>(R.id.experimental_model_remove).text.toString())
+        assertNotNull(model.findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.experimental_model_primary))
+        assertFalse(screen.findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.parallel_allow_image_generation).isChecked)
+
     }
 }
