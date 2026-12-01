@@ -14,9 +14,13 @@ class HandsFreePhaseTest {
             HandsFreeNotificationText.titleRes(HandsFreePhase.TRANSCRIBING))
     }
 
-    @Test fun readbackWinsAndFinishingTranscriptionLetsTheNextPhaseShow() {
-        assertEquals(HandsFreePhase.READING, HandsFreePhase.of(
+    @Test fun transcriptionWinsUntilItFinishesThenReadbackAndTheNextPhaseCanShow() {
+        // The actual transcription takes priority while an old readback flag
+        // settles; once transcription ends, an active readback shows Reading.
+        assertEquals(HandsFreePhase.TRANSCRIBING, HandsFreePhase.of(
             readingAloud = true, hearingUser = false, turnInProgress = true, transcribing = true))
+        assertEquals(HandsFreePhase.READING, HandsFreePhase.of(
+            readingAloud = true, hearingUser = false, turnInProgress = true, transcribing = false))
         assertEquals(HandsFreePhase.GENERATING, HandsFreePhase.of(
             readingAloud = false, hearingUser = false, turnInProgress = true, transcribing = false))
         assertEquals(HandsFreePhase.LISTENING, HandsFreePhase.of(
