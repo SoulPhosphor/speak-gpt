@@ -5,6 +5,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.teslasoft.assistant.conversation.responsegroups.ResponseGroup
 import org.teslasoft.assistant.conversation.responsegroups.ResponseGroupTarget
@@ -114,6 +116,9 @@ internal object ParallelReplyRuns {
         }
 
         val running: Boolean get() = coordinator.runningTargets().isNotEmpty()
+        /** What a request received that no save has kept yet: its only copy is here. */
+        val unsaved: Boolean get() = coordinator.unsavedRequestIds().isNotEmpty()
+        internal var retryingSaves = false
     }
 
     /** [chatId]'s requests, made with [create] when there are none. Main thread. */
@@ -180,10 +185,16 @@ internal object ParallelReplyRuns {
         mine.forEach(::idle)
     }
 
-    private fun idle(entry: Entry) {
+    internal fun idle(entry: Entry) {
+        var retry = false
         val removed = synchronized(lock) {
             if (entry.screenOpen || entry.running || entry !in entries) false
-            else {
+            else if (entry.unsaved) {
+                // With no screen to offer Retry, the save is retried until it
+                // lands, as a regular reply's is; the requests stay reachable.
+                if (!entry.retryingSaves) { entry.retryingSaves = true; retry = true }
+                false
+            } else {
                 entries.remove(entry)
                 // A chat screen that read the chat while these requests wrote
                 // to it reads it again.
@@ -192,6 +203,20 @@ internal object ParallelReplyRuns {
             }
         }
         if (removed) entry.owner.cancel()
+        if (retry) entry.owner.launch {
+            var waitMs = 250L
+            try {
+                while (synchronized(lock) { entry in entries && !entry.retired } && entry.unsaved) {
+                    delay(waitMs)
+                    // Saves only what was received; never sends anything again.
+                    entry.coordinator.flush()
+                    waitMs = (waitMs * 2).coerceAtMost(30_000L)
+                }
+            } finally {
+                synchronized(lock) { entry.retryingSaves = false }
+            }
+            idle(entry)
+        }
     }
 
     /** The chats were deleted: their requests stop and write nothing more. */
