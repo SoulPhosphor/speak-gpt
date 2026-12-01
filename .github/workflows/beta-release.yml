@@ -12,6 +12,8 @@ on:
 concurrency:
   group: side-by-side-beta
   cancel-in-progress: false
+  # Keep later completions from replacing a newer pending publication.
+  queue: max
 
 jobs:
   build-and-publish:
