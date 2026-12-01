@@ -173,7 +173,7 @@ internal class ParallelChatTransport(
             failure = e
             currentCoroutineContext().ensureActive()
             if (e is ParallelTransportFailure) throw e
-            throw ParallelTransportFailure("transport_failure")
+            throw ParallelTransportFailure("transport_failure", e)
         } finally {
             if (inspectingStream) request.usage.noteRawObservation(failure?.let(inspector::finishByException) ?: inspector.finishNormally())
             request.usage.finishObservation()

@@ -1,0 +1,124 @@
+package org.teslasoft.assistant.conversation.parallel
+
+import android.content.Context
+import com.google.gson.Gson
+import org.teslasoft.assistant.R
+import org.teslasoft.assistant.preferences.ApiEndpointPreferences
+import org.teslasoft.assistant.preferences.Logger
+import org.teslasoft.assistant.preferences.MessageCompletionState
+import org.teslasoft.assistant.preferences.Preferences
+import org.teslasoft.assistant.preferences.dto.FavoriteModelObject
+import org.teslasoft.assistant.ui.chat.CancelledReplyTerminal
+import org.teslasoft.assistant.util.DeviceStateDiagnostics
+import org.teslasoft.assistant.util.GenerationErrorClassifier
+import org.teslasoft.assistant.util.GenerationLogEntries
+import org.teslasoft.assistant.util.reachedServer
+
+/**
+ * Writes a Parallel Responses request's ending to the same logs, with the
+ * same entries, as a regular reply's: the Error Log's GenError entry for a
+ * failed reply, the Provider Failure Log entry when that log is on and the
+ * provider answered, and the Error Log's entry for a reply the app
+ * interrupted. A Stop by the user writes nothing, as for a regular reply.
+ */
+internal class ParallelFailureLog(
+    context: Context,
+    private val chatId: () -> String,
+    private val logChatFailures: (String) -> Boolean = { Preferences.getPreferences(context.applicationContext, it).getLogChatFailures() },
+    private val sink: Sink = LoggerSink(context.applicationContext)
+) : ParallelEndingReport {
+    private val app = context.applicationContext
+
+    /** A Provider Failure Log entry's fields, exactly as a regular reply passes them. */
+    data class ProviderFailure(
+        val apiProvider: String, val modelServiceProvider: String, val model: String, val function: String,
+        val providerError: String, val requestedRoutedProvider: String?, val outerHttpStatus: Int?,
+        val embeddedProviderStatus: Int?, val providerCode: String?, val providerType: String?,
+        val providerErrorType: String?, val contentFilterSide: String?, val attemptId: String?
+    )
+
+    /** Where the entries go: the app's logs, or a test's record. */
+    interface Sink {
+        fun errorLog(tag: String, text: String)
+        fun providerFailureLog(entry: ProviderFailure)
+    }
+
+    private class LoggerSink(private val app: Context) : Sink {
+        override fun errorLog(tag: String, text: String) = Logger.log(app, "crash", tag, "error", text)
+        override fun providerFailureLog(entry: ProviderFailure) = Logger.logProviderFailure(
+            app, entry.apiProvider, entry.modelServiceProvider, entry.model, entry.function, entry.providerError,
+            requestedRoutedProvider = entry.requestedRoutedProvider, outerHttpStatus = entry.outerHttpStatus,
+            embeddedProviderStatus = entry.embeddedProviderStatus, providerCode = entry.providerCode,
+            providerType = entry.providerType, providerErrorType = entry.providerErrorType,
+            contentFilterSide = entry.contentFilterSide, attemptId = entry.attemptId
+        )
+    }
+
+    override suspend fun ended(request: ParallelRequest, state: String, detail: String?, error: Throwable?) {
+        when (state) {
+            MessageCompletionState.FAILED -> failed(request, error ?: ParallelTransportFailure(detail ?: "transport_failure"))
+            MessageCompletionState.INTERRUPTED -> interrupted(request)
+        }
+    }
+
+    private fun endpoint(request: ParallelRequest) = try {
+        ApiEndpointPreferences.getApiEndpointPreferences(app).getApiEndpoint(app, request.assignment.endpointProfileId)
+            .takeIf { it.id == request.assignment.endpointProfileId }
+    } catch (_: Exception) { null }
+
+    private suspend fun failed(request: ParallelRequest, error: Throwable) {
+        // The transport keeps what actually failed as the cause.
+        val e = (error as? ParallelTransportFailure)?.cause ?: error
+        val evidence = request.usage.diagnosticSnapshot()
+        val genError = GenerationErrorClassifier.classify(e, evidence)
+        val endpoint = endpoint(request)
+        val configured = endpoint?.label?.trim()?.ifBlank { null } ?: request.assignment.endpoint.trim().ifBlank { null }
+        val favorite = try {
+            request.assignment.routing["settings"]?.let { Gson().fromJson(it, FavoriteModelObject::class.java) }
+        } catch (_: Exception) { null }
+        val requestedRouted = if (endpoint?.isOpenRouterRouting() == true) GenerationLogEntries.requestedRoutedProvider(favorite) else null
+        val model = request.assignment.modelId
+        try {
+            sink.errorLog("GenError", GenerationLogEntries.genError(
+                app, genError, e, endpoint?.label, request.assignment.endpoint, model,
+                voiceLive = false, trigger = "message",
+                screen = DeviceStateDiagnostics.screen(app),
+                network = DeviceStateDiagnostics.network(app),
+                powerSave = DeviceStateDiagnostics.powerSave(app),
+                failureSnapshot = null, providerEvidence = evidence,
+                configuredProvider = configured, requestedRoutedProvider = requestedRouted, voiceContext = null))
+        } catch (_: Throwable) { /* never let diagnostics crash the error path */ }
+
+        // Recorded only when the log is on AND the server actually answered.
+        if (logChatFailures(chatId()) && genError.reachedServer()) {
+            val notReported = app.getString(R.string.provider_value_not_reported)
+            val providerErrorRaw = evidence.errorMessages.joinToString("\n").ifBlank { null }
+                ?: e.message?.trim()?.ifBlank { null } ?: "(no message)"
+            try {
+                sink.providerFailureLog(ProviderFailure(
+                    configured ?: notReported,
+                    evidence.actualServingProvider?.trim()?.ifBlank { null } ?: notReported,
+                    model.trim().ifBlank { null } ?: notReported,
+                    app.getString(R.string.provider_function_chat), providerErrorRaw,
+                    requestedRouted, evidence.outerHttpStatus, evidence.embeddedHttpStatus,
+                    evidence.providerCode, evidence.providerType, evidence.providerErrorType,
+                    evidence.contentFilterSide?.wire, evidence.attemptId))
+            } catch (_: Throwable) { }
+        }
+    }
+
+    private fun interrupted(request: ParallelRequest) {
+        val plan = CancelledReplyTerminal.plan(
+            userStop = false, destroying = true, replyStarted = true, requestDispatched = true,
+            screenClosedReason = app.getString(R.string.gen_interrupt_reason_screen_closed)
+        )
+        if (!plan.logAsError) return
+        try {
+            sink.errorLog(plan.errorTag,
+                plan.errorSummary +
+                    "\nModel: ${request.assignment.modelId.ifBlank { "unknown" }}" +
+                    "\nScreen: ${DeviceStateDiagnostics.screen(app)}" +
+                    "\nNetwork: ${DeviceStateDiagnostics.network(app)}")
+        } catch (_: Throwable) { }
+    }
+}

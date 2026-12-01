@@ -97,8 +97,9 @@ class ParallelControllerInstrumentedTest {
         } finally { withContext(Dispatchers.Main.immediate) { controller.close() } }
     }
 
-    @Test fun screenTeardownReconcilesOwnedPartialsWithoutResendingAndKeepsTheBrowsedTab() = fixture { activity, host ->
+    @Test fun closingTheScreenKeepsRequestsRunningAndSavesTheirFinishedRepliesWithoutResending() = fixture { activity, host ->
         val started = Channel<Unit>(Channel.UNLIMITED)
+        val release = CompletableDeferred<Unit>()
         val requests = CopyOnWriteArrayList<ParallelRequest>()
         val controller = withContext(Dispatchers.Main.immediate) {
             ParallelChatController(activity, host) { owner, store ->
@@ -106,7 +107,8 @@ class ParallelControllerInstrumentedTest {
                     requests += request
                     out.text("retained partial ${request.assignment.modelId}")
                     started.send(Unit)
-                    awaitCancellation()
+                    release.await()
+                    out.text(" and the rest")
                 } }, { TokenPricingCatalog(it.assignment.modelId) })
             }.also { it.send("current message") }
         }
@@ -116,17 +118,90 @@ class ParallelControllerInstrumentedTest {
             controller.browse(1, before.slots[3].slotId, before.slots[3].foregroundVersionId)
             controller.close()
         }
-        var reopened = host.stored()
-        while (ParallelResponseSelection.running(reopened)) { delay(20); reopened = host.stored() }
+        // The replies arrive after the screen closed.
+        release.complete(Unit)
+        var saved = host.stored()
+        while (ParallelResponseSelection.running(saved)) { delay(20); saved = host.stored() }
         assertEquals(4, requests.size)
-        assertEquals(before.slots[3].slotId, reopened.foregroundSlotId)
+        assertEquals(before.slots[3].slotId, saved.foregroundSlotId)
         assertEquals(before.slots.flatMap { it.versions }.flatMap { it.attempts }.map { it.requestId },
-            reopened.slots.flatMap { it.versions }.flatMap { it.attempts }.map { it.requestId })
-        assertTrue(reopened.slots.all { it.versions.single().fields["state"] == "interrupted" })
-        assertTrue(reopened.slots.all { it.versions.single().fields["message"]!!.startsWith("retained partial") })
-        val row = host.storedRow()
-        assertFalse(ResponseGroupRecovery.reconcile(row))
-        assertEquals(reopened.foregroundSlotId, (ResponseGroupCodec.read(row) as ResponseGroupRead.Valid).group.foregroundSlotId)
+            saved.slots.flatMap { it.versions }.flatMap { it.attempts }.map { it.requestId })
+        assertTrue(saved.slots.all { it.versions.single().fields["state"] == MessageCompletionState.DONE })
+        saved.slots.forEach { slot ->
+            assertEquals("retained partial ${slot.assignment.modelId} and the rest", slot.versions.single().fields["message"])
+        }
+        assertFalse(ResponseGroupRecovery.reconcile(host.storedRow()))
+        eventually { ParallelReplyRuns.find(host.chatId) == null }
+    }
+
+    @Test fun aReopenedScreenShowsWhatWasSavedMeanwhileAndReceivesTheRestWithoutResending() = fixture { activity, host ->
+        val started = Channel<ParallelRequest>(Channel.UNLIMITED)
+        val gates = List(4) { CompletableDeferred<Unit>() }
+        val requests = CopyOnWriteArrayList<ParallelRequest>()
+        val first = withContext(Dispatchers.Main.immediate) {
+            ParallelChatController(activity, host) { owner, store ->
+                ParallelRequestCoordinator(owner, store, { _, _ -> null }, { ParallelTransport { request, out ->
+                    requests += request
+                    val index = request.assignment.modelId.substringAfterLast('-').toInt()
+                    out.text("answer-$index")
+                    started.send(request)
+                    gates[index].await()
+                } }, { TokenPricingCatalog(it.assignment.modelId) })
+            }.also { it.send("current message") }
+        }
+        repeat(4) { started.receive() }
+        withContext(Dispatchers.Main.immediate) { first.close() }
+        // One reply finishes while no screen shows the chat.
+        gates[0].complete(Unit)
+        eventually { host.stored().slots[0].versions.single().fields["state"] == MessageCompletionState.DONE }
+
+        // The chat is opened again: a new screen reads it and links itself.
+        val reopened = Host(host.chatId)
+        val running = HashSet<String>()
+        val second = withContext(Dispatchers.Main.immediate) {
+            reopened.messages.addAll(ChatPreferences.getChatPreferences()
+                .getChatByIdResult(context, host.chatId, DamagedChatOperation.OPENING_A_CHAT).messages)
+            ParallelChatController(activity, reopened) { _, _ -> error("The running requests are reused, never made again") }
+                .also { assertTrue(it.attachRunning(running) { true }) }
+        }
+        try {
+            val assistantId = withContext(Dispatchers.Main.immediate) { reopened.messages.last()["message_id"] as String }
+            assertEquals(setOf(assistantId), running)
+            withContext(Dispatchers.Main.immediate) {
+                assertTrue(second.busy)
+                assertEquals(MessageCompletionState.DONE, reopened.group().slots[0].versions.single().fields["state"])
+            }
+            gates.forEach { it.complete(Unit) }
+            reopened.finished.await()
+            withContext(Dispatchers.Main.immediate) {
+                assertFalse(second.busy)
+                assertTrue(reopened.group().slots.all { it.versions.single().fields["state"] == MessageCompletionState.DONE })
+            }
+            assertEquals(reopened.group().slots.map { it.versions.single().fields["message"] }, host.stored().slots.map { it.versions.single().fields["message"] })
+            assertEquals(4, requests.size)
+        } finally { withContext(Dispatchers.Main.immediate) { second.close() } }
+    }
+
+    @Test fun deletingTheChatWhileNoScreenShowsItStopsItsRequestsAndWritesNothingMore() = fixture { activity, host ->
+        val started = Channel<Unit>(Channel.UNLIMITED)
+        val stopped = CompletableDeferred<Unit>()
+        val controller = withContext(Dispatchers.Main.immediate) {
+            ParallelChatController(activity, host) { owner, store ->
+                ParallelRequestCoordinator(owner, store, { _, _ -> null }, { ParallelTransport { _, out ->
+                    out.text("partial")
+                    started.send(Unit)
+                    try { awaitCancellation() } finally { stopped.complete(Unit) }
+                } }, { TokenPricingCatalog(it.assignment.modelId) })
+            }.also { it.send("current message") }
+        }
+        repeat(4) { started.receive() }
+        withContext(Dispatchers.Main.immediate) { controller.close() }
+        val before = host.storedRow()
+        ParallelReplyRuns.markChatsDeleted(setOf(host.chatId))
+        stopped.await()
+        assertNull(ParallelReplyRuns.find(host.chatId))
+        delay(200)
+        assertEquals(before, host.storedRow())
     }
 
     @Test fun deletingOnlyTheVisibleUserKeepsRegenerationAndTheNextTurnUsable() = fixture { activity, host ->

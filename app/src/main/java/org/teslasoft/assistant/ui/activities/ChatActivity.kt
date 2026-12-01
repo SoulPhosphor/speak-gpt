@@ -2714,7 +2714,9 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         // the conversation's own work ends with them.
         val continuing = session.screen !== this || session.continuesWithoutScreen()
         if (!continuing) session.cancelWork()
-        parallelChat.close()
+        // Parallel Responses already sent keep running and saving; a continuing
+        // conversation keeps receiving them in its rows.
+        parallelChat.close(keepsWriting = continuing)
         org.teslasoft.assistant.util.ResourceDiagnostics.chatScreenDestroyed(
             this, this, isFinishing, isChangingConfigurations
         )
@@ -2942,10 +2944,20 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                 // A reply still being received (with no screen) keeps its row as is.
                 val liveReplyRowId = org.teslasoft.assistant.conversation.reply.ReplyRunRegistry.active(chatId)
                     ?.takeIf { !it.ended }?.replyRowId.orEmpty()
+                // Parallel Responses still being received with no screen keep
+                // their rows; what they saved meanwhile is put into them here.
+                val liveParallelRows = HashSet<String>()
+                if (!parallelChat.attachRunning(liveParallelRows) {
+                        readStamp == null || org.teslasoft.assistant.conversation.reply.ReplyRunRegistry.isCurrent(chatId, readStamp)
+                    }) {
+                    initSettings()
+                    return
+                }
                 for (message: HashMap<String, Any> in messages) {
                     if (liveReplyRowId.isNotBlank() &&
                         org.teslasoft.assistant.preferences.MessageIdentity.idOf(message) == liveReplyRowId
                     ) continue
+                    if (message["message_id"] in liveParallelRows) continue
                     if (message.containsKey(org.teslasoft.assistant.conversation.responsegroups.ResponseGroupCodec.KEY)) {
                         if (org.teslasoft.assistant.conversation.responsegroups.ResponseGroupRecovery.reconcile(message)) reconciledStreaming = true
                         continue
@@ -3020,9 +3032,14 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             // surfaced (a dialog + Summoning Circle, or the API Endpoints screen).
             handleProviderRestoreOutcome()
             if (live) {
+                // The conversation's rows are this screen's: its Parallel Responses now show here.
+                parallelChat.attachRunning(HashSet()) { true }
+                parallelChat.showRunning()
                 showRunningConversation()
             } else {
                 attachToRunningReply()
+                // Parallel Responses still being received hold the turn controls, as when sent here.
+                parallelChat.showRunning()
                 resumeWaitingImageApproval()
                 // A last message with no reply (Android ended the app before
                 // its turn could finish) offers Retry; nothing resends it by itself.

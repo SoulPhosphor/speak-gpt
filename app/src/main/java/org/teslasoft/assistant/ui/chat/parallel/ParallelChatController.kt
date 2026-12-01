@@ -69,22 +69,33 @@ internal class ParallelChatController(private val activity: FragmentActivity, pr
     private var editJob: Job? = null
     /** Groups of deleted messages whose requests may still report back. */
     private class DeletedGroup(var row: HashMap<String, Any>, var group: ResponseGroup)
-    private val deletedGroups = HashMap<String, DeletedGroup>()
+    // Read from request threads, through the screen link, after this screen closes.
+    private val deletedGroups = java.util.concurrent.ConcurrentHashMap<String, DeletedGroup>()
+    // A hands-free conversation still holds this screen's rows after it closed.
+    private var writesAfterClose = false
     val busy get() = active || pendingSave || mutating || stopping
     private val prefs get() = Preferences.getPreferences(activity, host.chatId)
-    private val chatScope by lazy { ParallelChatScope(host.chatId) }
+    // The chat's requests, owned apart from this screen (ParallelReplyRuns).
+    private var runs: ParallelReplyRuns.Entry? = null
+    private val entry: ParallelReplyRuns.Entry get() = runs ?: ParallelReplyRuns.obtain(activity, host.chatId) { created ->
+        coordinatorFactory?.invoke(created.owner, created.persistence) ?: ParallelRuntime.forChat(activity.applicationContext,
+            host.chatId, created.owner, canonicalSourcesChanged = {},
+            confirmImage = { request, prompt -> created.screen?.confirmImage(request, prompt) ?: false },
+            persistence = created.persistence, keepAliveOwner = { created.screen?.conversationOwner })
+    }.also { runs = it; if (!closed) linkChanged(ParallelReplyRuns.linkSending(it, link)) }
+    private val chatScope get() = entry.chat
     private val detachedPersistence by lazy { StoredParallelGroups(activity.applicationContext, chatScope) {} }
     private val persistence = object : ParallelGroupPersistence {
         override fun read(target: ResponseGroupTarget): ResponseGroup = runBlocking<ResponseGroup?>(Dispatchers.Main.immediate) {
             deletedGroups[target.assistantMessageId]?.let { return@runBlocking it.group }
-            if (closed) return@runBlocking null
+            if (closed && !writesAfterClose) return@runBlocking null
             owned(target).second
         } ?: detachedPersistence.read(target)
         override fun update(target: ResponseGroupTarget, transform: (ResponseGroup?) -> ResponseGroup): ResponseGroup =
             runBlocking<ResponseGroup?>(Dispatchers.Main.immediate) {
                 // A deleted message's group never returns to the chat.
                 deletedGroups[target.assistantMessageId]?.let { return@runBlocking keepDeleted(it, transform) }
-                if (closed) return@runBlocking null
+                if (closed && !writesAfterClose) return@runBlocking null
                 val actual = chatScope.target(target)
                 val index = host.messages.indexOfFirst { it["message_id"] == actual.assistantMessageId }
                 check(actual.chatId == host.chatId)
@@ -113,7 +124,8 @@ internal class ParallelChatController(private val activity: FragmentActivity, pr
                     host.save() // Restore a failed SharedPreferences process-local write, without resending.
                     throw ParallelPersistenceException("write_failed")
                 }
-                host.changed(index, change.canonicalChanged)
+                // A continuing conversation's projection follows its rows.
+                if (!closed || writesAfterClose) host.changed(index, change.canonicalChanged)
                 after
             } ?: detachedPersistence.update(target, transform)
 
@@ -121,10 +133,26 @@ internal class ParallelChatController(private val activity: FragmentActivity, pr
             ChatHistoryWriteOrder.shared.awaitSaved(chatScope.target(target).chatId)
         }
     }
-    private val coordinatorDelegate = lazy { coordinatorFactory?.invoke(scope, persistence) ?: ParallelRuntime.forChat(activity, host.chatId, scope,
-        canonicalSourcesChanged = {}, confirmImage = { request, prompt ->
+    private val link = object : ParallelScreenLink {
+        override val persistence: ParallelGroupPersistence get() = this@ParallelChatController.persistence
+        override val conversationOwner get() = host.conversationOwner
+        override suspend fun confirmImage(request: ParallelRequest, prompt: String) =
             confirm("${request.assignment.label}\n\n$prompt", R.string.image_gen_action_create)
-        }, persistence = persistence, keepAliveOwner = { host.conversationOwner }) }
+        override fun keepsAfterClose(target: ResponseGroupTarget) = deletedGroups.containsKey(target.assistantMessageId)
+        override fun keepsAnyAfterClose() = deletedGroups.isNotEmpty()
+        override fun install(groups: Collection<ResponseGroup>): List<Int> = groups.mapNotNull { group ->
+            val index = host.messages.indexOfFirst { it["message_id"] == group.assistantMessageId }
+            val row = host.messages.getOrNull(index) ?: return@mapNotNull null
+            val current = (ResponseGroupCodec.read(row) as? ResponseGroupRead.Valid)?.group
+            if (current == null || current.groupId != group.groupId || current == group) return@mapNotNull null
+            host.messages[index] = HashMap(ResponseGroupEdits.install(row, group))
+            index
+        }
+    }
+    private fun linkChanged(positions: List<Int>) {
+        if (!closed) positions.forEach { host.changed(it, true) }
+    }
+    private val coordinatorDelegate = lazy { entry.coordinator }
     private val coordinator by coordinatorDelegate
 
     fun configured(): Boolean = prefs.readExperimentalSetup()?.mode == ExperimentalSetup.Mode.PARALLEL
@@ -178,7 +206,10 @@ internal class ParallelChatController(private val activity: FragmentActivity, pr
                     if (setup.lastMessageOnly) "last_message_only" else "full_history",
                     prepared.context, prepared.current, prepared.slots, setup.models.indexOfFirst { it.id == setup.primaryId }, System.currentTimeMillis())
                 pendingTurn = PendingTurn(raw, base, group.groupId)
-                coordinator.dispatch(host.chatId, group, prepared.commitContext).await()
+                // Sent requests belong to the chat, not this screen: leaving
+                // it neither stops them nor their saving.
+                val requests = coordinator
+                outlivingScreen { requests.dispatch(host.chatId, group, prepared.commitContext) }.await()
                 offerSaveRetry()
                 if (!closed && !pendingSave) {
                     val settled = persistence.read(ResponseGroupTarget(host.chatId, group.assistantMessageId, group.groupId))
@@ -310,7 +341,9 @@ internal class ParallelChatController(private val activity: FragmentActivity, pr
             try { host.beforeRegenerate(position) {
                 active = true; host.busy(true)
                 try {
-                    coordinator.regenerate(ResponseGroupTarget(host.chatId, group.assistantMessageId, group.groupId), group.foregroundSlotId).await()
+                    val requests = coordinator
+                    val target = ResponseGroupTarget(host.chatId, group.assistantMessageId, group.groupId)
+                    outlivingScreen { requests.regenerate(target, group.foregroundSlotId) }.await()
                     offerSaveRetry()
                 } catch (e: CancellationException) { throw e }
                 catch (_: Exception) { notice(activity.getString(R.string.parallel_prepare_failed)) }
@@ -355,6 +388,20 @@ internal class ParallelChatController(private val activity: FragmentActivity, pr
                     if (!closed) { host.busy(busy); if (!busy) host.settled() }
                 }
             }
+        }
+    }
+
+    /**
+     * Runs [block] as the chat's work rather than this screen's: closing the
+     * screen stops only the wait, while Stop or a deletion stops the work
+     * too and waits for it to wind down.
+     */
+    private suspend fun <T> outlivingScreen(block: suspend () -> T): T {
+        val work = entry.owner.async { block() }
+        try { return work.await() }
+        catch (e: CancellationException) {
+            if (!closed) { work.cancel(e); withContext(NonCancellable) { work.join() } }
+            throw e
         }
     }
 
@@ -436,7 +483,7 @@ internal class ParallelChatController(private val activity: FragmentActivity, pr
         pendingSave = unsavedOutsideDeleted()
         host.busy(busy)
         // Results held back by an earlier failed save now go to the usage log.
-        if (coordinator.unsavedTargets().any { it.assistantMessageId in deletedGroups }) scope.launch {
+        if (coordinator.unsavedTargets().any { deletedGroups.containsKey(it.assistantMessageId) }) scope.launch {
             coordinator.flush()
             refreshSaveState()
             if (!closed) host.busy(busy)
@@ -446,7 +493,7 @@ internal class ParallelChatController(private val activity: FragmentActivity, pr
     /** Unsaved evidence that still belongs to the chat (a deleted group's is
      *  routed to the usage log instead). */
     private fun unsavedOutsideDeleted(): Boolean =
-        coordinator.unsavedTargets(includeRetired = false).any { it.assistantMessageId !in deletedGroups } ||
+        coordinator.unsavedTargets(includeRetired = false).any { !deletedGroups.containsKey(it.assistantMessageId) } ||
             pendingTitleReceipts.isNotEmpty()
 
     private fun keepAbandonedTitleReceipt(entry: UsageLogEntry) {
@@ -528,10 +575,50 @@ internal class ParallelChatController(private val activity: FragmentActivity, pr
         if (!closed) MaterialAlertDialogBuilder(activity, R.style.App_MaterialAlertDialog).setMessage(message).setPositiveButton(R.string.okay, null).show()
     }
 
-    fun close() {
-        // Terminal checkpoints use guarded storage after teardown, never a stale screen snapshot.
+    /**
+     * Shows the chat's requests that kept running while no screen showed
+     * them, once this screen read the chat. Main thread. Returns false when
+     * [readIsCurrent] says the read is out of date (read the chat again);
+     * otherwise [stillRunning] holds the assistant message IDs still being
+     * received, which are not reconciled as interrupted.
+     */
+    fun attachRunning(stillRunning: MutableSet<String>, readIsCurrent: () -> Boolean): Boolean {
+        val running = ParallelReplyRuns.link(host.chatId, link, readIsCurrent) ?: return false
+        stillRunning.addAll(running)
+        if (running.isEmpty() || active) return true
+        runs = ParallelReplyRuns.find(host.chatId)
+        val targets = coordinator.runningTargets().filterTo(HashSet()) { it.assistantMessageId in running }
+        active = true
+        val token = operationToken
+        operationJob = scope.launch {
+            try {
+                coordinator.awaitTargets(targets)
+                offerSaveRetry()
+            } finally {
+                if (token == operationToken) {
+                    active = false
+                    if (!closed) { host.busy(busy); if (!mutating && !stopping) host.settled() }
+                }
+            }
+        }
+        return true
+    }
+
+    /** Shows the turn controls as busy while requests found by [attachRunning] run. Main thread. */
+    fun showRunning() {
+        if (active && !closed) host.busy(true)
+    }
+
+    /**
+     * The screen closed. Requests already sent keep running and saving
+     * (ParallelReplyRuns); with [keepsWriting] the chat's hands-free
+     * conversation still holds the rows, so they keep writing into them.
+     */
+    fun close(keepsWriting: Boolean = false) {
         closed = true
+        writesAfterClose = keepsWriting
         scope.cancel()
+        ParallelReplyRuns.unlink(host.chatId, link, keepsWriting)
     }
 
     companion object {

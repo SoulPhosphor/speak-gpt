@@ -221,6 +221,7 @@ object ChatSetReplacementCoordinator {
         runCatching { org.teslasoft.assistant.preferences.ChatHistoryWriteOrder.shared.discardAll() }
         // Nor may a reply still being received with no screen write to it.
         runCatching { org.teslasoft.assistant.conversation.reply.ReplyRunRegistry.discardAll() }
+        runCatching { org.teslasoft.assistant.conversation.parallel.ParallelReplyRuns.discardAll() }
         // A hands-free conversation running with no screen held the replaced chat.
         runCatching { org.teslasoft.assistant.ui.activities.ChatSessionRegistry.chatSetReplaced() }
         runCatching { org.teslasoft.assistant.tts.api.PreservedVoiceAudio.chatSetReplaced(appContext) }

@@ -55,6 +55,6 @@ internal object ParallelRuntime {
                     ?: org.teslasoft.assistant.conversation.voice.SessionOwner(chat.currentId, java.util.UUID.randomUUID().toString())
                 val acquired = GenerationForegroundService.begin(app, chat.currentId, null, owner = owner)
                 AutoCloseable { if (acquired) GenerationForegroundService.end(app, owner = owner) }
-            })
+            }, report = ParallelFailureLog(app, chatId = { chat.currentId }))
     }
 }
