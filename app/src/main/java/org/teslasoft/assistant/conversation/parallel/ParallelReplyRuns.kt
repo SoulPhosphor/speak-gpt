@@ -27,6 +27,7 @@ internal interface ParallelScreenLink {
     fun keepsAnyAfterClose(): Boolean
     /** Puts the latest saved groups into the screen's rows; returns the rows changed. Main thread. */
     fun install(groups: Collection<ResponseGroup>): List<Int>
+    fun imageApprovalsChanged(target: ResponseGroupTarget) {}
 }
 
 /**
@@ -45,6 +46,11 @@ internal object ParallelReplyRuns {
     internal class Entry(context: Context, val chat: ParallelChatScope) {
         /** Request lifetime: independent of every screen. */
         val owner = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        val imageApprovals = ParallelImageApprovals { target ->
+            owner.launch {
+                synchronized(lock) { if (!retired) screen?.imageApprovalsChanged(target) }
+            }
+        }
         private val stored = StoredParallelGroups(context.applicationContext, chat) {}
         internal var screen: ParallelScreenLink? = null
         /** A chat screen shows these requests now. */

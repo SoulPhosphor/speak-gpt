@@ -829,8 +829,9 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             this, owner,
             org.teslasoft.assistant.conversation.voice.HandsFreePhase.of(
                 readingAloud = reading,
-                hearingUser = isRecording || transcriptionInProgress,
-                turnInProgress = turn
+                hearingUser = isRecording,
+                turnInProgress = turn,
+                transcribing = transcriptionInProgress
             )
         )
     }
@@ -1124,6 +1125,12 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     // Init states
     internal var isRecording = false
     internal var transcriptionInProgress = false
+        set(value) {
+            if (field == value) return
+            field = value
+            // The notification follows the session's actual work, including without a screen.
+            showHandsFreePhase()
+        }
     internal var isTTSInitialized = false
     internal var appliedDeviceSpeechSettings: List<Any?>? = null
     internal var autoLangDetect = false

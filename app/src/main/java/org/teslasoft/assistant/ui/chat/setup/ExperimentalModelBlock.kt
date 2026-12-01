@@ -78,6 +78,12 @@ internal object ExperimentalModelBlock {
         val capability = EndpointReasoningCapability.resolveWithLearnedRejections(endpoint.reasoningCapabilityByModel,
             endpoint.reasoningRejectedLevelsByModel, model.modelId,
             providerPath = ReasoningProviderPath.forEndpoint(endpoint.host, openRouter))
+        bindThinking(root, settings, capability, update)
+    }
+
+    internal fun bindThinking(root: View, settings: FavoriteModelObject, capability: ReasoningCapability,
+                              update: (FavoriteModelObject) -> Unit) {
+        val context = root.context
         val choices = capability.thinkingChoices()
         val effective = ReasoningSettingsResolver.resolve(null, ReasoningEffort.fromSerialized(settings.reasoningEffort),
             settings.showReasoning, capability).effort
@@ -88,16 +94,18 @@ internal object ExperimentalModelBlock {
             capability.reasoningMandatory -> context.getString(R.string.reasoning_effort_fixed)
             else -> context.getString(R.string.reasoning_effort_auto)
         }
+        val showThinking = View.OnClickListener {
+            AppDropdown.show(thinking, choices.map { ReasoningEffortLabels.label(context, it) }, choices.indexOf(effective)) { index ->
+                update(settings.copy().apply { reasoningEffort = choices[index].serialized })
+            }
+        }
         root.findViewById<View>(R.id.row_reasoning).apply {
             isVisible = true
             isEnabled = choices.isNotEmpty()
             alpha = if (isEnabled) 1f else 0.5f
-            setOnClickListener {
-                AppDropdown.show(thinking, choices.map { ReasoningEffortLabels.label(context, it) }, choices.indexOf(effective)) { index ->
-                    update(settings.copy().apply { reasoningEffort = choices[index].serialized })
-                }
-            }
+            setOnClickListener(showThinking)
         }
         thinking.isEnabled = choices.isNotEmpty()
+        thinking.setOnClickListener(showThinking)
     }
 }

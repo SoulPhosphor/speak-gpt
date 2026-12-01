@@ -6,6 +6,9 @@ import androidx.fragment.app.FragmentActivity
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
 import com.google.gson.Gson
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
@@ -30,6 +33,61 @@ import java.util.concurrent.CopyOnWriteArrayList
 class ParallelControllerInstrumentedTest {
     private val context: Context get() = ApplicationProvider.getApplicationContext()
     private fun id() = UUID.randomUUID().toString()
+
+    @Test fun pendingImageRequestsSurviveReopenAndRefuseASendWithoutChangingItsDraft() = fixture { activity, host ->
+        val first = withContext(Dispatchers.Main.immediate) {
+            ParallelChatController(activity, host) { owner, store ->
+                ParallelRequestCoordinator(owner, store, { _, _ -> null }, { ParallelTransport { request, out ->
+                    val index = request.assignment.modelId.substringAfterLast('-').toInt()
+                    if (index == 1 || index == 3) {
+                        val allow = ParallelReplyRuns.find(host.chatId)!!.imageApprovals.request(request, "image prompt $index")
+                        out.text("image allowed=$allow")
+                    } else out.text("whole answer")
+                } }, { TokenPricingCatalog(it.assignment.modelId) })
+            }.also { it.send("current message") }
+        }
+        eventually { ParallelReplyRuns.find(host.chatId)?.imageApprovals?.snapshot()?.size == 2 }
+        withContext(Dispatchers.Main.immediate) { first.close() }
+        val reopened = Host(host.chatId).apply { rawInput = "Keep this unsent prompt exactly." }
+        val second = withContext(Dispatchers.Main.immediate) {
+            reopened.messages.addAll(ChatPreferences.getChatPreferences()
+                .getChatByIdResult(context, host.chatId, DamagedChatOperation.OPENING_A_CHAT).messages)
+            ParallelChatController(activity, reopened) { _, _ -> error("Reuse the existing requests") }
+                .also { assertTrue(it.attachRunning(HashSet()) { true }) }
+        }
+        try {
+            val approvals = ParallelReplyRuns.find(host.chatId)!!.imageApprovals
+            withContext(Dispatchers.Main.immediate) {
+                assertEquals(2, second.pendingImageSlots(1).size)
+                assertTrue(second.beforeSend { error("The pending request must block sending") })
+                assertEquals("Keep this unsent prompt exactly.", reopened.rawInput)
+                assertEquals(2, reopened.messages.size)
+                assertEquals(reopened.group().slots[1].slotId, reopened.group().foregroundSlotId)
+            }
+            val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+            assertNotNull(device.wait(Until.findObject(By.text("Multiple Models Requested to Make an Image")), 5_000))
+            device.wait(Until.findObject(By.res("android:id/button1")), 5_000)!!.click()
+            withContext(Dispatchers.Main.immediate) {
+                val group = reopened.group()
+                second.browse(1, group.slots[1].slotId, group.slots[1].foregroundVersionId)
+            }
+            assertNotNull(device.wait(Until.findObject(By.text("image prompt 1")), 5_000))
+            device.wait(Until.findObject(By.res("android:id/button2")), 5_000)!!.click()
+            eventually { second.pendingImageSlots(1).size == 1 }
+            assertEquals("Keep this unsent prompt exactly.", reopened.rawInput)
+            val remaining = approvals.snapshot().single()
+            assertEquals("fixture-3", remaining.request.assignment.modelId)
+            approvals.decide(remaining, true)
+            reopened.finished.await()
+            assertEquals("Keep this unsent prompt exactly.", reopened.rawInput)
+            assertTrue(second.pendingImageSlots(1).isEmpty())
+            assertEquals("image allowed=false", reopened.group().slots[1].versions.single().fields["message"])
+            assertEquals("image allowed=true", reopened.group().slots[3].versions.single().fields["message"])
+        } finally { withContext(Dispatchers.Main.immediate) {
+            ParallelReplyRuns.find(host.chatId)?.coordinator?.signalCancelAll()
+            second.close()
+        } }
+    }
 
     @Test fun outOfOrderFailureStopBrowsingAndOneSlotRegenerationKeepTheirOwners() = fixture { activity, host ->
         val gates = List(4) { CompletableDeferred<Unit>() }

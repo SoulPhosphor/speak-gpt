@@ -926,6 +926,10 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         override val unavailable get() = chatStorageUnavailable || deletingChat
         override val imagineCommandEnabled get() = preferences?.getImagineCommandGlobal() == true || explicitImagineDraft
         override val conversationOwner get() = session.owner
+        override fun reveal(position: Int) {
+            (chat?.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(position, 0)
+                ?: chat?.scrollToPosition(position)
+        }
         override suspend fun prepareBase(raw: String, setup: ExperimentalSetup): ParallelTurnBase {
             ensureImageSummaries()
             val stored = prefix + raw + endSeparator
@@ -1454,7 +1458,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
      * avoid stomping that cue.
      */
     internal fun refreshConversationButton() {
-        if (parallelChat.busy) { ParallelChatController.bindBusy(btnSend, progress, true); return }
+        if (parallelChat.busy) { ParallelChatController.bindBusy(btnSend, progress, true, parallelChat.awaitingImageApproval); return }
         if (isHandsFreeEngaged()) return
         btnSend?.apply {
             background = null
@@ -7025,6 +7029,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
      * catches taps while the button is disabled during generation/readback).
      */
     private fun onConversationButtonTapped() {
+        if (!messageInput?.text.isNullOrEmpty() && parallelChat.blockSendForImageApproval()) return
         if (parallelChat.busy) return
         when {
             isHandsFreeEngaged() -> stopHandsFreeByUser()
@@ -7604,6 +7609,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
     }
 
     override fun hasParallelUnsaved(position: Int) = parallelChat.unsaved(position)
+    override fun pendingParallelImageSlots(position: Int) = parallelChat.pendingImageSlots(position)
     override fun onParallelRetrySave() = parallelChat.retrySave()
     override fun onParallelBrowse(position: Int, slotId: String, versionId: String) {
         disableAutoScroll = true

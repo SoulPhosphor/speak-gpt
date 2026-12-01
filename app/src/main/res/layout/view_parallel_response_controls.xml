@@ -2,7 +2,14 @@
     android:id="@+id/parallel_response_controls" style="@style/Widget.App.ParallelResponse.Controls" android:visibility="gone">
     <com.google.android.material.button.MaterialButton android:id="@+id/parallel_retry_save" style="@style/AppButton.Primary.Inline" android:text="@string/parallel_retry_save" android:visibility="gone" />
     <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content">
-        <LinearLayout android:id="@+id/parallel_response_tabs" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" />
+        <FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
+            <LinearLayout android:id="@+id/parallel_response_tabs" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:orientation="horizontal"
+                android:paddingBottom="@dimen/parallel_response_tab_padding" />
+            <View android:id="@+id/parallel_response_indicator" android:layout_width="0dp"
+                android:layout_height="@dimen/quick_settings_segment_stroke_width"
+                android:layout_gravity="bottom" android:background="?attr/colorPrimary" />
+        </FrameLayout>
     </HorizontalScrollView>
     <TextView android:id="@+id/parallel_response_status" style="@style/Widget.App.Row.Subtitle" />
     <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content">
