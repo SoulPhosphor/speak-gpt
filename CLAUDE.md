@@ -5,6 +5,7 @@ These are the standing operating rules for agents working with the owner and thi
 ## 1. Start with the actual assignment
 
 - The owner's current request determines the task, scope, and priority. A roadmap or older agent plan cannot block a task the owner has assigned.
+- Add or change standing instructions only when the owner asks for that work. A rule written by an agent, or its presence in this file, is not evidence that the owner requested it. Do not attribute inferred restrictions to the owner.
 - Read this file, then the relevant feature specification, assigned work order, current code, and tests. Read only the sections and files needed for the assignment.
 - For multi-stage plans, implement **only the assigned step** and its explicitly required dependencies. Do not begin subsequent steps, add future scaffolding, or redesign the plan while implementing a step.
 - Treat a plan's **proposed** items as proposals, not permission to build them. Respect explicit owner decisions and approval gates recorded in the active task. An older AI-written document calling something "approved" or "binding" is not proof that the owner approved it. If the approval cannot be verified from the owner's clear instruction or an explicitly authoritative current decision record, ask instead of assuming.
@@ -210,32 +211,49 @@ Before requesting more crash reports, backup files, or diagnostic artifacts, ver
 
 **Never remove a diagnostic line unless the owner specifically tells you to remove that line.** This includes diagnostic lines in tests. You cannot know what the owner approved elsewhere, so never treat an existing line as unapproved. If a change makes a line's values unavailable, keep the line and supply the same values. Tests may gain diagnostic lines where they help find a failure later: place each at the moment it describes, and make it clear and readable where it is shown.
 
-## 8. Branches, checks, reviews, and merges
+## 8. Branches, Checks, Reviews, and Merges
 
-### Implementation workflow
+### Scope and Permissions
 
-For code work, use this sequence:
+The owner directs the work. The agent is responsible for implementation, test selection, diagnosis and routine technical repairs. Do not make the owner choose test commands, assess code correctness or relay technical instructions between agents.
 
-1. Fetch `main`, confirm its current commit, and branch from that commit unless the owner explicitly names a different target. Inspect relevant code, finish the assigned changes, and review the full diff yourself.
-2. Run the full local checks once, when the work is complete, and fix failures: `./gradlew testDebugUnitTest assembleBeta assembleDebugAndroidTest` (one invocation, so build outputs are shared). Do not open a code PR with known failed local checks.
-3. Open one pull request once the work is complete, required owner decisions are resolved, and local checks pass.
-4. Android Checks must pass on **the final commit**. Investigate and fix real failures, running the focused tests for the fix before pushing.
-5. Codex reviews each PR automatically when it is opened (see **Codex reviews** below). Validate each finding against the actual code and owner-approved behavior, fix valid findings, and reply with the reason for any finding not fixed.
-6. Do not merge work whose checks are still running or failed. Merge only with the owner's explicit permission for that PR, into **`main`** (or a different integration branch the owner designates), using an ordinary merge method and no force-push.
+The owner may add requirements while work is underway. Do not open a PR or merge until the owner has finished giving the assignment. A pause, question or silence is not a completion signal. Once the scope is complete, finish the work, create the PR and merge after appropriate checks and required Codex review pass, using the owner's existing authorization. Do not ask again for permission already given. Respect any explicit hold or instruction not to merge.
 
-**One pull request per session.** Combine all changes made in one session into a single pull request, including documentation, instruction and code changes. Split them only for an extremely good reason, and state that reason in each PR.
+Combine related work where practical. When asked to combine existing PRs or use another reviewer, inspect conflicts and interactions in the combined result and carry out the request. Do not invent restrictions based on the number of PRs, reviews or reviewers.
 
-**Codex reviews:** Codex usage is limited, which is why a session's work goes into one pull request. Codex starts a review automatically when a pull request is opened, so open a PR only once implementation, self-review and the necessary testing are finished. Never comment `@codex review` to request that opening review. Every later commit pushed to the PR is reviewed too, whatever it fixes (a Codex finding, a CI failure or anything else): once its focused checks pass, comment `@codex review` on that commit without asking, and repeat until Codex reports no remaining valid findings on the final commit. Required testing and CI verification apply in full whether or not Codex reviews.
+### Testing Judgment
 
-**Documentation-only PRs:** do not run local checks or Android builds when every change is documentation; inspect the complete replacement text, links, scope, and diff instead, and never claim tests were executed when they were not. A PR containing both documentation and code follows the code workflow above.
+Choose checks based on the changed behavior, affected dependencies and consequences of failure. Full testing is allowed whenever warranted. Do not impose either a blanket requirement to run everything for every edit or a blanket prohibition on full tests. The agent makes and briefly explains this engineering decision.
 
-After opening a PR, do not run repetitive status checks or schedule watchers. Check while CI or review action is pending, then stop. If only the owner can decide the remaining blocker, ask once and leave the PR intact.
+A small layout edit may need a real screen-inflation check and a Beta build. Shared styles need checks of affected screens. Storage, backup/restore, encryption, concurrency, background voice, native code and shared infrastructure can need broader suites and checks of overlapping actions. Changed-line counts alone do not determine the scope.
 
-**Testing during development:** run focused tests for the code you changed; widen them when a change touches shared code. Do not rerun unchanged tests against unchanged code or rebuild the whole app after every small edit. The full local checks above run once, before the PR opens. A fix made after that (for CI, Codex or review) runs the focused tests for what it changed, widened for shared code, but not the full local checks again: Android Checks reruns the full unit tests, both builds and the device tests on every pushed commit, and must pass on the final commit, never on a different commit's run.
+Run focused checks during development and broaden them when justified. Avoid tests that merely repeat a label or pin source formatting. Never remove, disable or weaken existing tests simply to get a passing result.
 
-**CI efficiency and reliability:** Android Checks runs once per pull-request commit and on `main`. Avoid redundant builds and runs while preserving all required coverage. Distinguish infrastructure failures (runner, emulator, network, rate limits) from application and test failures using the run's logs and diagnostics. Record each infrastructure failure in the open GitHub issue **CI Reliability Log** (run link, commit, job and step, exact error, diagnosis, resolution), adding to an existing failure signature instead of duplicating it. Investigate recurring failures before rerunning; rerun a job at most once. Never remove, disable or weaken a test to get a passing result.
+Keep passing results that still cover the code, inputs, dependencies and configuration being delivered. Another reviewer, elapsed time or an unrelated documentation edit does not by itself require restarting tests. Changed inputs or dependencies can require fresh verification; determine what is affected rather than automatically repeating everything.
 
-**Completion reporting:** Separate what was changed, which tests actually ran, the GitHub/CI/review status, and any behavior that still needs on-device confirmation. Green CI alone does not prove an observed runtime symptom is fixed; the owner verifies the real device behavior.
+Finish and inspect related corrections before pushing them together. Do not push each small edit and repeatedly cancel a useful run. Check how the configured automation responds before pushing; instructions alone cannot prevent GitHub from restarting checks. Avoid duplicating a full local run immediately before an equivalent CI run without a technical reason. If a combined local run is appropriate, use one invocation so outputs are shared: `./gradlew testDebugUnitTest assembleBeta assembleDebugAndroidTest`. Validate workflow-only changes with workflow and automation checks instead of requiring an unrelated local Android rebuild.
+
+### Failed Checks and Disclosure
+
+Investigate failed checks and make routine technical repairs within the assignment without repeatedly asking whether to continue or retest. Determine which checks the repair affects. Retry infrastructure failures when evidence supports retrying; investigate recurring failures instead of blindly restarting everything. Do not invent numerical retry limits.
+
+Report failed checks promptly, including recurring or pre-existing backup failures. State what failed, whether tests actually ran, its known effect on this work, what was repaired and what remains unresolved. An older or unrelated failure must not be silently dismissed. Distinguish dependency-download and emulator failures from defects in the app.
+
+Do not claim an unrun check passed, present unresolved failed required checks as success, or hide unfinished work until the owner asks. Handle engineering decisions yourself. Ask only when the resolution needs a genuinely missing product decision, work outside the authorized scope or an unavoidable tradeoff.
+
+### Codex Review
+
+Every PR containing code changes requires Codex review, including build, workflow and test code. Documentation-only PRs do not require Codex review.
+
+Codex starts the opening review automatically; do not duplicate it with an opening `@codex review` comment. Batch follow-up code corrections, run relevant checks, then request review of the updated code. Ensure all final code changes are covered and valid findings addressed before merging. A documentation-only follow-up does not require fresh code review. Additional useful review is allowed; review counts do not establish correctness.
+
+### Questions, Waiting, and Completion
+
+Inspect the assignment and relevant code, then raise known product questions together before dependent implementation. Do not ask the owner to reconfirm a clear instruction or repeat an answered question. If a genuinely new decision arises, explain the specific choice and consequence promptly.
+
+While waiting for the owner's answer, save the work, state the question and end the turn. Do not remain active polling, subscribe to updates, schedule watchers or repeatedly check for a reply. When only CI or review is pending, report its link and state and yield; check when work resumes or a completion notification arrives. Ongoing monitoring requires the owner's request.
+
+At handoff or completion, report what changed, what was tested, the actual PR/CI/Codex state, and material known defects, unfinished requirements and unverified behavior. Explain any specific phone confirmation needed without transferring technical code review to the owner. Green checks alone do not prove that an observed phone symptom is fixed.
 
 ### App build identity
 

@@ -99,9 +99,10 @@ jobs:
             "$RUNNER_TEMP/real-whisper/_deps/whisper-src/samples/jfk.wav"
 
       - name: Run unit tests
-        # The three app variants have a large Android/PDF/OCR classpath. Keep
-        # their Kotlin compilation and JVM test workers inside runner memory.
-        run: ./gradlew --no-daemon --max-workers=1 test
+        # All unit tests use the shared test sources; Beta adds branding only
+        # and Release has no separate sources. Run this suite once. The Beta
+        # APK is still built and its actual manifest/label verified below.
+        run: ./gradlew --no-daemon --max-workers=1 testDebugUnitTest
 
       - name: Build debug APK
         run: ./gradlew --no-daemon assembleDebug
@@ -455,3 +456,17 @@ jobs:
             ${{ runner.temp }}/recovery-results
             ${{ runner.temp }}/recovery-emulator.log
           if-no-files-found: error
+
+  publish-beta:
+    name: Publish Verified Beta
+    # A local reusable workflow uses this exact main commit, regardless of
+    # which branch GitHub still lists as the repository default.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs:
+      - test
+      - recovery-instrumentation
+      - hands-free-notification
+    permissions:
+      actions: read
+      contents: write
+    uses: ./.github/workflows/beta-release.yml
