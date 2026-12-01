@@ -69,7 +69,7 @@ class ParallelControllerInstrumentedTest {
             device.wait(Until.findObject(By.res("android:id/button1")), 5_000)!!.click()
             withContext(Dispatchers.Main.immediate) {
                 val group = reopened.group()
-                second.browse(1, group.slots[1].slotId, group.slots[1].foregroundVersionId)
+                second.browseModel(1, group.slots[1].slotId, group.slots[1].foregroundVersionId)
             }
             assertNotNull(device.wait(Until.findObject(By.text("image prompt 1")), 5_000))
             device.wait(Until.findObject(By.res("android:id/button2")), 5_000)!!.click()
@@ -83,6 +83,26 @@ class ParallelControllerInstrumentedTest {
             assertTrue(second.pendingImageSlots(1).isEmpty())
             assertEquals("image allowed=false", reopened.group().slots[1].versions.single().fields["message"])
             assertEquals("image allowed=true", reopened.group().slots[3].versions.single().fields["message"])
+            // Regenerate, then browse the previous version while its model waits for approval.
+            val prior = reopened.group().slots[1]
+            withContext(Dispatchers.Main.immediate) {
+                reopened.finished = CompletableDeferred()
+                assertTrue(second.regenerate(1))
+            }
+            eventually { approvals.snapshot().size == 1 }
+            val waiting = approvals.snapshot().single()
+            withContext(Dispatchers.Main.immediate) {
+                second.browse(1, prior.slotId, prior.foregroundVersionId)
+                assertEquals(prior.foregroundVersionId, reopened.group().slots[1].foregroundVersionId)
+                assertEquals(setOf(prior.slotId), second.pendingImageSlots(1))
+                second.browseModel(1, prior.slotId, prior.foregroundVersionId)
+                assertEquals(waiting.request.versionId, reopened.group().slots[1].foregroundVersionId)
+            }
+            assertNotNull(device.wait(Until.findObject(By.text("image prompt 1")), 5_000))
+            device.wait(Until.findObject(By.res("android:id/button2")), 5_000)!!.click()
+            reopened.finished.await()
+            assertTrue(second.pendingImageSlots(1).isEmpty())
+            assertEquals("Keep this unsent prompt exactly.", reopened.rawInput)
         } finally { withContext(Dispatchers.Main.immediate) {
             ParallelReplyRuns.find(host.chatId)?.coordinator?.signalCancelAll()
             second.close()

@@ -936,7 +936,10 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
                 stop = { slot -> listener?.onParallelStop(position, slot) },
                 savePending = listener?.hasParallelUnsaved(position) == true,
                 retrySave = { listener?.onParallelRetrySave() }, preparedRead = parallelRead,
-                imageRequests = listener?.pendingParallelImageSlots(position).orEmpty())
+                imageRequests = listener?.pendingParallelImageSlots(position).orEmpty(),
+                browseModel = { slot, version -> keepingActionBarInPlace {
+                    listener?.onParallelModelBrowse(bindingAdapterPosition.takeUnless { it == RecyclerView.NO_POSITION } ?: position, slot, version)
+                } })
             if (parallel) versionNav?.visibility = View.GONE else updateVersionNav(chatMessage, position)
 
             btnDetails.setOnClickListener { anchor ->
@@ -3668,6 +3671,7 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
         fun pendingParallelImageSlots(position: Int): Set<String> = emptySet()
         fun onParallelRetrySave() {}
         fun onParallelBrowse(position: Int, slotId: String, versionId: String) {}
+        fun onParallelModelBrowse(position: Int, slotId: String, versionId: String) = onParallelBrowse(position, slotId, versionId)
         fun onParallelStop(position: Int, slotId: String?) {}
         fun onParallelEdit(target: ParallelReplyEditTarget, text: String) {}
         fun onRetryClick()

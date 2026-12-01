@@ -253,7 +253,16 @@ internal class ParallelChatController(private val activity: FragmentActivity, pr
         return true
     }
 
-    fun browse(position: Int, slot: String, version: String, reviewImage: Boolean = true) {
+    /** A model tab opens its pending request; explicit version browsing remains independent. */
+    fun browseModel(position: Int, slot: String, version: String) {
+        val group = (host.messages.getOrNull(position)?.let(ResponseGroupCodec::read) as? ResponseGroupRead.Valid)?.group
+            ?: return
+        val pending = (runs ?: ParallelReplyRuns.find(host.chatId))?.imageApprovals?.forGroup(group)
+            ?.firstOrNull { it.request.slotId == slot }
+        browse(position, slot, pending?.request?.versionId ?: version, reviewImage = true)
+    }
+
+    fun browse(position: Int, slot: String, version: String, reviewImage: Boolean = false) {
         if (closed || host.unavailable) return
         val row = host.messages.getOrNull(position) ?: return
         val group = (ResponseGroupCodec.read(row) as? ResponseGroupRead.Valid)?.group ?: return

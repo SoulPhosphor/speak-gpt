@@ -7615,6 +7615,10 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         disableAutoScroll = true
         parallelChat.browse(position, slotId, versionId)
     }
+    override fun onParallelModelBrowse(position: Int, slotId: String, versionId: String) {
+        disableAutoScroll = true
+        parallelChat.browseModel(position, slotId, versionId)
+    }
     override fun onParallelStop(position: Int, slotId: String?) = parallelChat.stop(position, slotId)
     override fun onParallelEdit(target: org.teslasoft.assistant.ui.chat.parallel.ParallelReplyEditTarget, text: String) = parallelChat.editReply(target, text)
 

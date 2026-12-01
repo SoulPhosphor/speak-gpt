@@ -16,7 +16,8 @@ internal object ParallelResponseTabs {
     fun bind(root: View, row: Map<String, Any>, enabled: Boolean,
         browse: (String, String) -> Unit, stop: (String?) -> Unit,
         savePending: Boolean = false, retrySave: () -> Unit = {},
-        preparedRead: ResponseGroupRead? = null, imageRequests: Set<String> = emptySet()): Boolean {
+        preparedRead: ResponseGroupRead? = null, imageRequests: Set<String> = emptySet(),
+        browseModel: (String, String) -> Unit = browse): Boolean {
         val container = root.findViewById<View>(R.id.parallel_response_controls) ?: return false
         val read = preparedRead ?: ResponseGroupCodec.read(row)
         val group = (read as? ResponseGroupRead.Valid)?.group
@@ -60,7 +61,7 @@ internal object ParallelResponseTabs {
                 })
                 isSelected = slot.slotId == group.foregroundSlotId
                 if (slot.slotId in imageRequests) {
-                    setBackgroundColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary))
+                    setBackgroundColor(MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary))
                     setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnPrimary))
                 }
                 ViewCompat.setAccessibilityHeading(this, false)
@@ -72,7 +73,7 @@ internal object ParallelResponseTabs {
                     compoundDrawableTintList = ColorStateList.valueOf(currentTextColor)
                 }
                 isEnabled = enabled
-                setOnClickListener { browse(slot.slotId, slot.foregroundVersionId) }
+                setOnClickListener { browseModel(slot.slotId, slot.foregroundVersionId) }
             }
             tabs.addView(tab)
         }
