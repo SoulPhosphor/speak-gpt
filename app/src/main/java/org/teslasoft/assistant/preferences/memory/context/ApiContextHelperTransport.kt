@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.preferences.memory.context
 
+import org.teslasoft.assistant.preferences.memory.read
+import org.teslasoft.assistant.preferences.memory.MemoryConfiguration
 import android.content.Context
 import com.aallam.openai.api.chat.ChatCompletionRequest
 import com.aallam.openai.api.chat.ChatMessage
@@ -257,7 +259,7 @@ class ApiContextHelperTransport(context: Context) : ApiContextAssistant.HelperTr
                 logging = LoggingConfig(LogLevel.None, Logger.Simple),
                 // The helper's own time allowance (ApiContextAssistant) is the
                 // real limit; this only bounds a request outside it.
-                timeout = Timeout(socket = ApiContextAssistant.TEXT_ALLOWANCE_MS.milliseconds),
+                timeout = Timeout(socket = MemoryConfiguration.read(appContext).processing.contextAssistance.typedAllowanceMillis.milliseconds),
                 organization = null,
                 headers = extraHeaders,
                 host = OpenAIHost(composeChatHost(endpoint.host, endpoint.chatEndpoint)),

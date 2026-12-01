@@ -438,7 +438,7 @@ class Librarian private constructor(private val appContext: Context) {
     private val loreCacheLock = Any()
     private val loreVectorCache = object : LinkedHashMap<String, FloatArray>(64, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, FloatArray>?): Boolean =
-            size > MemoryConfiguration.forTag(model?.tag).processing.savedMemory.loreVectorCacheMax
+            size > MemoryConfiguration.profileForTag(model?.tag).processing.savedMemory.loreVectorCacheMax
     }
 
     // Possible Match comparison vectors (Step 1.5), same shape as the lore

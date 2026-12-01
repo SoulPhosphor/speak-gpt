@@ -55,9 +55,9 @@ object AssemblyLog {
     private val records = ArrayList<Record>()
 
     @Synchronized
-    fun record(record: Record) {
+    fun record(record: Record, maximumRecords: Int = MAX_RECORDS) {
         records.add(0, record)
-        while (records.size > MAX_RECORDS) records.removeAt(records.size - 1)
+        while (records.size > maximumRecords.coerceAtLeast(0)) records.removeAt(records.size - 1)
     }
 
     @Synchronized

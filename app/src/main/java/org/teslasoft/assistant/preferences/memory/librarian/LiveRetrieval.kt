@@ -124,7 +124,7 @@ object LiveRetrieval {
                     standoutMin = pick(KEY_STANDOUT_MIN, d.standoutMin, 0.0, 10.0),
                     keywordMin = pick(KEY_KEYWORD_MIN, d.keywordMin, 0.05, 1.01),
                     minSpread = pick(KEY_MIN_SPREAD, d.minSpread, 0.001, 0.5),
-                    smallLibrarySize = pick(KEY_SMALL_LIBRARY_SIZE, d.smallLibrarySize.toDouble(), 0.0, 1000.0).toInt(),
+                    smallLibrarySize = pick(KEY_SMALL_LIBRARY_SIZE, d.smallLibrarySize.toDouble(), 0.0, SearchTuning.SMALL_LIBRARY_SIZE_MAX.toDouble()).toInt(),
                     smallLibraryFloor = pick(KEY_SMALL_LIBRARY_FLOOR, d.smallLibraryFloor, 0.0, 0.95),
                     fullStrengthSimilarity = pick(KEY_FULL_STRENGTH_SIMILARITY, d.fullStrengthSimilarity, 0.01, 1.0)
                         .coerceAtLeast(floor + 0.01),

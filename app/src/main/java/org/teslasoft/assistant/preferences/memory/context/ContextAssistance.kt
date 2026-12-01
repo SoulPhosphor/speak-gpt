@@ -45,7 +45,8 @@ object ContextAssistance {
                 ApiContextHelperTransport(context),
                 { MemoryConfiguration.contextHelper(preferences).pastExchanges },
                 processing.typedAllowanceMillis,
-                processing.handsFreeAllowanceMillis
+                processing.handsFreeAllowanceMillis,
+                processing.replyRoomTokens
             )
             else -> ContextAssistant.Off
         }

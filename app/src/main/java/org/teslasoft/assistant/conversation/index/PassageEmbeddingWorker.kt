@@ -267,7 +267,7 @@ class PassageEmbeddingWorker(
             if (searchReader.vectorModel != vectorReader.vectorModel ||
                 searchReader.vectorDimensions != vectorReader.vectorDimensions
             ) return null
-            val processing = MemoryConfiguration.forTag(searchReader.vectorModel).processing.indexing
+            val processing = MemoryConfiguration.profileForTag(searchReader.vectorModel).processing.indexing
             return PassageEmbeddingWorker(
                 ConversationIndexStore.get(context), source, searchReader, vectorReader, SavedEmbeddingPauseState(context),
                 processing.vectorPageSize, processing.rebuiltMessages

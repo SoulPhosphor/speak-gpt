@@ -39,7 +39,9 @@ data class RecallCalibration(
 
 data class MemoryCalibration(
     val savedMemory: SavedMemoryCalibration = SavedMemoryCalibration(),
-    val conversationRecall: RecallCalibration = RecallCalibration()
+    val conversationRecall: RecallCalibration = RecallCalibration(),
+    val selfCheckMaxUnrelatedSimilarity: Float = 0.98f,
+    val selfCheckMinRelatedAdvantage: Float = 0.05f
 )
 
 /** Internal processing choices; a model profile may override any of them. */
@@ -54,7 +56,8 @@ data class SavedMemoryProcessing(
     val loreVectorCacheMax: Int = 256,
     val duplicateJaccardThreshold: Double = 0.5,
     val recentContextTurns: Int = 4,
-    val recentContextCharsPerTurn: Int = 200
+    val recentContextCharsPerTurn: Int = 200,
+    val maxPreviousMessages: Int = 3
 )
 
 data class RecallProcessing(
@@ -218,6 +221,9 @@ object MemoryConfiguration {
 
     fun profile(model: EmbeddingModels.Model): MemoryModelProfile =
         requireNotNull(profiles[model.calibrationProfile]) { "No memory calibration for ${model.id}" }
+
+    fun profileForTag(tag: String?): MemoryModelProfile =
+        profile(tag?.let(EmbeddingModels::byTag) ?: EmbeddingModels.DEFAULT)
 
     fun forTag(tag: String?): ResolvedMemoryConfiguration =
         resolve(tag?.let(EmbeddingModels::byTag) ?: EmbeddingModels.DEFAULT)

@@ -392,7 +392,7 @@ class RecallEngine(
         val carriedChecks = ArrayList<CarriedCheck>()
         val followUp = followUp(request, offered, budget)
         if (followUp == FollowUpDecision.CHECKED) {
-            val terms = RecallContinuity.subjectTerms(request.message)
+            val terms = RecallContinuity.subjectTerms(request.message, tuning.queryMinTermLength)
             for (id in request.carriedExchangeIds.distinct().take(tuning.maxCarriedExchanges)) {
                 if (offered.any { it.exchangeId == id }) {
                     carriedChecks.add(CarriedCheck(id, null, false, "already found"))

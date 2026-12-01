@@ -519,7 +519,7 @@ class Enforcer private constructor(private val appContext: Context) {
                 "candidate scan cap ($scanCap) reached before ${policy.maxMemories} memories survived filtering"
             )
         }
-        if (suppressed.isNotEmpty()) flagContradictions(store, suppressed)
+        if (suppressed.isNotEmpty()) flagContradictions(store, suppressed, configuration.processing.diagnostics.maxContradictionFlags)
 
         // Per-source retrieval summary for the debug log (counterplan Step 1.4):
         // how many memories were eligible, how many carried a current vector,
@@ -640,7 +640,7 @@ class Enforcer private constructor(private val appContext: Context) {
                     ).joinToString(", ")
                 },
                 notes = notes
-            )
+            ), configuration.processing.diagnostics.maxAssemblyRecords
         )
         return rendered.takeIf { it.isNotBlank() }?.let {
             AssemblyResult(
@@ -776,7 +776,7 @@ class Enforcer private constructor(private val appContext: Context) {
      *  bounded to MAX_CONTRADICTION_FLAGS (newest kept). A consumer — surfacing
      *  the disagreements and a lifecycle for retiring resolved ones — is future
      *  work; until it exists nothing here changes contradiction behaviour. */
-    private fun flagContradictions(store: MemoryStore, pairs: List<Pair<AssembledMemory, LoreNote>>) {
+    private fun flagContradictions(store: MemoryStore, pairs: List<Pair<AssembledMemory, LoreNote>>, maximumFlags: Int = MAX_CONTRADICTION_FLAGS) {
         try {
             val arr = try {
                 JSONArray(store.getMeta(META_CONTRADICTION_FLAGS) ?: "[]")
@@ -791,7 +791,7 @@ class Enforcer private constructor(private val appContext: Context) {
             }
             // Cap: keep the newest entries.
             val trimmed = JSONArray()
-            val start = (arr.length() - MAX_CONTRADICTION_FLAGS).coerceAtLeast(0)
+            val start = (arr.length() - maximumFlags).coerceAtLeast(0)
             for (i in start until arr.length()) trimmed.put(arr.get(i))
             store.setMeta(META_CONTRADICTION_FLAGS, trimmed.toString())
         } catch (e: Exception) {

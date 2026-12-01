@@ -217,7 +217,7 @@ object ConversationIndexRuntime {
             maintenance = { ConversationIndexStore.get(app) },
             updaterFor = {
                 SearchTextReader.forInstalledModel(app)?.let { reader ->
-                    val processing = MemoryConfiguration.forTag(reader.vectorModel).processing.indexing
+                    val processing = MemoryConfiguration.profileForTag(reader.vectorModel).processing.indexing
                     ConversationIndexUpdater(
                         ConversationIndexStore.get(app), reader,
                         processing.targetTokens.coerceAtMost(reader.hardLimit), processing.overlapWords
@@ -234,7 +234,7 @@ object ConversationIndexRuntime {
             mayRun = backgroundPermit::mayRun,
             log = logSink(app),
             totals = totals,
-            processing = { MemoryConfiguration.forTag(EmbeddingModelStorage.activeModel(app)?.embeddingTag).processing.indexing },
+            processing = { MemoryConfiguration.profileForTag(EmbeddingModelStorage.activeModel(app)?.embeddingTag).processing.indexing },
             workContinued = {
                 if (backgroundPermit.current == BackgroundIndexingPermit.State.FOREGROUND) {
                     logSink(app).activity(IndexingLogText.CONTINUED_ON_OPENING)

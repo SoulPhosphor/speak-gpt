@@ -95,7 +95,7 @@ class CodeBasedAssistant(private val store: SubjectStore = SubjectStore.shared) 
         val current = added.mapNotNull { carried -> refresh(carried, input.eligible) }
         val output = if (current.isEmpty()) ContextAssistant.Output.Nothing
         else ContextAssistant.Output.Carry(current)
-        return ContextAssistant.Assistance(output, commit = { store.put(input.chatId, tag, next) })
+        return ContextAssistant.Assistance(output, commit = { store.put(input.chatId, tag, next, configuration.processing.contextAssistance.subjectMaxChats) })
     }
 
     /** The carried memory as stored now, or null when it may not be used. */
@@ -118,9 +118,7 @@ class SubjectStore {
 
     private class Entry(val modelTag: String?, val subject: List<ScoredMemory>)
 
-    private val entries = object : LinkedHashMap<String, Entry>(16, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Entry>?): Boolean = size > MAX_CHATS
-    }
+    private val entries = LinkedHashMap<String, Entry>(16, 0.75f, true)
 
     /** The chat's subject, empty when it has none, or null when it is not
      *  known in this app run for this model. */
@@ -135,8 +133,9 @@ class SubjectStore {
     }
 
     @Synchronized
-    fun put(chatId: String, modelTag: String?, subject: List<ScoredMemory>) {
+    fun put(chatId: String, modelTag: String?, subject: List<ScoredMemory>, maximumChats: Int = MAX_CHATS) {
         entries[chatId] = Entry(modelTag, subject)
+        while (entries.size > maximumChats.coerceAtLeast(0)) entries.remove(entries.keys.first())
     }
 
     @Synchronized
