@@ -16,13 +16,15 @@ internal object ParallelResponseTabs {
     fun bind(root: View, row: Map<String, Any>, enabled: Boolean,
         browse: (String, String) -> Unit, stop: (String?) -> Unit,
         savePending: Boolean = false, retrySave: () -> Unit = {},
-        preparedRead: ResponseGroupRead? = null): Boolean {
+        preparedRead: ResponseGroupRead? = null, imageRequests: Set<String> = emptySet(),
+        browseModel: (String, String) -> Unit = browse): Boolean {
         val container = root.findViewById<View>(R.id.parallel_response_controls) ?: return false
         val read = preparedRead ?: ResponseGroupCodec.read(row)
         val group = (read as? ResponseGroupRead.Valid)?.group
         container.visibility = if (read == ResponseGroupRead.Absent) View.GONE else View.VISIBLE
         if (read == ResponseGroupRead.Absent) return false
         if (group == null) {
+            root.findViewById<View>(R.id.parallel_response_indicator).visibility = View.GONE
             root.findViewById<LinearLayout>(R.id.parallel_response_tabs).removeAllViews()
             root.findViewById<LinearLayout>(R.id.parallel_response_versions).removeAllViews()
             listOf(R.id.parallel_retry_save, R.id.parallel_stop_slot, R.id.parallel_stop_all).forEach { root.findViewById<View>(it).visibility = View.GONE }
@@ -36,8 +38,12 @@ internal object ParallelResponseTabs {
             setOnClickListener { retrySave() }
         }
         val tabs = root.findViewById<LinearLayout>(R.id.parallel_response_tabs)
+        root.findViewById<View>(R.id.parallel_response_indicator).visibility = View.VISIBLE
         val sameGroup = tabs.tag == group.groupId
-        val tabScroll = tabs.parent as? HorizontalScrollView
+        val tabScroll = (tabs.parent as? View)?.parent as? HorizontalScrollView
+        val selectedKey = group.groupId + ":" + group.foregroundSlotId
+        val selectionChanged = tabScroll?.tag != selectedKey
+        tabScroll?.tag = selectedKey
         val tabX = if (sameGroup) tabScroll?.scrollX ?: 0 else 0
         tabs.tag = group.groupId
         tabs.removeAllViews()
@@ -54,22 +60,35 @@ internal object ParallelResponseTabs {
                     else -> R.string.parallel_complete
                 })
                 isSelected = slot.slotId == group.foregroundSlotId
+                if (slot.slotId in imageRequests) {
+                    setBackgroundColor(MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary))
+                    setTextColor(MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnPrimary))
+                }
                 ViewCompat.setAccessibilityHeading(this, false)
                 contentDescription = root.context.getString(R.string.parallel_tab_description,
                     slot.assignment.label, slot.assignment.endpointProfileId, status(root, state),
                     if (slot.slotId == group.primarySlotId) root.context.getString(R.string.parallel_primary) else "")
                 if (slot.slotId == group.primarySlotId) {
                     setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_bookmark_star, 0, 0, 0)
-                    compoundDrawableTintList = ColorStateList.valueOf(MaterialColors.getColor(this, R.attr.appRowSubtitleColor))
+                    compoundDrawableTintList = ColorStateList.valueOf(currentTextColor)
                 }
                 isEnabled = enabled
-                setOnClickListener { browse(slot.slotId, slot.foregroundVersionId) }
+                setOnClickListener { browseModel(slot.slotId, slot.foregroundVersionId) }
             }
             tabs.addView(tab)
         }
         tabScroll?.post {
-            if (tabs.tag == group.groupId) tabScroll.scrollTo(
-                if (sameGroup) tabX else tabs.getChildAt(group.slots.indexOfFirst { it.slotId == group.foregroundSlotId }).left, 0)
+            if (tabs.tag != group.groupId || tabScroll.tag != selectedKey) return@post
+            val selected = tabs.getChildAt(group.slots.indexOfFirst { it.slotId == group.foregroundSlotId })
+            val indicator = root.findViewById<View>(R.id.parallel_response_indicator)
+            indicator.layoutParams = indicator.layoutParams.apply { width = selected.width }
+            if (sameGroup && selectionChanged) indicator.animate().translationX(selected.left.toFloat()).start()
+            else {
+                indicator.animate().cancel()
+                indicator.translationX = selected.left.toFloat()
+            }
+            if (selectionChanged) tabScroll.smoothScrollTo(selected.left, 0)
+            else tabScroll.scrollTo(tabX, 0)
         }
         val slot = group.slots.single { it.slotId == group.foregroundSlotId }
         val version = slot.versions.single { it.versionId == slot.foregroundVersionId }

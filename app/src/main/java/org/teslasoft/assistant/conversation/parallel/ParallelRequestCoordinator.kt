@@ -38,8 +38,23 @@ internal interface ParallelOutput {
     suspend fun tools(assistantMessage: String)
 }
 
-internal class ParallelTransportFailure(val category: String) : Exception() {
+/** [category] is also the message, so a log entry names what failed even with no underlying exception. */
+internal class ParallelTransportFailure(val category: String, cause: Throwable? = null) : Exception(category, cause) {
     init { require(category.matches(Regex("[a-z_]+"))) }
+}
+
+/** How each request ended, for the same logs a regular reply writes. */
+internal fun interface ParallelEndingReport {
+    /**
+     * [error] is what failed the request, when it failed; [retrying] when a
+     * retry without tools follows at once. Returns the cause shown under the
+     * reply, as a regular reply shows it.
+     */
+    suspend fun ended(request: ParallelRequest, state: String, detail: String?, error: Throwable?, retrying: Boolean): String?
+    /** One send or regeneration of [target] launched requests for [slotIds], in the group's order. */
+    fun launchStarted(target: ResponseGroupTarget, slotIds: List<String>) {}
+    /** Every request of that launch, continuations included, has ended. */
+    fun launchEnded(target: ResponseGroupTarget) {}
 }
 
 /** Hidden request engine. It has no Send/Stop UI policy, tools policy, setup or voice callbacks.
@@ -55,8 +70,14 @@ internal class ParallelRequestCoordinator(
     private val elapsedMs: () -> Long = { System.nanoTime() / 1_000_000 },
     private val worker: CoroutineDispatcher = Dispatchers.IO,
     private val tools: ParallelToolExecutor? = null,
-    private val keepAlive: (ResponseGroupTarget) -> AutoCloseable = { AutoCloseable {} }
+    private val keepAlive: (ResponseGroupTarget) -> AutoCloseable = { AutoCloseable {} },
+    private val report: ParallelEndingReport? = null
 ) {
+    /** Told when no request is running or being dispatched any more. */
+    @Volatile var onIdle: () -> Unit = {}
+    private val activeJobs = java.util.concurrent.atomic.AtomicInteger()
+    // Groups between their durable reservation and their requests' launch.
+    private val reserving = ConcurrentHashMap<ResponseGroupTarget, Int>()
     private val requests = ConcurrentHashMap<String, Running>()
     // Advanced by signalCancelAll; a dispatch or regeneration that began before
     // it launches its requests already stopped, so none reaches a provider.
@@ -89,6 +110,8 @@ internal class ParallelRequestCoordinator(
         var catalog: TokenPricingCatalog? = null
         var state = MessageCompletionState.STREAMING
         var detail: String? = null
+        /** The cause shown under an ended reply. */
+        var errorText: String? = null
         var endedAtMs: Long? = null
         @Volatile var job: Job? = null
         val registered = CompletableDeferred<Job>()
@@ -109,13 +132,38 @@ internal class ParallelRequestCoordinator(
         val group = detach(input)
         val target = ResponseGroupTarget(chatId, group.assistantMessageId, group.groupId)
         val prepared = prepare(target, group, group.slots)
-        persistence.update(target) { old ->
-            require(old == null) { "group_already_dispatched" }
-            group
+        return reserved(target) {
+            persistence.update(target) { old ->
+                require(old == null) { "group_already_dispatched" }
+                group
+            }
+            persistence.awaitSaved(target)
+            commitTurnContext()
+            launch(prepared, generation)
         }
-        persistence.awaitSaved(target)
-        commitTurnContext()
-        return launch(prepared, generation)
+    }
+
+    /** [target] counts as running from before its durable reservation until its requests are launched. */
+    private suspend fun <T> reserved(target: ResponseGroupTarget, block: suspend () -> T): T {
+        reserving.merge(target, 1, Int::plus)
+        try { return block() }
+        finally {
+            reserving.computeIfPresent(target) { _, n -> if (n > 1) n - 1 else null }
+            if (reserving.isEmpty() && activeJobs.get() == 0) onIdle()
+        }
+    }
+
+    /** Groups with a request running or being dispatched. */
+    fun runningTargets(): Set<ResponseGroupTarget> =
+        requests.values.filter { it.job?.isCompleted == false }.mapTo(HashSet()) { it.request.target } + reserving.keys
+
+    /** Waits until every request of [targets] has ended, including tool continuations. */
+    suspend fun awaitTargets(targets: Set<ResponseGroupTarget>) {
+        while (true) {
+            val jobs = requests.values.filter { it.request.target in targets }.mapNotNull { it.job }.filter { !it.isCompleted }
+            if (jobs.isEmpty() && reserving.keys.none { it in targets }) return
+            if (jobs.isEmpty()) delay(50) else jobs.joinAll()
+        }
     }
 
     /** Appends only the selected slot's version, keeping the original prompt/settings and all receipts.
@@ -140,18 +188,25 @@ internal class ParallelRequestCoordinator(
             listOf(ResponseAttempt.pending(nowMs()))), canonicalVersionId = versionId, foregroundVersionId = versionId)
         val after = before.copy(slots = before.slots.map { if (it.slotId == slotId) newSlot else it })
         val prepared = prepare(target, after, listOf(newSlot))
-        persistence.update(target) { current ->
-            require(current == before) { "stale_regeneration" }
-            after
+        return reserved(target) {
+            persistence.update(target) { current ->
+                require(current == before) { "stale_regeneration" }
+                after
+            }
+            persistence.awaitSaved(target)
+            launch(prepared, generation)
         }
-        persistence.awaitSaved(target)
-        return launch(prepared, generation)
     }
 
     /** Nonblocking signal, also retained across the durable-reservation/registration interval. */
     fun signalCancel(requestId: String) {
         pendingStops.add(requestId)
         requests[requestId]?.job?.cancel(ParallelUserStop())
+    }
+
+    /** Nonblocking Stop of [target]'s requests, as the user's Stop. */
+    fun signalCancel(target: ResponseGroupTarget) {
+        requests.values.filter { it.request.target == target }.map { it.request.requestId }.forEach(::signalCancel)
     }
 
     /** Nonblocking stop of every owned request, for a caller that cannot wait. */
@@ -233,7 +288,10 @@ internal class ParallelRequestCoordinator(
         // One supervisor prevents either a transport failure or save failure from cancelling siblings.
         val parent = SupervisorJob(scope.coroutineContext[Job])
         val lease = keepAlive(prepared.first().request.target)
+        val launched = prepared.first().request.target
+        try { report?.launchStarted(launched, prepared.map { it.request.slotId }) } catch (_: Throwable) { }
         parent.invokeOnCompletion {
+            try { report?.launchEnded(launched) } catch (_: Throwable) { }
             lease.close()
             prepared.map { it.request.target }.distinct().forEach { target ->
                 if (requests.values.none { it.request.target == target && it.state == MessageCompletionState.STREAMING })
@@ -274,13 +332,21 @@ internal class ParallelRequestCoordinator(
                                 transport(attempt.request).execute(attempt.request, output(attempt))
                                 if (attempt.toolMessage != null && (tools == null || attempt.request.omitTools))
                                     throw ParallelTransportFailure("unexpected_tool_call")
+                                reportEnding(attempt, MessageCompletionState.DONE, null, null)
                                 attempt.lock.withLock { settle(attempt, MessageCompletionState.DONE) }
                             } catch (e: CancellationException) { throw e }
                             catch (e: Exception) {
                                 retryWithoutTools = (e as? ParallelTransportFailure)?.category == "tools_not_supported" &&
                                     !attempt.request.omitTools
-                                attempt.lock.withLock { settle(attempt, MessageCompletionState.FAILED,
-                                    (e as? ParallelTransportFailure)?.category ?: "transport_failure") }
+                                val category = (e as? ParallelTransportFailure)?.category ?: "transport_failure"
+                                val streaming = attempt.lock.withLock { attempt.state == MessageCompletionState.STREAMING }
+                                // A retry without tools follows at once, as a regular reply's does.
+                                val shown = if (streaming)
+                                    reportEnding(attempt, MessageCompletionState.FAILED, category, e, retryWithoutTools) else null
+                                attempt.lock.withLock {
+                                    attempt.errorText = shown
+                                    settle(attempt, MessageCompletionState.FAILED, category)
+                                }
                             }
                             if (attempt.unsaved || (!retryWithoutTools &&
                                     (attempt.state != MessageCompletionState.DONE || attempt.toolMessage == null))) break
@@ -324,25 +390,46 @@ internal class ParallelRequestCoordinator(
                         }
                     }
                 } catch (e: CancellationException) {
-                    withContext(NonCancellable) { running.lock.withLock {
-                        if (running.state == MessageCompletionState.STREAMING) settle(running,
-                            if (e is ParallelUserStop) MessageCompletionState.STOPPED else MessageCompletionState.INTERRUPTED,
-                            if (e is ParallelUserStop) MessageCompletionState.DETAIL_USER_STOP else MessageCompletionState.DETAIL_SCREEN_CLOSED)
-                    } }
+                    withContext(NonCancellable) {
+                        val streaming = running.lock.withLock { running.state == MessageCompletionState.STREAMING }
+                        val shown = if (!streaming) null
+                            else if (e is ParallelUserStop) reportEnding(running, MessageCompletionState.STOPPED, MessageCompletionState.DETAIL_USER_STOP, null)
+                            else reportEnding(running, MessageCompletionState.INTERRUPTED, MessageCompletionState.DETAIL_SCREEN_CLOSED, null)
+                        running.lock.withLock {
+                            if (running.state == MessageCompletionState.STREAMING) {
+                                running.errorText = shown
+                                settle(running,
+                                    if (e is ParallelUserStop) MessageCompletionState.STOPPED else MessageCompletionState.INTERRUPTED,
+                                    if (e is ParallelUserStop) MessageCompletionState.DETAIL_USER_STOP else MessageCompletionState.DETAIL_SCREEN_CLOSED)
+                            }
+                        }
+                    }
                 } catch (e: Exception) {
+                    val streaming = running.lock.withLock { running.state == MessageCompletionState.STREAMING }
+                    val shown = if (streaming) reportEnding(running, MessageCompletionState.FAILED, "continuation_failed", e) else null
                     running.lock.withLock {
-                        if (running.state == MessageCompletionState.STREAMING)
+                        if (running.state == MessageCompletionState.STREAMING) {
+                            running.errorText = shown
                             settle(running, MessageCompletionState.FAILED, "continuation_failed")
+                        }
                     }
                 } finally {
-                    withContext(NonCancellable) { running.lock.withLock {
-                        if (running.state == MessageCompletionState.STREAMING)
-                            settle(running, MessageCompletionState.INTERRUPTED, MessageCompletionState.DETAIL_SCREEN_CLOSED)
-                    } }
+                    withContext(NonCancellable) {
+                        val streaming = running.lock.withLock { running.state == MessageCompletionState.STREAMING }
+                        val shown = if (streaming) reportEnding(running, MessageCompletionState.INTERRUPTED,
+                            MessageCompletionState.DETAIL_SCREEN_CLOSED, null) else null
+                        running.lock.withLock {
+                            if (running.state == MessageCompletionState.STREAMING) {
+                                running.errorText = shown
+                                settle(running, MessageCompletionState.INTERRUPTED, MessageCompletionState.DETAIL_SCREEN_CLOSED)
+                            }
+                        }
+                    }
                 }
             }.also { job ->
                 first.job = job
                 first.registered.complete(job)
+                activeJobs.incrementAndGet()
                 if (pendingStops.contains(first.request.requestId)) job.cancel(ParallelUserStop())
                 job.invokeOnCompletion {
                     owned.forEach { running ->
@@ -353,11 +440,19 @@ internal class ParallelRequestCoordinator(
                             if (running.retiredForDeletion) retryRetired(running)
                         }
                     }
+                    if (activeJobs.decrementAndGet() == 0 && reserving.isEmpty()) onIdle()
                 }
             }
         }
         parent.complete()
         return Run(prepared.map { it.request.requestId }, jobs)
+    }
+
+    /** A failure of the log never changes how the request ended. */
+    private suspend fun reportEnding(running: Running, state: String, detail: String?, error: Throwable?, retrying: Boolean = false): String? {
+        val sink = report ?: return null
+        return try { withContext(NonCancellable) { sink.ended(running.request, state, detail, error, retrying) } }
+        catch (_: Throwable) { null }
     }
 
     private fun output(running: Running) = object : ParallelOutput {
@@ -448,6 +543,7 @@ internal class ParallelRequestCoordinator(
                 "messageTime" to (running.endedAtMs ?: running.startedAtMs).toString()) +
                 (if (running.reasoning.isEmpty()) emptyMap() else mapOf("reasoningText" to joinOutput(running.initialFields["reasoningText"], running.reasoning.toString()))) +
                 (running.detail?.let { mapOf("stateDetail" to it) } ?: emptyMap()) +
+                (running.errorText?.let { mapOf(MessageCompletionState.KEY_ERROR_TEXT to it) } ?: emptyMap()) +
                 (running.warning?.let { mapOf("providerWarningText" to it) } ?: emptyMap())
             val encodedReceipt = TokenUsageAccounting.encodeRecords(listOf(record))
             val attempt = ResponseAttempt(request.requestId, running.startedAtMs, running.state, running.endedAtMs,

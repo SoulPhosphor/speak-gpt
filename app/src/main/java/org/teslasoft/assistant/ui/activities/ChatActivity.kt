@@ -926,6 +926,10 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         override val unavailable get() = chatStorageUnavailable || deletingChat
         override val imagineCommandEnabled get() = preferences?.getImagineCommandGlobal() == true || explicitImagineDraft
         override val conversationOwner get() = session.owner
+        override fun reveal(position: Int) {
+            (chat?.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(position, 0)
+                ?: chat?.scrollToPosition(position)
+        }
         override suspend fun prepareBase(raw: String, setup: ExperimentalSetup): ParallelTurnBase {
             ensureImageSummaries()
             val stored = prefix + raw + endSeparator
@@ -1454,7 +1458,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
      * avoid stomping that cue.
      */
     internal fun refreshConversationButton() {
-        if (parallelChat.busy) { ParallelChatController.bindBusy(btnSend, progress, true); return }
+        if (parallelChat.busy) { ParallelChatController.bindBusy(btnSend, progress, true, parallelChat.awaitingImageApproval); return }
         if (isHandsFreeEngaged()) return
         btnSend?.apply {
             background = null
@@ -2714,7 +2718,9 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         // the conversation's own work ends with them.
         val continuing = session.screen !== this || session.continuesWithoutScreen()
         if (!continuing) session.cancelWork()
-        parallelChat.close()
+        // Parallel Responses already sent keep running and saving; a continuing
+        // conversation keeps receiving them in its rows.
+        parallelChat.close(keepsWriting = continuing)
         org.teslasoft.assistant.util.ResourceDiagnostics.chatScreenDestroyed(
             this, this, isFinishing, isChangingConfigurations
         )
@@ -2942,10 +2948,20 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                 // A reply still being received (with no screen) keeps its row as is.
                 val liveReplyRowId = org.teslasoft.assistant.conversation.reply.ReplyRunRegistry.active(chatId)
                     ?.takeIf { !it.ended }?.replyRowId.orEmpty()
+                // Parallel Responses still being received with no screen keep
+                // their rows; what they saved meanwhile is put into them here.
+                val liveParallelRows = HashSet<String>()
+                if (!parallelChat.attachRunning(liveParallelRows) {
+                        readStamp == null || org.teslasoft.assistant.conversation.reply.ReplyRunRegistry.isCurrent(chatId, readStamp)
+                    }) {
+                    initSettings()
+                    return
+                }
                 for (message: HashMap<String, Any> in messages) {
                     if (liveReplyRowId.isNotBlank() &&
                         org.teslasoft.assistant.preferences.MessageIdentity.idOf(message) == liveReplyRowId
                     ) continue
+                    if (message["message_id"] in liveParallelRows) continue
                     if (message.containsKey(org.teslasoft.assistant.conversation.responsegroups.ResponseGroupCodec.KEY)) {
                         if (org.teslasoft.assistant.conversation.responsegroups.ResponseGroupRecovery.reconcile(message)) reconciledStreaming = true
                         continue
@@ -3020,9 +3036,14 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             // surfaced (a dialog + Summoning Circle, or the API Endpoints screen).
             handleProviderRestoreOutcome()
             if (live) {
+                // The conversation's rows are this screen's: its Parallel Responses now show here.
+                parallelChat.attachRunning(HashSet()) { true }
+                parallelChat.showRunning()
                 showRunningConversation()
             } else {
                 attachToRunningReply()
+                // Parallel Responses still being received hold the turn controls, as when sent here.
+                parallelChat.showRunning()
                 resumeWaitingImageApproval()
                 // A last message with no reply (Android ended the app before
                 // its turn could finish) offers Retry; nothing resends it by itself.
@@ -7008,6 +7029,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
      * catches taps while the button is disabled during generation/readback).
      */
     private fun onConversationButtonTapped() {
+        if (!messageInput?.text.isNullOrEmpty() && parallelChat.blockSendForImageApproval()) return
         if (parallelChat.busy) return
         when {
             isHandsFreeEngaged() -> stopHandsFreeByUser()
@@ -7587,10 +7609,15 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
     }
 
     override fun hasParallelUnsaved(position: Int) = parallelChat.unsaved(position)
+    override fun pendingParallelImageSlots(position: Int) = parallelChat.pendingImageSlots(position)
     override fun onParallelRetrySave() = parallelChat.retrySave()
     override fun onParallelBrowse(position: Int, slotId: String, versionId: String) {
         disableAutoScroll = true
         parallelChat.browse(position, slotId, versionId)
+    }
+    override fun onParallelModelBrowse(position: Int, slotId: String, versionId: String) {
+        disableAutoScroll = true
+        parallelChat.browseModel(position, slotId, versionId)
     }
     override fun onParallelStop(position: Int, slotId: String?) = parallelChat.stop(position, slotId)
     override fun onParallelEdit(target: org.teslasoft.assistant.ui.chat.parallel.ParallelReplyEditTarget, text: String) = parallelChat.editReply(target, text)

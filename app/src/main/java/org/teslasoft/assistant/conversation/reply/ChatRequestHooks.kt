@@ -247,12 +247,8 @@ internal class ChatRequestHooks(context: Context, val state: ChatRequestState) {
                                             // the reasoning text (§7.8).
                                             val inbound = reasoningAcc.inboundDiagnostics()
                                             if (reasoningObservation.canDeliver()) state.lastReasoningInbound =
-                                                "reasoning=${inbound.reasoning}, " +
-                                                    "reasoning_content=${inbound.reasoningContent}, " +
-                                                    "reasoning_details=${inbound.reasoningDetails}, " +
-                                                    "summary_field=${inbound.summaryField}, " +
-                                                    "chars=${inbound.characters}, " +
-                                                    "shown=${reasoningObservation.showReasoning}"
+                                                org.teslasoft.assistant.util.GenerationLogEntries.reasoningInbound(
+                                                    inbound, reasoningObservation.showReasoning)
                                             val learnedCapability = promoteObservedReasoning(reasoningObservation)
                                             // Display only when Show Reasoning wanted it; the
                                             // reasoning_details for a tool-call continuation are
@@ -695,26 +691,11 @@ internal class ChatRequestHooks(context: Context, val state: ChatRequestState) {
             // On OpenRouter, a visible summary is positively requested whenever
             // reasoning is wanted for display and not being disabled. Report it so
             // the request shape is explicit in the log.
-            val summaryRequested = isOpenRouter && resolved.showReasoning && !resolved.disablesReasoning
-            state.lastReasoningAttachment = buildString {
-                append(
-                    if (paramAttached) {
-                        "reasoning attached (effort=${resolved.effort.serialized}, show=${resolved.showReasoning}, " +
-                            "summary_requested=$summaryRequested, " +
-                            "source=${resolved.source}, capability=${capability.source})"
-                    } else {
-                        "no reasoning param (Auto / provider default)"
-                    }
-                )
-                if (continuationAttached) append("; reasoning_details echoed on tool-call continuation")
-                resolved.clampedFrom?.let { append(", dropped unsupported=${it.serialized}") }
-            }
+            state.lastReasoningAttachment = org.teslasoft.assistant.util.GenerationLogEntries.reasoningOutbound(
+                bodyChanged = true, paramAttached, resolved, isOpenRouter, capability, continuationAttached)
         } else {
-            state.lastReasoningAttachment = if (!capability.isReasoningCapable) {
-                "no reasoning fields (model not known to reason)"
-            } else {
-                "no reasoning fields (Auto / provider default)"
-            }
+            state.lastReasoningAttachment = org.teslasoft.assistant.util.GenerationLogEntries.reasoningOutbound(
+                bodyChanged = false, paramAttached, resolved, isOpenRouter, capability, continuationAttached)
         }
     }
 
@@ -798,13 +779,10 @@ internal class ChatRequestHooks(context: Context, val state: ChatRequestState) {
      * rather than implying anything was sent.
      */
     internal fun reasoningLogLine(): String {
-        val outbound = state.lastReasoningAttachment ?: "reasoning hook did not run"
         // Keep outbound intent and inbound evidence on separate lines: "attached"
         // describes the request only; it never proves reasoning came back (§7.8).
-        val inbound = state.lastReasoningInbound
-            ?: "not observed (display off or no reasoning observation this turn)"
-        return "\nReasoning (outbound intent): $outbound" +
-            "\nReasoning (inbound observed): $inbound"
+        return org.teslasoft.assistant.util.GenerationLogEntries.reasoningLines(
+            state.lastReasoningAttachment, state.lastReasoningInbound)
     }
 
     /**

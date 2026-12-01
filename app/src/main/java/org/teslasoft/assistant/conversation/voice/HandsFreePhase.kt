@@ -22,7 +22,7 @@ import org.teslasoft.assistant.R
 enum class HandsFreePhase {
     /** The microphone is open for the user. */
     LISTENING,
-    /** The recording is becoming text; the microphone is no longer listening. */
+    /** The captured recording is being converted to text. */
     TRANSCRIBING,
     /** The user's turn was sent and its reply (text, or an image the AI creates) is on its way. */
     GENERATING,
@@ -31,22 +31,16 @@ enum class HandsFreePhase {
 
     companion object {
         /**
-         * The phase for the conversation's state. Reading aloud wins: a reply
-         * can still be finishing its bookkeeping while it is read. Hearing the
-         * user means the microphone is open. Transcription has its own state,
-         * before the recording flag (which can still be set during shutdown).
-         * A turn being prepared, sent or received is generating,
+         * Transcription has its own phase, even if capture/readback flags have
+         * not finished settling. Reading aloud otherwise wins over bookkeeping.
+         * An open microphone is listening. A turn being prepared, sent or received is generating,
          * and anything else is listening (an image approval waits for the
          * next spoken answer).
          */
-        fun of(
-            readingAloud: Boolean,
-            hearingUser: Boolean,
-            turnInProgress: Boolean,
-            transcribing: Boolean = false
-        ): HandsFreePhase = when {
-            readingAloud -> READING
+        fun of(readingAloud: Boolean, hearingUser: Boolean, turnInProgress: Boolean,
+               transcribing: Boolean = false): HandsFreePhase = when {
             transcribing -> TRANSCRIBING
+            readingAloud -> READING
             hearingUser -> LISTENING
             turnInProgress -> GENERATING
             else -> LISTENING

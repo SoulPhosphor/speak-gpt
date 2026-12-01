@@ -49,6 +49,9 @@ internal object ReplyRunRegistry {
         read.generation == generation && read.revision == (revisions[chatId] ?: 0L)
     }
     private fun changed(chatId: String) { revisions[chatId] = (revisions[chatId] ?: 0L) + 1L }
+
+    /** Other reply work wrote [chatId] with no screen: a screen that read it before reads it again. */
+    fun noteStoredChange(chatId: String) = synchronized(lock) { changed(chatId) }
     private val screens = HashMap<String, (ReplyRun) -> Unit>()
 
     /** Records [run] as [chatId]'s reply in progress. When it was handed off

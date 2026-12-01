@@ -321,6 +321,30 @@ class ParallelChatTransportTest {
         }
     }
 
+    @Test fun aFinalStreamChunkWithOnlyItsFinishReasonCompletesTheReply() = runBlocking {
+        withTimeout(10_000) {
+            val servers = List(2) { MockWebServer().apply { start() } }
+            try {
+                // Some providers end with a chunk that has a finish reason and no delta.
+                val payload = "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"the whole answer\"}}]}\n\n" +
+                    "data: {\"choices\":[{\"index\":0,\"finish_reason\":\"stop\"}]}\n\n" +
+                    "data: [DONE]\n\n"
+                servers[0].enqueue(MockResponse().setHeader("Content-Type", "text/event-stream").setBody(payload))
+                servers[1].enqueue(response(1, false))
+                val current = ParallelChatSnapshot.text("user", "same frozen input")
+                val group = ParallelInput.freeze(id(), id(), "full_history", emptyList(), listOf(current),
+                    servers.mapIndexed { i, server -> ParallelSlotInput(assignment(server, i, i == 0), listOf(current)) }, 0, 100)
+                val store = Store(group)
+                val http = ParallelChatTransport { "fixture-only" }
+                val engine = ParallelRequestCoordinator(this, store, { _, _ -> null }, { http }, { TokenPricingCatalog(it.assignment.modelId) })
+                engine.dispatch("chat", group) {}.await()
+                val saved = store.read(ResponseGroupTarget("chat", group.assistantMessageId, group.groupId))
+                assertEquals("done", saved.slots[0].versions.single().fields["state"])
+                assertEquals("the whole answer", saved.slots[0].versions.single().fields["message"])
+            } finally { servers.forEach { it.shutdown() } }
+        }
+    }
+
     @Test fun doneEventFinishesWithoutEofAndKeepsUsageAfterTheFinishReason() = runBlocking {
         withTimeout(10_000) {
             val servers = List(2) { MockWebServer().apply { start() } }
