@@ -43,9 +43,14 @@ data class SearchTuning(
 
         /** Reads the stored policy. Missing or unreadable values keep their
          *  defaults; stored values are bounded to safe ranges. */
-        fun fromPolicyJson(json: String?): SearchTuning {
-            val obj = try { json?.let { JSONObject(it) } } catch (_: Exception) { null }
-                ?: return SearchTuning()
+        fun fromPolicyJson(
+            json: String?, defaults: LiveRetrieval.Params = LiveRetrieval.Params(),
+            notes: MutableList<String>? = null
+        ): SearchTuning {
+            val obj = try { json?.let { JSONObject(it) } } catch (_: Exception) {
+                notes?.add("retrieval policy unreadable — using defaults")
+                null
+            } ?: return SearchTuning(params = defaults)
             val raw = HashMap<String, Double?>()
             obj.optJSONObject(KEY_LIVE_SEARCH)?.let { live ->
                 val keys = live.keys()
@@ -54,10 +59,14 @@ data class SearchTuning(
                     raw[key] = (live.opt(key) as? Number)?.toDouble()
                 }
             }
+            val topK = RetrievalPolicy.boundTopK(obj.opt(KEY_TOP_K))
+            val budget = RetrievalPolicy.boundCharBudget(obj.opt(KEY_CHAR_BUDGET))
+            topK.substitutionNote?.let { notes?.add(it) }
+            budget.substitutionNote?.let { notes?.add(it) }
             return SearchTuning(
-                params = LiveRetrieval.Params.bounded(raw).first,
-                maxMemories = RetrievalPolicy.boundTopK(obj.opt(KEY_TOP_K)).value,
-                memorySpace = RetrievalPolicy.boundCharBudget(obj.opt(KEY_CHAR_BUDGET)).value
+                params = LiveRetrieval.Params.bounded(raw, defaults).first,
+                maxMemories = topK.value,
+                memorySpace = budget.value
             )
         }
 
@@ -78,7 +87,7 @@ data class SearchTuning(
      *  value shown or tested on the Memory Search Test screen is always the
      *  value chats will use. */
     fun normalized(): SearchTuning = SearchTuning(
-        params = LiveRetrieval.Params.bounded(liveSearchValues()).first,
+        params = LiveRetrieval.Params.bounded(liveSearchValues(), params).first,
         maxMemories = maxMemories.coerceIn(MAX_MEMORIES_RANGE),
         memorySpace = memorySpace.coerceIn(MEMORY_SPACE_RANGE)
     )

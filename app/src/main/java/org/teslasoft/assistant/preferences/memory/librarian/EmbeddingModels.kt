@@ -54,6 +54,8 @@ package org.teslasoft.assistant.preferences.memory.librarian
  */
 object EmbeddingModels {
 
+    const val GEMMA_CALIBRATION = "embeddinggemma-300m-256"
+
     /** How to derive a sentence vector when the graph only exposes token
      *  states. Models that output a ready sentence embedding ignore this. */
     enum class Pooling { MEAN, CLS }
@@ -108,11 +110,22 @@ object EmbeddingModels {
         /** Token budget for stored text (a saved memory's retrieval
          *  document). Must not exceed what the model file accepts. */
         val storedTextMaxTokens: Int,
-        val description: String
+        val description: String,
+        /** Calibration is tied to the model and configured dimensions, not the runtime provider. */
+        val calibrationProfile: String = id,
+        val variant: String = "",
+        /** Optional title substitution for passage inputs; symmetric models may omit it. */
+        val documentTitlePlaceholder: String? = null,
+        val documentTitlePrefix: String = ""
     ) {
         /** Sidecar key: identifies exactly which model+dim produced a vector, so
          *  a model or dimension change invalidates the index automatically. */
         val embeddingTag: String get() = "$id-$dimensions"
+
+        fun passagePrefix(title: String): String = documentTitlePlaceholder?.let { placeholder ->
+            require(documentPrefix.contains(placeholder)) { "$id has no title slot in its document prefix" }
+            documentPrefix.replaceFirst(placeholder, documentTitlePrefix + title)
+        } ?: documentPrefix
     }
 
     private const val BASE = "https://huggingface.co/onnx-community/embeddinggemma-300m-ONNX/resolve/main"
@@ -151,7 +164,11 @@ object EmbeddingModels {
         maxTokens = 512,
         // The model file accepts up to 2,048 tokens (measured 2026-11-12).
         storedTextMaxTokens = 2048,
-        description = "Recommended for the Pixel: smallest, runs in well under 200 MB RAM."
+        description = "Recommended for the Pixel: smallest, runs in well under 200 MB RAM.",
+        calibrationProfile = GEMMA_CALIBRATION,
+        variant = "q4",
+        documentTitlePlaceholder = "title: none",
+        documentTitlePrefix = "title: "
     )
 
     val GEMMA_INT8 = Model(
@@ -185,7 +202,11 @@ object EmbeddingModels {
         maxTokens = 512,
         // The model file accepts up to 2,048 tokens (measured 2026-11-12).
         storedTextMaxTokens = 2048,
-        description = "Higher quality than q4, larger and a little slower."
+        description = "Higher quality than q4, larger and a little slower.",
+        calibrationProfile = GEMMA_CALIBRATION,
+        variant = "int8",
+        documentTitlePlaceholder = "title: none",
+        documentTitlePrefix = "title: "
     )
 
     /** Display order in the model picker (smallest first). */

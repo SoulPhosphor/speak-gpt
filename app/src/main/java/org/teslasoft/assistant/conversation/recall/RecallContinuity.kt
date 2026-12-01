@@ -4,6 +4,7 @@
  **************************************************************************/
 package org.teslasoft.assistant.conversation.recall
 
+import org.teslasoft.assistant.preferences.memory.MemoryConfiguration
 import org.teslasoft.assistant.preferences.memory.librarian.LiveRetrieval
 
 /**
@@ -24,7 +25,7 @@ import org.teslasoft.assistant.preferences.memory.librarian.LiveRetrieval
  *   each time ([RecallEngine]); a missing subject is never enough on its own
  *   to carry one ([followUpShare]).
  */
-class RecallContinuity(private val tuning: RecallTuning = RecallTuning()) {
+class RecallContinuity(private val tuning: RecallTuning = MemoryConfiguration.resolve().recallTuning) {
 
     private val entries = object : LinkedHashMap<String, List<String>>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<String>>?): Boolean = size > MAX_CHATS
@@ -58,7 +59,7 @@ class RecallContinuity(private val tuning: RecallTuning = RecallTuning()) {
     fun clear() = entries.clear()
 
     companion object {
-        const val MAX_CHATS = 64
+        val MAX_CHATS get() = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.continuityMaxChats
         val shared = RecallContinuity()
 
         /**

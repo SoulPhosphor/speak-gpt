@@ -1979,6 +1979,41 @@ sent. Step 15 must not pretend to know assembly outcomes or implement
 assembly early. This staging lets wrong or missing recall be explained
 without duplicating assembly logic.
 
+### Configuration Entry Point (2026-12-01)
+
+Before Step 16, memory configuration is resolved through `preferences/memory/MemoryConfiguration.kt`.
+`MemoryConfiguration.resolve` is pure; `MemoryConfiguration.read` in `MemoryConfigurationSettings.kt`
+reads the installed model and existing preferences without saving them. Step 16 should take one
+resolved configuration and pass its `recallTuning`, `processing.preSend` and separate recall preferences
+into its request work. This consolidation does not connect recall to requests.
+
+| Group | Authoritative location |
+| --- | --- |
+| Model specifications | Existing `librarian/EmbeddingModels.kt`: model/variant, original and configured dimensions, query/stored-text capacities, prefixes and optional passage-title substitution; `calibrationProfile` selects the matching profile |
+| Model calibration | `MemoryConfiguration.kt`: `SavedMemoryCalibration` and `RecallCalibration`, deliberately independent even where numbers match |
+| User preferences | Resolved `MemoryUserPreferences`; existing `SearchTuning` policy JSON keys, validators, saved limits and test-screen overrides remain unchanged; existing global Preferences still own importance/helper settings |
+| Processing | `MemoryConfiguration.kt`: saved-memory sections/candidates, recall batching/ranking/follow-ups/diagnostics, indexing, context assistance, pre-send time and diagnostic limits |
+
+Existing `LiveRetrieval.Params`, `RecallTuning` and `LongMessageSearch.Settings` are engine-facing
+views of those groups, with their original defaults. Model profiles may supply calibration and
+processing independently; no new model provider is implemented. Scope-specific Memory Scanner
+and reconciliation parameters stay with those systems.
+
+All text/voice waiting pairs are in **that same configuration file**, in milliseconds:
+
+| Processing group | Typed | Hands-free |
+| --- | ---: | ---: |
+| Context assistance | 8,000 | 3,000 |
+| Conversation recall's own allowance | 1,500 | 750 |
+| Shared pre-send deadline | 12,000 | 5,000 |
+
+Saved-memory section processing retains its separate 1,500 ms allowance. The waiting pairs remain
+independently configurable internally; consolidation makes no decision about eventual user controls.
+Memory Space is still the saved-memory character budget. `ConversationRecallPreferences.maximumExchanges`
+retains the engine's existing limit of 10. `roomForRecalledText` is deliberately null: its amount, unit,
+validation and storage await Step 16/G.8b and must never default to or consume Memory Space.
+Test-screen trials stay local until Use in Chats; Reset to Defaults resolves the active model's defaults.
+
 ## G.8b The recall setting and where recall applies (Owner, 2026-11-11)
 
 Decided by the owner on 2026-11-11.

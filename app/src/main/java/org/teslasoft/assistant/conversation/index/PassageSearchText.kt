@@ -44,7 +44,6 @@ class SearchTextReader(
     val key: String = keyOf(vectorModel, vectorDimensions, hardLimit, prefixFor)
 
     companion object {
-        private const val EMPTY_TITLE = "title: none"
         private const val KEY_PROBE = "\u0000"
 
         private fun keyOf(vectorModel: String, vectorDimensions: Int, hardLimit: Int, prefixFor: (String) -> String) =
@@ -56,7 +55,7 @@ class SearchTextReader(
             ).joinToString("|")
 
         private fun prefixOf(model: EmbeddingModels.Model): (String) -> String =
-            { title -> model.documentPrefix.replaceFirst(EMPTY_TITLE, "title: $title") }
+            model::passagePrefix
 
         /**
          * The [key] of [forEmbeddingModel]'s reader for [model], worked out
@@ -79,9 +78,7 @@ class SearchTextReader(
          * title in the title slot.
          */
         fun forEmbeddingModel(model: EmbeddingModels.Model, tokenizer: HfTokenizer): SearchTextReader {
-            require(model.documentPrefix.contains(EMPTY_TITLE)) {
-                "${model.id} has no title slot in its document prefix"
-            }
+            model.passagePrefix(KEY_PROBE) // Validate the catalog's optional title slot before indexing.
             return SearchTextReader(
                 vectorModel = model.embeddingTag,
                 vectorDimensions = model.dimensions,

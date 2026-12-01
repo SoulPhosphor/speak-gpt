@@ -16,6 +16,7 @@
 
 package org.teslasoft.assistant.preferences.memory.context
 
+import org.teslasoft.assistant.preferences.memory.MemoryConfiguration
 import com.aallam.openai.api.chat.ChatMessage
 import com.aallam.openai.api.chat.ChatRole
 import com.aallam.openai.api.chat.ListContent
@@ -142,8 +143,8 @@ class ApiContextAssistant(
     companion object {
         /** Time allowance (M.4 item 3): 8 s in text chat, 3 s in hands-free
          *  voice; no automatic retries. */
-        const val TEXT_ALLOWANCE_MS = 8_000L
-        const val HANDS_FREE_ALLOWANCE_MS = 3_000L
+        val TEXT_ALLOWANCE_MS get() = MemoryConfiguration.EMBEDDING_GEMMA.processing.contextAssistance.typedAllowanceMillis
+        val HANDS_FREE_ALLOWANCE_MS get() = MemoryConfiguration.EMBEDDING_GEMMA.processing.contextAssistance.handsFreeAllowanceMillis
 
         /** Keeps the helper's cache key apart from the chat request's. */
         const val CACHE_KEY_PREFIX = "memory-context-helper:"
@@ -220,7 +221,7 @@ object HelperConversation {
 
     /** Room kept for the reply: one search query, which the output check
      *  limits to the embedding model's message limit (512 tokens). */
-    const val REPLY_ROOM_TOKENS = 512
+    val REPLY_ROOM_TOKENS get() = MemoryConfiguration.EMBEDDING_GEMMA.processing.contextAssistance.replyRoomTokens
 }
 
 /** The fixed, app-managed instructions and the newest message's wording

@@ -4,6 +4,7 @@
  **************************************************************************/
 package org.teslasoft.assistant.conversation.index
 
+import org.teslasoft.assistant.preferences.memory.MemoryConfiguration
 import android.content.Context
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -75,7 +76,8 @@ class PassageEmbeddingWorker(
     private val searchReader: SearchTextReader,
     private val vectorReader: PassageVectorReader,
     private val pauseState: EmbeddingPauseState,
-    private val pageSize: Int = PAGE_SIZE
+    private val pageSize: Int = PAGE_SIZE,
+    private val rebuiltMessages: Int = REBUILT_MESSAGES
 ) {
     init {
         require(searchReader.vectorModel == vectorReader.vectorModel) { "search text and vectors must use one model" }
@@ -126,7 +128,7 @@ class PassageEmbeddingWorker(
     /** Rebuilt passages of the last few messages, held in working memory for this pass only. */
     private val rebuilt = object : LinkedHashMap<String, SearchPassages>(8, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, SearchPassages>?): Boolean =
-            size > REBUILT_MESSAGES
+            size > rebuiltMessages
     }
 
     /**
@@ -244,8 +246,8 @@ class PassageEmbeddingWorker(
             IndexFingerprint.of(message.modelText) == passage.textFingerprint
 
     companion object {
-        private const val PAGE_SIZE = 32
-        private const val REBUILT_MESSAGES = 4
+        private val PAGE_SIZE get() = MemoryConfiguration.EMBEDDING_GEMMA.processing.indexing.vectorPageSize
+        private val REBUILT_MESSAGES get() = MemoryConfiguration.EMBEDDING_GEMMA.processing.indexing.rebuiltMessages
 
         /** One pass at a time in the app, whichever worker starts it. */
         private val passRunning = AtomicBoolean(false)
@@ -265,8 +267,10 @@ class PassageEmbeddingWorker(
             if (searchReader.vectorModel != vectorReader.vectorModel ||
                 searchReader.vectorDimensions != vectorReader.vectorDimensions
             ) return null
+            val processing = MemoryConfiguration.forTag(searchReader.vectorModel).processing.indexing
             return PassageEmbeddingWorker(
-                ConversationIndexStore.get(context), source, searchReader, vectorReader, SavedEmbeddingPauseState(context)
+                ConversationIndexStore.get(context), source, searchReader, vectorReader, SavedEmbeddingPauseState(context),
+                processing.vectorPageSize, processing.rebuiltMessages
             )
         }
     }

@@ -16,6 +16,9 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.preferences.memory.importanceRatings
+import org.teslasoft.assistant.preferences.memory.read
+import org.teslasoft.assistant.preferences.memory.MemoryConfiguration
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -112,7 +115,7 @@ class MemorySearchTestActivity : SettingsPageActivity() {
         onBackPressedDispatcher.addCallback(this) { leave() }
 
         useImportanceRatings = try {
-            Preferences.getPreferences(this, "").getUseImportanceRatings()
+            MemoryConfiguration.importanceRatings(Preferences.getPreferences(this, ""))
         } catch (_: Exception) { true }
 
         dropdownTestAs.text = getString(R.string.memory_search_test_ordinary_chat)
@@ -120,7 +123,7 @@ class MemorySearchTestActivity : SettingsPageActivity() {
         btnRun.setOnClickListener { runTest() }
         findViewById<MaterialButton>(R.id.btn_use_in_chats).setOnClickListener { useInChats() }
         findViewById<MaterialButton>(R.id.btn_reset).setOnClickListener {
-            trial = SearchTuning().normalized()
+            trial = MemoryConfiguration.read(this).preferences.savedMemory.normalized()
             populateControls(trial)
             textSettingsStatus.text = getString(R.string.memory_search_reset_done)
             rescore()
@@ -129,10 +132,10 @@ class MemorySearchTestActivity : SettingsPageActivity() {
         lifecycleScope.launch {
             val (tuning, people) = withContext(Dispatchers.IO) {
                 if (!MemoryStore.isProvisioned(this@MemorySearchTestActivity)) {
-                    SearchTuning() to emptyList()
+                    MemoryConfiguration.read(this@MemorySearchTestActivity).preferences.savedMemory to emptyList()
                 } else {
                     val store = MemoryStore.getInstance(this@MemorySearchTestActivity)
-                    val t = try { SearchTuning.fromPolicyJson(store.getRetrievalPolicyJson()) } catch (_: Exception) { SearchTuning() }
+                    val t = try { MemoryConfiguration.read(this@MemorySearchTestActivity, store.getRetrievalPolicyJson()).preferences.savedMemory } catch (_: Exception) { MemoryConfiguration.read(this@MemorySearchTestActivity).preferences.savedMemory }
                     val c = try {
                         store.getCompanions().filter { it.status != "draft" && it.memoryParticipation != "none" }
                     } catch (_: Exception) { emptyList() }
@@ -378,7 +381,7 @@ class MemorySearchTestActivity : SettingsPageActivity() {
             return
         }
         val report = SearchTestReport.build(
-            p.query, p.queryVector, p.corpus, trial, useImportanceRatings, sections = p.sections
+            p.query, p.queryVector, p.corpus, trial, useImportanceRatings, sections = p.sections, processing = p.processing
         )
         showReport(p, report)
     }

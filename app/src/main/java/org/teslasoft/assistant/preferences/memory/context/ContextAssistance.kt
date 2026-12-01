@@ -16,6 +16,9 @@
 
 package org.teslasoft.assistant.preferences.memory.context
 
+import org.teslasoft.assistant.preferences.memory.read
+import org.teslasoft.assistant.preferences.memory.contextHelper
+import org.teslasoft.assistant.preferences.memory.MemoryConfiguration
 import android.content.Context
 import org.teslasoft.assistant.preferences.DedicatedModelRouting
 import org.teslasoft.assistant.preferences.Preferences
@@ -33,12 +36,16 @@ object ContextAssistance {
     private val codeBased = CodeBasedAssistant()
 
     fun forSettings(context: Context, preferences: Preferences): ContextAssistant {
-        if (!preferences.getMemoryContextHelperEnabled()) return ContextAssistant.Off
-        return when (preferences.getMemoryContextHelperMethod()) {
+        val helper = MemoryConfiguration.contextHelper(preferences)
+        if (!helper.enabled) return ContextAssistant.Off
+        val processing = MemoryConfiguration.read(context).processing.contextAssistance
+        return when (helper.method) {
             METHOD_CODE_BASED -> codeBased
             METHOD_API_AI -> ApiContextAssistant(
                 ApiContextHelperTransport(context),
-                preferences::getMemoryContextHelperPastExchanges
+                { MemoryConfiguration.contextHelper(preferences).pastExchanges },
+                processing.typedAllowanceMillis,
+                processing.handsFreeAllowanceMillis
             )
             else -> ContextAssistant.Off
         }

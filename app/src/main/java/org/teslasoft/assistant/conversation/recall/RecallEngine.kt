@@ -4,6 +4,7 @@
  **************************************************************************/
 package org.teslasoft.assistant.conversation.recall
 
+import org.teslasoft.assistant.preferences.memory.MemoryConfiguration
 import kotlin.math.abs
 import kotlin.math.ln
 import kotlin.math.max
@@ -47,9 +48,12 @@ class RecallEngine(
     private val index: RecallIndex,
     private val messages: RecallMessageSource,
     private val reader: QueryVectorReader?,
-    private val tuning: RecallTuning = RecallTuning(),
+    tuning: RecallTuning? = null,
     private val clock: RecallClock = RecallClock.SYSTEM
 ) {
+    private val suppliedTuning = tuning
+    private val tuning = tuning ?: MemoryConfiguration.resolve().recallTuning
+
     private class Search(val kind: QueryKind, val pieceNumber: Int, val text: String, val vector: FloatArray?) {
         var terms: List<String> = emptyList()
         var termWeight: Double = 0.0
@@ -97,6 +101,10 @@ class RecallEngine(
     }
 
     fun search(request: RecallRequest, budget: RecallBudget): RecallResult {
+        if (suppliedTuning == null) {
+            return RecallEngine(index, messages, reader,
+                MemoryConfiguration.forTag(request.vectorModel).recallTuning, clock).search(request, budget)
+        }
         val started = clock.nanos()
         return try {
             run(request, budget, started)
@@ -191,17 +199,17 @@ class RecallEngine(
         // searched; the helper's query adds up to maxQueryTerms of its own. A message of up to one piece has all its
         // words looked up. A word not looked up counts as one the chat does not
         // hold, which can only make a keyword match harder.
-        val pieces = LongMessageSearch.cut(request.message, tuning.pieceWords)
+        val pieces = LongMessageSearch.cut(request.message, tuning.pieceWords, tuning.pieceOverlapDivisor, tuning.pieceBreakWindowDivisor)
         val lookable: Set<String> = run {
             val order = LinkedHashSet<String>()
             val parts = (if (pieces.size > 1) pieces.map { it.text } else listOf(request.message))
-                .map { part -> LiveRetrieval.queryTerms(part).sortedByDescending { it.length }.toMutableList() }
+                .map { part -> LiveRetrieval.queryTerms(part, tuning.queryMinTermLength).sortedByDescending { it.length }.toMutableList() }
             while (parts.any { it.isNotEmpty() }) for (part in parts) if (part.isNotEmpty()) order.add(part.removeAt(0))
             val own = order.take(tuning.maxTermLookups).toSet()
             // The helper's lower-priority query gets lookups of its own on top,
             // never the message's.
             val helper = if (request.mode == RecallMode.API_AI) request.helperQuery?.let { q ->
-                LiveRetrieval.queryTerms(q).filterNot { it in own }.sortedByDescending { it.length }.take(tuning.maxQueryTerms)
+                LiveRetrieval.queryTerms(q, tuning.queryMinTermLength).filterNot { it in own }.sortedByDescending { it.length }.take(tuning.maxQueryTerms)
             }.orEmpty() else emptyList()
             own + helper
         }
@@ -246,7 +254,7 @@ class RecallEngine(
         // word still weighs in the message's total, so a long message's one
         // accidental shared word stays a small share (G.6 stage 4).
         for (s in searches) {
-            val terms = LiveRetrieval.queryTerms(s.text).toList()
+            val terms = LiveRetrieval.queryTerms(s.text, tuning.queryMinTermLength).toList()
             val (present, absent) = terms.partition { rowsOf(it).isNotEmpty() }
             s.terms = present.sortedWith(compareBy({ rowsOf(it).size }, { terms.indexOf(it) })).take(tuning.maxQueryTerms)
             s.termWeight = present.sumOf { idf(it) } + absent.size * ln(1.0 + (passageCount + 0.5) / 0.5)
@@ -420,7 +428,7 @@ class RecallEngine(
             queriesRun = searches.map { it.kind to it.pieceNumber },
             queriesSkipped = skipped,
             timeRange = timeRange,
-            borderline = borderline.sortedByDescending { it.score }.take(BORDERLINE_REPORTED),
+            borderline = borderline.sortedByDescending { it.score }.take(tuning.borderlineReported),
             excluded = excluded,
             followUp = followUp,
             carriedChecks = carriedChecks,
@@ -480,7 +488,7 @@ class RecallEngine(
     /** Pieces holding the chat's rarest words first, each new word counted once (G.10). */
     private fun piecesByRarity(pieces: List<LongMessageSearch.Section>, df: (String) -> Int): List<LongMessageSearch.Section> {
         val weights = pieces.associate { p ->
-            p.number to LiveRetrieval.queryTerms(p.text).associateWith { t -> df(t).let { if (it == 0) 0.0 else 1.0 / it } }
+            p.number to LiveRetrieval.queryTerms(p.text, tuning.queryMinTermLength).associateWith { t -> df(t).let { if (it == 0) 0.0 else 1.0 / it } }
         }
         val remaining = pieces.toMutableList()
         val covered = HashSet<String>()
@@ -597,6 +605,5 @@ class RecallEngine(
     companion object {
         private val WHITESPACE = Regex("\\s+")
         private val WORD = Regex("\\S+")
-        private const val BORDERLINE_REPORTED = 20
     }
 }
