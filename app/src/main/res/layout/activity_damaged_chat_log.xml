@@ -18,8 +18,18 @@
 
         <TextView
             android:id="@+id/activity_title"
-            style="@style/Widget.App.ActionBar.Title"
-            android:text="@string/damaged_chat_logs_title" />
+            style="@style/Widget.App.ActionBar.Title.NearBack"
+            android:text="@string/damaged_chat_logs_title"
+            app:layout_constraintEnd_toStartOf="@+id/btn_export_logs" />
+
+        <ImageButton
+            android:id="@+id/btn_export_logs"
+            style="@style/Widget.App.ActionBar.SecondaryButton"
+            android:contentDescription="@string/export_logs"
+            android:tooltipText="@string/export_logs"
+            android:src="@drawable/ic_export_notes"
+            app:srcCompat="@drawable/ic_export_notes" />
+
     </androidx.constraintlayout.widget.ConstraintLayout>
 
     <ScrollView

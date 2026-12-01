@@ -82,6 +82,7 @@ class LogCabinActivity : SettingsPageActivity() {
         bindViews()
         applyTheme()
         ScreenChrome.fitSystemBars(findViewById(R.id.root), actionBar, findViewById<ScrollView>(R.id.scroll))
+        findViewById<ImageButton>(R.id.btn_export_logs).backgroundTintList = btnBack?.backgroundTintList
         initLogic()
     }
 
@@ -130,6 +131,9 @@ class LogCabinActivity : SettingsPageActivity() {
 
     private fun initLogic() {
         btnBack?.setOnClickListener { finish() }
+        findViewById<ImageButton>(R.id.btn_export_logs).setOnClickListener {
+            startActivity(Intent(this, LogExportActivity::class.java))
+        }
 
         rowLoggingPreferences?.setOnClickListener {
             startActivity(Intent(this, AlertDebugMenuActivity::class.java).putExtra("chatId", chatId))

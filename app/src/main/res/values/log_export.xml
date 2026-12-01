@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="export_logs">Export Logs</string>
+    <string name="export_select_logs">Select Logs</string>
+    <string name="export_select_hint">Choose which logs to include in your export.</string>
+    <string name="export_selected_count">%1$d selected logs</string>
+    <string name="export_select_all">Select All</string>
+    <string name="export_deselect_all">Deselect All</string>
+    <string name="export_range">Record Range</string>
+    <string name="export_range_hint">Choose how much history to include from the selected logs.</string>
+    <string name="export_all_records">All Records</string>
+    <string name="export_recent">Recent Time Period</string>
+    <string name="export_last">Last</string>
+    <string name="export_duration">Duration</string>
+    <string name="export_unit">Time Unit</string>
+    <string name="export_minutes">Minutes</string>
+    <string name="export_hours">Hours</string>
+    <string name="export_days">Days</string>
+    <string name="export_format">File Format</string>
+    <string name="export_txt">Plain Text (.txt)</string>
+    <string name="export_txt_hint">Readable diagnostic report</string>
+    <string name="export_json">Structured Data (.json)</string>
+    <string name="export_json_hint">Machine-readable diagnostic records</string>
+    <string name="export_summary">Export Summary</string>
+    <string name="export_summary_count">%1$d selected logs · %2$d records</string>
+    <string name="export_summary_recent">Last %1$s %2$s</string>
+    <string name="export_summary_files">%1$d files · %2$s</string>
+    <string name="export_file">1 file · %1$s</string>
+    <string name="export_no_files">No file formats selected</string>
+    <string name="export_no_logs">Select at least one log.</string>
+    <string name="export_choose_format">Select at least one file format.</string>
+    <string name="export_invalid_duration">Enter a positive duration within the supported range.</string>
+    <string name="export_empty">No records match these selections.</string>
+    <string name="export_undated">%1$d undated records are excluded from recent periods; choose All Records to include them.</string>
+    <string name="export_reading">Counting retained records…</string>
+    <string name="export_working">Processing export…</string>
+    <string name="export_read_failed">Could not read the retained logs. Go back and reopen Export Logs to retry.</string>
+    <string name="export_failed">Could not prepare the export. Please try again.</string>
+    <string name="export_save_failed">Could not save all requested files. Please try again.</string>
+    <string name="export_saved">Export saved.</string>
+    <string name="export_cancelled">Save cancelled. Your prepared files are still available.</string>
+    <string name="export_share_failed">Could not open a sharing app. Please try saving the files.</string>
+    <string name="export_save_files">Save Files</string>
+    <string name="export_share_files">Share Files</string>
+    <string name="export_ready">Your diagnostic files are ready.</string>
+    <string name="export_legacy_note">All Records includes every retained record. Older text logs lack a stored time zone; this device’s time zone is assumed in exports.</string>
+    <style name="Widget.App.LogExport.CheckBox" parent="Widget.App.CheckOption.CheckBox">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingVertical">8dp</item>
+        <item name="android:buttonTint">?attr/colorPrimary</item>
+    </style>
+    <style name="Widget.App.LogExport.Footer" parent="Widget.App.Page.Content">
+        <item name="android:background">?attr/colorSurface</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">12dp</item>
+    </style>
+    <style name="Widget.App.LogExport.SummaryTitle" parent="Widget.App.Row.Title">
+        <item name="android:textStyle">bold</item>
+    </style>
+</resources>

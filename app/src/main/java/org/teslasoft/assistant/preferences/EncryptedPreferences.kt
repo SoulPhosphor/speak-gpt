@@ -65,6 +65,13 @@ class EncryptedPreferences {
             }
         }
 
+        /** One logical SharedPreferences snapshot for diagnostics; propagates read failures.
+         * Never export this map itself: callers must select the permitted log/secret keys. */
+        fun snapshotStrings(context: Context, file: String): Map<String, String> =
+            getEncryptedSharedPreferences(context, file).all.mapNotNull { (key, value) ->
+                (value as? String)?.let { key to it }
+            }.toMap()
+
         /**
          * Set encrypted preference
          * */

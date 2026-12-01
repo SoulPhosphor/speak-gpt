@@ -199,6 +199,15 @@ object DamagedChatLog {
         }
     }
 
+    /** Retained native records for export, without display filtering or repair side effects.
+     * Includes in-process detections whose durable write has not succeeded yet. */
+    fun exportSnapshot(context: Context): String = synchronized(lock) {
+        unsaved?.let { return@synchronized encode(it) }
+        val prefs = SecurePrefs.get(context, FILE)
+        check(!SecurePrefs.isLockedName(FILE)) { "Damaged chat log unavailable" }
+        prefs.getString(KEY, null) ?: "[]"
+    }
+
     /** A new chat that holds files but is not in the chat list yet (its first
      *  save has not been folded into the list). */
     internal fun isProvisional(context: Context, chatId: String): Boolean = try {

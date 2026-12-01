@@ -1,0 +1,54 @@
+package org.teslasoft.assistant.logexport
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import org.teslasoft.assistant.R
+import org.teslasoft.assistant.preferences.EncryptedPreferences
+import org.teslasoft.assistant.preferences.damaged.DamagedChatLog
+import java.time.Instant
+import java.time.ZoneId
+
+/** Explicit allowlist of the existing user-facing logs, including the retained legacy log. */
+object LogExportSources {
+    data class Source(val id: String, val title: Int)
+    val all = listOf(
+        Source("crash", R.string.title_crash_log), Source("event", R.string.title_event_log),
+        Source("memory", R.string.title_memory_log), Source("performance", R.string.title_performance_log),
+        Source("whisper_perf", R.string.title_whisper_perf_log), Source("memory_usage", R.string.title_memory_usage_log),
+        Source("provider_fail", R.string.title_provider_fail_log), Source("response_lifecycle", R.string.title_response_lifecycle_log),
+        Source("image_gen_errors", R.string.title_image_gen_errors_log), Source("image_gen", R.string.title_image_gen_log),
+        Source("indexing", R.string.title_indexing_log), Source("tts_lifecycle", R.string.title_tts_lifecycle_log),
+        Source("damaged_chat", R.string.damaged_chat_logs_title), Source("system", R.string.system_logs_title)
+    )
+    val ids = all.map { it.id }.toSet()
+
+    /** Off-main-thread only. Text logs share one atomic map read. No view limits or log toggles apply. */
+    fun read(context: Context, zone: ZoneId): List<ExportRecord> {
+        val stored = EncryptedPreferences.snapshotStrings(context, "logs")
+        val records = all.filter { it.id != "damaged_chat" }.flatMap { source ->
+            LogExport.parse(source.id, stored[source.id].orEmpty(), zone)
+        }.toMutableList()
+        val damaged = DamagedChatLog.exportSnapshot(context)
+        // Native JSON retains fields this app version may not yet understand.
+        val array = try { JSONArray(damaged) } catch (_: Exception) {
+            records += ExportRecord("damaged_chat", 0, null, damaged)
+            null
+        }
+        if (array != null) for (i in 0 until array.length()) {
+            val fields = array.optJSONObject(i)
+            val time = (fields?.opt("detected_at") as? Number)?.toLong()
+                ?.takeIf { it > 0 }?.let(Instant::ofEpochMilli)
+            records += ExportRecord("damaged_chat", i, time,
+                if (fields == null) array.get(i).toString() else null, fields = fields)
+        }
+        return records
+    }
+
+    /** Exact stored credentials supplement credential-shaped redaction, including nonstandard keys. */
+    fun redactor(context: Context): LogExportRedactor {
+        val endpoints = EncryptedPreferences.snapshotStrings(context, "api_endpoint")
+        val legacy = EncryptedPreferences.snapshotStrings(context, "api")
+        return LogExportRedactor(endpoints.filterKeys { it.endsWith("_api_key") }.values + listOfNotNull(legacy["api_key"]))
+    }
+}
