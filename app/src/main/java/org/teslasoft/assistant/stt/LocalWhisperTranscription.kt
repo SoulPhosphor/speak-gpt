@@ -27,7 +27,8 @@ internal class WhisperNativeResult(
     val stateBuildMs: Long,
     val inferenceMs: Long,
     /** The joined segment text; non-null only for [Status.SUCCESS]. */
-    val text: String?
+    val text: String?,
+    val performance: WhisperRunPerformance = WhisperRunPerformance()
 ) {
     enum class Status(val code: Long) {
         SUCCESS(0),
@@ -43,13 +44,13 @@ internal class WhisperNativeResult(
 
     companion object {
         /** Index layout of transcribeNative's outResult. */
-        const val RESULT_SIZE = 4
+        const val RESULT_SIZE = 12
         private const val STATUS = 0
         private const val WHISPER_CODE = 1
         private const val STATE_BUILD_MS = 2
         private const val INFERENCE_MS = 3
 
-        fun newOutArray(): LongArray = LongArray(RESULT_SIZE)
+        fun newOutArray(): LongArray = LongArray(RESULT_SIZE) { -1L }
 
         /**
          * Reads what the native call wrote. An unknown status, or text
@@ -64,7 +65,8 @@ internal class WhisperNativeResult(
                 whisperCode = out[WHISPER_CODE].toInt(),
                 stateBuildMs = out[STATE_BUILD_MS],
                 inferenceMs = out[INFERENCE_MS],
-                text = if (readable && status == Status.SUCCESS) text else null
+                text = if (readable && status == Status.SUCCESS) text else null,
+                performance = WhisperRunPerformance.read(out)
             )
         }
     }

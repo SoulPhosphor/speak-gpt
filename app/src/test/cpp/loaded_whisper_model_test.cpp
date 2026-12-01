@@ -180,10 +180,16 @@ const char * fakeSegmentText(whisper_state * s, int) {
     return g_texts[s].c_str();
 }
 
+whisper_run_diagnostics fakeDiagnostics(const whisper_state * s) {
+    g.use(g.states, s, "state"); // collecting after free would fail the ownership check
+    const int64_t run = g.full_calls;
+    return {run * 1000, run * 2000, run * 3000, run * 4000, run * 5000, run * 6000, run - 1};
+}
+
 const phosphor::WhisperBackend kFake = {
     fakeInitContext, fakeFreeContext, fakeInitState, fakeFreeState,
     fakeInitContinuity, fakeFreeContinuity, fakeSave, fakeRestore,
-    fakeFull, fakeSegments, fakeSegmentText,
+    fakeFull, fakeSegments, fakeSegmentText, fakeDiagnostics,
 };
 
 // One state kept for a model's whole life: how the app ran before.
@@ -311,6 +317,37 @@ void successWithNoSpeechIsAnEmptySuccess() {
     TranscriptionResult r = transcribe(model, t);
     CHECK(r.status == TranscriptionStatus::Success);
     CHECK(r.text.empty());
+    delete model;
+    checkEverythingFreedOnce();
+}
+
+void diagnosticsBelongToTheRunAndAreCopiedBeforeItsStateIsFreed() {
+    freshFake();
+    LoadedWhisperModel * model = LoadedWhisperModel::load(kFake, "model.bin");
+    Turn first; first.run.text = " one";
+    const TranscriptionResult a = transcribe(model, first);
+    CHECK(a.diagnostics_available);
+    CHECK(a.diagnostics.mel_us == 1000);
+    CHECK(a.diagnostics.encode_us == 2000);
+    CHECK(a.diagnostics.decode_us == 3000);
+    CHECK(a.diagnostics.batchd_us == 4000);
+    CHECK(a.diagnostics.prompt_us == 5000);
+    CHECK(a.diagnostics.sample_us == 6000);
+    CHECK(a.diagnostics.fallback_retries == 0);
+    CHECK(a.process_cpu_ms >= 0);
+    CHECK(g.states.empty());
+    Turn failed; failed.run.code = -8;
+    const TranscriptionResult b = transcribe(model, failed);
+    CHECK(b.status == TranscriptionStatus::DecodeFailed);
+    CHECK(b.diagnostics_available);
+    CHECK(b.diagnostics.mel_us == 2000);
+    CHECK(b.diagnostics.fallback_retries == 1);
+    CHECK(a.diagnostics.mel_us == 1000); // the next run cannot overwrite this copy
+    g.fail_state = true;
+    const TranscriptionResult c = transcribe(model, first);
+    CHECK(!c.diagnostics_available);
+    CHECK(c.process_cpu_ms == -1);
+    g.runs.clear();
     delete model;
     checkEverythingFreedOnce();
 }
@@ -499,6 +536,7 @@ struct Test { const char * name; void (*fn)(); };
 const Test kTests[] = {
     {"successfulTranscriptionFreesItsStateAndKeepsTheModel", successfulTranscriptionFreesItsStateAndKeepsTheModel},
     {"successWithNoSpeechIsAnEmptySuccess", successWithNoSpeechIsAnEmptySuccess},
+    {"diagnosticsBelongToTheRunAndAreCopiedBeforeItsStateIsFreed", diagnosticsBelongToTheRunAndAreCopiedBeforeItsStateIsFreed},
     {"stateCreationFailureRunsNothingAndKeepsTheContinuity", stateCreationFailureRunsNothingAndKeepsTheContinuity},
     {"attentionCacheAllocationFailureFreesTheStateOnce", attentionCacheAllocationFailureFreesTheStateOnce},
     {"ordinaryInferenceFailureIsADecodeFailure", ordinaryInferenceFailureIsADecodeFailure},

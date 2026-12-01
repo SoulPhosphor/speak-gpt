@@ -62,6 +62,7 @@ struct WhisperBackend {
                 whisper_full_params params, const float * samples, int n_samples);
     int (*n_segments)(whisper_state * state);
     const char * (*segment_text)(whisper_state * state, int i_segment);
+    whisper_run_diagnostics (*diagnostics)(const whisper_state * state) = nullptr;
 };
 
 // Values are shared with LocalWhisperNative.kt; keep them in step.
@@ -84,6 +85,11 @@ struct TranscriptionResult {
     int whisper_code = 0;
     int64_t state_build_ms = 0;
     int64_t inference_ms = 0;
+    // Totals from this run, copied before its working state is freed.
+    bool diagnostics_available = false;
+    whisper_run_diagnostics diagnostics{};
+    // All CPU threads in this app during inference; -1 if the clock is unavailable.
+    int64_t process_cpu_ms = -1;
     std::string text;
 };
 

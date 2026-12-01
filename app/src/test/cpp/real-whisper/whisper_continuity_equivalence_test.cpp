@@ -179,7 +179,7 @@ const phosphor::WhisperBackend kBackend = {
     initWithoutState, whisper_free, whisper_init_state, whisper_free_state,
     whisper_continuity_init, whisper_continuity_free, whisper_continuity_save,
     whisper_continuity_restore, fullAndRecord, whisper_full_n_segments_from_state,
-    whisper_full_get_segment_text_from_state,
+    whisper_full_get_segment_text_from_state, whisper_get_run_diagnostics,
 };
 
 void prepareTurn(const Turn & turn) {
@@ -231,6 +231,14 @@ bool runPerTranscription(const char * model, const std::vector<std::vector<float
         const long started = nowMs();
         const phosphor::TranscriptionResult r =
             loaded->transcribe(paramsFor(turn), clip.data(), static_cast<int>(clip.size()), g_stop);
+        if (!r.diagnostics_available || r.process_cpu_ms < 0 ||
+            r.diagnostics.mel_us <= 0 || r.diagnostics.encode_us < 0 ||
+            r.diagnostics.fallback_retries < 0 ||
+            (turn.force_fallback && turn.clip == 0 && turn.stop_after_checks < 0 && r.diagnostics.fallback_retries == 0)) {
+            std::fprintf(stderr, "missing or invalid run diagnostics for %s\n", turn.name);
+            delete loaded;
+            return false;
+        }
         o.ms = nowMs() - started;
         o.code = r.whisper_code;
         o.tokens = g_tokens;

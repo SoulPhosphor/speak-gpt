@@ -143,7 +143,16 @@ class LocalWhisperWorkingMemoryInstrumentedTest {
         running.set(false)
         sampler.join()
         settle()
-        return Run(WhisperNativeResult.read(out, text), peak.get(),
+        val result = WhisperNativeResult.read(out, text)
+        val perf = result.performance
+        for ((name, value) in listOf(
+            "mel" to perf.melMs, "encode" to perf.encodeMs, "tokenDecode" to perf.tokenDecodeMs,
+            "batchDecode" to perf.batchDecodeMs, "promptDecode" to perf.promptDecodeMs,
+            "search" to perf.searchMs, "fallbackRetries" to perf.fallbackRetries, "processCpu" to perf.processCpuMs
+        )) {
+            assertTrue("JNI did not return a valid $name measurement", value != null && value >= 0)
+        }
+        return Run(result, peak.get(),
             Debug.getNativeHeapAllocatedSize(), Debug.getPss())
     }
 

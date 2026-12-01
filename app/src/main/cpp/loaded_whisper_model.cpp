@@ -18,6 +18,7 @@
 
 #include <chrono>
 #include <new>
+#include <time.h>
 
 namespace phosphor {
 
@@ -30,6 +31,12 @@ constexpr int kWhisperKvCacheAllocationFailed = -7;
 int64_t nowMs() {
     return std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+int64_t processCpuNs() {
+    struct timespec time{};
+    if (clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &time) != 0) return -1;
+    return static_cast<int64_t>(time.tv_sec) * 1000000000LL + time.tv_nsec;
 }
 
 } // namespace
@@ -81,8 +88,17 @@ TranscriptionResult LoadedWhisperModel::transcribe(const whisper_full_params & p
     backend_.restore_continuity(state, continuity_);
 
     const int64_t inferenceStartedMs = nowMs();
+    const int64_t cpuStartedNs = processCpuNs();
     const int code = backend_.full(ctx_, state, params, samples, n_samples);
+    const int64_t cpuEndedNs = processCpuNs();
     result.inference_ms = nowMs() - inferenceStartedMs;
+    if (cpuStartedNs >= 0 && cpuEndedNs >= cpuStartedNs) {
+        result.process_cpu_ms = (cpuEndedNs - cpuStartedNs) / 1000000LL;
+    }
+    if (backend_.diagnostics != nullptr) {
+        result.diagnostics = backend_.diagnostics(state);
+        result.diagnostics_available = true;
+    }
 
     // whisper_full updates the text context even when it stops early, so a
     // kept state would carry that forward; carry it the same way.
