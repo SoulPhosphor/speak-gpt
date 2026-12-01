@@ -435,7 +435,6 @@ import org.teslasoft.assistant.ui.activities.ChatActivity.ResumedToolTurn
 import org.teslasoft.assistant.ui.activities.ChatActivity.SavedChatRow
 import org.teslasoft.assistant.ui.activities.ChatActivity.ToolTurnSnapshot
 import org.teslasoft.assistant.ui.activities.ChatActivity.Companion.ARTIFACT_EXCERPT_CHARS
-import org.teslasoft.assistant.ui.activities.ChatActivity.Companion.COMPACTION_DOTS_STEP_MS
 import org.teslasoft.assistant.ui.activities.ChatActivity.Companion.DICTATION_FINAL_RESULT_GRACE_MS
 import org.teslasoft.assistant.ui.activities.ChatActivity.Companion.DICTATION_REOPEN_DELAY_MS
 import org.teslasoft.assistant.ui.activities.ChatActivity.Companion.EXTRA_QUICK_SETTINGS_COMPOSER_TOKEN
