@@ -14,6 +14,39 @@ import org.robolectric.annotation.ConscryptMode
 @Config(manifest = Config.NONE, application = Application::class, sdk = [28])
 @ConscryptMode(ConscryptMode.Mode.OFF)
 class LogExportStateTest {
+    @Test fun releasingARestoredSuccessfulPickerLoadsRecordsForTheNextExport() {
+        val saved = SavedStateHandle(mapOf("initialized" to true, "picker" to true,
+            "sources" to arrayListOf("event"), "all" to true, "files" to arrayListOf("/fixture/export.txt")))
+        val reads = java.util.concurrent.atomic.AtomicInteger()
+        val model = LogExportViewModel(RuntimeEnvironment.getApplication(), saved) { _, _, _ ->
+            reads.incrementAndGet()
+            LogExportSources.Capture(listOf(ExportRecord("event", 0, null, "retained record")), emptySet())
+        }
+        model.initialize(null)
+        assertEquals(0, reads.get())
+        assertTrue(model.current.loading)
+        model.clearFiles(LogExportViewModel.Notice.SAVED)
+        awaitPreview(model)
+        assertEquals(1, reads.get())
+        assertEquals(1, model.current.count)
+        assertFalse(model.current.loading)
+        assertFalse(model.current.busy)
+        assertEquals(LogExportViewModel.Notice.SAVED, model.current.notice)
+        model.update(model.current.options.copy(formats = setOf(ExportFormat.JSON)))
+        awaitPreview(model)
+        assertEquals(1, model.current.count)
+        assertEquals(1, reads.get()) // Changing a format reuses the newly loaded records.
+    }
+
+    private fun awaitPreview(model: LogExportViewModel) {
+        val deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(10)
+        while (model.current.loading && System.nanoTime() < deadline) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(200))
+            Thread.sleep(10)
+        }
+        assertFalse("Retained-record preview did not finish", model.current.loading)
+    }
+
     @Test fun aRecreatedPickerRetainsSelectionsAndCancellationNeverReportsSaveSuccess() {
         val saved = SavedStateHandle(mapOf("initialized" to true, "picker" to true,
             "sources" to arrayListOf("event", "crash"), "all" to false, "duration" to "2.5",

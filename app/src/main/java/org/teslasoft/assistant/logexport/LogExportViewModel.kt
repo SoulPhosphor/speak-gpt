@@ -20,7 +20,11 @@ import java.time.Instant
 import java.time.ZoneId
 import kotlin.coroutines.coroutineContext
 
-class LogExportViewModel(application: Application, private val saved: SavedStateHandle) : AndroidViewModel(application) {
+class LogExportViewModel @JvmOverloads constructor(
+    application: Application,
+    private val saved: SavedStateHandle,
+    private val sourceReader: (android.content.Context, ZoneId, Set<String>) -> LogExportSources.Capture = LogExportSources::read
+) : AndroidViewModel(application) {
     data class State(val options: ExportOptions = ExportOptions(), val loading: Boolean = true,
         val busy: Boolean = false, val count: Int = 0, val undated: Int = 0,
         val files: List<File> = emptyList(), val picker: Boolean = false,
@@ -72,7 +76,7 @@ class LogExportViewModel(application: Application, private val saved: SavedState
             mutable.value = current.copy(loading = true)
             try {
                 zone = ZoneId.systemDefault()
-                val capture = withContext(Dispatchers.IO) { LogExportSources.read(getApplication(), zone) }
+                val capture = withContext(Dispatchers.IO) { sourceReader(getApplication(), zone, LogExportSources.ids) }
                 records = capture.records
                 unavailable = capture.unavailable
                 calculate()
@@ -114,7 +118,7 @@ class LogExportViewModel(application: Application, private val saved: SavedState
                     val reference = Instant.now() // One boundary for all sources and both formats.
                     val exportZone = ZoneId.systemDefault()
                     val redactor = LogExportSources.redactor(getApplication())
-                    val capture = LogExportSources.read(getApplication(), exportZone, options.sources)
+                    val capture = sourceReader(getApplication(), exportZone, options.sources)
                     check(capture.unavailable.isEmpty())
                     val selected = LogExport.matching(capture.records, options, reference).map(redactor::record)
                     if (selected.isEmpty()) return@withContext emptyList<java.io.File>()
@@ -156,6 +160,7 @@ class LogExportViewModel(application: Application, private val saved: SavedState
         saved["picker"] = false
         saved["files"] = arrayListOf<String>()
         mutable.value = current.copy(files = emptyList(), busy = false, picker = false, notice = notice)
+        refresh() // A restored picker may have deferred the screen's first retained-record read.
     }
     fun pickerFailed() {
         saved["picker"] = false
