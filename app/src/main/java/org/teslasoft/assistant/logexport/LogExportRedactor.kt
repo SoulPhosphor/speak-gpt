@@ -6,7 +6,7 @@ import org.json.JSONObject
 /** Export-specific credential pass. Existing diagnostic sanitizers truncate or remove payloads;
  * exporting needs their credential policy without losing stack traces or native metadata. */
 class LogExportRedactor(secrets: Collection<String>) {
-    private val exact = secrets.filter { it.isNotBlank() }.distinct().sortedByDescending { it.length }
+    private val exact = secrets.filter { it.isNotBlank() && it != "null" }.distinct().sortedByDescending { it.length }
     private val names = "(?:authorization|proxy-authorization|x-api-key|api[-_ ]?key|access[-_ ]?token|refresh[-_ ]?token|id[-_ ]?token|auth[-_ ]?token|session[-_ ]?token|token|password|passwd|client[-_ ]?secret|secret|credential|cookie|set-cookie)"
     private val field = Regex("""(?i)(["']?\b$names["']?\s*[:=]\s*)("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,;&}\]]+)""")
     private val authHeader = Regex("""(?im)\b((?:proxy-)?authorization|cookie|set-cookie)\s*:\s*[^\r\n]+""")

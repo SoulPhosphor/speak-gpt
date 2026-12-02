@@ -59,9 +59,10 @@ object LogExportFiles {
     fun mime(file: File) = ExportFormat.entries.first { it.extension == file.extension }.mime
 
     fun save(context: Context, files: List<File>, destination: Uri, folder: Boolean, checkCancelled: () -> Unit = {}) {
-        require(files.isNotEmpty() && files.all { it.isFile })
+        // ACTION_CREATE_DOCUMENT also supplies a new document owned by this save.
         val created = mutableListOf<Uri>().apply { if (!folder) add(destination) }
         try {
+            require(files.isNotEmpty() && files.all { it.isFile })
             val parent = if (folder) DocumentsContract.buildDocumentUriUsingTree(destination,
                 DocumentsContract.getTreeDocumentId(destination)) else null
             files.forEach { file ->

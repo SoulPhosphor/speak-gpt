@@ -159,28 +159,39 @@ class LogExportActivity : SettingsPageActivity() {
     }
 
     private fun showFiles(state: LogExportViewModel.State) {
-        readyDialog = MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
+        val view = layoutInflater.inflate(R.layout.dialog_log_export_ready, null)
+        view.findViewById<TextView>(R.id.export_ready_message).text =
+            getString(R.string.export_ready) + "\n" + state.files.joinToString("\n") { it.name }
+        val dialog = MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
             .setTitle(R.string.export_logs)
-            .setMessage(getString(R.string.export_ready) + "\n" + state.files.joinToString("\n") { it.name })
-            .setPositiveButton(R.string.export_save_files) { _, _ ->
-                readyDialog = null
-                model.beginPicker()
-                try {
-                    save.launch(if (state.files.size == 1) Intent(Intent.ACTION_CREATE_DOCUMENT)
-                        .addCategory(Intent.CATEGORY_OPENABLE).setType(LogExportFiles.mime(state.files.single()))
-                        .putExtra(Intent.EXTRA_TITLE, state.files.single().name)
-                    else Intent(Intent.ACTION_OPEN_DOCUMENT_TREE))
-                } catch (_: Exception) { model.pickerFailed() }
-            }
-            .setNeutralButton(R.string.export_share_files) { _, _ ->
-                readyDialog = null
-                try {
-                    startActivity(Intent.createChooser(LogExportFiles.share(this, state.files), getString(R.string.export_share_files)))
-                    model.clearFiles() // A chooser launch is never reported as a successful delivery.
-                } catch (_: Exception) { model.shareFailed() }
-            }
-            .setNegativeButton(R.string.cancel) { _, _ -> readyDialog = null; model.clearFiles() }
+            .setView(view)
             .setOnCancelListener { readyDialog = null; model.clearFiles() }
-            .create().also { it.show() }
+            .create()
+        readyDialog = dialog
+        view.findViewById<MaterialButton>(R.id.export_ready_save).setOnClickListener {
+            dialog.dismiss()
+            readyDialog = null
+            model.beginPicker()
+            try {
+                save.launch(if (state.files.size == 1) Intent(Intent.ACTION_CREATE_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE).setType(LogExportFiles.mime(state.files.single()))
+                    .putExtra(Intent.EXTRA_TITLE, state.files.single().name)
+                else Intent(Intent.ACTION_OPEN_DOCUMENT_TREE))
+            } catch (_: Exception) { model.pickerFailed() }
+        }
+        view.findViewById<MaterialButton>(R.id.export_ready_share).setOnClickListener {
+            dialog.dismiss()
+            readyDialog = null
+            try {
+                startActivity(Intent.createChooser(LogExportFiles.share(this, state.files), getString(R.string.export_share_files)))
+                model.clearFiles() // A chooser launch is never reported as a successful delivery.
+            } catch (_: Exception) { model.shareFailed() }
+        }
+        view.findViewById<MaterialButton>(R.id.export_ready_cancel).setOnClickListener {
+            dialog.dismiss()
+            readyDialog = null
+            model.clearFiles()
+        }
+        dialog.show()
     }
 }

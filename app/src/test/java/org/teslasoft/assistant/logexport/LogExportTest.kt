@@ -125,6 +125,14 @@ class LogExportTest {
             Instant.parse(json.getJSONObject("metadata").getJSONObject("range").getString("from_inclusive")), now).toMillis())
     }
 
+    @Test fun deletedCredentialSentinelsDoNotRedactDiagnosticNulls() {
+        val record = ExportRecord("event", 0, now, "value=null; nullable state", fields = JSONObject().put("value", JSONObject.NULL))
+        val cleaned = LogExportRedactor(listOf("", "null", "actual-saved-secret")).record(record)
+        assertEquals(record.raw, cleaned.raw)
+        assertTrue(cleaned.fields!!.isNull("value"))
+        assertEquals("[redacted]", LogExportRedactor(listOf("actual-saved-secret")).text("actual-saved-secret"))
+    }
+
     @Test fun credentialsAreRemovedFromRawNestedFieldsAndBothFilesWithoutLosingDiagnostics() {
         val redactor = LogExportRedactor(listOf("unusualSavedCredential"))
         val raw = "Authorization: Bearer abc123\nCookie: session=one; other=two\n" +

@@ -148,6 +148,7 @@ class LogExportViewModel(application: Application, private val saved: SavedState
         }
     }
     fun clearFiles(notice: Notice? = null) {
+        saved["picker"] = false
         saved["files"] = arrayListOf<String>()
         mutable.value = current.copy(files = emptyList(), busy = false, picker = false, notice = notice)
     }

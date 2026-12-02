@@ -29,15 +29,13 @@
                     style="@style/Widget.App.Row.Radio" android:text="@string/export_recent" />
             </RadioGroup>
             <LinearLayout android:id="@+id/export_period" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+                android:layout_height="wrap_content" style="@style/Widget.App.LogExport.Period">
                 <TextView style="@style/Widget.App.Dropdown.CanonicalLabel" android:text="@string/export_last" />
-                <EditText android:id="@+id/export_duration" style="@style/Widget.App.Field.Box"
-                    android:layout_width="0dp" android:layout_weight="1" android:layout_marginHorizontal="8dp"
+                <EditText android:id="@+id/export_duration" style="@style/Widget.App.LogExport.Duration"
                     android:inputType="numberDecimal" android:singleLine="true" android:maxLength="24"
-                    android:minHeight="48dp" android:imeOptions="actionDone"
+                    android:imeOptions="actionDone"
                     android:contentDescription="@string/export_duration" android:importantForAutofill="no" />
-                <TextView android:id="@+id/export_unit" style="@style/Widget.App.Dropdown.CanonicalValue"
-                    android:layout_height="wrap_content" android:minHeight="48dp" android:maxLines="2"
+                <TextView android:id="@+id/export_unit" style="@style/Widget.App.LogExport.Unit"
                     android:contentDescription="@string/export_unit" />
             </LinearLayout>
             <TextView style="@style/Widget.App.Section.Hint" android:text="@string/export_legacy_note" />

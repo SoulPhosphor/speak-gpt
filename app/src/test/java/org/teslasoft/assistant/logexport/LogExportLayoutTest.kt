@@ -40,6 +40,10 @@ class LogExportLayoutTest {
             assertEquals(0, check.paintFlags and android.graphics.Paint.STRIKE_THRU_TEXT_FLAG)
             assertTrue(root.findViewById<View>(R.id.export_action).measuredHeight > 0)
             assertEquals(2, root.findViewById<android.widget.RadioGroup>(R.id.export_range_choices).childCount)
+            val dialog = LayoutInflater.from(context).inflate(R.layout.dialog_log_export_ready, FrameLayout(context), false)
+            assertNotNull(dialog.findViewById<View>(R.id.export_ready_save))
+            assertNotNull(dialog.findViewById<View>(R.id.export_ready_share))
+            assertNotNull(dialog.findViewById<View>(R.id.export_ready_cancel))
         }
     }
 

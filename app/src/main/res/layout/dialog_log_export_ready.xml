@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <ScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_weight="1">
+        <LinearLayout style="@style/Widget.App.Dialog.Content">
+            <TextView android:id="@+id/export_ready_message" style="@style/Widget.App.Screen.Intro" />
+        </LinearLayout>
+    </ScrollView>
+    <LinearLayout style="@style/Widget.App.Dialog.Actions">
+        <org.teslasoft.assistant.ui.widgets.DialogActionRow style="@style/Widget.App.Dialog.Actions.EndRow">
+            <androidx.constraintlayout.helper.widget.Flow style="@style/Widget.App.Dialog.Actions.EndRowFlow"
+                app:constraint_referenced_ids="export_ready_save,export_ready_share,export_ready_cancel" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/export_ready_save"
+                style="@style/AppButton.Primary.Inline" android:text="@string/export_save_files" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/export_ready_share"
+                style="@style/AppButton.Primary.Inline" android:text="@string/export_share_files" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/export_ready_cancel"
+                style="@style/AppButton.Primary.Inline" android:text="@string/cancel" />
+        </org.teslasoft.assistant.ui.widgets.DialogActionRow>
+    </LinearLayout>
+</LinearLayout>

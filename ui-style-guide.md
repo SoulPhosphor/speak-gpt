@@ -2281,3 +2281,13 @@ for the number and text controls. The transparent `Input` / `NumberInput` child
 retains standard padding. The frame has no top margin and the horizontal row
 has baseline alignment disabled, keeping the full border inside the row even
 while text scrolls or font size changes.
+
+### Log Export
+
+Export Logs uses the simple Back/title header, `ScreenChrome`, `Page.Content`,
+`Section.Title`/`Section.Hint`, shared radio rows, the canonical dropdown, and
+primary buttons. The `Widget.App.LogExport` styles in `values/log_export.xml`
+extend the existing checkbox, field, dropdown and page styles for full-width
+checkbox tap targets, the inline duration/unit controls, and the bounded,
+scrollable summary/footer. Prepared-file actions use `Dialog.Content` and
+`Dialog.Actions` with `DialogActionRow`/`EndRowFlow` and primary inline buttons.

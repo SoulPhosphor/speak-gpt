@@ -59,4 +59,19 @@
     <style name="Widget.App.LogExport.SummaryTitle" parent="Widget.App.Row.Title">
         <item name="android:textStyle">bold</item>
     </style>
+    <style name="Widget.App.LogExport.Period" parent="">
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+    </style>
+    <style name="Widget.App.LogExport.Duration" parent="Widget.App.Field.Box">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginHorizontal">8dp</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
+    <style name="Widget.App.LogExport.Unit" parent="Widget.App.Dropdown.CanonicalValue">
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:maxLines">2</item>
+    </style>
 </resources>
