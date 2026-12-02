@@ -47,6 +47,25 @@ class LogExportLayoutTest {
         }
     }
 
+    @Test fun theDurationBoxKeepsItsWholeOutlineInsideItsRowAtEveryFontSize() {
+        for (scale in listOf(1f, 1.3f, 2f)) {
+            val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+            val configuration = Configuration(activity.resources.configuration).apply { fontScale = scale }
+            val context = android.view.ContextThemeWrapper(activity.createConfigurationContext(configuration), R.style.UI_Material)
+            context.theme.applyStyle(R.style.ThemeOverlay_Phosphor_Violet, true)
+            val root = LayoutInflater.from(context).inflate(R.layout.activity_log_export, FrameLayout(context), false)
+            root.measure(View.MeasureSpec.makeMeasureSpec(360, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1600, View.MeasureSpec.EXACTLY))
+            root.layout(0, 0, 360, 1600)
+            val row = root.findViewById<android.widget.LinearLayout>(R.id.export_period)
+            val box = root.findViewById<View>(R.id.export_duration)
+            assertFalse("the row aligns baselines", row.isBaselineAligned)
+            assertTrue("box top ${box.top} is inside the row at font scale $scale", box.top >= 0)
+            assertTrue("box bottom ${box.bottom} is inside the row height ${row.height} at font scale $scale",
+                box.bottom <= row.height)
+        }
+    }
+
     @Test fun eachEntryPointOffersExportAndSearchIsImmediatelyToItsRight() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         activity.setTheme(R.style.UI_Material)

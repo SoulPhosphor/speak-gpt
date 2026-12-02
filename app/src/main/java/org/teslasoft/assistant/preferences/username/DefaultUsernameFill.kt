@@ -49,24 +49,35 @@ object DefaultUsernameFill {
 
     private const val WORK_NAME = "default_username_fill"
 
-    // Chats currently open in ChatActivity (open count per id). Guarded by
-    // ChatPreferences.CHAT_LIST_LOCK so opening a chat waits for an
-    // in-progress fill of that chat to finish before reading it.
+    // Chats currently open in ChatActivity (open count per id), guarded by
+    // [openChatsLock]. Marking a chat open also takes
+    // ChatPreferences.CHAT_LIST_LOCK first, so opening a chat waits for an
+    // in-progress fill of that chat to finish before reading it. Marking it
+    // closed does not: it runs on the main thread, and the chat list lock can
+    // be held for seconds by a disk commit or a backup. Nothing that holds
+    // the chat list lock relies on a chat staying open, only on a closed chat
+    // not opening, so closing needs no wait. Lock order: CHAT_LIST_LOCK, then
+    // openChatsLock.
+    private val openChatsLock = Any()
     private val openChats = HashMap<String, Int>()
 
     /** Whether [chatId] is open on screen. Call while holding
      *  ChatPreferences.CHAT_LIST_LOCK. */
-    internal fun isOpen(chatId: String): Boolean = openChats.containsKey(chatId)
+    internal fun isOpen(chatId: String): Boolean =
+        synchronized(openChatsLock) { openChats.containsKey(chatId) }
 
     /** Call on a background thread BEFORE reading the chat's history. */
     fun markOpen(chatId: String) {
         synchronized(ChatPreferences.CHAT_LIST_LOCK) {
-            openChats[chatId] = (openChats[chatId] ?: 0) + 1
+            synchronized(openChatsLock) {
+                openChats[chatId] = (openChats[chatId] ?: 0) + 1
+            }
         }
     }
 
+    /** Safe on the main thread: never waits for the chat list lock. */
     fun markClosed(chatId: String) {
-        synchronized(ChatPreferences.CHAT_LIST_LOCK) {
+        synchronized(openChatsLock) {
             val count = (openChats[chatId] ?: 0) - 1
             if (count > 0) openChats[chatId] = count else openChats.remove(chatId)
         }
@@ -238,7 +249,7 @@ object DefaultUsernameFill {
                 continue
             }
             synchronized(ChatPreferences.CHAT_LIST_LOCK) {
-                if (openChats.containsKey(chatId)) return@synchronized
+                if (isOpen(chatId)) return@synchronized
                 // Re-check under the lock: a chat deleted meanwhile must not
                 // be recreated by this write.
                 val current = chatPreferences.getChatListResult(context, includeFirstMessage = false)

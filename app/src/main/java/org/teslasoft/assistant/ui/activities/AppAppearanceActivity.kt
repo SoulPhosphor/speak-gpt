@@ -102,6 +102,9 @@ class AppAppearanceActivity : SettingsPageActivity() {
         bindSwitch(R.id.switch_chat_list_separate_folders, preferences.getOpenFoldersInSeparateArea()) {
             preferences.setOpenFoldersInSeparateArea(it)
         }
+        bindSwitch(R.id.switch_chat_list_pinned_as_folder, preferences.getPinnedChatsActLikeFolders()) {
+            preferences.setPinnedChatsActLikeFolders(it)
+        }
         bindSwitch(R.id.switch_logs_show_copy_buttons, preferences.getShowLogCopyButtons()) {
             preferences.setShowLogCopyButtons(it)
         }

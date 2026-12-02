@@ -723,7 +723,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         if (!removed && pendingConversation && chatId.isNotBlank()) {
             // Only a conversation that is genuinely empty is discarded; the
             // coordinator finishes the first commit for one that holds turns.
-            NewConversationCoordinator(this).abandonPendingConversation(chatId, chatName)
+            NewConversationCoordinator(this).abandonPendingConversationInBackground(chatId, chatName)
         }
         keptOpenChatId?.let { DefaultUsernameFill.markClosed(it) }
         keptOpenChatId = null

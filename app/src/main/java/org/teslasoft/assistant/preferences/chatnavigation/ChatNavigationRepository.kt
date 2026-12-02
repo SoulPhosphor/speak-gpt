@@ -45,6 +45,7 @@ class ChatNavigationRepository internal constructor(
 
         private const val FOLDERS_EXPANDED_KEY = "chat_navigation.folders_expanded"
         private const val FOLDER_EXPANDED_PREFIX = "chat_navigation.folder_expanded."
+        private const val PINNED_EXPANDED_KEY = "chat_navigation.pinned_expanded"
 
         fun get(context: Context): ChatNavigationRepository {
             val app = context.applicationContext
@@ -336,6 +337,14 @@ class ChatNavigationRepository internal constructor(
 
     fun setFoldersExpanded(expanded: Boolean): Boolean =
         presentationPreferences.edit().putBoolean(FOLDERS_EXPANDED_KEY, expanded).commit()
+
+    /** Pinned Chats' expansion while Pinned Chats Act Like Folders is on;
+     *  collapsed by default, like a folder. */
+    fun arePinnedChatsExpanded(): Boolean =
+        presentationPreferences.getBoolean(PINNED_EXPANDED_KEY, false)
+
+    fun setPinnedChatsExpanded(expanded: Boolean): Boolean =
+        presentationPreferences.edit().putBoolean(PINNED_EXPANDED_KEY, expanded).commit()
 
     fun isFolderExpanded(folderId: String): Boolean =
         isUuid(folderId) && presentationPreferences.getBoolean(FOLDER_EXPANDED_PREFIX + folderId, false)

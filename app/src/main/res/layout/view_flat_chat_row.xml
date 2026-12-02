@@ -25,7 +25,7 @@
             android:layout_width="16dp"
             android:layout_height="16dp"
             android:layout_gravity="end|bottom"
-            android:src="@drawable/ic_bookmark"
+            android:src="@drawable/ic_bookmark_filled"
             android:visibility="gone" />
     </FrameLayout>
 

@@ -602,6 +602,14 @@ class Preferences internal constructor(
         putGlobalBoolean("chat_list_separate_folders", state, false)
     }
 
+    /** Pinned Chats Act Like Folders; off by default. */
+    fun getPinnedChatsActLikeFolders(): Boolean =
+        getGlobalBoolean("chat_list_pinned_as_folder", false)
+
+    fun setPinnedChatsActLikeFolders(state: Boolean) {
+        putGlobalBoolean("chat_list_pinned_as_folder", state, false)
+    }
+
     /** Per-entry Copy buttons in the log viewer; on by default. */
     fun getShowLogCopyButtons(): Boolean =
         getGlobalBoolean("logs_show_copy_buttons", true)

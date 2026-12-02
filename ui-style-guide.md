@@ -670,7 +670,9 @@ its contents below it, ends the scrolling content above the navigation bar,
 and keeps the page clear of side insets and cutouts. The layout supplies only
 the ids `root`, `action_bar` and `scroll`. Do not fit the page root inside the
 system bars instead; that leaves a gap above the header. Current users:
-BackUp Options, Restore Options, and Embedding Model.
+BackUp Options, Restore Options, Embedding Model, and Folders (whose list
+uses `Widget.App.Folders.List`, the space below the header with its padding
+left scrollable).
 
 A page the user types into calls `ScreenChrome.fitSystemBarsAndKeyboard`
 instead: the same, plus the page ends at the top of an open keyboard (the
@@ -814,6 +816,17 @@ Use for a long free-text field the user may want more room to write in:
 2. `Widget.App.Field.ExpandableBox` (the `bg_field_box` skin; it never changes on focus) holding `Widget.App.Field.ExpandableBox.Input` and `Widget.App.Field.ExpandableBox.Toggle`.
 
 The input keeps the field's normal size: three lines, growing with the text. The toggle is the Expand Content icon in the box's lower-right corner (`Widget.App.Chat.ComposerContentToggle` geometry). Tapping it shows `Widget.App.Field.ExpandedPanel` inside a transparent `Widget.App.Field.ExpandedPanel.Holder` that fills the page below the header (keyboard spacing comes from the screen's shared `ScreenChrome.fitSystemBarsAndKeyboard` handling, not from the panel). The panel has the look of the expanded chat message box by owner ruling (Nov 3 2026): `Widget.App.Chat.ComposerSurface` with the composer's margins, and `Widget.App.Field.ExpandedPanel.Input` with the composer editor's padding and text size, scrolling with its own scroll bar. `Widget.App.Field.ExpandedPanel.Toggle` is the Collapse Content icon in its upper-right corner and returns to the small box. Sizes live in `field_expandable_*` and `field_expanded_*`. Current user: the Memory editor's Memory box (`activity_memory_editor.xml`).
+
+### Field boxes never lose their outline
+
+`Widget.App.Field.Box` has no outside margin, so its whole outline, bottom line
+included, stays inside whatever row or column holds it. The space between a
+field's label or hint and its box comes from `Widget.App.Field.Label` and
+`Widget.App.Field.Hint` (`field_label_box_gap` below them). A horizontal row
+holding a box beside a label, unit, dropdown or button uses
+`Widget.App.Field.InlineRow`, which turns off baseline alignment so text
+alignment can never push the box out of the row. `FieldBoxOutlineTest` lays out
+every layout at several font sizes and fails if any field box is cut off.
 
 ### Small inline number field
 
@@ -1392,7 +1405,7 @@ Use:
 - `Widget.App.Chat.ComposerAction.Includes` on the persistent Includes paperclip. It is a bare composer action (icon only, no background). While Chat Settings' Highlight Icon for Full Size Attachments is on and any sent image or document is still full size, code sets only the view's activated state, and `bg_chat_composer_includes_action` draws a thin ring around the icon in `?attr/colorPrimary`, the same color as settings section titles. Ring width and inset live in `chat_composer_includes_highlight_*` dimensions.
 - `Widget.App.Chat.ComposerContentToggle` on both Expand Content and Collapse Content. It owns their 48dp icon-button geometry, transparent background, centered icon, and theme-resolved tint. The layout owns only their different placement and visibility. Do not replace this background in Kotlin, including legacy theme handling.
 
-The initial empty composer keeps the one-row editor between the bottom controls. Focusing it moves that same editor above the controls and allows natural growth up to eight lines. The expand control is shown only for an active non-empty draft; expanded mode uses the bounded space below the app header and the collapse control restores the previous mode. Keep the controls in this order: Add, conditional conversation tools, conditional persistent Includes, Expand content, microphone, Send.
+The initial empty composer keeps the one-row editor between the bottom controls. Focusing it moves that same editor above the controls and allows natural growth up to eight lines. The expand control is shown only for an active non-empty draft; expanded mode uses the bounded space below the app header and the collapse control restores the previous mode. In expanded mode the text starts on the line below the Collapse Content icon in the upper-right corner, never under it; the gap is taken from that icon's own placement and size. Keep the controls in this order: Add, conditional conversation tools, conditional persistent Includes, Expand content, microphone, Send.
 
 While the chat's Experimental Mode is on, the empty editor's "Message" placeholder starts with the Lucide atom icon (owner ruling, Nov 10 2026). The icon is part of the placeholder only: it is sized to the editor's own text size and takes the placeholder's color, and it never changes the editor's line height, the composer's size, or the control row. It is not a button; the mode is turned off from Quick Settings.
 
@@ -1817,6 +1830,8 @@ chevron, metadata, snippet, and date slots. Every adapter bind must reset every
 slot. When companion images are disabled the image frame is `GONE`, so the row
 reserves no empty column. Folder children add only the centralized
 `drawer_nested_indent`; they do not create a second row style.
+A pinned chat is marked with the filled bookmark `ic_bookmark_filled`, both as
+the leading icon and as the companion-image overlay.
 
 ## Name-entry dialog
 
@@ -1930,9 +1945,9 @@ chats scrolling beneath that container never show through. Anything else drawn o
 the drawer's scrolling list uses this style rather than its own background.
 
 The locked container uses the same flat rows as the unlocked hierarchy. Its
-heading stays visible, and its expanded folders and chats scroll in their own
-RecyclerView. It grows only as needed, up to half of the middle list area's
-height. A matching space in the main list keeps the first main chat reachable
+heading stays visible. It grows to show every chat of each expanded folder;
+only when that is taller than the whole middle list area do its folders and
+chats scroll in their own RecyclerView. A matching space in the main list keeps the first main chat reachable
 below it. This is a layout relationship, not a new visual style. With locking
 off the original single scrolling hierarchy is used unchanged.
 

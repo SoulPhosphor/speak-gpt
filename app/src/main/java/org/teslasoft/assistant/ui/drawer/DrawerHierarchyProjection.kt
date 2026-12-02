@@ -7,6 +7,8 @@ import org.teslasoft.assistant.preferences.chatnavigation.FolderRecord
 sealed class DrawerRow(open val stableKey: String) {
     data object Gallery : DrawerRow("gallery")
     data class FoldersHeader(val expanded: Boolean) : DrawerRow("folders")
+    /** Pinned Chats as a collapsible row (Pinned Chats Act Like Folders). */
+    data class PinnedHeader(val expanded: Boolean) : DrawerRow("pinned")
     data class Folder(val value: FolderRecord, val expanded: Boolean) : DrawerRow("folder:${value.id}")
     data class Section(val title: String) : DrawerRow("section:$title")
     data class Chat(val value: ChatNavigationItem, val nested: Boolean) : DrawerRow("chat:${value.id}")
@@ -38,7 +40,9 @@ object DrawerHierarchyProjection {
         snapshot: ChatNavigationSnapshot,
         foldersExpanded: Boolean,
         expandedFolderIds: Set<String>,
-        separateFolders: Boolean = false
+        separateFolders: Boolean = false,
+        pinnedActLikeFolder: Boolean = false,
+        pinnedExpanded: Boolean = false
     ): List<DrawerRow> = buildList {
         val showFolders = foldersExpanded && !separateFolders
         add(DrawerRow.Gallery)
@@ -51,8 +55,13 @@ object DrawerHierarchyProjection {
             }
         }
         if (snapshot.pinnedChats.isNotEmpty()) {
-            add(DrawerRow.Section("Pinned Chats"))
-            snapshot.pinnedChats.forEach { add(DrawerRow.Chat(it, nested = false)) }
+            if (pinnedActLikeFolder) {
+                add(DrawerRow.PinnedHeader(pinnedExpanded))
+                if (pinnedExpanded) snapshot.pinnedChats.forEach { add(DrawerRow.Chat(it, nested = true)) }
+            } else {
+                add(DrawerRow.Section("Pinned Chats"))
+                snapshot.pinnedChats.forEach { add(DrawerRow.Chat(it, nested = false)) }
+            }
         }
         snapshot.unfiledChats.forEach { add(DrawerRow.Chat(it, nested = false)) }
     }

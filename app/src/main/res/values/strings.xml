@@ -4444,7 +4444,9 @@
     <string name="chat_list_model_names">Show Model Names</string>
     <string name="chat_list_start_date">Show Chat Start Date</string>
     <string name="chat_list_lock_folders">Lock Folder Location</string>
-    <string name="chat_list_separate_folders">Open Folders in Separate Area</string>
+    <string name="chat_list_separate_folders">Open Folders in Separate Screen</string>
+    <string name="chat_list_pinned_as_folder">Pinned Chats Act Like Folders</string>
+    <string name="chat_list_pinned_as_folder_hint">Pinned chats will be combined in a collapsible area.</string>
     <string name="folder_options_title">Folder Options</string>
     <string name="other_appearance_options_title">Other Appearance Options</string>
     <string name="logs_show_copy_buttons">Show Copy Button on Logs</string>

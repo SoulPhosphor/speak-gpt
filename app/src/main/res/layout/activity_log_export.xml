@@ -28,8 +28,7 @@
                 <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/export_recent"
                     style="@style/Widget.App.Row.Radio" android:text="@string/export_recent" />
             </RadioGroup>
-            <LinearLayout android:id="@+id/export_period" android:layout_width="match_parent"
-                android:layout_height="wrap_content" style="@style/Widget.App.LogExport.Period">
+            <LinearLayout android:id="@+id/export_period" style="@style/Widget.App.LogExport.Period">
                 <TextView style="@style/Widget.App.Dropdown.CanonicalLabel" android:text="@string/export_last" />
                 <EditText android:id="@+id/export_duration" style="@style/Widget.App.LogExport.Duration"
                     android:inputType="numberDecimal" android:singleLine="true" android:maxLength="24"

@@ -60,6 +60,9 @@ class NewConversationCoordinator(private val context: Context) {
 
     /** Reuse the same hidden blank session after launcher/task process restoration. */
     fun createOrRestoreStartupPendingConversation(): PendingConversationState {
+        // A closed screen's cleanup of this same blank chat may still be
+        // queued; let it finish before deciding whether to reuse the chat.
+        PendingConversationCleanup.awaitQueued()
         val session = SecurePrefs.get(app, STARTUP_SESSION_FILE)
         val id = session.getString(STARTUP_SESSION_ID, "").orEmpty()
         val name = session.getString(STARTUP_SESSION_NAME, "").orEmpty()
@@ -396,6 +399,20 @@ class NewConversationCoordinator(private val context: Context) {
      * can never destroy a conversation the user actually had. An unreadable
      * store is left exactly as it is.
      */
+    /**
+     * [abandonPendingConversation] for a screen or conversation that is
+     * closing on the main thread. It reads and writes chat storage under the
+     * chat list lock, which a disk commit or a backup can hold for seconds, so
+     * it runs on [PendingConversationCleanup]'s own thread instead of making
+     * the app stop responding. The whole decision runs under the chat list
+     * lock, so a restore or a first commit of the same chat cannot interleave
+     * with it; a process that ends first leaves the chat pending, exactly as
+     * a process ending before this call would.
+     */
+    fun abandonPendingConversationInBackground(chatId: String, chatName: String = "") {
+        PendingConversationCleanup.run { abandonPendingConversation(chatId, chatName) }
+    }
+
     fun abandonPendingConversation(chatId: String, chatName: String = ""): Boolean {
         if (!isPending(chatId)) return false
         val stillSaved = ChatPreferences.getChatPreferences()

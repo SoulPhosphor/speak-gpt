@@ -292,7 +292,7 @@ class ChatComposerLayout @JvmOverloads constructor(
         ).apply {
             weight = if (expanded) 1f else 0f
             gravity = Gravity.TOP
-            setMargins(edgeMargin, 0, edgeMargin, textBottomGap)
+            setMargins(edgeMargin, if (expanded) collapseClearance() else 0, edgeMargin, textBottomGap)
         }
         messageInput.layoutParams = params
         messageInput.setPadding(
@@ -301,6 +301,15 @@ class ChatComposerLayout @JvmOverloads constructor(
             messageInput.paddingRight,
             contentBottomPadding
         )
+    }
+
+    /** Expanded, the text starts on the line below the Collapse Content
+     *  icon in the upper-right corner instead of running under it. Taken
+     *  from the icon's own placement and size, so a style change moves both. */
+    private fun collapseClearance(): Int {
+        val params = btnCollapse.layoutParams as? MarginLayoutParams ?: return 0
+        val iconBottom = params.topMargin + params.height.coerceAtLeast(0)
+        return (iconBottom - messageInput.paddingTop).coerceAtLeast(0)
     }
 
     private fun moveEditorToControls() {

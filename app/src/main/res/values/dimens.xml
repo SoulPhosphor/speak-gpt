@@ -265,6 +265,8 @@
     <!-- Expandable text box (Widget.App.Field.ExpandableBox / ExpandedPanel).
          The expanded panel uses the chat message box's expanded measurements. -->
     <dimen name="field_label_page_top_gap">16dp</dimen>
+    <!-- Space under a field label or hint, above the field box. -->
+    <dimen name="field_label_box_gap">6dp</dimen>
     <!-- Space above a field label that follows a control row or field. -->
     <dimen name="field_label_after_row_gap">16dp</dimen>
     <!-- Source lines under a memory's Tags (Widget.App.SourceLines). -->
