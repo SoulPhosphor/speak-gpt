@@ -2827,7 +2827,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             // Only a conversation that is genuinely empty is discarded here;
             // the coordinator finishes the first commit for one that holds
             // turns rather than deleting it.
-            NewConversationCoordinator(this).abandonPendingConversation(chatId, chatName)
+            NewConversationCoordinator(this).abandonPendingConversationInBackground(chatId, chatName)
         }
         super.onDestroy()
         fillOpenChatId?.let { DefaultUsernameFill.markClosed(it) }
