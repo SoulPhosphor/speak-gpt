@@ -44,7 +44,7 @@ class ChatDrawerController private constructor(
 ) {
     private val repository = ChatNavigationRepository.get(activity)
     private val list: RecyclerView = panel.findViewById(R.id.drawer_hierarchy)
-    private val pinnedFolders: LockedFoldersLayout = panel.findViewById(R.id.drawer_folders_pinned)
+    private val pinnedFolders: android.widget.LinearLayout = panel.findViewById(R.id.drawer_folders_pinned)
     private val pinnedHeading: android.widget.FrameLayout = panel.findViewById(R.id.drawer_folders_heading)
     private val folderContents: RecyclerView = panel.findViewById(R.id.drawer_folder_contents)
     private val displayPreferences = org.teslasoft.assistant.preferences.Preferences.getPreferences(activity, "")
@@ -219,6 +219,7 @@ class ChatDrawerController private constructor(
         // Chat-list display options may have changed in Settings.
         lockFolders = displayPreferences.getLockFolderLocationInChatList()
         separateFolders = displayPreferences.getOpenFoldersInSeparateArea()
+        val pinnedAsFolder = displayPreferences.getPinnedChatsActLikeFolders()
         updates.dispatch {
             adapter.refreshDisplayIfChanged()
             if (lockFolders) folderAdapter.refreshDisplayIfChanged()
@@ -233,7 +234,11 @@ class ChatDrawerController private constructor(
                         val expanded = result.value.folders.mapNotNullTo(LinkedHashSet()) {
                             it.folder.id.takeIf(repository::isFolderExpanded)
                         }
-                        DrawerHierarchyProjection.build(result.value, foldersExpanded, expanded, separateFolders)
+                        DrawerHierarchyProjection.build(
+                            result.value, foldersExpanded, expanded, separateFolders,
+                            pinnedActLikeFolder = pinnedAsFolder,
+                            pinnedExpanded = repository.arePinnedChatsExpanded()
+                        )
                     }
                     is ChatNavigationResult.Failure -> null
                 }
@@ -278,7 +283,9 @@ class ChatDrawerController private constructor(
     }
 
     /** Follow the container's reserved space until it reaches the very top.
-     * Its height is capped independently, and its heading never scrolls away. */
+     * It grows to show every expanded folder's chats; only when that is taller
+     * than the whole list area do its contents scroll, and its heading never
+     * scrolls away. */
     private fun updatePinnedFolders() {
         val index = foldersHeaderIndex
         val manager = list.layoutManager as? LinearLayoutManager
@@ -305,6 +312,7 @@ class ChatDrawerController private constructor(
                 }
             }
             is DrawerRow.Folder -> { repository.setFolderExpanded(row.value.id, !row.expanded); refresh() }
+            is DrawerRow.PinnedHeader -> { repository.setPinnedChatsExpanded(!row.expanded); refresh() }
             is DrawerRow.Chat -> {
                 if (row.value.id == currentChatId()) close()
                 else openConversationFromDrawer(

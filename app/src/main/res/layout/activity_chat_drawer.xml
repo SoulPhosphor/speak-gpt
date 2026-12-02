@@ -56,9 +56,10 @@
             android:paddingTop="4dp"
             android:paddingBottom="4dp" />
 
-        <!-- Only used with Lock Folder Location. The heading stays visible;
-             expanded contents scroll independently within the half-height cap. -->
-        <org.teslasoft.assistant.ui.drawer.LockedFoldersLayout
+        <!-- Only used with Lock Folder Location. It grows to show every
+             expanded folder's chats; the heading stays visible, and the
+             contents scroll only when they are taller than the list area. -->
+        <LinearLayout
             android:id="@+id/drawer_folders_pinned"
             style="@style/Widget.App.DrawerSurface"
             android:layout_width="match_parent"
@@ -75,7 +76,7 @@
                 android:id="@+id/drawer_folder_contents"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
-        </org.teslasoft.assistant.ui.drawer.LockedFoldersLayout>
+        </LinearLayout>
     </FrameLayout>
 
     <!-- Fixed bottom: Settings, New Folder, New Chat, in that order. -->
