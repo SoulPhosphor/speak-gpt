@@ -379,6 +379,8 @@ import org.teslasoft.assistant.imagegen.failureActionFor
 import org.teslasoft.assistant.util.LocaleParser
 import org.teslasoft.assistant.util.ModelContextCapacity
 import org.teslasoft.assistant.util.ModelContextDecision
+import org.teslasoft.assistant.preferences.memory.read
+import org.teslasoft.assistant.conversation.recall.*
 import org.teslasoft.assistant.util.RequestCapacity
 import org.teslasoft.assistant.util.MessageLengthLimit
 import org.teslasoft.assistant.util.RequestMessageSnapshot
@@ -5979,7 +5981,8 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                     activeMemoryReferences = frozen.activeMemoryReferences,
                     contextDecision = decision,
                     nativePdfs = frozen.nativePdfs,
-                    commitContext = frozen.commitContext
+                    commitContext = frozen.commitContext,
+                    recallDelivery = frozen.recallDelivery
                 )
                 val hasFullImages = preparedRequest.first.second
 
@@ -6912,7 +6915,9 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             hasFullImages = canonical.any { message ->
                 message.includes.any { it.hasLiveImageBytes() }
             },
-            nativePdfs = nativePdfs.toList()
+            nativePdfs = nativePdfs.toList(),
+            fullMessageIds = canonical.drop(summarizerState.foldedCount).filter { it.text.isNotBlank() }.map { it.messageId }.filter { it.isNotBlank() }.toSet(),
+            currentMessageId = canonical.lastOrNull()?.messageId?.takeIf { it.isNotBlank() }
         )
     }
     /**
@@ -7562,6 +7567,9 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         manualMemoryIds: List<String> = emptyList(),
         includeModelRules: Boolean = true
     ): FrozenRegularRequest {
+        val recallConfiguration = org.teslasoft.assistant.preferences.memory.MemoryConfiguration.read(this)
+        val preSendDeadline = PreSendDeadline.start(isHandsFreeEngaged(), processing = recallConfiguration.processing.preSend)
+        var recallContext = RecallContext()
         val msgs = ArrayList<ChatMessage>()
 
         // Stable base prompt: companion persona first, then the chat's system
@@ -7705,7 +7713,8 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                                     conversationProjection.memoryContext
                                 ),
                                 handsFree = isHandsFreeEngaged(),
-                                onContextHelperOutcome = ::onContextHelperOutcome
+                                onContextHelperOutcome = ::onContextHelperOutcome,
+                                onRecallContext = { recallContext = it }
                             )
                         )
                 }
@@ -7808,7 +7817,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             null
         }
 
-        val request = ChatCompletionRequest(
+        var request = ChatCompletionRequest(
             model = ModelId(selectedModel),
             maxTokens = maximumResponseTokens,
             temperature = temperature,
@@ -7830,7 +7839,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             }
             RequestMessageSnapshot.freeze(role, message)
         }
-        val payload = FrozenChatPayload(
+        var payload = FrozenChatPayload(
             model = selectedModel,
             messages = payloadMessages,
             maximumResponseTokens = maximumResponseTokens,
@@ -7853,13 +7862,29 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 )
             }
         )
-        val activeMemoryReferences = ActiveMemoryAttribution.fromFinalSelection(
-            memoryAssemblyResult?.memoryIds.orEmpty(),
+        val recallDelivery = withContext(Dispatchers.IO) {
+            LiveConversationRecall.prepare(this@ChatSession, chatId, loreQuery,
+                conversationProjection.fullMessageIds, conversationProjection.currentMessageId,
+                isHandsFreeEngaged(), experimentalModeOn(), preSendDeadline, recallContext
+            ) { text ->
+                LiveConversationRecall.fits(request, text,
+                    apiEndpointObject?.takeIf { it.contextWindowModelId == selectedModel }?.contextWindowTokens,
+                    payload.frozenNativeDocuments)
+            }
+        }
+        if (recallDelivery.prompt != null) {
+            request = request.copy(messages = recallDelivery.messages(request.messages))
+            payload = LiveConversationRecall.payload(request, payload.frozenNativeDocuments)
+        }
+        val activeMemoryReferences = (memoryAssemblyResult?.snapshots.orEmpty().ifEmpty {
+            ActiveMemoryAttribution.fromFinalSelection(memoryAssemblyResult?.memoryIds.orEmpty(), emptyList())
+        }) + ActiveMemoryAttribution.fromFinalSelection(
+            emptyList(),
             injectedLoreMatches.map { it.entry.id }
-        )
+        ) + recallDelivery.references
         return FrozenRegularRequest(
             request, payload, activeMemoryReferences, conversationProjection.nativePdfs, commitContext,
-            if (effectiveSystemMessage.isNotEmpty()) 1 else 0
+            if (effectiveSystemMessage.isNotEmpty()) 1 else 0, recallDelivery
         )
     }
     // streamOptions (include-usage) is beta-gated in the client library, like
@@ -7871,6 +7896,10 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         preparedTurn: PreparedRegularTurn? = null,
         suppressImageTools: Boolean = false
     ) {
+        val preSendDeadline = PreSendDeadline.start(isHandsFreeEngaged(),
+            processing = org.teslasoft.assistant.preferences.memory.MemoryConfiguration.read(this).processing.preSend)
+        var recallContext = RecallContext()
+        var recallDelivery = preparedTurn?.recallDelivery ?: LiveRecallDelivery()
         val streamingEnabled = preferences?.getStreaming() ?: true
         val legacyExperimental = preparedTurn == null && experimentalModeOn()
         val legacyCanonical = if (preparedTurn == null) {
@@ -7904,7 +7933,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         )
 
         val msgs: ArrayList<ChatMessage>
-        val chatCompletionRequest: ChatCompletionRequest
+        var chatCompletionRequest: ChatCompletionRequest
         val legacyConversationProjection: FrozenConversationProjection?
         if (preparedTurn != null) {
             // This is the object that was measured before the composer was
@@ -8117,7 +8146,8 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                                 conversation = if (legacyExperimental) emptyList() else
                                     HelperConversation.turnsBefore(chatMessages),
                                 handsFree = isHandsFreeEngaged(),
-                                onContextHelperOutcome = ::onContextHelperOutcome
+                                onContextHelperOutcome = ::onContextHelperOutcome,
+                                onRecallContext = { recallContext = it }
                             )
                         )
                 }
@@ -8229,14 +8259,47 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             )
         }
 
+        recallDelivery = withContext(Dispatchers.IO) {
+            LiveConversationRecall.prepare(this@ChatSession, chatId, lastUserMessageForLore,
+                legacyConversationProjection?.fullMessageIds.orEmpty(),
+                legacyConversationProjection?.currentMessageId, isHandsFreeEngaged(), legacyExperimental,
+                preSendDeadline, recallContext
+            ) { text ->
+                LiveConversationRecall.fits(chatCompletionRequest, text,
+                    apiEndpointObject?.takeIf { it.contextWindowModelId == model }?.contextWindowTokens,
+                    legacyConversationProjection?.nativePdfs.orEmpty().map { pdf ->
+                        FrozenNativeDocumentPayload(
+                            pdf.base64Data.length.toLong().takeIf { it > 0 } ?: ((pdf.originalByteSize + 2L) / 3L * 4L),
+                            maxOf(pdf.pageCount.toLong().coerceAtLeast(1L) * 1500L, (pdf.originalByteSize + 3L) / 4L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+                    })
+            }
+        }
+        if (recallDelivery.prompt != null)
+            chatCompletionRequest = chatCompletionRequest.copy(messages = recallDelivery.messages(chatCompletionRequest.messages))
         val lorebookIds = loreBudget.injectedEntryIds
-        activeMemoryReferences = ActiveMemoryAttribution.fromFinalSelection(
-            memoryAssemblyResult?.memoryIds.orEmpty(),
-            lorebookIds
-        )
+        activeMemoryReferences = memoryAssemblyResult?.snapshots.orEmpty().ifEmpty {
+            ActiveMemoryAttribution.fromFinalSelection(memoryAssemblyResult?.memoryIds.orEmpty(), emptyList())
+        } + ActiveMemoryAttribution.fromFinalSelection(emptyList(), lorebookIds) + recallDelivery.references
         attachActiveMemoryAttribution(activeMemoryReferences)
         }
 
+        // Prepared requests may have waited for a capacity or vision decision.
+        // Revalidate against the live canonical chat immediately before dispatch.
+        if (recallDelivery.prompt != null) {
+            val valid = withContext(Dispatchers.IO) {
+                val now = org.teslasoft.assistant.conversation.index.IndexSourceMessages.fromStored(this@ChatSession, messages.toList())
+                recallDelivery.valid(ChatSnapshot(now, "live"))
+            }
+            if (!valid || experimentalModeOn()) {
+                val recalledText = recallDelivery.prompt
+                chatCompletionRequest = chatCompletionRequest.copy(messages = chatCompletionRequest.messages.filterNot {
+                    it.role == ChatRole.System && it.content == recalledText
+                })
+                activeMemoryReferences = activeMemoryReferences.filterNot { it.source == ActiveMemoryReference.SOURCE_CONVERSATION }
+                attachActiveMemoryAttribution(activeMemoryReferences)
+                recallDelivery = LiveRecallDelivery()
+            }
+        }
         if (turnFence.isStale()) throw CancellationException("Retired by message deletion")
         currentTurnNativePdfs = preparedTurn?.nativePdfs
             ?: legacyConversationProjection?.nativePdfs.orEmpty()
@@ -8269,6 +8332,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                     // pre-dispatch one.
                     startGenerationNetworkDiagnostics()
                     providerRequestDispatched = true
+                    recallDelivery.commit(chatId, LiveConversationRecall.mode(preferences!!))
                     recordRecentChatModel(chatCompletionRequest.model.id)
                     completions.collect {
                         run {
@@ -8306,6 +8370,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             // full assistant message is only rendered after the call returns.
             startGenerationNetworkDiagnostics()
             providerRequestDispatched = true
+                    recallDelivery.commit(chatId, LiveConversationRecall.mode(preferences!!))
             recordRecentChatModel(chatCompletionRequest.model.id)
             try {
                 generationRequestActive = true

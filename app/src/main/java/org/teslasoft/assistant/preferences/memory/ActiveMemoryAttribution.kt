@@ -17,11 +17,15 @@ import com.google.gson.reflect.TypeToken
  */
 data class ActiveMemoryReference(
     val source: String,
-    val id: String
+    val id: String,
+    /** Exact request text for new records; old id-only records remain readable. */
+    val sentLabel: String? = null,
+    val sentText: String? = null
 ) {
     companion object {
         const val SOURCE_MEMORY = "memory"
         const val SOURCE_LOREBOOK = "lorebook"
+        const val SOURCE_CONVERSATION = "conversation"
     }
 }
 
@@ -33,7 +37,8 @@ object ActiveMemoryAttribution {
         val valid = references.filter {
             it.id.isNotBlank() &&
                 (it.source == ActiveMemoryReference.SOURCE_MEMORY ||
-                    it.source == ActiveMemoryReference.SOURCE_LOREBOOK)
+                    it.source == ActiveMemoryReference.SOURCE_LOREBOOK ||
+                    it.source == ActiveMemoryReference.SOURCE_CONVERSATION)
         }
         return valid.takeIf { it.isNotEmpty() }?.let(Gson()::toJson)
     }
@@ -46,7 +51,8 @@ object ActiveMemoryAttribution {
                 .filter {
                     it.id.isNotBlank() &&
                         (it.source == ActiveMemoryReference.SOURCE_MEMORY ||
-                            it.source == ActiveMemoryReference.SOURCE_LOREBOOK)
+                            it.source == ActiveMemoryReference.SOURCE_LOREBOOK ||
+                    it.source == ActiveMemoryReference.SOURCE_CONVERSATION)
                 }
         } catch (_: Exception) {
             emptyList()

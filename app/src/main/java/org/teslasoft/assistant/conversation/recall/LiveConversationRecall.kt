@@ -1,0 +1,134 @@
+@file:OptIn(com.aallam.openai.api.BetaOpenAI::class)
+
+package org.teslasoft.assistant.conversation.recall
+
+import android.content.Context
+import com.aallam.openai.api.chat.ChatCompletionRequest
+import com.aallam.openai.api.chat.ChatMessage
+import com.aallam.openai.api.chat.ChatRole
+import java.time.ZoneId
+import org.teslasoft.assistant.conversation.index.*
+import org.teslasoft.assistant.preferences.Preferences
+import org.teslasoft.assistant.preferences.memory.*
+import org.teslasoft.assistant.preferences.memory.librarian.EmbeddingModelStorage
+import org.teslasoft.assistant.preferences.memory.librarian.Librarian
+import org.teslasoft.assistant.util.*
+
+data class RecallContext(val helperQuery: String? = null, val memorySubjectChanged: Boolean? = null)
+
+/** Lives with a frozen request, including through a capacity-confirmation wait. */
+class LiveRecallDelivery(
+    val assembly: RecallAssemblyResult = RecallAssemblyResult(),
+    private val enabled: () -> Boolean = { false }
+) {
+    val prompt: String? get() = assembly.text
+    val references: List<ActiveMemoryReference> get() = assembly.exchanges
+        .sortedBy { it.position }.map {
+            ActiveMemoryReference(ActiveMemoryReference.SOURCE_CONVERSATION, it.exchangeId,
+                "Recalled Exchange", it.text)
+        }
+
+    fun valid(current: ChatSnapshot): Boolean =
+        assembly.exchanges.isEmpty() || (enabled() && assembly.exchanges.all { RecallAssembly.stillEligible(it, current) })
+
+    fun commit(chatId: String, mode: RecallMode) {
+        if (mode == RecallMode.CODE_BASED) RecallContinuity.shared.delivered(chatId, assembly.exchanges.map { it.exchangeId })
+        else RecallContinuity.shared.forget(chatId)
+    }
+
+    fun messages(base: List<ChatMessage>): List<ChatMessage> {
+        val text = prompt ?: return base
+        if (base.isEmpty()) return base
+        return base.dropLast(1) + ChatMessage(role = ChatRole.System, content = text) + base.last()
+    }
+}
+
+/** One optional hook. Neither scanner settings nor saved-memory provisioning gates recall. */
+object LiveConversationRecall {
+    fun mode(preferences: Preferences): RecallMode = when {
+        !preferences.getMemoryContextHelperEnabled() -> RecallMode.OFF
+        preferences.getMemoryContextHelperMethod() == "api_ai" -> RecallMode.API_AI
+        else -> RecallMode.CODE_BASED
+    }
+
+    fun enabled(context: Context, chatId: String): Boolean {
+        val prefs = Preferences.getPreferences(context, chatId)
+        return prefs.getChatMemoryEnabled() && prefs.getConversationRecallEnabled() &&
+            ConversationIndexSetting.isOn(context) &&
+            !ConversationIndexConditions.rebuilding && !ConversationIndexConditions.recoveryFailed(context) &&
+            !ConversationIndexConditions.recoveryPending(context) &&
+            EmbeddingModelStorage.activeModel(context) != null
+    }
+
+    fun prepare(
+        context: Context, chatId: String, message: String,
+        sentMessageIds: Set<String>, currentMessageId: String?,
+        handsFree: Boolean, experimental: Boolean,
+        deadline: PreSendDeadline, assistance: RecallContext,
+        fits: (String) -> Boolean
+    ): LiveRecallDelivery {
+        val app = context.applicationContext
+        if (experimental || !enabled(app, chatId) || deadline.remainingMillis() <= 0) return LiveRecallDelivery()
+        return try {
+            val configuration = MemoryConfiguration.read(app)
+            val budget = RecallBudget.forSend(handsFree, deadline, configuration.recallTuning)
+            val source = IndexChatRecallMessages(SavedChatIndexSource(app))
+            val searched = source.read(chatId) ?: return LiveRecallDelivery()
+            val model = EmbeddingModelStorage.activeModel(app) ?: return LiveRecallDelivery()
+            if (!ConversationIndexStore.exists(app) || budget.expired()) return LiveRecallDelivery()
+            // Opening/read access never waits behind index recovery.
+            val store = ConversationIndexAccess.sharedIfFree { ConversationIndexStore.get(app) }
+                ?: return LiveRecallDelivery()
+            val prefs = Preferences.getPreferences(app, chatId)
+            val mode = mode(prefs)
+            val result = RecallEngine(StoreRecallIndex(store), source,
+                Librarian.getInstance(app).recallQueryReader(),
+                configuration.recallTuning.copy(maxExchanges = 10)).search(
+                RecallRequest(chatId, message, currentMessageId, System.currentTimeMillis(),
+                    ZoneId.systemDefault(), model.embeddingTag, model.dimensions,
+                    SentInFull.Messages(sentMessageIds),
+                    mode = mode, helperQuery = assistance.helperQuery,
+                    carriedExchangeIds = if (mode == RecallMode.CODE_BASED) RecallContinuity.shared.carried(chatId) else emptyList(),
+                    memorySubjectChanged = assistance.memorySubjectChanged),
+                budget
+            )
+            if (result !is RecallResult.Found || budget.expired() || !enabled(app, chatId) ||
+                EmbeddingModelStorage.activeModel(app)?.embeddingTag != model.embeddingTag) return LiveRecallDelivery()
+            val current = source.read(chatId) ?: return LiveRecallDelivery()
+            val assembly = RecallAssembly.assemble(result.exchanges, searched, current, sentMessageIds,
+                configuration.preferences.conversationRecall, fits)
+            if (budget.expired() || source.changedSince(chatId, current)) return LiveRecallDelivery()
+            LiveRecallDelivery(assembly) {
+                enabled(app, chatId) &&
+                    EmbeddingModelStorage.activeModel(app)?.embeddingTag == model.embeddingTag
+            }
+        } catch (e: java.util.concurrent.CancellationException) { throw e }
+          catch (_: Exception) { LiveRecallDelivery() }
+    }
+
+    /** Same provider-neutral measurement as the existing typed-send preflight. */
+    fun payload(request: ChatCompletionRequest,
+        nativeDocuments: List<FrozenNativeDocumentPayload> = emptyList()
+    ) = FrozenChatPayload(
+        model = request.model.id,
+        messages = request.messages.map { RequestMessageSnapshot.freeze(when (it.role) {
+            ChatRole.System -> "system"; ChatRole.User -> "user"; ChatRole.Assistant -> "assistant";
+            ChatRole.Tool -> "tool"; else -> it.role.toString()
+        }, it) },
+        maximumResponseTokens = request.maxTokens ?: 0,
+        temperature = request.temperature, topP = request.topP,
+        frequencyPenalty = request.frequencyPenalty, presencePenalty = request.presencePenalty,
+        seed = request.seed, logitBias = request.logitBias, nativeDocuments = nativeDocuments
+    )
+
+    fun fits(request: ChatCompletionRequest, text: String, contextWindow: Int?,
+        nativeDocuments: List<FrozenNativeDocumentPayload> = emptyList()
+    ): Boolean {
+        val messages = request.messages.dropLast(1) +
+            ChatMessage(role = ChatRole.System, content = text) + request.messages.takeLast(1)
+        val payload = payload(request.copy(messages = messages), nativeDocuments)
+        return RequestCapacity.canAssemble(RequestCapacity.measure(payload), RequestHeapState.current()) &&
+            (contextWindow == null || (RequestCapacity.approximateInputTokens(payload) as TokenMeasurement.Approximate).value.toLong() +
+                payload.maximumResponseTokens <= contextWindow.toLong())
+    }
+}

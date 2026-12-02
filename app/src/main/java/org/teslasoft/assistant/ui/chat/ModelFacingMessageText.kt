@@ -73,7 +73,8 @@ object ModelFacingMessageText {
         return CanonicalConversationMessage(
             isBot = isBot,
             text = conversationText(context, message),
-            includes = if (isBot) emptyList() else ChatInclude.listFromJson(message[INCLUDES_KEY]?.toString())
+            includes = if (isBot) emptyList() else ChatInclude.listFromJson(message[INCLUDES_KEY]?.toString()),
+            messageId = MessageIdentity.idOf(message)
         )
     }
 

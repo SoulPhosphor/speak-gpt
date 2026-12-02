@@ -16,6 +16,8 @@ fun MemoryConfiguration.read(
     val model = EmbeddingModelStorage.activeModel(context) ?: EmbeddingModels.DEFAULT
     val preferences = try { Preferences.getPreferences(context, "") } catch (_: Exception) { null }
     return resolve(model, policyJson, temporarySearchTuning,
+        recallPreferences = preferences?.let { ConversationRecallPreferences(
+            it.getConversationRecallMaximumExchanges(), it.getConversationRecallCharacters()) } ?: ConversationRecallPreferences(),
         useImportanceRatings = preferences?.let { importanceRatings(it) } ?: true,
         contextHelper = preferences?.let { try { contextHelper(it) } catch (_: Exception) { null } }, notes = notes)
 }
