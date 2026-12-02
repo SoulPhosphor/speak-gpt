@@ -4,6 +4,9 @@
  **************************************************************************/
 package org.teslasoft.assistant.conversation.recall
 
+import org.teslasoft.assistant.preferences.memory.PreSendProcessing
+import org.teslasoft.assistant.preferences.memory.MemoryConfiguration
+
 /** A monotonic clock, replaceable in tests. */
 fun interface RecallClock {
     fun nanos(): Long
@@ -34,11 +37,13 @@ class PreSendDeadline(
     fun remainingMillis(): Long = allowanceMillis - elapsedMillis()
 
     companion object {
-        const val TYPED_MILLIS = 12_000L
-        const val HANDS_FREE_MILLIS = 5_000L
+        val TYPED_MILLIS get() = MemoryConfiguration.EMBEDDING_GEMMA.processing.preSend.typedMillis
+        val HANDS_FREE_MILLIS get() = MemoryConfiguration.EMBEDDING_GEMMA.processing.preSend.handsFreeMillis
 
-        fun start(handsFree: Boolean, clock: RecallClock = RecallClock.SYSTEM) =
-            PreSendDeadline(if (handsFree) HANDS_FREE_MILLIS else TYPED_MILLIS, clock)
+        fun start(
+            handsFree: Boolean, clock: RecallClock = RecallClock.SYSTEM,
+            processing: PreSendProcessing = MemoryConfiguration.EMBEDDING_GEMMA.processing.preSend
+        ) = PreSendDeadline(if (handsFree) processing.handsFreeMillis else processing.typedMillis, clock)
     }
 }
 
@@ -68,7 +73,7 @@ class RecallBudget(
     fun mayStartOptional(): Boolean = remainingMillis() >= minOptionalMillis
 
     companion object {
-        fun forSend(handsFree: Boolean, shared: PreSendDeadline?, tuning: RecallTuning = RecallTuning(), clock: RecallClock = RecallClock.SYSTEM) =
+        fun forSend(handsFree: Boolean, shared: PreSendDeadline?, tuning: RecallTuning = MemoryConfiguration.resolve().recallTuning, clock: RecallClock = RecallClock.SYSTEM) =
             RecallBudget(
                 if (handsFree) tuning.handsFreeAllowanceMillis else tuning.typedAllowanceMillis,
                 shared, tuning.minOptionalMillis, clock

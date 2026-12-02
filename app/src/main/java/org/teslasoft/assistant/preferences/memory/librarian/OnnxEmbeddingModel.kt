@@ -16,6 +16,7 @@
 
 package org.teslasoft.assistant.preferences.memory.librarian
 
+import org.teslasoft.assistant.preferences.memory.MemoryConfiguration
 import ai.onnxruntime.OnnxTensor
 import org.teslasoft.assistant.runtime.OnnxRuntimeEnvironment
 import ai.onnxruntime.OrtEnvironment
@@ -127,12 +128,13 @@ class OnnxEmbeddingModel private constructor(
             if (norm < 1e-6) return "vector '$name' is (near) zero"
         }
 
+        val calibration = MemoryConfiguration.profileForTag(tag).calibration
         val simRelated = VectorMath.cosine(a, b)
         val simUnrelated = VectorMath.cosine(a, c)
         // Near-identical similarities for ALL pairs means the model collapsed
         // to a constant output (a classic wrong-tokenizer symptom).
-        if (simUnrelated > 0.98f) return "unrelated texts score $simUnrelated — output looks constant"
-        if (simRelated < simUnrelated + 0.05f)
+        if (simUnrelated > calibration.selfCheckMaxUnrelatedSimilarity) return "unrelated texts score $simUnrelated — output looks constant"
+        if (simRelated < simUnrelated + calibration.selfCheckMinRelatedAdvantage)
             return "related pair ($simRelated) not above unrelated pair ($simUnrelated) — embeddings look wrong"
         return null
     }

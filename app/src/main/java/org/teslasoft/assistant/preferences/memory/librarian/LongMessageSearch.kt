@@ -16,6 +16,7 @@
 
 package org.teslasoft.assistant.preferences.memory.librarian
 
+import org.teslasoft.assistant.preferences.memory.MemoryConfiguration
 import org.teslasoft.assistant.preferences.memory.ScoredMemory
 
 /**
@@ -55,27 +56,29 @@ object LongMessageSearch {
     data class Settings(
         /** Words in one section. A message of at most this many words is
          *  searched whole only. */
-        val sectionWords: Int = 80,
+        val sectionWords: Int = MemoryConfiguration.EMBEDDING_GEMMA.processing.savedMemory.sectionWords,
         /** Most sections read for one message. When a message has more, the
          *  sections holding the rarest library words are read first. */
-        val maxSections: Int = 8,
+        val maxSections: Int = MemoryConfiguration.EMBEDDING_GEMMA.processing.savedMemory.maxSections,
         /** Provisional section-read allowance. A budgeted caller bounds queue
          *  waiting and requests cooperative inference termination. Native
          *  unwind and subsequent scoring can extend total elapsed time; this
          *  is not a hard sending deadline. */
-        val timeAllowanceMillis: Long = 1_500,
+        val timeAllowanceMillis: Long = MemoryConfiguration.EMBEDDING_GEMMA.processing.savedMemory.sectionAllowanceMillis,
         /** Similarity a memory must reach against a section before the
          *  section's match counts. Provisional: chosen on the saved-memory
          *  test set (memory baseline.md), not validated on other libraries. */
-        val sectionSimilarityMin: Double = 0.48
+        val sectionSimilarityMin: Double = MemoryConfiguration.EMBEDDING_GEMMA.calibration.savedMemory.sectionSimilarityMin,
+        val overlapDivisor: Int = MemoryConfiguration.EMBEDDING_GEMMA.processing.savedMemory.sectionOverlapDivisor,
+        val breakWindowDivisor: Int = MemoryConfiguration.EMBEDDING_GEMMA.processing.savedMemory.sectionBreakWindowDivisor
     )
 
     /** One section of a message. [number] counts from 1 in message order. */
     data class Section(val number: Int, val text: String) {
         /** The first few words, for telling the user which section it was. */
-        fun opening(words: Int = 6): String =
+        fun opening(words: Int = MemoryConfiguration.EMBEDDING_GEMMA.processing.diagnostics.sectionOpeningWords): String =
             WORD.findAll(text).take(words).joinToString(" ") { it.value }.let { opening ->
-                opening.substring(0, opening.offsetByCodePoints(0, minOf(96, opening.codePointCount(0, opening.length))))
+                opening.substring(0, opening.offsetByCodePoints(0, minOf(MemoryConfiguration.EMBEDDING_GEMMA.processing.diagnostics.sectionOpeningCodePoints, opening.codePointCount(0, opening.length))))
             }
     }
 
@@ -140,7 +143,11 @@ object LongMessageSearch {
      * Cuts [message] into overlapping sections of about [sectionWords]
      * words. Returns nothing when the message fits in one section.
      */
-    fun cut(message: String, sectionWords: Int = Settings().sectionWords): List<Section> {
+    fun cut(
+        message: String, sectionWords: Int = Settings().sectionWords,
+        overlapDivisor: Int = Settings().overlapDivisor,
+        breakWindowDivisor: Int = Settings().breakWindowDivisor
+    ): List<Section> {
         val size = sectionWords.coerceAtLeast(4)
         val words = WORD.findAll(message).toList()
         val n = words.size
@@ -154,8 +161,8 @@ object LongMessageSearch {
         fun lastBreak(from: Int, to: Int): Int? =
             (minOf(to, n - 1) downTo from).firstOrNull { afterBreak[it] }
 
-        val half = size / 2
-        val quarter = size / 4
+        val half = (size / overlapDivisor.coerceAtLeast(1)).coerceIn(1, size - 1)
+        val quarter = size / breakWindowDivisor.coerceAtLeast(1)
         val sections = ArrayList<Section>()
         var start = 0
         while (true) {
@@ -188,7 +195,7 @@ object LongMessageSearch {
         val count = limit.coerceIn(0, sections.size)
         if (count == 0) return emptyList()
         val known = sections.associate { s ->
-            s.number to LiveRetrieval.queryTerms(s.text).mapNotNull { t -> index.rarity(t)?.let { t to it } }.toMap()
+            s.number to LiveRetrieval.queryTerms(s.text, index.queryMinTermLength).mapNotNull { t -> index.rarity(t)?.let { t to it } }.toMap()
         }
         val remaining = sections.toMutableList()
         val covered = HashSet<String>()
@@ -227,7 +234,7 @@ object LongMessageSearch {
         embed: (String) -> FloatArray
     ): Reading {
         if (index.withVector == 0) return Reading.NONE
-        val sections = cut(message, settings.sectionWords)
+        val sections = cut(message, settings.sectionWords, settings.overlapDivisor, settings.breakWindowDivisor)
         if (sections.isEmpty()) return Reading.NONE
         val planned = readingOrder(sections, index, settings.maxSections.coerceAtLeast(0))
         val vectors = LinkedHashMap<Int, FloatArray>()

@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.preferences.memory.enforcer
 
+import org.teslasoft.assistant.preferences.memory.MemoryConfiguration
+
 /**
  * Process-local record of the enforcer's per-turn assemblies for the debug
  * view: what was injected, why, with what score, and what was cut and why.
@@ -48,14 +50,14 @@ object AssemblyLog {
         val notes: List<String>
     )
 
-    private const val MAX_RECORDS = 50
+    private val MAX_RECORDS get() = MemoryConfiguration.EMBEDDING_GEMMA.processing.diagnostics.maxAssemblyRecords
 
     private val records = ArrayList<Record>()
 
     @Synchronized
-    fun record(record: Record) {
+    fun record(record: Record, maximumRecords: Int = MAX_RECORDS) {
         records.add(0, record)
-        while (records.size > MAX_RECORDS) records.removeAt(records.size - 1)
+        while (records.size > maximumRecords.coerceAtLeast(0)) records.removeAt(records.size - 1)
     }
 
     @Synchronized

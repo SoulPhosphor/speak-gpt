@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.preferences.memory.enforcer
 
+import org.teslasoft.assistant.preferences.memory.MemoryConfiguration
+
 /**
  * Lore-book coexistence rule #2 (enforcer spec): the model must never see the
  * same fact twice, so a retrieved memory that is a near-duplicate of an
@@ -26,10 +28,10 @@ package org.teslasoft.assistant.preferences.memory.enforcer
 object NearDuplicate {
 
     /** Cosine similarity above which a memory duplicates a lore entry. */
-    const val COSINE_THRESHOLD = 0.85f
+    val COSINE_THRESHOLD get() = MemoryConfiguration.EMBEDDING_GEMMA.calibration.savedMemory.semanticDuplicateThreshold
 
     /** Jaccard word-overlap threshold for the no-model fallback. */
-    const val JACCARD_THRESHOLD = 0.5
+    val JACCARD_THRESHOLD get() = MemoryConfiguration.EMBEDDING_GEMMA.processing.savedMemory.duplicateJaccardThreshold
 
     fun tokens(text: String): Set<String> =
         text.lowercase().split(Regex("\\W+")).filter { it.length > 2 }.toSet()
@@ -42,6 +44,6 @@ object NearDuplicate {
         return inter / (ta.size + tb.size - inter)
     }
 
-    fun isTextNearDup(memoryText: String, loreText: String): Boolean =
-        jaccard(memoryText, loreText) >= JACCARD_THRESHOLD
+    fun isTextNearDup(memoryText: String, loreText: String, threshold: Double = JACCARD_THRESHOLD): Boolean =
+        jaccard(memoryText, loreText) >= threshold
 }

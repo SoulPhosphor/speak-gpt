@@ -4,6 +4,9 @@
  **************************************************************************/
 package org.teslasoft.assistant.conversation.recall
 
+import org.teslasoft.assistant.preferences.memory.MemoryConfiguration
+import org.teslasoft.assistant.preferences.memory.ConversationRecallPreferences
+
 /**
  * Every number conversation recall uses (memory development plan G.6 and
  * G36, approved by the owner on 2026-11-25 as starting values). They are
@@ -21,85 +24,89 @@ package org.teslasoft.assistant.conversation.recall
 data class RecallTuning(
     // Retrieval stage 3: candidates.
     /** Distinct exchanges each method (keywords, meaning) keeps. */
-    val exchangesPerMethod: Int = 50,
+    val exchangesPerMethod: Int = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.exchangesPerMethod,
     /** Supporting passages kept per exchange besides its strongest one. */
-    val supportingPassages: Int = 3,
+    val supportingPassages: Int = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.supportingPassages,
     /** Passage vectors compared per batch. */
-    val vectorBatch: Int = 256,
+    val vectorBatch: Int = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.vectorBatch,
     /** Most informative words of one search looked up in the keyword index, rarest first. */
-    val maxQueryTerms: Int = 32,
+    val maxQueryTerms: Int = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.maxQueryTerms,
     /** Most distinct words of the message (and its pieces) looked up in the keyword index; the helper's query adds up to [maxQueryTerms] of its own. */
-    val maxTermLookups: Int = 96,
+    val maxTermLookups: Int = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.maxTermLookups,
 
     // Retrieval stage 4: the relevance gate.
     /** Meaning: the similarity a passage must reach. */
-    val similarityFloor: Double = 0.40,
+    val similarityFloor: Double = MemoryConfiguration.EMBEDDING_GEMMA.calibration.conversationRecall.similarityFloor,
     /** Meaning: how far above the chat's typical similarity it must stand, in robust spreads. */
-    val standoutMin: Double = 2.53,
+    val standoutMin: Double = MemoryConfiguration.EMBEDDING_GEMMA.calibration.conversationRecall.standoutMin,
     /** Smallest spread used for stand-out. */
-    val minSpread: Double = 0.034,
+    val minSpread: Double = MemoryConfiguration.EMBEDDING_GEMMA.calibration.conversationRecall.minSpread,
     /** A certain match: passes without standing out. */
-    val certainSimilarity: Double = 0.60,
+    val certainSimilarity: Double = MemoryConfiguration.EMBEDDING_GEMMA.calibration.conversationRecall.certainSimilarity,
     /** Below this many passages with vectors, stand-out is not meaningful. */
-    val smallChatSize: Int = 8,
+    val smallChatSize: Int = MemoryConfiguration.EMBEDDING_GEMMA.calibration.conversationRecall.smallChatSize,
     /** The similarity used alone in a small chat. */
-    val smallChatFloor: Double = 0.40,
+    val smallChatFloor: Double = MemoryConfiguration.EMBEDDING_GEMMA.calibration.conversationRecall.smallChatFloor,
     /** Keywords: rarity-weighted share of the message's informative words a passage must contain. */
-    val keywordMin: Double = 0.5,
+    val keywordMin: Double = MemoryConfiguration.EMBEDDING_GEMMA.calibration.conversationRecall.keywordMin,
     /**
      * Keywords: the words a passage shares must also be rare in this chat,
      * together at least as rare as one word found in this share of the chat's
      * passages, so a short message's one common word ("two") is not enough on
      * its own (G.6: one accidental shared word does not pass). 1.0 turns it off.
      */
-    val keywordMaxShare: Double = 0.10,
+    val keywordMaxShare: Double = MemoryConfiguration.EMBEDDING_GEMMA.calibration.conversationRecall.keywordMaxShare,
     /** A piece's match also needs this similarity and one shared informative word (G.10). */
-    val pieceSimilarityMin: Double = 0.48,
+    val pieceSimilarityMin: Double = MemoryConfiguration.EMBEDDING_GEMMA.calibration.conversationRecall.pieceSimilarityMin,
     /** A failed candidate within these margins is recorded as borderline (reported, never offered). */
-    val borderlineSimilarity: Double = 0.03,
-    val borderlineStandout: Double = 0.5,
-    val borderlineKeyword: Double = 0.1,
+    val borderlineSimilarity: Double = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.borderlineSimilarity,
+    val borderlineStandout: Double = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.borderlineStandout,
+    val borderlineKeyword: Double = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.borderlineKeyword,
 
     // Retrieval stage 5: one score.
     /** The meaning score is 0 at [similarityFloor] and 1 here. */
-    val fullStrengthSimilarity: Double = 0.55,
-    val meaningWeight: Double = 0.7,
-    val keywordWeight: Double = 0.3,
+    val fullStrengthSimilarity: Double = MemoryConfiguration.EMBEDDING_GEMMA.calibration.conversationRecall.fullStrengthSimilarity,
+    val meaningWeight: Double = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.meaningWeight,
+    val keywordWeight: Double = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.keywordWeight,
     /** Added to a passage written inside a recognised time range (stage 2); ranking only. */
-    val timeRangeBonus: Double = 0.10,
+    val timeRangeBonus: Double = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.timeRangeBonus,
     /** Rank fusion's constant, computed alongside only for comparison. */
-    val rankFusionK: Int = 60,
+    val rankFusionK: Int = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.rankFusionK,
 
     // Retrieval stage 6: exchanges.
     /** Added for each further matching passage of an exchange. */
-    val extraPassageBonus: Double = 0.05,
+    val extraPassageBonus: Double = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.extraPassageBonus,
     /** At most this many further passages add to an exchange's score. */
-    val maxExtraPassages: Int = 3,
+    val maxExtraPassages: Int = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.maxExtraPassages,
 
     // Retrieval stage 7, for callers that send the whole chat.
     /** Exchanges at the end of the chat the AI is already reading when the whole chat is sent. */
-    val recentExchangesSentInFull: Int = 3,
+    val recentExchangesSentInFull: Int = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.recentExchangesSentInFull,
 
     /** Most exchanges retrieval hands on. */
-    val maxExchanges: Int = 10,
+    val maxExchanges: Int = ConversationRecallPreferences().maximumExchanges,
 
     // Pieces of a long message (G.10).
-    val pieceWords: Int = 80,
-    val maxPieces: Int = 8,
+    val pieceWords: Int = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.pieceWords,
+    val maxPieces: Int = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.maxPieces,
 
     // Time (G36).
-    val typedAllowanceMillis: Long = 1_500,
-    val handsFreeAllowanceMillis: Long = 750,
+    val typedAllowanceMillis: Long = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.typedAllowanceMillis,
+    val handsFreeAllowanceMillis: Long = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.handsFreeAllowanceMillis,
     /** Optional work does not start with less than this left. */
-    val minOptionalMillis: Long = 300,
+    val minOptionalMillis: Long = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.minOptionalMillis,
 
     // Code-based follow-ups (G36, Owner 2026-11-25).
     /** Exchanges remembered per chat as delivered. */
-    val maxCarriedExchanges: Int = 3,
+    val maxCarriedExchanges: Int = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.maxCarriedExchanges,
     /** A message longer than this is never treated as a follow-up. */
-    val followUpMaxWords: Int = 25,
+    val followUpMaxWords: Int = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.followUpMaxWords,
     /** Share of the message's own informative words that a carried exchange must contain. */
-    val followUpTermShare: Double = 0.5
+    val followUpTermShare: Double = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.followUpTermShare,
+    val pieceOverlapDivisor: Int = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.pieceOverlapDivisor,
+    val pieceBreakWindowDivisor: Int = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.pieceBreakWindowDivisor,
+    val queryMinTermLength: Int = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.queryMinTermLength,
+    val borderlineReported: Int = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.borderlineReported
 ) {
     companion object {
         /** The values the owner approved as starting values on 2026-11-25, before any measurement. */

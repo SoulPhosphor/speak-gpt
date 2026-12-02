@@ -16,6 +16,7 @@
 
 package org.teslasoft.assistant.preferences.memory.context
 
+import org.teslasoft.assistant.preferences.memory.MemoryConfiguration
 import org.teslasoft.assistant.preferences.memory.RetrievableMemory
 import org.teslasoft.assistant.preferences.memory.ScoredMemory
 import org.teslasoft.assistant.preferences.memory.librarian.SavedMemorySearch
@@ -50,17 +51,17 @@ import org.teslasoft.assistant.preferences.memory.librarian.SavedMemorySearch
 class CodeBasedAssistant(private val store: SubjectStore = SubjectStore.shared) : ContextAssistant {
 
     companion object {
-        const val CONFIDENT_STANDOUT = 4.0
-        const val REBUILD_MESSAGES = 3
+        val CONFIDENT_STANDOUT get() = MemoryConfiguration.EMBEDDING_GEMMA.calibration.savedMemory.confidentSubjectStandout
+        val REBUILD_MESSAGES get() = MemoryConfiguration.EMBEDDING_GEMMA.processing.contextAssistance.rebuildMessages
 
         /** The message's own confident matches, in its own order. */
-        fun confident(result: SavedMemorySearch.Result): List<ScoredMemory> {
+        fun confident(result: SavedMemorySearch.Result, standout: Double = CONFIDENT_STANDOUT): List<ScoredMemory> {
             val numbers = result.whole.explanations.associateBy { it.memory.memoryId }
             return result.ranked.filter { scored ->
                 val id = scored.memory.memoryId
                 val e = numbers[id]
                 id in result.sectionIds || (e != null && e.passedMeaning &&
-                    (e.passedKeyword || (e.standout ?: 0.0) >= CONFIDENT_STANDOUT))
+                    (e.passedKeyword || (e.standout ?: 0.0) >= standout))
             }
         }
 
@@ -69,8 +70,10 @@ class CodeBasedAssistant(private val store: SubjectStore = SubjectStore.shared) 
          * subject after this message, and the memories it adds. [subject] is
          * the chat's subject before this message (empty for none).
          */
-        fun step(own: SavedMemorySearch.Result, subject: List<ScoredMemory>): Pair<List<ScoredMemory>, List<ScoredMemory>> {
-            val confident = confident(own)
+        fun step(
+            own: SavedMemorySearch.Result, subject: List<ScoredMemory>, standout: Double = CONFIDENT_STANDOUT
+        ): Pair<List<ScoredMemory>, List<ScoredMemory>> {
+            val confident = confident(own, standout)
             if (confident.isNotEmpty()) return confident to emptyList()
             val have = own.ranked.map { it.memory.memoryId }.toSet()
             return subject to subject.filter { it.memory.memoryId !in have }
@@ -79,18 +82,20 @@ class CodeBasedAssistant(private val store: SubjectStore = SubjectStore.shared) 
 
     override fun assist(input: ContextAssistant.Input): ContextAssistant.Assistance {
         val tag = input.modelTag
+        val configuration = MemoryConfiguration.forTag(tag)
+        val standout = configuration.calibration.savedMemory.confidentSubjectStandout
         var subject: List<ScoredMemory>? = store.get(input.chatId, tag)
-        if (subject == null && confident(input.own).isEmpty()) {
-            subject = input.earlierUserMessages.asSequence().take(REBUILD_MESSAGES)
-                .mapNotNull { text -> input.searchEarlier(text)?.let(::confident) }
+        if (subject == null && confident(input.own, standout).isEmpty()) {
+            subject = input.earlierUserMessages.asSequence().take(configuration.processing.contextAssistance.rebuildMessages)
+                .mapNotNull { text -> input.searchEarlier(text)?.let { confident(it, standout) } }
                 .firstOrNull { it.isNotEmpty() }
                 .orEmpty()
         }
-        val (next, added) = step(input.own, subject.orEmpty())
+        val (next, added) = step(input.own, subject.orEmpty(), standout)
         val current = added.mapNotNull { carried -> refresh(carried, input.eligible) }
         val output = if (current.isEmpty()) ContextAssistant.Output.Nothing
         else ContextAssistant.Output.Carry(current)
-        return ContextAssistant.Assistance(output, commit = { store.put(input.chatId, tag, next) })
+        return ContextAssistant.Assistance(output, commit = { store.put(input.chatId, tag, next, configuration.processing.contextAssistance.subjectMaxChats) })
     }
 
     /** The carried memory as stored now, or null when it may not be used. */
@@ -107,15 +112,13 @@ class CodeBasedAssistant(private val store: SubjectStore = SubjectStore.shared) 
  */
 class SubjectStore {
     companion object {
-        const val MAX_CHATS = 64
+        val MAX_CHATS get() = MemoryConfiguration.EMBEDDING_GEMMA.processing.contextAssistance.subjectMaxChats
         val shared = SubjectStore()
     }
 
     private class Entry(val modelTag: String?, val subject: List<ScoredMemory>)
 
-    private val entries = object : LinkedHashMap<String, Entry>(16, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Entry>?): Boolean = size > MAX_CHATS
-    }
+    private val entries = LinkedHashMap<String, Entry>(16, 0.75f, true)
 
     /** The chat's subject, empty when it has none, or null when it is not
      *  known in this app run for this model. */
@@ -130,8 +133,9 @@ class SubjectStore {
     }
 
     @Synchronized
-    fun put(chatId: String, modelTag: String?, subject: List<ScoredMemory>) {
+    fun put(chatId: String, modelTag: String?, subject: List<ScoredMemory>, maximumChats: Int = MAX_CHATS) {
         entries[chatId] = Entry(modelTag, subject)
+        while (entries.size > maximumChats.coerceAtLeast(0)) entries.remove(entries.keys.first())
     }
 
     @Synchronized

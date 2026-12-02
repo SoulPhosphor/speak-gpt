@@ -4,6 +4,7 @@
  **************************************************************************/
 package org.teslasoft.assistant.conversation.index
 
+import org.teslasoft.assistant.preferences.memory.MemoryConfiguration
 import android.content.Context
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
@@ -216,10 +217,10 @@ object ConversationIndexRuntime {
             maintenance = { ConversationIndexStore.get(app) },
             updaterFor = {
                 SearchTextReader.forInstalledModel(app)?.let { reader ->
+                    val processing = MemoryConfiguration.profileForTag(reader.vectorModel).processing.indexing
                     ConversationIndexUpdater(
                         ConversationIndexStore.get(app), reader,
-                        ConversationIndexSettings.TARGET_TOKENS.coerceAtMost(reader.hardLimit),
-                        ConversationIndexSettings.OVERLAP_WORDS
+                        processing.targetTokens.coerceAtMost(reader.hardLimit), processing.overlapWords
                     )
                 }
             },
@@ -233,6 +234,7 @@ object ConversationIndexRuntime {
             mayRun = backgroundPermit::mayRun,
             log = logSink(app),
             totals = totals,
+            processing = { MemoryConfiguration.profileForTag(EmbeddingModelStorage.activeModel(app)?.embeddingTag).processing.indexing },
             workContinued = {
                 if (backgroundPermit.current == BackgroundIndexingPermit.State.FOREGROUND) {
                     logSink(app).activity(IndexingLogText.CONTINUED_ON_OPENING)
@@ -330,10 +332,10 @@ object ConversationIndexRuntime {
         return try {
             val model = EmbeddingModelStorage.activeModel(app)
             val settingsKey = model?.let {
+                val processing = MemoryConfiguration.profile(it).processing.indexing
                 ConversationIndexUpdater.settingsKey(
-                    ConversationIndexSettings.TARGET_TOKENS.coerceAtMost(it.storedTextMaxTokens),
-                    ConversationIndexSettings.OVERLAP_WORDS,
-                    SearchTextReader.keyFor(it)
+                    processing.targetTokens.coerceAtMost(it.storedTextMaxTokens),
+                    processing.overlapWords, SearchTextReader.keyFor(it)
                 )
             }
             val summaries = ConversationIndexAccess.shared {

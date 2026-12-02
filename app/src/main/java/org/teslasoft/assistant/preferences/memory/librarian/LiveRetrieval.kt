@@ -16,6 +16,7 @@
 
 package org.teslasoft.assistant.preferences.memory.librarian
 
+import org.teslasoft.assistant.preferences.memory.MemoryConfiguration
 import org.teslasoft.assistant.preferences.memory.ImportanceRanking
 import org.teslasoft.assistant.preferences.memory.RetrievableMemory
 import org.teslasoft.assistant.preferences.memory.ScoredMemory
@@ -54,28 +55,30 @@ object LiveRetrieval {
      */
     data class Params(
         /** Meaning search: similarity a memory must reach before it can pass. */
-        val similarityFloor: Double = 0.35,
+        val similarityFloor: Double = MemoryConfiguration.EMBEDDING_GEMMA.calibration.savedMemory.similarityFloor,
         /** Meaning search: how far above this message's typical similarity a
          *  memory must stand, in robust spreads (median absolute deviation). */
-        val standoutMin: Double = 2.53,
+        val standoutMin: Double = MemoryConfiguration.EMBEDDING_GEMMA.calibration.savedMemory.standoutMin,
         /** Keyword search: share (0..1) of the message's informative words,
          *  weighted by rarity, that a memory must contain to pass on keywords
          *  alone. */
-        val keywordMin: Double = 0.5,
+        val keywordMin: Double = MemoryConfiguration.EMBEDDING_GEMMA.calibration.savedMemory.keywordMin,
         /** Smallest spread used for the stand-out measure, so a small or
          *  uniform library cannot make tiny differences look large. */
-        val minSpread: Double = 0.034,
+        val minSpread: Double = MemoryConfiguration.EMBEDDING_GEMMA.calibration.savedMemory.minSpread,
         /** Below this many searchable memories the stand-out measure is not
          *  meaningful; only [smallLibraryFloor] is used. */
-        val smallLibrarySize: Int = 8,
+        val smallLibrarySize: Int = MemoryConfiguration.EMBEDDING_GEMMA.calibration.savedMemory.smallLibrarySize,
         /** Similarity floor used alone for small libraries. */
-        val smallLibraryFloor: Double = 0.40,
+        val smallLibraryFloor: Double = MemoryConfiguration.EMBEDDING_GEMMA.calibration.savedMemory.smallLibraryFloor,
         /** Similarity treated as full meaning strength when ordering. */
-        val fullStrengthSimilarity: Double = 0.55,
+        val fullStrengthSimilarity: Double = MemoryConfiguration.EMBEDDING_GEMMA.calibration.savedMemory.fullStrengthSimilarity,
         /** Extra relevance when meaning and keyword search agree. */
-        val agreementBonus: Double = 0.1,
+        val agreementBonus: Double = MemoryConfiguration.EMBEDDING_GEMMA.calibration.savedMemory.agreementBonus,
         /** Largest importance nudge, up or down, on the 0..1 relevance scale. */
-        val importanceWeight: Double = 0.1
+        val importanceWeight: Double = MemoryConfiguration.EMBEDDING_GEMMA.calibration.savedMemory.importanceWeight,
+        /** Internal model calibration, not a persisted Memory Search Test override. */
+        val topMatchStandout: Double = MemoryConfiguration.EMBEDDING_GEMMA.calibration.savedMemory.topMatchStandout
     ) {
         /** A relevance lead larger than this always wins over any importance
          *  difference (importance moves a score by at most ±[importanceWeight]). */
@@ -98,8 +101,8 @@ object LiveRetrieval {
              * hand-edited data cannot disable the gate; a substituted value is
              * reported in the returned list.
              */
-            fun bounded(raw: Map<String, Double?>): Pair<Params, List<String>> {
-                val d = Params()
+            fun bounded(raw: Map<String, Double?>, defaults: Params = Params()): Pair<Params, List<String>> {
+                val d = defaults
                 val notes = ArrayList<String>()
                 fun pick(key: String, default: Double, lo: Double, hi: Double): Double {
                     if (!raw.containsKey(key)) return default
@@ -116,12 +119,12 @@ object LiveRetrieval {
                     return v
                 }
                 val floor = pick(KEY_SIMILARITY_FLOOR, d.similarityFloor, 0.0, 0.95)
-                val p = Params(
+                val p = defaults.copy(
                     similarityFloor = floor,
                     standoutMin = pick(KEY_STANDOUT_MIN, d.standoutMin, 0.0, 10.0),
                     keywordMin = pick(KEY_KEYWORD_MIN, d.keywordMin, 0.05, 1.01),
                     minSpread = pick(KEY_MIN_SPREAD, d.minSpread, 0.001, 0.5),
-                    smallLibrarySize = pick(KEY_SMALL_LIBRARY_SIZE, d.smallLibrarySize.toDouble(), 0.0, 1000.0).toInt(),
+                    smallLibrarySize = pick(KEY_SMALL_LIBRARY_SIZE, d.smallLibrarySize.toDouble(), 0.0, SearchTuning.SMALL_LIBRARY_SIZE_MAX.toDouble()).toInt(),
                     smallLibraryFloor = pick(KEY_SMALL_LIBRARY_FLOOR, d.smallLibraryFloor, 0.0, 0.95),
                     fullStrengthSimilarity = pick(KEY_FULL_STRENGTH_SIMILARITY, d.fullStrengthSimilarity, 0.01, 1.0)
                         .coerceAtLeast(floor + 0.01),
@@ -187,7 +190,10 @@ object LiveRetrieval {
      * [LongMessageSearch]) against the same index without reading the
      * memories' words again.
      */
-    class Index internal constructor(val corpus: List<Candidate>) {
+    class Index internal constructor(
+        val corpus: List<Candidate>,
+        internal val queryMinTermLength: Int
+    ) {
         internal val docs: Map<String, Set<String>> =
             corpus.associate { c -> c.memory.memoryId to documentTerms(c) }
         internal val idf: Map<String, Double> = inverseDocumentFrequency(docs.values)
@@ -199,11 +205,16 @@ object LiveRetrieval {
         fun rarity(term: String): Double? = idf[term]
     }
 
-    fun index(corpus: List<Candidate>): Index = Index(corpus)
+    fun index(
+        corpus: List<Candidate>,
+        queryMinTermLength: Int = MemoryConfiguration.EMBEDDING_GEMMA.processing.savedMemory.queryMinTermLength
+    ): Index = Index(corpus, queryMinTermLength)
 
     /** The informative words of a message, as keyword search uses them. */
-    fun queryTerms(query: String): Set<String> =
-        KeywordText.terms(query).filter { it.length >= 3 }.toSet()
+    fun queryTerms(
+        query: String,
+        minTermLength: Int = MemoryConfiguration.EMBEDDING_GEMMA.processing.savedMemory.queryMinTermLength
+    ): Set<String> = KeywordText.terms(query).filter { it.length >= minTermLength }.toSet()
 
     /**
      * Searches [corpus] for [query]. [queryVector] is the query's embedding,
@@ -264,7 +275,7 @@ object LiveRetrieval {
     }
 
     /** Stand-out a +3 memory needs under the top-match rule (G.10, G40). */
-    const val TOP_MATCH_STANDOUT = 2.0
+    val TOP_MATCH_STANDOUT get() = MemoryConfiguration.EMBEDDING_GEMMA.calibration.savedMemory.topMatchStandout
 
     /**
      * The owner's +3 top-match rule (conversation_recall_plan.md G.10, G40;
@@ -278,7 +289,7 @@ object LiveRetrieval {
         val top = explanations.filter { it.similarity != null }.maxByOrNull { it.similarity!! } ?: return explanations
         if (top.passed || !ImportanceRanking.isMandatory(top.memory.importance.toDouble(), true)) return explanations
         val similarity = top.similarity ?: return explanations
-        if (similarity < params.similarityFloor || (top.standout ?: 0.0) < TOP_MATCH_STANDOUT) return explanations
+        if (similarity < params.similarityFloor || (top.standout ?: 0.0) < params.topMatchStandout) return explanations
         return explanations.map { if (it === top) it.copy(passedTopMatch = true) else it }
     }
 
@@ -311,7 +322,7 @@ object LiveRetrieval {
         // Keyword search over every memory, meaning search or not.
         val docs = index.docs
         val idf = index.idf
-        val queryTerms = queryTerms(query)
+        val queryTerms = queryTerms(query, index.queryMinTermLength)
         // Keyword strength is coverage: the rarity-weighted share of the
         // message's informative words that a memory contains. A word no
         // memory contains weighs as much as the rarest library word, so one

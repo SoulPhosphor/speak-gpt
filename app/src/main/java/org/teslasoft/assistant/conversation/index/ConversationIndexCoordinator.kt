@@ -4,6 +4,8 @@
  **************************************************************************/
 package org.teslasoft.assistant.conversation.index
 
+import org.teslasoft.assistant.preferences.memory.IndexingProcessing
+import org.teslasoft.assistant.preferences.memory.MemoryConfiguration
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -98,8 +100,13 @@ class ConversationIndexCoordinator(
     private val changeWaitMillis: Long = CHANGE_WAIT_MILLIS,
     private val catchUpPauseMillis: Long = CATCH_UP_PAUSE_MILLIS,
     /** Milliseconds on a clock that only moves forward. */
-    private val clock: () -> Long = { System.nanoTime() / 1_000_000 }
+    private val clock: () -> Long = { System.nanoTime() / 1_000_000 },
+    private val processing: () -> IndexingProcessing? = { null }
 ) {
+    private val currentChangeWait get() = processing()?.changeWaitMillis ?: changeWaitMillis
+    private val currentCatchUpPause get() = processing()?.catchUpPauseMillis ?: catchUpPauseMillis
+    private val currentStaleRetries get() = processing()?.staleRetries ?: STALE_RETRIES
+
     private val lock = Any()
     /** Each changed chat, with when it last changed. */
     private val changed = LinkedHashMap<String, Long>()
@@ -132,7 +139,7 @@ class ConversationIndexCoordinator(
             changed.remove(chatId)
             changed[chatId] = clock()
         }
-        scheduleDrain(changeWaitMillis)
+        scheduleDrain(currentChangeWait)
     }
 
     /** The chats were deleted: everything derived from them goes (G.12). */
@@ -360,7 +367,7 @@ class ConversationIndexCoordinator(
     /**
      * One chat per task, so other tasks (a deletion, a rename) are never held
      * up behind a long catch-up. A changed chat waits until it has had no
-     * change for [changeWaitMillis], so a reply that is saved every few
+     * change for [currentChangeWait], so a reply that is saved every few
      * seconds while it streams is compared once, after it finishes.
      */
     private fun drain() {
@@ -379,12 +386,12 @@ class ConversationIndexCoordinator(
         val now = clock()
         var wait: Long? = null
         val next = synchronized(lock) {
-            val ready = changed.entries.firstOrNull { now - it.value >= changeWaitMillis }?.key
+            val ready = changed.entries.firstOrNull { now - it.value >= currentChangeWait }?.key
             if (ready != null) {
                 changed.remove(ready)
                 ready to Work.CHANGED
             } else {
-                wait = changed.values.minOfOrNull { changeWaitMillis - (now - it) }
+                wait = changed.values.minOfOrNull { currentChangeWait - (now - it) }
                 toCount.removeFirstOrNull()?.let { it to Work.COUNT } ?: run {
                     // A chat still waiting out its changes (a streaming reply) is compared when they settle.
                     var item = catchUp.removeFirstOrNull()
@@ -415,7 +422,7 @@ class ConversationIndexCoordinator(
         if (result == ChatResult.WROTE && !catchingUp) requestVectorsSafely()
         val more = synchronized(lock) { changed.isNotEmpty() || catchUp.isNotEmpty() || toCount.isNotEmpty() }
         // Only a chat that was actually compared is followed by a pause.
-        val pause = if (catchingUp && result != ChatResult.SKIPPED) catchUpPauseMillis else 0L
+        val pause = if (catchingUp && result != ChatResult.SKIPPED) currentCatchUpPause else 0L
         if (more) scheduleDrain(pause) else drained()
     }
 
@@ -517,7 +524,7 @@ class ConversationIndexCoordinator(
                 if (chatId !in catchUp) catchUp.addFirst(chatId)
             } else if (chatId !in changed) {
                 // Ready at once: its changes had already settled.
-                changed[chatId] = clock() - changeWaitMillis
+                changed[chatId] = clock() - currentChangeWait
             }
         }
     }
@@ -526,7 +533,7 @@ class ConversationIndexCoordinator(
     private fun retryAfterChange(chatId: String) {
         val again = synchronized(lock) {
             val tries = (staleRetries[chatId] ?: 0) + 1
-            if (tries > STALE_RETRIES) {
+            if (tries > currentStaleRetries) {
                 staleRetries.remove(chatId)
                 false
             } else {
@@ -560,12 +567,12 @@ class ConversationIndexCoordinator(
          * than the chat screen's two-second saves while a reply streams, so
          * those saves and the save when it finishes become one update.
          */
-        const val CHANGE_WAIT_MILLIS = 3_000L
+        val CHANGE_WAIT_MILLIS get() = MemoryConfiguration.EMBEDDING_GEMMA.processing.indexing.changeWaitMillis
 
         /** Between two existing chats while catching up, so the work is spread out. */
-        const val CATCH_UP_PAUSE_MILLIS = 250L
+        val CATCH_UP_PAUSE_MILLIS get() = MemoryConfiguration.EMBEDDING_GEMMA.processing.indexing.catchUpPauseMillis
 
-        const val STALE_RETRIES = 3
+        val STALE_RETRIES get() = MemoryConfiguration.EMBEDDING_GEMMA.processing.indexing.staleRetries
 
         /** The version an index describes: the chat as stored, and how it was cut. */
         fun describedVersion(chatVersion: String, settingsKey: String): String = "$chatVersion|$settingsKey"

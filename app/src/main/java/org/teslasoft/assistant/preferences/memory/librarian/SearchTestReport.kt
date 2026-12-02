@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.preferences.memory.librarian
 
+import org.teslasoft.assistant.preferences.memory.MemoryProcessing
+import org.teslasoft.assistant.preferences.memory.MemoryConfiguration
 import org.teslasoft.assistant.preferences.memory.ImportanceRanking
 import org.teslasoft.assistant.preferences.memory.enforcer.AssembledMemory
 import org.teslasoft.assistant.preferences.memory.enforcer.AssemblyComponents
@@ -78,11 +80,12 @@ object SearchTestReport {
         corpus: List<LiveRetrieval.Candidate>,
         tuning: SearchTuning,
         useImportanceRatings: Boolean,
-        notSentShown: Int = 10,
-        sections: LongMessageSearch.Reading = LongMessageSearch.Reading.NONE
+        notSentShown: Int = MemoryConfiguration.EMBEDDING_GEMMA.processing.diagnostics.notSentMemoriesShown,
+        sections: LongMessageSearch.Reading = LongMessageSearch.Reading.NONE,
+        processing: MemoryProcessing = MemoryConfiguration.EMBEDDING_GEMMA.processing
     ): Report {
-        val scanCap = RetrievalBackfill.scanCap(tuning.maxMemories)
-        val index = LiveRetrieval.index(corpus)
+        val scanCap = RetrievalBackfill.scanCap(tuning.maxMemories, processing.savedMemory.candidateScanMargin)
+        val index = LiveRetrieval.index(corpus, processing.savedMemory.queryMinTermLength)
         val result = SavedMemorySearch.search(query, queryVector, index, tuning.params, scanCap + 1,
             useImportanceRatings) { sections }
         val live = result.whole
