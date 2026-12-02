@@ -89,13 +89,15 @@ class ActiveMemoriesActivity : FragmentActivity() {
         references: List<ActiveMemoryReference>
     ): Map<ActiveMemoryReference, DisplayEntry> {
         val result = LinkedHashMap<ActiveMemoryReference, DisplayEntry>()
-        val memoryStore = runCatching { MemoryStore.getInstance(this) }
-        val memoryTypes = memoryStore.mapCatching { store ->
+        val memoryStore by lazy { runCatching { MemoryStore.getInstance(this) } }
+        val memoryTypes by lazy { memoryStore.mapCatching { store ->
             store.getMemoryTypes().associate { it.typeId to it.name }
-        }
-        val lorebookStore = runCatching { LoreBookStore.getInstance(this) }
+        } }
+        val lorebookStore by lazy { runCatching { LoreBookStore.getInstance(this) } }
         for (reference in references) {
-            result[reference] = when (reference.source) {
+            result[reference] = if (reference.sentText != null) {
+                DisplayEntry.Available(reference.sentLabel.orEmpty(), reference.sentText)
+            } else when (reference.source) {
                 ActiveMemoryReference.SOURCE_MEMORY ->
                     resolveMemory(reference, memoryStore, memoryTypes)
                 ActiveMemoryReference.SOURCE_LOREBOOK ->
@@ -171,6 +173,8 @@ class ActiveMemoriesActivity : FragmentActivity() {
         val lorebook = references.filter { it.source == ActiveMemoryReference.SOURCE_LOREBOOK }
         if (memories.isNotEmpty()) addSection(R.string.active_memories_section_memories, memories, resolved)
         if (lorebook.isNotEmpty()) addSection(R.string.active_memories_section_lorebook, lorebook, resolved)
+        val conversation = references.filter { it.source == ActiveMemoryReference.SOURCE_CONVERSATION }
+        if (conversation.isNotEmpty()) addSection(R.string.active_memories_section_conversation, conversation, resolved)
     }
 
     private fun addSection(

@@ -12,8 +12,8 @@ import com.google.gson.reflect.TypeToken
 
 /**
  * Durable, version-local references to the Memory and Lorebook entries that
- * reached one assistant response's final request. Text is deliberately not
- * copied: the read-only viewer resolves these stable ids against the stores.
+ * reached one assistant response's final request. New memory and recall entries retain request-text snapshots. Legacy id-only
+ * entries still resolve against their stores.
  */
 data class ActiveMemoryReference(
     val source: String,

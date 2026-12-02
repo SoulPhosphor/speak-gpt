@@ -639,7 +639,9 @@ class Librarian private constructor(private val appContext: Context) {
      *  background priority, or null when no model is usable. */
     /** Live recall uses the existing queue and cooperative inference deadline. */
     fun recallQueryReader(): org.teslasoft.assistant.conversation.recall.QueryVectorReader? {
-        val m = ensureModel() ?: return null
+        // Loading/self-check belongs to the existing background index or saved-memory path.
+        // Optional recall must never begin an unbounded model load during sending.
+        val m = model ?: return null
         return org.teslasoft.assistant.conversation.recall.QueryVectorReader { text, remaining ->
             try {
                 embeddingQueue.runWithin(remaining) { control ->

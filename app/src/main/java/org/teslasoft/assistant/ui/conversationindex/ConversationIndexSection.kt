@@ -82,6 +82,12 @@ class ConversationIndexSection(private val activity: Activity, root: View) {
     private fun onToggle(checked: Boolean) {
         if (checked == ConversationIndexSetting.isOn(activity)) return
         if (!checked) {
+            val prefs = org.teslasoft.assistant.preferences.Preferences.getPreferences(activity, "")
+            if (org.teslasoft.assistant.conversation.index.ConversationRecallIndexPolicy.requiresIndex(
+                    prefs.getMemoryEngine(), prefs.getConversationRecallEnabled())) {
+                refresh()
+                return
+            }
             ConversationIndexRuntime.turnOff(activity)
             refresh()
             return
@@ -123,6 +129,13 @@ class ConversationIndexSection(private val activity: Activity, root: View) {
     fun refresh() {
         if (activity.isFinishing || activity.isDestroyed) return
         setToggle(ConversationIndexSetting.isOn(activity))
+        val prefs = org.teslasoft.assistant.preferences.Preferences.getPreferences(activity, "")
+        val required = org.teslasoft.assistant.conversation.index.ConversationRecallIndexPolicy.requiresIndex(
+            prefs.getMemoryEngine(), prefs.getConversationRecallEnabled())
+        toggle.isEnabled = !required || !ConversationIndexSetting.isOn(activity)
+        delete.isEnabled = !required
+        activity.findViewById<View>(R.id.text_index_required_for_rag)?.visibility =
+            if (required) View.VISIBLE else View.GONE
         val app = activity.applicationContext
         val asked = ++generation
         try {

@@ -273,12 +273,18 @@ object ConversationIndexRuntime {
     /** The app started with the setting on: a postponed recovery runs first, then existing chats are caught up. */
     fun appStarted(context: Context) {
         val app = context.applicationContext
+        val prefs = org.teslasoft.assistant.preferences.Preferences.getPreferences(app, "")
+        if (ConversationRecallIndexPolicy.requiresIndex(prefs.getMemoryEngine(), prefs.getConversationRecallEnabled()) &&
+            !ConversationIndexSetting.isOn(app) && !ConversationIndexConditions.recoveryFailed(app))
+            ConversationIndexSetting.set(app, true)
         if (ConversationIndexConditions.recoveryPending(app)) startRecovery(app, requestedByUser = false)
         else coordinator(app).appStarted()
     }
 
     /** Index Conversations was turned off: indexing stops at the next safe point; the index is kept. */
     fun turnOff(context: Context) {
+        val prefs = org.teslasoft.assistant.preferences.Preferences.getPreferences(context, "")
+        if (ConversationRecallIndexPolicy.requiresIndex(prefs.getMemoryEngine(), prefs.getConversationRecallEnabled())) return
         ConversationIndexSetting.set(context.applicationContext, false)
         logSink(context).activity(IndexingLogText.TURNED_OFF)
     }

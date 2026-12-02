@@ -6916,7 +6916,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 message.includes.any { it.hasLiveImageBytes() }
             },
             nativePdfs = nativePdfs.toList(),
-            fullMessageIds = canonical.drop(summarizerState.foldedCount).filter { it.text.isNotBlank() }.map { it.messageId }.filter { it.isNotBlank() }.toSet(),
+            fullMessageIds = canonical.drop(summarizerState.foldedCount).filter { it.text.isNotBlank() || it.includes.isNotEmpty() }.map { it.messageId }.filter { it.isNotBlank() }.toSet(),
             currentMessageId = canonical.lastOrNull()?.messageId?.takeIf { it.isNotBlank() }
         )
     }

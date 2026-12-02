@@ -218,6 +218,40 @@
                 android:textStyle="bold"
                 android:visibility="gone" />
 
+
+            <TextView style="@style/Widget.App.Section.Title" android:text="@string/conversation_recall_title" />
+            <LinearLayout style="@style/Widget.App.Row.Toggle">
+                <LinearLayout style="@style/Widget.App.Row.TextColumn">
+                    <TextView style="@style/Widget.App.Row.Title" android:text="@string/conversation_recall_title" />
+                    <TextView style="@style/Widget.App.Row.Subtitle" android:text="@string/conversation_recall_hint" />
+                </LinearLayout>
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switch_conversation_recall" style="@style/Widget.App.Row.Switch" />
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/row_recall_maximum_exchanges" style="@style/Widget.App.Row.Number">
+                <LinearLayout style="@style/Widget.App.Row.TextColumn">
+                    <TextView style="@style/Widget.App.Row.Title" android:text="@string/recall_maximum_exchanges" />
+                    <TextView style="@style/Widget.App.Row.Subtitle" android:text="@string/recall_maximum_exchanges_hint" />
+                </LinearLayout>
+                <EditText android:id="@+id/field_recall_maximum_exchanges" style="@style/Widget.App.Row.Number.Field"
+                    android:contentDescription="@string/recall_maximum_exchanges" android:ems="2"
+                    android:importantForAutofill="no" android:maxLength="2" />
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/row_recall_characters" style="@style/Widget.App.Row.Number">
+                <LinearLayout style="@style/Widget.App.Row.TextColumn">
+                    <TextView style="@style/Widget.App.Row.Title" android:text="@string/recall_characters" />
+                    <TextView style="@style/Widget.App.Row.Subtitle" android:text="@string/recall_characters_hint" />
+                </LinearLayout>
+                <EditText android:id="@+id/field_recall_characters" style="@style/Widget.App.Row.Number.Field"
+                    android:contentDescription="@string/recall_characters" android:ems="5"
+                    android:importantForAutofill="no" android:maxLength="5" />
+            </LinearLayout>
+
+            <TextView android:id="@+id/text_index_required_for_rag" style="@style/Widget.App.Section.Hint"
+                android:text="@string/conversation_index_required_for_rag" android:visibility="gone" />
+
             <!-- Conversation Index (G.16a, Step 11): between Memory Engine and
                  the test row at the bottom (owner placement, Nov 24 2026). -->
             <include layout="@layout/view_conversation_index_section" />

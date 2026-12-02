@@ -83,6 +83,7 @@ class MemoryControlsActivity : SettingsPageActivity() {
         preferences = Preferences.getPreferences(this, chatId)
 
         bindViews()
+        org.teslasoft.assistant.ui.conversationindex.ConversationRecallSettingsSection(this)
         applyTheme()
         initLogic()
         conversationIndexSection = org.teslasoft.assistant.ui.conversationindex.ConversationIndexSection(

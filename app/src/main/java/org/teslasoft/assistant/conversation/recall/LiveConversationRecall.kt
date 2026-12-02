@@ -83,7 +83,7 @@ object LiveConversationRecall {
             val mode = mode(prefs)
             val result = RecallEngine(StoreRecallIndex(store), source,
                 Librarian.getInstance(app).recallQueryReader(),
-                configuration.recallTuning.copy(maxExchanges = 10)).search(
+                configuration.recallTuning).search(
                 RecallRequest(chatId, message, currentMessageId, System.currentTimeMillis(),
                     ZoneId.systemDefault(), model.embeddingTag, model.dimensions,
                     SentInFull.Messages(sentMessageIds),

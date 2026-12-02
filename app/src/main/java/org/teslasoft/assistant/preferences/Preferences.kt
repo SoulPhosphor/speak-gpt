@@ -2061,6 +2061,7 @@ class Preferences internal constructor(
         getGlobalBoolean("memory_context_helper_enabled", false)
 
     fun setMemoryContextHelperEnabled(enabled: Boolean) {
+        org.teslasoft.assistant.conversation.recall.RecallContinuity.shared.clear()
         putGlobalBoolean("memory_context_helper_enabled", enabled, false)
     }
 
@@ -2069,6 +2070,7 @@ class Preferences internal constructor(
         getGlobalString("memory_context_helper_method", "code_based")
 
     fun setMemoryContextHelperMethod(method: String) {
+        org.teslasoft.assistant.conversation.recall.RecallContinuity.shared.clear()
         putGlobalString("memory_context_helper_method", method, "code_based")
     }
 
@@ -2685,6 +2687,10 @@ class Preferences internal constructor(
 
     fun setMemoryEngine(engine: String) {
         putGlobalString("memory_engine", engine)
+        if (engine in setOf("associative", "both", "full")) diagnosticContext?.let { context ->
+            if (!org.teslasoft.assistant.conversation.index.ConversationIndexSetting.isOn(context))
+                org.teslasoft.assistant.conversation.index.ConversationIndexRuntime.turnOn(context)
+        }
     }
 
     /**

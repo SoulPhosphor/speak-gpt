@@ -462,6 +462,44 @@ class ConversationIndexSettingsInstrumentedTest {
             "recoveryFailed=${ConversationIndexConditions.recoveryFailed(context)}")
     }
 
+
+    @Test fun recallNumberFieldsPersistAndIndexingCannotBeTurnedOffWhileRecallIsActive() = withScreen { scenario ->
+        val prefs = org.teslasoft.assistant.preferences.Preferences.getPreferences(context, "")
+        val beforeRecall = prefs.getConversationRecallEnabled()
+        val beforeCount = prefs.getConversationRecallMaximumExchanges()
+        val beforeSpace = prefs.getConversationRecallCharacters()
+        try {
+            scenario.onActivity { activity ->
+                activity.findViewById<android.widget.EditText>(R.id.field_recall_maximum_exchanges).setText("4")
+                activity.findViewById<android.widget.EditText>(R.id.field_recall_characters).setText("7000")
+            }
+            assertEquals(4, prefs.getConversationRecallMaximumExchanges())
+            assertEquals(7000, prefs.getConversationRecallCharacters())
+            prefs.setConversationRecallEnabled(true)
+            ConversationIndexSetting.set(context, true)
+            scenario.onActivity { activity ->
+                val section = ConversationIndexSection(activity, activity.findViewById(R.id.section_conversation_index))
+                try {
+                    section.refresh()
+                    assertFalse(activity.findViewById<MaterialSwitch>(R.id.switch_index_conversations).isEnabled)
+                    assertFalse(activity.findViewById<MaterialButton>(R.id.btn_delete_conversation_index).isEnabled)
+                    assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.text_index_required_for_rag).visibility)
+                } finally { section.onDestroy() }
+            }
+            ConversationIndexRuntime.turnOff(context)
+            assertTrue(ConversationIndexSetting.isOn(context))
+            scenario.recreate()
+            scenario.onActivity { activity ->
+                assertEquals("4", activity.findViewById<android.widget.EditText>(R.id.field_recall_maximum_exchanges).text.toString())
+                assertEquals("7000", activity.findViewById<android.widget.EditText>(R.id.field_recall_characters).text.toString())
+            }
+        } finally {
+            prefs.setConversationRecallEnabled(beforeRecall)
+            prefs.setConversationRecallMaximumExchanges(beforeCount)
+            prefs.setConversationRecallCharacters(beforeSpace)
+        }
+    }
+
     private companion object {
         const val MODEL = "settings-test-model"
         const val DIMENSIONS = 4

@@ -84,7 +84,7 @@ data class RecallTuning(
     val recentExchangesSentInFull: Int = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.recentExchangesSentInFull,
 
     /** Most exchanges retrieval hands on. */
-    val maxExchanges: Int = ConversationRecallPreferences().maximumExchanges,
+    val maxExchanges: Int = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.retrievalMaximumExchanges,
 
     // Pieces of a long message (G.10).
     val pieceWords: Int = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.pieceWords,

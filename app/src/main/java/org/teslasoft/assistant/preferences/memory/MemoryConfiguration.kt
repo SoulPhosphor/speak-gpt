@@ -62,6 +62,7 @@ data class SavedMemoryProcessing(
 
 data class RecallProcessing(
     val exchangesPerMethod: Int = 50,
+    val retrievalMaximumExchanges: Int = 10,
     val supportingPassages: Int = 3,
     val vectorBatch: Int = 256,
     val maxQueryTerms: Int = 32,
@@ -194,7 +195,7 @@ data class ResolvedMemoryConfiguration(
         extraPassageBonus = processing.conversationRecall.extraPassageBonus,
         maxExtraPassages = processing.conversationRecall.maxExtraPassages,
         recentExchangesSentInFull = processing.conversationRecall.recentExchangesSentInFull,
-        maxExchanges = preferences.conversationRecall.maximumExchanges,
+        maxExchanges = processing.conversationRecall.retrievalMaximumExchanges,
         pieceWords = processing.conversationRecall.pieceWords,
         maxPieces = processing.conversationRecall.maxPieces,
         typedAllowanceMillis = processing.conversationRecall.typedAllowanceMillis,
