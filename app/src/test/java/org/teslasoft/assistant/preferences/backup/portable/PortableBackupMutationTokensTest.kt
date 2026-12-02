@@ -11,6 +11,8 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 import org.teslasoft.assistant.preferences.SecurePrefs
+import org.teslasoft.assistant.preferences.SystemPromptsPreferences
+import org.teslasoft.assistant.preferences.backup.companion.CompanionBackupExporter
 import org.teslasoft.assistant.preferences.memory.MemoryStore
 
 @RunWith(RobolectricTestRunner::class)
@@ -55,8 +57,12 @@ class PortableBackupMutationTokensTest {
         val before = tokens()
         prefs("system_prompts").edit().putString("runtime_status", "updated").commit()
         assertEquals(before, tokens())
-        prefs("system_prompts").edit().putString("list",
-            """[{"id":"prompt-1","title":"Narrator","body":"Tell the story"}]""").commit()
+        // Use the same owner as the UI and exporter. Robolectric can keep
+        // its singleton alive while replacing the test application's context.
+        val prompts = SystemPromptsPreferences.getSystemPromptsPreferences(context)
+        val id = prompts.add("Narrator", "Tell the story")
+        assertEquals("Tell the story", prompts.getById(id)?.body)
+        assertTrue(CompanionBackupExporter.capturePreferences(context).systemPrompts.any { it.id == id })
         assertNotEquals(before["companion_preferences"], tokens()["companion_preferences"])
     }
 

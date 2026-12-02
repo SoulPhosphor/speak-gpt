@@ -1,5 +1,6 @@
 package org.teslasoft.assistant.preferences.backup.portable
 
+import com.google.gson.JsonParser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -13,7 +14,11 @@ class AppSettingsPortableCodecTest {
         )
         val parsed = AppSettingsPortableCodec.parse(AppSettingsPortableCodec.encode(data))
             as AppSettingsPortableCodec.Result.Ok
-        assertEquals(data, parsed.data)
+        // JSON objects may reorder their keys when read back. Compare the
+        // saved-source content structurally and every other field exactly.
+        assertEquals(JsonParser.parseString(data.savedTtsSourcesJson),
+            JsonParser.parseString(parsed.data.savedTtsSourcesJson))
+        assertEquals(data.copy(savedTtsSourcesJson = parsed.data.savedTtsSourcesJson), parsed.data)
         assertEquals(3L, parsed.data.recordCount)
     }
 
