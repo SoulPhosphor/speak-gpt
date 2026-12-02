@@ -135,8 +135,9 @@ object PortableRecoveryWriter {
          *  kept. Visible, typed, never silent. */
         PROFILE_IMAGE_UNAVAILABLE,
 
-        /** Live authoritative state changed during both bounded capture
-         * attempts. No package is published from mixed generations. */
+        /** Exported state changed during both bounded capture attempts.
+         * Chats have their own locked capture boundary; later conversation
+         * saves do not invalidate the already captured chat artifact. */
         SOURCE_CHANGED_DURING_CAPTURE,
 
         /** The device does not have the free space creating the package

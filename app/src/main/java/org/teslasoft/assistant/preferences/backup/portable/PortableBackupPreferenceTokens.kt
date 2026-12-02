@@ -20,6 +20,7 @@ import org.teslasoft.assistant.preferences.backup.companion.CompanionBackupExpor
  * automatically because export and detection call the same capture methods.
  */
 internal object PortableBackupPreferenceTokens {
+    private val gson = Gson()
     fun read(context: Context): Map<String, String> {
         val settings = AppSettingsPortableStore.capture(context).getOrThrow()
         val models = ModelEndpointPortableBackup.capture(context)
@@ -28,7 +29,7 @@ internal object PortableBackupPreferenceTokens {
         return linkedMapOf(
             "app_settings" to digestJson(AppSettingsPortableCodec.encode(settings)),
             "model_endpoints" to digestJson(ModelEndpointPortableCodec.encode(models)),
-            "companion_preferences" to digest(Gson().toJsonTree(mapOf(
+            "companion_preferences" to digest(gson.toJsonTree(mapOf(
                 "profiles" to CompanionBackupExporter.profileEntries(companions.personas, names),
                 "activation_prompts" to companions.activationPrompts,
                 "system_prompts" to companions.systemPrompts,
@@ -52,7 +53,12 @@ internal object PortableBackupPreferenceTokens {
     /** Sorted object keys; array order and value types remain significant. */
     private fun digest(element: JsonElement): String {
         val digest = MessageDigest.getInstance("SHA-256")
-        DigestOutputStream(OutputStream.nullOutputStream(), digest)
+        // OutputStream.nullOutputStream requires Android 33; backups support 28.
+        val sink = object : OutputStream() {
+            override fun write(value: Int) = Unit
+            override fun write(bytes: ByteArray, offset: Int, length: Int) = Unit
+        }
+        DigestOutputStream(sink, digest)
             .writer(Charsets.UTF_8).buffered().use { out ->
                 fun write(value: JsonElement) {
                     when {
@@ -60,7 +66,7 @@ internal object PortableBackupPreferenceTokens {
                             out.write("{")
                             value.asJsonObject.keySet().sorted().forEachIndexed { index, key ->
                                 if (index > 0) out.write(",")
-                                out.write(Gson().toJson(key))
+                                out.write(gson.toJson(key))
                                 out.write(":")
                                 write(value.asJsonObject.get(key))
                             }
