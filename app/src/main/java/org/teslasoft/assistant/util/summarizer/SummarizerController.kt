@@ -74,7 +74,8 @@ import io.ktor.client.plugins.api.Send
 import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.client.plugins.observer.ResponseObserver
 import io.ktor.client.request.setBody
-import io.ktor.client.statement.bodyAsText
+import io.ktor.http.charset
+import io.ktor.utils.io.core.readText
 import io.ktor.http.ContentType
 import io.ktor.http.content.TextContent
 import kotlin.time.Duration.Companion.seconds
@@ -1999,6 +2000,7 @@ class SummarizerController(
      * No client-level auto-retry: retry happens on the next eligible cycle,
      * never as a rapid background loop (§3).
      */
+    @OptIn(io.ktor.util.InternalAPI::class)
     private fun buildClient(
         endpoint: ApiEndpointObject,
         providerRouting: com.google.gson.JsonObject?,
@@ -2048,7 +2050,11 @@ class SummarizerController(
                         install(ResponseObserver) {
                             onResponse { response ->
                                 try {
-                                    val body = response.bodyAsText()
+                                    // Read the observer's copy without completing the shared response
+                                    // job before the streaming consumer attaches to its channel.
+                                    val body = response.content.readRemaining().readText(
+                                        charset = response.charset() ?: Charsets.UTF_8
+                                    )
                                     rawResponseSink?.status = response.status.value
                                     rawResponseSink?.body = body
                                     if (usageAttempt != null) {

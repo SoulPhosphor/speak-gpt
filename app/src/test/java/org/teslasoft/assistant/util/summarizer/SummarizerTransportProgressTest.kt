@@ -23,6 +23,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 import org.teslasoft.assistant.preferences.FakeSharedPreferences
 import org.teslasoft.assistant.preferences.Preferences
+import org.teslasoft.assistant.preferences.SecurePrefs
 import org.teslasoft.assistant.preferences.dto.ApiEndpointObject
 import org.teslasoft.assistant.usage.UsageFunction
 import org.teslasoft.assistant.util.summarizer.SummarizerProgress.Stage
@@ -34,6 +35,7 @@ import java.util.concurrent.TimeUnit
 @Config(manifest = Config.NONE, application = Application::class, sdk = [28])
 @ConscryptMode(ConscryptMode.Mode.OFF)
 class SummarizerTransportProgressTest {
+    private val batchChatId = "progress-batches-${java.util.UUID.randomUUID()}"
     private val server = MockWebServer()
     private val responses = LinkedBlockingQueue<MockResponse>()
     private val requests = LinkedBlockingQueue<String>()
@@ -41,6 +43,7 @@ class SummarizerTransportProgressTest {
     private val app get() = RuntimeEnvironment.getApplication()
 
     @Before fun start() {
+        SecurePrefs.clearCacheForTest()
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 if (request.path?.endsWith("/models") == true) return json("""{"data":[]}""")
@@ -58,6 +61,7 @@ class SummarizerTransportProgressTest {
         shadowOf(Looper.getMainLooper()).idle()
         if (replacedEndpointStore) endpointStoreField().set(null, endpointStoreBefore)
         server.shutdown()
+        SecurePrefs.clearCacheForTest()
     }
 
     private fun endpointStoreField() = ApiEndpointPreferences::class.java
@@ -79,9 +83,12 @@ class SummarizerTransportProgressTest {
             setSummarizerStreaming(false)
             setCompactionAverageTokens(average)
             setCompactionMaximumTokens(maximum)
+            assertEquals(average, getCompactionAverageTokens())
+            assertEquals(maximum, getCompactionMaximumTokens())
         }
+        assertEquals(0, Preferences.getPreferences(app, batchChatId).getSummarizerFoldedCount())
         val observed = ArrayList<SummarizerController.OperationState>()
-        val controller = SummarizerController(app) { "progress-batches" }
+        val controller = SummarizerController(app) { batchChatId }
         controller.listener = object : SummarizerController.Listener {
             override fun onSummarizerStateChanged() {}
             override fun onSummarizerErrorEpisode() {}
@@ -204,7 +211,7 @@ class SummarizerTransportProgressTest {
 
     @Test fun anOutlineFinishesOnlyAfterItsApplicableTagRequestAndSave() {
         val (controller, observed) = batchedFixture(100, 100)
-        Preferences.getPreferences(app, "progress-batches").setChatOutlineTags("")
+        Preferences.getPreferences(app, batchChatId).setChatOutlineTags("")
         responses.add(completed("""{"section_edits":[],"new_sections":"## Topic\nOutline text"}"""))
         responses.add(completed("Fixture, Topic"))
         controller.runOutline(SummarizerController.Snapshot(
@@ -218,7 +225,7 @@ class SummarizerTransportProgressTest {
         assertTrue(progress.any { it.stage == Stage.GENERATING_TAGS })
         assertTrue(progress.any { it.stage == Stage.WAITING && it.outlineTags })
         assertEquals(1, progress.maxOf { it.chunk })
-        assertEquals("Fixture, Topic", Preferences.getPreferences(app, "progress-batches").getChatOutlineTags())
+        assertEquals("Fixture, Topic", Preferences.getPreferences(app, batchChatId).getChatOutlineTags())
         assertTrue(observed.last() is SummarizerController.OperationState.Succeeded)
     }
 

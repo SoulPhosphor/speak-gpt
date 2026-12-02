@@ -64,7 +64,10 @@ class SummaryResummarizeWiringContractTest {
 
     @Test
     fun aCompactFailureShowsTheErrorBoxAndLengthIsNeverAFailure() {
-        assertTrue(activity.contains("if (watching) showCompactionFailure(state)"))
+        val dialog = source("src/main/java/org/teslasoft/assistant/ui/util/CompactionProgressDialog.kt")
+        assertTrue(activity.contains("failure = { showCompactionFailure(it) }"))
+        assertTrue(dialog.contains("val watching = dialog?.isShowing == true"))
+        assertTrue(dialog.contains("if (watching) failure(state)"))
         val actions = source("src/main/res/layout/dialog_compaction_error_actions.xml")
         assertTrue(actions.contains(
             "app:constraint_referenced_ids=\"btn_compaction_error_retry,btn_compaction_error_copy,btn_compaction_error_okay\""
