@@ -63,7 +63,7 @@ class SummarizerRoutingWiringTest {
         fun calls(text: String) = Regex(Regex.escape(text)).findAll(controller).count()
         assertEquals(3, calls("routingResolution.providerJson, UsageFunction."))
         assertEquals(2, calls("runtime.providerJson, UsageFunction."))
-        assertEquals(1, calls("buildClient(endpoint, providerJson, evidence, attempt)"))
+        assertEquals(1, calls("buildClient(endpoint, providerJson, evidence, attempt, onProgress)"))
     }
 
     @Test

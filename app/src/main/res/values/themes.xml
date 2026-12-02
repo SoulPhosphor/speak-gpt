@@ -497,6 +497,21 @@
         <item name="android:visibility">gone</item>
     </style>
 
+    <!-- Smaller secondary stage row; reuses the model line's typography and theme. -->
+    <style name="Widget.App.ProgressDialog.Stage" parent="Widget.App.ProgressDialog.Model">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginTop">0dp</item>
+        <item name="android:visibility">visible</item>
+    </style>
+
+    <style name="Widget.App.ProgressDialog.StepTime" parent="Widget.App.ProgressDialog.Stage">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_weight">0</item>
+        <item name="android:layout_marginStart">@dimen/progress_dialog_percent_gap</item>
+        <item name="android:gravity">end</item>
+    </style>
+
     <!-- A sentence explaining the work, under the status line (left-aligned
          explanatory text, in the dialog's main text color). -->
     <style name="Widget.App.ProgressDialog.Explanation" parent="">

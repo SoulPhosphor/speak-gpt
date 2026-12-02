@@ -377,7 +377,14 @@ with `Status` and `Dots` (the three looping dots). `Model` is an optional
 line under the status row naming the model doing the work ("Using Summarizer
 Model: <model>", model name only, no provider) at the smallest text size the
 app allows (`progress_dialog_model_size`, the message information size); it
-stays hidden when there is no model to name. `Explanation` is an optional
+stays hidden when there is no model to name. Compaction and Chat Outline add a
+secondary `StatusRow` underneath the primary processing label: `Stage` uses the
+model line typography with a weighted width, and `StepTime` keeps its timer at
+the trailing edge. A second `Model` line under the model name shows total elapsed
+time. These additions leave the existing header, bar, primary label, dots and
+actions unchanged. Their timestamps belong to the running operation; dialog
+callbacks only refresh the display and stop when the view is dismissed.
+`Explanation` is an optional
 sentence under the status line explaining the work, left-aligned in the
 dialog's main text color (`progress_dialog_explanation_*`). The title is left-aligned
 beside the percentage by the owner's design (Nov 2 2026), an approved

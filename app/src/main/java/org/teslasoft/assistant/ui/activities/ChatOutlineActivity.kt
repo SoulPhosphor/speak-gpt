@@ -20,8 +20,6 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.EditText
@@ -38,7 +36,6 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.textfield.TextInputEditText
 import org.teslasoft.assistant.R
 import org.teslasoft.assistant.preferences.Preferences
@@ -128,16 +125,7 @@ class ChatOutlineActivity : FragmentActivity() {
     private var running = false
 
     private var progressDialog: AlertDialog? = null
-    private val dotsHandler = Handler(Looper.getMainLooper())
-    private var dotsStep = 0
-    private val dotsTick = object : Runnable {
-        override fun run() {
-            val dots = progressDialog?.findViewById<TextView>(R.id.compaction_dots) ?: return
-            dotsStep = (dotsStep + 1) % 4
-            dots.text = ".".repeat(dotsStep)
-            dotsHandler.postDelayed(this, resources.getInteger(R.integer.progress_dialog_dots_step_ms).toLong())
-        }
-    }
+    private var progressContent: org.teslasoft.assistant.ui.util.SummarizerProgressView? = null
 
     private val operationListener = SummarizerControllerRegistry.AppListener { changedChatId, state ->
         if (changedChatId != chatId) return@AppListener
@@ -233,7 +221,7 @@ class ChatOutlineActivity : FragmentActivity() {
 
     override fun onDestroy() {
         SummarizerControllerRegistry.removeAppListener(operationListener)
-        dotsHandler.removeCallbacks(dotsTick)
+        progressContent?.stop()
         progressDialog?.dismiss()
         progressDialog = null
         super.onDestroy()
@@ -640,12 +628,12 @@ class ChatOutlineActivity : FragmentActivity() {
                     render()
                 }
                 rowStatus?.visibility = View.VISIBLE
-                showProgress(state.percent)
+                showProgress(state)
             }
             is OperationState.Succeeded -> {
                 finishRun()
                 reloadOutlines(showNewest = true)
-                showComplete()
+                showComplete(state)
             }
             is OperationState.Failed -> {
                 val watching = progressDialog?.isShowing == true
@@ -681,21 +669,21 @@ class ChatOutlineActivity : FragmentActivity() {
         render()
     }
 
-    private fun showProgress(percent: Int) {
+    private fun showProgress(state: OperationState.Running) {
         val existing = progressDialog
         if (existing?.isShowing == true) {
-            setPercent(existing, percent)
+            progressContent?.running(state)
             return
         }
         if (isFinishing || isDestroyed) return
         val view = layoutInflater.inflate(R.layout.dialog_compaction_progress, null)
         view.findViewById<TextView>(R.id.compaction_title)?.setText(R.string.outline_dialog_title)
-        org.teslasoft.assistant.ui.util.SummarizerModelLine.bind(view, chatId)
+        val content = org.teslasoft.assistant.ui.util.SummarizerProgressView(view, chatId)
         val dialog = MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
             .setView(view)
             .setCancelable(false)
             .create()
-        dialog.setOnDismissListener { dotsHandler.removeCallbacks(dotsTick) }
+        dialog.setOnDismissListener { content.stop() }
         (view.findViewById<View>(R.id.btn_dialog_primary_action)?.parent as? View)?.visibility = View.GONE
         view.findViewById<MaterialButton>(R.id.btn_dialog_action)?.apply {
             setText(R.string.btn_cancel)
@@ -706,35 +694,31 @@ class ChatOutlineActivity : FragmentActivity() {
         }
         progressDialog = dialog
         dialog.show()
-        setPercent(dialog, percent)
-        dotsStep = 0
-        dotsHandler.removeCallbacks(dotsTick)
-        dotsHandler.postDelayed(dotsTick, resources.getInteger(R.integer.progress_dialog_dots_step_ms).toLong())
-    }
-
-    private fun setPercent(dialog: AlertDialog, percent: Int) {
-        dialog.findViewById<TextView>(R.id.compaction_percent)?.text =
-            getString(R.string.compaction_dialog_percent, percent)
-        dialog.findViewById<LinearProgressIndicator>(R.id.compaction_progress)?.setProgressCompat(percent, true)
+        progressContent = content
+        content.running(state)
     }
 
     /** "Outline complete!" with Okay, on the pop-up the user is watching. */
-    private fun showComplete() {
+    private fun showComplete(state: OperationState.Succeeded) {
+        if (progressDialog == null) {
+            showProgress(OperationState.Running(state.kind, state.chatName, 0, 0, state.progress))
+        }
         val dialog = progressDialog ?: return
-        dotsHandler.removeCallbacks(dotsTick)
-        setPercent(dialog, 100)
-        dialog.findViewById<TextView>(R.id.compaction_dots)?.visibility = View.GONE
-        dialog.findViewById<TextView>(R.id.compaction_status)?.setText(R.string.outline_dialog_complete)
+        progressContent?.complete(state, R.string.outline_dialog_complete)
         dialog.findViewById<MaterialButton>(R.id.btn_dialog_action)?.apply {
             setText(R.string.okay)
-            setOnClickListener { closeProgress() }
+            setOnClickListener {
+                closeProgress()
+                SummarizerControllerRegistry.controller(this@ChatOutlineActivity, chatId).dismissFinishedProgress()
+            }
         }
     }
 
     private fun closeProgress() {
-        dotsHandler.removeCallbacks(dotsTick)
+        progressContent?.stop()
         progressDialog?.dismiss()
         progressDialog = null
+        progressContent = null
     }
 
     private fun showFailure(state: OperationState.Failed) {
