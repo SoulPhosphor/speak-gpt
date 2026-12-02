@@ -117,11 +117,16 @@ class LogExportViewModel(application: Application, private val saved: SavedState
                     val capture = LogExportSources.read(getApplication(), exportZone, options.sources)
                     check(capture.unavailable.isEmpty())
                     val selected = LogExport.matching(capture.records, options, reference).map(redactor::record)
-                    check(selected.isNotEmpty())
+                    if (selected.isEmpty()) return@withContext emptyList<java.io.File>()
                     val snapshot = LogExport.Snapshot(reference, options, selected, names, exportZone,
                         BuildConfig.VERSION_NAME, "${BuildConfig.GIT_SHA} (${BuildConfig.BUILD_DATE}) ${BuildConfig.BUILD_TYPE}")
                     val context = coroutineContext
                     LogExportFiles.create(getApplication(), snapshot) { context.ensureActive() }
+                }
+                if (files.isEmpty()) {
+                    mutable.value = current.copy(busy = false, count = 0, notice = null)
+                    refresh() // Retention or Clear may have removed every match since the preview.
+                    return@launch
                 }
                 saved["files"] = ArrayList(files.map { it.absolutePath })
                 mutable.value = current.copy(busy = false, files = files)

@@ -77,6 +77,17 @@ class LogExportTest {
             LogExport.parse("event", "[2026-12-01 3:31 PM] text", chicago).single().timestamp)
     }
 
+    @Test fun localizedLoggerMarkersAndLegacyEnglishMarkersBothRemainDated() {
+        val locale = java.util.Locale.JAPANESE
+        val time = java.time.LocalDateTime.of(2026, 12, 1, 15, 45)
+        val marker = time.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd h:mm a", locale))
+        val records = LogExport.parse("event", "[$marker] [Voice] [INFO] local\n" +
+            "[2026-12-01 3:46 PM] [Voice] [INFO] legacy\n", zone, locale)
+        assertEquals(2, LogExport.matching(records, options(), now).size)
+        assertEquals(Instant.parse("2026-12-01T15:45:00Z"), records.first().timestamp)
+        assertEquals(Instant.parse("2026-12-01T15:46:00Z"), records.last().timestamp)
+    }
+
     @Test fun retainedHistoryIsNotCappedAtDisplayOrClipboardLimits() {
         val raw = (0 until 4500).joinToString("") { "[2026-12-01 3:31 PM] [T] [INFO] record $it\n" }
         val records = LogExport.parse("event", raw, zone)

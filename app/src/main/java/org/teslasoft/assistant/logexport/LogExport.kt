@@ -55,14 +55,18 @@ object LogExport {
     // Includes the ISO timestamps used by the oldest Logger version, plus all local header versions.
     private val header = Regex("""(?m)^\[(\d{4}-\d{2}-\d{2}[T ][^\]\r\n]+)](?=[ \r\n]|$)""")
     private val detail = Regex("""^ \[([^]\r\n]*)] \[(INFO|ERROR|WARNING|DEBUG|VERBOSE)](?: |$)""")
-    private val localFormats = listOf("uuuu-MM-dd h:mm a", "uuuu-MM-dd h:mm:ss a",
-        "uuuu-MM-dd H:mm", "uuuu-MM-dd H:mm:ss")
-        .map { DateTimeFormatter.ofPattern(it, Locale.US).withResolverStyle(java.time.format.ResolverStyle.STRICT) }
+    private fun localFormats(locale: Locale) = listOf("uuuu-MM-dd h:mm a", "uuuu-MM-dd h:mm:ss a",
+        "uuuu-MM-dd H:mm", "uuuu-MM-dd H:mm:ss").flatMap { pattern ->
+        listOf(locale, Locale.US).distinct().map {
+            DateTimeFormatter.ofPattern(pattern, it).withResolverStyle(java.time.format.ResolverStyle.STRICT)
+        }
+    }
 
-    fun parse(source: String, text: String, zone: ZoneId): List<ExportRecord> {
+    fun parse(source: String, text: String, zone: ZoneId, locale: Locale = Locale.getDefault()): List<ExportRecord> {
         if (text.isEmpty()) return emptyList()
         val headers = header.findAll(text).toList()
         if (headers.isEmpty()) return listOf(ExportRecord(source, 0, null, text))
+        val formats = localFormats(locale)
         val out = mutableListOf<ExportRecord>()
         // Unlike the display splitter, retain any bytes before the first usable header.
         if (headers.first().range.first > 0)
@@ -72,16 +76,16 @@ object LogExport {
             val raw = text.substring(match.range.first, end)
             val original = match.groupValues[1]
             val tail = detail.find(raw.substring(match.value.length))
-            out += ExportRecord(source, out.size, timestamp(original, zone), raw,
+            out += ExportRecord(source, out.size, timestamp(original, zone, formats), raw,
                 tail?.groupValues?.get(1), tail?.groupValues?.get(2), originalTimestamp = original)
         }
         return out
     }
 
-    private fun timestamp(value: String, zone: ZoneId): Instant? {
+    private fun timestamp(value: String, zone: ZoneId, formats: List<DateTimeFormatter>): Instant? {
         runCatching { Instant.parse(value) }.getOrNull()?.let { return it }
         runCatching { java.time.OffsetDateTime.parse(value).toInstant() }.getOrNull()?.let { return it }
-        for (format in localFormats) {
+        for (format in formats) {
             val local = runCatching { LocalDateTime.parse(value, format) }.getOrNull() ?: continue
             // An ambiguous DST overlap or nonexistent local time cannot identify an instant.
             val offsets = zone.rules.getValidOffsets(local)
