@@ -56,6 +56,8 @@
         tools:replace="android:allowBackup"
         tools:targetApi="35">
 
+        <activity android:name=".ui.activities.LogExportActivity"
+            android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.activities.MainActivity"
             android:launchMode="singleTask"
