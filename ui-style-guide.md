@@ -1829,6 +1829,8 @@ chevron, metadata, snippet, and date slots. Every adapter bind must reset every
 slot. When companion images are disabled the image frame is `GONE`, so the row
 reserves no empty column. Folder children add only the centralized
 `drawer_nested_indent`; they do not create a second row style.
+A pinned chat is marked with the filled bookmark `ic_bookmark_filled`, both as
+the leading icon and as the companion-image overlay.
 
 ## Name-entry dialog
 

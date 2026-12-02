@@ -70,7 +70,7 @@ class FlatChatIdentityBinder(
             bookmarkOverlay.visibility = if (pinned) View.VISIBLE else View.GONE
         } else if (pinned) {
             leading.visibility = View.VISIBLE
-            leading.setImageResource(R.drawable.ic_bookmark)
+            leading.setImageResource(R.drawable.ic_bookmark_filled)
             leading.imageTintList = ColorStateList.valueOf(
                 MaterialColors.getColor(leading, androidx.appcompat.R.attr.colorPrimary)
             )
