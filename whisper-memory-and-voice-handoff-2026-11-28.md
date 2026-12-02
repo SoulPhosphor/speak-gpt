@@ -4,9 +4,9 @@
 
 Read `CLAUDE.md`, this handoff, current `origin/main`, and the current source/tests before changing anything. Work from `origin/main` on a feature branch and preserve the side-by-side Beta identity. The old implementation plan is archived at `legacy/whisper-local-plan.md`: it describes features already built and contains an unsafe simplification of the proposed memory change. It is not an active work order.
 
-PR #274 protects replies when their chat screen closes. It does not implement a Whisper memory reduction or a hands-free session that continues after screen destruction. Finish and verify that repair before starting voice continuity work. Its live reply owns its state and persistence; reopening observes that owner rather than taking over its message objects or save retries.
+PR #274 protects replies when their chat screen closes: its live reply owns its state and persistence, and reopening observes that owner rather than taking over its message objects or save retries. PR #275 built the Whisper working-memory reduction and PR #277 the hands-free conversation that continues after its screen closes; both are described below.
 
-This document hands off remaining work; it does not authorize the larger voice-continuity feature or changes to settings, transcription accuracy, logging, notifications, or controls. The owner's actual assignment determines which work begins.
+This document hands off remaining work; it does not authorize changes to settings, transcription accuracy, logging, notifications, or controls. The owner's actual assignment determines which work begins.
 
 ## Evidence and Unresolved Questions
 
@@ -63,37 +63,39 @@ PR #275 built the per-transcription working state (`loaded_whisper_model.cpp`, t
 
 ## Remaining Allocation Investigation
 
-After the measured Whisper reduction, attribute the remaining native allocations using the same runtime and representative sessions. Check audio/model/session lifetimes and simultaneous work without assuming a small model file implies a small runtime footprint. Silero's per-frame tensors are closed in the current source; that does not measure the retained ONNX session/allocator footprint.
+After the Whisper reduction, the remaining allocations were attributed with the app's own code on Android: the retained Silero session and its per-frame growth, and the temporary Java peaks of log appends, chat saving and request construction. The findings are below. A small model file does not imply a small runtime footprint, so each was measured rather than inferred.
 
-Measure temporary Java peaks around log appends, chat saving and request construction. Reducing allocations must preserve encryption, complete logs and their approved retention, durability, attachments, full conversation content and responsiveness. Moving identical work off main alone does not reduce its memory footprint. Avoid a broad chat-storage rewrite without evidence that it is necessary.
+Any later reduction of these allocations must preserve encryption, complete logs and their approved retention, durability, attachments, full conversation content and responsiveness. Moving identical work off main alone does not reduce its memory footprint. Avoid a broad chat-storage rewrite without evidence that it is necessary.
 
-Validate the future overlap with a loaded embedding model once available. An absent model cannot be part of the current measurement; a future loaded model will need additional memory.
+The overlap with a loaded embedding model is deferred (see Still deferred below).
 
 ### Findings (Android emulator, `AllocationFootprintInstrumentedTest`)
 
-These measurements come from an x86_64 emulator, not a phone. The test reports them on every Android Checks run as `allocation_footprint_*` instrumentation status lines.
+These measurements come from an x86_64 emulator, not a phone. The test reports them on every Android Checks run as `allocation_footprint_*` instrumentation status lines. The request-construction figures were taken on an Android 15 x86_64 emulator without hardware acceleration; allocation counts do not depend on CPU speed.
 
 - **Silero voice detection.** Loading the session: native heap +16 MB, PSS +28 MB, no new threads. Six minutes of frames: native heap flat (no per-frame native growth), PSS +7 MB, and about 18 MB of short-lived Java allocations per minute of audio (per-frame arrays and tensor wrappers, collected normally). Silero is not a meaningful part of the large native footprint.
 - **Voice Debug Log append at its full 1,000 entries** (about 190,000 characters; `logs.xml` 264 KB): about 7 MB of Java allocations per appended line, with a 3 MB peak rise in Java heap. The whole log is decrypted, concatenated, re-parsed, trimmed, re-encrypted and written for every line, and all logs share one encrypted preferences file. This is Java garbage, not native memory, and only happens while the corresponding logging is on.
 - **Saving a long chat** (601 messages, about 970,000 characters of JSON): about 35 MB of Java allocations per save, with a 28 MB peak rise in Java heap, about 37 bytes allocated per stored character. The cost scales with the whole chat, not the new message, and replies are saved repeatedly while streaming. A chat several times larger would make each save's temporary peak a significant share of the Java heap limit. The planned move of chat storage to `chats.db` (`ChatStorageAuthority`, still not activated) is the existing path that removes whole-chat serialization; no storage change was made here.
-- **Request construction** was not measured. It is built inside `ChatActivity` from the in-memory messages and cannot be run on its own without restructuring that screen, which was not authorized. Its size was not estimated.
-- **Not measured:** peaks during capture, reply generation and readback in a real hands-free session on a phone, and overlap with a loaded embedding model, which has not been installed on the owner's phone.
+- **Building a request for the same long chat** (601 messages, about 940,000 characters; the request about 959,000 characters, 936 KB as UTF-8): about 1.6 MB of Java allocations per request, with a 1.7 MB peak rise in Java heap, about 1.8 bytes allocated per character of history. The finished request keeps about 520 KB alive until it is sent. `buildingTheRequestForALongChat` runs the send's own steps through `ChatSession` with no screen attached, in the send's order: the stored messages become the canonical snapshot plus the new message, `freezeConversationProjection` resolves it, `ChatSession.buildFrozenRegularRequest` builds the provider request, and `RequestCapacity.measure` sizes its payload. Allocations are counted on every thread, because the projection moves to the IO dispatcher. Building it costs about a twentieth of saving the same chat, so it is not a meaningful temporary peak. This run had text only, with memory and Lorebooks off and no attachments. An image or PDF adds its base64 encoding to the request; that is the attachment's own size, and the request's size check (`RequestCapacity`) already guards it.
 
-**Attribution so far.** The largest retained native allocation was Whisper's working state, now freed between turns. What stays loaded between turns is the Whisper weights (about 476 MB for small.en) plus the Silero session (about 16 MB native). The remaining large swings are Java-heap temporaries from whole-chat saves and whole-log appends, which grow with chat and log size. No leak was found in the measured paths.
+**Attribution.** The largest retained native allocation was Whisper's working state, now freed between turns. What stays loaded between turns is the Whisper weights (about 476 MB for small.en) plus the Silero session (about 16 MB native). The remaining large swings are Java-heap temporaries from whole-chat saves and whole-log appends, which grow with chat and log size. Request construction is small next to them. No leak was found in the measured paths.
 
-## Later Feature: Hands-Free Continuity After Screen Destruction
+**Still deferred.**
 
-This is larger than PR #274 and requires its own explicit assignment and any necessary product decisions.
+- **Overlap with a loaded embedding model.** The model is not installed on the owner's phone, so the combined footprint of Whisper, Silero and the embedding model could not be measured. A loaded model will add its own memory on top of the figures above. This does not block the other findings.
+- **A real hands-free session on a phone.** Peaks during capture, reply generation and readback were measured only piece by piece on an emulator.
 
-Currently the chat screen owns the listening/transcription/send/readback/re-arm loop. Saving a reply after screen destruction does not keep that loop going, and in-process ownership does not survive a whole-process kill.
+## Hands-Free Continuity After Screen Destruction (PR #277)
 
-If assigned, move the loop into a suitable service-owned session. The screen should observe the session and expose its existing controls. Reuse the reply owner; do not create a second provider request or reconstruct an unsaved original tool request. Request construction must preserve the prompt, memory/lore selection, attachments, routing, reasoning and accounting contracts.
+A hands-free conversation no longer depends on its chat screen staying open. The pieces, as built:
 
-Before implementing user-visible differences, resolve notification behavior, Hang Up, reopening during listening/readback and saved image approval. Preserve existing Bluetooth routing, wake-lock rules, watchdogs and spoken confirmation. Test close/reopen during every phase, configuration changes, Stop, Hang Up, deletion, restore, delayed storage and process death. Prove no duplicate sends, charges, image jobs or readback.
+- **`ChatSession` owns the conversation.** It holds the chat's messages and request state, builds every provider request (`freezeConversationProjection`, `buildFrozenRegularRequest`), owns the reply, and runs the voice loop: listening, transcription, send, readback and re-arm. It lives on the application context, not on a screen. The prompt, memory and Lorebook selection, attachments, routing, reasoning and accounting are built there by the same code the screen used to run, so there is one provider request per turn and no reconstruction of an unsaved tool request.
+- **`ChatActivity` shows a session.** On opening, it asks `ChatSessionRegistry.continuing(chatId)` for a conversation of that chat still running without a screen. If there is one, the screen attaches to it as it is (`attachScreen(…, alreadyRunning = true)`), without reloading the chat or restarting anything; otherwise it makes a new session. The screen's own request and voice entry points delegate to its session. Closing the screen detaches it; the session continues only while hands-free is engaged and its service runs, or a held dialog keeps it.
+- **`ChatSessionRegistry` keeps the live sessions and the one microphone owner** (`SessionOwner`: the chat and the session's own ID). A conversation starting the microphone hangs up the one that held it. Deleting a chat, or a restore replacing the chat set, blocks the affected sessions' writes at once and then ends them. When the hands-free service ends, a session with no screen ends with it.
+- **`HandsFreeService` keeps the conversation alive in the background.** It holds the wake locks and shows the call-style notification described below. Bluetooth routing, watchdogs and spoken confirmation moved with the loop unchanged.
+- **`HandsFreeRecoveryStore` covers Android ending the process.** It keeps the recovery state in the app's encrypted preferences, so the next start can show Conversation Interrupted without resending anything.
 
-### Status: built in PR #277
-
-The conversation, its request state and the voice loop live in `ChatSession`; the chat screen observes it. A running hands-free conversation continues when its screen closes, and reopening the chat attaches to it without reloading or restarting anything. Bluetooth routing, watchdogs and spoken confirmation moved with the loop unchanged; the hands-free service holds the wake locks.
+### Behavior and verification
 
 - **Notification (owner's decision).** One call-style notification: its title is the state (Listening, Generating Response, Reading Reply Aloud), the line under it the chat, and a Hang Up button. Pulling down the shade must show all three without expanding it. Android 16 keeps a promoted ongoing call notification open; promotion needs a title, `setRequestPromotedOngoing(true)` and the `POST_PROMOTED_NOTIFICATIONS` permission. Android 15 and older cannot promote it, and their collapsed call layout has no buttons. `HandsFreeNotificationInstrumentedTest` checks the shade on an Android 16 (QPR1) emulator, before and after collapsing.
 - **Hang Up** ends only its own conversation. Its broadcast carries the owner's `conversation://hang-up/…` data, so the receiver's filter must name that data (`SessionOwner.filterFor`); a filter without it never receives the broadcast.
