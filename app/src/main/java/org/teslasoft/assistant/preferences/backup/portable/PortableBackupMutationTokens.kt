@@ -7,23 +7,18 @@ package org.teslasoft.assistant.preferences.backup.portable
 
 import android.content.Context
 import java.io.File
-import org.teslasoft.assistant.preferences.Logger
-import org.teslasoft.assistant.preferences.SecurePrefs
-import org.teslasoft.assistant.preferences.chatnavigation.ChatListIndex
-import org.teslasoft.assistant.preferences.chatsearch.ChatSearchIndexJournal
 import java.security.MessageDigest
 import org.teslasoft.assistant.preferences.generatedimages.GeneratedImageCatalogStore
 import org.teslasoft.assistant.preferences.lorebook.LoreBookStore
-import org.teslasoft.assistant.preferences.chatstore.ChatStore
 import org.teslasoft.assistant.preferences.memory.MemoryStore
 import org.teslasoft.assistant.preferences.profileimages.ProfileImageDb
-import org.teslasoft.assistant.preferences.tts.ManualTtsVoicesPreferences
 
 /**
  * Content generations for every authoritative source consumed by a portable
- * backup. These tokens deliberately describe bytes rather than timestamps:
- * normal app mutations do not have to cooperate with the backup engine, and a
- * same-size write inside one filesystem timestamp tick is still detected.
+ * backup. Preferences use the exporters' actual portable values; databases
+ * and assets use bytes rather than timestamps. Chats are captured separately
+ * under CHAT_LIST_LOCK by ChatsArtifactWriter, so an ongoing conversation
+ * need not stay idle throughout database/image capture or package assembly.
  *
  * The first set is read before category capture and the second after all
  * artifacts are staged. No token is retained as user data.
@@ -31,47 +26,17 @@ import org.teslasoft.assistant.preferences.tts.ManualTtsVoicesPreferences
 internal object PortableBackupMutationTokens {
     fun read(context: Context): Map<String, String>? = try {
         val app = context.applicationContext
-        linkedMapOf(
-            "shared_preferences" to digestTree(
-                File(app.dataDir, "shared_prefs"), includeContents = true,
-                skip = notBackupContent(app)::contains
-            ),
+        PortableBackupPreferenceTokens.read(app) + linkedMapOf(
             "memory_database" to digestDatabase(app, MemoryStore.DATABASE_NAME),
             "lorebook_database" to digestDatabase(app, LoreBookStore.DATABASE_NAME),
             "profile_image_database" to digestDatabase(app, ProfileImageDb.DATABASE_NAME),
             "generated_image_database" to digestDatabase(app, GeneratedImageCatalogStore.DATABASE_NAME),
-            // Chats once they live in chats.db (legacy chat files are covered
-            // by shared_preferences above). Absent until migration.
-            "chat_database" to digestDatabase(app, ChatStore.DATABASE_NAME),
             "profile_image_assets" to digestTree(app.getExternalFilesDir("profile_images"), includeContents = true),
-            "generated_image_assets" to digestTree(app.getExternalFilesDir("images"), includeContents = true),
-            "saved_tts_sources" to digestTree(
-                File(app.filesDir, "tts/saved_sources.json"), includeContents = true
-            ),
-            "manual_tts_voices" to digestTree(
-                File(app.filesDir, ManualTtsVoicesPreferences.RELATIVE_PATH), includeContents = true
-            )
+            "generated_image_assets" to digestTree(app.getExternalFilesDir("images"), includeContents = true)
         )
     } catch (_: Exception) {
         null
     }
-
-    /**
-     * Preferences files that are not backup content, each with the copy
-     * Android keeps while writing it. No backup captures them and the app
-     * writes them at any moment, so a write to one during a capture is not a
-     * change to anything backed up. Every other preferences file is compared.
-     *  - the diagnostic logs (log lines, the minute memory sample);
-     *  - the chat list's queue of detail changes not yet applied and the chat
-     *    search index's journal: bookkeeping for indexes rebuilt from the
-     *    chats, updated in the background after a chat is saved.
-     */
-    internal fun notBackupContent(context: Context): Set<String> =
-        listOf(
-            "${Logger.LOG_PREFERENCES_FILE}.xml",
-            "${ChatListIndex.PENDING_FILE_NAME}.xml",
-            SecurePrefs.encryptedFile(context, ChatSearchIndexJournal.FILE_NAME).name
-        ).flatMap { listOf(it, "$it.bak") }.toSet()
 
     /**
      * A database's content lives in its main file, its write-ahead log and,
@@ -91,13 +56,11 @@ internal object PortableBackupMutationTokens {
 
     private fun digestTree(
         root: File?,
-        includeContents: Boolean,
-        skip: (relativePath: String) -> Boolean = { false }
+        includeContents: Boolean
     ): String {
         if (root == null) return "unavailable"
         if (!root.exists()) return "absent"
         val files = root.walkTopDown().filter(File::isFile)
-            .filterNot { skip(it.relativeTo(root).invariantSeparatorsPath) }
             .toList()
         return digestFiles(files, includeContents, root)
     }

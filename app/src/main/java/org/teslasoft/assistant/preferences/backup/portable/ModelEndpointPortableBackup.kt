@@ -28,10 +28,11 @@ object ModelEndpointPortableBackup {
         data object Failed : Result()
     }
 
-    fun write(context: Context, out: File): Result = try {
+    /** The same projection feeds the artifact and its change check. Never includes credentials. */
+    internal fun capture(context: Context): ModelEndpointPortableCodec.Data {
         val appContext = context.applicationContext
-        val stored = ModelEndpointStateGenerationStore.get(appContext).read() ?: return Result.Failed
-        val data = stored.copy(
+        val stored = requireNotNull(ModelEndpointStateGenerationStore.get(appContext).read())
+        return stored.copy(
             recents = RecentModelsBackup.forEndpoints(
                 RecentModelsBackup.capture(appContext), stored.endpoints.mapTo(HashSet()) { it.id }
             ),
@@ -52,6 +53,10 @@ object ModelEndpointPortableBackup {
                 stored.endpoints.mapTo(HashSet()) { it.id }
             )
         )
+    }
+
+    fun write(context: Context, out: File): Result = try {
+        val data = capture(context)
         val json = ModelEndpointPortableCodec.encode(data)
         out.writeText(json, Charsets.UTF_8)
         Result.Ok(data.endpoints.size, data.favorites.size)

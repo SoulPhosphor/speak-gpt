@@ -378,6 +378,15 @@ object PortableRecoveryWriter {
                 return failed(context, Reason.OUT_OF_MEMORY, "chats", "ran out of memory while writing the chats")
             }
             when (written) {
+                ChatsArtifactWriter.Result.SourceChanged -> {
+                    if (captureAttempt < PortableBackupCaptureStability.MAX_ATTEMPTS) {
+                        return Result.Failed(Reason.SOURCE_CHANGED_DURING_CAPTURE)
+                    }
+                    return failed(
+                        context, Reason.SOURCE_CHANGED_DURING_CAPTURE, "capture attempt $captureAttempt",
+                        "changed while capturing: chat_settings"
+                    )
+                }
                 is ChatsArtifactWriter.Result.Unavailable ->
                     return failed(
                         context, Reason.CHATS_UNAVAILABLE, "chats", "chat storage part ${written.category} could not be read",

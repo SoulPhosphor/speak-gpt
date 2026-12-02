@@ -49,6 +49,7 @@ internal object ChatsArtifactWriter {
     sealed class Result {
         data class Ok(val chatCount: Int, val messageCount: Long) : Result()
         data class Unavailable(val category: FailureCategory) : Result()
+        data object SourceChanged : Result()
     }
 
     fun write(context: Context, source: ChatSource, out: Writer): Result =
@@ -69,6 +70,12 @@ internal object ChatsArtifactWriter {
             @Suppress("UNCHECKED_CAST")
             entry.chatId to (gson.fromJson(entry.listRowJson, HashMap::class.java) as Map<String, Any?>)
         }
+        // History/list writes already share CHAT_LIST_LOCK. Settings have
+        // independent writers (outlines, compaction, voice selection), so
+        // guard only their exported values during this artifact's capture.
+        val chatIds = rows.map { it.first }
+        val settingsBefore = PortableBackupPreferenceTokens.chatSettings(context, chatIds)
+            ?: return Result.Unavailable(FailureCategory.SETTINGS)
         val referencedFolderIds = LinkedHashSet<String>()
         rows.forEach { (_, row) ->
             (row[ChatNavigationRepository.FOLDER_ID_KEY] as? String)
@@ -133,6 +140,9 @@ internal object ChatsArtifactWriter {
         }
         out.write("]}")
         out.flush()
+        val settingsAfter = PortableBackupPreferenceTokens.chatSettings(context, chatIds)
+            ?: return Result.Unavailable(FailureCategory.SETTINGS)
+        if (settingsBefore != settingsAfter) return Result.SourceChanged
         return Result.Ok(rows.size, messageTotal)
     }
 

@@ -2,115 +2,99 @@ package org.teslasoft.assistant.preferences.backup.portable
 
 import android.app.Application
 import android.content.Context
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertNotNull
+import java.io.File
+import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
-import org.teslasoft.assistant.preferences.Logger
-import java.io.File
+import org.teslasoft.assistant.preferences.SecurePrefs
+import org.teslasoft.assistant.preferences.memory.MemoryStore
 
 @RunWith(RobolectricTestRunner::class)
 @ConscryptMode(ConscryptMode.Mode.OFF)
-@Config(manifest = Config.NONE, application = Application::class, sdk = [36])
+@Config(manifest = Config.NONE, application = Application::class, sdk = [28])
 class PortableBackupMutationTokensTest {
-
     private val context: Context = RuntimeEnvironment.getApplication()
-    private val prefsDir = File(context.dataDir, "shared_prefs").apply { mkdirs() }
+    private fun tokens() = requireNotNull(PortableBackupMutationTokens.read(context))
+    private fun prefs(name: String) = context.getSharedPreferences(name, Context.MODE_PRIVATE)
 
-    private fun tokens() = assertNotNullAndGet(PortableBackupMutationTokens.read(context))
-
-    private fun assertNotNullAndGet(value: Map<String, String>?): Map<String, String> {
-        assertNotNull(value)
-        return value!!
-    }
-
-    @Test fun aDiagnosticLogWrittenDuringACaptureIsNotAChangeToTheBackedUpData() {
-        File(prefsDir, "settings.xml").writeText("<map><string name=\"a\">1</string></map>")
+    @Test fun runtimeFilesAndAndroidWriteCopiesDoNotAffectCapture() {
         val before = tokens()
-        // A log line, the minute memory sample, or Android's copy kept while writing it.
-        File(prefsDir, "${Logger.LOG_PREFERENCES_FILE}.xml").writeText("<map>log line</map>")
-        File(prefsDir, "${Logger.LOG_PREFERENCES_FILE}.xml.bak").writeText("<map>older</map>")
+        val dir = File(context.dataDir, "shared_prefs").apply { mkdirs() }
+        for (name in listOf("logs", "chat_list_details_pending", "enc.chat_search_journal",
+            "enc.hands_free_recovery", "summarizer_runs", "future_runtime_journal")) {
+            File(dir, "$name.xml").writeText("<map>changed</map>")
+            File(dir, "$name.xml.bak").writeText("<map>previous</map>")
+        }
+        // Disk-flush/encryption changes aren't logical settings changes either.
+        File(dir, "settings.xml.bak").writeText("<map>write copy</map>")
         assertEquals(before, tokens())
     }
 
-    @Test fun anyOtherPreferencesChangeIsStillDetected() {
-        File(prefsDir, "settings.xml").writeText("<map><string name=\"a\">1</string></map>")
+    @Test fun mixedStoresWatchPortableValuesAndIgnoreBookkeepingAndCredentials() {
         val before = tokens()
-        File(prefsDir, "settings.xml").writeText("<map><string name=\"a\">2</string></map>")
-        assertNotEquals(before["shared_preferences"], tokens()["shared_preferences"])
+        prefs("storage_health").edit().putLong("backup.auto_last_attempt", 123L)
+            .putString("health.memory.notice", "checked").commit()
+        prefs("settings").edit().putString("api_key", "new credential")
+            .putString("pending_example", "runtime").commit()
+        assertEquals(before, tokens())
+        prefs("storage_health").edit().putString("backup.auto_frequency", "weekly").commit()
+        assertNotEquals(before["app_settings"], tokens()["app_settings"])
+        val next = tokens()
+        prefs("settings").edit().putBoolean("pinned_chats_as_folder", true).commit()
+        assertNotEquals(next["app_settings"], tokens()["app_settings"])
         val again = tokens()
-        File(prefsDir, "chat_1.xml").writeText("<map/>")
-        assertNotEquals(again["shared_preferences"], tokens()["shared_preferences"])
+        SecurePrefs.get(context, "settings.").edit().putString("tts_voice", "narrator").commit()
+        assertNotEquals(again["app_settings"], tokens()["app_settings"])
+    }
+
+    @Test fun promptLibraryChangesAreWatchedButUnknownFieldsAreNot() {
+        val before = tokens()
+        prefs("system_prompts").edit().putString("runtime_status", "updated").commit()
+        assertEquals(before, tokens())
+        prefs("system_prompts").edit().putString("list",
+            """[{"id":"prompt-1","title":"Narrator","body":"Tell the story"}]""").commit()
+        assertNotEquals(before["companion_preferences"], tokens()["companion_preferences"])
+    }
+
+    @Test fun chatsAreGuardedAtTheirOwnCaptureBoundaryRatherThanTheWholeRun() {
+        val before = tokens()
+        SecurePrefs.get(context, "chat_active").edit().putString("chat", "[]").commit()
+        SecurePrefs.get(context, "settings.active").edit().putString("chat_outlines", "outline").commit()
+        assertEquals(before, tokens())
+        val settings = requireNotNull(PortableBackupPreferenceTokens.chatSettings(context, listOf("active")))
+        SecurePrefs.get(context, "settings.active").edit().putString("api_key", "changed").commit()
+        assertEquals(settings, PortableBackupPreferenceTokens.chatSettings(context, listOf("active")))
+        SecurePrefs.get(context, "settings.active").edit().putString("chat_outline_tags", "wolf").commit()
+        assertNotEquals(settings, PortableBackupPreferenceTokens.chatSettings(context, listOf("active")))
     }
 
     @Test fun readingADatabaseIsNotAChangeButWritingItIs() {
-        val db = context.getDatabasePath(org.teslasoft.assistant.preferences.memory.MemoryStore.DATABASE_NAME)
+        val db = context.getDatabasePath(MemoryStore.DATABASE_NAME)
         db.parentFile!!.mkdirs()
         db.writeText("pages")
         File(db.path + "-wal").writeText("frames")
         File(db.path + "-shm").writeText("read marks 1")
         val before = tokens()
-        // A reader updates SQLite's shared-memory index; nothing is written.
         File(db.path + "-shm").writeText("read marks 2")
         assertEquals(before, tokens())
-        // A committed write lands in the log, or (after a checkpoint) the file.
         File(db.path + "-wal").writeText("frames and one more")
         val afterWal = tokens()
         assertNotEquals(before["memory_database"], afterWal["memory_database"])
         db.writeText("pages changed")
         assertNotEquals(afterWal["memory_database"], tokens()["memory_database"])
+        val afterPages = tokens()
         File(db.path + "-journal").writeText("rollback journal")
-        assertNotEquals(afterWal["memory_database"], tokens()["memory_database"])
+        assertNotEquals(afterPages["memory_database"], tokens()["memory_database"])
     }
 
-    @Test fun chatIndexBookkeepingUpdatedAfterASaveIsNotAChangeToTheBackedUpData() {
-        File(prefsDir, "settings.xml").writeText("<map><string name=\"a\">1</string></map>")
-        File(prefsDir, "enc.chat_list.xml").writeText("<map>list</map>")
-        File(prefsDir, "chat_list_details_pending.xml").writeText("<map>pending chat 1</map>")
-        File(prefsDir, "enc.chat_search_journal.xml").writeText("<map>dirty chat 1</map>")
-        val before = tokens()
-        // The indexes catch up in the background: queues drain, Android keeps a write copy.
-        File(prefsDir, "chat_list_details_pending.xml").writeText("<map/>")
-        File(prefsDir, "chat_list_details_pending.xml.bak").writeText("<map>pending chat 1</map>")
-        File(prefsDir, "enc.chat_search_journal.xml").writeText("<map/>")
-        File(prefsDir, "enc.chat_search_journal.xml.bak").writeText("<map>dirty chat 1</map>")
-        assertEquals(before, tokens())
-    }
-
-    @Test fun realSettingsAndChatChangesStillInvalidateTheCapture() {
-        File(prefsDir, "settings.xml").writeText("<map><string name=\"a\">1</string></map>")
-        File(prefsDir, "enc.chat_list.xml").writeText("<map>list</map>")
-        File(prefsDir, "enc.chat_abc.xml").writeText("<map>message 1</map>")
-        File(prefsDir, "enc.settings.abc.xml").writeText("<map>chat settings 1</map>")
-        File(prefsDir, "logit_bias_config.xml").writeText("<map/>")
-        val edits = listOf(
-            "settings.xml" to "<map><string name=\"a\">2</string></map>",
-            "enc.chat_list.xml" to "<map>list renamed</map>",
-            "enc.chat_abc.xml" to "<map>message 1 edited</map>",
-            "enc.settings.abc.xml" to "<map>chat settings 2</map>",
-            "logit_bias_config.xml" to "<map>bias</map>",
-            "enc.chat_new.xml" to "<map>a new chat</map>"
-        )
-        for ((name, content) in edits) {
-            val before = tokens()
-            File(prefsDir, name).writeText(content)
-            assertNotEquals(name, before["shared_preferences"], tokens()["shared_preferences"])
-        }
-    }
-
-    @Test fun onlyTheLogsAndTheTwoIndexBookkeepingFilesAreSkipped() {
-        assertEquals(
-            setOf(
-                "logs.xml", "logs.xml.bak",
-                "chat_list_details_pending.xml", "chat_list_details_pending.xml.bak",
-                "enc.chat_search_journal.xml", "enc.chat_search_journal.xml.bak"
-            ),
-            PortableBackupMutationTokens.notBackupContent(context)
-        )
+    @Test fun fingerprintsIgnoreObjectOrderButKeepArrayOrderAndTypes() {
+        fun digest(value: String) = PortableBackupPreferenceTokens.digestJson(value)
+        assertEquals(digest("""{"a":1,"b":2}"""), digest("""{"b":2,"a":1}"""))
+        assertNotEquals(digest("[1,2]"), digest("[2,1]"))
+        assertNotEquals(digest("1"), digest("\"1\""))
     }
 }
