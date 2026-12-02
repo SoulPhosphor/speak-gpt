@@ -129,6 +129,11 @@ class DrawerHierarchyAdapter(
                     showChevron(row.expanded)
                     title.setTypeface(null, android.graphics.Typeface.BOLD)
                 }
+                is DrawerRow.PinnedHeader -> {
+                    title.setText(R.string.drawer_pinned_chats)
+                    showChevron(row.expanded)
+                    title.setTypeface(null, android.graphics.Typeface.BOLD)
+                }
                 is DrawerRow.Folder -> {
                     title.text = row.value.name
                     showChevron(row.expanded)

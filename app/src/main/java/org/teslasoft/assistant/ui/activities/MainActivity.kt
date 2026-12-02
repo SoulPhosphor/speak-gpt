@@ -113,7 +113,19 @@ class MainActivity : FragmentActivity() {
         // Always run: it also finishes saving a new chat interrupted on an
         // earlier launch.
         val pending = NewConversationCoordinator(this).createOrRestoreStartupPendingConversation()
-        return lastUsedChat(preferences) ?: StartupDestination.BlankChat(pending)
+        return interruptedHandsFreeChat() ?: lastUsedChat(preferences) ?: StartupDestination.BlankChat(pending)
+    }
+
+    /** A hands-free conversation Android ended, not dismissed: the next opening returns to its chat. */
+    private fun interruptedHandsFreeChat(): StartupDestination.LastUsedChat? {
+        val state = org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryStore.read(this) ?: return null
+        val list = ChatPreferences.getChatPreferences().getChatListResult(this, includeFirstMessage = false)
+        if (!ChatStorageHealth.isAuthoritative(list.state)) return null
+        val chatId = org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryRules.launchChat(state) { id ->
+            list.chats.any { ChatPreferences.storedChatId(it) == id }
+        } ?: return null
+        val row = list.chats.first { ChatPreferences.storedChatId(it) == chatId }
+        return StartupDestination.LastUsedChat(chatId, row["name"].orEmpty())
     }
 
     /** Client Opens With Last Used Chat Open: the last saved chat, when it

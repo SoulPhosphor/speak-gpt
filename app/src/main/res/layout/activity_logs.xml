@@ -78,8 +78,17 @@
             android:src="@drawable/ic_terminal"
             android:tooltipText="@string/btn_open_voice_advanced"
             android:visibility="gone"
-            app:layout_constraintEnd_toStartOf="@+id/btn_log_search"
+            app:layout_constraintEnd_toStartOf="@+id/btn_export_logs"
             app:srcCompat="@drawable/ic_terminal" />
+
+        <ImageButton
+            android:id="@+id/btn_export_logs"
+            style="@style/Widget.App.ActionBar.ChainedButton"
+            android:contentDescription="@string/export_logs"
+            android:tooltipText="@string/export_logs"
+            android:src="@drawable/ic_export_notes"
+            app:layout_constraintEnd_toStartOf="@+id/btn_log_search"
+            app:srcCompat="@drawable/ic_export_notes" />
 
         <ImageButton
             android:id="@+id/btn_log_search"

@@ -7,6 +7,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import android.content.Intent
+
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -53,7 +55,11 @@ class DamagedChatLogActivity : SettingsPageActivity() {
         setContentView(R.layout.activity_damaged_chat_log)
         actionBar = findViewById(R.id.action_bar)
         btnBack = findViewById(R.id.btn_back)
-        ScreenChrome.apply(this, actionBar, btnBack)
+        val export = findViewById<ImageButton>(R.id.btn_export_logs)
+        export.setOnClickListener {
+            startActivity(Intent(this, LogExportActivity::class.java).putExtra("source", "damaged_chat"))
+        }
+        ScreenChrome.apply(this, actionBar, btnBack, export)
         btnBack?.setOnClickListener { finish() }
     }
 

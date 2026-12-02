@@ -59,7 +59,7 @@ class AppAppearanceActivity : SettingsPageActivity() {
             recentModels.setLimit(limit)
             // One setting for every picker: the Summarizer's and Memory
             // Scanner's lists follow it.
-            org.teslasoft.assistant.preferences.ModelPickerScope.entries.filter { it.isDedicated }.forEach { scope ->
+            org.teslasoft.assistant.preferences.ModelPickerScope.entries.filter { it != org.teslasoft.assistant.preferences.ModelPickerScope.CHAT }.forEach { scope ->
                 runCatching {
                     org.teslasoft.assistant.preferences.RecentModelsPreferences(this, scope).trimToLimit()
                 }
@@ -101,6 +101,9 @@ class AppAppearanceActivity : SettingsPageActivity() {
         }
         bindSwitch(R.id.switch_chat_list_separate_folders, preferences.getOpenFoldersInSeparateArea()) {
             preferences.setOpenFoldersInSeparateArea(it)
+        }
+        bindSwitch(R.id.switch_chat_list_pinned_as_folder, preferences.getPinnedChatsActLikeFolders()) {
+            preferences.setPinnedChatsActLikeFolders(it)
         }
         bindSwitch(R.id.switch_logs_show_copy_buttons, preferences.getShowLogCopyButtons()) {
             preferences.setShowLogCopyButtons(it)

@@ -28,6 +28,9 @@ import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executors
 
 class Logger {
+    /** One saved memory reading: when, which process, and the MemSample fields. */
+    internal data class MemorySample(val timeMs: Long, val pid: Int, val snapshot: String)
+
     companion object {
         /**
          * Persistent voice/process-exit diagnostics must never make the UI wait
@@ -321,6 +324,24 @@ class Logger {
         }
 
         /**
+         * Indexing Log — conversation indexing's activity and detailed
+         * diagnostics, written only while their Logging Preferences switches
+         * are on (off by default), with its own retention (Owner, 2026-11-25).
+         * Indexing failures go to the Error Log instead.
+         * */
+        fun getIndexingLog(context: Context) : String {
+            return EncryptedPreferences.getEncryptedPreference(context, "logs", INDEXING_LOG_TYPE)
+        }
+
+        private fun setIndexingLog(context: Context, log: String) {
+            EncryptedPreferences.setEncryptedPreference(context, "logs", INDEXING_LOG_TYPE, log)
+        }
+
+        fun clearIndexingLog(context: Context) {
+            setIndexingLog(context, "")
+        }
+
+        /**
          * The persistent log channels [log] recognizes. A `type` outside this
          * set is silently dropped (see the unknown-channel `else` in [log]),
          * so a caller passing e.g. "error" instead of "crash" writes nowhere.
@@ -333,7 +354,7 @@ class Logger {
                 type == "whisper_perf" || type == "memory_usage" ||
                 type == "image_gen_errors" || type == "image_gen" ||
                 type == "response_lifecycle" || type == "tts_lifecycle" ||
-                type == SYSTEM_LOG_TYPE
+                type == SYSTEM_LOG_TYPE || type == INDEXING_LOG_TYPE
 
         /**
          * @param type - type of log (crash/event/memory/performance)
@@ -425,6 +446,15 @@ class Logger {
                         p.getTtsLifecycleLogMaxEntries(), p.getTtsLifecycleLogMaxDays().toLong()
                     )
                     setTtsLifecycleLog(context, log)
+                }
+
+                INDEXING_LOG_TYPE -> {
+                    val p = Preferences.getPreferences(context, "")
+                    val log = trimByEntries(
+                        "${getIndexingLog(context)}$logString",
+                        p.getIndexingLogMaxEntries(), p.getIndexingLogMaxDays().toLong()
+                    )
+                    setIndexingLog(context, log)
                 }
 
                 SYSTEM_LOG_TYPE -> {
@@ -892,7 +922,13 @@ class Logger {
         private const val LAST_EXIT_TS_KEY = "last_exit_ts"
 
         /** The System Logs channel's storage key and [log] type. */
+        /** The encrypted preferences file that holds every diagnostic log. */
+        const val LOG_PREFERENCES_FILE = "logs"
+
         const val SYSTEM_LOG_TYPE = "system"
+
+        /** The Indexing Log channel's storage key and [log] type. */
+        const val INDEXING_LOG_TYPE = "indexing"
 
         /**
          * The persistent channels one ProcessExit report is written to, in
@@ -918,6 +954,67 @@ class Logger {
         internal fun systemProcessExitEntry(exitMessage: String, nextStart: String): String =
             "Exit: $exitMessage\nNext: app session started at $nextStart"
 
+        private const val LAST_MEMORY_SAMPLE_KEY = "last_memory_sample"
+
+        /**
+         * Keeps the newest memory reading (numbers and resource states only,
+         * the same fields as a MemSample line), replacing the previous one,
+         * whether or not Memory usage logging is on. Read on the next start
+         * when Android killed the app to free memory. Call off the main thread.
+         */
+        fun saveLastMemorySample(context: Context, snapshot: String) {
+            try {
+                EncryptedPreferences.setEncryptedPreference(
+                    context.applicationContext, "logs", LAST_MEMORY_SAMPLE_KEY,
+                    encodeMemorySample(System.currentTimeMillis(), android.os.Process.myPid(), snapshot)
+                )
+            } catch (_: Throwable) { /* diagnostics must never disturb the app */ }
+        }
+
+        internal fun encodeMemorySample(timeMs: Long, pid: Int, snapshot: String): String =
+            "$timeMs|$pid|$snapshot"
+
+        internal fun decodeMemorySample(raw: String): MemorySample? {
+            val parts = raw.split('|', limit = 3)
+            if (parts.size != 3) return null
+            val time = parts[0].toLongOrNull() ?: return null
+            val pid = parts[1].toIntOrNull() ?: return null
+            if (parts[2].isBlank()) return null
+            return MemorySample(time, pid, parts[2])
+        }
+
+        /**
+         * The memory lines added to a "killed by the system to free memory"
+         * entry: Android's own figures at the kill (kilobytes; 0 = not
+         * reported, left out) and the last reading the killed session saved.
+         * A reading from another process, or taken after the kill, is never
+         * shown. Empty when there is nothing to show. Pure so it is unit-tested.
+         */
+        internal fun lowMemoryExitLines(
+            pssKb: Long,
+            rssKb: Long,
+            sample: MemorySample?,
+            exitPid: Int,
+            exitTimeMs: Long,
+            zone: ZoneId
+        ): String {
+            val lines = ArrayList<String>(2)
+            val figures = listOfNotNull(
+                pssKb.takeIf { it > 0 }?.let { "pss=${kbToMb(it)}MB" },
+                rssKb.takeIf { it > 0 }?.let { "rss=${kbToMb(it)}MB" }
+            )
+            if (figures.isNotEmpty()) lines.add("Memory at exit: " + figures.joinToString(" "))
+            if (sample != null && sample.pid == exitPid && sample.timeMs <= exitTimeMs) {
+                val sampleTime = LocalDateTime
+                    .ofInstant(Instant.ofEpochMilli(sample.timeMs), zone)
+                    .format(LOG_TIME_FORMAT)
+                lines.add("Last sample ($sampleTime): ${sample.snapshot}")
+            }
+            return lines.joinToString("\n")
+        }
+
+        private fun kbToMb(kb: Long): Long = (kb + 512L) / 1024L
+
         @RequiresApi(Build.VERSION_CODES.R)
         private fun collectAndLogLastExitReason(context: Context) {
             val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return
@@ -936,7 +1033,17 @@ class Logger {
                 .ofInstant(Instant.ofEpochMilli(info.timestamp), ZoneId.systemDefault())
                 .format(LOG_TIME_FORMAT)
             val detail = info.description?.takeIf { it.isNotBlank() }?.let { " — $it" } ?: ""
-            val message = "previous app session ended at $whenStr: ${describeExitReason(info.reason)}$detail"
+            val exitLine = "previous app session ended at $whenStr: ${describeExitReason(info.reason)}$detail"
+            // A memory kill carries the memory it was killed at, whether or
+            // not Memory usage logging is on.
+            val memoryLines = if (info.reason == ApplicationExitInfo.REASON_LOW_MEMORY) {
+                lowMemoryExitLines(
+                    info.pss, info.rss,
+                    decodeMemorySample(EncryptedPreferences.getEncryptedPreference(context, "logs", LAST_MEMORY_SAMPLE_KEY)),
+                    info.pid, info.timestamp, ZoneId.systemDefault()
+                )
+            } else ""
+            val message = if (memoryLines.isEmpty()) exitLine else "$exitLine\n$memoryLines"
 
             // Low-memory / signaled / crash deaths are the ones that silently cut
             // off a readback; flag them as warnings so they stand out from a clean

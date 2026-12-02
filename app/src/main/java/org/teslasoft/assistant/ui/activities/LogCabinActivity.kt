@@ -21,7 +21,6 @@ import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
-import android.view.WindowInsets
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -33,6 +32,7 @@ import org.teslasoft.assistant.R
 import org.teslasoft.assistant.preferences.Logger
 import org.teslasoft.assistant.preferences.Preferences
 import org.teslasoft.assistant.theme.ThemeManager
+import org.teslasoft.assistant.ui.util.ScreenChrome
 
 /**
  * The Log Cabin: every diagnostic log in one place, reached from its own row
@@ -66,6 +66,7 @@ class LogCabinActivity : SettingsPageActivity() {
     private var rowResponseLifecycleLog: LinearLayout? = null
     private var rowImageGenErrorsLog: LinearLayout? = null
     private var rowImageGenLog: LinearLayout? = null
+    private var rowIndexingLog: LinearLayout? = null
     private var rowTtsLifecycleLog: LinearLayout? = null
     private var rowDamagedChatFiles: LinearLayout? = null
     private var rowSystemLog: LinearLayout? = null
@@ -80,6 +81,8 @@ class LogCabinActivity : SettingsPageActivity() {
 
         bindViews()
         applyTheme()
+        ScreenChrome.fitSystemBars(findViewById(R.id.root), actionBar, findViewById<ScrollView>(R.id.scroll))
+        findViewById<ImageButton>(R.id.btn_export_logs).backgroundTintList = btnBack?.backgroundTintList
         initLogic()
     }
 
@@ -97,6 +100,7 @@ class LogCabinActivity : SettingsPageActivity() {
         rowResponseLifecycleLog = findViewById(R.id.row_response_lifecycle_log)
         rowImageGenErrorsLog = findViewById(R.id.row_image_gen_errors_log)
         rowImageGenLog = findViewById(R.id.row_image_gen_log)
+        rowIndexingLog = findViewById(R.id.row_indexing_log)
         rowTtsLifecycleLog = findViewById(R.id.row_tts_lifecycle_log)
         rowDamagedChatFiles = findViewById(R.id.row_damaged_chat_files)
         rowSystemLog = findViewById(R.id.row_system_log)
@@ -127,6 +131,9 @@ class LogCabinActivity : SettingsPageActivity() {
 
     private fun initLogic() {
         btnBack?.setOnClickListener { finish() }
+        findViewById<ImageButton>(R.id.btn_export_logs).setOnClickListener {
+            startActivity(Intent(this, LogExportActivity::class.java))
+        }
 
         rowLoggingPreferences?.setOnClickListener {
             startActivity(Intent(this, AlertDebugMenuActivity::class.java).putExtra("chatId", chatId))
@@ -158,6 +165,9 @@ class LogCabinActivity : SettingsPageActivity() {
         rowImageGenLog?.setOnClickListener {
             startActivity(Intent(this, LogsActivity::class.java).putExtra("type", "image_gen").putExtra("chatId", chatId))
         }
+        rowIndexingLog?.setOnClickListener {
+            startActivity(Intent(this, LogsActivity::class.java).putExtra("type", Logger.INDEXING_LOG_TYPE).putExtra("chatId", chatId))
+        }
         rowTtsLifecycleLog?.setOnClickListener {
             startActivity(Intent(this, LogsActivity::class.java).putExtra("type", "tts_lifecycle").putExtra("chatId", chatId))
         }
@@ -167,35 +177,6 @@ class LogCabinActivity : SettingsPageActivity() {
         rowSystemLog?.setOnClickListener {
             startActivity(Intent(this, LogsActivity::class.java).putExtra("type", Logger.SYSTEM_LOG_TYPE).putExtra("chatId", chatId))
         }
-    }
-
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        adjustPaddings()
-    }
-
-    private fun adjustPaddings() {
-        if (Build.VERSION.SDK_INT < 35) return
-        try {
-            actionBar?.setPadding(
-                0,
-                window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.statusBars()).top,
-                0,
-                0
-            )
-            val scroll = findViewById<ScrollView>(R.id.scroll)
-            scroll?.setPadding(
-                0,
-                0,
-                0,
-                window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom + pxToDp(24)
-            )
-        } catch (_: Exception) { /* unused */ }
-    }
-
-    private fun pxToDp(px: Int): Int {
-        val density = resources.displayMetrics.density
-        return (px * density).toInt()
     }
 
     private fun isDarkThemeEnabled(): Boolean {

@@ -232,24 +232,39 @@ class ChatComposerLayoutTest {
             content.addView(editor)
             controls.addView(ImageButton(activity).apply { id = R.id.btn_attach })
             controls.addView(ImageButton(activity).apply { id = R.id.btn_persistent_includes })
-            controls.addView(spacer)
+            // A thin flexible gap, as in activity_chat; a plain View left at
+            // its default size would take the whole row's height.
+            controls.addView(spacer, LinearLayout.LayoutParams(0, SPACER_HEIGHT, 1f))
             controls.addView(expand)
             controls.addView(ImageButton(activity).apply { id = R.id.btn_collapse_content })
             content.addView(controls)
-            composer.addView(content, ConstraintLayout.LayoutParams(-1, -2))
+            // Constrained to every side of the composer, as in activity_chat, so
+            // the expanded (height 0) content fills the composer instead of
+            // collapsing to nothing.
+            composer.addView(content, ConstraintLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topToTop = ConstraintLayout.LayoutParams.PARENT_ID
+                bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
+                startToStart = ConstraintLayout.LayoutParams.PARENT_ID
+                endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
+            })
             // Dispatch the same initialization LayoutInflater calls once its
             // children exist; production methods/state are otherwise untouched.
             ChatComposerLayout::class.java.getDeclaredMethod("onFinishInflate").apply {
                 isAccessible = true
             }.invoke(composer)
+            // The chat stacks the transcript above a full-width composer and
+            // gives it the remaining height. The editor must have a real size:
+            // with the app's target SDK, Android drops focus from a zero-sized
+            // view during layout, which a real chat screen never asks of it.
             val host = LinearLayout(activity).apply {
+                orientation = LinearLayout.VERTICAL
                 if (focusableHost) {
                     isFocusableInTouchMode = true
                     descendantFocusability = ViewGroup.FOCUS_BEFORE_DESCENDANTS
                 } else {
-                    addView(message)
+                    addView(message, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, TRANSCRIPT_HEIGHT))
                 }
-                addView(composer)
+                addView(composer, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
             }
             activity.setContentView(host)
             if (focusableHost) host.requestFocus()
@@ -260,6 +275,13 @@ class ChatComposerLayoutTest {
             assertSame(editor, composer.findViewById(R.id.message_input))
             assertEquals(1, countEditors(composer))
             assertSame(content, controls.parent)
+        }
+
+        private companion object {
+            /** Some transcript above the composer; any non-zero height. */
+            const val TRANSCRIPT_HEIGHT = 200
+            /** The spacer's thickness; any small non-zero height. */
+            const val SPACER_HEIGHT = 1
         }
 
         private fun countEditors(group: ViewGroup): Int = (0 until group.childCount).sumOf { index ->

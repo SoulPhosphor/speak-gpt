@@ -91,14 +91,15 @@ It follows its position below Image Gallery until its top reaches the top of
 the middle list area, then stays there while the main chat list scrolls beneath
 it. Image Gallery can scroll away above it.
 
-The locked container grows only as needed, up to half the middle list area's
-height. Beyond that limit its contents scroll independently, with its Folders
-heading always visible for collapse. The main list reserves the container's
+The locked container grows as needed to show every chat in each expanded
+folder, up to the whole middle list area. Only when its contents are taller
+than that area do they scroll, with its Folders heading always visible for
+collapse. The main list reserves the container's
 visible height so every main chat remains reachable below it, including the
 first and last chat. With locking disabled, the original single scrolling
 hierarchy and folder expansion behavior remain unchanged.
 
-**Open Folders in Separate Area** is an independent App Appearance toggle,
+**Open Folders in Separate Screen** is an independent App Appearance toggle,
 directly below Lock Folder Location, default off. When on, tapping the drawer's
 Folders row opens a dedicated Folders screen instead of expanding inline.
 The screen has the shared title-only header with a back chevron, no other
@@ -108,6 +109,14 @@ vertical scrolling. Back returns to the open drawer. Selecting a chat uses the
 existing drawer navigation, including closing the drawer for the current chat.
 Lock Folder Location can still pin the drawer's Folders entry. Switching this
 toggle does not overwrite the saved inline expansion state.
+
+**Pinned Chats Act Like Folders** is an App Appearance toggle directly below
+Open Folders in Separate Screen, default off, with the subtext "Pinned chats
+will be combined in a collapsible area." When on, the Pinned Chats row gets the
+same chevron and expand/collapse behavior as a folder, with every pinned chat
+inside it, indented like a folder's chats. Like a folder it starts collapsed,
+and its expanded state is saved. When off, Pinned Chats is the plain section
+heading with its chats listed beneath it.
 
 The scrollable middle must remain virtualized/efficient with hundreds of chats. It must not push the fixed top or fixed bottom off-screen.
 

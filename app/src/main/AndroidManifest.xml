@@ -21,6 +21,8 @@
          Network flag. Normal permission, no runtime prompt. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Lets Android 16 keep the hands-free conversation notification open in the shade. -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
 
     <uses-feature
         android:name="android.hardware.camera"
@@ -54,6 +56,8 @@
         tools:replace="android:allowBackup"
         tools:targetApi="35">
 
+        <activity android:name=".ui.activities.LogExportActivity"
+            android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.activities.MainActivity"
             android:launchMode="singleTask"
@@ -760,6 +764,10 @@
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
+        <receiver
+            android:name=".service.HandsFreeRecoveryNotice$Dismissed"
+            android:exported="false" />
+
         <service
             android:name=".service.GenerationForegroundService"
             android:exported="false"
@@ -790,6 +798,12 @@
              interrupted swap on next launch). dataSync — background data work. -->
         <service
             android:name=".service.RestoreForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+        <!-- Conversation indexing after the app is closed (Step 13): keeps a
+             catch-up with work left running, with its notification. dataSync. -->
+        <service
+            android:name=".service.ConversationIndexingForegroundService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
         <!-- Prepares the chat list's details for existing chats right after an update. -->

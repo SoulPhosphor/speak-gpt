@@ -1,5 +1,7 @@
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.testing.readChatSource
+
 import java.io.File
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -94,7 +96,9 @@ class UsageCostStructureTest {
         assertTrue(chat.contains("TokenPricingDetailsActivity.EXTRA_USAGE_SUMMARY"))
         assertTrue(chat.contains("TokenPricingDetailsActivity.EXTRA_USAGE_SECTIONS"))
         assertTrue(chat.contains("completeTerminalUsageRecord"))
-        assertTrue(chat.contains("!snapshot.counts.hasAnyValue() && !snapshot.providerCost.hasAnyValue()"))
+        // A stopped or failed request's usage record is made in ReplyRun.
+        val run = source("src/main/java/org/teslasoft/assistant/conversation/reply/ReplyRun.kt")
+        assertTrue(run.contains("!snapshot.counts.hasAnyValue() && !snapshot.providerCost.hasAnyValue()"))
         val activity = source(
             "src/main/java/org/teslasoft/assistant/ui/activities/TokenPricingDetailsActivity.kt"
         )
@@ -105,13 +109,13 @@ class UsageCostStructureTest {
 
     private fun resource(relative: String): String {
         val candidates = listOf(File("src/main/res/$relative"), File("app/src/main/res/$relative"))
-        return candidates.firstOrNull { it.exists() }?.readText()
+        return candidates.firstOrNull { it.exists() }?.readChatSource()
             ?: throw AssertionError("$relative not found from " + File(".").absolutePath)
     }
 
     private fun source(relative: String): String {
         val candidates = listOf(File(relative), File("app/$relative"), File("../$relative"))
-        return candidates.firstOrNull { it.exists() }?.readText()
+        return candidates.firstOrNull { it.exists() }?.readChatSource()
             ?: throw AssertionError("$relative not found from " + File(".").absolutePath)
     }
 }

@@ -1,0 +1,60 @@
+diff --git a/include/whisper.h b/include/whisper.h
+index 7aef538..afb25a8 100644
+--- a/include/whisper.h
++++ b/include/whisper.h
+@@ -668,6 +668,20 @@ extern "C" {
+     // Get the no_speech probability for the specified segment
+     WHISPER_API float whisper_full_get_segment_no_speech_prob           (struct whisper_context * ctx, int i_segment);
+
++    // [phosphor] Read-only counters from a caller-owned working state. Times
++    // are totals in microseconds, not per-token averages. Read before freeing
++    // the state. This does not use ctx->state (which is null for no-state loads).
++    struct whisper_run_diagnostics {
++        int64_t mel_us;
++        int64_t encode_us;
++        int64_t decode_us;
++        int64_t batchd_us;
++        int64_t prompt_us;
++        int64_t sample_us;
++        int64_t fallback_retries;
++    };
++    WHISPER_API struct whisper_run_diagnostics whisper_get_run_diagnostics(const struct whisper_state * state);
++
+     // [phosphor] Continuity carried from one working state to the next, so the
+     // large working state can be freed between transcriptions without changing
+     // what later transcriptions produce: the previous text context and decoder
+diff --git a/src/whisper.cpp b/src/whisper.cpp
+index 3a5cc72..d9a7b59 100644
+--- a/src/whisper.cpp
++++ b/src/whisper.cpp
+@@ -807,6 +807,7 @@ struct whisper_state {
+     int32_t n_prompt = 0; // number of decoder calls with n_tokens >  1  (prompt encoding)
+     int32_t n_fail_p = 0; // number of logprob threshold failures
+     int32_t n_fail_h = 0; // number of entropy threshold failures
++    int64_t phosphor_fallback_retries = 0; // actual extra temperature attempts, not rejected beam candidates
+
+     // number of decoders for which we have constructed the KV cache
+     int32_t kv_self_n_dec = 0;
+@@ -5559,6 +5560,7 @@ int whisper_full_with_state(
+         int best_decoder_id = 0;
+
+         for (int it = 0; it < (int) temperatures.size(); ++it) {
++            if (it > 0) ++state->phosphor_fallback_retries;
+             const float t_cur = temperatures[it];
+
+             int n_decoders_cur = 1;
+@@ -7437,3 +7439,14 @@ void whisper_continuity_restore(struct whisper_state * state, const struct whisp
+     state->prompt_past        = continuity->prompt_past;
+     state->decoders[0].rng    = continuity->rng0;
+ }
++
++// [phosphor] Copy counters while the working state is still alive. No decoder,
++// continuity or random-generator state is changed by collecting diagnostics.
++struct whisper_run_diagnostics whisper_get_run_diagnostics(const struct whisper_state * state) {
++    if (state == nullptr) return {};
++    return {
++        state->t_mel_us, state->t_encode_us, state->t_decode_us,
++        state->t_batchd_us, state->t_prompt_us, state->t_sample_us,
++        state->phosphor_fallback_retries,
++    };
++}

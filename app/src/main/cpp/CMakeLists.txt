@@ -1,9 +1,8 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(phosphorwhisper)
 
-# Step 2B of the local-Whisper rollout: pull whisper.cpp from upstream
-# at build time via FetchContent and link it into our JNI .so. Step 2C
-# will replace the stub JNI body with actual transcription calls.
+# Pulls whisper.cpp from upstream at build time via FetchContent and links
+# it into the app's JNI .so.
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -57,11 +56,10 @@ set(GGML_CPU_ARM_ARCH "armv8.2-a+dotprod+fp16" CACHE STRING "" FORCE)
 # only ships libphosphorwhisper.so.
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 
-FetchContent_Declare(
-    whisper
-    GIT_REPOSITORY https://github.com/ggerganov/whisper.cpp.git
-    GIT_TAG        v1.7.4
-)
+# whisper.cpp v1.7.4, pinned to its exact commit and patched with the
+# repository's whisper-patches (see cmake/PhosphorWhisperSource.cmake).
+include(cmake/PhosphorWhisperSource.cmake)
+phosphor_declare_whisper()
 FetchContent_MakeAvailable(whisper)
 
 # libfvad: the standalone WebRTC voice-activity detector. Tiny, C-only, no
@@ -76,6 +74,7 @@ FetchContent_MakeAvailable(fvad)
 
 add_library(phosphorwhisper SHARED
     phosphor_whisper_jni.cpp
+    loaded_whisper_model.cpp
     webrtc_vad_jni.cpp)
 
 target_include_directories(phosphorwhisper PRIVATE

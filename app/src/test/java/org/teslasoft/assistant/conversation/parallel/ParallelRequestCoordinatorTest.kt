@@ -168,7 +168,7 @@ class ParallelRequestCoordinatorTest {
         }
     }
 
-    private inner class Fixture(val g: ResponseGroup, scope: CoroutineScope) {
+    private inner class Fixture(val g: ResponseGroup, scope: CoroutineScope, report: ParallelEndingReport? = null) {
         val target = ResponseGroupTarget("chat", assistantId, g.groupId)
         val store = Store(userId, assistantId)
         val lanes = g.slots.associate { it.slotId to Lane() }
@@ -182,12 +182,64 @@ class ParallelRequestCoordinatorTest {
                 .singleOrNull { it.requestId == request.requestId })
             callCount.incrementAndGet()
             ParallelTransport { r, o -> lanes.getValue(r.slotId).execute(r, o) }
-        }, { prices.getValue(it.slotId).await() }, { 200L }, { elapsed })
+        }, { prices.getValue(it.slotId).await() }, { 200L }, { elapsed }, report = report)
         fun saved() = store.read(target)
         fun version(index: Int) = saved().slots[index].versions.last()
         fun completePricing() { prices.forEach { (_, gate) -> gate.complete(TokenPricingCatalog("same-model")) } }
         suspend fun start(): ParallelRequestCoordinator.Run = engine.dispatch("chat", g) {}.also {
             lanes.values.forEach { lane -> lane.started.await() }
+        }
+    }
+
+    private data class Ending(val slotId: String, val state: String, val detail: String?, val error: Throwable?)
+
+    @Test fun aFailureIsReportedWithWhatFailedItAndOnlyItShowsACause() = runBlocking {
+        withTimeout(10_000) {
+            val endings = java.util.concurrent.CopyOnWriteArrayList<Ending>()
+            val f = Fixture(group(2), this, ParallelEndingReport { request, state, detail, error, _ ->
+                endings += Ending(request.slotId, state, detail, error)
+                if (state == MessageCompletionState.FAILED) "shown cause" else null
+            })
+            val run = f.start()
+            f.completePricing()
+            val failure = ParallelTransportFailure("transport_failure", java.io.IOException("connection reset"))
+            f.lanes.getValue(f.g.slots[0].slotId).commands.send { _, _ -> throw failure }
+            f.engine.signalCancel(f.lanes.getValue(f.g.slots[1].slotId).started.await().requestId)
+            run.await()
+            // Every ending is reported, the user's Stop included (it reaches the Response Lifecycle record only).
+            assertEquals(MessageCompletionState.STOPPED, endings.single { it.slotId == f.g.slots[1].slotId }.state)
+            val ending = endings.single { it.slotId == f.g.slots[0].slotId }
+            assertEquals(f.g.slots[0].slotId, ending.slotId)
+            assertEquals(MessageCompletionState.FAILED, ending.state)
+            assertEquals("transport_failure", ending.detail)
+            assertSame(failure, ending.error)
+            // The cause is saved with the failed reply and shown under it, as for a regular reply.
+            assertEquals("shown cause", f.version(0).fields[MessageCompletionState.KEY_ERROR_TEXT])
+            assertEquals(MessageCompletionState.STOPPED, f.version(1).fields["state"])
+            assertNull(f.version(1).fields[MessageCompletionState.KEY_ERROR_TEXT])
+        }
+    }
+
+    @Test fun runningGroupsAreKnownUntilTheLastRequestEndsAndOnlyThenIsTheOwnerToldItIsIdle() = runBlocking {
+        withTimeout(10_000) {
+            val f = Fixture(group(2), this)
+            val idle = AtomicInteger()
+            f.engine.onIdle = { idle.incrementAndGet() }
+            val run = f.start()
+            f.completePricing()
+            assertEquals(setOf(f.target), f.engine.runningTargets())
+            f.lanes.getValue(f.g.slots[0].slotId).done()
+            f.lanes.getValue(f.g.slots[0].slotId).started.await()
+            while (f.version(0).fields["state"] == MessageCompletionState.STREAMING) delay(10)
+            assertEquals(setOf(f.target), f.engine.runningTargets())
+            assertEquals(0, idle.get())
+            val waited = async { f.engine.awaitTargets(setOf(f.target)) }
+            f.lanes.getValue(f.g.slots[1].slotId).done()
+            run.await()
+            waited.await()
+            while (idle.get() == 0) delay(10)
+            assertEquals(1, idle.get())
+            assertTrue(f.engine.runningTargets().isEmpty())
         }
     }
 

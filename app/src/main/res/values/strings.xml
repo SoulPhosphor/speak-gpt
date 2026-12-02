@@ -9,7 +9,9 @@
     <string name="menu_chat">Chat</string>
     <string name="menu_prompts">Prompts</string>
     <string name="about_version">"Version: "</string>
-    <string name="about_view_other_projects">View other projects</string>
+    <string name="about_view_other_projects">View Other Projects</string>
+    <string name="about_view_source_code">View Source Code</string>
+    <string name="about_action_unavailable">Unavailable</string>
     <string name="about_send_feedback">Feedback</string>
     <string name="about_terms">Terms</string>
     <string name="activation_begin">Let\'s begin</string>
@@ -755,6 +757,9 @@
     <string name="local_whisper_download_failed_fmt">Download failed: %1$s</string>
     <string name="local_whisper_delete_confirm_title">Delete this model?</string>
     <string name="local_whisper_delete_confirm_msg_fmt">%1$s will be removed from your phone. You can download it again later.</string>
+    <string name="local_whisper_transcription_failed_title">Transcription Failed</string>
+    <string name="local_whisper_transcription_failed_memory">On-device Whisper could not prepare the memory needed to transcribe this recording. Nothing was added to your message. Close other apps or choose a smaller Whisper model, then try again.</string>
+    <string name="local_whisper_transcription_failed_other">On-device Whisper could not finish transcribing this recording. Nothing was added to your message. Try again. If it continues, choose a smaller Whisper model and check the error log.</string>
     <string name="voice_engine_api_service">API Voice Service</string>
     <string name="voice_engine_api_setup">Set Up</string>
     <string name="voice_engine_unavailable">Unavailable</string>
@@ -831,7 +836,15 @@
     <string name="generation_notification_title">Generating response…</string>
     <string name="generation_notification_text">Tap to return to the chat</string>
     <string name="voice_reading_notification_title">Reading reply aloud…</string>
-    <string name="notification_hang_up">Hang up</string>
+    <string name="notification_hang_up">Hang Up</string>
+    <!-- Hands-free conversation notification: the conversation's current state. -->
+    <string name="hands_free_state_listening">Listening</string>
+    <string name="hands_free_state_transcribing">Transcribing</string>
+    <string name="hands_free_state_generating">Generating Response</string>
+    <string name="hands_free_state_reading">Reading Reply Aloud</string>
+    <!-- Shown after Android ended the app while a hands-free conversation was running. -->
+    <string name="hands_free_interrupted_title">Conversation Interrupted</string>
+    <string name="hands_free_interrupted_text">Tap to continue</string>
     <!-- Memory analysis keep-alive notification (approved progress pattern,
          Memory System/plan_one_page.md): indeterminate before the run's fixed
          total is known, then a determinate bar with "X% complete". -->
@@ -911,6 +924,14 @@
          Log Cabin row and viewer header) and its toggle subtext. -->
     <string name="system_logs_title">System Logs</string>
     <string name="system_logs_desc">Records the process lifecycle.</string>
+    <!-- Conversation indexing logs (Logging Preferences, Log Cabin; owner-approved, Nov 25 2026). -->
+    <string name="indexing_error_details_title">Indexing Error Details</string>
+    <string name="indexing_error_details_desc">Adds technical details, such as the chain of causes and the indexing state at the time, to conversation indexing failures in the error log. Failures are always recorded.</string>
+    <string name="indexing_activity_title">Indexing Activity</string>
+    <string name="indexing_activity_desc">Records when conversation indexing starts, stops, pauses, resumes, and finishes to the Indexing Log.</string>
+    <string name="indexing_detailed_title">Detailed Indexing Diagnostics</string>
+    <string name="indexing_detailed_desc">Records extra technical details about conversation indexing to the Indexing Log. Turn on only when troubleshooting.</string>
+    <string name="title_indexing_log">Indexing Log</string>
     <!-- Alert Sounds: row in Appearance & Behaviors and its screen header. -->
     <string name="alert_sounds_title">Alert Sounds</string>
     <string name="title_damaged_chat_files">Damaged Chat Files</string>
@@ -1461,8 +1482,6 @@
     <string name="restore_category_lorebooks_desc">Lorebooks, entries, triggers, and their supported relationships.</string>
     <string name="portable_restore_select_category">Select at least one category to restore.</string>
     <string name="portable_restore_nothing_available">This backup does not contain any of the selected categories.</string>
-    <string name="portable_restore_validation_failed">The selected data could not be validated safely.</string>
-    <string name="portable_restore_pending_recovery">A previous restore still needs to be recovered. Close and reopen the app, then try again.</string>
     <string name="portable_restore_too_large">This backup is too large to restore safely.</string>
     <string name="portable_unlock_title">Unlock Recovery Backup</string>
     <string name="portable_unlock_message">Use the Recovery Code, Recovery Key file, or password for this backup.</string>
@@ -1510,6 +1529,18 @@
     <string name="portable_partial_title">Restoration Partly Successful</string>
     <string name="portable_failure_title">Restoration Failed</string>
     <string name="portable_failure_message">Nothing was changed.</string>
+    <!-- Restore start failures and outdated dialogs. -->
+    <string name="portable_restore_could_not_continue_title">Restoration Could Not Continue</string>
+    <string name="portable_restore_could_not_start_title">Restoration Could Not Start</string>
+    <string name="portable_restore_no_categories">No categories were selected. Select at least one category and try again.</string>
+    <string name="portable_restore_backup_unavailable">The selected backup is no longer available. Choose the backup again and restart the restoration.</string>
+    <string name="portable_restore_temporary_files_unavailable">The temporary files for this restoration are no longer available. Choose the backup again and restart the restoration.</string>
+    <string name="portable_restore_start_refused">Android blocked the restoration before any backup data was applied. Keep this screen open and try again.</string>
+    <string name="portable_restore_start_failed">An unexpected error stopped the restoration before any backup data was applied. Try again. Details are in the error log.</string>
+    <string name="portable_restore_in_progress_title">Restoration Already in Progress</string>
+    <string name="portable_restore_in_progress">Try again when the current run is complete.</string>
+    <string name="portable_restore_ended_title">Restoration Ended</string>
+    <string name="portable_restore_ended_message">This restoration is no longer running. Start the restoration again.</string>
     <string name="portable_restore_failure_reason">Reason: %1$s.</string>
     <string name="portable_restore_category_failure">%1$s could not be restored. Reason: %2$s</string>
     <string name="portable_restore_cleanup_pending">The selected data was restored, but cleanup could not finish. Choose Okay to finish recovery before starting another restore.</string>
@@ -3726,6 +3757,7 @@
          error titles and messages are the exact normative texts from the
          errors addendum and must not be reworded without owner approval.
          ================================================================== -->
+    <string name="title_summarizer_compaction_settings">Summarizer &amp; Compaction Settings</string>
     <string name="title_summarizer_settings">Summarizer Settings</string>
     <string name="title_summarizer_outline_compaction_settings">Summarizer, Outline &amp; Compaction Settings</string>
     <string name="tile_summarizer_settings_subtitle">Settings related to the summarizer feature.</string>
@@ -3865,6 +3897,17 @@
     <string name="compaction_dialog_title">Compacting Conversation</string>
     <string name="compaction_dialog_processing">Processing Conversation History</string>
     <string name="progress_dialog_summarizer_model">Using Summarizer Model: %1$s</string>
+    <string name="summarizer_progress_preparing">Preparing Conversation</string>
+    <string name="summarizer_progress_sending">Sending Text Chunk %1$d</string>
+    <string name="summarizer_progress_waiting">Waiting on Model Response</string>
+    <string name="summarizer_progress_receiving">Receiving Model Response</string>
+    <string name="summarizer_progress_retrying">Retrying Text Chunk %1$d</string>
+    <string name="summarizer_progress_reducing">Reducing Chunk Size</string>
+    <string name="summarizer_progress_processing">Processing Model Response</string>
+    <string name="summarizer_progress_saving_compaction">Saving Compaction</string>
+    <string name="summarizer_progress_saving_outline">Saving Outline</string>
+    <string name="summarizer_progress_generating_tags">Generating Outline Tags</string>
+    <string name="summarizer_progress_total_time">Total Elapsed Time: %1$s</string>
     <string name="compaction_dialog_percent">%1$d%%</string>
     <!-- Compact error box (owner-approved wording, Oct 4 2026). -->
     <string name="compaction_err_model_missing_title">Summary Model Configuration Needed</string>
@@ -3914,6 +3957,9 @@
     <string name="compaction_summary_summarizing">Summarizing in Progress…</string>
     <string name="compaction_summary_read_only_summarizing">Summary text is read only while the summarizer is in progress. The text below will update when the process is finished.</string>
     <string name="compaction_summary_summarized">Summary Successful!</string>
+    <!-- An automatic summary that saved some sections while others were discarded (owner-approved, Nov 25 2026). -->
+    <string name="summary_partially_updated">Summary Partially Updated</string>
+    <string name="summary_partially_updated_detail">Some sections were not saved because the conversation changed while they were being written.</string>
     <string name="compaction_uncompact_desc">Uncompact Conversation</string>
     <string name="compaction_recompact_desc">Recompact Conversation</string>
     <string name="compaction_uncompact_title">Uncompact Conversation?</string>
@@ -4012,6 +4058,13 @@
     <string name="summarizer_err_unreadable">The AI service returned an unusable response for this Summary Section. Existing sections were not replaced by that response. Try another model or check whether the endpoint supports chat completions.</string>
     <string name="summarizer_err_save_title">Couldn\'t Save Summary</string>
     <string name="summarizer_err_save">The app couldn\'t save Summary Section state on this device. Technical details were recorded in the error log. Check available storage and try again.</string>
+    <!-- Summarizer Interrupted: the app stopped while an operation ran (owner-approved, Nov 25 2026). -->
+    <string name="summarizer_err_interrupted_title">Summarizer Interrupted</string>
+    <string name="summarizer_err_interrupted_compaction">The app stopped before compaction finished. Nothing from the interrupted compaction was saved. Run Compact again to complete it.</string>
+    <string name="summarizer_err_interrupted_summary">The app stopped before the summary finished. Sections that were already finished were kept. The unfinished section was not saved.</string>
+    <string name="summarizer_err_interrupted_outline">The app stopped before the chat outline finished. Nothing from the unfinished outline was saved. Create the outline again to finish it.</string>
+    <!-- Summarizer Errors detail when the chat could not be read as a summary returned (owner-approved, Nov 25 2026). -->
+    <string name="summarizer_chat_unreadable_detail">The chat\'s saved messages could not be read when the summary returned, so the section was not saved. Technical details were recorded in the error log.</string>
     <string name="summarizer_err_unexpected_title">Internal Summarizer Error</string>
     <string name="summarizer_err_unexpected">An internal Summary Section error occurred. Technical details were recorded in the error log.</string>
 
@@ -4327,6 +4380,8 @@
     <string name="folder_rename">Rename</string>
     <string name="folder_delete">Delete</string>
     <string name="chat_move_to_folder">Move to Folder</string>
+    <string name="chat_moved_to_folder">Moved to %1$s Folder</string>
+    <string name="chat_moved_out_of_folder">Moved out of folder</string>
     <string name="folder_none">No Folder</string>
     <string name="drawer_open">Open Drawer</string>
     <string name="drawer_close">Close Drawer</string>
@@ -4389,7 +4444,9 @@
     <string name="chat_list_model_names">Show Model Names</string>
     <string name="chat_list_start_date">Show Chat Start Date</string>
     <string name="chat_list_lock_folders">Lock Folder Location</string>
-    <string name="chat_list_separate_folders">Open Folders in Separate Area</string>
+    <string name="chat_list_separate_folders">Open Folders in Separate Screen</string>
+    <string name="chat_list_pinned_as_folder">Pinned Chats Act Like Folders</string>
+    <string name="chat_list_pinned_as_folder_hint">Pinned chats will be combined in a collapsible area.</string>
     <string name="folder_options_title">Folder Options</string>
     <string name="other_appearance_options_title">Other Appearance Options</string>
     <string name="logs_show_copy_buttons">Show Copy Button on Logs</string>
@@ -4770,6 +4827,33 @@
     <string name="conversation_index_stopped_text">The conversation index could not be rebuilt, so indexing was turned off. Open RAG active memory settings and turn indexing on again to retry.</string>
     <string name="conversation_index_open_rag_settings">Open RAG Active Memory Settings</string>
     <string name="conversation_index_rebuilding">The conversation index is being rebuilt.</string>
+    <!-- Background continuation unavailable because notifications are off (owner-approved, Nov 25 2026). -->
+    <string name="conversation_index_notifications_app_off">Indexing continues only while the app is open because the app\'s notifications are turned off. Allow notifications for the app in Android settings to let indexing continue after the app is closed.</string>
+    <string name="conversation_index_notifications_channel_off">Indexing continues only while the app is open because Indexing Conversations notifications are turned off. Turn them on in Android settings to let indexing continue after the app is closed.</string>
+    <!-- Indexing Conversations progress pop-up and header icon (G.16a;
+         Owner, 2026-11-24, Step 12). -->
+    <string name="conversation_indexing_title">Indexing Conversations</string>
+    <plurals name="conversation_indexing_status">
+        <item quantity="one">%1$,d of %2$,d conversation indexed</item>
+        <item quantity="other">%1$,d of %2$,d conversations indexed</item>
+    </plurals>
+    <string name="conversation_indexing_counting">Counting messages to index…</string>
+    <string name="conversation_indexing_paused">Paused</string>
+    <string name="conversation_indexing_explanation">This runs in the background. You can keep chatting.</string>
+    <string name="conversation_indexing_pause">Pause</string>
+    <string name="conversation_indexing_resume">Resume</string>
+    <string name="conversation_indexing_percent">%1$d%%</string>
+    <!-- The header icon's spoken label: the title, then the percentage or the status. -->
+    <string name="conversation_indexing_icon_description">%1$s, %2$s</string>
+    <!-- The notification while indexing continues after the app is closed
+         (G.16a; Owner, 2026-11-24, Step 13). Its title and channel name are
+         conversation_indexing_title; counting uses conversation_indexing_counting. -->
+    <string name="conversation_indexing_notification_percent">%1$d%% done. Tap to open.</string>
+    <string name="conversation_indexing_notification_rebuilding">Rebuilding conversation index…</string>
+    <!-- Ordinary updates with no meaningful percentage (owner-approved, Nov 25 2026). -->
+    <string name="conversation_indexing_notification_updating">Updating conversation index…</string>
+    <!-- Android's time limit or start restriction stopped indexing after the app was closed. -->
+    <string name="conversation_indexing_notification_paused">Background indexing is paused. Open the app to continue. Finished work was saved.</string>
     <!-- Check Database Integrity: the conversation index's result line
          (owner-approved, 2026-11-24; sentence case after the label). -->
     <string name="health_db_conversation_index">Conversation Index Database</string>

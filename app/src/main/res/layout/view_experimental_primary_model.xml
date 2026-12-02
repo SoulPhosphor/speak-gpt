@@ -1,10 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    style="@style/Widget.App.Row.TitleOnly">
-    <LinearLayout style="@style/Widget.App.Row.TextColumn">
-        <RadioButton android:id="@+id/experimental_model_primary"
-            style="@style/Widget.App.Row.Radio" />
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.App.StackedSelector.Group">
+    <include layout="@layout/view_model_provider_controls" />
+    <LinearLayout style="@style/Widget.App.QuickSettings.Segment.Middle">
+        <LinearLayout style="@style/Widget.App.QuickSettings.ToggleRow">
+            <LinearLayout style="@style/Widget.App.Row.TextColumn">
+                <TextView style="@style/Widget.App.QuickSettings.ToggleRow.Title"
+                    android:text="@string/experimental_make_primary" />
+            </LinearLayout>
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/experimental_model_primary"
+                style="@style/Widget.App.QuickSettings.Switch"
+                android:contentDescription="@string/experimental_make_primary" />
+        </LinearLayout>
     </LinearLayout>
-    <ImageButton android:id="@+id/experimental_model_remove"
-        style="@style/Widget.App.RemovableList.Remove" />
+    <TextView android:id="@+id/experimental_model_remove"
+        style="@style/Widget.App.QuickSettings.Segment.Bottom"
+        android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
+        android:textColor="?attr/colorPrimary"
+        android:text="@string/experimental_remove_model"
+        android:gravity="center" android:clickable="true" android:focusable="true"
+        android:minHeight="@dimen/parallel_response_tab_touch_target" />
 </LinearLayout>

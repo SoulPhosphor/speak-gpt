@@ -6,6 +6,8 @@
 
 package org.teslasoft.assistant.ui.chat
 
+import org.teslasoft.assistant.testing.readChatSource
+
 import java.io.File
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -17,7 +19,7 @@ class SummaryResummarizeWiringContractTest {
 
     private fun source(relative: String): String {
         val candidates = listOf(File(relative), File("app/$relative"), File("../$relative"))
-        return candidates.firstOrNull { it.exists() }?.readText()
+        return candidates.firstOrNull { it.exists() }?.readChatSource()
             ?: throw AssertionError("$relative not found from " + File(".").absolutePath)
     }
 
@@ -62,7 +64,10 @@ class SummaryResummarizeWiringContractTest {
 
     @Test
     fun aCompactFailureShowsTheErrorBoxAndLengthIsNeverAFailure() {
-        assertTrue(activity.contains("if (watching) showCompactionFailure(state)"))
+        val dialog = source("src/main/java/org/teslasoft/assistant/ui/util/CompactionProgressDialog.kt")
+        assertTrue(activity.contains("failure = { showCompactionFailure(it) }"))
+        assertTrue(dialog.contains("val watching = dialog?.isShowing == true"))
+        assertTrue(dialog.contains("if (watching) failure(state)"))
         val actions = source("src/main/res/layout/dialog_compaction_error_actions.xml")
         assertTrue(actions.contains(
             "app:constraint_referenced_ids=\"btn_compaction_error_retry,btn_compaction_error_copy,btn_compaction_error_okay\""
@@ -111,7 +116,9 @@ class SummaryResummarizeWiringContractTest {
 
     @Test fun inFlightGuardStopsInsteadOfRestartingBeforeTheChangeDecision() {
         val controller = source("src/main/java/org/teslasoft/assistant/util/summarizer/SummarizerController.kt")
-        assertTrue(controller.contains("!SummarySections.sourceStillCurrent(owned, context, latest)\n        ) return false"))
+        // A stale result still stops the run (returns false); it is also counted as discarded so the
+        // run is never reported as a success (Owner, 2026-11-25).
+        assertTrue(controller.contains("!SummarySections.sourceStillCurrent(owned, context, latest)\n        ) {\n            discardStale()\n            return false"))
         assertTrue(controller.contains("!SummarySections.canCommitReplacement(replacing, target)"))
         assertTrue(activity.contains("if (summarySourceChangePending || pendingRetryMessageId != null) return"))
         val answer = activity.substring(activity.indexOf("private fun saveResummarizeAnswer"), activity.indexOf("private fun showResummarizeDialog"))

@@ -16,6 +16,7 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import org.teslasoft.assistant.R
+import org.teslasoft.assistant.preferences.Logger
 import org.teslasoft.assistant.ui.activities.ChatActivity
 import org.teslasoft.assistant.util.summarizer.SummarizerController
 import org.teslasoft.assistant.util.summarizer.SummarizerControllerRegistry
@@ -24,6 +25,7 @@ import java.util.concurrent.ConcurrentHashMap
 /** Foreground lifetime and notification surface for active summary work. */
 class SummarizerForegroundService : Service() {
     companion object {
+        private const val TAG = "SummarizerService"
         private const val CHANNEL_ID = "summarizer_operations"
         private const val NOTIFICATION_ID = 9931
         private const val ACTION_UPDATE = "summarizer.update"
@@ -52,9 +54,47 @@ class SummarizerForegroundService : Service() {
                 .putExtra(EXTRA_CHAT_NAME, chatName)
                 .putExtra(EXTRA_KIND, kind.name)
             try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent)
-                else context.startService(intent)
-            } catch (_: Exception) { /* operation continues without notification */ }
+                synchronized(lifecycleLock) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent)
+                    else context.startService(intent)
+                    pendingStarts++
+                }
+            } catch (e: Exception) {
+                // The operation continues without the notification; the refusal is recorded once.
+                startFailed(context, chatId, kind, e)
+            }
+        }
+
+        /**
+         * Starts Android accepted that have not reached [onStartCommand] yet.
+         * A service started with startForegroundService must reach
+         * startForeground before it is stopped, or Android ends the app; an
+         * operation that ends within moments of starting leaves the stop to
+         * the arriving start.
+         */
+        private val lifecycleLock = Any()
+        private var pendingStarts = 0
+
+        /** Operations whose keep-alive start failure was already written: once per operation. */
+        private val startFailureLogged = ConcurrentHashMap<String, SummarizerController.OperationKind>()
+
+        /** Records a keep-alive that could not start (Owner, 2026-11-25), once per operation. */
+        internal fun startFailed(
+            context: Context,
+            chatId: String,
+            kind: SummarizerController.OperationKind,
+            e: Exception
+        ) {
+            if (startFailureLogged.put(chatId, kind) == kind) return
+            try {
+                Logger.logAsync(
+                    context.applicationContext, "crash", TAG, "error",
+                    DataSyncTimeoutLog.summarizerStartFailed(
+                        DataSyncTimeoutLog.SummarizerOperation(chatId, DataSyncTimeoutLog.summarizerKind(kind.name)),
+                        "${e.javaClass.name}: ${e.message?.ifBlank { null } ?: "no message"}"
+                    )
+                )
+            } catch (_: Throwable) { /* the operation matters more than the log */ }
         }
 
         /** Shows a compaction's progress in its notification. */
@@ -129,17 +169,59 @@ class SummarizerForegroundService : Service() {
 
         fun end(context: Context, chatId: String) {
             active.remove(chatId)
+            startFailureLogged.remove(chatId)
             val remaining = active.entries.firstOrNull()
             if (remaining == null) {
-                try { context.stopService(Intent(context, SummarizerForegroundService::class.java)) }
-                catch (_: Exception) { /* already stopped */ }
+                synchronized(lifecycleLock) {
+                    // A start still on its way stops the service itself once it is in the foreground.
+                    if (pendingStarts == 0) {
+                        try { context.stopService(Intent(context, SummarizerForegroundService::class.java)) }
+                        catch (_: Exception) { /* already stopped */ }
+                    }
+                }
             } else {
                 begin(context, remaining.key, remaining.value.name, remaining.value.kind)
             }
         }
     }
 
+    /** Android's time limit was reached for this run: logged once, and the keep-alive already released. */
+    private var timedOut = false
+    /** Whether an earlier start reached the foreground and still holds it. Main thread. */
+    private var inForeground = false
+
     override fun onBind(intent: Intent?): IBinder? = null
+
+    /**
+     * Android's background execution time limit for data-sync services
+     * (Android 15 and later). The service must stop within seconds or Android
+     * crashes the app. Only the keep-alive stops: the operations are not
+     * cancelled, and their own paths still report how they end.
+     */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        if (timedOut) return
+        timedOut = true
+        // The notification goes with the keep-alive: later progress of an operation still running must not
+        // post it again. The operations themselves stay listed, so a later start shows them again.
+        shownChatId = null
+        try {
+            val operations = active.entries.map {
+                DataSyncTimeoutLog.SummarizerOperation(it.key, DataSyncTimeoutLog.summarizerKind(it.value.kind.name))
+            }
+            Logger.logCrashDurable(applicationContext, TAG, "warning", DataSyncTimeoutLog.summarizer(operations))
+        } catch (_: Throwable) { /* the stop below matters more than the log */ }
+        stopForegroundCompat()
+        stopSelf()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun stopForegroundCompat() {
+        inForeground = false
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) stopForeground(STOP_FOREGROUND_REMOVE)
+            else stopForeground(true)
+        } catch (_: Exception) { /* already stopped */ }
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val chatId = intent?.getStringExtra(EXTRA_CHAT_ID).orEmpty()
@@ -157,8 +239,20 @@ class SummarizerForegroundService : Service() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
             } else startForeground(NOTIFICATION_ID, notification)
-        } catch (_: Exception) {
-            stopSelf()
+            timedOut = false
+            inForeground = true
+        } catch (e: Exception) {
+            if (chatId.isNotBlank()) startFailed(this, chatId, kind, e)
+            // A keep-alive already in the foreground for another operation keeps protecting it.
+            if (!inForeground) stopSelf()
+        }
+        synchronized(lifecycleLock) {
+            pendingStarts = (pendingStarts - 1).coerceAtLeast(0)
+            // Every operation ended while this start was on its way: stop now that it may be stopped.
+            if (pendingStarts == 0 && active.isEmpty()) {
+                stopForegroundCompat()
+                stopSelf()
+            }
         }
         return START_NOT_STICKY
     }

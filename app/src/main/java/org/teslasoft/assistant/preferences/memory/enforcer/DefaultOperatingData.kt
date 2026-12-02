@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.preferences.memory.enforcer
 
+import org.teslasoft.assistant.preferences.memory.RetrievalPolicy
+
 /**
  * The enforcer's operating defaults. Only the retrieval policy remains — it is
  * neutral machinery (top-k, scoring weights, budgets), not content, and only
@@ -40,8 +42,8 @@ object DefaultOperatingData {
      *  memory_char_budget knob is an optional extension the parser falls back
      *  on when absent, so imported policies keep working. */
     const val DEFAULT_POLICY_JSON: String = """{
-  "top_k": 8,
-  "weights": {"similarity": 0.6, "importance": 0.3, "recency": 0.1},
-  "memory_char_budget": 6000
+  "top_k": ${RetrievalPolicy.DEFAULT_TOP_K},
+  "weights": {"similarity": ${RetrievalPolicy.DEFAULT_W_SIM}, "importance": ${RetrievalPolicy.DEFAULT_W_IMP}, "recency": ${RetrievalPolicy.DEFAULT_W_REC}},
+  "memory_char_budget": ${PromptAssembler.DEFAULT_CHAR_BUDGET}
 }"""
 }

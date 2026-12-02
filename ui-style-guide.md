@@ -392,14 +392,25 @@ with `Status` and `Dots` (the three looping dots). `Model` is an optional
 line under the status row naming the model doing the work ("Using Summarizer
 Model: <model>", model name only, no provider) at the smallest text size the
 app allows (`progress_dialog_model_size`, the message information size); it
-stays hidden when there is no model to name. The title is left-aligned
+stays hidden when there is no model to name. Compaction and Chat Outline add a
+secondary `StatusRow` underneath the primary processing label: `Stage` uses the
+model line typography with a weighted width, and `StepTime` keeps its timer at
+the trailing edge. A second `Model` line under the model name shows total elapsed
+time. These additions leave the existing header, bar, primary label, dots and
+actions unchanged. Their timestamps belong to the running operation; dialog
+callbacks only refresh the display and stop when the view is dismissed.
+`Explanation` is an optional
+sentence under the status line explaining the work, left-aligned in the
+dialog's main text color (`progress_dialog_explanation_*`). The title is left-aligned
 beside the percentage by the owner's design (Nov 2 2026), an approved
 exception to centered dialog titles. The percentage must come from work
-actually done, never a guess. Spacing and sizes live in `progress_dialog_*`
+actually done, never a guess; before a total exists the percentage is left
+empty and the bar is indeterminate. Spacing and sizes live in `progress_dialog_*`
 dimensions, and the dots' step time in `progress_dialog_dots_step_ms`. Current
-users: the compaction pop-up (`dialog_compaction_progress.xml`) and the Chat
+users: the compaction pop-up (`dialog_compaction_progress.xml`), the Chat
 Outline screen, which shows the same layout with its own title and completion
-text.
+text, and Indexing Conversations (`dialog_conversation_indexing.xml`, Step 12),
+which adds `Explanation` and a `DialogActionRow` of Pause or Resume and Close.
 
 ### Title and explanatory text
 
@@ -674,7 +685,9 @@ its contents below it, ends the scrolling content above the navigation bar,
 and keeps the page clear of side insets and cutouts. The layout supplies only
 the ids `root`, `action_bar` and `scroll`. Do not fit the page root inside the
 system bars instead; that leaves a gap above the header. Current users:
-BackUp Options, Restore Options, and Embedding Model.
+BackUp Options, Restore Options, Embedding Model, and Folders (whose list
+uses `Widget.App.Folders.List`, the space below the header with its padding
+left scrollable).
 
 A page the user types into calls `ScreenChrome.fitSystemBarsAndKeyboard`
 instead: the same, plus the page ends at the top of an open keyboard (the
@@ -818,6 +831,17 @@ Use for a long free-text field the user may want more room to write in:
 2. `Widget.App.Field.ExpandableBox` (the `bg_field_box` skin; it never changes on focus) holding `Widget.App.Field.ExpandableBox.Input` and `Widget.App.Field.ExpandableBox.Toggle`.
 
 The input keeps the field's normal size: three lines, growing with the text. The toggle is the Expand Content icon in the box's lower-right corner (`Widget.App.Chat.ComposerContentToggle` geometry). Tapping it shows `Widget.App.Field.ExpandedPanel` inside a transparent `Widget.App.Field.ExpandedPanel.Holder` that fills the page below the header (keyboard spacing comes from the screen's shared `ScreenChrome.fitSystemBarsAndKeyboard` handling, not from the panel). The panel has the look of the expanded chat message box by owner ruling (Nov 3 2026): `Widget.App.Chat.ComposerSurface` with the composer's margins, and `Widget.App.Field.ExpandedPanel.Input` with the composer editor's padding and text size, scrolling with its own scroll bar. `Widget.App.Field.ExpandedPanel.Toggle` is the Collapse Content icon in its upper-right corner and returns to the small box. Sizes live in `field_expandable_*` and `field_expanded_*`. Current user: the Memory editor's Memory box (`activity_memory_editor.xml`).
+
+### Field boxes never lose their outline
+
+`Widget.App.Field.Box` has no outside margin, so its whole outline, bottom line
+included, stays inside whatever row or column holds it. The space between a
+field's label or hint and its box comes from `Widget.App.Field.Label` and
+`Widget.App.Field.Hint` (`field_label_box_gap` below them). A horizontal row
+holding a box beside a label, unit, dropdown or button uses
+`Widget.App.Field.InlineRow`, which turns off baseline alignment so text
+alignment can never push the box out of the row. `FieldBoxOutlineTest` lays out
+every layout at several font sizes and fails if any field box is cut off.
 
 ### Small inline number field
 
@@ -1396,7 +1420,7 @@ Use:
 - `Widget.App.Chat.ComposerAction.Includes` on the persistent Includes paperclip. It is a bare composer action (icon only, no background). While Chat Settings' Highlight Icon for Full Size Attachments is on and any sent image or document is still full size, code sets only the view's activated state, and `bg_chat_composer_includes_action` draws a thin ring around the icon in `?attr/colorPrimary`, the same color as settings section titles. Ring width and inset live in `chat_composer_includes_highlight_*` dimensions.
 - `Widget.App.Chat.ComposerContentToggle` on both Expand Content and Collapse Content. It owns their 48dp icon-button geometry, transparent background, centered icon, and theme-resolved tint. The layout owns only their different placement and visibility. Do not replace this background in Kotlin, including legacy theme handling.
 
-The initial empty composer keeps the one-row editor between the bottom controls. Focusing it moves that same editor above the controls and allows natural growth up to eight lines. The expand control is shown only for an active non-empty draft; expanded mode uses the bounded space below the app header and the collapse control restores the previous mode. Keep the controls in this order: Add, conditional conversation tools, conditional persistent Includes, Expand content, microphone, Send.
+The initial empty composer keeps the one-row editor between the bottom controls. Focusing it moves that same editor above the controls and allows natural growth up to eight lines. The expand control is shown only for an active non-empty draft; expanded mode uses the bounded space below the app header and the collapse control restores the previous mode. In expanded mode the text starts on the line below the Collapse Content icon in the upper-right corner, never under it; the gap is taken from that icon's own placement and size. Keep the controls in this order: Add, conditional conversation tools, conditional persistent Includes, Expand content, microphone, Send.
 
 While the chat's Experimental Mode is on, the empty editor's "Message" placeholder starts with the Lucide atom icon (owner ruling, Nov 10 2026). The icon is part of the placeholder only: it is sized to the editor's own text size and takes the placeholder's color, and it never changes the editor's line height, the composer's size, or the control row. It is not a button; the mode is turned off from Quick Settings.
 
@@ -1440,6 +1464,18 @@ the right. The gap between lines is `divider_chat_activity_popover`, so it
 appears only between lines that show. It closes on a tap elsewhere, follows
 progress while open, and closes with the icon when the work ends. Sizes live
 in `chat_activity_popover_*` dimensions. Owner: `ui.chat.ChatBackgroundActivity`.
+
+### Chat conversation-indexing icon
+
+The conversation-indexing icon (G.16a; Owner, Nov 24 2026, Step 12) is the
+Material Symbols `sync` icon (`ic_sync`) in the same
+`Widget.App.Chat.HeaderAction.Activity` style as the background-work icon,
+directly after it, or after the drawer icon when that one is hidden. It shows
+only while conversation indexing catches up or is paused by the user. While
+indexing runs it turns, one full turn every `chat_indexing_icon_turn_ms`;
+paused, or with the phone's animations off, it is still. Tapping it opens the
+Indexing Conversations progress pop-up (Progress pop-up, above). Owner:
+`ui.conversationindex.ConversationIndexingIcon`.
 
 ### Error log chat links
 
@@ -1809,6 +1845,8 @@ chevron, metadata, snippet, and date slots. Every adapter bind must reset every
 slot. When companion images are disabled the image frame is `GONE`, so the row
 reserves no empty column. Folder children add only the centralized
 `drawer_nested_indent`; they do not create a second row style.
+A pinned chat is marked with the filled bookmark `ic_bookmark_filled`, both as
+the leading icon and as the companion-image overlay.
 
 ## Name-entry dialog
 
@@ -1922,9 +1960,9 @@ chats scrolling beneath that container never show through. Anything else drawn o
 the drawer's scrolling list uses this style rather than its own background.
 
 The locked container uses the same flat rows as the unlocked hierarchy. Its
-heading stays visible, and its expanded folders and chats scroll in their own
-RecyclerView. It grows only as needed, up to half of the middle list area's
-height. A matching space in the main list keeps the first main chat reachable
+heading stays visible. It grows to show every chat of each expanded folder;
+only when that is taller than the whole middle list area do its folders and
+chats scroll in their own RecyclerView. A matching space in the main list keeps the first main chat reachable
 below it. This is a layout relationship, not a new visual style. With locking
 off the original single scrolling hierarchy is used unchanged.
 
@@ -2267,3 +2305,26 @@ The setup page uses `ActionBar` / `BackButton` / `Title.NearBack` / `SaveButton`
 ## Parallel response tabs
 
 `view_parallel_response_controls.xml` and `ParallelResponseTabs` bind one assistant group's model tabs, individual completion states, the selected model's regeneration versions, and Stop This Model / Stop All. `Widget.App.ParallelResponse.Controls` owns the vertical host; `Widget.App.ParallelResponse.Tab` inherits `Row.Subtitle` and owns touch geometry, wrapping, truncation, selected text color and ripple. The primary star uses `appRowSubtitleColor`; active text uses `colorPrimary`. Status uses `Row.Subtitle`, and stop actions use `AppButton.Destructive.Inline`. Tabs scroll horizontally on narrow screens. Browsing never changes canonical history; Send adopts the selected answer under existing branch protections. No Make Primary control is added. Device acceptance remains pending.
+
+## Image Generation settings
+
+The Model row opens the shared Favorites / Recent / View All selector with
+image-generation-only catalogs and independent saved lists. The API profile is
+chosen in View All. Model cards retain shared pin, favorite and delete actions;
+text sampling, reasoning and chat-provider routing controls are not applicable.
+
+`Widget.App.ImageGeneration.InputFrame` owns the standard `Field.Box` outline
+for the number and text controls. The transparent `Input` / `NumberInput` child
+retains standard padding. The frame has no top margin and the horizontal row
+has baseline alignment disabled, keeping the full border inside the row even
+while text scrolls or font size changes.
+
+### Log Export
+
+Export Logs uses the simple Back/title header, `ScreenChrome`, `Page.Content`,
+`Section.Title`/`Section.Hint`, shared radio rows, the canonical dropdown, and
+primary buttons. The `Widget.App.LogExport` styles in `values/log_export.xml`
+extend the existing checkbox, field, dropdown and page styles for full-width
+checkbox tap targets, the inline duration/unit controls, and the bounded,
+scrollable summary/footer. Prepared-file actions use `Dialog.Content` and
+`Dialog.Actions` with `DialogActionRow`/`EndRowFlow` and primary inline buttons.

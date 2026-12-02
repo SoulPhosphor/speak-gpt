@@ -24,6 +24,8 @@ RESULTS_DIR="${RESULTS_DIR:-${RUNNER_TEMP:-/tmp}/recovery-results}"
 EMULATOR_LOG="${EMULATOR_LOG:-${RUNNER_TEMP:-/tmp}/recovery-emulator.log}"
 EMULATOR_PID_FILE="${EMULATOR_PID_FILE:-${RUNNER_TEMP:-/tmp}/recovery-emulator.pid}"
 AVD_NAME="${AVD_NAME:-recovery-matrix}"
+# The emulator's system image. Android 15 unless a job names another.
+SYSTEM_IMAGE="${SYSTEM_IMAGE:-system-images;android-35;google_apis;x86_64}"
 APP_PACKAGE="${APP_PACKAGE:-com.soulphosphor.phosphorshines}"
 TEST_RUNNER="${TEST_RUNNER:-com.soulphosphor.phosphorshines.test/androidx.test.runner.AndroidJUnitRunner}"
 APP_APK="${APP_APK:-app/build/outputs/apk/debug/app-debug.apk}"
@@ -33,6 +35,7 @@ MAX_RECOVERIES="${MAX_RECOVERIES:-2}"
 MAX_EMULATOR_RESTARTS="${MAX_EMULATOR_RESTARTS:-1}"
 BOOT_WAIT_SECONDS="${BOOT_WAIT_SECONDS:-450}"
 STEP2_CLASS="Step2RecallInstrumentedTest"
+RECALL_EVAL_CLASS="RecallEvaluationInstrumentedTest"
 
 DIAG_DIR="$RESULTS_DIR/diagnostics"
 SUMMARY_TSV="$RESULTS_DIR/suite-summary.tsv"
@@ -101,7 +104,7 @@ cmd_start() {
   echo no | avdmanager create avd \
     --force \
     --name "$AVD_NAME" \
-    --package "system-images;android-35;google_apis;x86_64" \
+    --package "$SYSTEM_IMAGE" \
     --device pixel_6 \
     --path "$ANDROID_AVD_HOME/$AVD_NAME.avd"
   sudo chmod 666 /dev/kvm
@@ -139,6 +142,10 @@ collect_diagnostics() {
   adb_t 20 shell df -h /data > "$dir/device-disk.txt" 2>&1 || true
   adb_t 30 logcat -d -b crash -v threadtime > "$dir/device-crash-log.txt" 2>&1 || true
   adb_t 30 logcat -d -v threadtime -t 400 > "$dir/device-logcat-tail.txt" 2>&1 || true
+  adb_t 30 pull "/sdcard/Android/data/$APP_PACKAGE/files/hands-free-notification-failure.png" \
+    "$dir/hands-free-notification-failure.png" >/dev/null 2>&1 || true
+  adb_t 30 pull "/sdcard/Android/data/$APP_PACKAGE/files/hands-free-notification-failure.xml" \
+    "$dir/hands-free-notification-failure.xml" >/dev/null 2>&1 || true
   echo "$dir"
 }
 
@@ -265,6 +272,11 @@ remove_step2_model() {
   adb_t 60 shell run-as "$APP_PACKAGE" rm -rf files/step2-model || event "could not remove the step2 model"
 }
 
+pull_recall_report() {
+  adb_t 120 pull "/sdcard/Android/data/$APP_PACKAGE/files/recall-step14-report.json" "$RESULTS_DIR/recall-step14-report.json" >/dev/null 2>&1 \
+    || event "could not pull the recall evaluation report"
+}
+
 pull_step2_evidence() {
   local base="/sdcard/Android/data/$APP_PACKAGE/files" folder
   adb_t 60 pull "$base/step2-match.png" "$RESULTS_DIR/step2-match.png" >/dev/null 2>&1 || true
@@ -302,6 +314,14 @@ run_class_attempt() {
       return
     fi
   fi
+  # The recall evaluation reads the same model fixture; after an emulator
+  # restart it is gone, which is a setup failure, not a test failure.
+  if [ "$result_name" = "$RECALL_EVAL_CLASS" ] && [ "$step2_model_present" -ne 1 ]; then
+    event "$result_name: the embedding model is not on the device (emulator was restarted)"
+    printf '%s\t%s\tsetup-failure\t0\t-\t%s\n' "$class_name" "$attempt" "model missing after emulator restart" >> "$SUMMARY_TSV"
+    OUTCOME="setup-failure"
+    return
+  fi
   if [ "$result_name" = "$STEP2_CLASS" ]; then
     if [ "$step2_model_present" -ne 1 ]; then
       event "$result_name: the embedding model is not on the device (emulator was restarted)"
@@ -328,6 +348,7 @@ run_class_attempt() {
   adb_t 120 logcat -d -v threadtime > "$RESULTS_DIR/$result_name$suffix-logcat.txt" 2>&1 \
     || event "$result_name: could not save its logcat"
   if [ "$result_name" = "$STEP2_CLASS" ]; then pull_step2_evidence; fi
+  if [ "$result_name" = "$RECALL_EVAL_CLASS" ]; then pull_recall_report; fi
 
   # classify runs in this shell (not a subshell) so COMPLETION_NOTE survives.
   local outcome

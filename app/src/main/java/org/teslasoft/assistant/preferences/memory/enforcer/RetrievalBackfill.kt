@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.preferences.memory.enforcer
 
+import org.teslasoft.assistant.preferences.memory.MemoryConfiguration
+
 /**
  * Post-filter backfill (counterplan §10 A.2): retrieval hands the enforcer a
  * ranked candidate pool, not a final list it can only shrink. The enforcer
@@ -36,10 +38,10 @@ object RetrievalBackfill {
      * silently drop a mandatory memory that was not already in the normal
      * top-K. Reaching the cap is recorded in assembly notes.
      */
-    const val SCAN_MARGIN = 64
+    val SCAN_MARGIN get() = MemoryConfiguration.EMBEDDING_GEMMA.processing.savedMemory.candidateScanMargin
 
     /** The documented scan cap for one turn's ordinary candidate walk. */
-    fun scanCap(topK: Int): Int = topK + SCAN_MARGIN
+    fun scanCap(topK: Int, margin: Int = SCAN_MARGIN): Int = topK + margin
 
     data class Selection<T>(
         val kept: List<T>,

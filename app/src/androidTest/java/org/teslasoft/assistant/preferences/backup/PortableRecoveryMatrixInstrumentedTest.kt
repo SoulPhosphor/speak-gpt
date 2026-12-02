@@ -1,5 +1,6 @@
 package org.teslasoft.assistant.preferences.backup
 
+import org.teslasoft.assistant.preferences.backup.portable.BackupSourceChangeProbe
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
@@ -49,14 +50,16 @@ class PortableRecoveryMatrixInstrumentedTest {
     fun currentWriterProducesAReadableAllTwelveCategoryFixtureOnRealFiles() {
         primePortableSources()
         val output = tempFile("all-twelve.sgbak")
-        val written = PortableRecoveryWriter.createPackage(
-            context,
-            output,
-            recoverySecret = null,
-            passwordBlob = null,
-            appVersion = "phase-12.9-test"
-        )
-        assertTrue("writer result: $written", written is PortableRecoveryWriter.Result.Ok)
+        val (written, changes) = BackupSourceChangeProbe.around(context) {
+            PortableRecoveryWriter.createPackage(
+                context,
+                output,
+                recoverySecret = null,
+                passwordBlob = null,
+                appVersion = "phase-12.9-test"
+            )
+        }
+        assertTrue("writer result: $written; $changes", written is PortableRecoveryWriter.Result.Ok)
         assertTrue(output.isFile && output.length() > 0L)
 
         val inspected = PortablePackage.inspect(output)

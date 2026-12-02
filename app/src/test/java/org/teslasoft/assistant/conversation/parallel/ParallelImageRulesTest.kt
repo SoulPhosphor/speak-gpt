@@ -11,6 +11,13 @@ import org.teslasoft.assistant.usage.ProviderUsageAttempt
 import java.util.UUID
 
 class ParallelImageRulesTest {
+    @Test fun disablingImagesDuringTheApprovalWaitNeverReservesOrGeneratesAnImage() = runBlocking {
+        var enabled = true
+        val tool = ParallelImageTools({ rules(enabled = enabled) }, { _, _ -> enabled = false; true },
+            { _, _, _, _ -> error("Images were disabled during approval") })
+        val result = tool.execute(owner(), call(), { error("No image may be reserved") }, { _, _ -> })
+        assertTrue(result.single().contains("not enabled"))
+    }
     private fun id() = UUID.randomUUID().toString()
     private fun owner(allow: Boolean = true): ParallelRequest {
         val assignment = ResponseModelAssignment("fixture", "Fixture", "endpoint", "https://fixture.invalid/", "chat_completions",

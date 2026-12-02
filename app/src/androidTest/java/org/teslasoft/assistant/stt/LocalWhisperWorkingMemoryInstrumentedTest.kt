@@ -1,0 +1,190 @@
+/**************************************************************************
+ * Copyright (c) 2023-2026 Dmytro Ostapenko. All rights reserved.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *  http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ **************************************************************************/
+
+package org.teslasoft.assistant.stt
+
+import android.os.Bundle
+import android.os.Debug
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * Runs the real Whisper model through the app's own native library on
+ * Android's allocator and measures what a transcription leaves behind.
+ *
+ * The weights stay loaded for the model's life; the working state
+ * (attention caches and compute buffers) is built for each transcription and
+ * freed before it returns. So after every transcription, including one that
+ * was stopped, live native memory must be back where it was after loading,
+ * while during a transcription it rises by the working state's size. A kept
+ * working state would instead stay allocated between transcriptions.
+ *
+ * Android Checks provides the model and a recorded clip in
+ * `files/whisper-validation`; a missing file fails the test.
+ */
+@RunWith(AndroidJUnit4::class)
+class LocalWhisperWorkingMemoryInstrumentedTest {
+
+    private val mb = 1024L * 1024L
+
+    @Test
+    fun theWorkingStateIsFreedAfterEveryTranscriptionIncludingAStoppedOne() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val fixtures = File(context.filesDir, "whisper-validation")
+        val modelFile = File(fixtures, MODEL_FILE)
+        val clipFile = File(fixtures, CLIP_FILE)
+        assertTrue("Missing model fixture $modelFile", modelFile.isFile && modelFile.canRead())
+        assertTrue("Missing audio fixture $clipFile", clipFile.isFile && clipFile.canRead())
+        assertTrue("The Whisper library did not load", LocalWhisperNative.ensureLoaded())
+
+        val clip = readPcm16Wav(clipFile)
+        val longClip = clip + ShortArray(16_000) + clip
+        val report = StringBuilder()
+
+        settle()
+        val beforeLoad = Debug.getNativeHeapAllocatedSize()
+        val pssBeforeLoad = Debug.getPss()
+        val handle = LocalWhisperNative.initContextNative(modelFile.absolutePath)
+        assertNotEquals("The model did not load", 0L, handle)
+        try {
+            settle()
+            val loaded = Debug.getNativeHeapAllocatedSize()
+            val pssLoaded = Debug.getPss()
+            report.append("model=$MODEL_FILE native_before_load=${beforeLoad / mb}MB ")
+                .append("native_loaded=${loaded / mb}MB pss_before_load=${pssBeforeLoad / 1024}MB ")
+                .append("pss_loaded=${pssLoaded / 1024}MB")
+
+            val afterTurns = ArrayList<Long>()
+            for (turn in 1..TURNS) {
+                val noContext = turn % 2 == 1
+                val run = transcribe(handle, clip, noContext = noContext, stopAfterMs = null)
+                assertEquals("turn $turn", WhisperNativeResult.Status.SUCCESS, run.result.status)
+                assertTrue("turn $turn transcribed \"${run.result.text}\"",
+                    normalized(run.result.text).contains(EXPECTED_WORDS))
+                afterTurns += run.nativeAfter
+                report.append("\nturn=$turn context=${!noContext} build_ms=${run.result.stateBuildMs} ")
+                    .append("inference_ms=${run.result.inferenceMs} native_peak=${run.nativePeak / mb}MB ")
+                    .append("native_after=${run.nativeAfter / mb}MB pss_after=${run.pssAfterKb / 1024}MB")
+                assertTrue("turn $turn: the working state was never built (peak ${run.nativePeak / mb}MB)",
+                    run.nativePeak - loaded >= MIN_WORKING_STATE)
+                assertTrue("turn $turn kept ${(run.nativeAfter - loaded) / mb}MB after it finished",
+                    run.nativeAfter - loaded <= TOLERANCE)
+            }
+            assertTrue("native memory grew from turn to turn: ${afterTurns.map { it / mb }}",
+                afterTurns.last() - afterTurns.first() <= TOLERANCE)
+
+            val stopped = transcribe(handle, longClip, noContext = false, stopAfterMs = STOP_AFTER_MS)
+            assertEquals(WhisperNativeResult.Status.ABORTED, stopped.result.status)
+            report.append("\nstopped build_ms=${stopped.result.stateBuildMs} native_peak=${stopped.nativePeak / mb}MB ")
+                .append("native_after=${stopped.nativeAfter / mb}MB")
+            assertTrue("the stopped transcription kept ${(stopped.nativeAfter - loaded) / mb}MB",
+                stopped.nativeAfter - loaded <= TOLERANCE)
+
+            val afterStop = transcribe(handle, clip, noContext = false, stopAfterMs = null)
+            assertEquals(WhisperNativeResult.Status.SUCCESS, afterStop.result.status)
+            assertTrue(normalized(afterStop.result.text).contains(EXPECTED_WORDS))
+        } finally {
+            LocalWhisperNative.releaseContextNative(handle)
+        }
+        settle()
+        val released = Debug.getNativeHeapAllocatedSize()
+        report.append("\nnative_after_release=${released / mb}MB pss_after_release=${Debug.getPss() / 1024}MB")
+        InstrumentationRegistry.getInstrumentation().sendStatus(0, Bundle().apply {
+            putString("whisper_working_memory", report.toString())
+        })
+        assertTrue("releasing the model kept ${(released - beforeLoad) / mb}MB",
+            released - beforeLoad <= TOLERANCE)
+    }
+
+    private class Run(val result: WhisperNativeResult, val nativePeak: Long, val nativeAfter: Long, val pssAfterKb: Long)
+
+    /** One transcription with the app's default decoding, sampling live native memory throughout. */
+    private fun transcribe(handle: Long, pcm: ShortArray, noContext: Boolean, stopAfterMs: Long?): Run {
+        val peak = AtomicLong(Debug.getNativeHeapAllocatedSize())
+        val running = AtomicBoolean(true)
+        val sampler = Thread {
+            while (running.get()) {
+                peak.accumulateAndGet(Debug.getNativeHeapAllocatedSize(), ::maxOf)
+                Thread.sleep(SAMPLE_MS)
+            }
+        }.apply { start() }
+        val out = WhisperNativeResult.newOutArray()
+        LocalWhisperNative.clearAbortNative()
+        val stopper = stopAfterMs?.let { delay ->
+            Thread { Thread.sleep(delay); LocalWhisperNative.signalAbortNative() }.apply { start() }
+        }
+        val text = LocalWhisperNative.transcribeNative(handle, pcm, 16_000, "en", true, 5, 0f,
+            true, false, noContext, "", out)
+        stopper?.join()
+        LocalWhisperNative.clearAbortNative()
+        running.set(false)
+        sampler.join()
+        settle()
+        val result = WhisperNativeResult.read(out, text)
+        val perf = result.performance
+        for ((name, value) in listOf(
+            "mel" to perf.melMs, "encode" to perf.encodeMs, "tokenDecode" to perf.tokenDecodeMs,
+            "batchDecode" to perf.batchDecodeMs, "promptDecode" to perf.promptDecodeMs,
+            "search" to perf.searchMs, "fallbackRetries" to perf.fallbackRetries, "processCpu" to perf.processCpuMs
+        )) {
+            assertTrue("JNI did not return a valid $name measurement", value != null && value >= 0)
+        }
+        return Run(result, peak.get(),
+            Debug.getNativeHeapAllocatedSize(), Debug.getPss())
+    }
+
+    /** Lets Java-side garbage that holds native memory go before a reading. */
+    private fun settle() {
+        repeat(2) { Runtime.getRuntime().gc(); System.runFinalization() }
+    }
+
+    private fun normalized(text: String?): String =
+        (text ?: "").lowercase().replace(Regex("[^a-z ]"), "").replace(Regex(" +"), " ")
+
+    private fun readPcm16Wav(file: File): ShortArray {
+        val bytes = ByteBuffer.wrap(file.readBytes()).order(ByteOrder.LITTLE_ENDIAN)
+        var at = 12
+        while (at + 8 <= bytes.limit()) {
+            val id = String(ByteArray(4) { bytes.get(at + it) }, Charsets.US_ASCII)
+            val size = bytes.getInt(at + 4)
+            if (id == "data") return ShortArray(size / 2) { bytes.getShort(at + 8 + it * 2) }
+            at += 8 + size
+        }
+        error("No audio data in $file")
+    }
+
+    private companion object {
+        const val MODEL_FILE = "ggml-tiny.en.bin"
+        const val CLIP_FILE = "jfk.wav"
+        const val EXPECTED_WORDS = "ask not what your country can do for you"
+        const val TURNS = 4
+        const val SAMPLE_MS = 5L
+        const val STOP_AFTER_MS = 400L
+        // Smaller than any working state of a beam-5 run, larger than allocator noise.
+        const val MIN_WORKING_STATE = 32L * 1024 * 1024
+        const val TOLERANCE = 12L * 1024 * 1024
+    }
+}

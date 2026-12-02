@@ -7,6 +7,8 @@
 
 package org.teslasoft.assistant.reasoning
 
+import org.teslasoft.assistant.testing.readChatSource
+
 import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -31,9 +33,11 @@ class ReasoningConsumerWiringTest {
 
     @Test
     fun observedReasoningPromotesCapabilityAndStampsTheStoredMessage() {
+        // The request hooks observe and promote; the chat screen stamps the message.
+        val hooks = source("conversation/reply/ChatRequestHooks.kt")
         val chat = source("ui/activities/ChatActivity.kt")
-        assertTrue(chat.contains("ReasoningSupport.UNKNOWN"))
-        assertTrue(chat.contains("learnFromObservedResponse"))
+        assertTrue(hooks.contains("ReasoningSupport.UNKNOWN"))
+        assertTrue(hooks.contains("learnFromObservedResponse"))
         assertTrue(chat.contains("KEY_MESSAGE_REASONING_LEVEL"))
     }
 
@@ -54,6 +58,6 @@ class ReasoningConsumerWiringTest {
             File(System.getProperty("user.dir"), "app/$projectRelative")
         ).firstOrNull { it.isFile }
             ?: error("Could not locate $relative")
-        return file.readText()
+        return file.readChatSource()
     }
 }

@@ -16,6 +16,10 @@
 
 package org.teslasoft.assistant.preferences.memory.librarian
 
+import org.teslasoft.assistant.preferences.memory.MemoryProcessing
+import org.teslasoft.assistant.preferences.memory.importanceRatings
+import org.teslasoft.assistant.preferences.memory.read
+import org.teslasoft.assistant.preferences.memory.MemoryConfiguration
 import android.content.Context
 import org.json.JSONObject
 import org.teslasoft.assistant.preferences.Preferences
@@ -82,7 +86,6 @@ class Librarian private constructor(private val appContext: Context) {
         private const val MIN_TERM_LENGTH = 3
 
         /** How many lore-overlap vectors to keep cached across turns. */
-        private const val LORE_VECTOR_CACHE_MAX = 256
 
         /** How many Possible Match comparison vectors to keep cached (Step 1.5).
          *  Archived/superseded memories carry no stored vector, so the Pending
@@ -454,7 +457,7 @@ class Librarian private constructor(private val appContext: Context) {
     private val loreCacheLock = Any()
     private val loreVectorCache = object : LinkedHashMap<String, FloatArray>(64, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, FloatArray>?): Boolean =
-            size > LORE_VECTOR_CACHE_MAX
+            size > MemoryConfiguration.profileForTag(model?.tag).processing.savedMemory.loreVectorCacheMax
     }
 
     // Possible Match comparison vectors (Step 1.5), same shape as the lore
@@ -690,7 +693,7 @@ class Librarian private constructor(private val appContext: Context) {
         // only the weight; eligibility is decided before scoring, so importance
         // can never make an ineligible memory eligible.
         val useImportance = try {
-            Preferences.getPreferences(appContext, "").getUseImportanceRatings()
+            MemoryConfiguration.importanceRatings(Preferences.getPreferences(appContext, ""))
         } catch (_: Exception) { true }
         val importanceWeight = ImportanceRanking.effectiveImportanceWeight(bounded.value[1], useImportance)
         return Weights(bounded.value[0], importanceWeight, bounded.value[2])
@@ -701,7 +704,7 @@ class Librarian private constructor(private val appContext: Context) {
      * ignored everywhere, including Archivist awareness. */
     private fun reconciliationWeights(): Weights {
         val useImportance = try {
-            Preferences.getPreferences(appContext, "").getUseImportanceRatings()
+            MemoryConfiguration.importanceRatings(Preferences.getPreferences(appContext, ""))
         } catch (_: Exception) { true }
         return reconciliationWeights(useImportance)
     }
@@ -901,7 +904,7 @@ class Librarian private constructor(private val appContext: Context) {
             }
         }
         val useImportanceRatings = try {
-            Preferences.getPreferences(appContext, "").getUseImportanceRatings()
+            MemoryConfiguration.importanceRatings(Preferences.getPreferences(appContext, ""))
         } catch (_: Exception) { true }
         if (!reconciliation) {
             // Live chat retrieval: meaning and keyword search together, with
@@ -909,12 +912,14 @@ class Librarian private constructor(private val appContext: Context) {
             // A missing vector removes only that memory from meaning search.
             // Scope, project, tag, and freshness boosts play no part here.
             val queryVector = if (withVector > 0) embedQuery() else null
+            val configuration = liveConfiguration(store)
             val index = LiveRetrieval.index(
-                corpus.map { LiveRetrieval.Candidate(it.memory, it.vector, it.tags, it.aliases) }
+                corpus.map { LiveRetrieval.Candidate(it.memory, it.vector, it.tags, it.aliases) },
+                configuration.processing.savedMemory.queryMinTermLength
             )
-            val params = liveParams(store)
+            val params = configuration.preferences.savedMemory.params
             val result = SavedMemorySearch.search(query, queryVector, index, params, topK, useImportanceRatings) {
-                if (m == null) LongMessageSearch.Reading.NONE else readSections(m, query, index)
+                if (m == null) LongMessageSearch.Reading.NONE else readSections(m, query, index, configuration.savedMemorySections)
             }
             RecallDiagnostics.sectionFailure(result.sections)?.let { message ->
                 MemoryLog.log(appContext, "Librarian", "error", message)
@@ -949,11 +954,14 @@ class Librarian private constructor(private val appContext: Context) {
 
     /** Measures waiting separately from model work, including failed reads.
      * The total also includes cutting and rare-word prioritization. */
-    private fun readSections(m: EmbeddingModel, query: String, index: LiveRetrieval.Index): LongMessageSearch.Reading {
+    private fun readSections(
+        m: EmbeddingModel, query: String, index: LiveRetrieval.Index,
+        settings: LongMessageSearch.Settings = MemoryConfiguration.read(appContext).savedMemorySections
+    ): LongMessageSearch.Reading {
         var queueNanos = 0L
         var modelNanos = 0L
         val started = System.nanoTime()
-        val reading = LongMessageSearch.read(query, index, budgetedEmbed = { text, remaining ->
+        val reading = LongMessageSearch.read(query, index, settings = settings, budgetedEmbed = { text, remaining ->
             val queued = System.nanoTime()
             var entered = false
             try {
@@ -976,12 +984,8 @@ class Librarian private constructor(private val appContext: Context) {
     /** Live search tuning from the stored policy's `live_search` object.
      *  Missing or unreadable values keep LiveRetrieval's defaults; stored
      *  values are clamped to safe ranges by [LiveRetrieval.Params.bounded]. */
-    private fun liveParams(store: MemoryStore): LiveRetrieval.Params =
-        try {
-            SearchTuning.fromPolicyJson(store.getRetrievalPolicyJson()).params
-        } catch (_: Exception) {
-            LiveRetrieval.Params()
-        }
+    private fun liveConfiguration(store: MemoryStore) = MemoryConfiguration.read(appContext,
+        policyJson = try { store.getRetrievalPolicyJson() } catch (_: Exception) { null })
 
     /** One test message, prepared once so the Memory Search Test screen can
      *  re-score it instantly while numbers are adjusted. */
@@ -995,7 +999,8 @@ class Librarian private constructor(private val appContext: Context) {
         /** The message's sections as read for the long-message search. */
         val sections: LongMessageSearch.Reading = LongMessageSearch.Reading.NONE,
         /** An index read error is different from embeddings not being ready. */
-        val indexFailureCause: String? = null
+        val indexFailureCause: String? = null,
+        val processing: MemoryProcessing = MemoryConfiguration.EMBEDDING_GEMMA.processing
     )
 
     /**
@@ -1043,10 +1048,13 @@ class Librarian private constructor(private val appContext: Context) {
         } else null
         // The same section reads a chat makes, with the same limits. A
         // section that cannot be read is skipped; the test writes no log.
+        val configuration = MemoryConfiguration.read(appContext)
         val sections = if (m != null && queryVector != null) {
-            readSections(m, query, LiveRetrieval.index(corpus))
+            readSections(m, query, LiveRetrieval.index(corpus, configuration.processing.savedMemory.queryMinTermLength),
+                configuration.savedMemorySections)
         } else LongMessageSearch.Reading.NONE
-        return PreparedSearchTest(query, queryVector, corpus, m != null, embedMillis, loadMillis, sections, indexFailureCause)
+        return PreparedSearchTest(query, queryVector, corpus, m != null, embedMillis, loadMillis, sections,
+            indexFailureCause, configuration.processing)
     }
 
     /** tags_json -> list; a garbled column degrades to "no tags", never an error. */

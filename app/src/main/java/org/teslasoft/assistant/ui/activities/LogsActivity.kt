@@ -65,9 +65,7 @@ class LogsActivity : SettingsPageActivity() {
          *  the default color, which keeps them visually distinct from a failure. */
         private val LIFECYCLE_RED_OUTCOME = Regex("(?m)^Outcome: (?:Incomplete|Empty)$")
 
-        private const val STATE_EXPORT_JSON = "export_json"
-        private const val STATE_EXPORT_NEWEST_FIRST = "export_newest_first"
-        private const val STATE_EXPORT_TITLE = "export_title"
+
     }
 
     /**
@@ -172,6 +170,7 @@ class LogsActivity : SettingsPageActivity() {
         "image_gen" -> Logger.getImageGenLog(this)
         "tts_lifecycle" -> Logger.getTtsLifecycleLog(this)
         Logger.SYSTEM_LOG_TYPE -> Logger.getSystemLog(this)
+        Logger.INDEXING_LOG_TYPE -> Logger.getIndexingLog(this)
         else -> ""
     }
 
@@ -232,84 +231,10 @@ class LogsActivity : SettingsPageActivity() {
         return true
     }
 
-    /** Export Log pop-up: Copy All did not fit on the clipboard. */
-    private fun showExportDialog() {
-        val view = layoutInflater.inflate(R.layout.dialog_log_export, null)
-        val dialog = MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
-            .setTitle(R.string.log_export_title)
-            .setView(view)
-            .create()
-        view.findViewById<MaterialButton>(R.id.btn_dialog_destructive_action).apply {
-            setText(R.string.cancel)
-            setOnClickListener { dialog.dismiss() }
-        }
-        view.findViewById<MaterialButton>(R.id.btn_dialog_primary_action).apply {
-            setText(R.string.okay)
-            setOnClickListener {
-                val json = view.findViewById<android.widget.RadioGroup>(R.id.log_export_format)
-                    .checkedRadioButtonId == R.id.radio_log_export_json
-                dialog.dismiss()
-                pendingExport = PendingExport(json, newestFirst, title?.toString().orEmpty())
-                exportLauncher.launch(
-                    Intent(Intent.ACTION_CREATE_DOCUMENT)
-                        .addCategory(Intent.CATEGORY_OPENABLE)
-                        .setType(if (json) "application/json" else "text/plain")
-                        .putExtra(Intent.EXTRA_TITLE, "${this@LogsActivity.title}.${if (json) "json" else "txt"}")
-                )
-            }
-        }
-        dialog.show()
+    /** Clipboard overflow uses the same complete-record export as the header. */
+    private fun openExport() {
+        startActivity(Intent(this, LogExportActivity::class.java).putExtra("source", logType))
     }
-
-    /** What Okay chose in the Export Log pop-up. Only the choice is kept —
-     *  not the log text, which may be too large to save with the screen's
-     *  state — so it survives the screen being recreated while the system
-     *  save screen is open; the log is read again from storage when the
-     *  file is written. */
-    private data class PendingExport(val json: Boolean, val newestFirst: Boolean, val title: String)
-
-    private var pendingExport: PendingExport? = null
-
-    private fun exportContent(export: PendingExport): String {
-        val entries = Logger.entriesForDisplay(rawForType(), export.newestFirst)
-        return if (!export.json) entries.joinToString("\n\n") else org.json.JSONObject()
-            .put("log", export.title)
-            .put("exported_at", java.time.OffsetDateTime.now().toString())
-            .put("entries", org.json.JSONArray(entries))
-            .toString(2)
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        pendingExport?.let {
-            outState.putBoolean(STATE_EXPORT_JSON, it.json)
-            outState.putBoolean(STATE_EXPORT_NEWEST_FIRST, it.newestFirst)
-            outState.putString(STATE_EXPORT_TITLE, it.title)
-        }
-    }
-
-    private val exportLauncher =
-        registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { result ->
-            val export = pendingExport
-            pendingExport = null
-            val uri = result.data?.data
-            if (result.resultCode != RESULT_OK || uri == null || export == null) return@registerForActivityResult
-            Thread {
-                val saved = try {
-                    val content = exportContent(export)
-                    contentResolver.openOutputStream(uri)?.use { it.write(content.toByteArray()) } != null
-                } catch (_: Exception) {
-                    false
-                }
-                runOnUiThread {
-                    Toast.makeText(
-                        this,
-                        if (saved) R.string.message_saved else R.string.log_export_save_failed,
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-            }.start()
-        }
 
     private var btnClearLog: MaterialButton? = null
     private var btnCopyLog: MaterialButton? = null
@@ -333,16 +258,7 @@ class LogsActivity : SettingsPageActivity() {
 
         setContentView(R.layout.activity_logs)
 
-        // Read before any result is delivered, so an export finished after
-        // the screen was recreated writes the right log.
         logType = intent.extras?.getString("type").toString()
-        if (savedInstanceState?.containsKey(STATE_EXPORT_JSON) == true) {
-            pendingExport = PendingExport(
-                savedInstanceState.getBoolean(STATE_EXPORT_JSON),
-                savedInstanceState.getBoolean(STATE_EXPORT_NEWEST_FIRST, true),
-                savedInstanceState.getString(STATE_EXPORT_TITLE).orEmpty()
-            )
-        }
 
         btnClearLog = findViewById(R.id.btn_clear_log)
         btnCopyLog = findViewById(R.id.btn_copy_log)
@@ -360,6 +276,7 @@ class LogsActivity : SettingsPageActivity() {
             findViewById(R.id.log_search_field)
         ) { renderLog() }
         btnLogSearch?.setOnClickListener { searchBar?.toggle() }
+        findViewById<ImageButton>(R.id.btn_export_logs).setOnClickListener { openExport() }
 
         Thread {
             val extras = intent.extras
@@ -399,6 +316,7 @@ class LogsActivity : SettingsPageActivity() {
                         "image_gen" -> setHeader(R.string.title_image_gen_log)
                         "tts_lifecycle" -> setHeader(R.string.title_tts_lifecycle_log)
                         Logger.SYSTEM_LOG_TYPE -> setHeader(R.string.system_logs_title)
+                        Logger.INDEXING_LOG_TYPE -> setHeader(R.string.title_indexing_log)
                         else -> {
                             finish()
                             return@runOnUiThread
@@ -439,6 +357,7 @@ class LogsActivity : SettingsPageActivity() {
                                 "image_gen" -> Logger.clearImageGenLog(this)
                                 "tts_lifecycle" -> Logger.clearTtsLifecycleLog(this)
                                 Logger.SYSTEM_LOG_TYPE -> Logger.clearSystemLog(this)
+                                Logger.INDEXING_LOG_TYPE -> Logger.clearIndexingLog(this)
                             }
                             renderLog()
                         }
@@ -450,7 +369,7 @@ class LogsActivity : SettingsPageActivity() {
                     if (displayedLog.isBlank()) {
                         Toast.makeText(this, R.string.label_log_empty, Toast.LENGTH_SHORT).show()
                     } else if (!copyToClipboard(displayedLog)) {
-                        showExportDialog()
+                        openExport()
                     }
                 }
 
@@ -478,16 +397,17 @@ class LogsActivity : SettingsPageActivity() {
                 btnBack?.backgroundTintList = tint
                 btnVoiceAdvanced?.backgroundTintList = tint
                 btnLogSearch?.backgroundTintList = tint
+                findViewById<ImageButton>(R.id.btn_export_logs).backgroundTintList = tint
                 findViewById<android.view.View>(R.id.log_search_panel)
                     ?.setBackgroundColor(ResourcesCompat.getColor(resources, R.color.amoled_accent_50, theme))
             } else {
                 root?.setBackgroundColor(SurfaceColors.SURFACE_0.getColor(this))
-                ScreenChrome.apply(this, actionBar, btnBack, btnVoiceAdvanced, btnLogSearch)
+                ScreenChrome.apply(this, actionBar, btnBack, btnVoiceAdvanced, btnLogSearch, findViewById(R.id.btn_export_logs))
                 ScreenChrome.applyHeaderPanel(this, findViewById(R.id.log_search_panel))
             }
         } catch (_: Exception) {
             root?.setBackgroundColor(SurfaceColors.SURFACE_0.getColor(this))
-            ScreenChrome.apply(this, actionBar, btnBack, btnVoiceAdvanced, btnLogSearch)
+            ScreenChrome.apply(this, actionBar, btnBack, btnVoiceAdvanced, btnLogSearch, findViewById(R.id.btn_export_logs))
             ScreenChrome.applyHeaderPanel(this, findViewById(R.id.log_search_panel))
         }
     }

@@ -7,6 +7,10 @@ package org.teslasoft.assistant.preferences.backup.portable
 
 import android.content.Context
 import java.io.File
+import org.teslasoft.assistant.preferences.Logger
+import org.teslasoft.assistant.preferences.SecurePrefs
+import org.teslasoft.assistant.preferences.chatnavigation.ChatListIndex
+import org.teslasoft.assistant.preferences.chatsearch.ChatSearchIndexJournal
 import java.security.MessageDigest
 import org.teslasoft.assistant.preferences.generatedimages.GeneratedImageCatalogStore
 import org.teslasoft.assistant.preferences.lorebook.LoreBookStore
@@ -28,7 +32,10 @@ internal object PortableBackupMutationTokens {
     fun read(context: Context): Map<String, String>? = try {
         val app = context.applicationContext
         linkedMapOf(
-            "shared_preferences" to digestTree(File(app.dataDir, "shared_prefs"), includeContents = true),
+            "shared_preferences" to digestTree(
+                File(app.dataDir, "shared_prefs"), includeContents = true,
+                skip = notBackupContent(app)::contains
+            ),
             "memory_database" to digestDatabase(app, MemoryStore.DATABASE_NAME),
             "lorebook_database" to digestDatabase(app, LoreBookStore.DATABASE_NAME),
             "profile_image_database" to digestDatabase(app, ProfileImageDb.DATABASE_NAME),
@@ -49,23 +56,49 @@ internal object PortableBackupMutationTokens {
         null
     }
 
-    private fun digestDatabase(context: Context, name: String): String {
-        val main = context.getDatabasePath(name)
-        return digestFiles(
-            listOf(
-                main,
-                File(main.path + "-wal"),
-                File(main.path + "-shm"),
-                File(main.path + "-journal")
-            ),
-            includeContents = true
-        )
-    }
+    /**
+     * Preferences files that are not backup content, each with the copy
+     * Android keeps while writing it. No backup captures them and the app
+     * writes them at any moment, so a write to one during a capture is not a
+     * change to anything backed up. Every other preferences file is compared.
+     *  - the diagnostic logs (log lines, the minute memory sample);
+     *  - the chat list's queue of detail changes not yet applied and the chat
+     *    search index's journal: bookkeeping for indexes rebuilt from the
+     *    chats, updated in the background after a chat is saved.
+     */
+    internal fun notBackupContent(context: Context): Set<String> =
+        listOf(
+            "${Logger.LOG_PREFERENCES_FILE}.xml",
+            "${ChatListIndex.PENDING_FILE_NAME}.xml",
+            SecurePrefs.encryptedFile(context, ChatSearchIndexJournal.FILE_NAME).name
+        ).flatMap { listOf(it, "$it.bak") }.toSet()
 
-    private fun digestTree(root: File?, includeContents: Boolean): String {
+    /**
+     * A database's content lives in its main file, its write-ahead log and,
+     * during a rollback-journal transaction, its journal. The `-shm` file is
+     * SQLite's shared-memory index of the log: readers rewrite it just by
+     * reading, and SQLite can rebuild it from the log, so it holds no data and
+     * a change to it alone is not a change to the database.
+     */
+    private fun digestDatabase(context: Context, name: String): String =
+        digestFiles(databaseContentFiles(context.getDatabasePath(name)), includeContents = true)
+
+    internal fun databaseContentFiles(main: File): List<File> = listOf(
+        main,
+        File(main.path + "-wal"),
+        File(main.path + "-journal")
+    )
+
+    private fun digestTree(
+        root: File?,
+        includeContents: Boolean,
+        skip: (relativePath: String) -> Boolean = { false }
+    ): String {
         if (root == null) return "unavailable"
         if (!root.exists()) return "absent"
-        val files = root.walkTopDown().filter(File::isFile).toList()
+        val files = root.walkTopDown().filter(File::isFile)
+            .filterNot { skip(it.relativeTo(root).invariantSeparatorsPath) }
+            .toList()
         return digestFiles(files, includeContents, root)
     }
 

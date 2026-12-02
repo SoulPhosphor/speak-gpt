@@ -1,74 +1,54 @@
 name: Side-by-side Beta APK
 
 on:
-  push:
-    branches:
-      - main
+  workflow_call:
 
 concurrency:
   group: side-by-side-beta
-  cancel-in-progress: true
+  cancel-in-progress: false
+  # Keep later completions from replacing a newer pending publication.
+  queue: max
 
 jobs:
   build-and-publish:
+    # The caller waits for all checks. Keep a second guard here so PR and
+    # manual runs cannot publish if the caller is changed later.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: write
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+      TESTED_SHA: ${{ github.sha }}
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Java 21
-        uses: actions/setup-java@v4
+      # Download only the Beta artifact from this same check run. Do not
+      # check out or execute source code in this write-enabled publisher.
+      - name: Download verified Beta APK
+        uses: actions/download-artifact@v4
         with:
-          distribution: temurin
-          java-version: '21'
-          cache: gradle
+          name: app-beta-apk
+          path: ${{ runner.temp }}/verified-beta
+          run-id: ${{ github.run_id }}
+          github-token: ${{ github.token }}
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Install build dependencies
-        run: |
-          sdkmanager --install "ndk;26.3.11579264" "cmake;3.22.1"
-          chmod +x ./gradlew
-
-      # Robolectric downloads its Android framework jars from Maven Central
-      # while the unit tests run, outside the Gradle cache. Keeping them
-      # avoids repeat downloads that Maven Central has rate-limited (HTTP 429).
-      - name: Cache Robolectric framework jars
-        uses: actions/cache@v4
-        with:
-          path: ~/.m2/repository/org/robolectric
-          key: robolectric-${{ runner.os }}-${{ hashFiles('app/build.gradle') }}
-          restore-keys: |
-            robolectric-${{ runner.os }}-
-
-      - name: Download pinned EmbeddingGemma tokenizer for JVM tests
-        # Real-tokenizer unit tests (PassageSearchTextGemmaTest,
-        # PassageEmbeddingGemmaTest, ScannerQueryWindowsGemmaTest) read it
-        # through GEMMA_TOKENIZER_JSON and fail on CI when it is missing.
-        run: |
-          set -euo pipefail
-          base=https://huggingface.co/onnx-community/embeddinggemma-300m-ONNX/resolve/5090578d9565bb06545b4552f76e6bc2c93e4a66
-          curl --fail --location --retry 3 "$base/tokenizer.json" -o "$RUNNER_TEMP/tokenizer.json"
-          echo "4dda02faaf32bc91031dc8c88457ac272b00c1016cc679757d1c441b248b9c47  $RUNNER_TEMP/tokenizer.json" | sha256sum --check
-          echo "GEMMA_TOKENIZER_JSON=$RUNNER_TEMP/tokenizer.json" >> "$GITHUB_ENV"
-
-      - name: Run unit tests
-        # Keep variant compilation and test workers within runner memory.
-        run: ./gradlew --no-daemon --max-workers=1 test
-
-      - name: Build Beta
-        run: ./gradlew --no-daemon --max-workers=1 assembleBeta
+      - name: Install APK inspection tools
+        run: sdkmanager --install "build-tools;36.0.0"
 
       - name: Assert Beta identity and label
         run: |
-          APK=app/build/outputs/apk/beta/app-beta.apk
-          AAPT="$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -type f -name aapt -print | sort -V | tail -n 1)"
+          set -euo pipefail
+          APK="$RUNNER_TEMP/verified-beta/app-beta.apk"
+          test -s "$APK"
+          AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
           test -x "$AAPT"
           test "$(apkanalyzer manifest application-id "$APK")" = "com.soulphosphor.phosphorshines.beta"
+          test "$(apkanalyzer manifest debuggable "$APK")" = "false"
           "$AAPT" dump badging "$APK" | grep -F "application-label:'Phosphor Shines Beta'"
           cp "$APK" phosphor-shines-beta.apk
 
@@ -97,12 +77,19 @@ jobs:
           NOTES
 
       - name: Replace only the Beta prerelease
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
+          # main may have advanced while these checks or this job waited.
+          # Serial publishing plus this check prevents a late older run from
+          # replacing the Beta for a newer main commit.
+          current_sha="$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq '.object.sha')"
+          if [ "$current_sha" != "$TESTED_SHA" ]; then
+            echo "Main has advanced; leaving the published Beta unchanged."
+            exit 0
+          fi
           gh release delete beta-latest --yes --cleanup-tag 2>/dev/null || true
           gh release create beta-latest phosphor-shines-beta.apk \
-            --target "$GITHUB_SHA" \
+            --target "$TESTED_SHA" \
             --title "Phosphor Shines Beta" \
             --notes-file beta-notes.md \
             --prerelease

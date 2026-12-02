@@ -14,17 +14,18 @@
  * limitations under the License.
  **************************************************************************/
 
-// Step 2C of the local-Whisper rollout: replaces the smoke-test stubs
-// with the actual transcription path. Three responsibilities exposed to
-// Kotlin via LocalWhisperNative:
+// The JNI bridge for on-device Whisper, exposed to Kotlin via
+// LocalWhisperNative:
 //
-//   - initContextNative(path)        -> opaque jlong handle (0 on failure)
+//   - initContextNative(path)     -> opaque jlong handle (0 on failure): a
+//                                    LoadedWhisperModel (weights + continuity)
 //   - releaseContextNative(handle)
-//   - transcribeNative(handle, pcm16, sampleRate, lang) -> joined text
+//   - transcribeNative(handle, ...) -> text on success, null otherwise; the
+//                                    typed result is written to outResult
 //
-// systemInfoNative + pingNative are kept as diagnostics; they're cheap
-// and the LocalWhisperEngine uses them to verify the .so loaded before
-// trusting init.
+// Ownership of the weights, the per-model continuity and the per-
+// transcription working state lives in LoadedWhisperModel
+// (loaded_whisper_model.h). systemInfoNative + pingNative are diagnostics.
 
 #include <jni.h>
 #include <android/log.h>
@@ -35,6 +36,7 @@
 #include <algorithm>
 
 #include "whisper.h"
+#include "loaded_whisper_model.h"
 
 #define TAG "PhosphorWhisperJNI"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, TAG, __VA_ARGS__)
@@ -79,6 +81,71 @@ Java_org_teslasoft_assistant_stt_LocalWhisperNative_systemInfoNative(
     return env->NewStringUTF(info ? info : "<no info>");
 }
 
+namespace {
+
+whisper_context * initContextWithoutState(const char * path) {
+    struct whisper_context_params cparams = whisper_context_default_params();
+    cparams.use_gpu = false;
+    return whisper_init_from_file_with_params_no_state(path, cparams);
+}
+
+int segmentCount(whisper_state * state) { return whisper_full_n_segments_from_state(state); }
+
+const char * segmentText(whisper_state * state, int i) {
+    return whisper_full_get_segment_text_from_state(state, i);
+}
+
+const phosphor::WhisperBackend kWhisperBackend = {
+    /*.init_context       =*/ initContextWithoutState,
+    /*.free_context       =*/ whisper_free,
+    /*.init_state         =*/ whisper_init_state,
+    /*.free_state         =*/ whisper_free_state,
+    /*.init_continuity    =*/ whisper_continuity_init,
+    /*.free_continuity    =*/ whisper_continuity_free,
+    /*.save_continuity    =*/ whisper_continuity_save,
+    /*.restore_continuity =*/ whisper_continuity_restore,
+    /*.full               =*/ whisper_full_with_state,
+    /*.n_segments         =*/ segmentCount,
+    /*.segment_text       =*/ segmentText,
+    /*.diagnostics        =*/ whisper_get_run_diagnostics,
+};
+
+// Layout of transcribeNative's outResult; keep in step with
+// LocalWhisperNative.kt.
+constexpr jsize kResultStatus = 0;
+constexpr jsize kResultWhisperCode = 1;
+constexpr jsize kResultStateBuildMs = 2;
+constexpr jsize kResultInferenceMs = 3;
+constexpr jsize kResultMelMs = 4;
+constexpr jsize kResultEncodeMs = 5;
+constexpr jsize kResultTokenDecodeMs = 6;
+constexpr jsize kResultBatchDecodeMs = 7;
+constexpr jsize kResultPromptDecodeMs = 8;
+constexpr jsize kResultSearchMs = 9;
+constexpr jsize kResultFallbackRetries = 10;
+constexpr jsize kResultProcessCpuMs = 11;
+constexpr jsize kResultSize = 12;
+
+void writeResult(JNIEnv * env, jlongArray out, const phosphor::TranscriptionResult & result) {
+    jlong values[kResultSize];
+    values[kResultStatus] = static_cast<jlong>(result.status);
+    values[kResultWhisperCode] = result.whisper_code;
+    values[kResultStateBuildMs] = result.state_build_ms;
+    values[kResultInferenceMs] = result.inference_ms;
+    const auto & stats = result.diagnostics;
+    values[kResultMelMs] = result.diagnostics_available ? stats.mel_us / 1000 : -1;
+    values[kResultEncodeMs] = result.diagnostics_available ? stats.encode_us / 1000 : -1;
+    values[kResultTokenDecodeMs] = result.diagnostics_available ? stats.decode_us / 1000 : -1;
+    values[kResultBatchDecodeMs] = result.diagnostics_available ? stats.batchd_us / 1000 : -1;
+    values[kResultPromptDecodeMs] = result.diagnostics_available ? stats.prompt_us / 1000 : -1;
+    values[kResultSearchMs] = result.diagnostics_available ? stats.sample_us / 1000 : -1;
+    values[kResultFallbackRetries] = result.diagnostics_available ? stats.fallback_retries : -1;
+    values[kResultProcessCpuMs] = result.process_cpu_ms;
+    env->SetLongArrayRegion(out, 0, kResultSize, values);
+}
+
+} // namespace
+
 extern "C" JNIEXPORT jlong JNICALL
 Java_org_teslasoft_assistant_stt_LocalWhisperNative_initContextNative(
         JNIEnv *env, jclass /*clazz*/, jstring jpath) {
@@ -86,24 +153,20 @@ Java_org_teslasoft_assistant_stt_LocalWhisperNative_initContextNative(
     const char *path = env->GetStringUTFChars(jpath, nullptr);
     if (path == nullptr) return 0L;
 
-    struct whisper_context_params cparams = whisper_context_default_params();
-    cparams.use_gpu = false;
-
-    struct whisper_context *ctx = whisper_init_from_file_with_params(path, cparams);
-    if (ctx == nullptr) {
+    phosphor::LoadedWhisperModel *model = phosphor::LoadedWhisperModel::load(kWhisperBackend, path);
+    if (model == nullptr) {
         LOGW("whisper_init_from_file_with_params returned null for %s", path);
     }
 
     env->ReleaseStringUTFChars(jpath, path);
-    return reinterpret_cast<jlong>(ctx);
+    return reinterpret_cast<jlong>(model);
 }
 
 extern "C" JNIEXPORT void JNICALL
 Java_org_teslasoft_assistant_stt_LocalWhisperNative_releaseContextNative(
         JNIEnv * /*env*/, jclass /*clazz*/, jlong handle) {
     if (handle == 0L) return;
-    auto *ctx = reinterpret_cast<whisper_context *>(handle);
-    whisper_free(ctx);
+    delete reinterpret_cast<phosphor::LoadedWhisperModel *>(handle);
 }
 
 extern "C" JNIEXPORT jstring JNICALL
@@ -112,22 +175,29 @@ Java_org_teslasoft_assistant_stt_LocalWhisperNative_transcribeNative(
         jlong handle, jshortArray jpcm, jint /*sampleRate*/, jstring jlang,
         jboolean useBeam, jint beamSize, jfloat temperature,
         jboolean suppressBlank, jboolean singleSegment, jboolean noContext,
-        jstring jinitialPrompt) {
-    if (handle == 0L || jpcm == nullptr) {
-        return env->NewStringUTF("");
+        jstring jinitialPrompt, jlongArray joutResult) {
+    if (joutResult == nullptr || env->GetArrayLength(joutResult) < kResultSize) {
+        return nullptr;
     }
-    auto *ctx = reinterpret_cast<whisper_context *>(handle);
+    // Written now so every early return reports a failure, never a result.
+    phosphor::TranscriptionResult result;
+    writeResult(env, joutResult, result);
+
+    if (handle == 0L || jpcm == nullptr) {
+        return nullptr;
+    }
+    auto *model = reinterpret_cast<phosphor::LoadedWhisperModel *>(handle);
 
     jsize n = env->GetArrayLength(jpcm);
     if (n <= 0) {
-        return env->NewStringUTF("");
+        return nullptr;
     }
 
     // whisper expects float32 PCM in [-1, 1]; AudioRecord hands us int16.
     std::vector<float> samples(static_cast<size_t>(n));
     jshort *pcm = env->GetShortArrayElements(jpcm, nullptr);
     if (pcm == nullptr) {
-        return env->NewStringUTF("");
+        return nullptr;
     }
     for (jsize i = 0; i < n; i++) {
         samples[i] = static_cast<float>(pcm[i]) / 32768.0f;
@@ -188,7 +258,9 @@ Java_org_teslasoft_assistant_stt_LocalWhisperNative_transcribeNative(
     if (n_threads > 4) n_threads = 4;
     wparams.n_threads = n_threads;
 
-    int result = whisper_full(ctx, wparams, samples.data(), n);
+    // Builds the working state, runs whisper_full in it and frees it again
+    // before returning; the weights and the continuity stay with the model.
+    result = model->transcribe(wparams, samples.data(), n, g_abortRequested);
 
     if (lang != nullptr) {
         env->ReleaseStringUTFChars(jlang, lang);
@@ -197,17 +269,13 @@ Java_org_teslasoft_assistant_stt_LocalWhisperNative_transcribeNative(
         env->ReleaseStringUTFChars(jinitialPrompt, initialPrompt);
     }
 
-    if (result != 0) {
-        LOGW("whisper_full failed: %d", result);
-        return env->NewStringUTF("");
+    if (result.whisper_code != 0) {
+        LOGW("whisper_full failed: %d", result.whisper_code);
     }
 
-    std::string out;
-    int n_segs = whisper_full_n_segments(ctx);
-    for (int i = 0; i < n_segs; i++) {
-        const char *txt = whisper_full_get_segment_text(ctx, i);
-        if (txt != nullptr) out += txt;
+    writeResult(env, joutResult, result);
+    if (result.status != phosphor::TranscriptionStatus::Success) {
+        return nullptr;
     }
-
-    return env->NewStringUTF(out.c_str());
+    return env->NewStringUTF(result.text.c_str());
 }

@@ -16,6 +16,7 @@
 
 package org.teslasoft.assistant.preferences.memory.context
 
+import org.teslasoft.assistant.preferences.memory.MemoryConfiguration
 import com.aallam.openai.api.chat.ChatMessage
 import com.aallam.openai.api.chat.ChatRole
 import com.aallam.openai.api.chat.ListContent
@@ -45,7 +46,8 @@ class ApiContextAssistant(
     /** Number of Past Messages to Send (M.4 item 1). */
     private val pastExchanges: () -> Int,
     private val textAllowanceMs: Long = TEXT_ALLOWANCE_MS,
-    private val handsFreeAllowanceMs: Long = HANDS_FREE_ALLOWANCE_MS
+    private val handsFreeAllowanceMs: Long = HANDS_FREE_ALLOWANCE_MS,
+    private val replyRoomTokens: Int = HelperConversation.REPLY_ROOM_TOKENS
 ) : ContextAssistant {
 
     /** The helper's own model and the request it is sent. */
@@ -108,7 +110,7 @@ class ApiContextAssistant(
             HelperConversation.exchanges(input.conversation),
             pastExchanges().coerceAtLeast(0),
             input.message,
-            window
+            window, replyRoomTokens
         )
         val request = HelperRequest(
             HelperPrompt.INSTRUCTIONS,
@@ -142,8 +144,8 @@ class ApiContextAssistant(
     companion object {
         /** Time allowance (M.4 item 3): 8 s in text chat, 3 s in hands-free
          *  voice; no automatic retries. */
-        const val TEXT_ALLOWANCE_MS = 8_000L
-        const val HANDS_FREE_ALLOWANCE_MS = 3_000L
+        val TEXT_ALLOWANCE_MS get() = MemoryConfiguration.EMBEDDING_GEMMA.processing.contextAssistance.typedAllowanceMillis
+        val HANDS_FREE_ALLOWANCE_MS get() = MemoryConfiguration.EMBEDDING_GEMMA.processing.contextAssistance.handsFreeAllowanceMillis
 
         /** Keeps the helper's cache key apart from the chat request's. */
         const val CACHE_KEY_PREFIX = "memory-context-helper:"
@@ -201,26 +203,30 @@ object HelperConversation {
         exchanges: List<List<ContextAssistant.Turn>>,
         count: Int,
         message: String,
-        contextWindowTokens: Int?
+        contextWindowTokens: Int?,
+        replyRoomTokens: Int = REPLY_ROOM_TOKENS
     ): List<List<ContextAssistant.Turn>> {
         var kept = exchanges.takeLast(count.coerceAtLeast(0))
         if (contextWindowTokens == null) return kept
-        while (kept.isNotEmpty() && estimatedTokens(kept, message) > contextWindowTokens) {
+        while (kept.isNotEmpty() && estimatedTokens(kept, message, replyRoomTokens) > contextWindowTokens) {
             kept = kept.drop(1)
         }
         return kept
     }
 
     /** The request's estimated size plus room for the reply. */
-    fun estimatedTokens(exchanges: List<List<ContextAssistant.Turn>>, message: String): Int =
+    fun estimatedTokens(
+        exchanges: List<List<ContextAssistant.Turn>>, message: String,
+        replyRoomTokens: Int = REPLY_ROOM_TOKENS
+    ): Int =
         IncludeTextPolicy.estimateTokens(HelperPrompt.INSTRUCTIONS) +
             exchanges.flatten().sumOf { IncludeTextPolicy.estimateTokens(it.text) } +
             IncludeTextPolicy.estimateTokens(HelperPrompt.newest(message)) +
-            REPLY_ROOM_TOKENS
+            replyRoomTokens
 
     /** Room kept for the reply: one search query, which the output check
      *  limits to the embedding model's message limit (512 tokens). */
-    const val REPLY_ROOM_TOKENS = 512
+    val REPLY_ROOM_TOKENS get() = MemoryConfiguration.EMBEDDING_GEMMA.processing.contextAssistance.replyRoomTokens
 }
 
 /** The fixed, app-managed instructions and the newest message's wording

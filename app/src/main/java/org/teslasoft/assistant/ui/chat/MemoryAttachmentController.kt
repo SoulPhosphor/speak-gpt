@@ -21,12 +21,29 @@ class MemoryAttachmentController(
     companion object {
         const val MESSAGE_KEY = "manually_attached_memory_ids"
         fun fromMessage(message: Map<String, Any?>?): List<String> = decode(message?.get(MESSAGE_KEY) as? String)
+        private const val DRAFTS = "pending_memory_attachments"
+
+        /** The draft saved for [chatId], read without a chat screen. */
+        fun savedDraftIds(context: Context, chatId: String): List<String> =
+            decode(context.getSharedPreferences(DRAFTS, Context.MODE_PRIVATE).getString(chatId, null))
+
+        /** A message sent without a chat screen used [sentIds]: that draft is consumed. */
+        fun completeSavedDraft(context: Context, chatId: String, sentIds: List<String>) {
+            if (savedDraftIds(context, chatId) != sentIds) return
+            context.getSharedPreferences(DRAFTS, Context.MODE_PRIVATE).edit().remove(chatId).apply()
+        }
+
+        /** Store ids atomically with the message. Draft consumption waits for a successful commit. */
+        fun attachTo(message: MutableMap<String, Any>, ids: List<String>) {
+            if (ids.isNotEmpty()) message[MESSAGE_KEY] = JSONArray(ids).toString()
+        }
+
         private fun decode(json: String?): List<String> = try {
             val array = JSONArray(json ?: "[]")
             ManualMemorySelection((0 until array.length()).map { array.getString(it) }).ids()
         } catch (_: Exception) { emptyList() }
     }
-    private val drafts by lazy { activity.getSharedPreferences("pending_memory_attachments", Context.MODE_PRIVATE) }
+    private val drafts by lazy { activity.getSharedPreferences(DRAFTS, Context.MODE_PRIVATE) }
     private var chatId = ""
     private var bound = false
     private var chatMode = false
@@ -79,10 +96,6 @@ class MemoryAttachmentController(
             if (selectedIds.isEmpty()) remove(chatId) else putString(chatId, JSONArray(selectedIds).toString())
         }.apply()
         render()
-    }
-    /** Store ids atomically with the message. Draft consumption waits for a successful commit. */
-    fun attachTo(message: MutableMap<String, Any>, ids: List<String>) {
-        if (ids.isNotEmpty()) message[MESSAGE_KEY] = JSONArray(ids).toString()
     }
     fun completeSend(sentIds: List<String>) {
         if (selectedIds == sentIds) replace(emptyList())

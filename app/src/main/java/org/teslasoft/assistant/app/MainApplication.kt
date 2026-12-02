@@ -21,6 +21,7 @@ import android.content.ComponentCallbacks2
 import android.content.res.Configuration
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.Looper
 import cat.ereza.customactivityoncrash.config.CaocConfig
 import com.google.android.material.color.DynamicColors
 import org.conscrypt.Conscrypt
@@ -66,28 +67,42 @@ import java.security.Security
  * @see [DynamicColors.applyToActivitiesIfAvailable]
  */
 class MainApplication : Application() {
-    // Opt-in app-wide memory heartbeat (Memory usage logging, off by default).
-    // A dedicated background thread so the sample — which reads /proc and PSS —
-    // never touches the main thread. The runnable always re-posts and only
-    // *writes* when the toggle is on, so flipping the switch mid-session starts
-    // logging without an app restart, and flipping it off stops the writes.
+    // App-wide memory heartbeat. A dedicated background thread so the sample —
+    // which reads /proc and PSS — never touches the main thread. Each minute it
+    // keeps the newest reading for a memory-kill report on the next start, and
+    // writes it to the Memory Usage Log while its switch is on and a chat is
+    // active or was used in the last five minutes. Reading logs does not renew it.
     private var memSampleThread: HandlerThread? = null
     private var memSampleHandler: Handler? = null
+    private val memActivityHandler = Handler(Looper.getMainLooper())
+    private lateinit var chatMemorySampling: org.teslasoft.assistant.util.ChatMemorySampling
     private val memSampleRunnable = object : Runnable {
         override fun run() {
-            try {
-                if (Preferences.getPreferences(this@MainApplication, "").getMemoryUsageLogging()) {
-                    Logger.log(this@MainApplication, "memory_usage", "MemSample", "info",
-                        MemoryDiagnostics.snapshotFull(this@MainApplication) + " | " +
-                            org.teslasoft.assistant.util.ResourceDiagnostics.fields())
+            // Session flags belong to the main thread; PSS, encryption and disk
+            // work stay on the sampler thread. Neither thread waits for the other.
+            memActivityHandler.post {
+                val activity = try { chatMemorySampling.state() } catch (_: Throwable) { null }
+                memSampleHandler?.post {
+                    try {
+                        val sample = "activity=${activity?.activity ?: "unavailable"} | " +
+                            MemoryDiagnostics.snapshotFull(this@MainApplication) + " | " +
+                            org.teslasoft.assistant.util.ResourceDiagnostics.fields()
+                        // Keep only the newest reading for a memory-kill report.
+                        Logger.saveLastMemorySample(this@MainApplication, sample)
+                        if (activity?.shouldLog == true &&
+                            Preferences.getPreferences(this@MainApplication, "").getMemoryUsageLogging()) {
+                            Logger.log(this@MainApplication, "memory_usage", "MemSample", "info", sample)
+                        }
+                    } catch (_: Throwable) { /* diagnostics must never crash the app */ }
+                    memSampleHandler?.postDelayed(this, MEM_SAMPLE_INTERVAL_MS)
                 }
-            } catch (_: Throwable) { /* a diagnostic must never crash the app */ }
-            memSampleHandler?.postDelayed(this, MEM_SAMPLE_INTERVAL_MS)
+            }
         }
     }
 
     override fun onCreate() {
         super.onCreate()
+        chatMemorySampling = org.teslasoft.assistant.util.ChatMemorySampling(this)
         // Anchor the process-uptime clock to app start so every memory sample's
         // "sessionMin/uptime" field measures from here (touches the lazy init).
         MemoryDiagnostics.processUptimeMinutes()
@@ -95,6 +110,9 @@ class MainApplication : Application() {
         DynamicColors.applyToActivitiesIfAvailable(this)
         // Conversation index notices appear on the screen in front (Step 11).
         org.teslasoft.assistant.ui.conversationindex.ConversationIndexNotices.register(this)
+        // Conversation indexing continues after the app is closed (Step 13).
+        org.teslasoft.assistant.service.AppBackgroundIndexing.register(this)
+        // Whether one of the app's screens is in front (a hands-free Hang Up shows its chat then).
         ThemeManager.getThemeManager().applyTheme(this, isDarkThemeEnabled() && GlobalPreferences.getPreferences(this).getAmoledPitchBlack())
 
         if (android.os.Build.VERSION.SDK_INT <= android.os.Build.VERSION_CODES.P) {
@@ -282,6 +300,10 @@ class MainApplication : Application() {
             // The conversation index catches up in the background while Index Conversations is on.
             org.teslasoft.assistant.conversation.index.ConversationIndexHooks.appStarted(this)
             try {
+                // Summarizer operations the previous session left unfinished are reported once.
+                org.teslasoft.assistant.util.summarizer.SummarizerInterruptionReport.reportAtStartup(this)
+            } catch (_: Exception) { }
+            try {
                 // Crash-triggered integrity checking (Build Phase 1 gate,
                 // Build Phase 3 response). The whole-database PRAGMA
                 // integrity_check reads every page and grows with the store,
@@ -362,10 +384,8 @@ class MainApplication : Application() {
             .customCrashDataCollector(null)
             .apply()
 
-        // Start the memory heartbeat. It runs process-wide (not tied to a chat)
-        // so a leak that grows while the app sits idle is still captured; the
-        // runnable is a no-op while the toggle is off, so this costs nothing in
-        // normal use beyond a parked thread.
+        // Keep one newest reading for a memory-kill report. Visible heartbeat
+        // entries stop five minutes after chat use, even if the process survives.
         try {
             val t = HandlerThread("mem-sampler").apply { start() }
             memSampleThread = t

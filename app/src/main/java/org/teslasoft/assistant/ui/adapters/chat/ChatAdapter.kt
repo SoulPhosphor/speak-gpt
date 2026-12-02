@@ -685,6 +685,16 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
         }, 1800L)
     }
 
+    /** The last message is the user's, with no reply: it offers Retry (see [setTrailingUserRetry]). */
+    private var trailingUserRetry = false
+
+    /** Whether an unanswered last user message offers the Retry control. */
+    fun setTrailingUserRetry(enabled: Boolean) {
+        if (trailingUserRetry == enabled) return
+        trailingUserRetry = enabled
+        if (dataArray.isNotEmpty()) notifyItemChanged(dataArray.size - 1)
+    }
+
     fun setSpeakingPosition(position: Int) {
         if (position == speakingPosition) return
         val old = speakingPosition
@@ -925,7 +935,11 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
                 browse = { slot, version -> keepingActionBarInPlace { listener?.onParallelBrowse(bindingAdapterPosition.takeUnless { it == RecyclerView.NO_POSITION } ?: position, slot, version) } },
                 stop = { slot -> listener?.onParallelStop(position, slot) },
                 savePending = listener?.hasParallelUnsaved(position) == true,
-                retrySave = { listener?.onParallelRetrySave() }, preparedRead = parallelRead)
+                retrySave = { listener?.onParallelRetrySave() }, preparedRead = parallelRead,
+                imageRequests = listener?.pendingParallelImageSlots(position).orEmpty(),
+                browseModel = { slot, version -> keepingActionBarInPlace {
+                    listener?.onParallelModelBrowse(bindingAdapterPosition.takeUnless { it == RecyclerView.NO_POSITION } ?: position, slot, version)
+                } })
             if (parallel) versionNav?.visibility = View.GONE else updateVersionNav(chatMessage, position)
 
             btnDetails.setOnClickListener { anchor ->
@@ -2148,7 +2162,19 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
             val isBot = chatMessage["isBot"] == true
             val isImage = chatMessage["message"].toString().startsWith("~file:")
             val isLast = position == dataArray.size - 1
-            if (isBot && (!isImage || isLast)) {
+            // An unanswered last message of the user's offers Retry, which sends it again.
+            if (!isBot && isLast && trailingUserRetry) {
+                btnRetry.visibility = View.VISIBLE
+                btnRetry.setImageResource(R.drawable.ic_retry)
+                btnRetry.contentDescription = context.getString(R.string.btn_msg_retry)
+                btnRetry.tooltipText = context.getString(R.string.btn_msg_retry)
+                btnRetry.setOnClickListener {
+                    if (!bulkActionMode) {
+                        val pos = bindingAdapterPosition
+                        listener?.onRegenerate(if (pos != RecyclerView.NO_POSITION) pos else position)
+                    }
+                }
+            } else if (isBot && (!isImage || isLast)) {
                 btnRetry.visibility = View.VISIBLE
                 // A summarized reply regenerates in a Summarizer chat; its
                 // section is then resummarized or kept (owner ruling, Oct 4 2026).
@@ -2793,6 +2819,8 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
          * remeasure themselves line by line against the same live bounds.
          */
         private fun updatePortraitFlowGeometry() {
+            val parallelControls = itemView.findViewById<View>(R.id.parallel_response_controls)
+            val parallelVisible = parallelControls?.visibility == View.VISIBLE
             val metaVisible = messageMeta?.visibility == View.VISIBLE
             val reasoningVisible = reasoningContainer?.visibility == View.VISIBLE
             val nameVisible = boundShowsName && username.visibility == View.VISIBLE
@@ -2806,7 +2834,21 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
                 0
             }
 
-            setTopMargin(messageMeta, if (metaVisible) metaNameClearance else 0)
+            if (parallelVisible) {
+                val contentTop = boundsInRow(bubbleBg).top + bubbleBg.paddingTop
+                val nameBottom = listOfNotNull(
+                    username.takeIf { it.visibility == View.VISIBLE }?.let(::boundsInRow)?.bottom,
+                    bubbleName?.takeIf { it.visibility == View.VISIBLE }?.let(::boundsInRow)?.bottom,
+                    btnSpeakTop?.takeIf { it.visibility == View.VISIBLE }?.let(::boundsInRow)?.bottom
+                ).maxOrNull() ?: contentTop
+                val portraitBottom = icon.takeIf { boundShowsPortrait && it.visibility == View.VISIBLE }
+                    ?.let(::boundsInRow)?.bottom ?: contentTop
+                val anchorBottom = bubbleName?.takeIf { it.visibility == View.VISIBLE }
+                    ?.let(::boundsInRow)?.bottom ?: contentTop
+                setTopMargin(parallelControls, org.teslasoft.assistant.ui.chat.parallel.ParallelCarouselGeometry.clearance(
+                    anchorBottom, nameBottom, portraitBottom, dimensionPixelSize(R.dimen.chat_name_body_gap)))
+            } else setTopMargin(parallelControls, 0)
+            setTopMargin(messageMeta, if (metaVisible && !parallelVisible) metaNameClearance else 0)
             setTopMargin(
                 reasoningContainer,
                 if (!reasoningVisible) {
@@ -2815,12 +2857,12 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
                     // One intentionally blank metadata line before Thinking.
                     messageMeta?.lineHeight ?: 0
                 } else {
-                    bodyNameClearance
+                    if (parallelVisible) 0 else bodyNameClearance
                 }
             )
             setTopMargin(
                 message,
-                if (boundIsGeneratedImage || metaVisible || reasoningVisible) 0
+                if (parallelVisible || boundIsGeneratedImage || metaVisible || reasoningVisible) 0
                 else bodyNameClearance
             )
 
@@ -3626,8 +3668,10 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
 
     interface OnUpdateListener {
         fun hasParallelUnsaved(position: Int): Boolean = false
+        fun pendingParallelImageSlots(position: Int): Set<String> = emptySet()
         fun onParallelRetrySave() {}
         fun onParallelBrowse(position: Int, slotId: String, versionId: String) {}
+        fun onParallelModelBrowse(position: Int, slotId: String, versionId: String) = onParallelBrowse(position, slotId, versionId)
         fun onParallelStop(position: Int, slotId: String?) {}
         fun onParallelEdit(target: ParallelReplyEditTarget, text: String) {}
         fun onRetryClick()

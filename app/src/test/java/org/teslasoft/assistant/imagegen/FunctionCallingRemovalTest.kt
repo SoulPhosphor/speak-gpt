@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.imagegen
 
+import org.teslasoft.assistant.testing.readChatSource
+
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -37,7 +39,7 @@ class FunctionCallingRemovalTest {
         val candidates = listOf(File(relative), File("app/$relative"))
         val file = candidates.firstOrNull { it.exists() }
             ?: throw AssertionError("$relative not found from " + File(".").absolutePath)
-        return file.readText()
+        return file.readChatSource()
     }
 
     private val chatActivity =

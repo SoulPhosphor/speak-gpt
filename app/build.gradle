@@ -42,10 +42,17 @@ android {
     sourceSets {
         androidTest {
             assets.srcDir 'src/test/resources'
+            // The conversation-recall evaluation runner, shared by the JVM
+            // development check and the emulator run with the real model.
+            java.srcDir 'src/recallEval/java'
+        }
+        test {
+            java.srcDir 'src/recallEval/java'
         }
     }
 
     testOptions {
+        unitTests.includeAndroidResources = true
         unitTests.all {
             // Keep framework regression failures diagnosable in CI logs.
             testLogging.exceptionFormat = 'full'
@@ -280,4 +287,5 @@ dependencies {
     androidTestImplementation 'androidx.test:runner:1.5.2'
     androidTestImplementation 'androidx.test:core:1.5.0'
     androidTestImplementation 'androidx.test.ext:junit:1.1.5'
+    androidTestImplementation 'androidx.test.uiautomator:uiautomator:2.3.0'
 }

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/root" android:layout_width="match_parent"
+    android:layout_height="match_parent" android:orientation="vertical">
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/action_bar" style="@style/Widget.App.ActionBar" android:layout_width="match_parent">
+        <ImageButton android:id="@+id/btn_back" style="@style/Widget.App.ActionBar.BackButton" />
+        <TextView android:id="@+id/activity_title" style="@style/Widget.App.ActionBar.Title"
+            android:text="@string/export_logs" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
+    <ScrollView android:id="@+id/scroll" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1" android:fillViewport="false"
+        android:clipToPadding="false">
+        <LinearLayout android:id="@+id/export_configuration" style="@style/Widget.App.Page.Content">
+            <TextView style="@style/Widget.App.Section.Title" android:text="@string/export_select_logs" />
+            <TextView style="@style/Widget.App.Section.Hint" android:text="@string/export_select_hint" />
+            <TextView android:id="@+id/export_selected" style="@style/Widget.App.Section.Hint" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/export_select_all"
+                style="@style/AppButton.Primary.Inline" android:text="@string/export_select_all" />
+            <LinearLayout android:id="@+id/export_log_choices" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:orientation="vertical" />
+            <TextView style="@style/Widget.App.Section.Title" android:text="@string/export_range" />
+            <TextView style="@style/Widget.App.Section.Hint" android:text="@string/export_range_hint" />
+            <RadioGroup android:id="@+id/export_range_choices" style="@style/Widget.App.Row.RadioGroup">
+                <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/export_all"
+                    style="@style/Widget.App.Row.Radio" android:text="@string/export_all_records" />
+                <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/export_recent"
+                    style="@style/Widget.App.Row.Radio" android:text="@string/export_recent" />
+            </RadioGroup>
+            <LinearLayout android:id="@+id/export_period" style="@style/Widget.App.LogExport.Period">
+                <TextView style="@style/Widget.App.Dropdown.CanonicalLabel" android:text="@string/export_last" />
+                <EditText android:id="@+id/export_duration" style="@style/Widget.App.LogExport.Duration"
+                    android:inputType="numberDecimal" android:singleLine="true" android:maxLength="24"
+                    android:imeOptions="actionDone"
+                    android:contentDescription="@string/export_duration" android:importantForAutofill="no" />
+                <TextView android:id="@+id/export_unit" style="@style/Widget.App.LogExport.Unit"
+                    android:contentDescription="@string/export_unit" />
+            </LinearLayout>
+            <TextView style="@style/Widget.App.Section.Hint" android:text="@string/export_legacy_note" />
+            <TextView style="@style/Widget.App.Section.Title" android:text="@string/export_format" />
+            <com.google.android.material.checkbox.MaterialCheckBox android:id="@+id/export_txt"
+                style="@style/Widget.App.LogExport.CheckBox" android:text="@string/export_txt" />
+            <TextView style="@style/Widget.App.Section.Hint" android:text="@string/export_txt_hint" />
+            <com.google.android.material.checkbox.MaterialCheckBox android:id="@+id/export_json"
+                style="@style/Widget.App.LogExport.CheckBox" android:text="@string/export_json" />
+            <TextView style="@style/Widget.App.Section.Hint" android:text="@string/export_json_hint" />
+        </LinearLayout>
+    </ScrollView>
+    <!-- Bounded footer also scrolls at large font sizes / landscape with the IME open. -->
+    <ScrollView android:id="@+id/export_footer_scroll" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:fillViewport="false">
+        <LinearLayout android:id="@+id/export_footer" style="@style/Widget.App.LogExport.Footer">
+            <TextView style="@style/Widget.App.LogExport.SummaryTitle" android:text="@string/export_summary" />
+            <TextView android:id="@+id/export_summary_text" style="@style/Widget.App.Row.Subtitle" />
+            <TextView android:id="@+id/export_status" style="@style/Widget.App.Section.Hint"
+                android:accessibilityLiveRegion="polite" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/export_action"
+                style="@style/AppButton.Primary" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="@string/export_logs" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

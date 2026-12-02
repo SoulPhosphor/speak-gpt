@@ -1,5 +1,7 @@
 package org.teslasoft.assistant.preferences.profileimages
 
+import org.teslasoft.assistant.testing.readChatSource
+
 import java.io.File
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -64,10 +66,10 @@ class ProfileImageSurfaceContractTest {
     private fun source(relative: String): String {
         val path = "src/main/java/org/teslasoft/assistant/$relative"
         return listOf(File(path), File("app/$path"))
-            .firstOrNull { it.isFile }?.readText() ?: error("Missing $relative")
+            .firstOrNull { it.isFile }?.readChatSource() ?: error("Missing $relative")
     }
 
     private fun sourceText(path: String): String =
         listOf(File(path), File("app/$path"))
-            .firstOrNull { it.isFile }?.readText() ?: error("Missing $path")
+            .firstOrNull { it.isFile }?.readChatSource() ?: error("Missing $path")
 }

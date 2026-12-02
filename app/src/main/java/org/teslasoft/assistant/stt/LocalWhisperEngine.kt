@@ -816,9 +816,14 @@ class LocalWhisperEngine private constructor() {
     enum class Phase { LOADING_MODEL, TRANSCRIBING }
 
     /**
-     * Stops capture and transcribes the accumulated samples. Returns the
-     * trimmed transcript on success, null on any failure (model load,
-     * whisper_full error, empty audio, missing context).
+     * Stops capture and transcribes the accumulated samples.
+     *
+     * Returns [LocalWhisperTranscription.Text] with the trimmed transcript;
+     * [LocalWhisperTranscription.NoTranscript] when Whisper produced no usable
+     * speech, there was no audio, or no model could be used; and
+     * [LocalWhisperTranscription.Failed] when Whisper itself could not finish
+     * (its working memory could not be created, the run was stopped, or it
+     * failed) — never an empty transcript in that case.
      *
      * [onPhase] is invoked on the caller's dispatcher (Main when launched
      * from a UI coroutine) as the work moves from loading the model to
@@ -829,11 +834,11 @@ class LocalWhisperEngine private constructor() {
         activeModelId: String,
         language: String = "en",
         onPhase: ((Phase) -> Unit)? = null
-    ): String? {
+    ): LocalWhisperTranscription {
         val totalStartMs = SystemClock.elapsedRealtime()
         val capture = activeCapture
         if (!isCapturing && capture == null) {
-            return null
+            return LocalWhisperTranscription.NoTranscript("not-recording")
         }
         val captureTurn = capture?.turn ?: turnNumber
         val appContext = context.applicationContext
@@ -879,7 +884,7 @@ class LocalWhisperEngine private constructor() {
                         "captureShutdown=${captureShutdownMs}ms modelPrep=0ms mutexWait=0ms " +
                         "nativeDecode=0ms " + HandsFreeService.wakeLockDiagnostics().asLogFields()
             )
-            return null
+            return LocalWhisperTranscription.NoTranscript("empty-audio")
         }
 
         // Time the model-load phase separately from decode: a cold load (model
@@ -898,7 +903,7 @@ class LocalWhisperEngine private constructor() {
                         "mutexWait=0ms nativeDecode=0ms " +
                         HandsFreeService.wakeLockDiagnostics().asLogFields()
             )
-            return null
+            return LocalWhisperTranscription.NoTranscript("model-unavailable")
         }
         val loadMs = SystemClock.elapsedRealtime() - loadStart
 
@@ -931,25 +936,43 @@ class LocalWhisperEngine private constructor() {
             // under that same lock, so it cannot be freed while we use it.
             modelContext.withTranscription(activeModelId) { handle ->
                 val mutexWaitMs = SystemClock.elapsedRealtime() - mutexWaitStartMs
-                var decodeMs = 0L
+                val decoder = if (useBeam) "beam($beamSize)" else "greedy"
+                var nativeMs = 0L
+                var stateBuildMs = 0L
+                var inferenceMs = 0L
+                var performance = WhisperRunPerformance()
+                val thermalBefore = if (perfLog) MemoryDiagnostics.thermalStatus(appContext) else "?"
                 var nativeBeforeDecodeMb = 0L
                 var outcome = "native-error"
-                val decodeStartedAtMs = SystemClock.elapsedRealtime()
+                val nativeStartedAtMs = SystemClock.elapsedRealtime()
                 try {
                     if (handle == 0L) {
                         // Released or switched away after it was ensured above.
                         outcome = "model-handle-missing"
-                        return@withTranscription null
+                        return@withTranscription LocalWhisperTranscription.NoTranscript(outcome)
                     }
                     nativeBeforeDecodeMb = ResourceDiagnostics.nativeHeapMb()
+                    val out = WhisperNativeResult.newOutArray()
                     val text = LocalWhisperNative.transcribeNative(
                         handle, samples, SAMPLE_RATE, language,
                         useBeam, beamSize, temperature,
-                        suppressBlank, singleSegment, noContext, initialPrompt
+                        suppressBlank, singleSegment, noContext, initialPrompt, out
                     )
-                    decodeMs = SystemClock.elapsedRealtime() - decodeStartedAtMs
-                    val summary = "model=$activeModelId audio=${audioMs}ms decode=${decodeMs}ms " +
-                            "decoder=${if (useBeam) "beam($beamSize)" else "greedy"} temp=$temperature " +
+                    nativeMs = SystemClock.elapsedRealtime() - nativeStartedAtMs
+                    val result = WhisperNativeResult.read(out, text)
+                    stateBuildMs = result.stateBuildMs
+                    inferenceMs = result.inferenceMs
+                    performance = result.performance
+                    val failure = LocalWhisperFailure.fromNative(
+                        result, activeModelId, audioMs, decoder, captureTurn
+                    )
+                    if (failure != null) {
+                        outcome = failure.outcome
+                        return@withTranscription LocalWhisperTranscription.Failed(failure)
+                    }
+                    val transcript = result.text.orEmpty()
+                    val summary = "model=$activeModelId audio=${audioMs}ms decode=${inferenceMs}ms " +
+                            "decoder=$decoder temp=$temperature " +
                             "suppressBlank=$suppressBlank singleSegment=$singleSegment noContext=$noContext " +
                             "prompt=${if (initialPrompt.isBlank()) "none" else "${initialPrompt.length} chars"} " +
                             "cleanup=$cleanup"
@@ -959,51 +982,62 @@ class LocalWhisperEngine private constructor() {
                             Logger.log(context.applicationContext, "event", "WhisperParams", "debug", summary)
                         } catch (_: Throwable) { /* diagnostics must never break STT */ }
                     }
-                    // Whisper performance logging (opt-in, Performance Log): one
-                    // line per transcription isolating audio length / model-load /
-                    // decode, with a compact memory snapshot so a slow decode can
-                    // be read against the phone's memory pressure at that instant.
-                    // This is the direct diagnostic for "Whisper suddenly takes
-                    // forever" — separate channel so it never buries the voice log.
-                    if (perfLog) {
-                        try {
-                            val perfLine = "turn=$captureTurn sessionMin=${MemoryDiagnostics.processUptimeMinutes()} " +
-                                    "audio=${audioMs}ms load=${loadMs}ms decode=${decodeMs}ms model=$activeModelId " +
-                                                    "decoder=${if (useBeam) "beam($beamSize)" else "greedy"} " +
-                                    "nativeBefore=${nativeBeforeDecodeMb}MB | " +
-                                    MemoryDiagnostics.snapshotCompact(appContext)
-                            Logger.log(appContext, "whisper_perf", "WhisperPerf", "info", perfLine)
-                        } catch (_: Throwable) { /* diagnostics must never break STT */ }
-                    }
                     // After stripping non-speech markers, Whisper-generated
                     // punctuation around them ("[Music].", "♪♪♪…") can leave
                     // a content-less remainder like "." or "…". Treat that as
                     // empty so hands-free re-arms the mic instead of submitting
                     // bare punctuation as a "real" transcript.
-                    val filtered = if (cleanup) filterNonSpeechMarkers(text) else text.trim()
+                    val filtered = if (cleanup) filterNonSpeechMarkers(transcript) else transcript.trim()
                     if (filtered.any { it.isLetterOrDigit() }) {
                         outcome = "success"
-                        filtered
+                        LocalWhisperTranscription.Text(filtered)
                     } else {
                         outcome = "empty-transcript"
-                        null
+                        LocalWhisperTranscription.NoTranscript(outcome)
                     }
                 } catch (t: Throwable) {
                     Log.w(TAG, "transcribeNative threw", t)
-                    outcome = "native-error-${t.javaClass.simpleName}"
-                    null
+                    val failure = LocalWhisperFailure(
+                        kind = LocalWhisperFailure.Kind.NATIVE_ERROR,
+                        whisperCode = null,
+                        errorClass = t.javaClass.simpleName,
+                        modelId = activeModelId,
+                        audioMs = audioMs,
+                        decoder = decoder,
+                        stateBuildMs = stateBuildMs,
+                        turn = captureTurn
+                    )
+                    outcome = failure.outcome
+                    LocalWhisperTranscription.Failed(failure)
                 } finally {
-                    if (decodeMs == 0L) {
-                        decodeMs = SystemClock.elapsedRealtime() - decodeStartedAtMs
+                    if (nativeMs == 0L) {
+                        nativeMs = SystemClock.elapsedRealtime() - nativeStartedAtMs
+                    }
+                    // Whisper performance logging (opt-in, Performance Log): one
+                    // line per transcription that reached the model, whatever its
+                    // outcome, isolating audio length / model-load / working-
+                    // state build / decode, with a compact memory snapshot so a
+                    // slow or failed decode can be read against the phone's
+                    // memory pressure at that instant.
+                    if (perfLog && outcome != "model-handle-missing") {
+                        try {
+                            val perfLine = "turn=$captureTurn outcome=$outcome " +
+                                    "sessionMin=${MemoryDiagnostics.processUptimeMinutes()} " +
+                                    "audio=${audioMs}ms load=${loadMs}ms stateBuild=${stateBuildMs}ms " +
+                                    "decode=${inferenceMs}ms model=$activeModelId decoder=$decoder " +
+                                    "nativeBefore=${nativeBeforeDecodeMb}MB | " +
+                                    MemoryDiagnostics.snapshotCompact(appContext) + " | " +
+                                    performance.asLogFields() + " thermalBefore=$thermalBefore"
+                            Logger.log(appContext, "whisper_perf", "WhisperPerf", "info", perfLine)
+                        } catch (_: Throwable) { /* diagnostics must never break STT */ }
                     }
                     logAudioHealthTiming(
-                        // Same levels as before: a missing model handle stays a warning.
-                        level = if (outcome.startsWith("native-error") ||
-                            outcome == "model-handle-missing") "warning" else "debug",
+                        // A missing model handle or any failure is a warning.
+                        level = if (outcome == "success" || outcome == "empty-transcript") "debug" else "warning",
                         message = "Transcription end: turn=$captureTurn outcome=$outcome " +
                                 "total=${SystemClock.elapsedRealtime() - totalStartMs}ms " +
                                 "captureShutdown=${captureShutdownMs}ms modelPrep=${loadMs}ms " +
-                                "mutexWait=${mutexWaitMs}ms nativeDecode=${decodeMs}ms " +
+                                "mutexWait=${mutexWaitMs}ms nativeDecode=${nativeMs}ms " +
                                 HandsFreeService.wakeLockDiagnostics().asLogFields()
                     )
                 }

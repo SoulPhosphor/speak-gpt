@@ -7,6 +7,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.testing.readChatSource
+
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -89,7 +91,7 @@ class ActiveMemoriesSourceContractTest {
             File(System.getProperty("user.dir"), path),
             File(System.getProperty("user.dir"), "app/$path")
         )
-        return candidates.firstOrNull(File::isFile)?.readText()
+        return candidates.firstOrNull(File::isFile)?.readChatSource()
             ?: error("Could not locate $relative")
     }
 }

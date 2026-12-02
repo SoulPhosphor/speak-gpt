@@ -18,6 +18,10 @@ package org.teslasoft.assistant.util.summarizer
 
 import org.teslasoft.assistant.providers.ProviderFailureLoggingPolicy
 import android.content.Context
+import android.os.SystemClock
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import org.teslasoft.assistant.util.summarizer.SummarizerProgress.Stage
 import com.aallam.openai.api.chat.ChatCompletionRequest
 import com.aallam.openai.api.chat.ChatMessage
 import com.aallam.openai.api.chat.ChatRole
@@ -70,7 +74,8 @@ import io.ktor.client.plugins.api.Send
 import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.client.plugins.observer.ResponseObserver
 import io.ktor.client.request.setBody
-import io.ktor.client.statement.bodyAsText
+import io.ktor.http.charset
+import io.ktor.utils.io.core.readText
 import io.ktor.http.ContentType
 import io.ktor.http.content.TextContent
 import kotlin.time.Duration.Companion.seconds
@@ -112,14 +117,24 @@ class SummarizerController(
             val kind: OperationKind,
             val chatName: String,
             val requestedMessages: Int,
-            val successfulMessages: Int
+            val successfulMessages: Int,
+            val progress: SummarizerProgress? = null
         ) : OperationState {
             /** How far through the run is, from messages actually done. */
             val percent: Int
                 get() = if (requestedMessages <= 0) 0
                 else (successfulMessages.toLong() * 100 / requestedMessages).toInt().coerceIn(0, 100)
         }
-        data class Succeeded(val kind: OperationKind, val chatName: String) : OperationState
+        data class Succeeded(
+            val kind: OperationKind, val chatName: String,
+            val progress: SummarizerProgress? = null
+        ) : OperationState
+        /**
+         * An automatic summary that saved some sections while others it made
+         * were discarded because the conversation changed (Owner, 2026-11-25).
+         * The saved sections stay; this is not success and not an error.
+         */
+        data class PartiallyUpdated(val kind: OperationKind, val chatName: String) : OperationState
         data class Failed(
             val kind: OperationKind,
             val chatName: String,
@@ -195,12 +210,14 @@ class SummarizerController(
     private var lastFailureCategory: SummarizerErrorCategory? = null
     private var lastFailureProviderError: String? = null
     private var terminalClearJob: Job? = null
+    private var progressSequence = 0L
 
     companion object {
         /** Which kind of work [state] reports, or null for Idle. */
         fun kindOf(state: OperationState): OperationKind? = when (state) {
             is OperationState.Running -> state.kind
             is OperationState.Succeeded -> state.kind
+            is OperationState.PartiallyUpdated -> state.kind
             is OperationState.Failed -> state.kind
             is OperationState.Cancelled -> state.kind
             OperationState.Idle -> null
@@ -259,6 +276,7 @@ class SummarizerController(
     /** Cancel after "Compaction complete!": puts the chat back exactly as it
      *  was before compacting (owner ruling, Oct 4 2026). */
     fun discardFinishedCompaction(): Boolean {
+        dismissFinishedProgress()
         val (checkpoint, chatId) = finishedCompactionCheckpoint ?: return false
         finishedCompactionCheckpoint = null
         if (chatId != chatIdProvider()) return false
@@ -270,6 +288,11 @@ class SummarizerController(
     /** Okay after "Compaction complete!": the compaction stays. */
     fun keepFinishedCompaction() {
         finishedCompactionCheckpoint = null
+        dismissFinishedProgress()
+    }
+
+    fun dismissFinishedProgress() {
+        if (operationState is OperationState.Succeeded) setOperationState(OperationState.Idle)
     }
 
     /** The compaction regeneration lock when the current run started. */
@@ -316,9 +339,20 @@ class SummarizerController(
         force: Boolean,
         chatName: String = "",
         snapshotProvider: () -> Snapshot?,
-        onFinished: ((Boolean) -> Unit)? = null
+        onFinished: ((Boolean) -> Unit)? = null,
+        /**
+         * Whether the chat's stored messages cannot be read now (an actual
+         * failure), as opposed to the chat having changed or closed. Read
+         * only when [snapshotProvider] returns null.
+         */
+        storageUnavailable: () -> Boolean = { false }
     ) {
         if (manualCompactionRunning || outlineRunning || isRunning()) return
+        cycleResult = SummaryCycleResult()
+        this.storageUnavailable = storageUnavailable
+        // The record this cycle creates, so its own clean-up removes it however its state is masked.
+        val cycleRecord = arrayOfNulls<String>(1)
+        summaryRecordHolder = cycleRecord
         job = scope.launch {
             var advancedAny = false
             try {
@@ -341,20 +375,28 @@ class SummarizerController(
             } catch (e: Exception) {
                 recordUnexpectedFailure(e, OperationKind.SUMMARIZING, chatName)
             } finally {
+                val result = cycleResult
                 if (operationState is OperationState.Running) {
+                    val failure = lastFailureCategory
                     setOperationState(
-                        if (lastFailureCategory == null) {
-                            OperationState.Succeeded(OperationKind.SUMMARIZING, chatName)
-                        } else {
-                            OperationState.Failed(
+                        when (SummaryCycleResult.endOf(result, failure != null)) {
+                            SummaryCycleResult.End.FAILED -> OperationState.Failed(
+                                OperationKind.SUMMARIZING, chatName, failure ?: SummarizerErrorCategory.UNEXPECTED
+                            )
+                            SummaryCycleResult.End.SUCCEEDED -> OperationState.Succeeded(OperationKind.SUMMARIZING, chatName)
+                            SummaryCycleResult.End.PARTIAL -> OperationState.PartiallyUpdated(OperationKind.SUMMARIZING, chatName)
+                            SummaryCycleResult.End.SUPERSEDED -> OperationState.Cancelled(
                                 OperationKind.SUMMARIZING,
                                 chatName,
-                                lastFailureCategory!!
+                                (operationState as? OperationState.Running)?.successfulMessages ?: 0
                             )
                         }
                     )
                 }
-                onFinished?.invoke(advancedAny && lastFailureCategory == null)
+                endRun(OperationKind.SUMMARIZING, cycleRecord[0])
+                if (summaryRecordHolder === cycleRecord) summaryRecordHolder = null
+                // A catch-up is complete only when nothing this run made was thrown away.
+                onFinished?.invoke(advancedAny && lastFailureCategory == null && result.discarded == 0 && !result.stoppedEarly)
             }
         }
     }
@@ -394,6 +436,7 @@ class SummarizerController(
                 0
             )
         )
+        val compactionRecord = runToken(OperationKind.COMPACTING)
         job = scope.launch {
             var committed = false
             try {
@@ -432,6 +475,7 @@ class SummarizerController(
                         }
                     )
                 }
+                endRun(OperationKind.COMPACTING, compactionRecord)
                 onFinished(committed)
             }
         }
@@ -466,6 +510,7 @@ class SummarizerController(
         setOperationState(
             OperationState.Running(OperationKind.OUTLINING, chatName, snapshot.entries.size, 0)
         )
+        val outlineRecord = runToken(OperationKind.OUTLINING)
         job = scope.launch {
             var committed = false
             try {
@@ -496,6 +541,7 @@ class SummarizerController(
                         }
                     )
                 }
+                endRun(OperationKind.OUTLINING, outlineRecord)
                 onFinished(committed)
             }
         }
@@ -563,7 +609,8 @@ class SummarizerController(
             ChatOutlines.isFull(current) -> return null
             else -> ChatOutlines.afterGenerateNew(current, outline, prompt.id, prompt.name)
         }
-        prefs.setChatOutlines(ChatOutlines.toJson(updated))
+        progressStage(Stage.SAVING_OUTLINE)
+        prefs.setChatOutlines(ChatOutlines.toJson(updated), runToken(OperationKind.OUTLINING))
         notifyStateChanged()
         return outline
     }
@@ -574,8 +621,10 @@ class SummarizerController(
         if (chatId.isBlank()) return
         val prefs = Preferences.getPreferences(appContext, chatId)
         if (prefs.getChatOutlineTags().isNotBlank()) return
+        progressStage(Stage.GENERATING_TAGS)
         val tags = suggestOutlineTags(outline) ?: return
         if (chatIdProvider() == chatId && prefs.getChatOutlineTags().isBlank()) {
+            progressStage(Stage.SAVING_OUTLINE)
             prefs.setChatOutlineTags(tags)
             notifyStateChanged()
         }
@@ -591,13 +640,15 @@ class SummarizerController(
         val body = SummarizerPrompts.outlineTagsRequestBody(outline)
         val evidence = SummarizerDiagnostics.RequestEvidence()
         val privateValues = listOf(body, outline, endpoint.apiKey)
+        val report = requestProgress(model, tags = true)
         val text = try {
             withContext(Dispatchers.IO) {
                 summarizerCompletion(
                     Preferences.getPreferences(appContext, chatIdProvider()),
                     endpoint, model, requestFavorite?.selectedProvider.orEmpty(),
                     routingResolution.providerJson, UsageFunction.OUTLINING, evidence,
-                    listOf(ChatMessage(role = ChatRole.User, content = body))
+                    listOf(ChatMessage(role = ChatRole.User, content = body)),
+                    onProgress = report
                 )
             }.trim()
         } catch (e: CancellationException) {
@@ -966,10 +1017,12 @@ class SummarizerController(
             redone != null -> CompactionVersions.afterRedoNewest(priorVersions, added)
             else -> CompactionVersions.afterCompaction(priorVersions, added)
         }
+        progressStage(Stage.SAVING_COMPACTION)
         if (!prefs.commitManualCompaction(
                 summary, target, false, target,
                 versionsJson = CompactionVersions.toJson(versions),
-                regenerationLock = CompactionVersions.furthestCount(versions)
+                regenerationLock = CompactionVersions.furthestCount(versions),
+                runSaved = runToken(OperationKind.COMPACTING)
             )
         ) {
             val configuredModel = prefs.getSummarizerModel()
@@ -1004,7 +1057,15 @@ class SummarizerController(
         chatName: String,
         snapshotProvider: () -> Snapshot?
     ): Boolean {
-        val snapshot = snapshotProvider() ?: return false
+        val snapshot = snapshotProvider() ?: run {
+            // A run already going that can no longer read the chat: an actual failure when its
+            // storage is unavailable, otherwise the chat closed or is changing and the run stops.
+            if (operationState is OperationState.Running) {
+                if (storageUnavailable()) recordChatUnreadable(chatName)
+                else cycleResult = cycleResult.copy(stoppedEarly = true)
+            }
+            return false
+        }
         val chatId = chatIdProvider()
         if (chatId.isBlank()) return false
         val prefs = Preferences.getPreferences(appContext, chatId)
@@ -1017,7 +1078,11 @@ class SummarizerController(
             return false
         }
         val current = snapshot.sources()
-        if (current.any { it.id.isBlank() }) return false
+        if (current.any { it.id.isBlank() }) {
+            // Messages still waiting for their permanent IDs: the run stops; nothing is claimed.
+            if (operationState is OperationState.Running) cycleResult = cycleResult.copy(stoppedEarly = true)
+            return false
+        }
         val sections = SummarySectionStore.load(prefs, current) ?: run {
             recordStorageFailure(prefs, chatName, "Could not load Summary Sections.")
             return false
@@ -1034,7 +1099,10 @@ class SummarizerController(
                 ?: return false
             current.subList(range.first, range.last + 1).toList()
         }
-        if (owned.isEmpty()) return false
+        if (owned.isEmpty()) {
+            if (operationState is OperationState.Running) cycleResult = cycleResult.copy(stoppedEarly = true)
+            return false
+        }
         val start = current.indexOfFirst { it.id == owned.first().id }
         val context = SummarySections.contextBefore(current, start).toList()
 
@@ -1045,40 +1113,60 @@ class SummarizerController(
             )
         }
 
-        val runtime = resolveFoldRuntime(prefs, SummarizerPromptSets.Kind.SUMMARY) ?: return false
-        val text = requestSection(runtime, owned, context) ?: return false
+        val testRequest = sectionRequestForTest
+        val runtime = if (testRequest != null) null
+        else resolveFoldRuntime(prefs, SummarizerPromptSets.Kind.SUMMARY) ?: return false
+        SummarizerRunRecords.sectionStarted(appContext, chatId, runToken(OperationKind.SUMMARIZING))
+        val text = (if (runtime != null) requestSection(runtime, owned, context) else testRequest?.invoke(owned))
+            ?: return false
 
         // Never save a summary written from messages that changed meanwhile.
-        val latest = snapshotProvider()?.sources() ?: return false
+        val latest = snapshotProvider()?.sources() ?: run {
+            if (storageUnavailable()) recordChatUnreadable(chatName) else discardStale()
+            return false
+        }
         if (chatIdProvider() != chatId ||
             !SummarySections.sourceStillCurrent(owned, context, latest)
-        ) return false
+        ) {
+            discardStale()
+            return false
+        }
         val fresh = SummarySectionStore.load(prefs, latest) ?: run {
             recordStorageFailure(prefs, chatName, "Could not load Summary Sections before saving.")
             return false
         }
         val updated = if (replacing != null) {
             val target = fresh.firstOrNull { it.id == replacing.id }
-            if (!SummarySections.canCommitReplacement(replacing, target)) return false
+            if (!SummarySections.canCommitReplacement(replacing, target)) {
+                discardStale()
+                return false
+            }
             fresh.map {
                 if (it.id == replacing.id) SummarySections.newSection(owned, context, text, it.id) else it
             }
         } else {
-            if (SummarySections.coveredCount(fresh, latest) != start) return true
+            if (SummarySections.coveredCount(fresh, latest) != start) {
+                // Another save covered these messages first: this section is not saved.
+                discardStale()
+                return true
+            }
             fresh + SummarySections.newSection(owned, context, text)
         }
-        if (!SummarySectionStore.save(prefs, updated)) {
+        val savedMark = runToken(OperationKind.SUMMARIZING)?.let { SummarizerRunRecords.summarySaved(it, cycleResult.saved + 1) }
+        if (!SummarySectionStore.save(prefs, updated, savedMark)) {
             recordFailure(
-                prefs, SummarizerErrorCategory.SAVE_FAILED, runtime.endpoint.label, runtime.model,
+                prefs, SummarizerErrorCategory.SAVE_FAILED, runtime?.endpoint?.label ?: "Not Reported",
+                runtime?.model ?: prefs.getSummarizerModel(),
                 httpStatus = null, detail = null
             )
             return false
         }
         if (!prefs.advanceSummaryRegenerationLockBoundary(SummarySections.coveredCount(updated, latest))) {
-            recordFailure(prefs, SummarizerErrorCategory.SAVE_FAILED, runtime.endpoint.label,
-                runtime.model, null, "Could not save the Summary Section regeneration boundary. Technical details were recorded in the Error Log.")
+            recordFailure(prefs, SummarizerErrorCategory.SAVE_FAILED, runtime?.endpoint?.label ?: "Not Reported",
+                runtime?.model ?: prefs.getSummarizerModel(), null, "Could not save the Summary Section regeneration boundary. Technical details were recorded in the error log.")
             return false
         }
+        cycleResult = cycleResult.copy(saved = cycleResult.saved + 1)
         notifyStateChanged()
         val running = operationState as? OperationState.Running
         if (running?.kind == OperationKind.SUMMARIZING) {
@@ -1305,6 +1393,8 @@ class SummarizerController(
         overrunTokens: Int = 0,
         purpose: FoldPurpose = FoldPurpose.COMPACTION
     ): FoldBatchResult {
+        var report: (suspend (Stage) -> Unit)? = null
+        var retrying = false
         var budget = tokenBudget.coerceAtLeast(1)
         var end = CompactionBatches.batchEnd(entries, folded, target, budget, overrunTokens)
 
@@ -1338,6 +1428,7 @@ class SummarizerController(
             )
             val evidence = SummarizerDiagnostics.RequestEvidence()
             val privateValues = departing.map { it.second } + listOf(summary, body, runtime.endpoint.apiKey)
+            if (report == null) report = requestProgress(runtime.model)
             val text: String
             try {
                 text = withContext(Dispatchers.IO) {
@@ -1345,7 +1436,8 @@ class SummarizerController(
                         runtime.prefs, runtime.endpoint, runtime.model, runtime.requestedProvider,
                         runtime.providerJson, UsageFunction.COMPACTING.takeIf { purpose == FoldPurpose.COMPACTION }
                             ?: UsageFunction.OUTLINING, evidence,
-                        listOf(ChatMessage(role = ChatRole.User, content = body))
+                        listOf(ChatMessage(role = ChatRole.User, content = body)),
+                        onProgress = report, retrying = retrying
                     )
                 }.trim()
             } catch (e: CancellationException) {
@@ -1358,6 +1450,8 @@ class SummarizerController(
                 if (category == SummarizerErrorCategory.REQUEST_TOO_LARGE &&
                     end > CompactionBatches.exchangeEnd(entries, folded, target)
                 ) {
+                    progressStage(Stage.REDUCING)
+                    retrying = true
                     val (smallerEnd, smallerBudget) = CompactionBatches.shrink(entries, folded, end, target)
                     end = smallerEnd
                     budget = smallerBudget
@@ -1563,11 +1657,41 @@ class SummarizerController(
         )
     }
 
+    /**
+     * Device tests only: answers each summary section's request in place of
+     * the AI service, so the real saving and result tracking can be driven.
+     */
+    @androidx.annotation.VisibleForTesting
+    internal var sectionRequestForTest: (suspend (List<SummarySections.SourceMessage>) -> String?)? = null
+
+    /** What this automatic summary run saved and discarded (Owner, 2026-11-25). */
+    private var cycleResult = SummaryCycleResult()
+    private var storageUnavailable: () -> Boolean = { false }
+
+    /** A section made from messages that changed meanwhile was thrown away: not an error. */
+    private fun discardStale() {
+        cycleResult = cycleResult.copy(discarded = cycleResult.discarded + 1)
+    }
+
+    /** The chat's stored messages could not be read when the summary returned: an actual failure. */
+    private fun recordChatUnreadable(chatName: String) {
+        val chatId = chatIdProvider()
+        if (chatId.isBlank()) {
+            lastFailureCategory = SummarizerErrorCategory.SAVE_FAILED
+            return
+        }
+        val prefs = Preferences.getPreferences(appContext, chatId)
+        if (operationState !is OperationState.Running)
+            setOperationState(OperationState.Running(OperationKind.SUMMARIZING, chatName, 0, 0))
+        recordFailure(prefs, SummarizerErrorCategory.SAVE_FAILED, "Not Reported",
+            prefs.getSummarizerModel(), null, appContext.getString(R.string.summarizer_chat_unreadable_detail))
+    }
+
     private fun recordStorageFailure(prefs: Preferences, chatName: String, detail: String) {
         if (operationState !is OperationState.Running)
             setOperationState(OperationState.Running(OperationKind.SUMMARIZING, chatName, 0, 0))
         recordFailure(prefs, SummarizerErrorCategory.SAVE_FAILED, "Not Reported",
-            prefs.getSummarizerModel(), null, "$detail Technical details were recorded in the Error Log.")
+            prefs.getSummarizerModel(), null, "$detail Technical details were recorded in the error log.")
     }
 
     private fun recordUnexpectedFailure(error: Exception, kind: OperationKind, chatName: String) {
@@ -1580,7 +1704,7 @@ class SummarizerController(
         try {
             val prefs = Preferences.getPreferences(appContext, chatIdProvider())
             recordFailure(prefs, SummarizerErrorCategory.UNEXPECTED, "Not Reported",
-                prefs.getSummarizerModel(), null, "Technical details were recorded in the Error Log.",
+                prefs.getSummarizerModel(), null, "Technical details were recorded in the error log.",
                 exception = error, diagnosticRecorded = true)
         } catch (statusError: Exception) {
             if (statusError is CancellationException) throw statusError
@@ -1602,10 +1726,69 @@ class SummarizerController(
         listener?.onSummarizerStateChanged()
     }
 
-    private fun setOperationState(state: OperationState) {
-        terminalClearJob?.cancel()
+    /**
+     * Each operation kind's interruption record (SummarizerRunRecords): its
+     * token and the chat it was started for. Kept per kind, because an
+     * outline or compaction starts while a cancelled summary is still ending.
+     */
+    private val runTokens = java.util.EnumMap<OperationKind, Pair<String, String>>(OperationKind::class.java)
+
+    /** The token the running operation of [kind] saves with its result. */
+    private fun runToken(kind: OperationKind): String? = runTokens[kind]?.first
+
+    /** Where the running summary cycle keeps the record it created (see [runCycle]). */
+    private var summaryRecordHolder: Array<String?>? = null
+
+    /**
+     * A job's own clean-up: removes the record it created, whether or not its
+     * ending was published (another operation's state can mask it). A record
+     * a newer run of the same kind created is left alone.
+     */
+    private fun endRun(kind: OperationKind, token: String?) {
+        token ?: return
+        val held = runTokens[kind] ?: return
+        if (held.first != token) return
+        runTokens.remove(kind)
+        SummarizerRunRecords.ended(appContext, held.second, kind, token)
+        val current = chatIdProvider()
+        if (current != held.second) SummarizerRunRecords.ended(appContext, current, kind, token)
+    }
+
+    private fun setOperationState(next: OperationState) {
         val previous = operationState
+        if (previous is OperationState.Running && next !is OperationState.Running &&
+            next != OperationState.Idle && kindOf(next) != previous.kind) return
+        terminalClearJob?.cancel()
+        val now = SystemClock.elapsedRealtime()
+        val state = when {
+            next is OperationState.Running && next.kind != OperationKind.SUMMARIZING -> {
+                val prior = (previous as? OperationState.Running)?.takeIf { it.kind == next.kind }?.progress
+                next.copy(progress = next.progress ?: prior ?: SummarizerProgress(++progressSequence, now))
+            }
+            next is OperationState.Succeeded -> next.copy(
+                progress = (previous as? OperationState.Running)?.progress?.finish(now) ?: next.progress
+            )
+            else -> next
+        }
         operationState = state
+        val kind = kindOf(state)
+        if (state is OperationState.Running) {
+            // A new operation of this kind gets its record, whatever ran before it.
+            if (!runTokens.containsKey(state.kind)) {
+                val chatId = chatIdProvider()
+                SummarizerRunRecords.started(appContext, chatId, state.kind)?.let { token ->
+                    runTokens[state.kind] = token to chatId
+                    if (state.kind == OperationKind.SUMMARIZING) summaryRecordHolder?.set(0, token)
+                }
+            }
+        } else if (kind != null) {
+            // Every ending of an operation (success, failure, cancellation, a superseded result) removes its record.
+            runTokens.remove(kind)?.let { (token, chatId) ->
+                SummarizerRunRecords.ended(appContext, chatId, kind, token)
+                val current = chatIdProvider()
+                if (current != chatId) SummarizerRunRecords.ended(appContext, current, kind, token)
+            }
+        }
         if (state is OperationState.Running) {
             if (previous !is OperationState.Running) {
                 org.teslasoft.assistant.service.SummarizerForegroundService.begin(
@@ -1615,7 +1798,8 @@ class SummarizerController(
                     state.kind
                 )
             }
-            if (state.kind != OperationKind.SUMMARIZING) {
+            if (state.kind != OperationKind.SUMMARIZING &&
+                (previous !is OperationState.Running || previous.percent != state.percent)) {
                 org.teslasoft.assistant.service.SummarizerForegroundService.progress(
                     appContext,
                     chatIdProvider(),
@@ -1629,10 +1813,38 @@ class SummarizerController(
             )
         }
         listener?.onSummarizerOperationChanged(state)
-        if (state is OperationState.Succeeded || state is OperationState.Cancelled) {
+        if ((state is OperationState.Succeeded && state.kind == OperationKind.SUMMARIZING) || state is OperationState.PartiallyUpdated ||
+            state is OperationState.Cancelled
+        ) {
             terminalClearJob = scope.launch {
-                delay(if (state is OperationState.Succeeded) 3500L else 250L)
+                delay(if (state is OperationState.Cancelled) 250L else 3500L)
                 if (operationState == state) setOperationState(OperationState.Idle)
+            }
+        }
+    }
+
+    private fun progressStage(stage: Stage) {
+        val running = operationState as? OperationState.Running ?: return
+        val progress = running.progress ?: return
+        val updated = progress.advance(stage, SystemClock.elapsedRealtime())
+        if (updated != progress) setOperationState(running.copy(progress = updated))
+    }
+
+    private fun requestProgress(model: String, tags: Boolean = false): (suspend (Stage) -> Unit)? {
+        val running = operationState as? OperationState.Running ?: return null
+        val progress = running.progress ?: return null
+        val updated = if (tags) progress.copy(model = model, outlineTags = true)
+            .advance(Stage.GENERATING_TAGS, SystemClock.elapsedRealtime()) else progress.nextChunk(model)
+        setOperationState(running.copy(progress = updated))
+        return { stage ->
+            withContext(Dispatchers.Main.immediate) {
+                currentCoroutineContext().ensureActive()
+                val active = operationState as? OperationState.Running ?: return@withContext
+                val current = active.progress ?: return@withContext
+                if (current.operationId == updated.operationId &&
+                    current.chunk == updated.chunk && current.outlineTags == tags) {
+                    progressStage(stage)
+                }
             }
         }
     }
@@ -1648,7 +1860,7 @@ class SummarizerController(
      * is. The saved values are never changed. A success is recorded on the
      * model's Summarizer Recent entry.
      */
-    private suspend fun summarizerCompletion(
+    internal suspend fun summarizerCompletion(
         prefs: Preferences,
         endpoint: ApiEndpointObject,
         model: String,
@@ -1657,7 +1869,9 @@ class SummarizerController(
         function: UsageFunction,
         evidence: SummarizerDiagnostics.RequestEvidence,
         messages: List<ChatMessage>,
-        maxTokens: Int? = null
+        maxTokens: Int? = null,
+        onProgress: (suspend (Stage) -> Unit)? = null,
+        retrying: Boolean = false
     ): String {
         val values = FavoriteModelParameters.live(appContext, ModelPickerScope.SUMMARIZER)
         val supported = ModelSupportedParametersStore.get(appContext).supported(endpoint.id, model)
@@ -1665,7 +1879,7 @@ class SummarizerController(
         return try {
             sendSummarizerRequest(
                 prefs, endpoint, model, requestedProvider, providerJson, function, evidence,
-                messages, maxTokens, parameters
+                messages, maxTokens, parameters, onProgress, retrying
             )
         } catch (e: CancellationException) {
             throw e
@@ -1679,7 +1893,7 @@ class SummarizerController(
             evidence.body = null
             sendSummarizerRequest(
                 prefs, endpoint, model, requestedProvider, providerJson, function, evidence,
-                messages, maxTokens, parameters.without(refused)
+                messages, maxTokens, parameters.without(refused), onProgress, retrying = true
             )
         }
     }
@@ -1694,10 +1908,12 @@ class SummarizerController(
         evidence: SummarizerDiagnostics.RequestEvidence,
         messages: List<ChatMessage>,
         maxTokens: Int?,
-        parameters: ModelRequestParameters
+        parameters: ModelRequestParameters,
+        onProgress: (suspend (Stage) -> Unit)?,
+        retrying: Boolean
     ): String {
         val text = withSummarizerUsage(prefs, endpoint, model, requestedProvider, function) { attempt ->
-            val client = buildClient(endpoint, providerJson, evidence, attempt)
+            val client = buildClient(endpoint, providerJson, evidence, attempt, onProgress)
             evidence.dispatched = true
             val request = ChatCompletionRequest(
                 model = ModelId(model),
@@ -1710,16 +1926,22 @@ class SummarizerController(
                 // A streamed reply reports its usage only when asked.
                 streamOptions = if (parameters.stream) StreamOptions(includeUsage = true) else null
             )
-            if (parameters.stream) {
+            onProgress?.invoke(if (retrying) Stage.RETRYING else Stage.SENDING)
+            val response = if (parameters.stream) {
                 val reply = StringBuilder()
                 client.chatCompletions(request).collect { chunk ->
                     chunk.choices.firstOrNull()?.delta?.content
-                        ?.takeIf { it != "null" }?.let(reply::append)
+                        ?.takeIf { it.isNotEmpty() && it != "null" }?.let { content ->
+                            if (reply.isEmpty()) onProgress?.invoke(Stage.RECEIVING)
+                            reply.append(content)
+                        }
                 }
                 reply.toString()
             } else {
                 client.chatCompletion(request).choices.firstOrNull()?.message?.content?.toString().orEmpty()
             }
+            onProgress?.invoke(Stage.PROCESSING)
+            response
         }
         DedicatedModelRouting.SUMMARIZER.recordUse(appContext, endpoint.id, model)
         return text
@@ -1778,6 +2000,7 @@ class SummarizerController(
      * No client-level auto-retry: retry happens on the next eligible cycle,
      * never as a rapid background loop (§3).
      */
+    @OptIn(io.ktor.util.InternalAPI::class)
     private fun buildClient(
         endpoint: ApiEndpointObject,
         providerRouting: com.google.gson.JsonObject?,
@@ -1788,7 +2011,8 @@ class SummarizerController(
         rawResponseSink: SummarizerDiagnostics.RequestEvidence? = null,
         // Usage capture: the provider's reported counts and charge for this
         // call, read from the same response body.
-        usageAttempt: ProviderUsageAttempt? = null
+        usageAttempt: ProviderUsageAttempt? = null,
+        onProgress: (suspend (Stage) -> Unit)? = null
     ): OpenAI {
         val isBearerAuth = endpoint.authType == ApiEndpointObject.AUTH_BEARER
         val extraHeaders: Map<String, String> = when (endpoint.authType) {
@@ -1814,11 +2038,23 @@ class SummarizerController(
                 proxy = null,
                 retry = RetryStrategy(maxRetries = 0),
                 httpClientConfig = {
+                    if (onProgress != null) {
+                        install(createClientPlugin("SummarizerProgress") {
+                            on(Send) { request ->
+                                onProgress(Stage.WAITING)
+                                proceed(request)
+                            }
+                        })
+                    }
                     if (rawResponseSink != null || usageAttempt != null) {
                         install(ResponseObserver) {
                             onResponse { response ->
                                 try {
-                                    val body = response.bodyAsText()
+                                    // Read the observer's copy without completing the shared response
+                                    // job before the streaming consumer attaches to its channel.
+                                    val body = response.content.readRemaining().readText(
+                                        charset = response.charset() ?: Charsets.UTF_8
+                                    )
                                     rawResponseSink?.status = response.status.value
                                     rawResponseSink?.body = body
                                     if (usageAttempt != null) {

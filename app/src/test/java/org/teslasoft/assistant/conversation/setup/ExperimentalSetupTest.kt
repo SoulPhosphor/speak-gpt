@@ -60,14 +60,33 @@ class ExperimentalSetupTest {
             raw.replace("\"models\":[]", "\"models\":[null]"))
             .forEach { assertTrue(it, runCatching { ExperimentalSetupCodec.decode(it) }.isFailure) }
     }
-    @Test fun removingADeadPrimaryRequiresExplicitReplacementAndRetainsOtherChoices() {
+    @Test fun removingThePrimarySelectsTheFirstRemainingModelAndRetainsOtherChoices() {
         val setup = ExperimentalSetup(ExperimentalSetup.Mode.PARALLEL, models = listOf(model("a"), model("b"), model("c")), primaryId = "b")
         val remaining = setup.withoutModel("b")
-        assertNull(remaining.primaryId)
+        assertEquals("a", remaining.primaryId)
         assertEquals(listOf("a", "c"), remaining.models.map { it.id })
-        assertTrue(runCatching { remaining.validate() }.isFailure)
+        remaining.validate()
         remaining.copy(primaryId = "c").validate()
         assertEquals("b", setup.primaryId)
     }
 
+    @Test fun theFirstSelectedModelIsPrimaryUntilAnotherIsChosen() {
+        val setup = ExperimentalSetup().withModels(listOf(model("b"), model("a"), model("c")))
+        assertEquals("b", setup.primaryId)
+        val changed = setup.makePrimary("a")
+        assertEquals("a", changed.primaryId)
+        assertEquals(1, changed.models.count { it.id == changed.primaryId })
+        assertEquals("a", changed.withModels(listOf(model("c"), model("a"))).primaryId)
+        assertNull(changed.withModels(emptyList()).primaryId)
+        assertTrue(runCatching { changed.makePrimary("missing") }.isFailure)
+    }
+
+    @Test fun imageGenerationDefaultsOffInBothExperimentalModesButExplicitChoicesRoundTrip() {
+        for (mode in listOf(ExperimentalSetup.Mode.SINGLE, ExperimentalSetup.Mode.PARALLEL)) {
+            val setup = ExperimentalSetup(mode = mode).withModels(listOf(model("a"), model("b")))
+            assertFalse(setup.allowImages)
+            assertFalse(ExperimentalSetupCodec.decode(ExperimentalSetupCodec.encode(setup)).allowImages)
+            assertTrue(ExperimentalSetupCodec.decode(ExperimentalSetupCodec.encode(setup.copy(allowImages = true))).allowImages)
+        }
+    }
 }

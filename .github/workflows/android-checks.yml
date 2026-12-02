@@ -67,10 +67,42 @@ jobs:
           echo "4dda02faaf32bc91031dc8c88457ac272b00c1016cc679757d1c441b248b9c47  $RUNNER_TEMP/tokenizer.json" | sha256sum --check
           echo "GEMMA_TOKENIZER_JSON=$RUNNER_TEMP/tokenizer.json" >> "$GITHUB_ENV"
 
+      - name: Run native Whisper ownership tests
+        # Builds the app's own loaded_whisper_model.cpp on the host against a
+        # fake whisper backend, with the headers of the pinned, patched
+        # whisper.cpp (which also checks the patches still apply), under the
+        # address and undefined-behaviour sanitizers. Fails if no test runs.
+        run: |
+          set -euo pipefail
+          cmake -S app/src/test/cpp -B "$RUNNER_TEMP/native-tests"
+          cmake --build "$RUNNER_TEMP/native-tests"
+          ctest --test-dir "$RUNNER_TEMP/native-tests" --output-on-failure --no-tests=error
+          "$RUNNER_TEMP/native-tests/loaded_whisper_model_test" | tee "$RUNNER_TEMP/native-tests.log"
+          grep -Eq '^[1-9][0-9]* tests, [1-9][0-9]* checks, 0 failed tests$' "$RUNNER_TEMP/native-tests.log"
+
+      - name: Compare Whisper's working state per transcription with a kept one
+        # Builds the real, pinned and patched whisper.cpp on the host and runs
+        # the same recorded clip (the pinned source's samples/jfk.wav) through
+        # one working state kept for the model's life and through the app's
+        # LoadedWhisperModel. Every turn must give the same tokens, and the
+        # app's path must free its working state after every turn.
+        run: |
+          set -euo pipefail
+          model="$RUNNER_TEMP/ggml-tiny.en.bin"
+          curl --fail --location --retry 3 \
+            https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-tiny.en.bin \
+            -o "$model"
+          echo "921e4cf8686fdd993dcd081a5da5b6c365bfde1162e72b08d75ac75289920b1f  $model" | sha256sum --check
+          cmake -S app/src/test/cpp/real-whisper -B "$RUNNER_TEMP/real-whisper" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/real-whisper" -j "$(nproc)"
+          "$RUNNER_TEMP/real-whisper/whisper_continuity_equivalence_test" "$model" \
+            "$RUNNER_TEMP/real-whisper/_deps/whisper-src/samples/jfk.wav"
+
       - name: Run unit tests
-        # The three app variants have a large Android/PDF/OCR classpath. Keep
-        # their Kotlin compilation and JVM test workers inside runner memory.
-        run: ./gradlew --no-daemon --max-workers=1 test
+        # All unit tests use the shared test sources; Beta adds branding only
+        # and Release has no separate sources. Run this suite once. The Beta
+        # APK is still built and its actual manifest/label verified below.
+        run: ./gradlew --no-daemon --max-workers=1 testDebugUnitTest
 
       - name: Build debug APK
         run: ./gradlew --no-daemon assembleDebug
@@ -213,6 +245,34 @@ jobs:
             > "$model_dir/host-hashes.txt"
           diff -u "$model_dir/host-hashes.txt" "$model_dir/device-hashes.txt"
 
+      - name: Prepare Whisper working-memory validation
+        # The real tiny.en model and a recorded clip from the pinned
+        # whisper.cpp source, for LocalWhisperWorkingMemoryInstrumentedTest.
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/whisper-validation"
+          mkdir -p "$dir"
+          curl --fail --location --retry 3 \
+            https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-tiny.en.bin \
+            -o "$dir/ggml-tiny.en.bin"
+          curl --fail --location --retry 3 \
+            https://raw.githubusercontent.com/ggerganov/whisper.cpp/8a9ad7844d6e2a10cddf4b92de4089d7ac2b14a9/samples/jfk.wav \
+            -o "$dir/jfk.wav"
+          (cd "$dir" && sha256sum --check <<'HASHES'
+          921e4cf8686fdd993dcd081a5da5b6c365bfde1162e72b08d75ac75289920b1f  ggml-tiny.en.bin
+          59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e  jfk.wav
+          HASHES
+          )
+          package=com.soulphosphor.phosphorshines
+          adb shell run-as "$package" mkdir -p files/whisper-validation
+          for name in ggml-tiny.en.bin jfk.wav; do
+            adb shell -T "run-as $package sh -c 'cat > files/whisper-validation/$name'" < "$dir/$name"
+          done
+          adb shell "run-as $package sh -c 'cd files/whisper-validation && sha256sum ggml-tiny.en.bin jfk.wav'" \
+            | tr -d '\r' > "$dir/device-hashes.txt"
+          (cd "$dir" && sha256sum ggml-tiny.en.bin jfk.wav) > "$dir/host-hashes.txt"
+          diff -u "$dir/host-hashes.txt" "$dir/device-hashes.txt"
+
       - name: Run recovery instrumentation and fault suite
         # Each class runs in its own instrumentation call. The script records
         # every attempt in recovery-results/suite-summary.tsv and the job
@@ -221,6 +281,9 @@ jobs:
         # Test failures, app crashes and timeouts are never retried.
         run: |
           .github/scripts/emulator-suite.sh run-suite \
+            org.teslasoft.assistant.conversation.reply.ReplyHandOffInstrumentedTest \
+            org.teslasoft.assistant.ui.activities.ChatSessionContinuityInstrumentedTest \
+            org.teslasoft.assistant.ui.activities.ChatMessageDeleteInstrumentedTest \
             org.teslasoft.assistant.preferences.memory.Step2RecallInstrumentedTest \
             org.teslasoft.assistant.preferences.memory.MemoryLengthInstrumentedTest \
             org.teslasoft.assistant.ui.widgets.MemoryTokenMeterTest \
@@ -236,6 +299,14 @@ jobs:
             org.teslasoft.assistant.conversation.index.PassageEmbeddingInstrumentedTest \
             org.teslasoft.assistant.conversation.index.ConversationIndexUpkeepInstrumentedTest \
             org.teslasoft.assistant.conversation.index.ConversationIndexSettingsInstrumentedTest \
+            org.teslasoft.assistant.conversation.index.ConversationIndexProgressInstrumentedTest \
+            org.teslasoft.assistant.conversation.recall.StoreRecallIndexInstrumentedTest \
+            org.teslasoft.assistant.conversation.recall.RecallEvaluationInstrumentedTest \
+            org.teslasoft.assistant.ui.conversationindex.ConversationIndexingIconInstrumentedTest \
+            org.teslasoft.assistant.service.ConversationIndexingServiceInstrumentedTest \
+            org.teslasoft.assistant.service.DataSyncTimeoutInstrumentedTest \
+            org.teslasoft.assistant.service.RestoreServiceStartInstrumentedTest \
+            org.teslasoft.assistant.util.summarizer.SummarizerResultTrackingInstrumentedTest \
             org.teslasoft.assistant.preferences.backup.companion.CompanionBackupExporterImageValidationInstrumentedTest \
             org.teslasoft.assistant.preferences.generatedimages.GeneratedImageCatalogRecoveryInstrumentedTest \
             org.teslasoft.assistant.preferences.includes.PdfAttachmentStoreInstrumentedTest \
@@ -247,7 +318,9 @@ jobs:
             org.teslasoft.assistant.ui.chat.parallel.ParallelControllerInstrumentedTest \
             org.teslasoft.assistant.preferences.chatstore.ChatStoreInstrumentedTest \
             org.teslasoft.assistant.preferences.chatstore.ChatStorageFoundationsInstrumentedTest \
-            org.teslasoft.assistant.preferences.backup.LargeChatBackupInstrumentedTest
+            org.teslasoft.assistant.preferences.backup.LargeChatBackupInstrumentedTest \
+            org.teslasoft.assistant.stt.LocalWhisperWorkingMemoryInstrumentedTest \
+            org.teslasoft.assistant.util.AllocationFootprintInstrumentedTest
 
       - name: Collect end-of-job emulator diagnostics
         if: always()
@@ -265,6 +338,15 @@ jobs:
             echo "- Instrumentation output: archived by this job"
             echo "- Recovery assertions: logical content, reference closure, integrity, journal cleanup"
           } >> "$GITHUB_STEP_SUMMARY"
+          # Conversation recall's Step 14 evaluation report, printed so it can be
+          # recorded in conversation_recall_baseline.md. Measurement only.
+          recall_report="$RUNNER_TEMP/recovery-results/recall-step14-report.json"
+          if [ -s "$recall_report" ]; then
+            echo "RECALL_STEP14_REPORT_BEGIN"
+            cat "$recall_report"
+            echo
+            echo "RECALL_STEP14_REPORT_END"
+          fi
           # Measured similarities for the carry-over evaluation set, printed
           # so they can be recorded as a fixture. Measurement only.
           for folder in recall_carryover_set recall_carryover_holdout; do
@@ -286,3 +368,106 @@ jobs:
             ${{ runner.temp }}/recovery-results
             ${{ runner.temp }}/recovery-emulator.log
           if-no-files-found: error
+
+  hands-free-notification:
+    # Android 16 (QPR1) keeps a promoted ongoing call notification open in
+    # the shade; Android 15 has no such notification, so this check needs
+    # its own emulator image.
+    name: Hands-free notification on Android 16
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SYSTEM_IMAGE: system-images;android-36.1;google_apis;x86_64
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install emulator and build dependencies
+        run: |
+          set -euo pipefail
+          packages=(
+            "platform-tools"
+            "emulator"
+            "$SYSTEM_IMAGE"
+            "ndk;26.3.11579264"
+            "cmake;3.22.1"
+          )
+          attempts=3
+          for attempt in $(seq 1 "$attempts"); do
+            if sdkmanager --install "${packages[@]}"; then
+              break
+            fi
+            if [ "$attempt" -eq "$attempts" ]; then
+              echo "SDK package download failed after $attempts attempts." >&2
+              exit 1
+            fi
+            echo "SDK package download failed (attempt $attempt of $attempts); clearing partial files and retrying." >&2
+            rm -rf \
+              "$ANDROID_HOME/.temp" \
+              "$ANDROID_HOME/.downloadIntermediates" \
+              "$ANDROID_HOME/emulator" \
+              "$ANDROID_HOME/system-images/android-36.1/google_apis/x86_64"
+            sleep $((attempt * 15))
+          done
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/26.3.11579264" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/26.3.11579264" >> "$GITHUB_ENV"
+          chmod +x ./gradlew
+
+      - name: Start disposable x86_64 emulator
+        run: .github/scripts/emulator-suite.sh start
+
+      - name: Build x86_64 test APKs
+        run: >-
+          ./gradlew --no-daemon
+          -PrecoveryInstrumentationAbi=x86_64
+          assembleDebug assembleDebugAndroidTest
+
+      - name: Install test APKs
+        run: |
+          set -euo pipefail
+          adb install -t app/build/outputs/apk/debug/app-debug.apk
+          adb install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+
+      - name: Run the hands-free notification tests
+        run: |
+          .github/scripts/emulator-suite.sh run-suite \
+            org.teslasoft.assistant.service.HandsFreeNotificationInstrumentedTest
+
+      - name: Collect end-of-job emulator diagnostics
+        if: always()
+        run: .github/scripts/emulator-suite.sh diagnostics job-end || true
+
+      - name: Archive notification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hands-free-notification-results
+          path: |
+            ${{ runner.temp }}/recovery-results
+            ${{ runner.temp }}/recovery-emulator.log
+          if-no-files-found: error
+
+  publish-beta:
+    name: Publish Verified Beta
+    # A local reusable workflow uses this exact main commit, regardless of
+    # which branch GitHub still lists as the repository default.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs:
+      - test
+      - recovery-instrumentation
+      - hands-free-notification
+    permissions:
+      actions: read
+      contents: write
+    uses: ./.github/workflows/beta-release.yml
