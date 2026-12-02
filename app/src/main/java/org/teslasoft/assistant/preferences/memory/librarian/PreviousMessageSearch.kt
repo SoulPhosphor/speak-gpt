@@ -16,6 +16,7 @@
 
 package org.teslasoft.assistant.preferences.memory.librarian
 
+import org.teslasoft.assistant.preferences.memory.MemoryConfiguration
 import org.teslasoft.assistant.preferences.memory.ImportanceRanking
 import org.teslasoft.assistant.preferences.memory.ScoredMemory
 
@@ -61,7 +62,7 @@ import org.teslasoft.assistant.preferences.memory.ScoredMemory
 object PreviousMessageSearch {
 
     /** Most previous messages one search uses. */
-    const val MAX_PREVIOUS_MESSAGES = 3
+    val MAX_PREVIOUS_MESSAGES get() = MemoryConfiguration.EMBEDDING_GEMMA.processing.savedMemory.maxPreviousMessages
 
     /**
      * One user message to search with. Made with [withVector] or, only when

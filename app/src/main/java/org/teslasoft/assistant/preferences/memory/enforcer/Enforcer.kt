@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.preferences.memory.enforcer
 
+import org.teslasoft.assistant.preferences.memory.read
+import org.teslasoft.assistant.preferences.memory.MemoryConfiguration
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
@@ -79,8 +81,8 @@ class Enforcer private constructor(private val appContext: Context) {
 
         /** Recent-context window for the retrieval query (spec: the message
          *  plus a short rolling summary of the last few turns). */
-        const val RECENT_CONTEXT_TURNS = 4
-        const val RECENT_CONTEXT_CHARS_PER_TURN = 200
+        val RECENT_CONTEXT_TURNS get() = MemoryConfiguration.EMBEDDING_GEMMA.processing.savedMemory.recentContextTurns
+        val RECENT_CONTEXT_CHARS_PER_TURN get() = MemoryConfiguration.EMBEDDING_GEMMA.processing.savedMemory.recentContextCharsPerTurn
 
         /**
          * Former cooldown length. Neither memories nor card entries have a
@@ -92,7 +94,7 @@ class Enforcer private constructor(private val appContext: Context) {
         const val COOLDOWN_TURNS = 10
 
         private const val META_CONTRADICTION_FLAGS = "enforcer.contradiction_flags"
-        private const val MAX_CONTRADICTION_FLAGS = 50
+        private val MAX_CONTRADICTION_FLAGS get() = MemoryConfiguration.EMBEDDING_GEMMA.processing.diagnostics.maxContradictionFlags
     }
 
     data class TurnInput(
@@ -176,7 +178,9 @@ class Enforcer private constructor(private val appContext: Context) {
             notes.add("defaults provisioning failed: ${e.message}")
         }
 
-        val policy = parsePolicy(store, notes)
+        val configuration = MemoryConfiguration.read(appContext,
+            policyJson = try { store.getRetrievalPolicyJson() } catch (_: Exception) { null }, notes = notes)
+        val policy = configuration.preferences.savedMemory
 
         // Companion resolution — auto-creating the record when the persona has
         // none yet, so a chat with a persona ALWAYS resolves to a companion.
@@ -257,7 +261,7 @@ class Enforcer private constructor(private val appContext: Context) {
         // never looks past its scan cap, and the extra row is what lets the
         // selection tell "relevance exhausted" apart from "cap reached with
         // relevant candidates still waiting".
-        val scanCap = RetrievalBackfill.scanCap(policy.topK)
+        val scanCap = RetrievalBackfill.scanCap(policy.maxMemories, configuration.processing.savedMemory.candidateScanMargin)
         var retrievalDiag: Librarian.RetrievalDiagnostics? = null
         val projectId = input.projectId?.takeIf { it.isNotBlank() }
         val turnSearch: Librarian.Turn? = try {
@@ -366,9 +370,9 @@ class Enforcer private constructor(private val appContext: Context) {
             val memVec = poolVectors[mem.memoryId]?.let { VectorMath.fromBlob(it) }
             return loreVectors.firstOrNull { (note, loreVec) ->
                 if (memVec != null && loreVec != null) {
-                    VectorMath.cosine(memVec, loreVec) >= NearDuplicate.COSINE_THRESHOLD
+                    VectorMath.cosine(memVec, loreVec) >= configuration.calibration.savedMemory.semanticDuplicateThreshold
                 } else {
-                    NearDuplicate.isTextNearDup(memText, "${note.label}: ${note.content}")
+                    NearDuplicate.isTextNearDup(memText, "${note.label}: ${note.content}", configuration.processing.savedMemory.duplicateJaccardThreshold)
                 }
             }?.first
         }
@@ -449,7 +453,7 @@ class Enforcer private constructor(private val appContext: Context) {
         val directKept = ArrayList<Pair<AssembledCardEntry, String>>()
         var directChars = 0
         val manualChars = manualMemories.sumOf(PromptAssembler::memoryCost)
-        val directAvailable = (policy.charBudget - manualChars).coerceAtLeast(0)
+        val directAvailable = (policy.memorySpace - manualChars).coerceAtLeast(0)
         for (f in cardDirect) {
             val a = assembleCard(f)
             val cost = cardCost(a)
@@ -473,7 +477,7 @@ class Enforcer private constructor(private val appContext: Context) {
         // the list (never truncated — atomic or absent).
         val suppressed = ArrayList<Pair<AssembledMemory, LoreNote>>()
         val budgetCut = ArrayList<AssembledMemory>()
-        val memoryAvailable = (policy.charBudget - directChars).coerceAtLeast(0)
+        val memoryAvailable = (policy.memorySpace - directChars).coerceAtLeast(0)
         // Explicit attachments reserve both count and character room before auto-fill.
         // They stay whole even above the retrieval budget; request-capacity checks
         // still measure the complete final prompt before dispatch.
@@ -484,7 +488,7 @@ class Enforcer private constructor(private val appContext: Context) {
         } else {
             RetrievalBackfill.select(
                 pool,
-                ManualMemoryPriority.remainingSlots(policy.topK, manualMemories.size),
+                ManualMemoryPriority.remainingSlots(policy.maxMemories, manualMemories.size),
                 scanCap,
                 isMandatory = {
                     // A matching +3 memory is added past Maximum Memories
@@ -512,10 +516,10 @@ class Enforcer private constructor(private val appContext: Context) {
         val kept = manualMemories + selection.kept
         if (selection.scanCapReached) {
             notes.add(
-                "candidate scan cap ($scanCap) reached before ${policy.topK} memories survived filtering"
+                "candidate scan cap ($scanCap) reached before ${policy.maxMemories} memories survived filtering"
             )
         }
-        if (suppressed.isNotEmpty()) flagContradictions(store, suppressed)
+        if (suppressed.isNotEmpty()) flagContradictions(store, suppressed, configuration.processing.diagnostics.maxContradictionFlags)
 
         // Per-source retrieval summary for the debug log (counterplan Step 1.4):
         // how many memories were eligible, how many carried a current vector,
@@ -636,7 +640,7 @@ class Enforcer private constructor(private val appContext: Context) {
                     ).joinToString(", ")
                 },
                 notes = notes
-            )
+            ), configuration.processing.diagnostics.maxAssemblyRecords
         )
         return rendered.takeIf { it.isNotBlank() }?.let {
             AssemblyResult(
@@ -656,31 +660,6 @@ class Enforcer private constructor(private val appContext: Context) {
     /* ------------------------------------------------------------------ */
     /* helpers                                                             */
     /* ------------------------------------------------------------------ */
-
-    private data class Policy(val topK: Int, val charBudget: Int)
-
-    /** Bounded/defaulted policy (counterplan §5.5): malformed stored values
-     *  substitute safe defaults and say so in [notes] instead of throwing the
-     *  turn back to lore-only assembly. */
-    private fun parsePolicy(store: MemoryStore, notes: MutableList<String>): Policy {
-        var topKRaw: Any? = null
-        var budgetRaw: Any? = null
-        val json = try { store.getRetrievalPolicyJson() } catch (_: Exception) { null }
-        if (json != null) {
-            try {
-                val obj = JSONObject(json)
-                topKRaw = obj.opt("top_k")
-                budgetRaw = obj.opt("memory_char_budget")
-            } catch (_: Exception) {
-                notes.add("retrieval policy unreadable — using defaults")
-            }
-        }
-        val topK = RetrievalPolicy.boundTopK(topKRaw)
-        val budget = RetrievalPolicy.boundCharBudget(budgetRaw)
-        topK.substitutionNote?.let { notes.add(it) }
-        budget.substitutionNote?.let { notes.add(it) }
-        return Policy(topK.value, budget.value)
-    }
 
     /**
      * The Zone 1 cores in the work order's FIXED sequence (3.6d): world core
@@ -797,7 +776,7 @@ class Enforcer private constructor(private val appContext: Context) {
      *  bounded to MAX_CONTRADICTION_FLAGS (newest kept). A consumer — surfacing
      *  the disagreements and a lifecycle for retiring resolved ones — is future
      *  work; until it exists nothing here changes contradiction behaviour. */
-    private fun flagContradictions(store: MemoryStore, pairs: List<Pair<AssembledMemory, LoreNote>>) {
+    private fun flagContradictions(store: MemoryStore, pairs: List<Pair<AssembledMemory, LoreNote>>, maximumFlags: Int = MAX_CONTRADICTION_FLAGS) {
         try {
             val arr = try {
                 JSONArray(store.getMeta(META_CONTRADICTION_FLAGS) ?: "[]")
@@ -812,7 +791,7 @@ class Enforcer private constructor(private val appContext: Context) {
             }
             // Cap: keep the newest entries.
             val trimmed = JSONArray()
-            val start = (arr.length() - MAX_CONTRADICTION_FLAGS).coerceAtLeast(0)
+            val start = (arr.length() - maximumFlags).coerceAtLeast(0)
             for (i in start until arr.length()) trimmed.put(arr.get(i))
             store.setMeta(META_CONTRADICTION_FLAGS, trimmed.toString())
         } catch (e: Exception) {

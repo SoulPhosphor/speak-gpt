@@ -4,6 +4,7 @@
  **************************************************************************/
 package org.teslasoft.assistant.conversation.recall
 
+import org.teslasoft.assistant.preferences.memory.MemoryConfiguration
 import org.teslasoft.assistant.preferences.memory.librarian.LiveRetrieval
 
 /**
@@ -24,11 +25,9 @@ import org.teslasoft.assistant.preferences.memory.librarian.LiveRetrieval
  *   each time ([RecallEngine]); a missing subject is never enough on its own
  *   to carry one ([followUpShare]).
  */
-class RecallContinuity(private val tuning: RecallTuning = RecallTuning()) {
+class RecallContinuity(private val tuning: RecallTuning = MemoryConfiguration.resolve().recallTuning) {
 
-    private val entries = object : LinkedHashMap<String, List<String>>(16, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<String>>?): Boolean = size > MAX_CHATS
-    }
+    private val entries = LinkedHashMap<String, List<String>>(16, 0.75f, true)
 
     /** The exchanges delivered with [chatId]'s latest message, or empty. */
     @Synchronized
@@ -42,11 +41,12 @@ class RecallContinuity(private val tuning: RecallTuning = RecallTuning()) {
      * list holds only what it found itself.
      */
     @Synchronized
-    fun delivered(chatId: String, exchangeIds: List<String>) {
+    fun delivered(chatId: String, exchangeIds: List<String>, maximumChats: Int = MAX_CHATS) {
         val kept = exchangeIds.distinct().take(tuning.maxCarriedExchanges)
         // A new subject with nothing delivered, or nothing delivered at all,
         // leaves nothing to continue; delivered exchanges replace the list.
         if (kept.isEmpty()) entries.remove(chatId) else entries[chatId] = kept
+        while (entries.size > maximumChats.coerceAtLeast(0)) entries.remove(entries.keys.first())
     }
 
     @Synchronized
@@ -58,7 +58,7 @@ class RecallContinuity(private val tuning: RecallTuning = RecallTuning()) {
     fun clear() = entries.clear()
 
     companion object {
-        const val MAX_CHATS = 64
+        val MAX_CHATS get() = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.continuityMaxChats
         val shared = RecallContinuity()
 
         /**
@@ -76,8 +76,10 @@ class RecallContinuity(private val tuning: RecallTuning = RecallTuning()) {
         )
 
         /** The message's own informative words, follow-up words left out. */
-        fun subjectTerms(message: String): Set<String> =
-            LiveRetrieval.queryTerms(message).filterNot { it in FOLLOW_UP_WORDS }.toSet()
+        fun subjectTerms(
+            message: String,
+            minTermLength: Int = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.queryMinTermLength
+        ): Set<String> = LiveRetrieval.queryTerms(message, minTermLength).filterNot { it in FOLLOW_UP_WORDS }.toSet()
 
         /**
          * The share of the message's own informative words found in a carried

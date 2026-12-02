@@ -497,8 +497,6 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         internal val REPLY_SAVE_DETECTED_DURING =
             org.teslasoft.assistant.preferences.damaged.DamagedChatOperation.OPENING_A_CHAT
 
-        /** Time between steps of the compaction pop-up's looping dots. */
-        internal const val COMPACTION_DOTS_STEP_MS = 450L
         /** Set by the launcher gate on the blank chat it opens at app start. */
         const val EXTRA_OPENED_AT_LAUNCH = "openedAtLaunch"
 
@@ -709,17 +707,18 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
     private val imageImportScopes: MutableList<CoroutineScope> = mutableListOf()
     internal var condenseJob: Job? = null
     internal var condenseDialog: AlertDialog? = null
-    private var compactionDialog: AlertDialog? = null
-    /** Drives the compaction pop-up's looping dots. */
-    private val compactionDotsHandler = android.os.Handler(android.os.Looper.getMainLooper())
-    private var compactionDotsStep = 0
-    private val compactionDotsTick = object : Runnable {
-        override fun run() {
-            val dots = compactionDialog?.findViewById<TextView>(R.id.compaction_dots) ?: return
-            compactionDotsStep = (compactionDotsStep + 1) % 4
-            dots.text = ".".repeat(compactionDotsStep)
-            compactionDotsHandler.postDelayed(this, COMPACTION_DOTS_STEP_MS)
-        }
+    private val compactionProgressDialog by lazy {
+        org.teslasoft.assistant.ui.util.CompactionProgressDialog(
+            this, { chatId },
+            cancel = { org.teslasoft.assistant.util.summarizer.SummarizerControllerRegistry.cancel(chatId) },
+            discard = {
+                summarizerController?.discardFinishedCompaction()
+                refreshManualCompactionMarker()
+                refreshSummarizerIcons()
+            },
+            keep = { summarizerController?.keepFinishedCompaction() },
+            failure = { showCompactionFailure(it) }
+        )
     }
     /** The messages the last Compact froze, so Retry compacts them again. */
     private var lastCompactionRequest: org.teslasoft.assistant.util.summarizer.SummarizerController.Snapshot? = null
@@ -2799,8 +2798,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         ImageGenerationJobRegistry.detach(chatId, this)
 
         // Compacting continues without the screen; only its dialog closes.
-        compactionDialog?.dismiss()
-        compactionDialog = null
+        compactionProgressDialog.dismiss()
         // A running hands-free conversation goes on; otherwise everything it
         // holds is released (a reply already sent keeps going and is saved,
         // ReplyRun.handOff), and everything below stops this screen's own work.
@@ -5137,104 +5135,9 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
     private fun renderCompactionDialog(
         state: org.teslasoft.assistant.util.summarizer.SummarizerController.OperationState
     ): Boolean {
-        val compacting = org.teslasoft.assistant.util.summarizer.SummarizerController.OperationKind.COMPACTING
-        val kind = when (state) {
-            is org.teslasoft.assistant.util.summarizer.SummarizerController.OperationState.Running -> state.kind
-            is org.teslasoft.assistant.util.summarizer.SummarizerController.OperationState.Succeeded -> state.kind
-            is org.teslasoft.assistant.util.summarizer.SummarizerController.OperationState.Failed -> state.kind
-            is org.teslasoft.assistant.util.summarizer.SummarizerController.OperationState.Cancelled -> state.kind
-            else -> null
-        }
-        if (kind != compacting) return false
-        if (!projectionStatusVisible) summarizerOperationChip?.visibility = View.GONE
-        if (isFinishing || isDestroyed) return true
-        when (state) {
-            is org.teslasoft.assistant.util.summarizer.SummarizerController.OperationState.Running -> {
-                compactionDialog?.takeIf { it.isShowing }?.let {
-                    showCompactionPercent(it, state.percent)
-                    return true
-                }
-                val view = layoutInflater.inflate(R.layout.dialog_compaction_progress, null)
-                org.teslasoft.assistant.ui.util.SummarizerModelLine.bind(view, chatId)
-                val dialog = MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
-                    .setView(view)
-                    .setCancelable(false)
-                    .create()
-                dialog.setOnDismissListener { compactionDotsHandler.removeCallbacks(compactionDotsTick) }
-                (view.findViewById<View>(R.id.btn_dialog_primary_action)?.parent as? View)
-                    ?.visibility = View.GONE
-                view.findViewById<MaterialButton>(R.id.btn_dialog_action)?.apply {
-                    setText(R.string.btn_cancel)
-                    setOnClickListener {
-                        dialog.dismiss()
-                        if (compactionDialog === dialog) compactionDialog = null
-                        org.teslasoft.assistant.util.summarizer.SummarizerControllerRegistry.cancel(chatId)
-                    }
-                }
-                compactionDialog = dialog
-                dialog.show()
-                showCompactionPercent(dialog, state.percent)
-                // The dots run from the time the pop-up is shown, so a pop-up
-                // reopened after leaving the chat is moving straight away.
-                compactionDotsStep = 0
-                compactionDotsHandler.removeCallbacks(compactionDotsTick)
-                compactionDotsHandler.postDelayed(compactionDotsTick, COMPACTION_DOTS_STEP_MS)
-            }
-            is org.teslasoft.assistant.util.summarizer.SummarizerController.OperationState.Succeeded -> {
-                val dialog = compactionDialog ?: return true
-                compactionDotsHandler.removeCallbacks(compactionDotsTick)
-                showCompactionPercent(dialog, 100)
-                dialog.findViewById<TextView>(R.id.compaction_dots)?.visibility = View.GONE
-                dialog.findViewById<TextView>(R.id.compaction_status)
-                    ?.setText(R.string.compaction_dialog_complete)
-                (dialog.findViewById<View>(R.id.btn_dialog_action)?.parent as? View)
-                    ?.visibility = View.GONE
-                (dialog.findViewById<View>(R.id.btn_dialog_primary_action)?.parent as? View)
-                    ?.visibility = View.VISIBLE
-                fun close() {
-                    dialog.dismiss()
-                    if (compactionDialog === dialog) compactionDialog = null
-                }
-                dialog.findViewById<MaterialButton>(R.id.btn_dialog_destructive_action)?.apply {
-                    setText(R.string.btn_cancel)
-                    setOnClickListener {
-                        close()
-                        summarizerController?.discardFinishedCompaction()
-                        refreshManualCompactionMarker()
-                        refreshSummarizerIcons()
-                    }
-                }
-                dialog.findViewById<MaterialButton>(R.id.btn_dialog_primary_action)?.apply {
-                    setText(R.string.okay)
-                    setOnClickListener {
-                        close()
-                        summarizerController?.keepFinishedCompaction()
-                    }
-                }
-            }
-            is org.teslasoft.assistant.util.summarizer.SummarizerController.OperationState.Failed -> {
-                // The error box replaces the progress dialog the user is
-                // watching; reopening the chat later does not show it again.
-                val watching = compactionDialog?.isShowing == true
-                compactionDialog?.dismiss()
-                compactionDialog = null
-                if (watching) showCompactionFailure(state)
-            }
-            else -> {
-                compactionDialog?.dismiss()
-                compactionDialog = null
-            }
-        }
-        return true
-    }
-
-    /** The compaction pop-up's percentage and bar, from messages done. */
-    private fun showCompactionPercent(dialog: AlertDialog, percent: Int) {
-        dialog.findViewById<TextView>(R.id.compaction_percent)
-            ?.text = getString(R.string.compaction_dialog_percent, percent)
-        dialog.findViewById<com.google.android.material.progressindicator.LinearProgressIndicator>(
-            R.id.compaction_progress
-        )?.setProgressCompat(percent, true)
+        val handled = compactionProgressDialog.render(state)
+        if (handled && !projectionStatusVisible) summarizerOperationChip?.visibility = View.GONE
+        return handled
     }
 
     /**

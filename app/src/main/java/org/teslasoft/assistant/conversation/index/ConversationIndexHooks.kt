@@ -4,19 +4,20 @@
  **************************************************************************/
 package org.teslasoft.assistant.conversation.index
 
+import org.teslasoft.assistant.preferences.memory.MemoryConfiguration
 import android.content.Context
 
 /** The cutting settings indexing uses (memory development plan G.5b). */
 object ConversationIndexSettings {
     /** G.5b cutter rule 3's starting value, measured with the model's own counter. */
-    const val TARGET_TOKENS = 256
+    val TARGET_TOKENS get() = MemoryConfiguration.EMBEDDING_GEMMA.processing.indexing.targetTokens
 
     /**
      * Words carried from the passage before into a passage's search text
      * (G.5b cutter rule 5). **Owner (2026-11-24):** 20, the smaller of the two
      * values discussed, to be tested first; fixed, not a user setting.
      */
-    const val OVERLAP_WORDS = 20
+    val OVERLAP_WORDS get() = MemoryConfiguration.EMBEDDING_GEMMA.processing.indexing.overlapWords
 }
 
 /**
