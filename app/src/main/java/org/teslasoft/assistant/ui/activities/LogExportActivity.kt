@@ -79,7 +79,7 @@ class LogExportActivity : SettingsPageActivity() {
         }
         findViewById<MaterialButton>(R.id.export_action).setOnClickListener { model.export() }
         // Cap the sticky summary so configuration and the focused duration can always scroll.
-        root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+        root.viewTreeObserver.addOnGlobalLayoutListener {
             val footer = findViewById<ScrollView>(R.id.export_footer_scroll)
             val available = root.height - root.paddingBottom - header.height
             val cap = (available * 0.45f).toInt().coerceAtLeast(1)
@@ -170,7 +170,7 @@ class LogExportActivity : SettingsPageActivity() {
                         .addCategory(Intent.CATEGORY_OPENABLE).setType(LogExportFiles.mime(state.files.single()))
                         .putExtra(Intent.EXTRA_TITLE, state.files.single().name)
                     else Intent(Intent.ACTION_OPEN_DOCUMENT_TREE))
-                } catch (_: Exception) { model.pickerResult(null) }
+                } catch (_: Exception) { model.pickerFailed() }
             }
             .setNeutralButton(R.string.export_share_files) { _, _ ->
                 readyDialog = null

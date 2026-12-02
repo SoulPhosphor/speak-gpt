@@ -23,26 +23,38 @@ object LogExportSources {
     )
     val ids = all.map { it.id }.toSet()
 
-    /** Off-main-thread only. Text logs share one atomic map read. No view limits or log toggles apply. */
-    fun read(context: Context, zone: ZoneId): List<ExportRecord> {
-        val stored = EncryptedPreferences.snapshotStrings(context, "logs")
-        val records = all.filter { it.id != "damaged_chat" }.flatMap { source ->
-            LogExport.parse(source.id, stored[source.id].orEmpty(), zone)
-        }.toMutableList()
-        val damaged = DamagedChatLog.exportSnapshot(context)
-        // Native JSON retains fields this app version may not yet understand.
-        val array = try { JSONArray(damaged) } catch (_: Exception) {
-            records += ExportRecord("damaged_chat", 0, null, damaged)
-            null
-        }
-        if (array != null) for (i in 0 until array.length()) {
-            val fields = array.optJSONObject(i)
-            val time = (fields?.opt("detected_at") as? Number)?.toLong()
-                ?.takeIf { it > 0 }?.let(Instant::ofEpochMilli)
-            records += ExportRecord("damaged_chat", i, time,
-                if (fields == null) array.get(i).toString() else null, fields = fields)
-        }
-        return records
+    data class Capture(val records: List<ExportRecord>, val unavailable: Set<String>)
+
+    /** Off-main-thread only. Text logs share one atomic map read. No view limits or log toggles apply.
+     * A locked unselected source must not prevent exporting a readable selected source. */
+    fun read(context: Context, zone: ZoneId, selected: Set<String> = ids): Capture = capture(zone, selected,
+        { EncryptedPreferences.snapshotStrings(context, "logs") }, { DamagedChatLog.exportSnapshot(context) })
+
+    internal fun capture(zone: ZoneId, selected: Set<String>, textSnapshot: () -> Map<String, String>,
+        damagedSnapshot: () -> String): Capture {
+        val records = mutableListOf<ExportRecord>()
+        val unavailable = mutableSetOf<String>()
+        val textSources = all.filter { it.id != "damaged_chat" && it.id in selected }
+        if (textSources.isNotEmpty()) try {
+            val stored = textSnapshot()
+            textSources.forEach { source -> records += LogExport.parse(source.id, stored[source.id].orEmpty(), zone) }
+        } catch (_: Exception) { unavailable += textSources.map { it.id } }
+        if ("damaged_chat" in selected) try {
+            val damaged = damagedSnapshot()
+            // Native JSON retains fields this app version may not yet understand.
+            val array = try { JSONArray(damaged) } catch (_: Exception) {
+                records += ExportRecord("damaged_chat", 0, null, damaged)
+                null
+            }
+            if (array != null) for (i in 0 until array.length()) {
+                val fields = array.optJSONObject(i)
+                val time = (fields?.opt("detected_at") as? Number)?.toLong()
+                    ?.takeIf { it > 0 }?.let(Instant::ofEpochMilli)
+                records += ExportRecord("damaged_chat", i, time,
+                    if (fields == null) array.get(i).toString() else null, fields = fields)
+            }
+        } catch (_: Exception) { unavailable += "damaged_chat" }
+        return Capture(records, unavailable)
     }
 
     /** Exact stored credentials supplement credential-shaped redaction, including nonstandard keys. */

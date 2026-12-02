@@ -60,7 +60,7 @@ object LogExportFiles {
 
     fun save(context: Context, files: List<File>, destination: Uri, folder: Boolean, checkCancelled: () -> Unit = {}) {
         require(files.isNotEmpty() && files.all { it.isFile })
-        val created = mutableListOf<Uri>()
+        val created = mutableListOf<Uri>().apply { if (!folder) add(destination) }
         try {
             val parent = if (folder) DocumentsContract.buildDocumentUriUsingTree(destination,
                 DocumentsContract.getTreeDocumentId(destination)) else null

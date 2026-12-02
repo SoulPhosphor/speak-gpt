@@ -31,7 +31,7 @@ class LogExportViewModel(application: Application, private val saved: SavedState
     private var records = emptyList<ExportRecord>()
     private var preview: Job? = null
     private var readJob: Job? = null
-    private var readFailed = false
+    private var unavailable = emptySet<String>()
     private var zone = ZoneId.systemDefault()
     val current: State get() = mutable.value!!
 
@@ -72,12 +72,13 @@ class LogExportViewModel(application: Application, private val saved: SavedState
             mutable.value = current.copy(loading = true)
             try {
                 zone = ZoneId.systemDefault()
-                records = withContext(Dispatchers.IO) { LogExportSources.read(getApplication(), zone) }
-                readFailed = false
+                val capture = withContext(Dispatchers.IO) { LogExportSources.read(getApplication(), zone) }
+                records = capture.records
+                unavailable = capture.unavailable
                 calculate()
             } catch (e: CancellationException) { throw e }
             catch (_: Exception) {
-                readFailed = true
+                unavailable = LogExportSources.ids
                 mutable.value = current.copy(loading = false, count = 0, notice = Notice.READ_FAILED)
             }
         }
@@ -95,7 +96,7 @@ class LogExportViewModel(application: Application, private val saved: SavedState
             }
             mutable.value = current.copy(loading = readJob?.isActive == true,
                 count = result.first.size, undated = result.second,
-                notice = if (readFailed) Notice.READ_FAILED else current.notice)
+                notice = if (options.sources.any { it in unavailable }) Notice.READ_FAILED else current.notice?.takeUnless { it == Notice.READ_FAILED })
         }
     }
 
@@ -113,8 +114,9 @@ class LogExportViewModel(application: Application, private val saved: SavedState
                     val reference = Instant.now() // One boundary for all sources and both formats.
                     val exportZone = ZoneId.systemDefault()
                     val redactor = LogExportSources.redactor(getApplication())
-                    val selected = LogExport.matching(LogExportSources.read(getApplication(), exportZone), options, reference)
-                        .map(redactor::record)
+                    val capture = LogExportSources.read(getApplication(), exportZone, options.sources)
+                    check(capture.unavailable.isEmpty())
+                    val selected = LogExport.matching(capture.records, options, reference).map(redactor::record)
                     check(selected.isNotEmpty())
                     val snapshot = LogExport.Snapshot(reference, options, selected, names, exportZone,
                         BuildConfig.VERSION_NAME, "${BuildConfig.GIT_SHA} (${BuildConfig.BUILD_DATE}) ${BuildConfig.BUILD_TYPE}")
@@ -148,6 +150,10 @@ class LogExportViewModel(application: Application, private val saved: SavedState
     fun clearFiles(notice: Notice? = null) {
         saved["files"] = arrayListOf<String>()
         mutable.value = current.copy(files = emptyList(), busy = false, picker = false, notice = notice)
+    }
+    fun pickerFailed() {
+        saved["picker"] = false
+        mutable.value = current.copy(picker = false, busy = false, notice = Notice.SAVE_FAILED)
     }
     fun shareFailed() { mutable.value = current.copy(notice = Notice.SHARE_FAILED) }
 }
