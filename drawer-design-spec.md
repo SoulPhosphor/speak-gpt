@@ -98,7 +98,7 @@ visible height so every main chat remains reachable below it, including the
 first and last chat. With locking disabled, the original single scrolling
 hierarchy and folder expansion behavior remain unchanged.
 
-**Open Folders in Separate Area** is an independent App Appearance toggle,
+**Open Folders in Separate Screen** is an independent App Appearance toggle,
 directly below Lock Folder Location, default off. When on, tapping the drawer's
 Folders row opens a dedicated Folders screen instead of expanding inline.
 The screen has the shared title-only header with a back chevron, no other

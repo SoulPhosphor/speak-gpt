@@ -670,7 +670,9 @@ its contents below it, ends the scrolling content above the navigation bar,
 and keeps the page clear of side insets and cutouts. The layout supplies only
 the ids `root`, `action_bar` and `scroll`. Do not fit the page root inside the
 system bars instead; that leaves a gap above the header. Current users:
-BackUp Options, Restore Options, and Embedding Model.
+BackUp Options, Restore Options, Embedding Model, and Folders (whose list
+uses `Widget.App.Folders.List`, the space below the header with its padding
+left scrollable).
 
 A page the user types into calls `ScreenChrome.fitSystemBarsAndKeyboard`
 instead: the same, plus the page ends at the top of an open keyboard (the
@@ -814,6 +816,16 @@ Use for a long free-text field the user may want more room to write in:
 2. `Widget.App.Field.ExpandableBox` (the `bg_field_box` skin; it never changes on focus) holding `Widget.App.Field.ExpandableBox.Input` and `Widget.App.Field.ExpandableBox.Toggle`.
 
 The input keeps the field's normal size: three lines, growing with the text. The toggle is the Expand Content icon in the box's lower-right corner (`Widget.App.Chat.ComposerContentToggle` geometry). Tapping it shows `Widget.App.Field.ExpandedPanel` inside a transparent `Widget.App.Field.ExpandedPanel.Holder` that fills the page below the header (keyboard spacing comes from the screen's shared `ScreenChrome.fitSystemBarsAndKeyboard` handling, not from the panel). The panel has the look of the expanded chat message box by owner ruling (Nov 3 2026): `Widget.App.Chat.ComposerSurface` with the composer's margins, and `Widget.App.Field.ExpandedPanel.Input` with the composer editor's padding and text size, scrolling with its own scroll bar. `Widget.App.Field.ExpandedPanel.Toggle` is the Collapse Content icon in its upper-right corner and returns to the small box. Sizes live in `field_expandable_*` and `field_expanded_*`. Current user: the Memory editor's Memory box (`activity_memory_editor.xml`).
+
+### Field box on the same line as other controls
+
+Use `Widget.App.Field.InlineRow` for the row and `Widget.App.Field.Box.Inline`
+(or a style that inherits it) for the box whenever a field box sits beside a
+label, unit, dropdown or button on one horizontal line. The row turns off
+baseline alignment and the box has no top margin, so the box's full outline,
+bottom line included, always stays inside the row at every font size. Never
+put the plain `Widget.App.Field.Box` (which has a top margin) in a vertically
+centered horizontal row. Current user: the Log Export duration field.
 
 ### Small inline number field
 

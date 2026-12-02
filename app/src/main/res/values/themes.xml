@@ -2998,6 +2998,33 @@
         <item name="android:padding">12dp</item>
     </style>
 
+    <!-- The Folders screen's list below its header. Fills the space under
+         the header; content scrolls behind the navigation bar padding that
+         ScreenChrome.fitSystemBars adds. -->
+    <style name="Widget.App.Folders.List" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">0dp</item>
+        <item name="android:clipToPadding">false</item>
+    </style>
+
+    <!-- A horizontal row holding a field box beside its label or dropdown.
+         Baseline alignment is off so text alignment can never shift the box
+         past the row's bottom edge and cut off its bottom line. -->
+    <style name="Widget.App.Field.InlineRow" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:baselineAligned">false</item>
+    </style>
+
+    <!-- The standard field box inside Widget.App.Field.InlineRow. No top
+         margin: a vertically centered row adds it after centering, which
+         pushes the box's bottom line outside the row. -->
+    <style name="Widget.App.Field.Box.Inline">
+        <item name="android:layout_marginTop">0dp</item>
+    </style>
+
     <!-- Reusable sampling parameter control: a directly editable current-value
          box on the same line as the slider. Layouts provide only the control
          id and constraints; this family owns its appearance and spacing. -->

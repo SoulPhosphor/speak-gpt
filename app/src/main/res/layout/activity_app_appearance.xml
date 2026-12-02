@@ -94,6 +94,14 @@
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/switch_chat_list_separate_folders" style="@style/Widget.App.Row.Switch" />
             </LinearLayout>
+            <LinearLayout style="@style/Widget.App.Row.Toggle">
+                <LinearLayout style="@style/Widget.App.Row.TextColumn">
+                    <TextView style="@style/Widget.App.Row.Title" android:text="@string/chat_list_pinned_as_folder" />
+                    <TextView style="@style/Widget.App.Row.Subtitle" android:text="@string/chat_list_pinned_as_folder_hint" />
+                </LinearLayout>
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switch_chat_list_pinned_as_folder" style="@style/Widget.App.Row.Switch" />
+            </LinearLayout>
             <TextView style="@style/Widget.App.Section.Title"
                 android:text="@string/other_appearance_options_title" />
             <LinearLayout style="@style/Widget.App.Row.Toggle">

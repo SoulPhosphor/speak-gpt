@@ -7,8 +7,6 @@ import android.os.Parcelable
 import android.view.View
 import android.widget.ImageButton
 import android.widget.Toast
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -45,12 +43,8 @@ class FoldersActivity : FragmentActivity() {
         val back = findViewById<ImageButton>(R.id.btn_back)
         ScreenChrome.apply(this, findViewById(R.id.action_bar), back)
         back.setOnClickListener { finish() }
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { view, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.setPadding(0, bars.top, 0, bars.bottom)
-            insets
-        }
         list = findViewById(R.id.folder_hierarchy)
+        ScreenChrome.fitSystemBars(findViewById(R.id.root), findViewById(R.id.action_bar), list)
         rowActions = DrawerRowActions(this) { refresh() }
         adapter = DrawerHierarchyAdapter(this, { intent.getStringExtra(EXTRA_CHAT_ID).orEmpty() },
             object : DrawerHierarchyAdapter.Callbacks {
