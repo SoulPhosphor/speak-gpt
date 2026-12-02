@@ -293,6 +293,14 @@ object ChatListIndex {
     private val worker = Executors.newSingleThreadExecutor {
         Thread(it, "chat-list-details").apply { priority = Thread.MIN_PRIORITY }
     }
+    /** Run a database-replacement test on this worker so its queued memory
+     * reads cannot race the test's direct fixture-file resets. Call from the
+     * instrumentation thread, never from the worker itself. */
+    @androidx.annotation.VisibleForTesting
+    internal fun <T> runOnWorkerForTest(operation: () -> T): T =
+        worker.submit(java.util.concurrent.Callable { operation() })
+            .get(5, java.util.concurrent.TimeUnit.MINUTES)
+
     private val drainLock = Any()
     private var draining = false
     private var changedAgain = false

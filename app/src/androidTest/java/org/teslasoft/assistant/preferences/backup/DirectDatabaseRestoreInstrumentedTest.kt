@@ -13,6 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.teslasoft.assistant.preferences.chatnavigation.ChatListIndex
 import org.teslasoft.assistant.preferences.memory.DatabaseKeys
 import org.teslasoft.assistant.preferences.memory.MemoryStore
 
@@ -24,16 +25,16 @@ class DirectDatabaseRestoreInstrumentedTest {
     private val sourceNames = ArrayList<String>()
 
     @Before
-    fun prepare() {
+    fun prepare() = ChatListIndex.runOnWorkerForTest {
         System.loadLibrary("sqlcipher")
         cleanup()
     }
 
     @After
-    fun finish() = cleanup()
+    fun finish() = ChatListIndex.runOnWorkerForTest { cleanup() }
 
     @Test
-    fun everyInjectedBoundaryRecoversToOneHealthyExactDatabase() {
+    fun everyInjectedBoundaryRecoversToOneHealthyExactDatabase() = ChatListIndex.runOnWorkerForTest {
         for (boundary in DirectDatabaseRestoreCoordinator.Boundary.entries) {
             cleanup()
             createDatabase(MemoryStore.DATABASE_NAME, originalKey, ORIGINAL)
@@ -88,7 +89,7 @@ class DirectDatabaseRestoreInstrumentedTest {
     }
 
     @Test
-    fun absentOriginalWithInstalledKeyAndMissingStageRollsBackToAbsence() {
+    fun absentOriginalWithInstalledKeyAndMissingStageRollsBackToAbsence() = ChatListIndex.runOnWorkerForTest {
         val sourceName = ".direct-restore-source-absent.db"
         sourceNames.add(sourceName)
         val source = createDatabase(sourceName, desiredKey, DESIRED)
