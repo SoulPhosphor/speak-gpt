@@ -21,13 +21,18 @@ data class AppSettingsPortableData(
     val logitBiasCatalog: Map<String, PortableSettingValue>,
     val logitBiasConfigs: Map<String, Map<String, PortableSettingValue>>,
     /** Voice IDs entered by hand for saved TTS sources; empty in backups made before they existed. */
-    val manualTtsVoicesJson: String = ManualTtsVoicesCodec.EMPTY
+    val manualTtsVoicesJson: String = ManualTtsVoicesCodec.EMPTY,
+    /** Null means an older backup did not carry this choice; keep the destination's value. */
+    val indexConversations: Boolean? = null,
+    val chatRestoreOptions: ChatMergePlanner.Options? = null
 ) {
     val recordCount: Long
         get() = globalSettings.size.toLong() + defaultSettings.size + storageOptions.size +
             logitBiasCatalog.size + logitBiasConfigs.values.sumOf { it.size.toLong() } +
             JSONObject(savedTtsSourcesJson).getJSONArray("entries").length() +
-            JSONObject(manualTtsVoicesJson).getJSONArray("entries").length()
+            JSONObject(manualTtsVoicesJson).getJSONArray("entries").length() +
+            (if (indexConversations != null) 1L else 0L) +
+            (if (chatRestoreOptions != null) 2L else 0L)
 }
 
 /**
@@ -115,6 +120,14 @@ object AppSettingsPortableCodec {
                         put(id, encodeMap(values))
                     }
                 }))
+            .apply {
+                data.indexConversations?.let { put("index_conversations", it) }
+                data.chatRestoreOptions?.let {
+                    put("chat_restore_options", JSONObject()
+                        .put("always_use_newer_chats", it.alwaysUseNewer)
+                        .put("keep_both_when_older_has_more_messages", it.keepBothWhenOlderHasMore))
+                }
+            }
             .toString()
     }
 
@@ -124,8 +137,11 @@ object AppSettingsPortableCodec {
             "format", "schema_version", "global_settings", "default_settings",
             "storage_options", "saved_tts_sources", "logit_bias"
         )
-        // Backups made before manual Voice IDs existed simply have none.
-        require(root.keys().asSequence().toSet() in setOf(keys, keys + "manual_tts_voices"))
+        // Optional additions preserve older backups. Absent user choices
+        // remain absent, rather than turning into defaults during a restore.
+        val optional = setOf("manual_tts_voices", "index_conversations", "chat_restore_options")
+        val actualKeys = root.keys().asSequence().toSet()
+        require(actualKeys.containsAll(keys) && actualKeys.all { it in keys || it in optional })
         require(root.get("format") == FORMAT && root.get("schema_version") == SCHEMA_VERSION)
         val logit = root.getJSONObject("logit_bias")
         requireExactKeys(logit, setOf("catalog", "configs"))
@@ -146,7 +162,17 @@ object AppSettingsPortableCodec {
             configs,
             if (root.has("manual_tts_voices")) ManualTtsVoicesCodec.encode(
                 ManualTtsVoicesCodec.decode(root.getJSONObject("manual_tts_voices").toString()))
-            else ManualTtsVoicesCodec.EMPTY
+            else ManualTtsVoicesCodec.EMPTY,
+            indexConversations = if (root.has("index_conversations"))
+                strictBoolean(root, "index_conversations") else null,
+            chatRestoreOptions = if (root.has("chat_restore_options")) {
+                val choices = root.getJSONObject("chat_restore_options")
+                requireExactKeys(choices, setOf("always_use_newer_chats", "keep_both_when_older_has_more_messages"))
+                ChatMergePlanner.Options(
+                    alwaysUseNewer = strictBoolean(choices, "always_use_newer_chats"),
+                    keepBothWhenOlderHasMore = strictBoolean(choices, "keep_both_when_older_has_more_messages")
+                )
+            } else null
         )
         validateData(data)
         Result.Ok(data)
@@ -279,4 +305,7 @@ object AppSettingsPortableCodec {
     private fun requireExactKeys(value: JSONObject, expected: Set<String>) {
         require(value.keys().asSequence().toSet() == expected)
     }
+
+    private fun strictBoolean(value: JSONObject, key: String): Boolean =
+        value.get(key) as? Boolean ?: error("Expected boolean")
 }

@@ -37,6 +37,26 @@ object ConversationIndexSetting {
         try { ConversationIndexPrefs.of(context).edit().putBoolean(KEY_ON, on).apply() } catch (_: Exception) { }
         ConversationIndexConditions.changed()
     }
+
+    /** Backup reads the saved choice, not a cached value or a test override.
+     * Read failures propagate so unavailable settings never masquerade as off. */
+    internal fun readForBackup(context: Context): Boolean =
+        ConversationIndexPrefs.of(context).getBoolean(KEY_ON, false)
+
+    /** Durable restore/rollback of this choice only. Never copies device
+     * failure flags or starts indexing before the restore's normal restart. */
+    internal fun restoreFromBackup(context: Context, on: Boolean): Boolean = try {
+        val prefs = ConversationIndexPrefs.of(context)
+        if (!prefs.edit().putBoolean(KEY_ON, on).commit() || readForBackup(context) != on) {
+            false
+        } else {
+            cached = on
+            ConversationIndexConditions.changed()
+            true
+        }
+    } catch (_: Exception) {
+        false
+    }
 }
 
 /** The index's own small preferences file: the setting and the ongoing conditions. Holds no content. */

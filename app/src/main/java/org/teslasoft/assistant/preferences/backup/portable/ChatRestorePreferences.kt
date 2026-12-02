@@ -23,6 +23,16 @@ object ChatRestorePreferences {
         preferences(context).edit().putBoolean(KEY_KEEP_BOTH, enabled).apply()
     }
 
+    /** Both user choices land together; unrelated local bookkeeping stays put. */
+    internal fun restoreOptions(context: Context, desired: ChatMergePlanner.Options): Boolean = try {
+        preferences(context).edit()
+            .putBoolean(KEY_ALWAYS_USE_NEWER, desired.alwaysUseNewer)
+            .putBoolean(KEY_KEEP_BOTH, desired.keepBothWhenOlderHasMore)
+            .commit() && options(context) == desired
+    } catch (_: Exception) {
+        false
+    }
+
     private fun preferences(context: Context) = context.applicationContext
         .getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
 }

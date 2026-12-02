@@ -10,6 +10,7 @@ import android.content.SharedPreferences
 import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
+import org.teslasoft.assistant.conversation.index.ConversationIndexSetting
 import org.teslasoft.assistant.preferences.LogitBiasConfigPreferences
 import org.teslasoft.assistant.preferences.SecurePrefs
 import org.teslasoft.assistant.preferences.tts.AppTtsVoicePreferences
@@ -53,7 +54,9 @@ object AppSettingsPortableStore {
             logitBiasCatalog = catalogValues,
             logitBiasConfigs = configs,
             manualTtsVoicesJson = if (manualVoices.exists()) manualVoices.readText(Charsets.UTF_8)
-                else ManualTtsVoicesCodec.EMPTY
+                else ManualTtsVoicesCodec.EMPTY,
+            indexConversations = ConversationIndexSetting.readForBackup(app),
+            chatRestoreOptions = ChatRestorePreferences.options(app)
         ).also { AppSettingsPortableCodec.encode(it) }
     }
 
@@ -91,8 +94,18 @@ object AppSettingsPortableStore {
             val parent = savedSources.parentFile ?: return false
             if (!parent.isDirectory && !parent.mkdirs()) return false
             if (!AtomicFileWriter.writeAndVerify(savedSources, normalized.savedTtsSourcesJson)) return false
-            AtomicFileWriter.writeAndVerify(File(app.filesDir, ManualTtsVoicesPreferences.RELATIVE_PATH),
-                normalized.manualTtsVoicesJson)
+            if (!AtomicFileWriter.writeAndVerify(File(app.filesDir, ManualTtsVoicesPreferences.RELATIVE_PATH),
+                    normalized.manualTtsVoicesJson)) return false
+            normalized.chatRestoreOptions?.let {
+                if (!ChatRestorePreferences.restoreOptions(app, it)) return false
+            }
+            // Change only the saved switch, after the other settings have
+            // landed. Startup handles indexing through its normal model and
+            // recovery gates; a restore does not launch or repair an index.
+            normalized.indexConversations?.let {
+                if (!ConversationIndexSetting.restoreFromBackup(app, it)) return false
+            }
+            true
         } catch (_: Exception) {
             false
         }

@@ -6,6 +6,45 @@ import org.junit.Test
 
 class AppSettingsPortableCodecTest {
     @Test
+    fun indexAndRestoreChoicesRoundTripIncludingExplicitFalseValues() {
+        val data = emptyData().copy(
+            indexConversations = false,
+            chatRestoreOptions = ChatMergePlanner.Options(alwaysUseNewer = false, keepBothWhenOlderHasMore = true)
+        )
+        val parsed = AppSettingsPortableCodec.parse(AppSettingsPortableCodec.encode(data))
+            as AppSettingsPortableCodec.Result.Ok
+        assertEquals(data, parsed.data)
+        assertEquals(3L, parsed.data.recordCount)
+    }
+
+    @Test
+    fun olderBackupsKeepTheNewChoicesAbsent() {
+        val older = org.json.JSONObject(AppSettingsPortableCodec.encode(emptyData()))
+            .apply { remove("manual_tts_voices") }.toString()
+        val parsed = AppSettingsPortableCodec.parse(older) as AppSettingsPortableCodec.Result.Ok
+        assertEquals(null, parsed.data.indexConversations)
+        assertEquals(null, parsed.data.chatRestoreOptions)
+        assertEquals(0L, parsed.data.recordCount)
+    }
+
+    @Test
+    fun malformedNewChoicesAreRejectedRatherThanCoercedOrIgnored() {
+        val base = AppSettingsPortableCodec.encode(emptyData())
+        for (bad in listOf("true", 1, org.json.JSONObject.NULL)) {
+            val json = org.json.JSONObject(base).put("index_conversations", bad).toString()
+            assertTrue(AppSettingsPortableCodec.parse(json) is AppSettingsPortableCodec.Result.Invalid)
+        }
+        for (choices in listOf(
+            """{"always_use_newer_chats":"true","keep_both_when_older_has_more_messages":false}""",
+            """{"always_use_newer_chats":true}""",
+            """{"always_use_newer_chats":true,"keep_both_when_older_has_more_messages":false,"runtime_status":"stopped"}"""
+        )) {
+            val json = org.json.JSONObject(base).put("chat_restore_options", org.json.JSONObject(choices)).toString()
+            assertTrue(AppSettingsPortableCodec.parse(json) is AppSettingsPortableCodec.Result.Invalid)
+        }
+    }
+
+    @Test
     fun roundTripPreservesDetailedSettingsAndSavedSpeechSources() {
         val data = AppSettingsPortableData(
             globalSettings = mapOf(
