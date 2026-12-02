@@ -7970,6 +7970,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         dialog.show()
     }
 
+    @SuppressLint("NotifyDataSetChanged")
     private fun deleteMessageRange(target: HashMap<String, Any>, deleteFollowing: Boolean) {
         if (chatStorageUnavailable || deletingChat) return
         val targetId = org.teslasoft.assistant.preferences.MessageIdentity.idOf(target)
@@ -7990,6 +7991,9 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                 messages.subList(currentPosition, end).clear()
                 realignCondensedBoundaries(currentPosition, end)
                 syncChatProjection()
+                // The list on screen must learn of the removal before its next
+                // layout or prefetch, or it asks for rows that no longer exist.
+                adapter?.notifyDataSetChanged()
                 selectionMode.exit()
                 askToRecompactAfterDelete(compactedBefore)
             }
