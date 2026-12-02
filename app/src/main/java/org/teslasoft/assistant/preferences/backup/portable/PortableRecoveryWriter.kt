@@ -135,8 +135,9 @@ object PortableRecoveryWriter {
          *  kept. Visible, typed, never silent. */
         PROFILE_IMAGE_UNAVAILABLE,
 
-        /** Live authoritative state changed during both bounded capture
-         * attempts. No package is published from mixed generations. */
+        /** Exported state changed during both bounded capture attempts.
+         * Chats have their own locked capture boundary; later conversation
+         * saves do not invalidate the already captured chat artifact. */
         SOURCE_CHANGED_DURING_CAPTURE,
 
         /** The device does not have the free space creating the package
@@ -378,6 +379,15 @@ object PortableRecoveryWriter {
                 return failed(context, Reason.OUT_OF_MEMORY, "chats", "ran out of memory while writing the chats")
             }
             when (written) {
+                ChatsArtifactWriter.Result.SourceChanged -> {
+                    if (captureAttempt < PortableBackupCaptureStability.MAX_ATTEMPTS) {
+                        return Result.Failed(Reason.SOURCE_CHANGED_DURING_CAPTURE)
+                    }
+                    return failed(
+                        context, Reason.SOURCE_CHANGED_DURING_CAPTURE, "capture attempt $captureAttempt",
+                        "changed while capturing: chat_settings"
+                    )
+                }
                 is ChatsArtifactWriter.Result.Unavailable ->
                     return failed(
                         context, Reason.CHATS_UNAVAILABLE, "chats", "chat storage part ${written.category} could not be read",

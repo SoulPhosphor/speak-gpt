@@ -252,7 +252,7 @@ object ChatLogicalSerializer {
             is ChatSettingsReadPolicy.Decision.Readable -> d.entries
         }
         val out = JSONArray()
-        for ((key, value) in all) {
+        for ((key, value) in all.toSortedMap()) {
             if (key in EXCLUDED_SETTINGS_KEYS) continue
             val entry = JSONObject()
             entry.put("k", key)
@@ -262,7 +262,7 @@ object ChatLogicalSerializer {
                 is Int -> { entry.put("t", "i"); entry.put("v", value) }
                 is Long -> { entry.put("t", "l"); entry.put("v", value) }
                 is Float -> { entry.put("t", "f"); entry.put("v", value.toDouble()) }
-                is Set<*> -> { entry.put("t", "ss"); entry.put("v", JSONArray(value.toList())) }
+                is Set<*> -> { entry.put("t", "ss"); entry.put("v", JSONArray(value.filterIsInstance<String>().sorted())) }
                 else -> continue
             }
             out.put(entry)

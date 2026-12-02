@@ -49,6 +49,27 @@ import java.util.zip.ZipOutputStream
  */
 object CompanionBackupExporter {
 
+    /** Preference-backed records, shared by export and capture change detection. */
+    internal data class PreferenceRecords(
+        val personas: List<PersonaObject>,
+        val activationPrompts: List<ActivationPromptEntry>,
+        val systemPrompts: List<SystemPromptEntry>,
+        val selectedSystemPromptId: String
+    )
+
+    internal fun capturePreferences(context: Context): PreferenceRecords {
+        val app = context.applicationContext
+        val system = SystemPromptsPreferences.getSystemPromptsPreferences(app)
+        return PreferenceRecords(
+            PersonaPreferences.getPersonaPreferences(app).getPersonasList().sortedBy { it.id },
+            ActivationPromptPreferences.getActivationPromptPreferences(app)
+                .getActivationPromptsList().sortedBy { it.id }
+                .map { ActivationPromptEntry(it.id, it.label, it.prompt) },
+            system.getSystemPrompts().map { SystemPromptEntry(it.id, it.title, it.body) },
+            system.getSelectedId()
+        )
+    }
+
     sealed class BuildResult {
         data class Ok(val manifest: CompanionBackupManifest) : BuildResult()
 
@@ -95,14 +116,8 @@ object CompanionBackupExporter {
     ): BuildResult {
         val appContext = context.applicationContext
 
-        val personas = PersonaPreferences.getPersonaPreferences(appContext)
-            .getPersonasList().sortedBy { it.id }
-        val activationPrompts = ActivationPromptPreferences
-            .getActivationPromptPreferences(appContext)
-            .getActivationPromptsList().sortedBy { it.id }
-        val systemPromptsPrefs = SystemPromptsPreferences.getSystemPromptsPreferences(appContext)
-        val systemPrompts = systemPromptsPrefs.getSystemPrompts()
-        val selectedSystemPromptId = systemPromptsPrefs.getSelectedId()
+        val preferences = capturePreferences(appContext)
+        val personas = preferences.personas
 
         val roleplayTables: Map<String, List<Map<String, Any?>>> =
             if (MemoryStore.isProvisioned(appContext)) {
@@ -143,11 +158,9 @@ object CompanionBackupExporter {
             appVersion = appVersion(appContext),
             exportedAt = MemoryStore.nowIso(),
             companionProfiles = profiles,
-            activationPrompts = activationPrompts.map {
-                ActivationPromptEntry(it.id, it.label, it.prompt)
-            },
-            systemPrompts = systemPrompts.map { SystemPromptEntry(it.id, it.title, it.body) },
-            selectedSystemPromptId = selectedSystemPromptId,
+            activationPrompts = preferences.activationPrompts,
+            systemPrompts = preferences.systemPrompts,
+            selectedSystemPromptId = preferences.selectedSystemPromptId,
             roleplayTables = roleplayTables,
             images = imageFiles.keys.map {
                 CompanionBackupImage(it, CompanionBackupFormat.imageEntryName(it))
