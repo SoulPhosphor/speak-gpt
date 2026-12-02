@@ -97,4 +97,14 @@ class PortableBackupMutationTokensTest {
         assertNotEquals(digest("[1,2]"), digest("[2,1]"))
         assertNotEquals(digest("1"), digest("\"1\""))
     }
+
+    @Test fun reorderingAStringSetDoesNotChangeTheExportedChatSettings() {
+        val settings = SecurePrefs.get(context, "settings.active")
+        settings.edit().putStringSet("labels", linkedSetOf("wolf", "writing")).commit()
+        val before = PortableBackupPreferenceTokens.chatSettings(context, listOf("active"))
+        settings.edit().putStringSet("labels", linkedSetOf("writing", "wolf")).commit()
+        assertEquals(before, PortableBackupPreferenceTokens.chatSettings(context, listOf("active")))
+        settings.edit().putStringSet("labels", linkedSetOf("writing", "new label")).commit()
+        assertNotEquals(before, PortableBackupPreferenceTokens.chatSettings(context, listOf("active")))
+    }
 }
