@@ -1118,6 +1118,7 @@
              roleplay character card — moves together, which is the point. -->
         <item name="android:textSize">16sp</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:layout_marginBottom">@dimen/field_label_box_gap</item>
     </style>
 
     <!-- Optional small explanatory line under a field's Label, above its Box
@@ -1130,6 +1131,7 @@
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">2dp</item>
+        <item name="android:layout_marginBottom">@dimen/field_label_box_gap</item>
         <item name="android:textColor">?attr/appSubtleTextColor</item>
         <item name="android:textSize">13sp</item>
     </style>
@@ -2990,10 +2992,12 @@
         <item name="android:textSize">16sp</item>
     </style>
 
+    <!-- No outside margin, so the box's whole outline stays inside any row
+         that holds it. The space between a label or hint and the box below it
+         belongs to Widget.App.Field.Label and Widget.App.Field.Hint. -->
     <style name="Widget.App.Field.Box" parent="">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">6dp</item>
         <item name="android:background">@drawable/bg_field_box</item>
         <item name="android:padding">12dp</item>
     </style>
@@ -3016,13 +3020,6 @@
         <item name="android:orientation">horizontal</item>
         <item name="android:gravity">center_vertical</item>
         <item name="android:baselineAligned">false</item>
-    </style>
-
-    <!-- The standard field box inside Widget.App.Field.InlineRow. No top
-         margin: a vertically centered row adds it after centering, which
-         pushes the box's bottom line outside the row. -->
-    <style name="Widget.App.Field.Box.Inline">
-        <item name="android:layout_marginTop">0dp</item>
     </style>
 
     <!-- Reusable sampling parameter control: a directly editable current-value

@@ -817,15 +817,16 @@ Use for a long free-text field the user may want more room to write in:
 
 The input keeps the field's normal size: three lines, growing with the text. The toggle is the Expand Content icon in the box's lower-right corner (`Widget.App.Chat.ComposerContentToggle` geometry). Tapping it shows `Widget.App.Field.ExpandedPanel` inside a transparent `Widget.App.Field.ExpandedPanel.Holder` that fills the page below the header (keyboard spacing comes from the screen's shared `ScreenChrome.fitSystemBarsAndKeyboard` handling, not from the panel). The panel has the look of the expanded chat message box by owner ruling (Nov 3 2026): `Widget.App.Chat.ComposerSurface` with the composer's margins, and `Widget.App.Field.ExpandedPanel.Input` with the composer editor's padding and text size, scrolling with its own scroll bar. `Widget.App.Field.ExpandedPanel.Toggle` is the Collapse Content icon in its upper-right corner and returns to the small box. Sizes live in `field_expandable_*` and `field_expanded_*`. Current user: the Memory editor's Memory box (`activity_memory_editor.xml`).
 
-### Field box on the same line as other controls
+### Field boxes never lose their outline
 
-Use `Widget.App.Field.InlineRow` for the row and `Widget.App.Field.Box.Inline`
-(or a style that inherits it) for the box whenever a field box sits beside a
-label, unit, dropdown or button on one horizontal line. The row turns off
-baseline alignment and the box has no top margin, so the box's full outline,
-bottom line included, always stays inside the row at every font size. Never
-put the plain `Widget.App.Field.Box` (which has a top margin) in a vertically
-centered horizontal row. Current user: the Log Export duration field.
+`Widget.App.Field.Box` has no outside margin, so its whole outline, bottom line
+included, stays inside whatever row or column holds it. The space between a
+field's label or hint and its box comes from `Widget.App.Field.Label` and
+`Widget.App.Field.Hint` (`field_label_box_gap` below them). A horizontal row
+holding a box beside a label, unit, dropdown or button uses
+`Widget.App.Field.InlineRow`, which turns off baseline alignment so text
+alignment can never push the box out of the row. `FieldBoxOutlineTest` lays out
+every layout at several font sizes and fails if any field box is cut off.
 
 ### Small inline number field
 
@@ -1944,9 +1945,9 @@ chats scrolling beneath that container never show through. Anything else drawn o
 the drawer's scrolling list uses this style rather than its own background.
 
 The locked container uses the same flat rows as the unlocked hierarchy. Its
-heading stays visible, and its expanded folders and chats scroll in their own
-RecyclerView. It grows only as needed, up to half of the middle list area's
-height. A matching space in the main list keeps the first main chat reachable
+heading stays visible. It grows to show every chat of each expanded folder;
+only when that is taller than the whole middle list area do its folders and
+chats scroll in their own RecyclerView. A matching space in the main list keeps the first main chat reachable
 below it. This is a layout relationship, not a new visual style. With locking
 off the original single scrolling hierarchy is used unchanged.
 
