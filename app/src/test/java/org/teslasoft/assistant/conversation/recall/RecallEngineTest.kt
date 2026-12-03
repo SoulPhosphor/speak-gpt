@@ -547,4 +547,17 @@ class RecallEngineTest {
         assertEquals(listOf("q"), r.exchanges.map { it.exchangeId })
         assertEquals(listOf("q", "a"), r.exchanges.single().messages.map { it.messageId })
     }
+
+    @Test fun retrievedOriginalIsAssembledWhileASummaryReplacesItsHistory() {
+        val chat = filler(Chat()).user("chosen", "the exact original decision").vector("chosen", at(0.70))
+            .ai("chosen-a", "the exact original answer").vector("chosen-a", at(0.2))
+        val result = search(chat, request("remind me about the decision")) as RecallResult.Found
+        val snapshot = chat.source.read("chat")!!
+        val assembled = RecallAssembly.assemble(result.exchanges, snapshot, snapshot, setOf("recent"),
+            org.teslasoft.assistant.preferences.memory.ConversationRecallPreferences())
+        assertTrue(assembled.text!!.contains("the exact original decision"))
+        assertTrue(assembled.text!!.contains("the exact original answer"))
+        assertTrue(RecallAssembly.assemble(result.exchanges, snapshot, snapshot, setOf("chosen"),
+            org.teslasoft.assistant.preferences.memory.ConversationRecallPreferences()).exchanges.isEmpty())
+    }
 }

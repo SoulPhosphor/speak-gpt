@@ -62,6 +62,7 @@ data class SavedMemoryProcessing(
 
 data class RecallProcessing(
     val exchangesPerMethod: Int = 50,
+    val retrievalMaximumExchanges: Int = 10,
     val supportingPassages: Int = 3,
     val vectorBatch: Int = 256,
     val maxQueryTerms: Int = 32,
@@ -133,9 +134,9 @@ data class MemoryProcessing(
 
 /** No persistence here: existing preference keys and policy JSON remain authoritative. */
 data class ConversationRecallPreferences(
-    val maximumExchanges: Int = 10,
-    /** G.8b: amount, unit, validation and storage await Step 16. Null means undecided, not unlimited. */
-    val roomForRecalledText: Int? = null
+    val maximumExchanges: Int = 3,
+    /** Independent character allowance, including recall framing. Never uses Memory Space. */
+    val roomForRecalledText: Int = 6_000
 )
 
 data class ContextHelperPreferences(val enabled: Boolean, val method: String, val pastExchanges: Int)
@@ -194,7 +195,7 @@ data class ResolvedMemoryConfiguration(
         extraPassageBonus = processing.conversationRecall.extraPassageBonus,
         maxExtraPassages = processing.conversationRecall.maxExtraPassages,
         recentExchangesSentInFull = processing.conversationRecall.recentExchangesSentInFull,
-        maxExchanges = preferences.conversationRecall.maximumExchanges,
+        maxExchanges = processing.conversationRecall.retrievalMaximumExchanges,
         pieceWords = processing.conversationRecall.pieceWords,
         maxPieces = processing.conversationRecall.maxPieces,
         typedAllowanceMillis = processing.conversationRecall.typedAllowanceMillis,

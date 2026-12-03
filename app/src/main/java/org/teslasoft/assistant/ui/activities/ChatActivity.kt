@@ -1070,7 +1070,8 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         val contextDecision: ModelContextDecision,
         val nativePdfs: List<NativePdfPayload>,
         /** Records the message in context assistance once it is sent. */
-        val commitContext: () -> Unit = {}
+        val commitContext: () -> Unit = {},
+        val recallDelivery: org.teslasoft.assistant.conversation.recall.LiveRecallDelivery = org.teslasoft.assistant.conversation.recall.LiveRecallDelivery()
     )
 
     internal data class FrozenRegularRequest(
@@ -1080,7 +1081,8 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         val nativePdfs: List<NativePdfPayload>,
         /** Records the message in context assistance once it is sent. */
         val commitContext: () -> Unit = {},
-        val stablePrefixCount: Int = 0
+        val stablePrefixCount: Int = 0,
+        val recallDelivery: org.teslasoft.assistant.conversation.recall.LiveRecallDelivery = org.teslasoft.assistant.conversation.recall.LiveRecallDelivery()
     )
 
     /** One fully resolved conversation snapshot shared by measurement/send. */
@@ -1093,7 +1095,9 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         val memoryContext: List<ChatMessage>,
         val summaryInjection: String?,
         val hasFullImages: Boolean,
-        val nativePdfs: List<NativePdfPayload>
+        val nativePdfs: List<NativePdfPayload>,
+        val fullMessageIds: Set<String> = emptySet(),
+        val currentMessageId: String? = null
     )
 
     private var autoNameAttempts: Int

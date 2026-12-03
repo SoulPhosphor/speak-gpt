@@ -2070,6 +2070,7 @@ class Preferences internal constructor(
         getGlobalBoolean("memory_context_helper_enabled", false)
 
     fun setMemoryContextHelperEnabled(enabled: Boolean) {
+        org.teslasoft.assistant.conversation.recall.RecallContinuity.shared.clear()
         putGlobalBoolean("memory_context_helper_enabled", enabled, false)
     }
 
@@ -2078,6 +2079,7 @@ class Preferences internal constructor(
         getGlobalString("memory_context_helper_method", "code_based")
 
     fun setMemoryContextHelperMethod(method: String) {
+        org.teslasoft.assistant.conversation.recall.RecallContinuity.shared.clear()
         putGlobalString("memory_context_helper_method", method, "code_based")
     }
 
@@ -2666,6 +2668,26 @@ class Preferences internal constructor(
      * embedding model); "both" = lorebooks and associative search together.
      * The former "full" value is migrated to "both" on read.
      */
+
+    /** Conversation recall has its own global limits, independent of saved memories. */
+    fun getConversationRecallEnabled(): Boolean = getGlobalBoolean("conversation_recall_enabled", false)
+    fun setConversationRecallEnabled(enabled: Boolean) {
+        putGlobalBoolean("conversation_recall_enabled", enabled)
+        if (!enabled) org.teslasoft.assistant.conversation.recall.RecallContinuity.shared.clear()
+    }
+    fun getConversationRecallMaximumExchanges(): Int =
+        getGlobalString("conversation_recall_maximum_exchanges", "3").toIntOrNull()?.takeIf { it in 1..10 } ?: 3
+    fun setConversationRecallMaximumExchanges(value: Int) {
+        require(value in 1..10)
+        putGlobalString("conversation_recall_maximum_exchanges", value.toString())
+    }
+    fun getConversationRecallCharacters(): Int =
+        getGlobalString("conversation_recall_characters", "6000").toIntOrNull()?.takeIf { it in 1000..32000 } ?: 6000
+    fun setConversationRecallCharacters(value: Int) {
+        require(value in 1000..32000)
+        putGlobalString("conversation_recall_characters", value.toString())
+    }
+
     fun getMemoryEngine() : String {
         val stored = getGlobalString("memory_engine", "lorebooks")
         if (stored == "full") return "both"
@@ -2674,6 +2696,10 @@ class Preferences internal constructor(
 
     fun setMemoryEngine(engine: String) {
         putGlobalString("memory_engine", engine)
+        if (engine in setOf("associative", "both", "full")) diagnosticContext?.let { context ->
+            if (!org.teslasoft.assistant.conversation.index.ConversationIndexSetting.isOn(context))
+                org.teslasoft.assistant.conversation.index.ConversationIndexRuntime.turnOn(context)
+        }
     }
 
     /**

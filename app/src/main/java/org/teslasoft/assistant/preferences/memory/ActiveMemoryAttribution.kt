@@ -12,16 +12,20 @@ import com.google.gson.reflect.TypeToken
 
 /**
  * Durable, version-local references to the Memory and Lorebook entries that
- * reached one assistant response's final request. Text is deliberately not
- * copied: the read-only viewer resolves these stable ids against the stores.
+ * reached one assistant response's final request. New memory and recall entries retain request-text snapshots. Legacy id-only
+ * entries still resolve against their stores.
  */
 data class ActiveMemoryReference(
     val source: String,
-    val id: String
+    val id: String,
+    /** Exact request text for new records; old id-only records remain readable. */
+    val sentLabel: String? = null,
+    val sentText: String? = null
 ) {
     companion object {
         const val SOURCE_MEMORY = "memory"
         const val SOURCE_LOREBOOK = "lorebook"
+        const val SOURCE_CONVERSATION = "conversation"
     }
 }
 
@@ -33,7 +37,8 @@ object ActiveMemoryAttribution {
         val valid = references.filter {
             it.id.isNotBlank() &&
                 (it.source == ActiveMemoryReference.SOURCE_MEMORY ||
-                    it.source == ActiveMemoryReference.SOURCE_LOREBOOK)
+                    it.source == ActiveMemoryReference.SOURCE_LOREBOOK ||
+                    it.source == ActiveMemoryReference.SOURCE_CONVERSATION)
         }
         return valid.takeIf { it.isNotEmpty() }?.let(Gson()::toJson)
     }
@@ -46,7 +51,8 @@ object ActiveMemoryAttribution {
                 .filter {
                     it.id.isNotBlank() &&
                         (it.source == ActiveMemoryReference.SOURCE_MEMORY ||
-                            it.source == ActiveMemoryReference.SOURCE_LOREBOOK)
+                            it.source == ActiveMemoryReference.SOURCE_LOREBOOK ||
+                    it.source == ActiveMemoryReference.SOURCE_CONVERSATION)
                 }
         } catch (_: Exception) {
             emptyList()

@@ -32,7 +32,8 @@ internal class ToolTurnContext(
     val request: ChatCompletionRequest,
     val streamingEnabled: Boolean,
     val memoryReferences: List<ActiveMemoryReference>,
-    val reasoning: ReasoningStreamAccumulator?
+    val reasoning: ReasoningStreamAccumulator?,
+    val recallDelivery: org.teslasoft.assistant.conversation.recall.LiveRecallDelivery? = null
 )
 
 internal object PendingToolTurns {

@@ -637,6 +637,22 @@ class Librarian private constructor(private val appContext: Context) {
 
     /** Conversation-index passage reads (Step 9) through the same queue, at
      *  background priority, or null when no model is usable. */
+    /** Live recall uses the existing queue and cooperative inference deadline. */
+    fun recallQueryReader(expectedTag: String): org.teslasoft.assistant.conversation.recall.QueryVectorReader? {
+        // Loading/self-check belongs to the existing background index or saved-memory path.
+        // Optional recall must never begin an unbounded model load during sending.
+        val m = model?.takeIf { it.tag == expectedTag } ?: return null
+        return org.teslasoft.assistant.conversation.recall.QueryVectorReader { text, remaining ->
+            try {
+                embeddingQueue.runWithin(remaining) { control ->
+                    if (m !== model || m.tag != activeTag()) null
+                    else m.embed(text, true, m.messageTokenLimit, control)
+                }
+            } catch (e: java.util.concurrent.CancellationException) { throw e }
+              catch (_: Exception) { null }
+        }
+    }
+
     fun passageVectorReader(): org.teslasoft.assistant.conversation.index.PassageVectorReader? {
         val m = ensureModel() ?: return null
         return org.teslasoft.assistant.conversation.index.QueuedPassageVectorReader(embeddingQueue, m)

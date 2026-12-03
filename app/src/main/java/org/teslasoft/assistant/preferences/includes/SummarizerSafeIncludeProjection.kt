@@ -36,7 +36,8 @@ object SummarizerProjectionContract {
 data class CanonicalConversationMessage(
     val isBot: Boolean,
     val text: String,
-    val includes: List<ChatInclude> = emptyList()
+    val includes: List<ChatInclude> = emptyList(),
+    val messageId: String = ""
 )
 
 /** One model-facing conversation-layer message. */

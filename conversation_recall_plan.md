@@ -28,6 +28,73 @@ comments and tests cite its section numbers.
 
 **Current handoff · November 23, 2026.** Stages 1–6 merged in [#209](https://github.com/SoulPhosphor/speak-gpt/pull/209), [#210](https://github.com/SoulPhosphor/speak-gpt/pull/210), [#211](https://github.com/SoulPhosphor/speak-gpt/pull/211), [#212](https://github.com/SoulPhosphor/speak-gpt/pull/212), [#213](https://github.com/SoulPhosphor/speak-gpt/pull/213), and [#214](https://github.com/SoulPhosphor/speak-gpt/pull/214). Stage 6 delivered the recall test chats; **Stage 6A — reliable reading and resume** merged in [#232](https://github.com/SoulPhosphor/speak-gpt/pull/232), **Stage 6B.1 — working-draft corrections and bounded context** in [#240](https://github.com/SoulPhosphor/speak-gpt/pull/240), and **Stage 6B.2 — scoped matching engine and comparison cache** and **Stage 6B.3 — reconciliation and safe filing** in their own PRs (Build record). Stages 6C and 6D merged (Build record). G35 is approved and Stage 7 is split into **Stage 7A — the passage cutter** and **Stage 7B — the passage stores and per-message updating**, one session and one PR each; read **Conversation index: Stages 7A and 7B** in M.2 first. M.2 owns sequencing and the [November 18 scanner proposal](<Memory Scanner update proposal nov 18.md>) owns the scanner design.
 
+
+## Live Conversation Recall Integration (2026-12-02)
+
+The current owner assignment authorizes the live hookup now, with reasonable
+starting values selected from existing evidence and remaining calibration
+recorded for a later pass. It supersedes the older Step 15 prerequisite and
+Step 16 wording/calibration approval gates for this assignment. The unfinished
+Conversation Recall Test inspector is deferred, not a prerequisite for sending.
+
+Implementation in this pass:
+- One `LiveConversationRecall` / `RecallAssembly` path serves the typed frozen
+  request and regular voice/retry request in `ChatSession.kt`. Current source
+  supersedes old references to request builders living in `ChatActivity.kt`.
+- The normal request is built first. Recall adds one historical-context system
+  message immediately before the newest message. It never changes stored
+  conversation, summaries, saved-memory selection, or ordinary history.
+- Conversation Recall remains a global opt-in in RAG Active Memory Settings.
+  It uses the existing per-chat memory switch, never the scanner switch or
+  saved-memory provisioning, and is excluded from Experimental Mode.
+- Maximum Recalled Exchanges starts at 3 (range 1–10). Conversation Recall Space
+  starts at 6,000 characters including framing (range 1,000–32,000), entirely
+  independent of Memory Space. These use the existing number rows and validation.
+  Retrieval still offers up to 10 candidates; assembly applies delivery limits.
+- G24 for this assignment: enabling recall enables indexing. While RAG
+  (`associative`/`both`) or recall is enabled, the existing Index Conversations
+  switch and index-delete control remain visible but cannot stop/delete the
+  required index. An inline explanation says why. Disabling RAG/recall does not
+  erase the index or automatically turn indexing off. Existing recovery failures,
+  model pauses, rebuilds and their diagnostics retain their behavior.
+- Sources are checked again after retrieval and before dispatch, including a
+  prepared request that waited for a capacity decision and an image-tool follow-up
+  after an approval/generation wait. Changing recall limits or assistance mode
+  invalidates a waiting recall block. Title-generation requests never receive recall. Missing, edited, hidden,
+  unfinished or changed exchange members are omitted. Only the current chat is
+  searched; every original message already sent in full suppresses its exchange.
+  A summary itself does not suppress the original exchange.
+- Exchange snapshots record the original words actually added, speaker and
+  historical name, UTC timestamp or Date unavailable, chronology and excerpt
+  markers. The same response memory icon/viewer shows Saved Memories, existing
+  Lorebook Entries and Recalled Conversation. New saved-memory records also
+  retain their actual rendered text; old id-only records remain readable.
+- The existing retrieval gates and title policy are unchanged. API AI reuses an
+  already validated helper query where available; there is no additional paid
+  helper call. Code-based continuity records only delivered exchanges at dispatch
+  and clears on disabling/changing assistance or deleting a chat.
+- Recall uses the existing embedding queue with bounded queue waits/cooperative
+  inference termination, 1,500 ms typed / 750 ms hands-free inside the shared
+  12,000 ms / 5,000 ms pre-send deadline. It does not initiate a cold model load
+  during sending. Recall gives way on timeout, unavailable source/model/index,
+  recovery, rebuild or capacity; the normal request remains intact.
+- The full request's existing approximate-token and heap accounting includes
+  recall and native document costs. Lowest-priority recall gives way first.
+  Existing warnings/blocks still handle a base request that already exceeds
+  capacity. No diagnostic log lines are added or changed.
+
+Verification status: Android Checks run [47005572615](https://github.com/SoulPhosphor/speak-gpt/actions/runs/47005572615)
+passed JVM/native tests, Debug/Beta builds, Beta identity verification and Android 16
+notification tests for `dbb4013eb1ff2492627b5c977f5551f012aefa79`. Its recovery
+job failed two index-settings assertions: refresh re-enabled controls during an
+unfinished deletion, allowing the next test to race the old deletion callback.
+The correction keeps controls disabled until that callback completes; the
+existing device assertions cover the regression. Fresh Android Checks and Codex
+review of this correction are required before merge. Codex reviewed `dbb4013`
+with no major issues; both earlier actionable review threads are resolved.
+No physical-phone timings or new assembled-delivery semantic accuracy measurements
+are claimed. The baseline records actual evidence, assumptions and later testing.
+
 # Part M: Roadmap, status, and consolidation
 
 ## M.0 How to read Part M
@@ -3869,7 +3936,7 @@ about to start. Each has a recommendation.
 | G21 | Where the recall test screen goes, and its name | **Decided (owner, 2026-11-11):** Conversation Recall Test. Placement updated by the owner's 2026-11-16 reorganization: a row beside Memory Search Test at the bottom of RAG Active Memory Settings (M.11) | Decided |
 | G22 | May recall and carry-over add to the existing memory debugging view? | **Decided (owner, 2026-11-11):** yes. No new general application log entries | Decided |
 | G23 | Which Step is built first? | **Decided (owner, 2026-11-11):** the long-message fix is the first user-visible fix. In the corrected numbering it is Step 2, after completed Step 0 and the Step 1 queue-safety prerequisite (G.16) | Decided |
-| G24 | If the user turns Index Conversations off while Conversation Recall is on, what happens to recall? Also undecided: whether turning Conversation Recall on turns Index Conversations on (G.8b says only that it "may"), and what happens to recall when the index is deleted | Open. Indexing is never silently restarted (G.8b) | Step 16 |
+| G24 | Indexing while RAG or conversation recall is active | Current assignment (2026-12-02): enabling recall enables indexing; active RAG/recall keeps indexing enabled and prevents user stop/delete until both are off. Recovery/model failures retain their existing pause/error behavior. | Live integration |
 | G25 | Withdrawn on 2026-11-12. With no embedding model nothing can confirm a match, so messages are searched as today (G.10). Nothing changes for those users, so there is nothing to decide | Withdrawn | |
 | G26 | What replaces inaccurate saved-memory diagnostic lines? | **Decided for Step 2:** G.13b records approved wording and its locations, including context-specific repair corrections. Technical embedding terminology is allowed. Model-load and self-check notices remain Step 11 | Decided for Step 2 |
 | G27 | Which failures interrupt the user? | **Decided (owner, 2026-11-12):** automatic repairs do not raise a notice. Notify the user when the failure affected a turn, stopped a feature, prevented a setting, or has a real action the user can take. Say what happened, what is safe, and the action when one exists. Do not repeat the same ongoing failure every turn | Decided |
@@ -4085,3 +4152,5 @@ request. Detailed results stay in the file named by G.16.
 - Stage 9, Step 13 — indexing after the app is closed (`conversation/index/BackgroundIndexing.kt`, `service/ConversationIndexingForegroundService.kt`, `service/AppBackgroundIndexing.kt`): a direct "data sync" foreground service, not WorkManager (Owner, 2026-11-24, after checking Android's current limits: 6 hours in 24 shared by the app's data-sync services, and Android 16's job quota also applying to long-running workers). It is started only while the app's last screen stops and a catch-up with work left (or a rebuild) runs unpaused, never afterwards; it does no indexing itself, so the work stays on the index's threads. Its notification (channel and title Indexing Conversations, the header's sync symbol, no buttons, tap opens the app normally) shows "42% done. Tap to open." from the header icon's own progress, "Counting messages to index…" or "Rebuilding conversation index…" with a moving bar, read again about every 10 seconds. It stops when the catch-up ends, for the user's pause, the setting turned off or the index deleted, a missing model, a failed rebuild, or the app opening. Whether indexing may run has one owner, `BackgroundIndexingPermit`: while a screen is visible or the service runs; while the app is closed without the service (also how a process starts) the coordinator and the vector worker stop at their next safe point and keep every queue, and becoming able to run again continues the waiting work, so a restore finishing in the background or a process Android started for other work waits for the next opening (Owner, 2026-11-25), while all other waiting work is continued by the service (below); a catch-up that cannot go on after an error stops the service rather than keeping the phone awake (Owner, 2026-11-25), logged as "Conversation Indexing: Processing stopped after an error it cannot recover from in this session, while {stage}. Cause: {exception type and message}. The unfinished work is kept and continues the next time the app is opened, unless indexing is paused or turned off."; work the user started takes priority only when the app is left (Owner, 2026-11-25). Android's time limit (`onTimeout`) or a refused start stops the service at once and closes indexing, with the approved notice "Background indexing is paused. Open the app to continue. Finished work was saved."; work the user started (image generation, restore, Summarizer, Memory Assistant analysis) makes indexing wait for the next opening instead. Wording approved by the owner in chat on 2026-11-24: the notification texts above, the channel name, and the lines "Conversation indexing background service started." and "Conversation indexing background service stopped: {actual reason}. Completed progress retained." (written to the Indexing Log, never Logcat, since 2026-11-25) and the Error Log line "Conversation indexing background service failed: {exception type and technical details}. Effect: {actual effect}. Retry: {actual retry condition}."; Android's limits are never logged as damage, and an ongoing failure is written once. Tests: `BackgroundIndexingTest`, `ConversationIndexingServiceInstrumentedTest` (Android's real time limit shortened through its test setting). The `onTimeout` handling of the Summarizer, image generation and restore services landed separately in #266.
 - Stage 9, Step 13 corrections (Owner, 2026-11-25), after an audit of the merged step: every legitimate waiting indexing work qualifies for the service when the app is left — a catch-up, a rebuild or waiting recovery, a changed chat, an update part-way through, waiting vector passes, and a reply still being written (followed only while the reply service runs and for 15 seconds after, so it never waits for work that will not come); ordinary updates show "Updating conversation index…" with a moving bar and use Android's usual notification timing, which may hold the notification back for a short update (indexing is never delayed for it); work the user started still comes first; a process Android starts in the background still waits for the next opening. With the app's or the Indexing Conversations notifications turned off, background indexing waits for the app (indexing in the app is unchanged) and the Conversation Index section explains it with the two approved lines. Indexing never writes Logcat: failures always go to the Error Log; Android limits that leave work waiting are Error Log warnings that say they are not app errors, other limits and normal stops go to the new Indexing Log in the Log Cabin (directly below Image Generation Log) while Indexing Activity is on; Logging Preferences gains Indexing Error Details (on: adds the chain of causes and the indexing state to failures), Indexing Activity and Detailed Indexing Diagnostics (off; aggregated summaries, nothing per message or vector), and the Indexing Log's Maximum Logs Saved (50) and Maximum Days Saved (7), above Audio Debugging. New Error Log entries: a vector-preparation failure (previously silent), the wake lock that could not be held, "Previous indexing session ended without recording a normal stop. Cause unknown. Completed progress retained.", and the approved notice now also follows an unexpected service failure. Tests: `BackgroundIndexingTest`, `IndexingDiagnosticsTest`, `ConversationIndexingServiceInstrumentedTest`.
 - Stage 10, Step 14 — the current-chat conversation recall engine (`conversation/recall/`, `conversation/index/StoreRecallIndex.kt`), connected to nothing: retrieval stages 1–8 of G.6 behind the G.8a interfaces (the message, its 80-word pieces and, under API AI, the helper's query, each searched separately; plain-rule date ranges that only favour; keyword candidates from the index's word index with rarity in the chat and meaning candidates from the chat's made vectors in batches, typical similarity over every eligible passage; the relevance gate with a certain-match bar; the 0.7/0.3 blend with rank fusion computed for comparison; exchanges with a capped addition for further passages; the current message, what the AI already reads and any exchange with a hidden, unfinished, changed or deleted message removed against the chat as stored at that moment; identical exchanges collapsed to the latest), the G36 contract (Owner, 2026-11-25: recall's 1,500 ms typed and 750 ms hands-free allowance inside a shared 12 s / 5 s pre-send deadline that no send path uses yet, optional work not started with under 300 ms left; Off and API AI as approved; Code-based carries the exchanges delivered with the previous message only for a short message with no results of its own, no new saved-memory subject and at least half of its own words in the carried exchange) and its in-memory per-chat list of delivered exchanges, which nothing fills until Step 16. Working values differ from the approved starting values in two places the owner approved as provisional on 2026-11-26: lowest similarity 0.40 (was 0.35) and shared keywords that must be rare in the chat (new). No log lines, no wording, no change to saved-memory search. The Step 6 set is unchanged; Step 14 additions and an independent check set were written before their first run. Results, including every sample, the comparison of values, follow-ups by mode and the speaker-title evaluation (A/B/C/B+C; no policy chosen, Human/Companion stays), are in `conversation_recall_baseline.md`. Tests: `RecallEngineTest`, `RecallTimeAndContinuityTest`, `StoreRecallIndexInstrumentedTest` (encrypted index changed, deleted or recovered during a search), `RecallEvaluationInstrumentedTest` (real model with Android's runtime, six chats), `RecallEvaluationDesktopTest` (full evaluation, development only).
+
+- Live integration (2026-12-02, verification pending): shared live assembly, independent delivery settings, source/capacity/deadline guards, existing-viewer snapshots and focused tests. Physical-phone measurements and the dedicated inspector remain later work; see the current integration section and baseline.

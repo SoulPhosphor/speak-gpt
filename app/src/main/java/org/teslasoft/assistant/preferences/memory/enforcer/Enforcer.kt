@@ -40,6 +40,7 @@ import org.teslasoft.assistant.preferences.memory.ScoredMemory
 import org.teslasoft.assistant.preferences.memory.WorldRecord
 import org.teslasoft.assistant.preferences.memory.context.ApiContextAssistant
 import org.teslasoft.assistant.preferences.memory.context.ContextAssistance
+import org.teslasoft.assistant.preferences.memory.context.CodeBasedAssistant
 import org.teslasoft.assistant.preferences.memory.context.HelperFailure
 import org.teslasoft.assistant.preferences.memory.context.ContextAssistant
 import org.teslasoft.assistant.preferences.memory.librarian.RecallDiagnostics
@@ -139,13 +140,15 @@ class Enforcer private constructor(private val appContext: Context) {
         /** Told after each API helper call, once the message is actually sent
          *  (with the context commit): null when it worked, else why it gave
          *  nothing. Not called for other methods. */
-        val onContextHelperOutcome: ((HelperFailure?) -> Unit)? = null
+        val onContextHelperOutcome: ((HelperFailure?) -> Unit)? = null,
+        val onRecallContext: ((org.teslasoft.assistant.conversation.recall.RecallContext) -> Unit)? = null
     )
 
     /** The rendered prompt and the exact final memory selection behind it. */
     data class AssemblyResult(
         val prompt: String,
-        val memoryIds: List<String>
+        val memoryIds: List<String>,
+        val snapshots: List<org.teslasoft.assistant.preferences.memory.ActiveMemoryReference> = emptyList()
     )
 
     /**
@@ -278,6 +281,7 @@ class Enforcer private constructor(private val appContext: Context) {
         val assistant = if (input.useContextAssistance) ContextAssistance.forSettings(appContext, prefs)
         else ContextAssistant.Off
         var helperQueryUsed = false
+        var recallHelperQuery: String? = null
         val added: List<ScoredMemory> = turnSearch?.result?.let { own ->
             try {
                 val assistance = assistant.assist(ContextAssistant.Input(
@@ -305,6 +309,7 @@ class Enforcer private constructor(private val appContext: Context) {
                     is ContextAssistant.Output.Carry -> out.memories
                     is ContextAssistant.Output.Query -> {
                         helperQueryUsed = true
+                        recallHelperQuery = out.text
                         librarian.searchTurn(retrievalScope, out.text, scanCap + 1, projectId).ranked
                     }
                 }
@@ -314,6 +319,10 @@ class Enforcer private constructor(private val appContext: Context) {
                 emptyList()
             }
         }.orEmpty()
+        input.onRecallContext?.invoke(org.teslasoft.assistant.conversation.recall.RecallContext(
+            helperQuery = recallHelperQuery,
+            memorySubjectChanged = turnSearch?.result?.let { CodeBasedAssistant.confident(it).isNotEmpty() }
+        ))
         val (poolScored, addedIds) = ContextAssistant.candidates(ownScored, added)
         // The debug view marks memories carried by On-device (Code-Based)
         // subject tracking; what an API helper query found is not carried.
@@ -645,16 +654,28 @@ class Enforcer private constructor(private val appContext: Context) {
         return rendered.takeIf { it.isNotBlank() }?.let {
             AssemblyResult(
                 prompt = it,
-                memoryIds = kept.map { memory -> memory.memoryId }
+                memoryIds = kept.map { memory -> memory.memoryId },
+                snapshots = snapshots(kept)
             )
         }
     }
 
     /** An explicit attachment remains usable with automatic recall switched off. */
+    private fun snapshots(memories: List<AssembledMemory>): List<org.teslasoft.assistant.preferences.memory.ActiveMemoryReference> {
+        val types = try { MemoryStore.getInstance(appContext).getMemoryTypes().associate { it.typeId to it.name } }
+            catch (_: Exception) { emptyMap() }
+        return memories.map {
+            org.teslasoft.assistant.preferences.memory.ActiveMemoryReference(
+                org.teslasoft.assistant.preferences.memory.ActiveMemoryReference.SOURCE_MEMORY,
+                it.memoryId, types[it.typeId] ?: appContext.getString(org.teslasoft.assistant.R.string.mem_type_none),
+                PromptAssembler.renderMemoryLine(it))
+        }
+    }
+
     private fun manualOnlyAssembly(input: TurnInput, memories: List<AssembledMemory>): AssemblyResult? {
         if (memories.isEmpty()) return null
         val prompt = PromptAssembler.render(AssemblyComponents(memories = memories))
-        return AssemblyResult(prompt, memories.map { it.memoryId })
+        return AssemblyResult(prompt, memories.map { it.memoryId }, snapshots(memories))
     }
 
     /* ------------------------------------------------------------------ */

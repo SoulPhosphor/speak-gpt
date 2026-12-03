@@ -4871,4 +4871,13 @@
     <string name="health_check_index_unchecked">%1$s: Could not be checked.</string>
     <string name="health_check_index_rebuilding">%1$s: The conversation index is being rebuilt.</string>
     <string name="health_check_index_failed">%1$s: The conversation index could not be rebuilt. Indexing is off. Open RAG active memory settings and turn indexing on again to retry.</string>
+
+    <string name="conversation_recall_title">Conversation Recall</string>
+    <string name="conversation_recall_hint">Brings back earlier parts of the current chat when they relate to your message, including parts that were summarized. Recalled text is included in your normal AI requests.</string>
+    <string name="recall_maximum_exchanges">Maximum Recalled Exchanges</string>
+    <string name="recall_maximum_exchanges_hint">From 1 to 10 exchanges per request. Starts at 3.</string>
+    <string name="recall_characters">Conversation Recall Space</string>
+    <string name="recall_characters_hint">From 1,000 to 32,000 characters, including labels. Separate from saved-memory space. Starts at 6,000.</string>
+    <string name="conversation_index_required_for_rag">Conversation indexing stays enabled while RAG or conversation recall is on. Turn both off before stopping indexing or deleting the conversation index.</string>
+    <string name="active_memories_section_conversation">Recalled Conversation</string>
 </resources>

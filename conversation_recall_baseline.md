@@ -407,3 +407,121 @@ of those chats under all four title variants and all three modes.
   delivered with the previous message.
 - **The samples are small** (98 questions, 18 follow-up scenarios) and partly
   written by the same session that chose two values.
+
+## Live Integration Starting Point (2026-12-02)
+
+### Implemented; Automated Verification Recorded Below
+
+The existing Step 14 engine is now called from both live request builders through
+one shared implementation. Separate delivery limits, last-moment eligibility
+checks, full-history duplicate suppression, marked original-text excerpts and
+chronological framing feed the existing response memory viewer. New records
+retain snapshots after source edits/deletion; older id-only records still resolve
+as before. Neither retrieval path depends on the memory scanner being enabled.
+
+Tests added for assembly, request insertion and capacity, exact request-parameter
+preservation, title-request exclusion, parked tool-turn guards, original-source changes,
+snapshot persistence, per-chat continuity, global limit persistence/validation and
+the indexing requirement. The existing encrypted-index, retrieval, deadline,
+saved-memory, response-version and conversation suites remain enabled. These
+were initially test additions without passing results. The verified results below
+supersede that initial pending status. This environment has no Android SDK or Gradle
+installation; validation uses GitHub Actions.
+
+### Automated Verification And Deletion-Refresh Correction
+
+[Android Checks run 47005572615](https://github.com/SoulPhosphor/speak-gpt/actions/runs/47005572615)
+tested `dbb4013eb1ff2492627b5c977f5551f012aefa79`:
+
+| Check | Actual result |
+|---|---|
+| JVM unit suite (`testDebugUnitTest`) and native Whisper checks | Passed |
+| `assembleDebug`, `assembleBeta`, `assembleDebugAndroidTest` | Passed |
+| Actual Beta APK identity | Passed: `com.soulphosphor.phosphorshines.beta`, `Phosphor Shines Beta`, non-debuggable |
+| Hands-free notification tests on Android 16 | Passed |
+| Recovery instrumentation and fault matrix | Failed: 2 of 16 tests in `ConversationIndexSettingsInstrumentedTest`; the other 39 classes completed successfully |
+| Codex review of `dbb4013eb1` | No major issues; earlier title-helper and recall-room test findings fixed and resolved |
+
+The two device failures are `stoppedSettingsStatusDoesNotTellTheUserToOpenTheCurrentScreen`
+and `failedRecoveryFileDeletionShowsAPersistentReadableFailure`. The new refresh
+logic re-enabled the index controls while deletion was still in progress. This
+also let the earlier test's completion wait return before deletion finished, so
+its callback could clear the next test's injected recovery failure. The correction
+tracks deletion through its completion callback and keeps both controls disabled
+during every refresh. The existing failing assertions verify that lock and the
+persistent stopped status; no test is weakened or removed.
+
+The correction needs fresh Android Checks and Codex review before merge. The
+passing results above belong to the stated code commit and are retained as
+evidence, not represented as passing results for later code. Superseded earlier
+runs remain superseded. The existing Step 14 emulator evaluation also completed
+in this run; no new assembled-delivery quality result or physical-phone timing
+is inferred from it.
+
+### Initial Limits and Evidence
+
+| Item | Starting value | Basis and confidence |
+|---|---|---|
+| Delivered exchanges | 3 | Existing Step 14 best-three comparison: both ranking methods selected the same 78 correct / 30 wrong exchanges. This supports keeping the existing planned three-exchange starting point; it does not establish that three is optimal. Adjustable 1–10. |
+| Recall space | 6,000 characters including labels/header | Engineering estimate from the measured 256-token indexed-passage target: three ordinary two-message exchanges of roughly one passage per speaker are about 1,536 tokens before labels, or roughly 6,000 characters in ordinary English. Original exchanges can be much longer; marked excerpts and the separate whole-request check bound delivery. This is a provisional allowance, not a measured character optimum or a guaranteed token conversion. Adjustable 1,000–32,000. |
+| Retrieval gates | Existing working values | Similarity floor 0.40 and keyword rarity 10%; no new tuning or test-answer changes. Generic Human/Companion embedding titles remain unchanged. |
+| Recall wait | 1,500 ms typed / 750 ms hands-free | Existing approved provisional allowances; prior emulator query reads were 233–336 ms and search 3–16 ms. These are emulator results, not current phone measurements. |
+| Shared pre-send time | 12,000 ms typed / 5,000 ms hands-free | Existing processing configuration. Starts before saved-memory/context work; recall consumes only the remaining time and gives way first. Existing saved-memory primary retrieval behavior is preserved. |
+
+The default is opt-in, per G.8b; turning it on enables conversation indexing.
+RAG or recall keeps indexing enabled while recovery/model problems can still pause
+the actual work. No model is downloaded automatically.
+
+### Accuracy and Performance Limits Still Present
+
+- Step 14's missed and wrong additions, changed-decision misses and follow-up
+  limitations remain. No new real-model quality run is claimed here.
+- Original text already present in full is never recalled a second time, including
+  in an unsummarized chat. A summary is not treated as the original words.
+- Very long exchanges may be excerpted; an unbreakable word that cannot fit is
+  skipped so it cannot block later candidates. Excerpts do not invent connecting
+  text. Very short, subjectless exchanges may need improved neighbour selection
+  in a later pass.
+- No additional helper call is introduced when saved-memory assembly did not run
+  or produced no validated API helper query; recall then searches the current
+  message only, with the existing mode-specific continuity rules.
+- A cold embedding model is not loaded just for optional recall. If background
+  indexing/saved-memory search has not loaded it yet, semantic reading is not
+  available and the engine retains its existing keyword fallback.
+- Native inference cancellation is cooperative, as in the existing embedding
+  queue. It cannot promise an exact wall-clock cutoff for an unresponsive native
+  runtime. No abandoned inference is allowed to race a subsequent read.
+- The existing whole-request token estimate remains approximate. Recall cannot
+  make it an exact count for a provider that does not report one.
+- New response snapshots increase stored response size by at most the selected
+  recall allowance plus saved-memory snapshots; older snapshots are not rebuilt.
+
+### Later Automated Testing and Calibration
+
+1. Extend the existing frozen semantic evaluation to score actual assembled
+   delivery for all prewritten questions, reporting found/missed/wrong and
+   omissions from delivery limits separately. Keep expected answers unchanged.
+2. Compare 3 exchanges and 6,000 characters against alternatives on independent
+   holdout samples; measure excerpt usefulness and tradeoffs before retuning.
+3. Implement the dedicated Conversation Recall Test inspector using the shared
+   engine/assembly results, including skipped/omitted reasons. Do not duplicate
+   assembly logic.
+4. Measure the real API helper's queries; existing hand-written helper queries
+   are not a real helper-quality result.
+5. Measure on-phone cold/warm query time, long dictated text, large-chat reads,
+   native termination latency, queue contention during background indexing and
+   total pre-send latency for typed and hands-free paths. Include RAG without a
+   provisioned saved-memory database and scanner-disabled operation.
+6. Exercise model removal/switching, storage failures, index recovery/deletion
+   and restore during preparation on a physical phone. Automated source checks
+   cover the relevant logical decisions; phone performance is still unmeasured.
+7. Measure storage growth from response snapshots and backup/restore behavior
+   with a large history. Confirm regenerated/parallel response-version viewers
+   retain their own attribution.
+8. Assess whether neighbouring context and changed-decision retrieval improve
+   meaning without adding unrelated exchanges. Stage 9 and a re-ranker remain
+   separate later accuracy work.
+
+None of these measurements is an owner manual-test requirement or a blocker by
+itself. A concrete correctness failure in automated checks must be repaired before
+merge.

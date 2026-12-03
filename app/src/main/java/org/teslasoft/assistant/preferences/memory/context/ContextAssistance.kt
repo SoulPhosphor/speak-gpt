@@ -61,10 +61,14 @@ object ContextAssistance {
 
     /** Drops every chat's subject, so a change of setting starts afresh. */
     fun settingChanged() {
+        org.teslasoft.assistant.conversation.recall.RecallContinuity.shared.clear()
         SubjectStore.shared.clear()
         ContextHelperNotice.reset()
     }
 
     /** A deleted chat's subject is removed with it. */
-    fun chatDeleted(chatId: String) = SubjectStore.shared.forget(chatId)
+    fun chatDeleted(chatId: String) {
+        SubjectStore.shared.forget(chatId)
+        org.teslasoft.assistant.conversation.recall.RecallContinuity.shared.forget(chatId)
+    }
 }
