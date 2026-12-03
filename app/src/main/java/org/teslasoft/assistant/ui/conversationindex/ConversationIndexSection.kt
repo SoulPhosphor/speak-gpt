@@ -47,6 +47,7 @@ class ConversationIndexSection(private val activity: Activity, root: View) {
     /** Counts the last read asked for; an older read that finishes later is not shown. */
     @Volatile private var generation = 0
     private var deleteFailure: Snackbar? = null
+    private var deleting = false
 
     init {
         toggle.setOnCheckedChangeListener { _, checked -> onToggle(checked) }
@@ -103,6 +104,8 @@ class ConversationIndexSection(private val activity: Activity, root: View) {
     }
 
     private fun deleteIndex() {
+        if (deleting) return
+        deleting = true
         deleteFailure?.dismiss()
         delete.isEnabled = false
         toggle.isEnabled = false
@@ -110,8 +113,7 @@ class ConversationIndexSection(private val activity: Activity, root: View) {
         ConversationIndexRuntime.deleteIndex(activity.applicationContext) { result ->
             activity.runOnUiThread {
                 if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
-                delete.isEnabled = true
-                toggle.isEnabled = true
+                deleting = false
                 refresh()
                 if (!result.deleted) {
                     val themed = ContextThemeWrapper(activity, R.style.ThemeOverlay_App_Snackbar_Error)
@@ -132,8 +134,8 @@ class ConversationIndexSection(private val activity: Activity, root: View) {
         val prefs = org.teslasoft.assistant.preferences.Preferences.getPreferences(activity, "")
         val required = org.teslasoft.assistant.conversation.index.ConversationRecallIndexPolicy.requiresIndex(
             prefs.getMemoryEngine(), prefs.getConversationRecallEnabled())
-        toggle.isEnabled = !required || !ConversationIndexSetting.isOn(activity)
-        delete.isEnabled = !required
+        toggle.isEnabled = !deleting && (!required || !ConversationIndexSetting.isOn(activity))
+        delete.isEnabled = !deleting && !required
         activity.findViewById<View>(R.id.text_index_required_for_rag)?.visibility =
             if (required) View.VISIBLE else View.GONE
         val app = activity.applicationContext

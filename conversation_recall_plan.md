@@ -83,11 +83,17 @@ Implementation in this pass:
   Existing warnings/blocks still handle a base request that already exceeds
   capacity. No diagnostic log lines are added or changed.
 
-Verification status: implementation and focused test additions are prepared;
-Android Checks, Beta manifest verification and final Codex review must pass
-before this work is marked merged. No physical-phone timings or new semantic
-accuracy measurements are claimed. The baseline records evidence, assumptions
-and the later testing list.
+Verification status: Android Checks run [47005572615](https://github.com/SoulPhosphor/speak-gpt/actions/runs/47005572615)
+passed JVM/native tests, Debug/Beta builds, Beta identity verification and Android 16
+notification tests for `dbb4013eb1ff2492627b5c977f5551f012aefa79`. Its recovery
+job failed two index-settings assertions: refresh re-enabled controls during an
+unfinished deletion, allowing the next test to race the old deletion callback.
+The correction keeps controls disabled until that callback completes; the
+existing device assertions cover the regression. Fresh Android Checks and Codex
+review of this correction are required before merge. Codex reviewed `dbb4013`
+with no major issues; both earlier actionable review threads are resolved.
+No physical-phone timings or new assembled-delivery semantic accuracy measurements
+are claimed. The baseline records actual evidence, assumptions and later testing.
 
 # Part M: Roadmap, status, and consolidation
 

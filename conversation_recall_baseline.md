@@ -410,7 +410,7 @@ of those chats under all four title variants and all three modes.
 
 ## Live Integration Starting Point (2026-12-02)
 
-### Implemented; Automated Verification Pending
+### Implemented; Automated Verification Recorded Below
 
 The existing Step 14 engine is now called from both live request builders through
 one shared implementation. Separate delivery limits, last-moment eligibility
@@ -424,8 +424,39 @@ preservation, title-request exclusion, parked tool-turn guards, original-source 
 snapshot persistence, per-chat continuity, global limit persistence/validation and
 the indexing requirement. The existing encrypted-index, retrieval, deadline,
 saved-memory, response-version and conversation suites remain enabled. These
-are test additions, not passing results: Android Checks and Codex review are
-still required. The local executor became unavailable before commands could run.
+were initially test additions without passing results. The verified results below
+supersede that initial pending status. This environment has no Android SDK or Gradle
+installation; validation uses GitHub Actions.
+
+### Automated Verification And Deletion-Refresh Correction
+
+[Android Checks run 47005572615](https://github.com/SoulPhosphor/speak-gpt/actions/runs/47005572615)
+tested `dbb4013eb1ff2492627b5c977f5551f012aefa79`:
+
+| Check | Actual result |
+|---|---|
+| JVM unit suite (`testDebugUnitTest`) and native Whisper checks | Passed |
+| `assembleDebug`, `assembleBeta`, `assembleDebugAndroidTest` | Passed |
+| Actual Beta APK identity | Passed: `com.soulphosphor.phosphorshines.beta`, `Phosphor Shines Beta`, non-debuggable |
+| Hands-free notification tests on Android 16 | Passed |
+| Recovery instrumentation and fault matrix | Failed: 2 of 16 tests in `ConversationIndexSettingsInstrumentedTest`; the other 39 classes completed successfully |
+| Codex review of `dbb4013eb1` | No major issues; earlier title-helper and recall-room test findings fixed and resolved |
+
+The two device failures are `stoppedSettingsStatusDoesNotTellTheUserToOpenTheCurrentScreen`
+and `failedRecoveryFileDeletionShowsAPersistentReadableFailure`. The new refresh
+logic re-enabled the index controls while deletion was still in progress. This
+also let the earlier test's completion wait return before deletion finished, so
+its callback could clear the next test's injected recovery failure. The correction
+tracks deletion through its completion callback and keeps both controls disabled
+during every refresh. The existing failing assertions verify that lock and the
+persistent stopped status; no test is weakened or removed.
+
+The correction needs fresh Android Checks and Codex review before merge. The
+passing results above belong to the stated code commit and are retained as
+evidence, not represented as passing results for later code. Superseded earlier
+runs remain superseded. The existing Step 14 emulator evaluation also completed
+in this run; no new assembled-delivery quality result or physical-phone timing
+is inferred from it.
 
 ### Initial Limits and Evidence
 
