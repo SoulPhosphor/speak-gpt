@@ -36,6 +36,11 @@ class LiveRecallDelivery(
         else RecallContinuity.shared.forget(chatId)
     }
 
+    fun withoutRecall(messages: List<ChatMessage>): List<ChatMessage> {
+        val text = prompt ?: return messages
+        return messages.filterNot { it.role == ChatRole.System && it.content == text }
+    }
+
     fun messages(base: List<ChatMessage>): List<ChatMessage> {
         val text = prompt ?: return base
         if (base.isEmpty()) return base
@@ -102,11 +107,20 @@ object LiveConversationRecall {
             if (budget.expired() || source.changedSince(chatId, current)) return LiveRecallDelivery()
             LiveRecallDelivery(assembly) {
                 enabled(app, chatId) &&
-                    EmbeddingModelStorage.activeModel(app)?.embeddingTag == model.embeddingTag
+                    EmbeddingModelStorage.activeModel(app)?.embeddingTag == model.embeddingTag &&
+                    MemoryConfiguration.read(app).preferences.conversationRecall == configuration.preferences.conversationRecall &&
+                    LiveConversationRecall.mode(Preferences.getPreferences(app, chatId)) == mode
             }
         } catch (e: java.util.concurrent.CancellationException) { throw e }
           catch (_: Exception) { LiveRecallDelivery() }
     }
+
+    /** The source/settings guard also runs after waiting for an image tool. */
+    fun validForSend(context: Context, delivery: LiveRecallDelivery, currentMessages: List<Map<String, Any>>): Boolean =
+        try {
+            delivery.valid(ChatSnapshot(IndexSourceMessages.fromStored(context, currentMessages), "live"))
+        } catch (e: java.util.concurrent.CancellationException) { throw e }
+          catch (_: Exception) { false }
 
     /** The pinned API request is a regular class. Preserve every non-message field. */
     @Suppress("DEPRECATION")
@@ -136,6 +150,13 @@ object LiveConversationRecall {
         frequencyPenalty = request.frequencyPenalty, presencePenalty = request.presencePenalty,
         seed = request.seed, logitBias = request.logitBias, nativeDocuments = nativeDocuments
     )
+
+    fun nativeDocuments(pdfs: List<org.teslasoft.assistant.preferences.includes.NativePdfPayload>) = pdfs.map { pdf ->
+        FrozenNativeDocumentPayload(
+            pdf.base64Data.length.toLong().takeIf { it > 0 } ?: ((pdf.originalByteSize + 2L) / 3L * 4L),
+            maxOf(pdf.pageCount.toLong().coerceAtLeast(1L) * 1500L, (pdf.originalByteSize + 3L) / 4L)
+                .coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+    }
 
     fun fits(request: ChatCompletionRequest, text: String, contextWindow: Int?,
         nativeDocuments: List<FrozenNativeDocumentPayload> = emptyList()

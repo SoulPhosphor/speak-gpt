@@ -83,7 +83,7 @@ class MemoryControlsActivity : SettingsPageActivity() {
         preferences = Preferences.getPreferences(this, chatId)
 
         bindViews()
-        org.teslasoft.assistant.ui.conversationindex.ConversationRecallSettingsSection(this)
+        org.teslasoft.assistant.ui.conversationindex.ConversationRecallSettingsSection(this) { conversationIndexSection?.refresh() }
         applyTheme()
         initLogic()
         conversationIndexSection = org.teslasoft.assistant.ui.conversationindex.ConversationIndexSection(
@@ -237,6 +237,7 @@ class MemoryControlsActivity : SettingsPageActivity() {
             val picked = engines[position]
             preferences?.setMemoryEngine(picked)
             refreshEngineRow()
+            conversationIndexSection?.refresh()
             if (picked == "associative" || picked == "both") {
                 Thread {
                     try {

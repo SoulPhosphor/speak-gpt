@@ -12,7 +12,7 @@ import org.teslasoft.assistant.conversation.index.ConversationIndexSetting
 import org.teslasoft.assistant.ui.util.NumberSettingField
 
 /** RAG controls use the existing switch/number-row styles and validation. */
-class ConversationRecallSettingsSection(private val activity: Activity) {
+class ConversationRecallSettingsSection(private val activity: Activity, private val onChanged: () -> Unit = {}) {
     private val prefs = Preferences.getPreferences(activity, "")
     private val toggle = activity.findViewById<MaterialSwitch>(R.id.switch_conversation_recall)
     private val rows = listOf(R.id.row_recall_maximum_exchanges, R.id.row_recall_characters).map {
@@ -31,6 +31,7 @@ class ConversationRecallSettingsSection(private val activity: Activity) {
                 if (checked && !ConversationIndexSetting.isOn(activity))
                     ConversationIndexRuntime.turnOn(activity)
                 showLimits()
+                onChanged()
             }
         }
         NumberSettingField.bindRequired(activity.findViewById<EditText>(R.id.field_recall_maximum_exchanges),

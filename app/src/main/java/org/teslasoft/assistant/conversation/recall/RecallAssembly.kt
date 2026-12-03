@@ -35,12 +35,13 @@ object RecallAssembly {
         if (first.isBot) return listOf(first)
         val end = (start + 1 until snapshot.messages.size).firstOrNull { !snapshot.messages[it].isBot }
             ?: snapshot.messages.size
-        return snapshot.messages.subList(start, end)
+        return snapshot.messages.subList(start, end).toList()
     }
 
     fun stillEligible(delivered: DeliveredExchange, snapshot: ChatSnapshot): Boolean {
         val current = members(snapshot, delivered.exchangeId)
-        return current == delivered.originals && current.isNotEmpty() && current.all(IndexEligibility::isEligible)
+        return snapshot.messages.indexOfFirst { it.messageId == delivered.exchangeId } == delivered.position &&
+            current == delivered.originals && current.isNotEmpty() && current.all(IndexEligibility::isEligible)
     }
 
     fun assemble(
@@ -57,7 +58,8 @@ object RecallAssembly {
         // Retrieval orders own results before assistance. Preserve that priority.
         for (exchange in found) {
             val original = members(searched, exchange.exchangeId)
-            val candidate = DeliveredExchange(exchange.exchangeId, exchange.chatPosition, "", original)
+            val candidate = DeliveredExchange(exchange.exchangeId,
+                current.messages.indexOfFirst { it.messageId == exchange.exchangeId }, "", original)
             val reason = when {
                 !stillEligible(candidate, current) -> "No longer eligible"
                 original.map { it.messageId } != exchange.messages.map { it.messageId } -> "Exchange changed"

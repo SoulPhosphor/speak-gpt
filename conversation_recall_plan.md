@@ -58,7 +58,9 @@ Implementation in this pass:
   erase the index or automatically turn indexing off. Existing recovery failures,
   model pauses, rebuilds and their diagnostics retain their behavior.
 - Sources are checked again after retrieval and before dispatch, including a
-  prepared request that waited for a capacity decision. Missing, edited, hidden,
+  prepared request that waited for a capacity decision and an image-tool follow-up
+  after an approval/generation wait. Changing recall limits or assistance mode
+  invalidates a waiting recall block. Title-generation requests never receive recall. Missing, edited, hidden,
   unfinished or changed exchange members are omitted. Only the current chat is
   searched; every original message already sent in full suppresses its exchange.
   A summary itself does not suppress the original exchange.

@@ -419,7 +419,8 @@ chronological framing feed the existing response memory viewer. New records
 retain snapshots after source edits/deletion; older id-only records still resolve
 as before. Neither retrieval path depends on the memory scanner being enabled.
 
-Tests added for assembly, request insertion and capacity, original-source changes,
+Tests added for assembly, request insertion and capacity, exact request-parameter
+preservation, title-request exclusion, parked tool-turn guards, original-source changes,
 snapshot persistence, per-chat continuity, global limit persistence/validation and
 the indexing requirement. The existing encrypted-index, retrieval, deadline,
 saved-memory, response-version and conversation suites remain enabled. These

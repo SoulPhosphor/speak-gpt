@@ -953,6 +953,7 @@ internal class ReplyRun(
 
     /** The primary request and its settings, for a tool call that arrives with no screen. */
     @Volatile var toolTurnRequest: com.aallam.openai.api.chat.ChatCompletionRequest? = null
+    @Volatile var toolTurnRecallDelivery: org.teslasoft.assistant.conversation.recall.LiveRecallDelivery? = null
     @Volatile var toolTurnStreaming: Boolean = true
     @Volatile var toolTurnMemoryReferences: List<org.teslasoft.assistant.preferences.memory.ActiveMemoryReference> = emptyList()
 
@@ -994,6 +995,7 @@ internal class ReplyRun(
 
     private fun releaseRequestPayload() {
         toolTurnRequest = null
+        toolTurnRecallDelivery = null
         toolTurnMemoryReferences = emptyList()
         requests.release()
     }
@@ -1199,7 +1201,7 @@ internal class ReplyRun(
                 toolTurnRequest?.let { request ->
                     PendingToolTurns.keep(
                         state.chatId,
-                        ToolTurnContext(approval.id, endpointId, request, toolTurnStreaming, toolTurnMemoryReferences, turnReasoning)
+                        ToolTurnContext(approval.id, endpointId, request, toolTurnStreaming, toolTurnMemoryReferences, turnReasoning, toolTurnRecallDelivery)
                     )
                 }
             } else {

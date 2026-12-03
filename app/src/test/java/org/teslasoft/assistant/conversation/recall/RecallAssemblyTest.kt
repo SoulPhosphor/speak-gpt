@@ -106,6 +106,7 @@ class RecallAssemblyTest {
         assertTrue(delivery.valid(s))
         assertFalse(LiveRecallDelivery(assembled) { false }.valid(s))
         assertFalse(delivery.valid(snapshot(pair("u1", "edited"))))
+        assertFalse(delivery.valid(snapshot(pair("inserted") + original)))
         assertEquals(assembled.exchanges.single().text, delivery.references.single().sentText)
     }
 }

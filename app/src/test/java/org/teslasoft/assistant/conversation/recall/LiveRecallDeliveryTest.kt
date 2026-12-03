@@ -78,4 +78,17 @@ class LiveRecallDeliveryTest {
         assertEquals(base, request.messages)
         assertEquals(delivery.prompt, changed.messages[changed.messages.lastIndex - 1].content)
     }
+
+    @Test fun secondaryTitleRequestsNeverReceiveRecallEvenWhenThePrimaryKeepsIt() {
+        val primary = delivery.messages(base)
+        assertTrue(primary.any { it.role == ChatRole.System && it.content == delivery.prompt })
+        assertEquals(base, delivery.withoutRecall(primary))
+        assertSame(base, LiveRecallDelivery().withoutRecall(base))
+        // The same removal is used when source/settings revalidation rejects
+        // the primary request after a prepared-send wait.
+        val rejected = LiveConversationRecall.withMessages(
+            ChatCompletionRequest(model = ModelId("test"), messages = primary),
+            delivery.withoutRecall(primary))
+        assertEquals(base, rejected.messages)
+    }
 }
