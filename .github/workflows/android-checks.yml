@@ -302,6 +302,7 @@ jobs:
             org.teslasoft.assistant.conversation.index.ConversationIndexProgressInstrumentedTest \
             org.teslasoft.assistant.conversation.recall.StoreRecallIndexInstrumentedTest \
             org.teslasoft.assistant.conversation.recall.RecallEvaluationInstrumentedTest \
+            org.teslasoft.assistant.ui.activities.LiveConversationRecallInstrumentedTest \
             org.teslasoft.assistant.ui.conversationindex.ConversationIndexingIconInstrumentedTest \
             org.teslasoft.assistant.service.ConversationIndexingServiceInstrumentedTest \
             org.teslasoft.assistant.service.DataSyncTimeoutInstrumentedTest \
@@ -346,6 +347,15 @@ jobs:
             cat "$recall_report"
             echo
             echo "RECALL_STEP14_REPORT_END"
+          fi
+          # Live recall through the real chat session: what reached the fake AI
+          # server, and recall's time and memory use. Measurement only.
+          live_report="$RUNNER_TEMP/recovery-results/live-recall-report.json"
+          if [ -s "$live_report" ]; then
+            echo "LIVE_RECALL_REPORT_BEGIN"
+            cat "$live_report"
+            echo
+            echo "LIVE_RECALL_REPORT_END"
           fi
           # Measured similarities for the carry-over evaluation set, printed
           # so they can be recorded as a fixture. Measurement only.

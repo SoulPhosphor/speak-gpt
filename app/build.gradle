@@ -288,4 +288,6 @@ dependencies {
     androidTestImplementation 'androidx.test:core:1.5.0'
     androidTestImplementation 'androidx.test.ext:junit:1.1.5'
     androidTestImplementation 'androidx.test.uiautomator:uiautomator:2.3.0'
+    // In-process fake AI server for live-recall request tests (same Ktor line as the app).
+    androidTestImplementation 'io.ktor:ktor-client-mock:2.3.12'
 }
