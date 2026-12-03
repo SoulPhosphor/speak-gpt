@@ -37,11 +37,20 @@ import kotlin.concurrent.withLock
  *   background read throws [ReadStoppedException], goes back into the queue
  *   ahead of later background work, and is read again after the live read.
  *
+ * Background work nobody is waiting on (indexing vectors, the automatic
+ * saved-memory repair and re-read) can be held: while [backgroundHeld] is
+ * true (on-device Whisper is recording or transcribing, Step 4) such a read
+ * does not take its turn, and [holdChanged] asks a running one to stop, as a
+ * live read does. A [runBackgroundHeld] read then waits and goes on once the
+ * hold ends; a [runBackgroundUnlessHeld] read throws [BackgroundHeldException]
+ * instead, so its caller stops at a safe point rather than wait with its own
+ * work held open. Every other read, live or background, is never held.
+ *
  * The work runs on the caller's own thread; the queue only decides the
  * order. A read must not call [run] again from inside its own work. Pure
  * Kotlin, unit tested (EmbeddingQueueTest).
  */
-class EmbeddingQueue {
+class EmbeddingQueue(private val backgroundHeld: () -> Boolean = { false }) {
 
     class DeadlineExceededException : RuntimeException("section search time allowance reached")
 
@@ -52,6 +61,9 @@ class EmbeddingQueue {
     }
 
     enum class Priority { LIVE, BACKGROUND }
+
+    /** A [runBackgroundUnlessHeld] read that was not run, or was stopped, because background reads are held. */
+    class BackgroundHeldException : RuntimeException("background embedding read held")
 
     /** Thrown by a model read that stopped because the queue asked it to. */
     class ReadStoppedException(cause: Throwable? = null) :
@@ -89,7 +101,7 @@ class EmbeddingQueue {
         }
     }
 
-    private class Ticket(val priority: Priority, val order: Long)
+    private class Ticket(val priority: Priority, val order: Long, val holdable: Boolean = false)
 
     private val lock = ReentrantLock()
     private val turnChanged = lock.newCondition()
@@ -109,6 +121,14 @@ class EmbeddingQueue {
     fun <T> run(priority: Priority, work: (ReadControl) -> T): T =
         runInternal(priority, null, work)
 
+    /** A background read that waits while [backgroundHeld]. */
+    fun <T> runBackgroundHeld(work: (ReadControl) -> T): T =
+        runInternal(Priority.BACKGROUND, null, work, hold = Hold.WAIT)
+
+    /** A background read that throws [BackgroundHeldException] rather than wait while [backgroundHeld]. */
+    fun <T> runBackgroundUnlessHeld(work: (ReadControl) -> T): T =
+        runInternal(Priority.BACKGROUND, null, work, hold = Hold.GIVE_BACK)
+
     /** Bounds queue waiting and requests cooperative model termination. The
      * caller retains its turn until native inference actually returns; no
      * abandoned inference can race a later read. Native termination is not a
@@ -118,11 +138,13 @@ class EmbeddingQueue {
         return runInternal(Priority.LIVE, System.nanoTime() + millis * 1_000_000, work)
     }
 
-    private fun <T> runInternal(priority: Priority, deadline: Long?, work: (ReadControl) -> T): T {
-        val ticket = lock.withLock { Ticket(priority, nextOrder++) }
+    private enum class Hold { NONE, WAIT, GIVE_BACK }
+
+    private fun <T> runInternal(priority: Priority, deadline: Long?, work: (ReadControl) -> T, hold: Hold = Hold.NONE): T {
+        val ticket = lock.withLock { Ticket(priority, nextOrder++, hold != Hold.NONE) }
         var alreadyQueued = false
         while (true) {
-            val control = awaitTurn(ticket, alreadyQueued, deadline)
+            val control = awaitTurn(ticket, alreadyQueued, deadline, hold == Hold.GIVE_BACK)
             val timer = deadline?.let { end ->
                 deadlines.schedule({ control.requestStop() }, (end - System.nanoTime()).coerceAtLeast(0), TimeUnit.NANOSECONDS)
             }
@@ -138,6 +160,7 @@ class EmbeddingQueue {
                 // a real failure for the caller.
                 if (deadline != null && System.nanoTime() >= deadline) throw DeadlineExceededException()
                 if (!control.stopRequested || priority != Priority.BACKGROUND) throw e
+                if (hold == Hold.GIVE_BACK && backgroundHeld()) throw BackgroundHeldException()
                 requeue = true
             } finally {
                 timer?.cancel(false)
@@ -171,7 +194,7 @@ class EmbeddingQueue {
         } finally { lock.unlock() }
     }
 
-    private fun awaitTurn(ticket: Ticket, alreadyQueued: Boolean, deadline: Long?): ReadControl {
+    private fun awaitTurn(ticket: Ticket, alreadyQueued: Boolean, deadline: Long?, yieldToHold: Boolean): ReadControl {
         var toStop: ReadControl? = null
         val control: ReadControl
         lock.lock()
@@ -193,7 +216,10 @@ class EmbeddingQueue {
         lock.lock()
         try {
             try {
-                while (running != null || waiting.peek() !== ticket) {
+                while (running != null || waiting.peek() !== ticket ||
+                    (ticket.holdable && backgroundHeld())
+                ) {
+                    if (yieldToHold && backgroundHeld()) throw BackgroundHeldException()
                     if (deadline == null) turnChanged.await() else {
                         val left = deadline - System.nanoTime()
                         if (left <= 0) throw DeadlineExceededException()
@@ -214,6 +240,17 @@ class EmbeddingQueue {
             lock.unlock()
         }
         return control
+    }
+
+    /** [backgroundHeld] may have changed: a running read that can be held is asked to stop while it holds. */
+    fun holdChanged() {
+        var toStop: ReadControl? = null
+        lock.withLock {
+            if (backgroundHeld() && running?.holdable == true) toStop = runningControl
+            turnChanged.signalAll()
+        }
+        // Outside the queue's lock: the model's stop call is foreign code.
+        toStop?.requestStop()
     }
 
     private fun finishTurn(ticket: Ticket, requeue: Boolean) {

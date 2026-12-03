@@ -415,6 +415,86 @@ class PassageEmbeddingWorkerTest {
         assertTrue(index.chatProgress("chat").fullyIndexed)
     }
 
+    /** Step 4: a model through the app's real queue, held while [whisper] is busy. */
+    private fun heldQueueModel(whisper: org.teslasoft.assistant.stt.WhisperActivity, events: MutableList<String>,
+                               onRead: (Int) -> Unit = {}): QueuedPassageVectorReader {
+        val queue = EmbeddingQueue { whisper.busy }
+        whisper.onChange { queue.holdChanged() }
+        val model = object : EmbeddingModel {
+            override val tag = MODEL
+            override val dimensions = DIMENSIONS
+            override val messageTokenLimit = 400
+            override val storedTextTokenLimit = 400
+            override fun countTokens(text: String, isQuery: Boolean) = words(text)
+            override fun countExactInputTokens(modelInput: String) = words(modelInput)
+            override fun embed(text: String, isQuery: Boolean, tokenLimit: Int, control: EmbeddingQueue.ReadControl?) =
+                FloatArray(DIMENSIONS)
+            override fun embedExactInput(modelInput: String, tokenLimit: Int, control: EmbeddingQueue.ReadControl?): FloatArray {
+                events.add(modelInput)
+                onRead(events.size)
+                return FloatArray(DIMENSIONS) { (modelInput.hashCode() + it).toFloat() }
+            }
+            override fun close() {}
+        }
+        return QueuedPassageVectorReader(queue, model)
+    }
+
+    @Test fun whileWhisperIsBusyThePassStopsAtTheNextVectorAndContinuesWithoutSkippingOrRereadingAnything() {
+        index("chat", chat())
+        val total = index.vectors.size
+        assertTrue(total >= 3)
+        val whisper = org.teslasoft.assistant.stt.WhisperActivity()
+        val reads: MutableList<String> = Collections.synchronizedList(ArrayList())
+        // Whisper starts recording while the first vector is being read.
+        val vectors = heldQueueModel(whisper, reads) { if (it == 1) whisper.recording(true) }
+        var continued = 0
+        whisper.onIdleAfterHold { continued++ }
+        val stopped = worker(vectors).runPass { !whisper.mayRunBackground() }
+        assertTrue("$stopped", stopped is PassageEmbeddingWorker.Outcome.Cancelled)
+        assertEquals("the read already running finished and was kept", 1, reads.size)
+        assertEquals(1, (stopped as PassageEmbeddingWorker.Outcome.Cancelled).counts.made)
+        assertEquals(total - 1, index.chatProgress("chat").waiting)
+
+        whisper.recording(false)
+        assertEquals("the held work is continued once Whisper is idle", 1, continued)
+        finished(worker(vectors).runPass { !whisper.mayRunBackground() })
+        assertEquals(total, reads.size)
+        assertEquals("nothing is read twice", total, reads.toSet().size)
+        assertTrue(index.chatProgress("chat").fullyIndexed)
+    }
+
+    @Test fun aReadHeldJustBeforeWhisperBecameIdleIsReadInTheSamePassNotSkipped() {
+        index("chat", chat())
+        val total = index.vectors.size
+        val heldOnce = object : RecordingVectors() {
+            var held = false
+            override fun read(modelInput: String): FloatArray {
+                if (!held && inputs.size == 1) { held = true; throw EmbeddingQueue.BackgroundHeldException() }
+                return super.read(modelInput)
+            }
+        }
+        finished(worker(heldOnce).runPass())
+        assertTrue(heldOnce.held)
+        assertEquals(total, heldOnce.inputs.size)
+        assertEquals(total, heldOnce.inputs.toSet().size)
+        assertTrue(index.chatProgress("chat").fullyIndexed)
+    }
+
+    @Test fun aPassStartedWhileWhisperIsBusyReadsNothing() {
+        index("chat", chat())
+        val whisper = org.teslasoft.assistant.stt.WhisperActivity()
+        val reads: MutableList<String> = Collections.synchronizedList(ArrayList())
+        whisper.transcriptionStarted()
+        // Even a check that does not stop the pass never lets a read wait while Whisper is busy.
+        val result = java.util.concurrent.atomic.AtomicReference<PassageEmbeddingWorker.Outcome>()
+        var checks = 0
+        val pass = thread { result.set(worker(heldQueueModel(whisper, reads)).runPass { ++checks > 3 }) }
+        pass.join(10_000)
+        assertTrue("${result.get()}", result.get() is PassageEmbeddingWorker.Outcome.Cancelled)
+        assertTrue(reads.isEmpty())
+        whisper.transcriptionEnded()
+    }
+
     private companion object {
         const val MODEL = "test-model-8"
         const val OTHER_MODEL = "other-model-8"

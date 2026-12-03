@@ -25,7 +25,9 @@ interface PassageVectorReader {
     /**
      * One background read. Throws
      * [org.teslasoft.assistant.preferences.memory.librarian.InputTooLongException]
-     * for an input over [tokenLimit] without reading it.
+     * for an input over [tokenLimit] without reading it, and
+     * [org.teslasoft.assistant.preferences.memory.librarian.EmbeddingQueue.BackgroundHeldException]
+     * when background reads are held; the read is then tried again later.
      */
     fun read(modelInput: String): FloatArray
 }
@@ -46,7 +48,8 @@ class QueuedPassageVectorReader(
     override fun countTokens(modelInput: String): Int = model.countExactInputTokens(modelInput)
 
     override fun read(modelInput: String): FloatArray =
-        queue.run(EmbeddingQueue.Priority.BACKGROUND) { control ->
+        // Never waits while Whisper is busy (Step 4): the worker stops at this vector and continues later.
+        queue.runBackgroundUnlessHeld { control ->
             model.embedExactInput(modelInput, tokenLimit, control)
         }
 }

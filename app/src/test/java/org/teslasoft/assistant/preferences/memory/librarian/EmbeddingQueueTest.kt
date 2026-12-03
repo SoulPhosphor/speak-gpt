@@ -392,4 +392,135 @@ class EmbeddingQueueTest {
         assertEquals("next", queue.run(LIVE) { "next" })
     }
 
+    // --- Held while Whisper records or transcribes (Step 4) ---------------------
+
+    @Test
+    fun whileHeldNoBackgroundReadRunsButLiveReadsDoAndHeldReadsGoOnAfterTheHold() {
+        val held = java.util.concurrent.atomic.AtomicBoolean(true)
+        val queue = EmbeddingQueue { held.get() }
+        val order = Collections.synchronizedList(ArrayList<String>())
+        val background = startThread("bg") { queue.runBackgroundHeld { order.add("bg") } }
+        awaitWaiting(queue, 1)
+        assertEquals("a live read is never held", "live", queue.run(LIVE) { order.add("live"); "live" })
+        Thread.sleep(50)
+        assertEquals("the background read waits for the hold", listOf("live"), order)
+        held.set(false)
+        queue.holdChanged()
+        background.join(timeout * 1000)
+        assertEquals(listOf("live", "bg"), order)
+        assertEquals(0, queue.waitingCount())
+    }
+
+    @Test
+    fun theHoldStopsARunningBackgroundReadWhichIsReadAgainAfterIt() {
+        val held = java.util.concurrent.atomic.AtomicBoolean(false)
+        val queue = EmbeddingQueue { held.get() }
+        val order = Collections.synchronizedList(ArrayList<String>())
+        val attempts = AtomicInteger(0)
+        val started = CountDownLatch(1)
+        val result = AtomicReference<String>()
+        val background = startThread("bg") {
+            result.set(queue.runBackgroundHeld(stoppableRead("bg", order, attempts, started)))
+        }
+        assertTrue(started.await(timeout, TimeUnit.SECONDS))
+        held.set(true)
+        queue.holdChanged()
+        awaitWaiting(queue, 1)
+        assertEquals("stopped and waiting, not read again during the hold",
+            listOf("bg-started", "bg-stopped"), order)
+        held.set(false)
+        queue.holdChanged()
+        background.join(timeout * 1000)
+        assertEquals(listOf("bg-started", "bg-stopped", "bg-done"), order)
+        assertEquals("no finished work is lost", "vector-bg", result.get())
+    }
+
+    @Test
+    fun readsSomeoneWaitsOnAreNeverHeldNorStoppedByTheHold() {
+        val held = java.util.concurrent.atomic.AtomicBoolean(true)
+        val queue = EmbeddingQueue { held.get() }
+        // An ordinary background read, such as re-reading a memory the user just saved.
+        assertEquals("saved", queue.run(BACKGROUND) { "saved" })
+        val started = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val stops = AtomicInteger(0)
+        val running = startThread("bg") {
+            queue.run(BACKGROUND) { control ->
+                control.whileRunning({ stops.incrementAndGet() }) {
+                    started.countDown()
+                    release.await(timeout, TimeUnit.SECONDS)
+                }
+            }
+        }
+        assertTrue(started.await(timeout, TimeUnit.SECONDS))
+        queue.holdChanged()
+        release.countDown()
+        running.join(timeout * 1000)
+        assertEquals(0, stops.get())
+    }
+
+    @Test
+    fun aReadThatDoesNotWaitForTheHoldIsGivenBackWithoutRunning() {
+        val held = java.util.concurrent.atomic.AtomicBoolean(true)
+        val queue = EmbeddingQueue { held.get() }
+        val ran = AtomicInteger(0)
+        try {
+            queue.runBackgroundUnlessHeld { ran.incrementAndGet() }
+            fail("a held read is given back")
+        } catch (_: EmbeddingQueue.BackgroundHeldException) { }
+        assertEquals(0, ran.get())
+        assertEquals("it leaves no ticket behind", 0, queue.waitingCount())
+        held.set(false)
+        assertEquals(1, queue.runBackgroundUnlessHeld { ran.incrementAndGet() })
+    }
+
+    @Test
+    fun aReadThatDoesNotWaitAndIsStoppedByTheHoldIsGivenBackAndNotRequeued() {
+        val held = java.util.concurrent.atomic.AtomicBoolean(false)
+        val queue = EmbeddingQueue { held.get() }
+        val order = Collections.synchronizedList(ArrayList<String>())
+        val attempts = AtomicInteger(0)
+        val started = CountDownLatch(1)
+        val given = CountDownLatch(1)
+        val background = startThread("bg") {
+            try {
+                queue.runBackgroundUnlessHeld(stoppableRead("bg", order, attempts, started))
+            } catch (_: EmbeddingQueue.BackgroundHeldException) {
+                given.countDown()
+            }
+        }
+        assertTrue(started.await(timeout, TimeUnit.SECONDS))
+        held.set(true)
+        queue.holdChanged()
+        assertTrue(given.await(timeout, TimeUnit.SECONDS))
+        background.join(timeout * 1000)
+        assertEquals(1, attempts.get())
+        assertEquals(0, queue.waitingCount())
+        assertFalse(queue.isBusy())
+    }
+
+    @Test
+    fun aReadWaitingBehindAnotherIsGivenBackWhenTheHoldStarts() {
+        val held = java.util.concurrent.atomic.AtomicBoolean(false)
+        val queue = EmbeddingQueue { held.get() }
+        val order = Collections.synchronizedList(ArrayList<String>())
+        val release = CountDownLatch(1)
+        val running = holdQueue(queue, LIVE, order, "live", release)
+        val given = CountDownLatch(1)
+        startThread("bg") {
+            try {
+                queue.runBackgroundUnlessHeld { order.add("bg") }
+            } catch (_: EmbeddingQueue.BackgroundHeldException) {
+                given.countDown()
+            }
+        }
+        awaitWaiting(queue, 1)
+        held.set(true)
+        queue.holdChanged()
+        assertTrue(given.await(timeout, TimeUnit.SECONDS))
+        release.countDown()
+        running.join(timeout * 1000)
+        assertEquals(listOf("live"), order)
+        assertEquals(0, queue.waitingCount())
+    }
 }
