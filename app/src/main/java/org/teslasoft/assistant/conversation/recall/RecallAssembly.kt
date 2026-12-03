@@ -96,13 +96,30 @@ object RecallAssembly {
         val note = "Excerpt — the rest of this exchange was left out."
         val available = allowance - note.length - 2 - labels.sumOf { it.length + 2 } - 2 * messages.size
         if (available < messages.size * 40) return null
-        val perMessage = available / messages.size
+        val shares = shares(messages.map { it.modelText.length }, available)
         val pieces = messages.mapIndexed { i, message ->
-            val text = excerpt(message.modelText, perMessage,
+            val text = excerpt(message.modelText, shares[i],
                 if (message.messageId == matchId) matchStart else 0) ?: return null
             labels[i] + "\n" + text
         }
         return (note + "\n\n" + pieces.joinToString("\n\n")).takeIf { it.length <= allowance }
+    }
+
+    /**
+     * Splits [available] characters between messages of the given [lengths]: each starts with an
+     * equal share, and the room a shorter message does not need goes to the longer ones. The
+     * shares never add up to more than [available].
+     */
+    internal fun shares(lengths: List<Int>, available: Int): List<Int> {
+        val out = IntArray(lengths.size)
+        var remaining = available
+        var left = lengths.size
+        for (i in lengths.indices.sortedBy { lengths[it] }) {
+            out[i] = minOf(lengths[i], remaining / left)
+            remaining -= out[i]
+            left--
+        }
+        return out.toList()
     }
 
     /** Original substrings only; line/paragraph boundaries preferred, otherwise whole words. */

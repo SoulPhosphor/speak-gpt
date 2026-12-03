@@ -589,6 +589,31 @@ run 47061811173. Use the test's own time, not the job total, to judge its cost.
   set used to choose values (30 instead of 29). The emulator run now also
   reports the delivered score at the current limits for its six chats.
 
+### Excerpt space correction
+
+When a long exchange has to be shortened, assembly used to split the space
+evenly between its messages, so a short question left most of its half unused
+and the long reply got about half the allowance (the 8,849-character shipwreck
+reply was cut to about 2,800 characters under 6,000). The correction
+(`RecallAssembly.shares`) gives each message an equal share first and passes
+the room a shorter message does not need to the longer ones. The exchange
+count, the character allowance and the whole-request check are unchanged, and
+the text never exceeds the allowance (`RecallAssemblyTest`). The same reply
+now keeps about 5,950 characters.
+
+At the current limits (3 exchanges, 6,000 characters), before and after:
+
+| Measured | Before | After |
+|---|---|---|
+| Used to choose: found / missed / wrong | 53 / 23 / 20 | 53 / 23 / **19** |
+| Independent holdout: found / missed / wrong | 8 / 2 / 3 | 8 / 2 / 3 |
+| Follow-ups, every mode and set | unchanged | unchanged |
+| Facts kept in shortened long answers (of 4) | 3 | **4** |
+
+The one fewer wrong exchange: a fuller excerpt of a wrongly ranked long
+exchange left no room for two more wrong ones in the same question. All
+numbers below are after the correction.
+
 ### Retrieval (Step 14) and delivery at the current limits (3 exchanges, 6,000 characters)
 
 Questions. "Used to choose" is the Step 6 set plus the Step 14 additions.
@@ -596,13 +621,13 @@ Questions. "Used to choose" is the Step 6 set plus the Step 14 additions.
 | Set | Measured | Found | Missed (cut by a limit) | Wrong (must-not) | Already read |
 |---|---|---:|---:|---:|---:|
 | Used to choose | Retrieval, same run | 69 | 30 | 30 (6) | — |
-| Used to choose | **Delivered** | **53** | **23 (3)** | **20 (5)** | 24 |
+| Used to choose | **Delivered** | **53** | **23 (3)** | **19 (5)** | 24 |
 | Independent holdout | Retrieval, same run | 12 | 3 | 5 (2) | — |
 | Independent holdout | **Delivered** | **8** | **2 (0)** | **3 (2)** | 5 |
 
 Most of the drop from 69 to 53 is not loss: 24 expected exchanges are already
 in what the AI reads. Compared with no practical limit (10 exchanges), the
-limit of 3 cut 3 correct exchanges and 2 wrong ones.
+limit of 3 cut 3 correct exchanges and 1 wrong one.
 
 Follow-ups, delivered (found / missed / wrong):
 
@@ -623,11 +648,12 @@ every value below.
 |---:|---:|---|---|
 | 1 | 6,000 | 47 / 29 / 6 | 8 / 2 / 1 |
 | 2 | 6,000 | 52 / 24 / 16 | 8 / 2 / 3 |
-| **3** | **6,000** | **53 / 23 / 20** | **8 / 2 / 3** |
-| 4 | 6,000 | 55 / 21 / 21 | 8 / 2 / 3 |
-| 5 | 6,000 | 56 / 20 / 21 | 8 / 2 / 3 |
-| 6 or 10 | 6,000 | 56 / 20 / 22 | 8 / 2 / 3 |
-| 3 | 2,000 to 32,000 | 53 / 23 / 20 | 8 / 2 / 3 |
+| **3** | **6,000** | **53 / 23 / 19** | **8 / 2 / 3** |
+| 4 or 5 | 6,000 | 55–56 / 21–20 / 19 | 8 / 2 / 3 |
+| 6 or 10 | 6,000 | 56 / 20 / 20 | 8 / 2 / 3 |
+| 3 | 2,000 or 4,000 | 53 / 23 / 19–20 | 8 / 2 / 3 |
+| 3 | 3,000 or 8,000 | 52 / 24 / 19 | 8 / 2 / 3 |
+| 3 | 12,000 or 32,000 | 53 / 23 / 20 | 8 / 2 / 3 |
 | 5 | 12,000 | 56 / 20 / 21 | 8 / 2 / 3 |
 
 **Exchanges.** On the holdout set, 2 to 10 exchanges give identical results.
@@ -636,33 +662,35 @@ correct ones; the holdout set has no question that needs more than one
 exchange, so it cannot show that loss. 4 or 5 exchanges add 2–3 correct
 exchanges on the set used to choose and nothing on the holdout set. **Kept at 3.**
 
-**Characters.** The allowance never decides whether an exchange is included
-in these chats; it decides how much of a long one is kept. At 6,000, four
-questions received a shortened exchange: three expected ones (holding four
-facts asked for) and one wrong one. Whether each fact survived (the holdout
-set has no long exchanges):
+**Characters.** The allowance mostly decides how much of a long exchange is
+kept. At 6,000, four questions received a shortened exchange: three expected
+ones (holding four facts asked for) and one wrong one. Whether each fact
+survived (the holdout set has no long exchanges):
 
 | Allowance | Questions with a shortened exchange | Facts kept (of 4) |
 |---:|---:|---:|
-| 2,000 | 9 questions, 3 follow-ups | 1 |
-| 3,000 | 7 questions, 3 follow-ups | 1 |
-| 4,000 | 6 questions, 3 follow-ups | 2 |
-| **6,000** | **4 questions** | **3** (lost: how many sailors were saved) |
-| 8,000 | 4 questions | 3 |
+| 2,000 | 9 questions, 3 follow-ups | 2 |
+| 3,000 | 7 questions, 3 follow-ups | 3 |
+| 4,000 | 7 questions, 3 follow-ups | 3 |
+| **6,000** | **4 questions** | **4** |
+| 8,000 | 4 questions | 4 |
 | 12,000 | none | 4 |
 
-The holdout set cannot show a difference, so under the rule that a value
-changes only when the holdout set improves, **6,000 is kept.**
+At 3,000 and 8,000 one question ("What did Wren find at the top of the
+lighthouse?") loses its correct exchange: a long wrong exchange ranked first
+now fills the space with a fuller excerpt, and the correct one no longer fits.
+This does not happen at 6,000. The holdout set cannot show a difference, so
+under the rule that a value changes only when the holdout set improves,
+**6,000 is kept.**
 
 ### Findings for a later decision
 
-- **Excerpts use about half the allowance.** Assembly splits the space evenly
-  between the messages of an exchange, so a short question leaves most of its
-  half unused: the 8,849-character shipwreck reply was cut to about 2,800
-  characters under a 6,000 allowance. Giving unused space to the long message
-  would keep more of the answer without changing either setting.
-- **Larger allowances keep long answers whole.** 12,000 kept all four facts;
-  the cost is up to about 10,000 characters per message on long chats.
+- **A wrongly ranked long exchange can use most of the space.** With fuller
+  excerpts, a long wrong exchange ranked first can leave no room for a correct
+  one ranked below it (seen at 3,000 and 8,000, not at 6,000).
+- **Larger allowances keep long answers whole.** 12,000 kept every long
+  answer whole; the cost is up to about 10,000 characters per message on long
+  chats.
 - **The samples are small.** The holdout set has 17 questions and no long
   exchanges, so it confirms the absence of new wrong additions more than it
   tests the limits.
@@ -670,7 +698,7 @@ changes only when the holdout set improves, **6,000 is kept.**
 ### Later Automated Testing and Calibration
 
 1. Done: delivered accuracy above.
-2. Done for the exchange count and allowance; the excerpt split above is open.
+2. Done for the exchange count, the allowance and the excerpt split.
 3. Implement the dedicated Conversation Recall Test inspector using the shared
    engine/assembly results, including skipped/omitted reasons. Do not duplicate
    assembly logic.

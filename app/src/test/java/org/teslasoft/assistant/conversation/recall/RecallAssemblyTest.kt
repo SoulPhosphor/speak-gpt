@@ -110,4 +110,33 @@ class RecallAssemblyTest {
         assertFalse(delivery.valid(snapshot(pair("inserted") + original)))
         assertEquals(assembled.exchanges.single().text, delivery.references.single().sentText)
     }
+
+    @Test fun aShortQuestionGivesTheSpaceItDoesNotNeedToTheLongReplyWithinTheSameLimit() {
+        val reply = (1..2_000).joinToString(" ") { "word$it" }
+        val messages = listOf(
+            IndexSourceMessage("q", false, "Tell the long story.", false, null, 1000, null, null),
+            IndexSourceMessage("qa", true, reply, false, MessageCompletionState.DONE, 2000, null, null)
+        )
+        val s = snapshot(messages)
+        val result = RecallAssembly.assemble(listOf(found("q", 0, messages)), s, s, emptySet(),
+            ConversationRecallPreferences(roomForRecalledText = 6_000))
+        val text = result.text!!
+        assertTrue(text.length <= 6_000)
+        // The question is kept whole, and the reply's excerpt uses nearly all the rest of the space,
+        // not half of it as an even split between the two messages would.
+        assertTrue(text.contains("Tell the long story."))
+        val kept = text.substringAfter("Companion — ").substringAfter("\n")
+        assertTrue(reply.startsWith(kept))
+        assertTrue("reply kept ${kept.length}", kept.length > 5_000)
+    }
+
+    @Test fun sharesGiveUnusedRoomToLongerMessagesAndNeverExceedTheSpace() {
+        assertEquals(listOf(20, 980), RecallAssembly.shares(listOf(20, 5_000), 1_000))
+        assertEquals(listOf(500, 500), RecallAssembly.shares(listOf(5_000, 5_000), 1_000))
+        assertEquals(listOf(10, 495, 495), RecallAssembly.shares(listOf(10, 4_000, 3_000), 1_000))
+        assertEquals(listOf(30, 40), RecallAssembly.shares(listOf(30, 40), 1_000))
+        for (lengths in listOf(listOf(1, 2, 3), listOf(999, 1, 5_000, 7), listOf(333, 333, 333))) {
+            assertTrue(RecallAssembly.shares(lengths, 1_000).sum() <= 1_000)
+        }
+    }
 }

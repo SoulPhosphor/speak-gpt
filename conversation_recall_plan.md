@@ -169,10 +169,16 @@ carry what assembly delivered for the previous message.
 Conclusion (numbers in `conversation_recall_baseline.md`, **Delivered Recall
 Accuracy**): no setting changed. No other exchange count or character
 allowance improved the holdout set without a loss elsewhere. **Maximum
-Recalled Exchanges stays 3 and Conversation Recall Space stays 6,000.** Two
-findings are recorded for a later decision: long exchanges are cut to an
-excerpt that uses only about half the allowance, and one of four facts in
-long answers was lost at 6,000 characters.
+Recalled Exchanges stays 3 and Conversation Recall Space stays 6,000.**
+
+Excerpt space correction (owner decision, 2026-12-03): when a long exchange is
+shortened, the room a short message does not need now goes to the longer
+message (`RecallAssembly.shares`), within the same exchange count, character
+allowance and whole-request check. Before, the space was split evenly and a
+long reply kept about half the allowance. At the current limits this keeps
+every long-answer fact in the test chats (3 of 4 before), adds no wrong
+exchange and loses no correct one; the remaining trade-off is recorded in the
+baseline.
 
 # Part M: Roadmap, status, and consolidation
 
