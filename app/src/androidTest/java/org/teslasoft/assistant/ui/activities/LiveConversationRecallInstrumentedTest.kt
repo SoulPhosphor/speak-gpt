@@ -121,6 +121,8 @@ class LiveConversationRecallInstrumentedTest {
 
     @After fun tearDown() {
         onMain { sessions.forEach { if (!it.closed) { it.releaseConversation("test ended"); it.close() } } }
+        // As the app's chat deletion does: the chats leave the index too.
+        org.teslasoft.assistant.conversation.index.ConversationIndexHooks.chatsDeleted(app, chatIds)
         chatIds.forEach { id ->
             SecurePrefs.get(app, "chat_$id").edit().clear().commit()
             SecurePrefs.get(app, "settings.$id").edit().clear().commit()
@@ -179,7 +181,7 @@ class LiveConversationRecallInstrumentedTest {
     /** Waits until every eligible message of the chat as stored now is indexed with every vector made. */
     private fun waitUntilIndexed(chatId: String, timeoutMillis: Long = 300_000) {
         val started = System.nanoTime()
-        waitFor("chat $chatId is indexed", timeoutMillis) {
+        waitFor("chat $chatId is indexed", timeoutMillis, { indexingState(chatId) }) {
             val wanted = stored(chatId).filter { it[MessageVisibility.KEY] != true }.map(MessageIdentity::idOf).toSet()
             if (!ConversationIndexStore.exists(app)) return@waitFor false
             ConversationIndexAccess.shared {
@@ -192,6 +194,21 @@ class LiveConversationRecallInstrumentedTest {
         }
         indexMillis[chatId] = (System.nanoTime() - started) / 1_000_000
     }
+
+    /** What indexing was doing, for a wait that timed out. Holds no conversation text. */
+    private fun indexingState(chatId: String): String = runCatching {
+        val wanted = stored(chatId).filter { it[MessageVisibility.KEY] != true }.map(MessageIdentity::idOf).toSet()
+        ConversationIndexAccess.shared {
+            val store = ConversationIndexStore.get(app)
+            val indexed = store.indexedMessages(chatId).keys
+            "summary=${store.chatSummaries(modelTag, modelDimensions)[chatId]}; " +
+                "missing=${(wanted - indexed).size}; extra=${(indexed - wanted).size}; " +
+                "waiting=${store.waitingPassages(modelTag, modelDimensions)}; " +
+                "pending=${ConversationIndexRuntime.hasPendingWork()}; " +
+                "vectorStop=${ConversationIndexRuntime.vectorStopFailure()}; " +
+                "state=${ConversationIndexRuntime.stateForLog(app)}"
+        }
+    }.getOrElse { "not readable: $it" }
 
     private val indexMillis = HashMap<String, Long>()
 
@@ -349,7 +366,6 @@ class LiveConversationRecallInstrumentedTest {
         val busy = ConversationIndexRuntime.hasPendingWork()
         val contended = sendHandsFree(session, SPOKEN_QUESTION)
         // Then with indexing idle.
-        waitFor("indexing is idle", 300_000) { !ConversationIndexRuntime.hasPendingWork() }
         waitUntilIndexed(chatId)
         val spokenPrepare = measurePrepare(chatId, handsFree = true, warm = true, question = SPOKEN_QUESTION)
         val spoken = sendHandsFree(session, SPOKEN_QUESTION)
@@ -495,9 +511,11 @@ class LiveConversationRecallInstrumentedTest {
         }
 
         // As after a restart: the model is not loaded. Sending never waits for a load.
-        Librarian.getInstance(app).invalidateModel()
+        // The turns just saved are indexed first, so no vector pass is using the model when it is unloaded.
+        waitUntilIndexed(chatId)
+        unloadModelAsAfterARestart()
         val coldMeasure = measurePrepare(chatId, handsFree = false, warm = false)
-        Librarian.getInstance(app).invalidateModel()
+        unloadModelAsAfterARestart()
         val cold = sendTyped(session(chatId), QUESTION)
         report.put("long_chat", JSONObject()
             .put("messages", pairs.size * 2)
@@ -510,6 +528,25 @@ class LiveConversationRecallInstrumentedTest {
         assertTrue("a send with no loaded model still reaches the AI", cold.request.has("messages"))
         val typedAllowance = MemoryConfiguration.read(app).processing.preSend.typedMillis
         assertTrue("recall with no loaded model ended within the pre-send time: $coldMeasure", coldMeasure.getLong("ms") <= typedAllowance)
+    }
+
+    /**
+     * A new process has not loaded the model until background indexing or
+     * saved-memory search needs it. The test only forgets the loaded model; it is
+     * not a model change, so nothing is re-indexed.
+     */
+    private fun unloadModelAsAfterARestart() {
+        val librarian = Librarian.getInstance(app)
+        val field = Librarian::class.java.getDeclaredField("model").apply { isAccessible = true }
+        val queue = Librarian::class.java.getDeclaredField("embeddingQueue").apply { isAccessible = true }
+            .get(librarian) as org.teslasoft.assistant.preferences.memory.librarian.EmbeddingQueue
+        // Closed between reads, so no read in progress uses it.
+        queue.run(org.teslasoft.assistant.preferences.memory.librarian.EmbeddingQueue.Priority.LIVE) {
+            (field.get(librarian) as? org.teslasoft.assistant.preferences.memory.librarian.EmbeddingModel)?.let { loaded ->
+                field.set(librarian, null)
+                loaded.close()
+            }
+        }
     }
 
     // --- Measurement ---------------------------------------------------------
@@ -563,13 +600,13 @@ class LiveConversationRecallInstrumentedTest {
         return result!!.getOrThrow()
     }
 
-    private fun waitFor(what: String, timeoutMillis: Long = 60_000, condition: () -> Boolean) {
+    private fun waitFor(what: String, timeoutMillis: Long = 60_000, state: () -> String = { "" }, condition: () -> Boolean) {
         val deadline = System.currentTimeMillis() + timeoutMillis
         while (System.currentTimeMillis() < deadline) {
             if (runCatching(condition).getOrDefault(false)) return
             Thread.sleep(100)
         }
-        throw AssertionError("Timed out waiting for: $what")
+        throw AssertionError("Timed out waiting for: $what ${state()}")
     }
 
     private fun <T : Any> waitForValue(what: String, timeoutMillis: Long = 60_000, value: () -> T?): T {
