@@ -296,6 +296,7 @@ class MainApplication : Application() {
             ChatSearchIndexManager.get(this).ensureReady()
             // The conversation index catches up in the background while Index Conversations is on.
             org.teslasoft.assistant.conversation.index.ConversationIndexHooks.appStarted(this)
+            org.teslasoft.assistant.conversation.recall.LiveConversationRecall.warmUp(this, "")
             try {
                 // Summarizer operations the previous session left unfinished are reported once.
                 org.teslasoft.assistant.util.summarizer.SummarizerInterruptionReport.reportAtStartup(this)
@@ -402,25 +403,25 @@ class MainApplication : Application() {
     @Suppress("DEPRECATION")
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        try {
-            if (Preferences.getPreferences(this, "").getMemoryUsageLogging()) {
-                Logger.log(this, "memory_usage", "MemTrim", "warning",
-                    "onTrimMemory ${trimLevelName(level)} | ${MemoryDiagnostics.snapshotFull(this)} | " +
-                        org.teslasoft.assistant.util.ResourceDiagnostics.fields())
-            }
-        } catch (_: Throwable) { /* a diagnostic must never crash the app */ }
+        recordMemoryPressure("onTrimMemory ${trimLevelName(level)}")
     }
 
     @Suppress("DEPRECATION")
     override fun onLowMemory() {
         super.onLowMemory()
-        try {
-            if (Preferences.getPreferences(this, "").getMemoryUsageLogging()) {
-                Logger.log(this, "memory_usage", "MemTrim", "warning",
-                    "onLowMemory | ${MemoryDiagnostics.snapshotFull(this)} | " +
-                        org.teslasoft.assistant.util.ResourceDiagnostics.fields())
-            }
-        } catch (_: Throwable) { /* a diagnostic must never crash the app */ }
+        recordMemoryPressure("onLowMemory")
+    }
+
+    private fun recordMemoryPressure(event: String) {
+        // Reuse the existing sampler thread. A memory-pressure callback must
+        // not add expensive footprint reads or encrypted writes to the UI thread.
+        memSampleHandler?.post {
+            try {
+                val sample = "$event | ${MemoryDiagnostics.snapshotFull(this)} | " +
+                    org.teslasoft.assistant.util.ResourceDiagnostics.fields()
+                Logger.saveMemoryCheckpointAsync(this, sample, "MemTrim", "warning")
+            } catch (_: Throwable) { }
+        }
     }
 
     @Suppress("DEPRECATION")

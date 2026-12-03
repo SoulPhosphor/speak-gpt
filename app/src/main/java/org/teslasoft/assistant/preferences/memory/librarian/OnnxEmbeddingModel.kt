@@ -50,6 +50,7 @@ import java.nio.LongBuffer
  * ONNX Runtime's per-run terminate flag.
  */
 class OnnxEmbeddingModel private constructor(
+    private val diagnosticsContext: Context,
     private val env: OrtEnvironment,
     private val tokenizer: HfTokenizer,
     private val modelSession: OrtSession,
@@ -64,7 +65,13 @@ class OnnxEmbeddingModel private constructor(
 ) : EmbeddingModel {
 
     private val lifecycle = ModelReadLifecycle {
-        try { modelSession.close() } catch (_: Throwable) { }
+        try {
+            modelSession.close()
+            EmbeddingRuntimeDiagnostics.shared.sessionClosed(true)
+        } catch (_: Throwable) {
+            EmbeddingRuntimeDiagnostics.shared.sessionClosed(false)
+        }
+        org.teslasoft.assistant.util.EmbeddingMemoryCheckpoint.capture(diagnosticsContext, "session-closed")
     }
 
     override fun countTokens(text: String, isQuery: Boolean): Int =
@@ -80,7 +87,7 @@ class OnnxEmbeddingModel private constructor(
         // Never ask the model for more than it accepts.
         val limit = tokenLimit.coerceIn(1, maxOf(messageTokenLimit, storedTextTokenLimit))
         val ids = tokenizer.encode(prepared, limit)
-        vectorFor(ids, control)
+        vectorFor(ids, control, if (isQuery) "query" else "document")
     }
 
     override fun countExactInputTokens(modelInput: String): Int = tokenizer.countTokens(modelInput)
@@ -94,15 +101,24 @@ class OnnxEmbeddingModel private constructor(
         val tokens = tokenizer.countTokens(modelInput)
         if (tokens > limit) throw InputTooLongException(tokens, limit)
         // The count above showed the whole input fits, so nothing is cut here.
-        vectorFor(tokenizer.encode(modelInput, limit), control)
+        vectorFor(tokenizer.encode(modelInput, limit), control, "passage")
     }
 
-    private fun vectorFor(ids: LongArray, control: EmbeddingQueue.ReadControl?): FloatArray {
+    private fun vectorFor(ids: LongArray, control: EmbeddingQueue.ReadControl?, kind: String): FloatArray {
         if (ids.isEmpty()) throw IllegalStateException("tokenizer produced no ids")
-        val mask = LongArray(ids.size) { 1L }
-        val pooled = runModel(ids, mask, control)
-        val truncated = VectorMath.truncate(pooled, dimensions)
-        return VectorMath.normalize(truncated)
+        EmbeddingRuntimeDiagnostics.shared.readStarted(kind, ids.size)
+        val sample = org.teslasoft.assistant.util.EmbeddingMemoryCheckpoint.maySampleRead()
+        if (sample) org.teslasoft.assistant.util.EmbeddingMemoryCheckpoint.capture(diagnosticsContext, "read-start")
+        var success = false
+        try {
+            val mask = LongArray(ids.size) { 1L }
+            val pooled = runModel(ids, mask, control)
+            val truncated = VectorMath.truncate(pooled, dimensions)
+            return VectorMath.normalize(truncated).also { success = true }
+        } finally {
+            EmbeddingRuntimeDiagnostics.shared.readFinished(success)
+            if (sample) org.teslasoft.assistant.util.EmbeddingMemoryCheckpoint.capture(diagnosticsContext, "read-finished")
+        }
     }
 
     /**
@@ -270,14 +286,14 @@ class OnnxEmbeddingModel private constructor(
             }
 
             val env = OnnxRuntimeEnvironment.get()
-            val session = env.createSession(modelFile.path, OrtSession.SessionOptions())
+            val session = OrtSession.SessionOptions().use { env.createSession(modelFile.path, it) }
 
             return OnnxEmbeddingModel(
-                env, tokenizer, session,
+                context.applicationContext, env, tokenizer, session,
                 model.embeddingTag, model.dimensions, model.fullDimensions,
                 model.queryPrefix, model.documentPrefix, model.pooling,
                 model.maxTokens, model.storedTextMaxTokens
-            )
+            ).also { EmbeddingRuntimeDiagnostics.shared.sessionOpened() }
         }
     }
 }

@@ -48,6 +48,9 @@ class Librarian private constructor(private val appContext: Context) {
     companion object {
         @Volatile private var instance: Librarian? = null
 
+        /** A diagnostic read must never instantiate Librarian or load its model. */
+        fun diagnosticsIfCreated(): String = instance?.diagnosticFields() ?: "embeddingQueue=uncreated embeddingCaches=0"
+
         fun getInstance(context: Context): Librarian =
             instance ?: synchronized(this) {
                 instance ?: Librarian(context.applicationContext).also { instance = it }
@@ -428,6 +431,18 @@ class Librarian private constructor(private val appContext: Context) {
     // running background read is stopped for it where the model allows.
     private val embeddingQueue = EmbeddingQueue()
 
+    private fun diagnosticFields(): String {
+        val lore = synchronized(loreCacheLock) {
+            Triple(loreVectorCache.size, loreVectorCache.values.sumOf { it.size.toLong() * 4 }, loreVectorCache.keys.sumOf { it.length.toLong() })
+        }
+        val comparisons = synchronized(comparisonCacheLock) {
+            Triple(comparisonVectorCache.size, comparisonVectorCache.values.sumOf { it.size.toLong() * 4 }, comparisonVectorCache.keys.sumOf { it.length.toLong() })
+        }
+        return embeddingQueue.diagnosticFields() +
+            " embeddingLoreCache=${lore.first} embeddingComparisonCache=${comparisons.first}" +
+            " embeddingCacheVectorBytes=${lore.second + comparisons.second} embeddingCacheKeyChars=${lore.third + comparisons.third}"
+    }
+
     /** A read the user is waiting on: the message being sent, lore overlap,
      *  the Memory Search Test. Uses the message reading limit. */
     private fun embedLive(m: EmbeddingModel, text: String, isQuery: Boolean): FloatArray =
@@ -476,6 +491,7 @@ class Librarian private constructor(private val appContext: Context) {
     // never starved; the guard collapses a burst of "index incomplete" turns
     // into one running pass.
     private val repairInFlight = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val recallWarmupInFlight = java.util.concurrent.atomic.AtomicBoolean(false)
     private val repairExecutor: java.util.concurrent.ExecutorService =
         java.util.concurrent.Executors.newSingleThreadExecutor { r ->
             Thread(r, "memory-vector-repair").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }
@@ -485,6 +501,16 @@ class Librarian private constructor(private val appContext: Context) {
     fun activeTag(): String? = EmbeddingModelStorage.activeModel(appContext)?.embeddingTag
 
     fun hasUsableModel(): Boolean = ensureModel() != null
+
+    /** Start before Send using the existing loader/executor, never a second model instance. */
+    fun warmUpForRecall() {
+        if (model != null || modelLoadFailed || !recallWarmupInFlight.compareAndSet(false, true)) return
+        try {
+            repairExecutor.execute {
+                try { ensureModel() } finally { recallWarmupInFlight.set(false) }
+            }
+        } catch (_: Exception) { recallWarmupInFlight.set(false) }
+    }
 
     /** Whether [text], searched as a message, fits the embedding model's
      *  message limit (the API helper's output check, G.9b). With no usable
@@ -505,6 +531,8 @@ class Librarian private constructor(private val appContext: Context) {
         var checkingModel = false
         var candidate: OnnxEmbeddingModel? = null
         return try {
+            EmbeddingRuntimeDiagnostics.shared.modelState(catalog.id, "loading")
+            org.teslasoft.assistant.util.EmbeddingMemoryCheckpoint.capture(appContext, "load-start")
             val m = OnnxEmbeddingModel.create(appContext, catalog)
             candidate = m
             // One-time semantic self-check per installed model (marker-cached in
@@ -514,11 +542,15 @@ class Librarian private constructor(private val appContext: Context) {
             val marker = EmbeddingModelStorage.selfCheckMarker(appContext, catalog)
             if (!marker.exists()) {
                 checkingModel = true
+                EmbeddingRuntimeDiagnostics.shared.modelState(catalog.id, "self-check")
+                org.teslasoft.assistant.util.EmbeddingMemoryCheckpoint.capture(appContext, "self-check")
                 val failure = embeddingQueue.run(EmbeddingQueue.Priority.LIVE) { m.selfCheck() }
                 checkingModel = false
                 if (failure != null) {
                     val cleanupFailure = try { m.close(); null } catch (t: Throwable) { t }
                     modelLoadFailed = true
+                    EmbeddingRuntimeDiagnostics.shared.modelState(catalog.id, "failed-self-check")
+                    org.teslasoft.assistant.util.EmbeddingMemoryCheckpoint.capture(appContext, "failed-self-check")
                     val message = selfCheckFailureMessage(catalog.id, failure, cleanupFailure)
                     modelProblem = message
                     MemoryLog.log(appContext, "Librarian", "error", message)
@@ -529,6 +561,8 @@ class Librarian private constructor(private val appContext: Context) {
             }
             model = m
             modelProblem = null
+            EmbeddingRuntimeDiagnostics.shared.modelState(catalog.id, "ready")
+            org.teslasoft.assistant.util.EmbeddingMemoryCheckpoint.capture(appContext, "ready")
             requestLongMemoryReread()
             m
         } catch (t: Throwable) {
@@ -536,8 +570,10 @@ class Librarian private constructor(private val appContext: Context) {
             // Release the unpublished candidate; retain cleanup failures in the diagnostic.
             if (model == null) {
                 modelLoadFailed = true
+                EmbeddingRuntimeDiagnostics.shared.modelState(catalog.id, "failed-load")
                 val message = failedModelMessage(catalog.id, checkingModel, t) { candidate?.close() }
                 modelProblem = message
+                org.teslasoft.assistant.util.EmbeddingMemoryCheckpoint.capture(appContext, "failed-load")
                 MemoryLog.log(appContext, "Librarian", "error", message)
                 null
             } else {
@@ -687,6 +723,7 @@ class Librarian private constructor(private val appContext: Context) {
         EmbeddingTokenCounter.invalidate()
         try { model?.close() } catch (_: Throwable) { }
         model = null
+        EmbeddingRuntimeDiagnostics.shared.modelState("none", "unloaded")
         modelLoadFailed = false
         modelProblem = null
         synchronized(loreCacheLock) { loreVectorCache.clear() }

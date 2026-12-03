@@ -5,7 +5,7 @@
 package org.teslasoft.assistant.conversation.recall
 
 import org.teslasoft.assistant.preferences.memory.MemoryConfiguration
-import org.teslasoft.assistant.preferences.memory.librarian.LiveRetrieval
+import org.teslasoft.assistant.conversation.index.ConversationKeywords
 
 /**
  * Code-based follow-ups for conversation recall (memory development plan
@@ -73,13 +73,13 @@ class RecallContinuity(private val tuning: RecallTuning = MemoryConfiguration.re
             "one", "ones", "other", "else", "rest", "mean", "meant", "explain", "remind", "detail",
             "part", "bit", "exactly", "happen", "work", "reason", "decide", "decid", "choose", "chose",
             "chosen", "pick", "went", "again", "more", "back", "earlier", "before", "idea", "plan"
-        )
+        ).let { it + ConversationKeywords.terms(it.joinToString(" ")) }
 
         /** The message's own informative words, follow-up words left out. */
         fun subjectTerms(
             message: String,
             minTermLength: Int = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.queryMinTermLength
-        ): Set<String> = LiveRetrieval.queryTerms(message, minTermLength).filterNot { it in FOLLOW_UP_WORDS }.toSet()
+        ): Set<String> = ConversationKeywords.queryTerms(message, minTermLength).filterNot { it in FOLLOW_UP_WORDS }.toSet()
 
         /**
          * The share of the message's own informative words found in a carried

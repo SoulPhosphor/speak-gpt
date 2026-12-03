@@ -13,7 +13,7 @@ import org.teslasoft.assistant.conversation.index.IndexFingerprint
 import org.teslasoft.assistant.conversation.index.IndexSourceMessage
 import org.teslasoft.assistant.conversation.index.Speaker
 import org.teslasoft.assistant.preferences.MessageCompletionState
-import org.teslasoft.assistant.preferences.memory.librarian.KeywordText
+import org.teslasoft.assistant.conversation.index.ConversationKeywords
 import org.teslasoft.assistant.preferences.memory.librarian.VectorMath
 
 /**
@@ -82,7 +82,7 @@ class RecallEngineTest {
             }
             override fun passages(chatId: String) = if (chatId == id) rows().map { it.first } else emptyList()
             override fun rowsWithTerm(chatId: String, term: String) =
-                rows().filter { (_, m) -> term in KeywordText.terms(m.modelText).toSet() }.map { it.first.rowId }.toSet()
+                rows().filter { (_, m) -> term in ConversationKeywords.terms(m.modelText).toSet() }.map { it.first.rowId }.toSet()
             override fun vectors(chatId: String, vectorModel: String, vectorDimensions: Int, afterRowId: Long, limit: Int) =
                 rows().filter { (p, _) -> p.rowId > afterRowId && p.vectorModel == vectorModel && vectors[p.messageId] != null }
                     .take(limit).map { (p, _) -> RecallIndex.RowVector(p.rowId, VectorMath.normalize(vectors.getValue(p.messageId)!!)) }

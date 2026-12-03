@@ -22,6 +22,12 @@ import org.junit.Test
 /** The memory breakdown on the memory sample line and the heap field on the chat-destroy line. */
 class MemoryFieldsTest {
 
+    @Test fun residentBreakdownKeepsTransientPeakAndFileBackedMemoryDistinct() {
+        val status = "VmRSS:\t102400 kB\nVmHWM:\t204800 kB\nRssAnon:\t61440 kB\nRssFile:\t40960 kB\nVmSwap:\t1024 kB\n"
+        assertEquals("rss=100MB rssPeak=200MB rssAnon=60MB rssFile=40MB processSwap=1MB", MemoryFields.resident(status))
+        assertEquals("rss=? rssPeak=? rssAnon=? rssFile=? processSwap=?", MemoryFields.resident("unavailable"))
+    }
+
     @Test fun androidsBreakdownIsShownInMegabytesInAFixedOrder() {
         val stats = mapOf(
             "summary.java-heap" to "140288",

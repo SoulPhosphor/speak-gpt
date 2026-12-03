@@ -113,6 +113,23 @@ class ConversationIndexUpdaterTest {
     private fun run(messages: List<IndexSourceMessage>, recorded: String = version) =
         updater.update("chat", recorded, messages, { version })
 
+    @Test fun keywordVersionRefreshesOldPassagesWithoutDiscardingTheirMadeVectors() {
+        val chat = listOf(user("chair", "The squeaky chair was squeaking."))
+        run(chat)
+        val entry = storage.messages.getValue("chat").getValue("chair")
+        val current = SearchSettings.decode(entry.stamp.searchSettings)!!
+        val oldSettings = current.copy(keywordVersion = 1)
+        storage.messages.getValue("chat")["chair"] = entry.copy(stamp = entry.stamp.copy(searchSettings = oldSettings.encoded))
+        storage.vectors.keys.toList().forEach { storage.vectors[it] = "made" }
+        val made = storage.vectors.toMap()
+        val outcome = run(chat) as ConversationIndexUpdater.Outcome.Updated
+        assertEquals(1, outcome.written)
+        assertEquals(made, storage.vectors)
+        assertEquals(ConversationKeywords.VERSION,
+            SearchSettings.decode(storage.messages.getValue("chat").getValue("chair").stamp.searchSettings)!!.keywordVersion)
+        assertTrue(storage.messages.getValue("chat").getValue("chair").passages.single().keywords.contains("squeak"))
+    }
+
     private fun chat() = listOf(
         user("u1", "I moved to Leeds.", ScanMessageScope(companionPersonaId = "persona-1")),
         reply("a1", long("leeds")),

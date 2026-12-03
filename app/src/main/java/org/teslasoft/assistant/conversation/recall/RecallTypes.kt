@@ -14,7 +14,7 @@ enum class RecallMode { OFF, CODE_BASED, API_AI }
 enum class QueryKind { WHOLE, PIECE, HELPER }
 
 /** Why an exchange is offered: the message's own searches, the API helper's query, or Code-based continuity. */
-enum class RecallOrigin { OWN, HELPER, CARRIED }
+enum class RecallOrigin { OWN, HELPER, CARRIED, UPDATE }
 
 /** Reads a search text with the embedding model as a query, within [remainingMillis]; null when it could not be read. */
 fun interface QueryVectorReader {
@@ -90,10 +90,13 @@ data class PassageEvidence(
     val combined: Double,
     val inTimeRange: Boolean,
     /** Reciprocal rank fusion, computed alongside for comparison only. */
-    val rankFusion: Double
+    val rankFusion: Double,
+    /** Bounded recency preference, applied only after the relevance gate. */
+    val recencyMultiplier: Double = 1.0,
+    val passedScore: Boolean = true
 ) {
-    val passed: Boolean get() = (passedMeaning || passedCertain || passedKeyword) && (query != QueryKind.PIECE || passedPieceRule)
-    val score: Double get() = combined
+    val passed: Boolean get() = passedScore && (passedMeaning || passedCertain || passedKeyword) && (query != QueryKind.PIECE || passedPieceRule)
+    val score: Double get() = combined * recencyMultiplier
 }
 
 /** One message of a recalled exchange. */
@@ -113,12 +116,14 @@ data class RecalledExchange(
     val matchingPassages: Int,
     val inTimeRange: Boolean,
     /** Best rank-fusion number of its passages, for comparison only. */
-    val rankFusion: Double
+    val rankFusion: Double,
+    val updatesExchangeIds: Set<String> = emptySet(),
+    val supersededByExchangeId: String? = null
 ) {
     val chatPosition: Int get() = messages.first().chatPosition
 }
 
-enum class ExclusionReason { CURRENT_MESSAGE, SENT_IN_FULL, NO_LONGER_ELIGIBLE, REPEAT, IDENTITY_FILTER }
+enum class ExclusionReason { CURRENT_MESSAGE, SENT_IN_FULL, NO_LONGER_ELIGIBLE, REPEAT, IDENTITY_FILTER, SCORE_DROP }
 
 data class Exclusion(val exchangeId: String, val reason: ExclusionReason)
 

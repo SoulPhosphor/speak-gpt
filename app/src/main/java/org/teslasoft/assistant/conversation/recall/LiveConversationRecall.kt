@@ -52,6 +52,20 @@ class LiveRecallDelivery(
 
 /** One optional hook. Neither scanner settings nor saved-memory provisioning gates recall. */
 object LiveConversationRecall {
+    /** Opening a recall-enabled chat starts preparation before typing/sending. */
+    fun warmUp(context: Context, chatId: String) {
+        try {
+            val app = context.applicationContext
+            if (!enabled(app, chatId)) return
+            val manager = app.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+            val memory = android.app.ActivityManager.MemoryInfo()
+            manager?.getMemoryInfo(memory)
+            if (manager != null && memory.lowMemory) return
+            Librarian.getInstance(app).warmUpForRecall()
+        } catch (e: java.util.concurrent.CancellationException) { throw e }
+          catch (_: Exception) { /* optional preparation never blocks opening a chat */ }
+    }
+
     fun mode(preferences: Preferences): RecallMode = when {
         !preferences.getMemoryContextHelperEnabled() -> RecallMode.OFF
         preferences.getMemoryContextHelperMethod() == "api_ai" -> RecallMode.API_AI
@@ -90,11 +104,16 @@ object LiveConversationRecall {
                 ?: return LiveRecallDelivery()
             val prefs = Preferences.getPreferences(app, chatId)
             val mode = mode(prefs)
+            // A null reader is the readiness check: never wait on model loading/self-check
+            // during a send. The existing loader continues; this turn uses 100% keywords.
+            val queryReader = Librarian.getInstance(app).recallQueryReader(model.embeddingTag)
+            org.teslasoft.assistant.preferences.memory.librarian.EmbeddingRuntimeDiagnostics.shared.recallMode(
+                if (queryReader == null) "keywords-model-not-ready" else "hybrid")
             val result = RecallEngine(StoreRecallIndex(store), source,
-                Librarian.getInstance(app).recallQueryReader(model.embeddingTag),
+                queryReader,
                 configuration.recallTuning).search(
                 RecallRequest(chatId, message, currentMessageId, System.currentTimeMillis(),
-                    ZoneId.systemDefault(), model.embeddingTag, model.dimensions,
+                    ZoneId.systemDefault(), model.embeddingTag.takeIf { queryReader != null }, model.dimensions,
                     SentInFull.Messages(sentMessageIds),
                     mode = mode, helperQuery = assistance.helperQuery,
                     carriedExchangeIds = if (mode == RecallMode.CODE_BASED) RecallContinuity.shared.carried(chatId) else emptyList(),

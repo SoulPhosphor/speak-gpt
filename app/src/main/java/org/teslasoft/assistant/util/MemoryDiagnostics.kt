@@ -71,7 +71,8 @@ object MemoryDiagnostics {
             val availStr = mi?.let { "${mb(it.availMem)}MB" } ?: "?"
             val lowStr = mi?.lowMemory?.toString() ?: "?"
             "heap=$javaUsed/${javaMax}MB native=${nativeAlloc}MB avail=$availStr low=$lowStr " +
-                "thermal=${thermalStatus(context)}"
+                "thermal=${thermalStatus(context)} " +
+                org.teslasoft.assistant.preferences.memory.librarian.EmbeddingRuntimeDiagnostics.shared.compactFields()
         } catch (_: Throwable) {
             "mem=unavailable"
         }
@@ -137,7 +138,7 @@ object MemoryDiagnostics {
             "uptime=${processUptimeMinutes()}m pss=$pssStr heap=$javaUsed/$javaTotal/${javaMax}MB " +
                 "native=$nativeAlloc/${nativeSize}MB threads=${threadCount()} " +
                 "avail=$availStr low=$lowStr lowThreshold=$thresholdStr " +
-                "thermal=${thermalStatus(context)} | ${MemoryFields.breakdown(stats)}"
+                "thermal=${thermalStatus(context)} | ${MemoryFields.breakdown(stats)} | ${processResidentFields()}"
         } catch (_: Throwable) {
             "mem=unavailable"
         }
@@ -160,6 +161,11 @@ object MemoryDiagnostics {
             null
         }
     }
+
+    /** RSS distinguishes anonymous allocations from file-backed model pages; HWM retains brief peaks. */
+    private fun processResidentFields(): String = try {
+        MemoryFields.resident(File("/proc/self/status").readText())
+    } catch (_: Throwable) { "rss=? rssPeak=? rssAnon=? rssFile=? processSwap=?" }
 
     /**
      * Live OS-thread count for this process, read from /proc/self/status

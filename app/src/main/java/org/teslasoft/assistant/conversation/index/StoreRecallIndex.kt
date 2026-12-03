@@ -59,12 +59,17 @@ class StoreRecallIndex(private val store: ConversationIndexStore) : RecallIndex 
     }
 
     override fun rowsWithTerm(chatId: String, term: String): Set<Long> {
-        if (term.isBlank()) return emptySet()
+        return rowsWithAnyTerm(chatId, setOf(term))
+    }
+
+    override fun rowsWithAnyTerm(chatId: String, terms: Set<String>): Set<Long> {
+        val words = terms.filter { it.isNotBlank() }
+        if (words.isEmpty()) return emptySet()
         return read {
             store.readableDatabase.rawQuery(
                 "SELECT p.row_id FROM passage_keywords JOIN passages p ON p.row_id = passage_keywords.rowid " +
                     "WHERE passage_keywords MATCH ? AND p.chat_id = ?",
-                arrayOf("\"" + term.replace("\"", "\"\"") + "\"", chatId)
+                arrayOf(words.joinToString(" OR ") { "\"" + it.replace("\"", "\"\"") + "\"" }, chatId)
             ).use { c -> buildSet { while (c.moveToNext()) add(c.getLong(0)) } }
         }
     }

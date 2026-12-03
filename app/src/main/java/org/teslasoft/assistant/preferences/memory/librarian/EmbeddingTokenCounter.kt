@@ -8,7 +8,10 @@ import java.util.concurrent.atomic.AtomicLong
 /** Shares the installed tokenizer with inference; counting never loads an ONNX session. */
 object EmbeddingTokenCounter {
     private var cachedKey: String? = null
-    private var cachedTokenizer: HfTokenizer? = null
+    @Volatile private var cachedTokenizer: HfTokenizer? = null
+
+    /** Never loads the tokenizer just to report its retained vocabulary. */
+    fun cachedVocabularySize(): Int? = cachedTokenizer?.vocabSize
     private val revision = AtomicLong()
     private val modelChanges = MutableStateFlow(0L)
     val changes = modelChanges.asStateFlow()

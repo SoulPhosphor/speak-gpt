@@ -12,7 +12,6 @@ import org.teslasoft.assistant.preferences.memory.librarian.EmbeddingModelStorag
 import org.teslasoft.assistant.preferences.memory.librarian.EmbeddingModels
 import org.teslasoft.assistant.preferences.memory.librarian.EmbeddingTokenCounter
 import org.teslasoft.assistant.preferences.memory.librarian.HfTokenizer
-import org.teslasoft.assistant.preferences.memory.librarian.KeywordText
 
 /**
  * How a passage's search text is handed to the embedding model and measured
@@ -163,7 +162,7 @@ object PassageSearchText {
                 modelInput = modelInput,
                 searchFingerprint = IndexFingerprint.of(modelInput),
                 searchTokens = reader.count(title, searchText),
-                keywords = KeywordText.terms(text.substring(span.start, span.end)).distinct().joinToString(" ")
+                keywords = ConversationKeywords.terms(text.substring(span.start, span.end)).distinct().joinToString(" ")
             )
         }
         return SearchPassages(cut.cutterVersion, passages)

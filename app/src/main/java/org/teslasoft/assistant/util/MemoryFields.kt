@@ -40,6 +40,19 @@ internal object MemoryFields {
         ).joinToString(" ")
     }
 
+    /** Linux /proc values are kB; absence is unknown, never reported as zero. */
+    fun resident(status: String): String {
+        val values = status.lineSequence().mapNotNull { line ->
+            val key = line.substringBefore(':')
+            val value = line.substringAfter(':', "").trim().substringBefore(' ').toLongOrNull()
+            value?.let { key to it }
+        }.toMap()
+        return listOf("rss" to "VmRSS", "rssPeak" to "VmHWM", "rssAnon" to "RssAnon",
+            "rssFile" to "RssFile", "processSwap" to "VmSwap").joinToString(" ") { (label, key) ->
+            "$label=${values[key]?.let { "${(it + 512) / 1024}MB" } ?: "?"}"
+        }
+    }
+
     /** `heap=<in use>/<limit>MB`. */
     fun javaHeap(usedBytes: Long, maxBytes: Long): String =
         "heap=${mb(usedBytes)}/${mb(maxBytes)}MB"

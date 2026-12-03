@@ -16,7 +16,7 @@ class RecallAssemblyTest {
         RecallOrigin.OWN, 1.0, null, emptyList(), 1, false, 0.0
     )
     private fun snapshot(messages: List<IndexSourceMessage>) = ChatSnapshot(messages, "version")
-    private val limits = ConversationRecallPreferences()
+    private val limits = ConversationRecallPreferences(maximumExchanges = 3)
 
     @Test fun bestMatchesAreLimitedThenDisplayedInConversationOrderWithOriginalWords() {
         val messages = (1..4).flatMap { pair("u$it") }
@@ -27,7 +27,7 @@ class RecallAssemblyTest {
         val text = result.text!!
         assertTrue(text.indexOf("u1") < text.indexOf("u2"))
         assertTrue(text.indexOf("u2") < text.indexOf("u4"))
-        assertTrue(text.contains("Human (Writer) — 1970-01-01T00:00:01Z\nu1"))
+        assertTrue(text.contains("Human (Writer) — 1970-01-01T00:00:01Z · Message 1\nu1"))
         assertTrue(text.contains("Companion (Guide)"))
         assertEquals("Exchange limit", result.excluded.single().second)
     }
@@ -111,7 +111,7 @@ class RecallAssemblyTest {
         assertEquals(assembled.exchanges.single().text, delivery.references.single().sentText)
     }
 
-    @Test fun aShortQuestionGivesTheSpaceItDoesNotNeedToTheLongReplyWithinTheSameLimit() {
+    @Test fun aVerboseReplyCannotExpandPastThePerSnippetLimit() {
         val reply = (1..2_000).joinToString(" ") { "word$it" }
         val messages = listOf(
             IndexSourceMessage("q", false, "Tell the long story.", false, null, 1000, null, null),
@@ -122,12 +122,10 @@ class RecallAssemblyTest {
             ConversationRecallPreferences(roomForRecalledText = 6_000))
         val text = result.text!!
         assertTrue(text.length <= 6_000)
-        // The question is kept whole, and the reply's excerpt uses nearly all the rest of the space,
-        // not half of it as an even split between the two messages would.
         assertTrue(text.contains("Tell the long story."))
-        val kept = text.substringAfter("Companion — ").substringAfter("\n")
-        assertTrue(reply.startsWith(kept))
-        assertTrue("reply kept ${kept.length}", kept.length > 5_000)
+        assertTrue(result.exchanges.single().text.length <= 1_200)
+        assertTrue(text.contains("Excerpt —"))
+
     }
 
     @Test fun sharesGiveUnusedRoomToLongerMessagesAndNeverExceedTheSpace() {
