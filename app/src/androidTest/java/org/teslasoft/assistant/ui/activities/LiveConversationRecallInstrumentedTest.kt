@@ -343,7 +343,15 @@ class LiveConversationRecallInstrumentedTest {
         assertTrue(shown, shown.contains(app.getString(R.string.active_memories_section_conversation)))
         references.forEach { assertTrue(shown, shown.contains(it.sentText!!.lines().last())) }
 
-        // Hands-free uses the same recall with its shorter time allowance.
+        // Hands-free uses the same recall with its shorter time allowance. First at once,
+        // while background indexing is reading the turn just saved (recorded, not asserted:
+        // recall gives way when the shared model queue is busy past its allowance).
+        val busy = ConversationIndexRuntime.hasPendingWork()
+        val contended = sendHandsFree(session, SPOKEN_QUESTION)
+        // Then with indexing idle.
+        waitFor("indexing is idle", 300_000) { !ConversationIndexRuntime.hasPendingWork() }
+        waitUntilIndexed(chatId)
+        val spokenPrepare = measurePrepare(chatId, handsFree = true, warm = true, question = SPOKEN_QUESTION)
         val spoken = sendHandsFree(session, SPOKEN_QUESTION)
         val spokenBlock = recallBlock(spoken.request)
         report.put("summarized_chat", JSONObject()
@@ -351,11 +359,14 @@ class LiveConversationRecallInstrumentedTest {
             .put("typed_send_to_dispatch_ms", typed.millis)
             .put("typed_recalled_exchanges", references.size)
             .put("typed_recall_characters", block.length)
+            .put("hands_free_while_indexing", JSONObject().put("indexing_busy_at_send", busy)
+                .put("send_to_dispatch_ms", contended.millis).put("recalled", recallBlock(contended.request) != null))
+            .put("hands_free_prepare_idle", spokenPrepare)
             .put("hands_free_send_to_dispatch_ms", spoken.millis)
             .put("hands_free_recalled", spokenBlock != null)
             .put("hands_free_recall_characters", spokenBlock?.length ?: 0))
         assertNotNull("hands-free recall reached the AI: ${everything(spoken.request)}", spokenBlock)
-        assertTrue(spokenBlock!!.contains("Biscuit"))
+        assertTrue(spokenBlock!!.contains("named him Biscuit"))
         val spokenReferences = recalledReferences(stored(chatId).last())
         assertEquals(spokenBlock, RecallAssembly.HEADER + "\n\n" + spokenReferences.joinToString("\n\n") { it.sentText!! })
         // The earlier reply's viewer still shows what was sent with it.
@@ -392,7 +403,7 @@ class LiveConversationRecallInstrumentedTest {
         val block = recallBlock(afterIndex.request)
         assertNotNull("the edited exchange is recalled: ${everything(afterIndex.request)}", block)
         assertTrue(block!!.contains("named him Pancake"))
-        assertFalse(block.contains("Biscuit"))
+        assertFalse(block.contains("named him Biscuit"))
 
         // Hidden from the AI: sent at once and after indexing, the message is never recalled.
         val hidden = stored(chatId).apply { first { MessageIdentity.idOf(it) == firstId }[MessageVisibility.KEY] = true }
@@ -503,7 +514,7 @@ class LiveConversationRecallInstrumentedTest {
 
     // --- Measurement ---------------------------------------------------------
 
-    private fun measurePrepare(chatId: String, handsFree: Boolean, warm: Boolean): JSONObject {
+    private fun measurePrepare(chatId: String, handsFree: Boolean, warm: Boolean, question: String = QUESTION): JSONObject {
         val stored = stored(chatId)
         val folded = Preferences.getPreferences(app, chatId).getSummarizerFoldedCount()
         val full = stored.drop(folded).map(MessageIdentity::idOf).toSet()
@@ -512,7 +523,7 @@ class LiveConversationRecallInstrumentedTest {
         val heapBefore = runtime.totalMemory() - runtime.freeMemory()
         val nativeBefore = Debug.getNativeHeapAllocatedSize()
         val started = System.nanoTime()
-        val delivery = LiveConversationRecall.prepare(app, chatId, QUESTION, full, null, handsFree, false,
+        val delivery = LiveConversationRecall.prepare(app, chatId, question, full, null, handsFree, false,
             PreSendDeadline.start(handsFree, processing = MemoryConfiguration.read(app).processing.preSend),
             RecallContext()) { true }
         val millis = (System.nanoTime() - started) / 1_000_000
