@@ -105,9 +105,8 @@ class EmbeddingQueue(private val backgroundHeld: () -> Boolean = { false }) {
 
     private val lock = ReentrantLock()
     private val turnChanged = lock.newCondition()
-    private val waiting = PriorityQueue<Ticket>(
-        compareBy<Ticket>({ it.priority.ordinal }, { it.order })
-    )
+    private val turnOrder = compareBy<Ticket>({ it.priority.ordinal }, { it.order })
+    private val waiting = PriorityQueue(turnOrder)
     private var running: Ticket? = null
     private var runningControl: ReadControl? = null
     private var nextOrder = 0L
@@ -216,9 +215,7 @@ class EmbeddingQueue(private val backgroundHeld: () -> Boolean = { false }) {
         lock.lock()
         try {
             try {
-                while (running != null || waiting.peek() !== ticket ||
-                    (ticket.holdable && backgroundHeld())
-                ) {
+                while (running != null || nextTurn() !== ticket) {
                     if (yieldToHold && backgroundHeld()) throw BackgroundHeldException()
                     if (deadline == null) turnChanged.await() else {
                         val left = deadline - System.nanoTime()
@@ -232,7 +229,7 @@ class EmbeddingQueue(private val backgroundHeld: () -> Boolean = { false }) {
                 turnChanged.signalAll()
                 throw e
             }
-            waiting.poll()
+            waiting.remove(ticket)
             control = ReadControl()
             running = ticket
             runningControl = control
@@ -240,6 +237,17 @@ class EmbeddingQueue(private val backgroundHeld: () -> Boolean = { false }) {
             lock.unlock()
         }
         return control
+    }
+
+    /**
+     * The waiting read whose turn is next: the first in queue order, passing
+     * over reads that are held, so a held read never keeps a read that cannot
+     * be held waiting behind it. Under [lock].
+     */
+    private fun nextTurn(): Ticket? {
+        val head = waiting.peek() ?: return null
+        if (!head.holdable || !backgroundHeld()) return head
+        return waiting.filterNot { it.holdable }.minWithOrNull(turnOrder)
     }
 
     /** [backgroundHeld] may have changed: a running read that can be held is asked to stop while it holds. */

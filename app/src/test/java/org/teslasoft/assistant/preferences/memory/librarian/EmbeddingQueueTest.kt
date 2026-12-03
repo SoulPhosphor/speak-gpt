@@ -460,6 +460,31 @@ class EmbeddingQueueTest {
     }
 
     @Test
+    fun readsThatCannotBeHeldPassAHeldReadWaitingAheadOfThem() {
+        val held = java.util.concurrent.atomic.AtomicBoolean(false)
+        val queue = EmbeddingQueue { held.get() }
+        val order = Collections.synchronizedList(ArrayList<String>())
+        val attempts = AtomicInteger(0)
+        val started = CountDownLatch(1)
+        // A repair read is running when Whisper starts: it is stopped and waits, first in line.
+        val repair = startThread("repair") {
+            queue.runBackgroundHeld(stoppableRead("repair", order, attempts, started))
+        }
+        assertTrue(started.await(timeout, TimeUnit.SECONDS))
+        held.set(true)
+        queue.holdChanged()
+        awaitWaiting(queue, 1)
+        // Re-reading a memory the user just saved is not held and runs at once.
+        assertEquals("saved", queue.run(BACKGROUND) { order.add("saved"); "saved" })
+        assertEquals(listOf("repair-started", "repair-stopped", "saved"), order)
+        held.set(false)
+        queue.holdChanged()
+        repair.join(timeout * 1000)
+        assertEquals(listOf("repair-started", "repair-stopped", "saved", "repair-done"), order)
+        assertEquals(0, queue.waitingCount())
+    }
+
+    @Test
     fun aReadThatDoesNotWaitForTheHoldIsGivenBackWithoutRunning() {
         val held = java.util.concurrent.atomic.AtomicBoolean(true)
         val queue = EmbeddingQueue { held.get() }
