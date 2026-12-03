@@ -188,4 +188,24 @@ class ConversationRecallReliabilityTest {
         ))
         assertEquals(setOf("train", "car"), search(f, "How were we taking the Alfa Pendular train to Porto?").exchanges.map { it.exchangeId }.toSet())
     }
+
+    @Test fun aShortAdjacentCorrectionCannotIntroduceAnExplicitUnrelatedSubject() {
+        val f = indexed(listOf(user("gateway", "The gateway provider uses the blue endpoint."),
+            reply("gateway-a", "Confirmed."), user("dishwasher", "Actually, use stainless steel for the dishwasher.")))
+        val found = search(f, "blue endpoint")
+        assertEquals(listOf("gateway"), found.exchanges.map { it.exchangeId })
+        assertNull(found.exchanges.single().supersededByExchangeId)
+    }
+
+    @Test fun aShortImplicitCorrectionStillReachesTheRequestWithoutRepeatingTheSubject() {
+        for (correction in listOf("No, use JSON instead.", "No, use JSON for Friday.")) {
+            val f = indexed(listOf(user("export", "The export format will be XML."), reply("export-a", "Confirmed."),
+                user("json", correction)))
+            val result = search(f, "XML export")
+            val assembly = RecallAssembly.assemble(result.exchanges, f.snapshot, f.snapshot, emptySet(), ConversationRecallPreferences())
+            assertTrue(assembly.text!!.contains(correction))
+            assertTrue(assembly.text!!.contains("[Later Update]"))
+            assertEquals(setOf("export", "json"), assembly.exchanges.map { it.exchangeId }.toSet())
+        }
+    }
 }
