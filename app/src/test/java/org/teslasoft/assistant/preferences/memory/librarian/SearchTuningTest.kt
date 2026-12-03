@@ -78,7 +78,7 @@ class SearchTuningTest {
             MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.retrievalMaximumExchanges,
             resolved.recallTuning.maxExchanges
         )
-        assertEquals(null, resolved.preferences.conversationRecall.roomForRecalledText)
+        assertEquals(ConversationRecallPreferences().roomForRecalledText, resolved.preferences.conversationRecall.roomForRecalledText)
         assertEquals(stored, MemoryConfiguration.resolve(policyJson = policy).preferences.savedMemory)
     }
 }
