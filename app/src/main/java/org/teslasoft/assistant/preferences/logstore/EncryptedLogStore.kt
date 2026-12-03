@@ -22,6 +22,10 @@ data class LogRetention(val maxEntries: Int, val maxAgeDays: Long) {
     val compactAbove: Int
         get() = if (maxEntries == Int.MAX_VALUE) Int.MAX_VALUE
         else (maxEntries.toLong() + maxOf(1L, (maxEntries.toLong() + 3L) / 4L)).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+
+    /** A log's file is also rewritten once its oldest entry is this many days older than its newest: the day limit plus a quarter. */
+    val compactAfterDays: Long
+        get() = maxAgeDays + maxOf(1L, (maxAgeDays + 3L) / 4L)
 }
 
 /** The log entry rules the store applies without knowing the entry format. */
@@ -43,7 +47,8 @@ interface LogEntryFormat {
  * rewritten for an ordinary line.
  *
  * Trimming is done in batches: once a log's file holds more records than its
- * limit plus a quarter, it is rewritten once with the entries the limits keep.
+ * limit plus a quarter, or its oldest entry is older than its day limit plus a
+ * quarter, it is rewritten once with the entries the limits keep.
  * Reading applies the log's limits as of its newest entry, so what is shown
  * and exported is what trimming the whole log on every write used to leave.
  *
@@ -70,6 +75,8 @@ class EncryptedLogStore(
     private val records = HashMap<String, Int>()
     /** The end of each log's last whole record, when bytes after it remain from an interrupted write. */
     private val tornAt = HashMap<String, Long>()
+    /** The time of each log's oldest entry that has one (null: none), learned once from the file. */
+    private val oldest = HashMap<String, LocalDateTime?>()
 
     private fun file(log: String) = File(dir, "$log$EXTENSION")
 
@@ -88,7 +95,7 @@ class EncryptedLogStore(
             if (durable) out.fd.sync()
         }
         records[log] = count + 1
-        if (count + 1 > retention.compactAbove) compact(log, retention, secret)
+        if (count + 1 > retention.compactAbove || pastDayLimit(log, text, retention, secret)) compact(log, retention, secret)
         true
     }
 
@@ -118,7 +125,7 @@ class EncryptedLogStore(
     fun clear(log: String): Boolean = synchronized(lock) {
         val target = file(log)
         val cleared = !target.exists() || target.delete()
-        if (cleared) { records[log] = 0; tornAt.remove(log) }
+        if (cleared) { records[log] = 0; tornAt.remove(log); oldest.remove(log) }
         cleared
     }
 
@@ -139,6 +146,29 @@ class EncryptedLogStore(
         readAll(log, secret)
     }
 
+    /** Whether the log's oldest entry is older than its day limit plus a quarter, as of the entry just added. */
+    private fun pastDayLimit(log: String, added: String, retention: LogRetention, secret: SecretKey): Boolean {
+        val newest = format.newestTime(added) ?: return false
+        val first = if (oldest.containsKey(log)) oldest[log] else firstTime(log, secret).also { oldest[log] = it }
+        return first != null && first.isBefore(newest.minusDays(retention.compactAfterDays))
+    }
+
+    /** The time of the first readable entry that has one; read once, then kept in [oldest]. */
+    private fun firstTime(log: String, secret: SecretKey): LocalDateTime? {
+        val target = file(log)
+        if (!target.exists()) return null
+        DataInputStream(target.inputStream().buffered()).use { input ->
+            if (!hasMagic(input)) return null
+            while (true) {
+                val length = try { input.readInt() } catch (_: EOFException) { return null }
+                if (length < NONCE_BYTES + TAG_BYTES || length > MAX_RECORD_BYTES) return null
+                val body = ByteArray(length)
+                try { input.readFully(body) } catch (_: EOFException) { return null }
+                open(secret, log, body)?.let(format::newestTime)?.let { return it }
+            }
+        }
+    }
+
     private fun compact(log: String, retention: LogRetention, secret: SecretKey) {
         val all = readAll(log, secret) ?: return
         replace(log, secret, format.keep(all.joinToString(""), retention, now()))
@@ -157,6 +187,7 @@ class EncryptedLogStore(
         if (!temp.renameTo(target)) { temp.delete(); return false }
         records[log] = entries.size
         tornAt.remove(log)
+        oldest.remove(log)
         return true
     }
 

@@ -49,4 +49,15 @@ class LogExportSourcesTest {
         assertEquals("preserved unparsable record", damaged.records.single().raw)
         assertNull(damaged.records.single().timestamp)
     }
+
+    @Test fun anUnreadableLogIsUnavailableAloneAndOnlySelectedLogsAreRead() {
+        var asked: Set<String>? = null
+        val capture = LogExportSources.capture(ZoneOffset.UTC, setOf("crash", "memory", "damaged_chat"), { logs ->
+            asked = logs
+            mapOf("crash" to "[2026-12-01 3:44 PM] [Failure] [ERROR] readable\n", "memory" to null)
+        }, { "[]" })
+        assertEquals(setOf("crash", "memory"), asked)
+        assertEquals(setOf("memory"), capture.unavailable)
+        assertEquals("crash", capture.records.single().source)
+    }
 }

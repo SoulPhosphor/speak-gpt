@@ -85,6 +85,23 @@ class EncryptedLogStoreTest {
         assertEquals(300, store.entries("image_gen")!!.size)
     }
 
+    @Test fun aLogWithoutAnEntryLimitIsRewrittenOnceItsOldestEntryPassesItsDayLimitPlusAQuarter() {
+        val tenDays = LogRetention(Int.MAX_VALUE, 10)
+        assertEquals(13, tenDays.compactAfterDays)
+        store.append("image_gen", entry("twelve days", now.minusDays(12)), tenDays)
+        store.append("image_gen", entry("today"), tenDays)
+        assertEquals("not yet past the day limit plus a quarter", 2, store.entries("image_gen")!!.size)
+        assertEquals(entry("today"), store.read("image_gen", tenDays))
+
+        store.clear("image_gen")
+        store.append("image_gen", entry("fourteen days", now.minusDays(14)), tenDays)
+        store.append("image_gen", entry("five days", now.minusDays(5)), tenDays)
+        val reopened = newStore()
+        reopened.append("image_gen", entry("today"), tenDays)
+        assertEquals("rewritten with what the day limit keeps", listOf(entry("five days", now.minusDays(5)), entry("today")),
+            reopened.entries("image_gen"))
+    }
+
     @Test fun theAgeLimitCountsFromTheNewestEntryAsTheLastTrimDid() {
         val old = now.minusDays(40)
         store.append("crash", entry("old", old), wide)

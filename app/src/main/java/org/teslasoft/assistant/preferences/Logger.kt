@@ -335,11 +335,12 @@ class Logger {
             }
         }
 
-        /** Every log's kept text, for export; throws when the logs cannot be read now. */
-        fun exportSnapshot(context: Context): Map<String, String> = DiagnosticLogs.LOGS.associateWith { type ->
-            val retention = retentionFor(context, type) ?: return@associateWith ""
-            DiagnosticLogs.read(context, type, retention) ?: throw IllegalStateException("the logs cannot be read now")
-        }
+        /** The kept text of each of [logs], for export; null for a log that cannot be read now. */
+        fun exportSnapshot(context: Context, logs: Set<String> = DiagnosticLogs.LOGS): Map<String, String?> =
+            logs.filter { it in DiagnosticLogs.LOGS }.associateWith { type ->
+                val retention = retentionFor(context, type) ?: return@associateWith ""
+                DiagnosticLogs.read(context, type, retention)
+            }
 
         private fun errorLogRetention() = LogRetention(ERROR_LOG_MAX_ENTRIES, ERROR_LOG_MAX_AGE_DAYS)
 

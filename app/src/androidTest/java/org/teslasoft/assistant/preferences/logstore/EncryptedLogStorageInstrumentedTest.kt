@@ -90,6 +90,6 @@ class EncryptedLogStorageInstrumentedTest {
         val durable = "durable-check-" + UUID.randomUUID()
         assertTrue(Logger.logCrashDurable(app, "LogStoreTest", "info", durable))
         assertTrue(Logger.getCrashLog(app).contains(durable))
-        assertTrue(Logger.exportSnapshot(app).getValue("crash").contains(durable))
+        assertTrue(Logger.exportSnapshot(app, setOf("crash")).getValue("crash")!!.contains(durable))
     }
 }
