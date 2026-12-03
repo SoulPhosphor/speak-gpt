@@ -182,7 +182,7 @@ class LiveConversationRecallInstrumentedTest {
     private fun waitUntilIndexed(chatId: String, timeoutMillis: Long = 300_000) {
         val started = System.nanoTime()
         waitFor("chat $chatId is indexed", timeoutMillis, { indexingState(chatId) }) {
-            val wanted = stored(chatId).filter { it[MessageVisibility.KEY] != true }.map(MessageIdentity::idOf).toSet()
+            val wanted = eligible(chatId).map { it.messageId }.toSet()
             if (!ConversationIndexStore.exists(app)) return@waitFor false
             ConversationIndexAccess.shared {
                 val store = ConversationIndexStore.get(app)
@@ -197,12 +197,14 @@ class LiveConversationRecallInstrumentedTest {
 
     /** What indexing was doing, for a wait that timed out. Holds no conversation text. */
     private fun indexingState(chatId: String): String = runCatching {
-        val wanted = stored(chatId).filter { it[MessageVisibility.KEY] != true }.map(MessageIdentity::idOf).toSet()
+        val all = org.teslasoft.assistant.conversation.index.IndexSourceMessages.fromStored(app, stored(chatId))
+        val wanted = eligible(chatId).map { it.messageId }.toSet()
         ConversationIndexAccess.shared {
             val store = ConversationIndexStore.get(app)
             val indexed = store.indexedMessages(chatId).keys
             "summary=${store.chatSummaries(modelTag, modelDimensions)[chatId]}; " +
-                "missing=${(wanted - indexed).size}; extra=${(indexed - wanted).size}; " +
+                "missing=${all.filter { it.messageId in wanted - indexed }.map { "${if (it.isBot) "reply" else "message"} ${it.completionState}" }}; " +
+                "extra=${all.filter { it.messageId in indexed - wanted }.map { "${if (it.isBot) "reply" else "message"} ${it.completionState} hidden=${it.hiddenFromAi}" }}; " +
                 "waiting=${store.waitingPassages(modelTag, modelDimensions)}; " +
                 "pending=${ConversationIndexRuntime.hasPendingWork()}; " +
                 "vectorStop=${ConversationIndexRuntime.vectorStopFailure()}; " +
@@ -211,6 +213,11 @@ class LiveConversationRecallInstrumentedTest {
     }.getOrElse { "not readable: $it" }
 
     private val indexMillis = HashMap<String, Long>()
+
+    /** The messages the app's index takes from the chat as stored now, by its own rule. */
+    private fun eligible(chatId: String) =
+        org.teslasoft.assistant.conversation.index.IndexSourceMessages.fromStored(app, stored(chatId))
+            .filter(org.teslasoft.assistant.conversation.index.IndexEligibility::isEligible)
 
     private fun fingerprintOf(chatId: String, messageId: String): String? =
         ConversationIndexAccess.shared { ConversationIndexStore.get(app).indexedMessages(chatId)[messageId]?.textFingerprint }
@@ -247,6 +254,8 @@ class LiveConversationRecallInstrumentedTest {
 
     /** The chat as a chat screen opens it, with no screen attached. */
     private fun session(chatId: String): ChatSession = onMain {
+        // A chat has one session: the one before it is closed, as reopening the chat does.
+        sessions.filter { it.chatId == chatId && !it.closed }.forEach { it.releaseConversation("chat reopened"); it.close() }
         ChatSession(app).apply {
             this.chatId = chatId
             chatName = "Recall test"
@@ -574,22 +583,40 @@ class LiveConversationRecallInstrumentedTest {
             .put("process_pss_kb", pss)
     }
 
-    /** What the reply's memory viewer shows for the saved attribution. */
+    /**
+     * What the reply's memory viewer shows for the saved attribution. It is
+     * opened from an app screen, as the memory icon under a reply opens it,
+     * and closed with the screen behind it still open.
+     */
     private fun viewerText(attribution: String): String {
         val intent = Intent(app, ActiveMemoriesActivity::class.java)
             .putExtra(ActiveMemoriesActivity.EXTRA_ATTRIBUTION, attribution)
-        return ActivityScenario.launch<ActiveMemoriesActivity>(intent).use { scenario ->
-            waitForValue("the viewer shows its entries") {
-                var text: String? = null
-                scenario.onActivity { activity ->
-                    val content = activity.findViewById<LinearLayout>(R.id.active_memories_content)
-                    if (content.childCount > 0) text = (0 until content.childCount).joinToString("\n") {
-                        (content.getChildAt(it) as? TextView)?.text?.toString().orEmpty()
-                    }
-                }
-                text
+        screen!!.onActivity { it.startActivity(intent) }
+        val viewer = waitForValue("the viewer opens") {
+            onMain {
+                androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                    .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED)
+                    .filterIsInstance<ActiveMemoriesActivity>().firstOrNull()
             }
         }
+        val text = waitForValue("the viewer shows its entries") {
+            onMain {
+                val content = viewer.findViewById<LinearLayout>(R.id.active_memories_content)
+                if (content.childCount == 0) null else (0 until content.childCount).joinToString("\n") {
+                    (content.getChildAt(it) as? TextView)?.text?.toString().orEmpty()
+                }
+            }
+        }
+        onMain { viewer.finish() }
+        waitFor("the screen behind the viewer is shown again") {
+            onMain {
+                androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                    .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED)
+                    .any { it is MemoryControlsActivity }
+            }
+        }
+        assertTrue("indexing still runs while the app is open", ConversationIndexRuntime.backgroundPermit.mayRun())
+        return text
     }
 
     // --- Helpers -------------------------------------------------------------
