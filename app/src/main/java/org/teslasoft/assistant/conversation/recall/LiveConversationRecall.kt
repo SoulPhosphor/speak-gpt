@@ -108,6 +108,20 @@ object LiveConversationRecall {
           catch (_: Exception) { LiveRecallDelivery() }
     }
 
+    /** The pinned API request is a regular class. Preserve every non-message field. */
+    @Suppress("DEPRECATION")
+    fun withMessages(original: ChatCompletionRequest, messages: List<ChatMessage>) = ChatCompletionRequest(
+        model = original.model, messages = messages,
+        temperature = original.temperature, topP = original.topP,
+        n = original.n, stop = original.stop, maxTokens = original.maxTokens,
+        presencePenalty = original.presencePenalty, frequencyPenalty = original.frequencyPenalty,
+        logitBias = original.logitBias, user = original.user,
+        functions = original.functions, functionCall = original.functionCall,
+        responseFormat = original.responseFormat, tools = original.tools, toolChoice = original.toolChoice,
+        seed = original.seed, logprobs = original.logprobs, topLogprobs = original.topLogprobs,
+        instanceId = original.instanceId, streamOptions = original.streamOptions
+    )
+
     /** Same provider-neutral measurement as the existing typed-send preflight. */
     fun payload(request: ChatCompletionRequest,
         nativeDocuments: List<FrozenNativeDocumentPayload> = emptyList()
@@ -128,7 +142,7 @@ object LiveConversationRecall {
     ): Boolean {
         val messages = request.messages.dropLast(1) +
             ChatMessage(role = ChatRole.System, content = text) + request.messages.takeLast(1)
-        val payload = payload(request.copy(messages = messages), nativeDocuments)
+        val payload = payload(withMessages(request, messages), nativeDocuments)
         return RequestCapacity.canAssemble(RequestCapacity.measure(payload), RequestHeapState.current()) &&
             (contextWindow == null || (RequestCapacity.approximateInputTokens(payload) as TokenMeasurement.Approximate).value.toLong() +
                 payload.maximumResponseTokens <= contextWindow.toLong())

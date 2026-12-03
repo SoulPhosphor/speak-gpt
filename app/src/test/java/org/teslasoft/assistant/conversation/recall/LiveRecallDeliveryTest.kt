@@ -58,4 +58,24 @@ class LiveRecallDeliveryTest {
         delivery.commit("chat", RecallMode.OFF)
         assertTrue(RecallContinuity.shared.carried("chat").isEmpty())
     }
+
+    @Test fun changingMessagesPreservesEverySerializedRequestParameter() {
+        val request = ChatCompletionRequest(model = ModelId("test"), messages = base,
+            temperature = 0.4, topP = 0.8, n = 2, stop = listOf("stop"),
+            maxTokens = 123, presencePenalty = 0.2, frequencyPenalty = -0.1,
+            logitBias = mapOf("7" to 5), user = "fictional-user",
+            responseFormat = ChatResponseFormat.JsonObject,
+            tools = listOf(Tool.function(name = "fictional_lookup",
+                parameters = com.aallam.openai.api.core.Parameters.fromJsonString("{}"))),
+            toolChoice = ToolChoice.Auto, seed = 42, logprobs = true, topLogprobs = 3,
+            instanceId = "fictional-instance", streamOptions = StreamOptions(includeUsage = true))
+        val changed = LiveConversationRecall.withMessages(request, delivery.messages(base))
+        val before = kotlinx.serialization.json.Json.encodeToJsonElement(ChatCompletionRequest.serializer(), request)
+            .let { it as kotlinx.serialization.json.JsonObject }.filterKeys { it != "messages" }
+        val after = kotlinx.serialization.json.Json.encodeToJsonElement(ChatCompletionRequest.serializer(), changed)
+            .let { it as kotlinx.serialization.json.JsonObject }.filterKeys { it != "messages" }
+        assertEquals(before, after)
+        assertEquals(base, request.messages)
+        assertEquals(delivery.prompt, changed.messages[changed.messages.lastIndex - 1].content)
+    }
 }

@@ -7873,7 +7873,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             }
         }
         if (recallDelivery.prompt != null) {
-            request = request.copy(messages = recallDelivery.messages(request.messages))
+            request = LiveConversationRecall.withMessages(request, recallDelivery.messages(request.messages))
             payload = LiveConversationRecall.payload(request, payload.frozenNativeDocuments)
         }
         val activeMemoryReferences = (memoryAssemblyResult?.snapshots.orEmpty().ifEmpty {
@@ -8275,7 +8275,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             }
         }
         if (recallDelivery.prompt != null)
-            chatCompletionRequest = chatCompletionRequest.copy(messages = recallDelivery.messages(chatCompletionRequest.messages))
+            chatCompletionRequest = LiveConversationRecall.withMessages(chatCompletionRequest, recallDelivery.messages(chatCompletionRequest.messages))
         val lorebookIds = loreBudget.injectedEntryIds
         activeMemoryReferences = memoryAssemblyResult?.snapshots.orEmpty().ifEmpty {
             ActiveMemoryAttribution.fromFinalSelection(memoryAssemblyResult?.memoryIds.orEmpty(), emptyList())
@@ -8296,7 +8296,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
               catch (_: Exception) { false }
             if (!valid || experimentalModeOn()) {
                 val recalledText = recallDelivery.prompt
-                chatCompletionRequest = chatCompletionRequest.copy(messages = chatCompletionRequest.messages.filterNot {
+                chatCompletionRequest = LiveConversationRecall.withMessages(chatCompletionRequest, chatCompletionRequest.messages.filterNot {
                     it.role == ChatRole.System && it.content == recalledText
                 })
                 activeMemoryReferences = activeMemoryReferences.filterNot { it.source == ActiveMemoryReference.SOURCE_CONVERSATION }
