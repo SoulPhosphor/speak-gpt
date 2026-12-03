@@ -62,6 +62,7 @@ class RecallEngine(
         var spread = 0.0
         val meaningRank = HashMap<Long, Int>()
         val keywordRank = HashMap<Long, Int>()
+        val categoryInOpening = HashMap<String, Boolean>()
     }
 
     /** One stored message as first read, with what retrieval needs to know about it. */
@@ -327,9 +328,15 @@ class RecallEngine(
                 // Two fully covered topic words are useful even in a small chat
                 // devoted to that topic. One common word still cannot pass alone.
                 val categoryQuery = RecallQueryPolicy.isBroad(s.text) && RecallQueryPolicy.pluralTopics(s.text).isNotEmpty()
+                val keywordEligible = !categoryQuery || passage.speaker == Speaker.USER ||
+                    s.categoryInOpening.getOrPut(keyOf(passage)) {
+                        val opening = members[keyOf(passage)]?.firstOrNull { !it.message.isBot }?.message?.modelText.orEmpty()
+                        ConversationKeywords.terms(opening).any { it in RecallQueryPolicy.pluralTopics(s.text) }
+                    }
                 val rareEnough = matched.sumOf { idf(it) } >= rarityNeeded - 1e-9 ||
                     ((matched.size >= 2 || categoryQuery) && kw >= 1.0 - 1e-9)
-                val e = evaluate(s, passage, sim, standout, kw.coerceIn(0.0, 1.0), matched.sorted(), small, timeRange, rareEnough, 1.0)
+                val e = evaluate(s, passage, sim, standout, kw.coerceIn(0.0, 1.0), matched.sorted(), small, timeRange,
+                    rareEnough && keywordEligible, 1.0)
                 if (e.passed) evidence.add(e) else if (isBorderline(e, small)) borderline.add(e)
             }
         }
@@ -442,7 +449,7 @@ class RecallEngine(
                     val message = byMessage[passage.messageId]?.message ?: return@firstOrNull false
                     if (passage.chatPosition <= anchor.chatPosition || keyOf(passage) == seed.exchangeId ||
                         quickExclusion(keyOf(passage), request, members, inFull) != null) return@firstOrNull false
-                    RecallCorrectionLookahead.matches(topics, message,
+                    RecallCorrectionLookahead.matches(topics, request.message, message,
                         message.modelText.substring(passage.start, passage.end), passage.chatPosition - anchor.chatPosition) &&
                         recheck.stillStored(keyOf(passage), members)
                 }

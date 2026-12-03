@@ -90,7 +90,7 @@ data class RecallProcessing(
     val typedAllowanceMillis: Long = 1_500,
     val handsFreeAllowanceMillis: Long = 750,
     val minOptionalMillis: Long = 300,
-    val maxCarriedExchanges: Int = 3,
+    val maxCarriedExchanges: Int = 8,
     val followUpMaxWords: Int = 25,
     val followUpTermShare: Double = 0.5,
     val continuityMaxChats: Int = 64,

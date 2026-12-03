@@ -110,13 +110,17 @@ class OnnxEmbeddingModel private constructor(
         val sample = org.teslasoft.assistant.util.EmbeddingMemoryCheckpoint.maySampleRead()
         if (sample) org.teslasoft.assistant.util.EmbeddingMemoryCheckpoint.capture(diagnosticsContext, "read-start")
         var success = false
+        var stopped = false
         try {
             val mask = LongArray(ids.size) { 1L }
             val pooled = runModel(ids, mask, control)
             val truncated = VectorMath.truncate(pooled, dimensions)
             return VectorMath.normalize(truncated).also { success = true }
+        } catch (e: EmbeddingQueue.ReadStoppedException) {
+            stopped = true
+            throw e
         } finally {
-            EmbeddingRuntimeDiagnostics.shared.readFinished(success)
+            EmbeddingRuntimeDiagnostics.shared.readFinished(success, stopped)
             if (sample) org.teslasoft.assistant.util.EmbeddingMemoryCheckpoint.capture(diagnosticsContext, "read-finished")
         }
     }

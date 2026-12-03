@@ -7,6 +7,9 @@ import org.teslasoft.assistant.preferences.memory.librarian.KeywordText
 object ConversationKeywords {
     const val VERSION = 2
     private val ENGLISH = Regex("[a-z]+(?:'s)?")
+    private val QUERY_FRAMING by lazy {
+        terms("remember recall decide decided choose chose pick picked discuss discussed mention mentioned").toSet()
+    }
 
     fun terms(text: String): List<String> {
         // Snowball is mutable: never share a stemmer between simultaneous sends/indexing.
@@ -28,5 +31,5 @@ object ConversationKeywords {
     }
 
     fun queryTerms(text: String, minimumLength: Int): Set<String> =
-        terms(text).filter { it.length >= minimumLength }.toSet()
+        terms(text).filter { it.length >= minimumLength && it !in QUERY_FRAMING }.toSet()
 }

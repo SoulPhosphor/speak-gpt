@@ -4,6 +4,14 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class EmbeddingRuntimeDiagnosticsTest {
+    @Test fun cooperativeQueueStopsAreDistinguishedFromInferenceFailures() {
+        val state = EmbeddingRuntimeDiagnostics()
+        state.readStarted("passage", 256)
+        state.readFinished(false, stoppedForQueue = true)
+        assertTrue(state.fields().contains("embeddingStopped=1"))
+        assertTrue(state.fields().contains("embeddingFailed=0"))
+        assertTrue(state.fields().contains("embeddingReads=0"))
+    }
     @Test fun sampleDistinguishesLoadingReadyAndAnActiveReadWithoutCreatingAModel() {
         var now = 0L
         val state = EmbeddingRuntimeDiagnostics { now }

@@ -17,6 +17,7 @@ class EmbeddingRuntimeDiagnostics(private val nanos: () -> Long = System::nanoTi
     private var lastReadMillis = 0L
     private var completed = 0L
     private var failed = 0L
+    private var stopped = 0L
     private var recall = "unused"
 
     @Synchronized fun modelState(id: String, value: String) {
@@ -32,10 +33,10 @@ class EmbeddingRuntimeDiagnostics(private val nanos: () -> Long = System::nanoTi
         activeReads++; kind = readKind; tokens = inputTokens
         peakTokens = maxOf(peakTokens, inputTokens); readSince = nanos()
     }
-    @Synchronized fun readFinished(success: Boolean) {
+    @Synchronized fun readFinished(success: Boolean, stoppedForQueue: Boolean = false) {
         lastReadMillis = (nanos() - readSince) / 1_000_000
         activeReads = (activeReads - 1).coerceAtLeast(0)
-        if (success) completed++ else failed++
+        if (success) completed++ else if (stoppedForQueue) stopped++ else failed++
     }
     @Synchronized fun recallMode(value: String) { recall = value }
 
@@ -47,7 +48,7 @@ class EmbeddingRuntimeDiagnostics(private val nanos: () -> Long = System::nanoTi
             "embeddingSessions=$sessions embeddingCloseFailures=$closeFailures " +
             "embeddingReads=$activeReads embeddingInput=$kind:$tokens embeddingPeakTokens=$peakTokens " +
             "embeddingReadMs=${if (activeReads > 0) (nanos() - readSince) / 1_000_000 else lastReadMillis} " +
-            "embeddingCompleted=$completed embeddingFailed=$failed recallMode=$recall"
+            "embeddingCompleted=$completed embeddingFailed=$failed embeddingStopped=$stopped recallMode=$recall"
 
     companion object { val shared = EmbeddingRuntimeDiagnostics() }
 }

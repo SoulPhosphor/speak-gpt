@@ -7,7 +7,8 @@ import org.teslasoft.assistant.preferences.Logger
 object EmbeddingMemoryCheckpoint {
     private var lastReadNanos = Long.MIN_VALUE
 
-    /** At most one inference checkpoint per minute; model lifecycle checkpoints are always saved. */
+    /** At most one inference checkpoint pair per minute; these update the kill record only.
+     * Model lifecycle checkpoints also append to the existing log while its switch is on. */
     @Synchronized fun maySampleRead(): Boolean {
         val now = System.nanoTime()
         if (lastReadNanos != Long.MIN_VALUE && now - lastReadNanos < 60_000_000_000L) return false
@@ -22,7 +23,7 @@ object EmbeddingMemoryCheckpoint {
             if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) return
             val app = context.applicationContext
             val sample = "activity=embedding:$event | ${MemoryDiagnostics.snapshotFull(app)} | ${ResourceDiagnostics.fields()}"
-            Logger.saveMemoryCheckpointAsync(app, sample)
+            Logger.saveMemoryCheckpointAsync(app, sample, logLine = !event.startsWith("read-"))
         } catch (_: Throwable) { /* diagnostics must never disturb model work */ }
     }
 }

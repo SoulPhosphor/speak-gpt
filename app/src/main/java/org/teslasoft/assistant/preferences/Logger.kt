@@ -973,12 +973,12 @@ class Logger {
 
         /** Uses the same writer as startup exit reporting, so a new model load cannot
          * overwrite the previous process's final sample before its exit is recorded. */
-        fun saveMemoryCheckpointAsync(context: Context, snapshot: String, tag: String = "MemSample", level: String = "info") {
+        fun saveMemoryCheckpointAsync(context: Context, snapshot: String, tag: String = "MemSample", level: String = "info", logLine: Boolean = true) {
             val app = context.applicationContext
             backgroundLogWriter.execute {
                 saveLastMemorySample(app, snapshot)
                 try {
-                    if (Preferences.getPreferences(app, "").getMemoryUsageLogging())
+                    if (logLine && Preferences.getPreferences(app, "").getMemoryUsageLogging())
                         log(app, "memory_usage", tag, level, snapshot)
                 } catch (_: Throwable) { }
             }

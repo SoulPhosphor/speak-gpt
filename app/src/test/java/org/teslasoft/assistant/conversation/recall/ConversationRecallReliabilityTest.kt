@@ -173,4 +173,19 @@ class ConversationRecallReliabilityTest {
         assertEquals(listOf("exact"), search(f, question).exchanges.map { it.exchangeId })
         assertEquals(setOf("exact", "partial"), search(f, "all $question").exchanges.map { it.exchangeId }.toSet())
     }
+
+    @Test fun aBroadCategoryDoesNotQualifyAnExchangeFromAnIncidentalWordInItsReply() {
+        val f = indexed(listOf(user("screen", "Let's design the settings screen."), reply("screen-a", "Use grouped controls."),
+            user("icon", "Ideas for the app icon?"), reply("icon-a", "Try a simple symbol that works on a small screen.")))
+        assertEquals(listOf("screen"), search(f, "What screens have we designed?").exchanges.map { it.exchangeId })
+    }
+
+    @Test fun aTravelPlanChangeIsLinkedThroughTheDestinationAfterTheTransportChanges() {
+        val f = indexed(listOf(
+            user("train", "For getting from Lisbon to Porto, let's take the train. The Alfa Pendular in first class looks comfortable and it's under three hours."),
+            reply("train-a", "The Alfa Pendular runs from Santa Apolonia and Oriente."),
+            user("car", "Change of plan for getting north: let's rent a car so we can stop in Coimbra and Aveiro on the way to Porto.")
+        ))
+        assertEquals(setOf("train", "car"), search(f, "How were we taking the Alfa Pendular train to Porto?").exchanges.map { it.exchangeId }.toSet())
+    }
 }
