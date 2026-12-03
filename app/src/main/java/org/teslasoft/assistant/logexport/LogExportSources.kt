@@ -5,6 +5,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.teslasoft.assistant.R
 import org.teslasoft.assistant.preferences.EncryptedPreferences
+import org.teslasoft.assistant.preferences.Logger
 import org.teslasoft.assistant.preferences.damaged.DamagedChatLog
 import java.time.Instant
 import java.time.ZoneId
@@ -25,10 +26,10 @@ object LogExportSources {
 
     data class Capture(val records: List<ExportRecord>, val unavailable: Set<String>)
 
-    /** Off-main-thread only. Text logs share one atomic map read. No view limits or log toggles apply.
+    /** Off-main-thread only. Each text log is read with the limits it is kept to; no log toggles apply.
      * A locked unselected source must not prevent exporting a readable selected source. */
     fun read(context: Context, zone: ZoneId, selected: Set<String> = ids): Capture = capture(zone, selected,
-        { EncryptedPreferences.snapshotStrings(context, "logs") }, { DamagedChatLog.exportSnapshot(context) })
+        { Logger.exportSnapshot(context) }, { DamagedChatLog.exportSnapshot(context) })
 
     internal fun capture(zone: ZoneId, selected: Set<String>, textSnapshot: () -> Map<String, String>,
         damagedSnapshot: () -> String): Capture {

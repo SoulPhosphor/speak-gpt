@@ -131,7 +131,7 @@ class AllocationFootprintInstrumentedTest {
         // The Voice Debug Log keeps its newest 1,000 entries.
         repeat(1_000) { Logger.log(context, "event", "VoiceDebug", "info", "$it $line") }
         val logChars = Logger.getEventLog(context).length
-        val file = File(context.applicationInfo.dataDir, "shared_prefs/logs.xml")
+        val file = org.teslasoft.assistant.preferences.logstore.DiagnosticLogs.fileOf(context, "event")
 
         val (allocated, peak) = measure { Logger.log(context, "event", "VoiceDebug", "info", "next $line") }
         assertEquals(1_000, Regex("VoiceDebug").findAll(Logger.getEventLog(context)).count())
