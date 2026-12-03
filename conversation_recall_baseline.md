@@ -548,6 +548,18 @@ Findings:
   this chat's repeated words. Until background indexing or saved-memory search
   loads the model again, the first messages after a restart may get no recall.
 
+#### Test Runtime
+
+The test runs on every Android Checks run, in the emulator job, as its own
+instrumentation process. Its five tests took 131.5 s in run 47055605662 and
+142.3 s in run
+[47061811173](https://github.com/SoulPhosphor/speak-gpt/actions/runs/47061811173),
+where every check passed. Most of that is waiting for real background indexing,
+including 46.5 s for the 122-message chat. The emulator job is the longest job,
+so each run takes about that much longer. The job's total time varies far more
+than this between runs: 21 minutes on `main` in run 47039874589, 37 minutes in
+run 47061811173. Use the test's own time, not the job total, to judge its cost.
+
 ### Later Automated Testing and Calibration
 
 1. Extend the existing frozen semantic evaluation to score actual assembled

@@ -93,8 +93,11 @@ claimed. The baseline records the evidence, assumptions and later testing.
 
 ## Live Recall Emulator Verification (2026-12-03)
 
-`LiveConversationRecallInstrumentedTest` runs in the Android Checks emulator job.
-It drives the real chat session's typed send path and hands-free (voice) send
+`LiveConversationRecallInstrumentedTest` is a permanent part of the Android
+Checks emulator job (owner decision, 2026-12-03), so every pull request and
+every `main` build runs it. It passed in run
+[47061811173](https://github.com/SoulPhosphor/speak-gpt/actions/runs/47061811173)
+before the merge. It drives the real chat session's typed send path and hands-free (voice) send
 path with no screen attached. Requests go to a fake AI server inside the test
 (Ktor's in-memory engine), so no paid call is made. Chats are saved through the
 app's own storage and indexed by the app's own background indexing with the real
@@ -136,6 +139,11 @@ Limits of this verification:
 - During the test's development, a hands-free send made while every chat was
   being re-indexed after a simulated model change delivered no recall. That
   condition was not isolated and is not part of the final test.
+- The test drives the chat session without its chat screen, so the screen's
+  own send controls and on-screen reply are not part of it. Requests go to a
+  fake AI server, so a real provider's streaming and errors are not exercised.
+- It adds about 2 to 2.5 minutes to every Android Checks run (see the
+  baseline's **Test Runtime**).
 - Physical-phone timing, memory pressure, model switching during a send and
   large-history storage growth remain as listed in the baseline's later testing.
 
