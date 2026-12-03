@@ -147,6 +147,33 @@ Limits of this verification:
 - Physical-phone timing, memory pressure, model switching during a send and
   large-history storage growth remain as listed in the baseline's later testing.
 
+## Delivered Recall Accuracy (2026-12-03)
+
+The recall evaluation now scores what assembly actually hands the AI
+(`RecallAssembly`, as `LiveConversationRecall` calls it), not only what
+retrieval finds: correct exchanges delivered, expected exchanges missed (and
+how many of those a delivery limit cut), and wrong exchanges delivered. It uses
+the frozen Step 6 set, the Step 14 additions and the independent holdout set
+with their expected answers unchanged, and applies the rule that an exchange
+the AI already reads in full is never recalled again. Code-based follow-ups
+carry what assembly delivered for the previous message.
+
+- `DeliveryScore` and `RecallEvaluation.delivery` (shared evaluation code);
+  `DeliveryScoreTest` (JVM) checks the counting rules.
+- `RecallEvaluationDesktopTest` compares the current limits with other values
+  (development run; results in the baseline).
+- `RecallEvaluationInstrumentedTest` adds the delivered score at the current
+  limits to its emulator report and checks on every run that delivery stays
+  within both limits and never repeats an exchange the AI already reads.
+
+Conclusion (numbers in `conversation_recall_baseline.md`, **Delivered Recall
+Accuracy**): no setting changed. No other exchange count or character
+allowance improved the holdout set without a loss elsewhere. **Maximum
+Recalled Exchanges stays 3 and Conversation Recall Space stays 6,000.** Two
+findings are recorded for a later decision: long exchanges are cut to an
+excerpt that uses only about half the allowance, and one of four facts in
+long answers was lost at 6,000 characters.
+
 # Part M: Roadmap, status, and consolidation
 
 ## M.0 How to read Part M

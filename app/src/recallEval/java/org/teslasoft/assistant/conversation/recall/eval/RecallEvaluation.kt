@@ -10,6 +10,9 @@ import org.json.JSONObject
 import org.teslasoft.assistant.conversation.index.IndexSourceMessage
 import org.teslasoft.assistant.conversation.index.SpeakerTitlePolicy
 import org.teslasoft.assistant.conversation.recall.ExclusionReason
+import org.teslasoft.assistant.conversation.recall.RecallAssembly
+import org.teslasoft.assistant.conversation.recall.RecallAssemblyResult
+import org.teslasoft.assistant.preferences.memory.ConversationRecallPreferences
 import org.teslasoft.assistant.conversation.recall.RecallBudget
 import org.teslasoft.assistant.conversation.recall.RecallEngine
 import org.teslasoft.assistant.conversation.recall.RecallIndex
@@ -248,6 +251,58 @@ class RecallEvaluation(
                 val extra = JSONObject().put("delivered_before", JSONArray(delivered))
                 out.add(score(f.id, group, "CODE_BASED", f.expect, f.mustNot, engine.search(req, RecallBudget.unlimited()), ms, extra))
             }
+        }
+        return out
+    }
+
+    /**
+     * What the AI already reads in full, passed to retrieval and assembly as the live request
+     * passes it: the messages after the summary point, or, for a chat stored whole, the messages of
+     * its last [RecallTuning.recentExchangesSentInFull] exchanges (the plan's rule for a compacted
+     * chat). Without a summary the live app sends every message, so recall would add nothing.
+     */
+    private fun alreadyRead(chat: RecallFixtures.Chat): Set<String> = chat.keptInFull() ?: run {
+        val starts = chat.messages.indices.filter { !chat.messages[it].isBot }
+        val from = starts.takeLast(tuning.recentExchangesSentInFull).firstOrNull() ?: chat.messages.size
+        chat.messages.drop(from).map { it.messageId }.toSet()
+    }
+
+    private fun deliver(
+        indexChat: String, chat: RecallFixtures.Chat, message: String, at: Long,
+        limits: ConversationRecallPreferences, mode: RecallMode = RecallMode.OFF,
+        helper: String? = null, carried: List<String> = emptyList()
+    ): RecallAssemblyResult {
+        val sent = alreadyRead(chat)
+        val (req, _) = request(indexChat, chat, message, at, mode, helper, carried)
+        val result = engine.search(req.copy(sentInFull = SentInFull.Messages(sent)), RecallBudget.unlimited())
+        val found = (result as? RecallResult.Found)?.exchanges.orEmpty()
+        val snapshot = backend.messages.read(indexChat) ?: return RecallAssemblyResult()
+        return RecallAssembly.assemble(found, snapshot, snapshot, sent, limits)
+    }
+
+    /**
+     * Scores what the real assembly ([RecallAssembly]) hands the AI under [limits]: every question
+     * with the live speaker titles (variant A) and every follow-up under each context-assistance
+     * mode. Code-based follow-ups carry what assembly delivered for the previous message.
+     */
+    fun delivery(limits: ConversationRecallPreferences): List<DeliveryScore> {
+        val out = ArrayList<DeliveryScore>()
+        for (q in fixtures.questions.filter { included(it.chat) }) {
+            val chat = fixtures.chats.getValue(q.chat)
+            val assembly = deliver(indexId(RecallFixtures.GENERIC, q.chat), chat, q.message, q.askedAtMillis, limits)
+            out.add(DeliveryScore.of(q.id, q.set, "question", q.expect, q.mustNot, alreadyRead(chat), assembly))
+        }
+        for (f in fixtures.followUps.filter { included(it.chat) }) {
+            val chat = fixtures.chats.getValue(f.chat)
+            val id = indexId(RecallFixtures.GENERIC, f.chat)
+            val sent = alreadyRead(chat)
+            fun add(mode: String, r: RecallAssemblyResult) =
+                out.add(DeliveryScore.of(f.id, f.set, "follow_up_$mode", f.expect, f.mustNot, sent, r))
+            add("OFF", deliver(id, chat, f.message, f.askedAtMillis, limits))
+            add("API_AI", deliver(id, chat, f.message, f.askedAtMillis, limits, RecallMode.API_AI, helper = f.helperQuery))
+            val previous = deliver(id, chat, f.previousMessage, f.askedAtMillis, limits, RecallMode.CODE_BASED)
+                .exchanges.map { it.exchangeId }
+            add("CODE_BASED", deliver(id, chat, f.message, f.askedAtMillis, limits, RecallMode.CODE_BASED, carried = previous))
         }
         return out
     }
