@@ -100,4 +100,78 @@ class MessageBookmarksTest {
             assertEquals(previous, backing.all)
         }
     }
+
+    private fun bookmark(number: Int? = null, title: String? = null, notes: String? = null) =
+        hashMapOf<String, Any>("message" to "text", MessageBookmarks.KEY to true).apply {
+            number?.let { put(MessageBookmarks.KEY_NUMBER, it) }
+            title?.let { put(MessageBookmarks.KEY_TITLE, it) }
+            notes?.let { put(MessageBookmarks.KEY_NOTES, it) }
+        }
+
+    @Test fun theFirstBookmarkIsNumberOneAndEachNewOneIsOneMore() {
+        assertEquals(1, MessageBookmarks.nextNumber(listOf(hashMapOf<String, Any>("message" to "a"))))
+        assertEquals(3, MessageBookmarks.nextNumber(listOf(bookmark(1), hashMapOf("message" to "b"), bookmark(2))))
+    }
+
+    @Test fun aRemovedNumberIsNeverReusedForANewBookmark() {
+        // Bookmarks 1, 2 and 3; 2 was removed: the next is 4, not a second 3.
+        assertEquals(4, MessageBookmarks.nextNumber(listOf(bookmark(1), bookmark(3))))
+    }
+
+    @Test fun unnumberedBookmarksAreCountedSoTheirShownNumbersAreNotRepeated() {
+        val messages = listOf(bookmark(), bookmark())
+        assertEquals(mapOf(0 to 1, 1 to 2), MessageBookmarks.displayNumbers(messages))
+        assertEquals(3, MessageBookmarks.nextNumber(messages))
+    }
+
+    @Test fun shownNumbersKeepStoredNumbersAndNumberTheRestByChatOrder() {
+        val messages = listOf(bookmark(5), hashMapOf<String, Any>("message" to "plain"), bookmark(), bookmark(2))
+        assertEquals(mapOf(0 to 5, 2 to 2, 3 to 2), MessageBookmarks.displayNumbers(messages))
+    }
+
+    @Test fun aNumberReadBackFromStorageAsADecimalIsTheSameNumber() {
+        val stored = Gson().fromJson(Gson().toJson(bookmark(3)), HashMap::class.java)
+        @Suppress("UNCHECKED_CAST")
+        assertEquals(3, MessageBookmarks.number(stored as Map<String, *>))
+    }
+
+    @Test fun removingABookmarkRemovesItsTitleNotesAndNumber() {
+        val message = bookmark(2, "Trip", "Packing list")
+        MessageBookmarks.set(message, false)
+        assertEquals(mapOf("message" to "text"), message)
+    }
+
+    @Test fun aFailedRemovalPutsTheTitleAndNotesBack() {
+        val message = bookmark(2, "Trip", "Packing list")
+        val before = HashMap(message)
+        assertFalse(MessageBookmarks.toggleAndSave(message) { false })
+        assertEquals(before, message)
+    }
+
+    @Test fun blankTitleAndNotesAreNotStoredButTheNumberIs() {
+        val message = hashMapOf<String, Any>("message" to "text")
+        MessageBookmarks.setDetails(message, "   ", "", 4)
+        assertTrue(MessageBookmarks.isBookmarked(message))
+        assertEquals("", MessageBookmarks.title(message))
+        assertEquals(4, MessageBookmarks.number(message))
+        assertTrue(MessageBookmarks.hasDetails(message))
+        MessageBookmarks.setDetails(message, "  Trip ", "Notes", 4)
+        assertEquals("Trip", MessageBookmarks.title(message))
+    }
+
+    @Test fun anOldBookmarkWithoutDetailsHasNothingToShow() {
+        assertFalse(MessageBookmarks.hasDetails(bookmark()))
+        assertFalse(MessageBookmarks.hasDetails(hashMapOf<String, Any>(MessageBookmarks.KEY_TITLE to "Left over")))
+    }
+
+    @Test fun aNewVersionOfAReplyKeepsTheBookmarkWithItsDetails() {
+        val copy = hashMapOf<String, Any>("message" to "new")
+        MessageBookmarks.copy(bookmark(2, "Trip", "Notes"), copy)
+        assertEquals("Trip", MessageBookmarks.title(copy))
+        assertEquals("Notes", MessageBookmarks.notes(copy))
+        assertEquals(2, MessageBookmarks.number(copy))
+        val plain = hashMapOf<String, Any>("message" to "new")
+        MessageBookmarks.copy(hashMapOf<String, Any>("message" to "old"), plain)
+        assertFalse(MessageBookmarks.isBookmarked(plain))
+    }
 }

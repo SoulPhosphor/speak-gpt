@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  One bookmark on the Chat Bookmarks page: the bookmark icon, the editable
+  title and the Go to Bookmark button on one row, the editable notes below.
+  Structure only; appearance comes from the Widget.App.ChatBookmarks styles.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Widget.App.ChatBookmarks.Entry">
+
+    <LinearLayout style="@style/Widget.App.ChatBookmarks.Row">
+
+        <ImageView
+            style="@style/Widget.App.ChatBookmarks.Icon"
+            android:src="@drawable/ic_bookmark_star" />
+
+        <EditText
+            android:id="@+id/chat_bookmark_title"
+            style="@style/Widget.App.ChatBookmarks.TitleField"
+            android:importantForAutofill="no" />
+
+        <ImageButton
+            android:id="@+id/chat_bookmark_go"
+            style="@style/Widget.App.Bookmark.Action"
+            android:contentDescription="@string/chat_bookmarks_go_to"
+            android:src="@drawable/ic_bookmark_double_arrow_right"
+            android:tooltipText="@string/chat_bookmarks_go_to" />
+    </LinearLayout>
+
+    <EditText
+        android:id="@+id/chat_bookmark_notes"
+        style="@style/Widget.App.ChatBookmarks.NotesField"
+        android:importantForAutofill="no" />
+</LinearLayout>

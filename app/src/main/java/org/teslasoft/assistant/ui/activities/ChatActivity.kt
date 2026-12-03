@@ -328,6 +328,7 @@ import org.teslasoft.assistant.preferences.MessageVisibility
 import org.teslasoft.assistant.ui.util.UnhideAllMessagesDialog
 import org.teslasoft.assistant.ui.chat.BookmarkNavigation
 import org.teslasoft.assistant.ui.chat.BookmarkNavigationController
+import org.teslasoft.assistant.ui.chat.ChatBookmarkActions
 import org.teslasoft.assistant.ui.chat.ChatJumpButtonsController
 import org.teslasoft.assistant.ui.chat.ChatExportMessage
 import org.teslasoft.assistant.ui.chat.ChatExportOptions
@@ -2638,6 +2639,11 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
 
         chatStartupComplete = true
         session.showHeldDialog()
+        // Opened from the bookmark star in the chat list.
+        if (intent.getBooleanExtra(ChatBookmarkActions.EXTRA_OPEN_BOOKMARKS, false)) {
+            intent.removeExtra(ChatBookmarkActions.EXTRA_OPEN_BOOKMARKS)
+            if (!chatStorageUnavailable) bookmarkActions.openScreen(null)
+        }
         // onResume may have run before this chat's preferences were installed;
         // load the active user identity now so the first message is stamped
         // with the Roleplay or Glamour name in effect.
@@ -2731,6 +2737,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         org.teslasoft.assistant.util.summarizer.ChatOutlineRunner.unregister(chatOutlineStarter)
         bookmarkNavigation?.dispose()
         bookmarkNavigation = null
+        if (bookmarkActionsHolder.isInitialized()) bookmarkActions.dispose()
         jumpButtons?.dispose()
         jumpButtons = null
         PortableRestoreOutcomeFlow.onActivityDestroyed(this)
@@ -3079,7 +3086,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                     )
                 ) else null
             }
-        }
+        }.also { controller -> controller.onOpenList = { position -> bookmarkActions.openScreen(position?.let(messages::getOrNull)) } }
         messageInput = findViewById(R.id.message_input)
         messageInput?.let { input ->
             org.teslasoft.assistant.ui.chat.AsteriskAutoPair.attach(input) {
@@ -7718,15 +7725,37 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
     }
 
     override fun onBookmarkToggle(position: Int) {
-        if (chatStorageUnavailable || deletingChat) return
-        val message = messages.getOrNull(position) ?: return
-        val saved = MessageBookmarks.toggleAndSave(message) { bookmarkChanged ->
-            saveSettings(synchronous = true, bookmarkChanged = bookmarkChanged) == ChatStorageHealth.WriteOutcome.OK
-        }
-        if (!saved) Toast.makeText(this, R.string.message_save_failed, Toast.LENGTH_LONG).show()
-        adapter?.notifyItemChanged(position)
-        bookmarkNavigation?.refresh()
+        messages.getOrNull(position)?.let(bookmarkActions::onBookmarkMenu)
     }
+
+    /** Shows Chat Bookmarks for this chat (the chat list's bookmark star). */
+    internal fun openChatBookmarks() {
+        if (chatStartupComplete && !chatStorageUnavailable) bookmarkActions.openScreen(null)
+    }
+
+    override fun onBookmarkTapped(position: Int) {
+        messages.getOrNull(position)?.let(bookmarkActions::onBookmarkTapped)
+    }
+
+    /** Bookmark titles, notes and the Chat Bookmarks page (ChatBookmarkActions). */
+    private val bookmarkActionsHolder = lazy { ChatBookmarkActions(this, object : ChatBookmarkActions.Host {
+        override val messages get() = this@ChatActivity.messages
+        override fun canChangeBookmarks() = !chatStorageUnavailable && !deletingChat
+        override fun saveBookmarks() =
+            saveSettings(synchronous = true, bookmarkChanged = true) == ChatStorageHealth.WriteOutcome.OK
+        override fun onBookmarksChanged(message: Map<String, Any>?) {
+            val position = message?.let { changed -> messages.indexOfFirst { it === changed } } ?: -1
+            if (position >= 0) adapter?.notifyItemChanged(position)
+            else messages.forEachIndexed { index, it -> if (MessageBookmarks.isBookmarked(it)) adapter?.notifyItemChanged(index) }
+            bookmarkNavigation?.refresh()
+        }
+        override fun showMessage(message: HashMap<String, Any>) {
+            val position = messages.indexOfFirst { it === message }
+            if (position >= 0) bookmarkNavigation?.show(position)
+        }
+        override fun asksForDetails() = Preferences.getPreferences(this@ChatActivity, "").getBookmarkDetails()
+    }) }
+    private val bookmarkActions: ChatBookmarkActions by bookmarkActionsHolder
 
     override fun onVisibilityToggle(position: Int) {
         if (chatStorageUnavailable || deletingChat) return

@@ -65,6 +65,14 @@ class FoldersActivity : FragmentActivity() {
                 }
 
                 override fun onLongClick(anchor: View, row: DrawerRow) = rowActions.onLongClick(anchor, row)
+
+                override fun onOpenBookmarks(row: DrawerRow.Chat) {
+                    setResult(Activity.RESULT_OK, Intent()
+                        .putExtra(EXTRA_CHAT_ID, row.value.id)
+                        .putExtra(EXTRA_CHAT_NAME, row.value.name)
+                        .putExtra(org.teslasoft.assistant.ui.chat.ChatBookmarkActions.EXTRA_OPEN_BOOKMARKS, true))
+                    finish()
+                }
             })
         list.layoutManager = LinearLayoutManager(this)
         list.adapter = adapter

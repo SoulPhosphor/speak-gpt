@@ -30,6 +30,7 @@ import org.teslasoft.assistant.preferences.chatnavigation.ChatListIndex
 import org.teslasoft.assistant.preferences.chatnavigation.ChatNavigationRepository
 import org.teslasoft.assistant.preferences.chatnavigation.ChatNavigationResult
 import org.teslasoft.assistant.ui.activities.ChatActivity
+import org.teslasoft.assistant.ui.chat.ChatBookmarkActions
 import org.teslasoft.assistant.ui.activities.FoldersActivity
 import org.teslasoft.assistant.ui.activities.ImageGalleryActivity
 import org.teslasoft.assistant.ui.activities.SearchActivity
@@ -67,6 +68,7 @@ class ChatDrawerController private constructor(
     private val rowCallbacks = object : DrawerHierarchyAdapter.Callbacks {
         override fun onClick(row: DrawerRow) = handleClick(row)
         override fun onLongClick(anchor: View, row: DrawerRow) = rowActions.onLongClick(anchor, row)
+        override fun onOpenBookmarks(row: DrawerRow.Chat) = openBookmarks(row.value.id, row.value.name)
     }
     private val adapter = DrawerHierarchyAdapter(activity, currentChatId, rowCallbacks, updates::dispatch)
     private val folderAdapter by lazy {
@@ -82,7 +84,9 @@ class ChatDrawerController private constructor(
             val chatId = result.data?.getStringExtra(FoldersActivity.EXTRA_CHAT_ID)
             val name = result.data?.getStringExtra(FoldersActivity.EXTRA_CHAT_NAME)
             if (chatId != null && name != null) {
-                if (chatId == currentChatId()) close()
+                if (result.data?.getBooleanExtra(ChatBookmarkActions.EXTRA_OPEN_BOOKMARKS, false) == true) {
+                    openBookmarks(chatId, name)
+                } else if (chatId == currentChatId()) close()
                 else openConversationFromDrawer(ChatActivity.rootIntent(activity, chatId, name))
             }
         }
@@ -321,6 +325,17 @@ class ChatDrawerController private constructor(
             }
             is DrawerRow.Section -> Unit
         }
+    }
+
+    /** Opens the chat with Chat Bookmarks showing; the open chat shows it at once. */
+    private fun openBookmarks(chatId: String, name: String) {
+        if (chatId == currentChatId() && activity is ChatActivity) {
+            close()
+            activity.openChatBookmarks()
+        } else openConversationFromDrawer(
+            ChatActivity.rootIntent(activity, chatId, name)
+                .putExtra(ChatBookmarkActions.EXTRA_OPEN_BOOKMARKS, true)
+        )
     }
 
     private fun openNewChat() {

@@ -4436,6 +4436,16 @@
     <string name="chat_settings_scroll_navigation_right">Right Side</string>
     <string name="bookmark_count">%1$d of %2$d Bookmarks</string>
     <string name="bookmark_result_count">%1$d of %2$d Results</string>
+    <string name="bookmark_details_title_label">Title</string>
+    <string name="bookmark_details_notes_label">Notes</string>
+    <string name="bookmark_default_title">Bookmark %1$d</string>
+    <string name="bookmark_remove_title">Remove Bookmark?</string>
+    <string name="bookmark_remove_message">This will also permanently remove the assigned title and notes.</string>
+    <string name="chat_bookmarks_title">Chat Bookmarks</string>
+    <string name="chat_bookmarks_go_to">Go to Bookmark</string>
+    <string name="chat_bookmarks_save_before_leaving">Save Text Before Leaving?</string>
+    <string name="chat_behaviors_bookmark_details">Bookmark Titles and Notes</string>
+    <string name="chat_behaviors_bookmark_details_hint">When you bookmark a message, asks for a title and notes.</string>
     <string name="app_appearance_title">App Appearance</string>
     <string name="chat_list_options_title">Chat List Options</string>
     <string name="chat_list_companion_images">Show Companions Image</string>

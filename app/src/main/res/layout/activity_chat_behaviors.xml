@@ -56,6 +56,19 @@
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
                     <TextView
                         style="@style/Widget.App.Row.Title"
+                        android:text="@string/chat_behaviors_bookmark_details" />
+                    <TextView
+                        style="@style/Widget.App.Row.Subtitle"
+                        android:text="@string/chat_behaviors_bookmark_details_hint" />
+                </LinearLayout>
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switch_bookmark_details"
+                    style="@style/Widget.App.Row.Switch" />
+            </LinearLayout>
+            <LinearLayout style="@style/Widget.App.Row.Toggle">
+                <LinearLayout style="@style/Widget.App.Row.TextColumn">
+                    <TextView
+                        style="@style/Widget.App.Row.Title"
                         android:text="@string/chat_usage_alert_toggle" />
                 </LinearLayout>
                 <com.google.android.material.materialswitch.MaterialSwitch

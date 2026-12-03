@@ -2324,6 +2324,11 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
                 identityMarker(hiddenFromAi, R.drawable.ic_visibility_off),
                 null
             )
+            // Tapping the bookmark star shows the bookmark's title and notes.
+            org.teslasoft.assistant.ui.chat.LeadingMarkerTap.attach(username) {
+                val currentPosition = dataArray.indexOfFirst { it === chatMessage }
+                if (!bulkActionMode && currentPosition >= 0) listener?.onBookmarkTapped(currentPosition)
+            }
         }
 
         private fun identityMarker(shown: Boolean, drawable: Int): android.graphics.drawable.Drawable? {
@@ -3688,6 +3693,9 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
         fun onMakeVersionCurrent(position: Int)
 
         fun onBookmarkToggle(position: Int) {}
+
+        /** The bookmark star beside the speaker name was tapped. */
+        fun onBookmarkTapped(position: Int) {}
 
         /** Hide the message at [position] from the AI, or make it visible again. */
         fun onVisibilityToggle(position: Int) {}
