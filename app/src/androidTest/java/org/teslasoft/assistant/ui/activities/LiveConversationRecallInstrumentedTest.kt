@@ -297,12 +297,28 @@ class LiveConversationRecallInstrumentedTest {
         }
     }
 
-    private fun finishedReply(session: ChatSession): HashMap<String, Any> = waitForValue("the reply is finished") {
-        onMain {
-            session.messages.lastOrNull()?.takeIf {
-                it["isBot"] == true && it[MessageCompletionState.KEY_STATE] == MessageCompletionState.DONE &&
-                    it["message"].toString().contains(REPLY)
-            }?.let { HashMap(it) }
+    /**
+     * The reply once its generation has ended and the finished reply is saved:
+     * the session marks it done before its last save, so the in-memory state
+     * alone is not the end of the turn.
+     */
+    private fun finishedReply(session: ChatSession): HashMap<String, Any> {
+        val done = waitForValue("the reply is finished") {
+            onMain {
+                session.messages.lastOrNull()?.takeIf {
+                    it["isBot"] == true && it[MessageCompletionState.KEY_STATE] == MessageCompletionState.DONE &&
+                        it["message"].toString().contains(REPLY)
+                }?.let { HashMap(it) }
+            }
+        }
+        waitFor("the reply's generation has ended") { onMain { session.replyJob?.isActive != true } }
+        // Read after the turn ended: a new reply's permanent ID is given when it is saved.
+        val id = onMain { MessageIdentity.idOf(session.messages.last()) }
+        return waitForValue("the finished reply is saved") {
+            stored(session.chatId).lastOrNull()?.takeIf {
+                MessageIdentity.idOf(it) == id && it[MessageCompletionState.KEY_STATE] == MessageCompletionState.DONE &&
+                    it[ChatAdapter.KEY_ACTIVE_MEMORY_ATTRIBUTION] == done[ChatAdapter.KEY_ACTIVE_MEMORY_ATTRIBUTION]
+            }
         }
     }
 
