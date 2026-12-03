@@ -21,6 +21,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
+import org.robolectric.annotation.GraphicsMode
 import org.teslasoft.assistant.R
 import org.teslasoft.assistant.preferences.GlobalPreferences
 import org.teslasoft.assistant.preferences.Preferences
@@ -29,6 +30,7 @@ import org.teslasoft.assistant.preferences.Preferences
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE, application = Application::class, sdk = [28, 31, 36])
 @ConscryptMode(ConscryptMode.Mode.OFF)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class PaletteFoundationTest {
     private fun context(night: Boolean, theme: Int = R.style.UI_Material): ContextThemeWrapper {
         val application = RuntimeEnvironment.getApplication()
@@ -104,7 +106,9 @@ class PaletteFoundationTest {
         val hint = TextView(context, null, 0, R.style.Widget_App_Field_Hint)
         assertEquals(context.resources.getDimension(R.dimen.row_title_text_size), title.textSize, 0.01f)
         assertEquals(context.resources.getDimension(R.dimen.row_subtitle_text_size), subtitle.textSize, 0.01f)
-        assertEquals(ResourcesCompat.getFont(context, R.font.default_font), subtitle.typeface)
+        // TextView loads fonts through framework Resources, whose cache and
+        // Typeface identity differ from AppCompat's font-loader cache.
+        assertEquals(context.resources.getFont(R.font.default_font), subtitle.typeface)
         assertEquals(subtitle.typeface, hint.typeface)
         listOf(R.layout.activity_app_appearance, R.layout.activity_appearance, R.layout.activity_settings).forEach { layout ->
             val view = LayoutInflater.from(context).inflate(layout, FrameLayout(context), false)
