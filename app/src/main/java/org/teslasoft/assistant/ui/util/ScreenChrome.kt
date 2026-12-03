@@ -8,6 +8,7 @@
 package org.teslasoft.assistant.ui.util
 
 import android.app.Activity
+import android.content.Context
 import android.content.res.ColorStateList
 import android.os.Build
 import android.view.View
@@ -42,6 +43,14 @@ object ScreenChrome {
             @Suppress("DEPRECATION")
             activity.window.statusBarColor = headerColor
         }
+        applyHeader(activity, actionBar, backButton, *headerButtons)
+    }
+
+    /** The header part of [apply] alone, for a page shown inside another
+     *  screen's window (Chat Bookmarks over the chat), whose window colors
+     *  belong to that screen. */
+    fun applyHeader(context: Context, actionBar: View?, backButton: View?, vararg headerButtons: View?) {
+        val headerColor = SurfaceColors.SURFACE_4.getColor(context)
         actionBar?.setBackgroundColor(headerColor)
         backButton?.backgroundTintList = ColorStateList.valueOf(headerColor)
         headerButtons.forEach { button ->

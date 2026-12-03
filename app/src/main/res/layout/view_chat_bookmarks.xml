@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Chat Bookmarks: a full-screen page shown over the chat. Header with Back,
+  the title and the Save disc; below it every bookmark of the chat in chat
+  order (rows from view_chat_bookmark_entry.xml). Structure only; appearance
+  comes from Widget.App.ActionBar.* and Widget.App.ChatBookmarks.* styles.
+-->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/chat_bookmarks_root"
+    style="@style/Widget.App.ChatBookmarks.Page">
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/chat_bookmarks_header"
+        style="@style/Widget.App.ActionBar">
+
+        <ImageButton
+            android:id="@+id/btn_back"
+            style="@style/Widget.App.ActionBar.BackButton" />
+
+        <TextView
+            android:id="@+id/chat_bookmarks_title"
+            style="@style/Widget.App.ActionBar.Title.NearBack"
+            android:text="@string/chat_bookmarks_title"
+            app:layout_constraintEnd_toStartOf="@id/btn_save" />
+
+        <ImageButton
+            android:id="@+id/btn_save"
+            style="@style/Widget.App.ActionBar.SaveButton"
+            android:contentDescription="@string/btn_save"
+            android:src="@drawable/ic_save"
+            android:tooltipText="@string/btn_save" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <ScrollView
+        android:id="@+id/chat_bookmarks_scroll"
+        style="@style/Widget.App.ChatBookmarks.Scroll"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/chat_bookmarks_header">
+
+        <LinearLayout
+            android:id="@+id/chat_bookmarks_list"
+            style="@style/Widget.App.ChatBookmarks.List" />
+    </ScrollView>
+</androidx.constraintlayout.widget.ConstraintLayout>

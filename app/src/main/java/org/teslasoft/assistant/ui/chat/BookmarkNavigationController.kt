@@ -18,6 +18,8 @@ class BookmarkNavigationController(
     private val adapter: RecyclerView.Adapter<*>,
     private val readTargets: () -> List<BookmarkNavigation.Target>
 ) {
+    /** Tapping the counter: opens Chat Bookmarks at the selected bookmark's position. */
+    var onOpenList: (position: Int?) -> Unit = {}
     private val navigation = BookmarkNavigation()
     private val strip: View = panel.findViewById(R.id.bookmark_search_strip)
     private val input: EditText = panel.findViewById(R.id.bookmark_search_input)
@@ -43,6 +45,7 @@ class BookmarkNavigationController(
             if (!searchExpanded) releaseSearchKeyboard()
             render()
         }
+        count.setOnClickListener { onOpenList(navigation.current?.position) }
         previous.setOnClickListener { jump(navigation.move(-1)); render() }
         next.setOnClickListener { jump(navigation.move(1)); render() }
         panel.findViewById<View>(R.id.bookmark_search_submit).setOnClickListener { submit() }
@@ -132,11 +135,22 @@ class BookmarkNavigationController(
         transcript.post {
             if (disposed) return@post
             val current = readTargets().firstOrNull { it.id == target.id } ?: return@post
-            transcript.stopScroll()
-            (transcript.layoutManager as? LinearLayoutManager)
-                ?.scrollToPositionWithOffset(current.position, 0)
-                ?: transcript.scrollToPosition(current.position)
+            scrollTo(current.position)
         }
+    }
+
+    /** Puts the message at [position] at the top of the transcript. */
+    fun show(position: Int) {
+        transcript.post {
+            if (!disposed && position in 0 until adapter.itemCount) scrollTo(position)
+        }
+    }
+
+    private fun scrollTo(position: Int) {
+        transcript.stopScroll()
+        (transcript.layoutManager as? LinearLayoutManager)
+            ?.scrollToPositionWithOffset(position, 0)
+            ?: transcript.scrollToPosition(position)
     }
 
     fun dispose() {

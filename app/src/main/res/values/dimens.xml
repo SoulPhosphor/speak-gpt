@@ -230,6 +230,14 @@
     <dimen name="bookmark_marker_gap">6dp</dimen>
     <dimen name="bookmark_search_gap">8dp</dimen>
     <dimen name="bookmark_counter_text_size">14sp</dimen>
+    <dimen name="bookmark_counter_padding_horizontal">8dp</dimen>
+    <dimen name="bookmark_details_content_padding_top">16dp</dimen>
+    <dimen name="bookmark_details_text_size">16sp</dimen>
+    <dimen name="chat_bookmarks_side_padding">16dp</dimen>
+    <!-- One blank line of the notes text between a bookmark's notes and the next title. -->
+    <dimen name="chat_bookmarks_entry_gap">22dp</dimen>
+    <dimen name="chat_bookmarks_row_gap">8dp</dimen>
+    <dimen name="chat_bookmarks_page_elevation">24dp</dimen>
     <!-- Chat message action icons (Widget.App.Chat.MessageAction). -->
     <dimen name="chat_message_action_size">32dp</dimen>
     <dimen name="chat_message_action_gap">8dp</dimen>

@@ -236,6 +236,12 @@ the right.
   Scanner parameters (**Discard Changes?** / "You have unsaved parameter
   changes." with **Cancel** (stay), **Save & Exit**, **Okay** (leave without
   saving)).
+- `layout/dialog_cancel_discard_save_row.xml`: Cancel (stay,
+  `AppButton.Destructive.Inline`), then leave without saving
+  (`AppButton.Destructive.Inline`), then save and leave
+  (`AppButton.Primary.Inline`). User: Chat Bookmarks' Go to Bookmark with
+  unsaved text (**Save Text Before Leaving?** with **Cancel**, **No**,
+  **Yes**).
 - `layout/dialog_cancel_two_choices_row.xml`: Cancel
   (`AppButton.Destructive.Inline`), then two equal, non-destructive choices
   (`AppButton.Primary.Inline`). User: Choose Memory Scanner Type from the chat
@@ -1493,6 +1499,43 @@ Edit, More, and the rest): `chat_message_action_size` square, spaced by
 chat adapter colors every action icon with the bubble's foreground in one
 place, so the icons contrast with any bubble. The row sits in the bottom corner
 opposite the speaker's name.
+
+### Chat bookmarks
+
+Icons on the chat screen (the bookmark bar, Chat Bookmarks and anything else
+inflated by the chat) set their picture with `android:src`. The chat screen
+is a plain `FragmentActivity`, which ignores `app:srcCompat`, so an icon given
+only `app:srcCompat` shows nothing there (`ChatBookmarkLayoutTest`).
+
+The bookmark bar (`view_bookmark_navigation.xml`) uses `Widget.App.Bookmark.*`.
+Its counter (`Widget.App.Bookmark.Counter`) is a tap target that opens Chat
+Bookmarks: at least `bookmark_action_size` tall, padded by
+`bookmark_counter_padding_horizontal`, with the standard ripple.
+
+**Bookmark titles and notes pop-up** (`dialog_bookmark_details.xml`): a
+`Widget.App.BookmarkDetails.Frame` holding a `Widget.App.BookmarkDetails.Content`
+column with a `Widget.App.Field.Label` (Title), a one-line
+`Widget.App.BookmarkDetails.TitleField` whose dimmed hint is the default
+title, a `Widget.App.Field.Label.AfterRow` (Notes) and a
+`Widget.App.BookmarkDetails.NotesField` box of `bookmark_details_notes_lines`
+lines that scrolls past that, then the shared cancel-first two-action row.
+The read-only pop-up shown by tapping a message's bookmark star is a standard
+dialog: the title as its title, the notes as its message, and one centered
+**Edit** button (`dialog_single_action.xml`); tapping outside closes it.
+
+**Chat Bookmarks page** (`view_chat_bookmarks.xml`): a full page laid over the
+chat (`Widget.App.ChatBookmarks.Page`) with the header with one trailing
+action icon (Back, `Title.NearBack`, the Save disc with `SaveIconFlash`), its
+header colored by `ScreenChrome.applyHeader`. Below it a
+`Widget.App.ChatBookmarks.Scroll` holds the `Widget.App.ChatBookmarks.List`
+of entries (`view_chat_bookmark_entry.xml`): a `Widget.App.ChatBookmarks.Row`
+with the bookmark icon (`Widget.App.ChatBookmarks.Icon`), the editable title
+(`Widget.App.ChatBookmarks.TitleField`) and the Go to Bookmark button
+(`Widget.App.Bookmark.Action`, `ic_bookmark_double_arrow_right`), then the
+notes box (`Widget.App.ChatBookmarks.NotesField`, at least
+`chat_bookmarks_notes_min_lines` lines, growing with the text). Each entry
+(`Widget.App.ChatBookmarks.Entry`) ends with `chat_bookmarks_entry_gap`, one
+blank line before the next title. Spacing lives in `chat_bookmarks_*`.
 
 ### Chat Jump to Top / Bottom
 

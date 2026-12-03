@@ -6430,9 +6430,8 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         map["isBot"] = isBot
         // A regenerated version retains the original turn's user bookmark.
         // Copy at creation so removing it while the reply streams stays removed.
-        if (isBot && pendingRetryOriginal?.original?.let(MessageBookmarks::isBookmarked) == true) {
-            MessageBookmarks.set(map, true)
-        }
+        // Its title, notes and number come with it.
+        if (isBot) pendingRetryOriginal?.original?.let { MessageBookmarks.copy(it, map) }
         map[org.teslasoft.assistant.preferences.chatsearch.SearchableMessageProjection.MESSAGE_ID_KEY] =
             (if (isBot) pendingRetryMessageId else null) ?: java.util.UUID.randomUUID().toString()
         // Every regenerated version keeps its slot's permanent number.

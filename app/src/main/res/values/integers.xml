@@ -20,4 +20,8 @@
     <integer name="conversation_indexing_refresh_ms">2000</integer>
     <!-- Header search panel sliding down from / back up under the header. -->
     <integer name="header_search_panel_slide_duration">200</integer>
+    <!-- Bookmark notes boxes: ten lines in the new bookmark pop-up, at least
+         four on the Chat Bookmarks page. -->
+    <integer name="bookmark_details_notes_lines">10</integer>
+    <integer name="chat_bookmarks_notes_min_lines">4</integer>
 </resources>

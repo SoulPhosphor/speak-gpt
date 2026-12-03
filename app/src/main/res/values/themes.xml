@@ -3708,6 +3708,11 @@
         <item name="android:gravity">center</item>
         <item name="android:textColor">?attr/appTextColor</item>
         <item name="android:textSize">@dimen/bookmark_counter_text_size</item>
+        <!-- Tapping the counter opens Chat Bookmarks. -->
+        <item name="android:minHeight">@dimen/bookmark_action_size</item>
+        <item name="android:paddingStart">@dimen/bookmark_counter_padding_horizontal</item>
+        <item name="android:paddingEnd">@dimen/bookmark_counter_padding_horizontal</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
     </style>
     <style name="Widget.App.Bookmark.SearchBox" parent="Widget.App.Field.Box">
         <item name="android:layout_width">0dp</item>
@@ -3734,6 +3739,92 @@
     </style>
     <style name="Widget.App.Bookmark.SpeakerMarker" parent="">
         <item name="android:drawablePadding">@dimen/bookmark_marker_gap</item>
+    </style>
+
+    <!-- Bookmark title and notes pop-up (ui-style-guide.md, Bookmark titles
+         and notes). The Title hint is the dimmed default title. -->
+    <style name="Widget.App.BookmarkDetails.Frame" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+    <style name="Widget.App.BookmarkDetails.Content" parent="Widget.App.Dialog.Content">
+        <item name="android:paddingTop">@dimen/bookmark_details_content_padding_top</item>
+    </style>
+    <style name="Widget.App.BookmarkDetails.TitleField" parent="Widget.App.Field.Box">
+        <item name="android:inputType">textCapSentences</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">?attr/appTextColor</item>
+        <item name="android:textColorHint">?attr/appSubtleTextColor</item>
+        <item name="android:textSize">@dimen/bookmark_details_text_size</item>
+    </style>
+    <style name="Widget.App.BookmarkDetails.NotesField" parent="Widget.App.Field.Box">
+        <item name="android:inputType">textCapSentences|textMultiLine</item>
+        <item name="android:gravity">top|start</item>
+        <item name="android:minLines">@integer/bookmark_details_notes_lines</item>
+        <item name="android:maxLines">@integer/bookmark_details_notes_lines</item>
+        <item name="android:scrollbars">vertical</item>
+        <item name="android:isScrollContainer">true</item>
+        <item name="android:textColor">?attr/appTextColor</item>
+        <item name="android:textSize">@dimen/bookmark_details_text_size</item>
+    </style>
+
+    <!-- Chat Bookmarks page, shown over the chat. -->
+    <style name="Widget.App.ChatBookmarks.Page" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:background">?android:attr/colorBackground</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:elevation">@dimen/chat_bookmarks_page_elevation</item>
+    </style>
+    <style name="Widget.App.ChatBookmarks.Scroll" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">0dp</item>
+        <item name="android:clipToPadding">false</item>
+        <item name="android:fillViewport">true</item>
+    </style>
+    <style name="Widget.App.ChatBookmarks.List" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingStart">@dimen/chat_bookmarks_side_padding</item>
+        <item name="android:paddingEnd">@dimen/chat_bookmarks_side_padding</item>
+        <item name="android:paddingTop">@dimen/chat_bookmarks_entry_gap</item>
+    </style>
+    <!-- One bookmark; the space below it is one blank line before the next title. -->
+    <style name="Widget.App.ChatBookmarks.Entry" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingBottom">@dimen/chat_bookmarks_entry_gap</item>
+    </style>
+    <style name="Widget.App.ChatBookmarks.Row" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:baselineAligned">false</item>
+    </style>
+    <style name="Widget.App.ChatBookmarks.Icon" parent="">
+        <item name="android:layout_width">@dimen/bookmark_icon_size</item>
+        <item name="android:layout_height">@dimen/bookmark_icon_size</item>
+        <item name="android:layout_marginEnd">@dimen/chat_bookmarks_row_gap</item>
+        <item name="android:tint">?attr/appTextColor</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+    <style name="Widget.App.ChatBookmarks.TitleField" parent="Widget.App.BookmarkDetails.TitleField">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+    </style>
+    <style name="Widget.App.ChatBookmarks.NotesField" parent="Widget.App.Field.Box">
+        <item name="android:layout_marginTop">@dimen/chat_bookmarks_row_gap</item>
+        <item name="android:inputType">textCapSentences|textMultiLine</item>
+        <item name="android:gravity">top|start</item>
+        <item name="android:minLines">@integer/chat_bookmarks_notes_min_lines</item>
+        <item name="android:textColor">?attr/appTextColor</item>
+        <item name="android:textSize">@dimen/bookmark_details_text_size</item>
     </style>
     <!-- Chat message action icon (Copy, Edit, More, ...): glyph only, no
          background or tint of its own. ChatAdapter colors every action icon
