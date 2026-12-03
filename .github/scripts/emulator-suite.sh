@@ -36,6 +36,7 @@ MAX_EMULATOR_RESTARTS="${MAX_EMULATOR_RESTARTS:-1}"
 BOOT_WAIT_SECONDS="${BOOT_WAIT_SECONDS:-450}"
 STEP2_CLASS="Step2RecallInstrumentedTest"
 RECALL_EVAL_CLASS="RecallEvaluationInstrumentedTest"
+LIVE_RECALL_CLASS="LiveConversationRecallInstrumentedTest"
 
 DIAG_DIR="$RESULTS_DIR/diagnostics"
 SUMMARY_TSV="$RESULTS_DIR/suite-summary.tsv"
@@ -277,6 +278,11 @@ pull_recall_report() {
     || event "could not pull the recall evaluation report"
 }
 
+pull_live_recall_report() {
+  adb_t 120 pull "/sdcard/Android/data/$APP_PACKAGE/files/live-recall-report.json" "$RESULTS_DIR/live-recall-report.json" >/dev/null 2>&1 \
+    || event "could not pull the live recall report"
+}
+
 pull_step2_evidence() {
   local base="/sdcard/Android/data/$APP_PACKAGE/files" folder
   adb_t 60 pull "$base/step2-match.png" "$RESULTS_DIR/step2-match.png" >/dev/null 2>&1 || true
@@ -316,7 +322,7 @@ run_class_attempt() {
   fi
   # The recall evaluation reads the same model fixture; after an emulator
   # restart it is gone, which is a setup failure, not a test failure.
-  if [ "$result_name" = "$RECALL_EVAL_CLASS" ] && [ "$step2_model_present" -ne 1 ]; then
+  if { [ "$result_name" = "$RECALL_EVAL_CLASS" ] || [ "$result_name" = "$LIVE_RECALL_CLASS" ]; } && [ "$step2_model_present" -ne 1 ]; then
     event "$result_name: the embedding model is not on the device (emulator was restarted)"
     printf '%s\t%s\tsetup-failure\t0\t-\t%s\n' "$class_name" "$attempt" "model missing after emulator restart" >> "$SUMMARY_TSV"
     OUTCOME="setup-failure"
@@ -349,6 +355,7 @@ run_class_attempt() {
     || event "$result_name: could not save its logcat"
   if [ "$result_name" = "$STEP2_CLASS" ]; then pull_step2_evidence; fi
   if [ "$result_name" = "$RECALL_EVAL_CLASS" ]; then pull_recall_report; fi
+  if [ "$result_name" = "$LIVE_RECALL_CLASS" ]; then pull_live_recall_report; fi
 
   # classify runs in this shell (not a subshell) so COMPLETION_NOTE survives.
   local outcome

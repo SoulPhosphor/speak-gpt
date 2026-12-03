@@ -83,17 +83,69 @@ Implementation in this pass:
   Existing warnings/blocks still handle a base request that already exceeds
   capacity. No diagnostic log lines are added or changed.
 
-Verification status: Android Checks run [47005572615](https://github.com/SoulPhosphor/speak-gpt/actions/runs/47005572615)
-passed JVM/native tests, Debug/Beta builds, Beta identity verification and Android 16
-notification tests for `dbb4013eb1ff2492627b5c977f5551f012aefa79`. Its recovery
-job failed two index-settings assertions: refresh re-enabled controls during an
-unfinished deletion, allowing the next test to race the old deletion callback.
-The correction keeps controls disabled until that callback completes; the
-existing device assertions cover the regression. Fresh Android Checks and Codex
-review of this correction are required before merge. Codex reviewed `dbb4013`
-with no major issues; both earlier actionable review threads are resolved.
-No physical-phone timings or new assembled-delivery semantic accuracy measurements
-are claimed. The baseline records actual evidence, assumptions and later testing.
+Verification status: merged in [#289](https://github.com/SoulPhosphor/speak-gpt/pull/289).
+Android Checks passed on `main` after the merge (run
+[47039874589](https://github.com/SoulPhosphor/speak-gpt/actions/runs/47039874589)),
+including the index-settings correction. The live hookup was then exercised
+end to end on the CI emulator; see **Live Recall Emulator Verification** below.
+No physical-phone timings or new assembled-delivery accuracy measurements are
+claimed. The baseline records the evidence, assumptions and later testing.
+
+## Live Recall Emulator Verification (2026-12-03)
+
+`LiveConversationRecallInstrumentedTest` is a permanent part of the Android
+Checks emulator job (owner decision, 2026-12-03), so every pull request and
+every `main` build runs it. It passed in run
+[47061811173](https://github.com/SoulPhosphor/speak-gpt/actions/runs/47061811173)
+before the merge. It drives the real chat session's typed send path and hands-free (voice) send
+path with no screen attached. Requests go to a fake AI server inside the test
+(Ktor's in-memory engine), so no paid call is made. Chats are saved through the
+app's own storage and indexed by the app's own background indexing with the real
+EmbeddingGemma q4 model while an app screen is open. Recall is not replaced or
+mocked anywhere. Measurements are written to `live-recall-report.json` and
+printed in the job log; the baseline records them.
+
+| Area | What the emulator test checks | Result |
+|---|---|---|
+| Recall after summarization | In a compacted chat, the older exchange reaches the AI as one system message placed just before the newest message, with the summary still sent. Messages already sent in full are never recalled again, and stored chat and summary text are unchanged. | Passed |
+| Without a summary | Everything is already sent in full, so nothing is recalled. | Passed |
+| Memory viewer | The reply's saved attribution holds exactly the recalled text that was sent. The viewer, opened from an app screen as the memory icon opens it, shows it under the conversation section. An earlier reply keeps its own entries after a later send. | Passed |
+| RAG and recall settings | RAG alone or recall alone keeps Index Conversations on: turning it off is refused, and an app start turns it back on. Recall works with no scanner configured and no saved-memory database, and does not create one. With recall off, or the chat's own memory switch off, nothing is recalled. | Passed |
+| Edited message | Sent before the index has caught up with the edit, the old words never reach the AI. Once indexed again, the new words are recalled. | Passed |
+| Hidden message | Its words never reach the AI, whether sent at once or after re-indexing. | Passed |
+| Deleted message | Deleted with its reply, its words never reach the AI, at once or after re-indexing. | Passed |
+| Typed and hands-free | Both paths deliver the same recall. Hands-free also recalls while background indexing is reading the turn just saved. | Passed |
+| Model not yet loaded (as after a restart) | The send is never delayed by a model load, and recall gives way. | Passed |
+| Long chat (122 messages) | The detail in the first exchange is recalled within the typed and hands-free time allowances. | Passed |
+
+No implementation bug was confirmed. Every failure during the test's development
+came from the test harness. The harness itself was corrected for each:
+- a "restart" that signalled a model change and so re-indexed every chat;
+- a viewer launch that made the app look closed;
+- writes made to storage while an older chat session was still open;
+- an indexed-message check that ignored the index's own eligibility rule.
+
+The production code is unchanged.
+
+Limits of this verification:
+- A real process restart is simulated by unloading the model, not by restarting
+  the process. Index persistence across process restarts is covered by the
+  existing background-indexing tests.
+- With the model not loaded, recall gave nothing in these chats. The keyword
+  fallback's rarity gate rejected the common words of a short chat. This matches
+  the documented behaviour: a send does not start a model load.
+- One wording per question was tested; this is a correctness check, not an
+  accuracy measurement. Emulator timings are not phone timings.
+- During the test's development, a hands-free send made while every chat was
+  being re-indexed after a simulated model change delivered no recall. That
+  condition was not isolated and is not part of the final test.
+- The test drives the chat session without its chat screen, so the screen's
+  own send controls and on-screen reply are not part of it. Requests go to a
+  fake AI server, so a real provider's streaming and errors are not exercised.
+- It adds about 2 to 2.5 minutes to every Android Checks run (see the
+  baseline's **Test Runtime**).
+- Physical-phone timing, memory pressure, model switching during a send and
+  large-history storage growth remain as listed in the baseline's later testing.
 
 # Part M: Roadmap, status, and consolidation
 
