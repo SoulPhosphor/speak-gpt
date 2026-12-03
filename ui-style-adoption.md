@@ -61,6 +61,15 @@ Do not guess its status from appearance or old documentation.
 - Do not force a unique product requirement onto every screen that shares a style, layout, scaffold, or code path.
 - When a shared layout blocks an approved screen-specific control, record whether the solution is a local addition, optional variant, shared-layout extension, or separate layout. Shared implementation is not a veto.
 
+## Shared Foundation Coverage
+
+The static base, semantic text colors, and shared typography roles described
+in `ui-theme-readiness-audit.md` apply to the existing components. A color
+reference or text-size extraction alone does not complete a screen conversion;
+the Partial, Unconverted and Unaudited entries below retain their meaning.
+Per-screen geometry, local styling, dialogs and programmatic components still
+need the audit before any status is promoted.
+
 ## Current verified entries
 
 | Screen | Layout | Header | Repeated body components | Status | Current gap or exception |

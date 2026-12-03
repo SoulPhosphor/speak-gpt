@@ -1,185 +1,143 @@
-# Work order: theme-readiness audit and conversion
+# Appearance Standardization Audit
 
-This is a work order for a fresh session. It is not a feature specification.
-Read `CLAUDE.md` first and follow it. The owner's current instructions outrank
-this file, and so does `CLAUDE.md`.
+## Current Scope
 
-## The goal, in the owner's terms
+Work starts from `origin/main` and keeps the side-by-side Beta identity.
+The app has one temporary static dark base, independent of the phone's
+light/dark mode and wallpaper colors. Saved legacy AMOLED settings remain
+on disk, and reusable AMOLED resources remain available, but neither may
+override the active base. Do not reinstate the old light/dark/mono menu.
 
-The owner intends to recolor the whole app later. Before that happens, every
-color, size, and visual treatment must come from XML styles, theme attributes,
-and resource files, so the recolor is a change in one place and not a hunt
-through code.
+Each future palette represents a complete appearance. Both restrained and
+decorative treatments must remain possible. A new color-management screen
+and a possible user theme editor are separate future work; this pass does
+not build either screen or assume the old palette designer is that screen.
 
-This pass is **preparation only. Nothing should look different afterward.**
-The conversion is a success when the app looks exactly as it does today and
-every visual value has moved out of Kotlin and out of inline layout attributes.
+“No hard-coded values” applies to visual decisions outside their resource
+or shared-style definitions. Functional limits, IDs, vector path geometry,
+constraint weights, zero-size constraints, and measured system/keyboard
+insets are not arbitrary appearance values and must not be replaced by
+unrelated styling tokens.
 
-A previous model already attempted this and the owner keeps finding problems
-it missed. Do not trust any earlier claim that a screen is converted,
-including the statuses in `ui-style-adoption.md`. Verify everything in the
-current code.
+## Verified Foundation Changes
 
-## Rules that apply throughout
+- `Base.Theme.App` supplies the complete shared static dark base.
+  `Theme.App` adds only API-specific splash configuration on Android 12+;
+  the translucent-window theme inherits the same base rather than a separate
+  color set. Android night and wallpaper resource overrides are removed.
+- `MainApplication` no longer registers wallpaper-driven dynamic colors.
+  Both legacy AMOLED preference getters return false without modifying the
+  stored value. Its definitions are retained for possible future palettes.
+- The temporary palette is `ThemeOverlay.Phosphor.Base`. The old Violet
+  resource name remains only as an inheritance alias for existing callers.
+- The 68 literal shared text sizes now use semantic dimension aliases over
+  a common typography scale. Shared text styles resolve `appFontFamily`;
+  runtime-created labels use shared text appearances instead of numeric
+  text sizes. Existing size values are preserved, including distinct
+  display sizes; this is not approval to resize all text indiscriminately.
+- Direct body/title/subtitle color references in 65 layouts now resolve the
+  existing equivalent palette attributes. Selector resources such as
+  `dropdown_text` are intentionally retained: their enabled/disabled colors
+  already resolve semantic attributes.
+- Input, user-message, and assistant-message surfaces/foregrounds have
+  separate palette zones. The composer no longer reuses the assistant
+  message drawable. `ScreenChrome` reads the page-background zone.
+- Legacy system-version header fill differences have been removed: the
+  shared tonal header drawable now works on every supported Android version.
 
-- Branch from `beta/new-client`. Never touch `main`.
-- Read `ui-style-guide.md`, `ui-style-adoption.md`, and the
-  "Everything uses styles; never hard-code appearance" ruling in `CLAUDE.md`.
-- **AMOLED work is paused.** Leave every AMOLED branch and AMOLED drawable in
-  place and working. Do not convert, fix, or extend it. When code has an
-  AMOLED branch and a normal branch, convert only the normal branch, and make
-  sure switching AMOLED off still restores the normal look.
-- **No wording changes.** Do not touch user-facing text.
-- **No logging changes** of any kind without asking first.
-- If a change would visibly alter any screen, stop and ask the owner before
-  making it, with a description of the before and after.
-- Do not spawn a swarm of subagents. Ask before using more than one, or
-  before using a high-end model for one.
-- Ask in ordinary chat, one focused question at a time.
+These changes do not make an entire screen Shared. Existing partial or
+unconverted entries in `ui-style-adoption.md` remain partial or unconverted.
 
-## What "properly done" means for one element
+## Remaining Source Inventory
 
-An element is converted only when **all** of these hold:
+This is a repository-wide candidate scan, followed by inspection of the
+foundation paths above. It is not a claim that every candidate was manually
+reviewed, inflated, or visually verified. Fixed `@color/` references may be
+legitimate state lists, transparent artwork, or functional status colors;
+appearance setter calls can apply semantic attributes correctly. Inspect
+usage before converting it. Inline dimensions include structural zeroes.
 
-1. Its layout entry holds structure only: ID, text and content references,
-   and constraints or positions relative to other elements, plus a `style=`.
-2. Every visual value (colors, backgrounds, tints, sizes, margins, padding,
-   text size, weight and color, corner shapes, minimum heights) comes from
-   that style, a theme attribute, a `dimens.xml` entry, or a drawable or color
-   resource that itself uses theme attributes.
-3. No Kotlin code sets its appearance, except to restore the XML look after
-   the paused AMOLED branch has overridden it.
-4. Elements that show the same kind of thing use the same style.
+Current scan: **206 layouts** still contain dimension or
+fixed-color candidates, including **352 literal text sizes**,
+**3413 dimension literals**, and **147 fixed
+color-resource/literal references**. Kotlin contains **309 appearance-setting
+candidates in 95 files**. Counts describe candidates, not defects.
 
-## Known ways this app sets appearance outside XML
+Highest-count layout candidates:
 
-Look for every one of these. Each is a place a recolor would miss.
+| Layout | Inline Text Sizes | Dimension Literals | Fixed Color Candidates |
+|---|---:|---:|---:|
+| `fragment_edit_api_endpoint.xml` | 6 | 121 | 21 |
+| `activity_alert_debug_menu.xml` | 33 | 118 | 0 |
+| `activity_voice_advanced.xml` | 48 | 99 | 2 |
+| `activity_api_endpoint_editor.xml` | 2 | 93 | 0 |
+| `activity_api_endpoint_editor_new.xml` | 2 | 93 | 0 |
+| `activity_log_cabin.xml` | 12 | 84 | 0 |
+| `activity_about_new.xml` | 2 | 51 | 23 |
+| `activity_activation.xml` | 4 | 54 | 14 |
+| `view_assistant_bot_message.xml` | 3 | 68 | 0 |
+| `activity_chat.xml` | 2 | 67 | 0 |
+| `fragment_report_content.xml` | 1 | 65 | 1 |
+| `activity_edit_user_persona.xml` | 0 | 56 | 0 |
+| `fragment_chats_list.xml` | 1 | 54 | 2 |
+| `activity_campaign_detail.xml` | 17 | 55 | 0 |
+| `view_assistant_user_message.xml` | 2 | 55 | 0 |
+| `activity_memory_assistant.xml` | 16 | 54 | 0 |
+| `activity_terms.xml` | 5 | 42 | 12 |
+| `activity_profile_images.xml` | 4 | 51 | 1 |
+| `fragment_playground.xml` | 1 | 46 | 6 |
+| `activity_edit_persona.xml` | 0 | 49 | 0 |
 
-1. **Tinting a shared drawable from code.** `ThemeManager.applyTheme` used to
-   tint `btn_accent_tonal_v4`, `btn_accent_tonal_v5`, and
-   `btn_accent_icon_large_100` at runtime. Because Android shares one state
-   among every copy of a drawable, tinting one copy without `.mutate()`
-   repaints that drawable **everywhere in the app**. That means the XML color
-   in such a drawable may not be what the owner actually sees. Before
-   converting anything that uses a tinted drawable, work out what color is
-   really on screen. Search for `DrawableCompat.setTint`, `setTint(`,
-   `setTintList(`, and `backgroundTintList =`, and check whether `.mutate()` is
-   used.
-2. **Material elevation colors computed in code.**
-   `SurfaceColors.SURFACE_0` through `SURFACE_5` appear in about 60 Kotlin
-   files. `ScreenChrome.apply` centralizes the settings-screen header and
-   window colors, but still computes them in code.
-3. **Colors resolved and applied in Kotlin.** `setBackgroundColor(`,
-   `setTextColor(`, `getColor(R.color.`, `ColorStateList.valueOf(`,
-   `window.statusBarColor`, `window.navigationBarColor`. At the time of
-   writing there were about 370 color-setting calls across 74 Kotlin files.
-   Some only apply a theme attribute and may be acceptable; each must still
-   be checked and listed.
-4. **Inline values in layouts.** `android:background=`, `android:tint=`,
-   `app:tint=`, `android:textColor=`, `android:textSize=`, and fixed `dp`/`sp`
-   sizes written directly on views instead of in a style.
-5. **Hard-coded colors.** `#RRGGBB` values in layouts, drawables, and styles,
-   and fixed `@color/` palette entries where a theme attribute should be used.
-6. **Icons that depend on code for their color.** Some vector icons have a
-   black `fillColor` and no `android:tint`. They only look right because code
-   or a style tints them. `ic_edit_square` and `ic_more_vert` are examples.
-   Find every icon used in the app and confirm where its color comes from.
-7. **Adapters and custom views.** `ModelListAdapter` and
-   `FavoriteModelListAdapter` carry their own copy of the old tinting helper.
-   Check every adapter, custom view, dialog builder, and pop-up for code-set
-   appearance, not just activities.
+Highest-count Kotlin candidates:
 
-## Reproducing a code-computed surface color in XML
+| Source | Appearance-Setting Candidates |
+|---|---:|
+| `java/org/teslasoft/assistant/ui/adapters/chat/ChatAdapter.kt` | 21 |
+| `java/org/teslasoft/assistant/ui/fragments/TileFragment.kt` | 16 |
+| `java/org/teslasoft/assistant/ui/activities/MemoryBackupRestoreActivity.kt` | 9 |
+| `java/org/teslasoft/assistant/ui/activities/LoreBooksListActivity.kt` | 7 |
+| `java/org/teslasoft/assistant/ui/activities/ChooseProviderActivity.kt` | 7 |
+| `java/org/teslasoft/assistant/ui/activities/memory/MemoryPossibleMatchReviewActivity.kt` | 7 |
+| `java/org/teslasoft/assistant/ui/activities/EditPersonaActivity.kt` | 6 |
+| `java/org/teslasoft/assistant/ui/activities/LogsActivity.kt` | 6 |
+| `java/org/teslasoft/assistant/ui/drawer/DrawerHierarchyAdapter.kt` | 5 |
+| `java/org/teslasoft/assistant/ui/activities/LocalWhisperModelsActivity.kt` | 5 |
+| `java/org/teslasoft/assistant/ui/activities/ChatActivity.kt` | 5 |
+| `java/org/teslasoft/assistant/ui/activities/memory/WorldDetailActivity.kt` | 5 |
+| `java/org/teslasoft/assistant/util/WindowInsetsUtil.kt` | 4 |
+| `java/org/teslasoft/assistant/ui/drawer/FlatChatIdentityBinder.kt` | 4 |
+| `java/org/teslasoft/assistant/ui/chat/ConversationModeSelector.kt` | 4 |
 
-The chat header shows the pattern. `bg_surface_level4.xml` and
-`bg_surface_level4_rounded.xml` layer `?attr/colorPrimary`, at the opacity
-Material uses for that elevation, over `?attr/colorSurface`, using the color
-resource `color/surface_level4_overlay.xml`. That reproduces
-`SurfaceColors.SURFACE_4` in XML.
+## Conversion Work Still Required
 
-The opacity for each level is `4.5 × ln(elevation in dp + 1) + 2` percent:
+1. Inspect each active screen's repeated components against the shared
+   families, including menus, dialogs, adapters and custom views. Resolve
+   inline typography, geometry, and remaining fixed color references by role.
+   Do not make one style per existing literal or merge unrelated zones just
+   because the current values match.
+2. Move repeated programmatic padding, shape metrics, opacity, and motion
+   values into appropriate shared resources. User-chosen signature typography
+   remains user-controlled; do not erase it to make fonts uniform.
+3. Replace per-screen surface calculations and hardwired palette lookups
+   with the actual semantic roles. A shared, theme-aware runtime renderer is
+   valid for visuals XML cannot express; copied per-screen color setters are
+   not a replacement for a palette contract.
+4. Review size outliers by component purpose and font scaling before changing
+   their values. Current resource extraction preserves geometry, not an
+   assertion that every existing size is well chosen.
+5. Verify the resulting UI with real inflation/layout tests and screenshots.
+   Do not require the owner to perform technical testing or certify code.
+6. Design new fonts and complete palettes visually before implementing the
+   new management screen. Future decorative outlines/glows must read their
+   own theme roles rather than assume fixed accent colors.
 
-| Level | Elevation | Overlay opacity |
-|---|---|---|
-| SURFACE_0 | 0dp | none (plain `colorSurface`) |
-| SURFACE_1 | 1dp | 5.12% |
-| SURFACE_2 | 3dp | 8.24% |
-| SURFACE_3 | 6dp | 10.76% |
-| SURFACE_4 | 8dp | 11.89% |
-| SURFACE_5 | 12dp | 13.54% |
+## Validation
 
-Reuse the existing level-4 resources. Add the other levels only when needed,
-following the same naming. This rests on the Material 3 theme using
-`colorPrimary` as the elevation overlay color with no accent overlay. That
-could not be checked against the library source from the work environment,
-so the owner's on-device check is the confirmation. Say so when reporting.
-
-## Headers
-
-The owner has seen screens whose header is not the standard header,
-including headers that do not reach the top edge of the screen. For every
-full-screen activity, check:
-
-- the header uses the `Widget.App.ActionBar` family described in
-  `ui-style-guide.md`;
-- the header reaches the top of the screen, so its color fills the status-bar
-  area the same way as on correctly built screens;
-- the header's colors come from styles and not from per-screen code.
-
-List every screen that differs, with what differs, before changing any of
-them. Bottom sheets and dialogs have no ActionBar header and are judged by
-their own shared families.
-
-## How to work
-
-1. **Inventory first, change nothing.** Go screen by screen through every
-   activity, fragment, dialog, bottom sheet, pop-up, adapter, and custom
-   view. For each, record which of the known mechanisms above it uses, with
-   file and line, and whether its header is standard. Use search to find
-   candidates, then read the code; do not rely on search alone.
-2. **Bring the inventory to the owner** as a short summary in plain
-   language: how many places, grouped by kind, which screens are worst, and
-   any place where the conversion would change how something looks. Ask the
-   owner to confirm the plan and the order before converting.
-3. **Convert in small batches.** Use one pull request per area (for example
-   settings screens, chat, memory screens, dialogs), each reviewable on its
-   own. In each batch:
-   - move the values into existing shared styles where one fits; where none
-     fits, stop and ask before creating one, unless the owner has approved
-     the new style family in step 2;
-   - remove the code that set the appearance, keeping the AMOLED branch
-     working;
-   - add a source contract test that fails if that area's code or layouts
-     start setting appearance again (see `ChatHeaderStyleContractTest`);
-   - update `ui-style-adoption.md` truthfully, marking a screen Shared only
-     when every repeated element on it is converted.
-4. **After each batch,** push, run Android Checks, and report the CI result
-   separately from on-device behavior. Give the owner a short list of exactly
-   what to look at on the phone to confirm nothing changed.
-
-## Already done (verify it is merged before starting)
-
-- The chat header (bar, title, every header icon, the error badge) uses the
-  `Widget.App.Chat.Header*` styles, with no header color set from code
-  outside the paused AMOLED branch. `ChatHeaderStyleContractTest` guards it.
-- `btn_accent_tonal_v4`, `btn_accent_tonal_v5`, and
-  `btn_accent_icon_large_100` draw the level-4 surface from XML, and
-  `ThemeManager` no longer tints them in normal mode; it only clears a tint
-  the AMOLED branch may have left.
-
-- Every normal-mode case of code tinting a shared resource drawable was
-  removed: `btn_accent_tonal` (level-5 surface), `btn_accent_icon_large`
-  (level-5), `playground_bottom` (level-1), the model and TTS model list rows
-  (now `bg_model_row` and `bg_model_row_selected`), and the Settings tiles
-  (now `tile_settings_active` and `tile_settings_inactive`). Before this,
-  these screens repainted drawables shared with memory rows, lorebook rows,
-  prompt lists, and chat bubbles, so those looked different depending on
-  which screen had been opened last. `SharedDrawableTintContractTest` guards
-  it. Remaining `setTint` calls either use `.mutate()` first, sit in a paused
-  AMOLED branch, or are in `ChatListAdapter`, which is only reached from the
-  unused `ChatsListFragment`.
-
-Everything else in the app is unverified. Text colors, icon tints, and other
-appearance set from Kotlin (`setTextColor`, `imageTintList`,
-`backgroundTintList`, `ScreenChrome`, `SurfaceColors` window colors) were not
-part of that fix and still need the audit.
+`PaletteFoundationTest` covers API 28, 31 and 36: day/night resource
+selection, normal/translucent theme consistency, preservation of dormant
+AMOLED preference data, message/input drawable colors, shared font/size
+resolution, enabled/disabled dropdown colors, and representative screen
+inflation. Run it together with affected chat/composer/header, shared-field,
+bookmark, log-export and settings-inset checks, then build Beta. A source/XML
+parse check is not a substitute for these runtime checks. Physical-device
+appearance is unverified until screenshots or device evidence are obtained.

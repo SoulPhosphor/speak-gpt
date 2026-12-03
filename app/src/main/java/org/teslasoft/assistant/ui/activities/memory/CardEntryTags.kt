@@ -19,7 +19,7 @@ package org.teslasoft.assistant.ui.activities.memory
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
-import android.util.TypedValue
+import org.teslasoft.assistant.R
 import android.view.View
 import androidx.fragment.app.FragmentActivity
 import com.google.android.material.chip.Chip

@@ -238,5 +238,4 @@
     <color name="icon_500">@color/purple_500</color>
     <color name="icon_700">@color/purple_700</color>
     <color name="icon_900">@color/purple_900</color>
-    <color name="mtrl_textinput_default_box_stroke_color">@color/accent_900</color>
 </resources>
