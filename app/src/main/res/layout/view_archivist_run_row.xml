@@ -39,28 +39,28 @@
             android:id="@+id/run_date"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="@color/text_title"
+            android:textColor="?attr/appTitleTextColor"
             android:textSize="15sp" />
 
         <TextView
             android:id="@+id/run_type"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="@color/text_subtitle"
+            android:textColor="?attr/appSubtleTextColor"
             android:textSize="13sp" />
 
         <TextView
             android:id="@+id/run_result"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="@color/text_subtitle"
+            android:textColor="?attr/appSubtleTextColor"
             android:textSize="13sp" />
 
         <TextView
             android:id="@+id/run_status"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="@color/text_subtitle"
+            android:textColor="?attr/appSubtleTextColor"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -68,7 +68,7 @@
             android:id="@+id/run_badge"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="@color/text_subtitle"
+            android:textColor="?attr/appSubtleTextColor"
             android:textSize="12sp"
             android:textStyle="bold"
             android:visibility="gone" />

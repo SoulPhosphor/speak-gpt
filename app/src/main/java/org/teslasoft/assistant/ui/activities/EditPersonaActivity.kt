@@ -544,7 +544,7 @@ class EditPersonaActivity : SettingsPageActivity() {
             val blocked = TextView(this)
             blocked.text = getString(R.string.health_screen_blocked_lorebook)
             blocked.setTextColor(resources.getColor(R.color.text_subtitle, theme))
-            blocked.textSize = 13f
+            androidx.core.widget.TextViewCompat.setTextAppearance(blocked, R.style.TextAppearance_App_Caption)
             val params = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             params.topMargin = dpToPx(2)
             blocked.layoutParams = params
@@ -561,7 +561,7 @@ class EditPersonaActivity : SettingsPageActivity() {
             val empty = TextView(this)
             empty.text = getString(R.string.persona_no_additional_lorebooks)
             empty.setTextColor(resources.getColor(R.color.text_subtitle, theme))
-            empty.textSize = 13f
+            androidx.core.widget.TextViewCompat.setTextAppearance(empty, R.style.TextAppearance_App_Caption)
             val params = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             params.topMargin = dpToPx(2)
             empty.layoutParams = params

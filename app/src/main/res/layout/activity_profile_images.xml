@@ -206,7 +206,7 @@
             android:focusable="true"
             android:padding="4dp"
             android:text="@string/profile_image_show_labels"
-            android:textColor="@color/text"
+            android:textColor="?attr/appTextColor"
             android:textSize="14sp" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
@@ -238,7 +238,7 @@
             android:background="?attr/colorSurfaceContainerHigh"
             android:paddingHorizontal="16dp"
             android:paddingVertical="10dp"
-            android:textColor="@color/text"
+            android:textColor="?attr/appTextColor"
             android:textSize="13sp"
             android:visibility="gone"
             tools:text="Some images were not deleted because they are now in use."
@@ -274,7 +274,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center"
-                    android:textColor="@color/text_title"
+                    android:textColor="?attr/appTitleTextColor"
                     android:textSize="17sp"
                     android:textStyle="bold"
                     tools:text="No Profile Images" />
@@ -285,7 +285,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:gravity="center"
-                    android:textColor="@color/text_subtitle"
+                    android:textColor="?attr/appSubtleTextColor"
                     android:textSize="14sp"
                     tools:text="Upload an image to add it to the gallery." />
             </LinearLayout>

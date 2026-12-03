@@ -20,6 +20,7 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.util.TypedValue
+import org.teslasoft.assistant.R
 import android.view.View
 import androidx.fragment.app.FragmentActivity
 import com.google.android.material.chip.Chip
@@ -55,7 +56,7 @@ object CardEntryTags {
             val chip = Chip(activity).apply {
                 text = tag.name
                 setTextColor(accent)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                androidx.core.widget.TextViewCompat.setTextAppearance(this, R.style.TextAppearance_App_Body)
                 chipBackgroundColor = ColorStateList.valueOf(Color.TRANSPARENT)
                 chipStrokeColor = ColorStateList.valueOf(accent)
                 chipStrokeWidth = strokeW

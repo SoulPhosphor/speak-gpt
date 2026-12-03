@@ -99,7 +99,7 @@ class ConversationModeSelector @JvmOverloads constructor(
             R.dimen.conversation_mode_selector_choice_padding
         )
         setPadding(horizontal, 0, horizontal, 0)
-        textSize = 16f
+        androidx.core.widget.TextViewCompat.setTextAppearance(this, R.style.TextAppearance_App_Body)
         isClickable = true
         isFocusable = true
         ViewCompat.setAccessibilityDelegate(this, object : androidx.core.view.AccessibilityDelegateCompat() {

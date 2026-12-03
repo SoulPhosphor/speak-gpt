@@ -66,4 +66,14 @@
     <declare-styleable name="MaxHeightScrollView">
         <attr name="scrollMaxHeight" format="dimension" />
     </declare-styleable>
+
+    <!-- Complete-palette zones; independent even when the base shares values. -->
+    <attr name="appPageBackgroundColor" format="color" />
+    <attr name="appInputBackgroundColor" format="color" />
+    <attr name="appInputTextColor" format="color" />
+    <attr name="appUserMessageBackgroundColor" format="color" />
+    <attr name="appUserMessageTextColor" format="color" />
+    <attr name="appAssistantMessageBackgroundColor" format="color" />
+    <attr name="appAssistantMessageTextColor" format="color" />
+    <attr name="appFontFamily" format="reference|string" />
 </resources>

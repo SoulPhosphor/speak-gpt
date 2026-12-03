@@ -117,7 +117,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:textColor="@color/text_subtitle"
+                    android:textColor="?attr/appSubtleTextColor"
                     android:textSize="11sp"
                     android:visibility="gone" />
 
@@ -136,7 +136,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:textColor="@color/text_subtitle"
+                    android:textColor="?attr/appSubtleTextColor"
                     android:textSize="13sp" />
 
                 <TextView

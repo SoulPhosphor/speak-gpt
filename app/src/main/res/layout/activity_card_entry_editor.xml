@@ -119,7 +119,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/entry_label_type"
-                    android:textColor="@color/text_title"
+                    android:textColor="?attr/appTitleTextColor"
                     android:textSize="16sp" />
 
                 <com.google.android.material.button.MaterialButton
@@ -146,7 +146,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/entry_label_parent"
-                    android:textColor="@color/text_title"
+                    android:textColor="?attr/appTitleTextColor"
                     android:textSize="16sp" />
 
                 <com.google.android.material.button.MaterialButton
@@ -193,7 +193,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/entry_label_world_npc"
-                    android:textColor="@color/text_title"
+                    android:textColor="?attr/appTitleTextColor"
                     android:textSize="16sp" />
 
                 <com.google.android.material.button.MaterialButton
@@ -355,7 +355,7 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="4dp"
                 android:text="@string/card_tags_add_desc"
-                android:textColor="@color/text_subtitle"
+                android:textColor="?attr/appSubtleTextColor"
                 android:textSize="13sp" />
 
             <LinearLayout

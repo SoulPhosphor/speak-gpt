@@ -38,14 +38,14 @@
                 android:id="@+id/model_row_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/text"
+                android:textColor="?attr/appTextColor"
                 android:textSize="16sp" />
 
             <TextView
                 android:id="@+id/model_row_subtitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/text_subtitle"
+                android:textColor="?attr/appSubtleTextColor"
                 android:textSize="13sp" />
         </LinearLayout>
 
@@ -68,7 +68,7 @@
         android:id="@+id/model_row_progress_label"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textColor="@color/text_subtitle"
+        android:textColor="?attr/appSubtleTextColor"
         android:textSize="12sp"
         android:visibility="gone" />
 </LinearLayout>

@@ -94,24 +94,17 @@
 
                         <EditText
                             android:id="@+id/message_input"
+                            style="@style/Widget.App.Chat.ComposerInput"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:autofillHints="message"
-                            android:background="@android:color/transparent"
                             android:ems="10"
-                            android:gravity="top|start"
                             android:hint="@string/hint_message"
                             android:inputType="text|textMultiLine|textCapSentences"
                             android:isScrollContainer="true"
                             android:maxLines="8"
                             android:overScrollMode="ifContentScrolls"
-                            android:paddingLeft="8dp"
-                            android:paddingTop="13dp"
-                            android:paddingRight="8dp"
-                            android:paddingBottom="13dp"
-                            android:scrollbars="vertical"
-                            android:textColorHint="?attr/appSubtleTextColor"
-                            android:textSize="16sp" />
+                            android:scrollbars="vertical" />
 
                         <LinearLayout
                             android:id="@+id/composer_controls"
@@ -477,7 +470,7 @@
                 android:id="@+id/health_banner_text"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/text"
+                android:textColor="?attr/appTextColor"
                 android:textSize="14sp"
                 tools:text="@string/health_banner_memory" />
 

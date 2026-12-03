@@ -34,7 +34,9 @@ object ScreenChrome {
     /** Trailing icons share the header surface, except save discs whose
      *  neutral background is owned by Widget.App.ActionBar.SaveButton. */
     fun apply(activity: Activity, actionBar: View?, backButton: View?, vararg headerButtons: View?) {
-        val windowColor = SurfaceColors.SURFACE_0.getColor(activity)
+        val windowColor = com.google.android.material.color.MaterialColors.getColor(
+            activity, R.attr.appPageBackgroundColor, "ScreenChrome"
+        )
         val headerColor = SurfaceColors.SURFACE_4.getColor(activity)
         activity.window.setBackgroundDrawable(windowColor.toDrawable())
         if (Build.VERSION.SDK_INT <= 34) {

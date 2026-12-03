@@ -58,7 +58,7 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="16dp"
                 android:text="@string/alert_debug_intro"
-                android:textColor="@color/text_subtitle"
+                android:textColor="?attr/appSubtleTextColor"
                 android:textSize="14sp" />
 
             <LinearLayout
@@ -78,14 +78,14 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/memory_debug_logging_title"
-                        android:textColor="@color/text"
+                        android:textColor="?attr/appTextColor"
                         android:textSize="16sp" />
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/memory_debug_logging_desc"
-                        android:textColor="@color/text_subtitle"
+                        android:textColor="?attr/appSubtleTextColor"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -118,7 +118,7 @@
                         android:layout_weight="1"
                         android:labelFor="@+id/field_memory_max_logs"
                         android:text="@string/label_max_logs_saved"
-                        android:textColor="@color/text"
+                        android:textColor="?attr/appTextColor"
                         android:textSize="15sp" />
 
                     <EditText
@@ -145,7 +145,7 @@
                         android:layout_weight="1"
                         android:labelFor="@+id/field_memory_max_days"
                         android:text="@string/label_max_days_saved"
-                        android:textColor="@color/text"
+                        android:textColor="?attr/appTextColor"
                         android:textSize="15sp" />
 
                     <EditText
@@ -179,14 +179,14 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/whisper_perf_logging_title"
-                        android:textColor="@color/text"
+                        android:textColor="?attr/appTextColor"
                         android:textSize="16sp" />
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/whisper_perf_logging_desc"
-                        android:textColor="@color/text_subtitle"
+                        android:textColor="?attr/appSubtleTextColor"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -218,7 +218,7 @@
                         android:layout_weight="1"
                         android:labelFor="@+id/field_whisper_max_logs"
                         android:text="@string/label_max_logs_saved"
-                        android:textColor="@color/text"
+                        android:textColor="?attr/appTextColor"
                         android:textSize="15sp" />
 
                     <EditText
@@ -245,7 +245,7 @@
                         android:layout_weight="1"
                         android:labelFor="@+id/field_whisper_max_days"
                         android:text="@string/label_max_days_saved"
-                        android:textColor="@color/text"
+                        android:textColor="?attr/appTextColor"
                         android:textSize="15sp" />
 
                     <EditText
@@ -277,14 +277,14 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/memory_usage_logging_title"
-                        android:textColor="@color/text"
+                        android:textColor="?attr/appTextColor"
                         android:textSize="16sp" />
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/memory_usage_logging_desc"
-                        android:textColor="@color/text_subtitle"
+                        android:textColor="?attr/appSubtleTextColor"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -316,7 +316,7 @@
                         android:layout_weight="1"
                         android:labelFor="@+id/field_memusage_max_logs"
                         android:text="@string/label_max_logs_saved"
-                        android:textColor="@color/text"
+                        android:textColor="?attr/appTextColor"
                         android:textSize="15sp" />
 
                     <EditText
@@ -343,7 +343,7 @@
                         android:layout_weight="1"
                         android:labelFor="@+id/field_memusage_max_days"
                         android:text="@string/label_max_days_saved"
-                        android:textColor="@color/text"
+                        android:textColor="?attr/appTextColor"
                         android:textSize="15sp" />
 
                     <EditText
@@ -379,14 +379,14 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/tile_log_chat_failures_title"
-                        android:textColor="@color/text"
+                        android:textColor="?attr/appTextColor"
                         android:textSize="16sp" />
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/tile_log_chat_failures_desc"
-                        android:textColor="@color/text_subtitle"
+                        android:textColor="?attr/appSubtleTextColor"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -417,7 +417,7 @@
                         android:layout_weight="1"
                         android:labelFor="@+id/field_provider_fail_max_logs"
                         android:text="@string/label_max_logs_saved"
-                        android:textColor="@color/text"
+                        android:textColor="?attr/appTextColor"
                         android:textSize="15sp" />
 
                     <EditText
@@ -444,7 +444,7 @@
                         android:layout_weight="1"
                         android:labelFor="@+id/field_provider_fail_max_days"
                         android:text="@string/label_max_days_saved"
-                        android:textColor="@color/text"
+                        android:textColor="?attr/appTextColor"
                         android:textSize="15sp" />
 
                     <EditText
@@ -481,14 +481,14 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/tile_response_lifecycle_title"
-                        android:textColor="@color/text"
+                        android:textColor="?attr/appTextColor"
                         android:textSize="16sp" />
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/tile_response_lifecycle_desc"
-                        android:textColor="@color/text_subtitle"
+                        android:textColor="?attr/appSubtleTextColor"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -519,7 +519,7 @@
                         android:layout_weight="1"
                         android:labelFor="@+id/field_response_lifecycle_max_logs"
                         android:text="@string/label_max_logs_saved"
-                        android:textColor="@color/text"
+                        android:textColor="?attr/appTextColor"
                         android:textSize="15sp" />
 
                     <EditText
@@ -546,7 +546,7 @@
                         android:layout_weight="1"
                         android:labelFor="@+id/field_response_lifecycle_max_days"
                         android:text="@string/label_max_days_saved"
-                        android:textColor="@color/text"
+                        android:textColor="?attr/appTextColor"
                         android:textSize="15sp" />
 
                     <EditText
@@ -583,14 +583,14 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/image_gen_error_logging_title"
-                        android:textColor="@color/text"
+                        android:textColor="?attr/appTextColor"
                         android:textSize="16sp" />
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/image_gen_error_logging_desc"
-                        android:textColor="@color/text_subtitle"
+                        android:textColor="?attr/appSubtleTextColor"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -618,14 +618,14 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/successful_image_tracking_title"
-                        android:textColor="@color/text"
+                        android:textColor="?attr/appTextColor"
                         android:textSize="16sp" />
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/successful_image_tracking_desc"
-                        android:textColor="@color/text_subtitle"
+                        android:textColor="?attr/appSubtleTextColor"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -659,14 +659,14 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/tts_lifecycle_logging_title"
-                        android:textColor="@color/text"
+                        android:textColor="?attr/appTextColor"
                         android:textSize="16sp" />
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/tts_lifecycle_logging_desc"
-                        android:textColor="@color/text_subtitle"
+                        android:textColor="?attr/appSubtleTextColor"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -697,7 +697,7 @@
                         android:layout_weight="1"
                         android:labelFor="@+id/field_tts_lifecycle_max_logs"
                         android:text="@string/label_max_logs_saved"
-                        android:textColor="@color/text"
+                        android:textColor="?attr/appTextColor"
                         android:textSize="15sp" />
 
                     <EditText
@@ -724,7 +724,7 @@
                         android:layout_weight="1"
                         android:labelFor="@+id/field_tts_lifecycle_max_days"
                         android:text="@string/label_max_days_saved"
-                        android:textColor="@color/text"
+                        android:textColor="?attr/appTextColor"
                         android:textSize="15sp" />
 
                     <EditText
@@ -761,7 +761,7 @@
                         android:layout_weight="1"
                         android:labelFor="@+id/field_image_gen_max_info"
                         android:text="@string/label_max_image_info_saved"
-                        android:textColor="@color/text"
+                        android:textColor="?attr/appTextColor"
                         android:textSize="15sp" />
 
                     <EditText
@@ -788,7 +788,7 @@
                         android:layout_weight="1"
                         android:labelFor="@+id/field_image_gen_max_days"
                         android:text="@string/label_max_days_saved"
-                        android:textColor="@color/text"
+                        android:textColor="?attr/appTextColor"
                         android:textSize="15sp" />
 
                     <EditText
@@ -990,14 +990,14 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/row_audio_debugging_title"
-                        android:textColor="@color/text"
+                        android:textColor="?attr/appTextColor"
                         android:textSize="16sp" />
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/row_audio_debugging_subtitle"
-                        android:textColor="@color/text_subtitle"
+                        android:textColor="?attr/appSubtleTextColor"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -1007,7 +1007,7 @@
                     android:layout_marginStart="12dp"
                     android:contentDescription="@string/row_audio_debugging_title"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="@color/text_subtitle" />
+                    android:tint="?attr/appSubtleTextColor" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>

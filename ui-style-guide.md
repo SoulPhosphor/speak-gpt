@@ -4,9 +4,14 @@ This file is the usage map for the app's shared visual system.
 
 The actual style values live in `app/src/main/res/values/themes.xml`. This guide explains which shared style or shared layout to use and when to use it. Conversion status belongs in `ui-style-adoption.md`. Git history preserves rollout history and old fixes.
 
-## AMOLED / theme work is paused
+## Current Appearance Base
 
-The owner has paused AMOLED and palette/theme work (ruling, July 26 2026) until they reinstate it. Do not add, extend, fix, or polish AMOLED-specific styling anywhere — new screens or existing ones — until the owner says otherwise. Do not delete or break the AMOLED code already in place; just stop spending further effort on it.
+One static dark base applies everywhere, independently of the phone's
+light/dark setting and wallpaper colors. Retained AMOLED resources are
+inactive; saved legacy settings must not override the base. New palettes
+will define complete appearances, including restrained and decorative
+options. Do not revive the old light/dark/mono choices. A new color-management
+screen and possible user theme editor are separate future work.
 
 ## Terms
 
@@ -96,11 +101,25 @@ Do not make an entire screen or behavior shared merely because it is new. Share 
 
 ## Theme and palette contract
 
-The canonical palette contract is the designer's semantic zone list, recorded in `ui-redesign-plan.md` Section 4.5 (owner ruling, July 30 2026). A palette — whether a compiled preset overlay or a future user-saved custom theme — defines values for those zones. Custom user themes are a committed future goal with restart-to-apply semantics; shared styles must not close that route off.
+The palette contract consists of independently named visual zones; `ui-redesign-plan.md` Section 4.5 records the existing zone names. A palette is one complete appearance, without mandatory light/dark variants. A palette — whether a compiled preset overlay or a future user-saved custom theme — defines values for those zones. A future saved custom palette may apply at startup and require a restart; shared styles must keep that route open.
 
 Shared styles resolve repeated colors through theme attributes (zone attributes or mapped Material roles), never through palette-specific `@color/` values that a palette cannot override. New custom-drawn backgrounds — including the future outline-gradient and glow treatments — must read theme attributes, and exceptional visuals (bubbles, button state lists, icon tints, dialogs) get their colors from shared drawables or one shared code path, never from color-handling code copied into individual screens.
 
-The zone attributes implemented so far, which every `ThemeOverlay.Phosphor.*` palette must define:
+The shared typography scale and semantic component size aliases live in
+`dimens.xml`. `appFontFamily` selects the UI font. Typography-only
+`TextAppearance.App.Body`, `.BodySmall`, `.BodyMedium`, `.Caption`, and
+`.ListTitle` cover labels built in code without setting numeric font sizes.
+Keep explicit user-selected chat signature fonts and sizes independent.
+
+Additional independent zones are `appPageBackgroundColor`,
+`appInputBackgroundColor` / `appInputTextColor`,
+`appUserMessageBackgroundColor` / `appUserMessageTextColor`, and
+`appAssistantMessageBackgroundColor` / `appAssistantMessageTextColor`.
+The composer uses `Widget.App.Chat.ComposerInput` and `bg_input_surface`;
+message bubbles use their own zones. Similar current values do not make
+those zones interchangeable.
+
+The existing text-zone attributes, which every palette must define:
 
 - `appRowTitleColor` — shared row titles and chevrons
 - `appRowSubtitleColor` — shared row subtitles
@@ -108,7 +127,7 @@ The zone attributes implemented so far, which every `ThemeOverlay.Phosphor.*` pa
 - `appSubtleTextColor` — muted secondary text (field hints, section explanations, size readouts)
 - `appTitleTextColor` — screen and header titles, screen intro paragraphs
 
-Every theme that defines one of these must define all of them, including the night themes and every palette overlay — a style resolving an attribute that no theme layer carries crashes at inflation. They are the pattern the remaining zones follow when theme work resumes.
+Every theme that defines one of these must define all of them, including the base theme and every palette overlay — a style resolving an attribute that no theme layer carries crashes at inflation. They are the pattern the remaining zones follow when theme work resumes.
 
 Full-screen settings activities color their window and `Widget.App.ActionBar` header by calling `ScreenChrome.apply(activity, actionBar, backButton, ...headerButtons)` (`org.teslasoft.assistant.ui.util`); trailing header icons such as Save are passed after the back button. It is the one place those colors are set, so moving them onto theme attributes later is a change to that file alone. Do not copy `SurfaceColors` window/header code into a screen. Current users: Appearance, Name Style, Chat Settings, Summarizer Prompts, and the Logs viewer; the other settings screens still carry their own copy until they are moved over.
 

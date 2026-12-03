@@ -98,7 +98,7 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="2dp"
                 android:text="@string/card_zone1_subtext"
-                android:textColor="@color/text_subtitle"
+                android:textColor="?attr/appSubtleTextColor"
                 android:textSize="13sp" />
 
             <com.google.android.material.textfield.TextInputLayout
@@ -161,7 +161,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:textColor="@color/text_subtitle"
+                    android:textColor="?attr/appSubtleTextColor"
                     android:textSize="13sp"
                     android:visibility="invisible" />
 
@@ -172,7 +172,7 @@
                     android:background="@drawable/bg_card_count"
                     android:paddingHorizontal="10dp"
                     android:paddingVertical="4dp"
-                    android:textColor="@color/text_subtitle"
+                    android:textColor="?attr/appSubtleTextColor"
                     android:textSize="13sp" />
             </LinearLayout>
 
@@ -193,7 +193,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/mem_world_campaign_row_status"
-                    android:textColor="@color/text"
+                    android:textColor="?attr/appTextColor"
                     android:textSize="16sp" />
 
                 <TextView
@@ -202,7 +202,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
                     android:text="@string/mem_world_campaign_status_active"
-                    android:textColor="@color/text_subtitle"
+                    android:textColor="?attr/appSubtleTextColor"
                     android:textSize="14sp" />
             </LinearLayout>
 
@@ -223,7 +223,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/mem_world_campaign_row_world"
-                    android:textColor="@color/text"
+                    android:textColor="?attr/appTextColor"
                     android:textSize="16sp" />
 
                 <TextView
@@ -232,7 +232,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
                     android:text="@string/mem_world_campaign_none"
-                    android:textColor="@color/text_subtitle"
+                    android:textColor="?attr/appSubtleTextColor"
                     android:textSize="14sp" />
             </LinearLayout>
 
@@ -253,7 +253,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/mem_world_campaign_row_character"
-                    android:textColor="@color/text"
+                    android:textColor="?attr/appTextColor"
                     android:textSize="16sp" />
 
                 <TextView
@@ -262,7 +262,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
                     android:text="@string/mem_world_campaign_none"
-                    android:textColor="@color/text_subtitle"
+                    android:textColor="?attr/appSubtleTextColor"
                     android:textSize="14sp" />
             </LinearLayout>
 
@@ -283,7 +283,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/mem_world_campaign_row_companion"
-                    android:textColor="@color/text"
+                    android:textColor="?attr/appTextColor"
                     android:textSize="16sp" />
 
                 <TextView
@@ -292,7 +292,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
                     android:text="@string/mem_world_campaign_none"
-                    android:textColor="@color/text_subtitle"
+                    android:textColor="?attr/appSubtleTextColor"
                     android:textSize="14sp" />
             </LinearLayout>
 
@@ -315,7 +315,7 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="4dp"
                 android:text="@string/card_campaign_party_empty"
-                android:textColor="@color/text_subtitle"
+                android:textColor="?attr/appSubtleTextColor"
                 android:textSize="13sp" />
 
             <LinearLayout
@@ -366,7 +366,7 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="2dp"
                 android:text="@string/card_zone2_subtext"
-                android:textColor="@color/text_subtitle"
+                android:textColor="?attr/appSubtleTextColor"
                 android:textSize="13sp" />
 
             <TextView
@@ -375,7 +375,7 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="12dp"
                 android:text="@string/card_save_first"
-                android:textColor="@color/text_subtitle"
+                android:textColor="?attr/appSubtleTextColor"
                 android:textSize="14sp"
                 android:visibility="gone" />
 

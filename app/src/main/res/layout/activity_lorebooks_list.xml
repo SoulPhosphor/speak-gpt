@@ -90,7 +90,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/mem_mode_separator"
-            android:textColor="@color/text_subtitle"
+            android:textColor="?attr/appSubtleTextColor"
             android:textSize="17sp" />
 
         <TextView

@@ -329,7 +329,7 @@ class MemoryPossibleMatchReviewActivity : SettingsPageActivity() {
         val tv = TextView(this).apply {
             text = getString(R.string.mem_review_intro)
             setTextColor(ResourcesCompat.getColor(resources, R.color.text_subtitle, theme))
-            textSize = 14f
+            androidx.core.widget.TextViewCompat.setTextAppearance(this, R.style.TextAppearance_App_BodySmall)
             val h = dp(20); setPadding(h, dp(4), h, dp(12))
         }
         parent.addView(tv)
@@ -339,7 +339,7 @@ class MemoryPossibleMatchReviewActivity : SettingsPageActivity() {
         val tv = TextView(this).apply {
             this.text = text
             setTextColor(com.google.android.material.color.MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary))
-            textSize = 15f
+            androidx.core.widget.TextViewCompat.setTextAppearance(this, R.style.TextAppearance_App_BodyMedium)
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setPadding(dp(20), dp(12), dp(20), dp(4))
         }

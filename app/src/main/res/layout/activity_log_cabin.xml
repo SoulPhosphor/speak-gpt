@@ -119,7 +119,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/tile_crash_log_title"
-                    android:textColor="@color/text"
+                    android:textColor="?attr/appTextColor"
                     android:textSize="16sp" />
 
                 <ImageView
@@ -128,7 +128,7 @@
                     android:layout_marginStart="12dp"
                     android:contentDescription="@string/tile_crash_log_title"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="@color/text_subtitle" />
+                    android:tint="?attr/appSubtleTextColor" />
             </LinearLayout>
 
             <LinearLayout
@@ -148,7 +148,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/tile_events_log_title"
-                    android:textColor="@color/text"
+                    android:textColor="?attr/appTextColor"
                     android:textSize="16sp" />
 
                 <ImageView
@@ -157,7 +157,7 @@
                     android:layout_marginStart="12dp"
                     android:contentDescription="@string/tile_events_log_title"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="@color/text_subtitle" />
+                    android:tint="?attr/appSubtleTextColor" />
             </LinearLayout>
 
             <LinearLayout
@@ -177,7 +177,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/title_memory_log"
-                    android:textColor="@color/text"
+                    android:textColor="?attr/appTextColor"
                     android:textSize="16sp" />
 
                 <ImageView
@@ -186,7 +186,7 @@
                     android:layout_marginStart="12dp"
                     android:contentDescription="@string/title_memory_log"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="@color/text_subtitle" />
+                    android:tint="?attr/appSubtleTextColor" />
             </LinearLayout>
 
             <LinearLayout
@@ -206,7 +206,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/title_whisper_perf_log"
-                    android:textColor="@color/text"
+                    android:textColor="?attr/appTextColor"
                     android:textSize="16sp" />
 
                 <ImageView
@@ -215,7 +215,7 @@
                     android:layout_marginStart="12dp"
                     android:contentDescription="@string/title_whisper_perf_log"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="@color/text_subtitle" />
+                    android:tint="?attr/appSubtleTextColor" />
             </LinearLayout>
 
             <LinearLayout
@@ -235,7 +235,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/title_memory_usage_log"
-                    android:textColor="@color/text"
+                    android:textColor="?attr/appTextColor"
                     android:textSize="16sp" />
 
                 <ImageView
@@ -244,7 +244,7 @@
                     android:layout_marginStart="12dp"
                     android:contentDescription="@string/title_memory_usage_log"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="@color/text_subtitle" />
+                    android:tint="?attr/appSubtleTextColor" />
             </LinearLayout>
 
             <LinearLayout
@@ -264,7 +264,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/title_provider_fail_log"
-                    android:textColor="@color/text"
+                    android:textColor="?attr/appTextColor"
                     android:textSize="16sp" />
 
                 <ImageView
@@ -273,7 +273,7 @@
                     android:layout_marginStart="12dp"
                     android:contentDescription="@string/title_provider_fail_log"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="@color/text_subtitle" />
+                    android:tint="?attr/appSubtleTextColor" />
             </LinearLayout>
 
             <LinearLayout
@@ -293,7 +293,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/title_response_lifecycle_log"
-                    android:textColor="@color/text"
+                    android:textColor="?attr/appTextColor"
                     android:textSize="16sp" />
 
                 <ImageView
@@ -302,7 +302,7 @@
                     android:layout_marginStart="12dp"
                     android:contentDescription="@string/title_response_lifecycle_log"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="@color/text_subtitle" />
+                    android:tint="?attr/appSubtleTextColor" />
             </LinearLayout>
 
             <LinearLayout
@@ -322,7 +322,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/title_image_gen_errors_log"
-                    android:textColor="@color/text"
+                    android:textColor="?attr/appTextColor"
                     android:textSize="16sp" />
 
                 <ImageView
@@ -331,7 +331,7 @@
                     android:layout_marginStart="12dp"
                     android:contentDescription="@string/title_image_gen_errors_log"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="@color/text_subtitle" />
+                    android:tint="?attr/appSubtleTextColor" />
             </LinearLayout>
 
             <LinearLayout
@@ -351,7 +351,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/title_image_gen_log"
-                    android:textColor="@color/text"
+                    android:textColor="?attr/appTextColor"
                     android:textSize="16sp" />
 
                 <ImageView
@@ -360,7 +360,7 @@
                     android:layout_marginStart="12dp"
                     android:contentDescription="@string/title_image_gen_log"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="@color/text_subtitle" />
+                    android:tint="?attr/appSubtleTextColor" />
             </LinearLayout>
 
             <!-- Indexing Log: directly below Image Generation Log (owner, Nov 25 2026). -->
@@ -397,7 +397,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/title_tts_lifecycle_log"
-                    android:textColor="@color/text"
+                    android:textColor="?attr/appTextColor"
                     android:textSize="16sp" />
 
                 <ImageView
@@ -406,7 +406,7 @@
                     android:layout_marginStart="12dp"
                     android:contentDescription="@string/title_tts_lifecycle_log"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="@color/text_subtitle" />
+                    android:tint="?attr/appSubtleTextColor" />
             </LinearLayout>
 
             <LinearLayout
@@ -426,7 +426,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/title_damaged_chat_files"
-                    android:textColor="@color/text"
+                    android:textColor="?attr/appTextColor"
                     android:textSize="16sp" />
 
                 <ImageView
@@ -435,7 +435,7 @@
                     android:layout_marginStart="12dp"
                     android:contentDescription="@string/title_damaged_chat_files"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="@color/text_subtitle" />
+                    android:tint="?attr/appSubtleTextColor" />
             </LinearLayout>
 
             <!-- System Logs: last row on the screen (owner instruction). -->

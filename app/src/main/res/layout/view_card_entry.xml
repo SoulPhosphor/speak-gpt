@@ -74,7 +74,7 @@
         android:layout_marginTop="2dp"
         android:ellipsize="end"
         android:maxLines="3"
-        android:textColor="@color/text_subtitle"
+        android:textColor="?attr/appSubtleTextColor"
         android:textSize="16sp"
         android:visibility="gone" />
 

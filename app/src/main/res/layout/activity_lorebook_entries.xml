@@ -81,7 +81,7 @@
         android:layout_height="wrap_content"
         android:paddingHorizontal="24dp"
         android:paddingTop="8dp"
-        android:textColor="@color/text_subtitle"
+        android:textColor="?attr/appSubtleTextColor"
         android:textSize="14sp"
         android:visibility="gone"
         app:layout_constraintEnd_toEndOf="parent"

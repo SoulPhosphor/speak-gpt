@@ -119,7 +119,7 @@
             android:focusable="true"
             android:padding="4dp"
             android:text="@string/image_gallery_show_labels"
-            android:textColor="@color/text"
+            android:textColor="?attr/appTextColor"
             android:textSize="14sp" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
@@ -137,7 +137,7 @@
         android:layout_height="wrap_content"
         android:background="?attr/colorSurfaceContainerHigh"
         android:padding="12dp"
-        android:textColor="@color/text"
+        android:textColor="?attr/appTextColor"
         android:visibility="gone"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -161,7 +161,7 @@
         android:gravity="center"
         android:padding="32dp"
         android:text="@string/image_gallery_empty"
-        android:textColor="@color/text_subtitle"
+        android:textColor="?attr/appSubtleTextColor"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"

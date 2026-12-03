@@ -43,9 +43,9 @@ class ThemeManager {
      */
     fun applyPalette(activity: Activity) {
         val overlay = when (GlobalPreferences.getPreferences(activity.applicationContext).getUiPalette()) {
-            // Unknown keys fall back to violet so a stale/renamed preference
+            // Unknown and retired keys fall back to the base so a stale/renamed preference
             // value can never crash or blank-theme the app.
-            else -> R.style.ThemeOverlay_Phosphor_Violet
+            else -> R.style.ThemeOverlay_Phosphor_Base
         }
         activity.theme.applyStyle(overlay, true)
     }
