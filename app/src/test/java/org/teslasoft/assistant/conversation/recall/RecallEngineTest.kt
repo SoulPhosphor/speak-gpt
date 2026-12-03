@@ -267,6 +267,26 @@ class RecallEngineTest {
         assertEquals(SkipReason.CHAT_UNAVAILABLE, (r as RecallResult.Skipped).reason)
     }
 
+    @Test fun aChatWhoseSaveIsStillWaitingIsSearchedFromItsWaitingCopyAndADeletionInItIsNeverRecalled() {
+        val chat = filler(Chat()).user("kept", "cedar decking").vector("kept", at(0.9))
+            .user("deleted", "cedar fence").vector("deleted", at(0.95))
+        // Hands-free right after a reply: the save holding a confirmed deletion has not reached storage yet.
+        val waitingCopy = chat.messages.filter { it.messageId != "deleted" }
+        val stored = object : org.teslasoft.assistant.conversation.index.IndexChatSource {
+            override fun read(chatId: String) = org.teslasoft.assistant.conversation.index.IndexChatSource.Read.Unavailable
+            override fun chatVersion(chatId: String) = "1"
+            override fun changeCount(chatId: String) = 0L
+            override fun chatIdsNewestFirst(): List<String> = listOf("chat")
+            override fun currentMessage(chatId: String, messageId: String): IndexSourceMessage? = null
+        }
+        val waiting = object : WaitingChatSave {
+            override fun seq(chatId: String): Long = 5L
+            override fun read(chatId: String) = 5L to waitingCopy
+        }
+        val r = RecallEngine(chat.index, IndexChatRecallMessages(stored, waiting), null).search(request("cedar"), RecallBudget.unlimited())
+        assertEquals(listOf("kept"), ids(r))
+    }
+
     @Test fun anIndexThatCannotBeReadMidSearchHandsOnNothingInsteadOfFailingTheSend() {
         val chat = filler(Chat()).user("x", "cedar").vector("x", at(0.9))
         val closing = object : RecallIndex by chat.index {

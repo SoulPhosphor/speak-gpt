@@ -5312,6 +5312,31 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
         }
     }
 
+    /** Writes a vector for a memory that may have none yet, only while the
+     *  memory is still active and [stillCurrent] accepts its current record.
+     *  The check and the write share one write transaction, so an edit made
+     *  while the vector was read is never overwritten by the old text's
+     *  vector. Returns true when written, false when [stillCurrent] rejected
+     *  the record, and null when the memory is not active (nothing written). */
+    fun upsertEmbeddingIfCurrent(
+        memoryId: String,
+        embeddingModel: String,
+        vector: ByteArray,
+        stillCurrent: (MemoryRecord) -> Boolean
+    ): Boolean? {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val record = getMemory(memoryId)?.takeIf { it.status == "active" } ?: return null
+            if (!stillCurrent(record)) return false
+            upsertEmbedding(memoryId, embeddingModel, vector)
+            db.setTransactionSuccessful()
+            return true
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     /** The archive rule: when a memory leaves 'active' its vectors go (the
      *  librarian can no longer see it); re-embed on reactivation. */
     fun deleteEmbeddings(memoryId: String) {
