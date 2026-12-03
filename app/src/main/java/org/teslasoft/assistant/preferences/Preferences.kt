@@ -831,6 +831,15 @@ class Preferences internal constructor(
         putGlobalBoolean("chat_allow_message_visibility", state, false)
     }
 
+    /** Chat Behaviors: Bookmark Titles and Notes (off by default). Turning it
+     *  off only stops asking for them; existing titles and notes are kept. */
+    fun getBookmarkDetails(): Boolean =
+        getGlobalBoolean("chat_bookmark_details", false)
+
+    fun setBookmarkDetails(state: Boolean) {
+        putGlobalBoolean("chat_bookmark_details", state, false)
+    }
+
     /** Renamed presentation of Desktop Mode; the stored key and behavior stay intact. */
     fun getHardwareKeyboardShortcuts(): Boolean = getDesktopMode()
 

@@ -70,6 +70,8 @@ class DrawerHierarchyAdapter(
     interface Callbacks {
         fun onClick(row: DrawerRow)
         fun onLongClick(anchor: View, row: DrawerRow)
+        /** The chat's bookmark star was tapped: open the chat's bookmarks. */
+        fun onOpenBookmarks(row: DrawerRow.Chat) = onClick(row)
     }
 
     override fun getItemId(position: Int): Long = getItem(position).stableKey.hashCode().toLong()
@@ -155,7 +157,8 @@ class DrawerHierarchyAdapter(
                         pinned = row.value.pinned,
                         current = row.value.id == currentChatId(),
                         index = row.value.listIndex,
-                        startedAt = row.value.startedAt ?: row.value.listIndex?.startedAt
+                        startedAt = row.value.startedAt ?: row.value.listIndex?.startedAt,
+                        onBookmarkIndicatorClick = { callbacks.onOpenBookmarks(row) }
                     )
                     if (row.nested) root.updatePadding(left = baseStart + nestedExtra, right = baseStart)
                 }

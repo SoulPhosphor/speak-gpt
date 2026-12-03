@@ -55,6 +55,12 @@ class ChatBehaviorsActivity : SettingsPageActivity() {
                 preferences.setAllowMessageVisibility(checked)
             }
         }
+        findViewById<MaterialSwitch>(R.id.switch_bookmark_details).apply {
+            isChecked = preferences.getBookmarkDetails()
+            setOnCheckedChangeListener { _, checked ->
+                preferences.setBookmarkDetails(checked)
+            }
+        }
         findViewById<MaterialSwitch>(R.id.switch_auto_insert_second_asterisk).apply {
             isChecked = preferences.getAutoInsertSecondAsterisk()
             setOnCheckedChangeListener { _, checked ->

@@ -56,7 +56,8 @@ class FlatChatIdentityBinder(
      * damaged), which shows its title and start date.
      */
     fun bind(chatId: String, displayTitle: String, pinned: Boolean, current: Boolean,
-        index: ChatListIndex.Entry?, startedAt: Long?, showBookmarkIndicator: Boolean = true) {
+        index: ChatListIndex.Entry?, startedAt: Long?, showBookmarkIndicator: Boolean = true,
+        onBookmarkIndicatorClick: (() -> Unit)? = null) {
         reset()
         title.text = displayTitle
         if (displayPreferences.getShowCompanionImagesInChatList()) {
@@ -77,6 +78,9 @@ class FlatChatIdentityBinder(
         }
         bookmarkIndicator.visibility = if (showBookmarkIndicator && displayPreferences.getShowBookmarkIndicatorInChatList() &&
             index?.hasBookmarks == true) View.VISIBLE else View.GONE
+        // Tapping the star opens the chat's bookmarks.
+        bookmarkIndicator.setOnClickListener(onBookmarkIndicatorClick?.let { open -> View.OnClickListener { open() } })
+        bookmarkIndicator.isClickable = onBookmarkIndicatorClick != null
         val metadata = ChatListDetails.metadata(
             if (displayPreferences.getShowChatStartDateInChatList()) startedAt else null,
             if (displayPreferences.getShowModelNamesInChatList()) index?.displayModel else null

@@ -9,7 +9,7 @@
         <ImageButton android:id="@+id/bookmark_toggle_search"
             style="@style/Widget.App.Bookmark.Action"
             android:contentDescription="@string/bookmark_toggle_search"
-            app:srcCompat="@drawable/ic_search"
+            android:src="@drawable/ic_search"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
         <!-- Centered on the whole row, not on the space between the side buttons. -->
@@ -23,19 +23,19 @@
         <ImageButton android:id="@+id/bookmark_previous"
             style="@style/Widget.App.Bookmark.Action"
             android:contentDescription="@string/bookmark_previous"
-            app:srcCompat="@drawable/ic_bookmark_double_arrow_left"
+            android:src="@drawable/ic_bookmark_double_arrow_left"
             app:layout_constraintEnd_toStartOf="@id/bookmark_count"
             app:layout_constraintTop_toTopOf="parent" />
         <ImageButton android:id="@+id/bookmark_next"
             style="@style/Widget.App.Bookmark.Action"
             android:contentDescription="@string/bookmark_next"
-            app:srcCompat="@drawable/ic_bookmark_double_arrow_right"
+            android:src="@drawable/ic_bookmark_double_arrow_right"
             app:layout_constraintStart_toEndOf="@id/bookmark_count"
             app:layout_constraintTop_toTopOf="parent" />
         <ImageButton android:id="@+id/bookmark_close"
             style="@style/Widget.App.Bookmark.Action"
             android:contentDescription="@string/bookmark_close_navigation"
-            app:srcCompat="@drawable/ic_close"
+            android:src="@drawable/ic_close"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
@@ -50,7 +50,7 @@
             app:layout_constraintBottom_toBottomOf="parent">
             <ImageView android:id="@+id/bookmark_search_icon"
                 style="@style/Widget.App.Bookmark.SearchIcon"
-                app:srcCompat="@drawable/ic_search"
+                android:src="@drawable/ic_search"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintBottom_toBottomOf="parent" />
@@ -69,7 +69,7 @@
                 style="@style/Widget.App.Bookmark.Action"
                 android:contentDescription="@string/bookmark_clear_search"
                 android:visibility="gone"
-                app:srcCompat="@drawable/ic_close"
+                android:src="@drawable/ic_close"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintBottom_toBottomOf="parent" />
