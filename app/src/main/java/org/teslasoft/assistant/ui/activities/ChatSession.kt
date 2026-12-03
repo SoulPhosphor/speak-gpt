@@ -4984,6 +4984,18 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
      * copied now, then written in order on the save thread and retried until
      * that save, or a newer one, succeeds. Used by message deletion.
      */
+    /**
+     * A save made while a reply streams in. The rows are copied now and
+     * written in order on the save thread, so the screen never waits on a
+     * whole-history write; a newer save replaces one still waiting, and a
+     * failed one is retried. A message deletion that is settling holds it,
+     * as it holds [saveSettings].
+     */
+    internal fun saveStreamingProgress() {
+        if (holdSavesForDeletion) return
+        saveSettingsInBackground()
+    }
+
     internal fun saveSettingsInBackground() {
         if (deletingChat || chatStorageUnavailable || chatId.isBlank() || currentReplyRun?.handedOff == true) return
         attachedReply?.reconcileInto(messages)
@@ -8373,14 +8385,14 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                                 }
                                 scroll(false)
                                 // Persist mid-stream so a killed process doesn't lose
-                                // the partial reply — but NOT on every chunk:
-                                // saveSettings() re-serializes and re-encrypts the WHOLE
-                                // history on the main thread. The completion save below
-                                // still persists the full reply.
+                                // the partial reply — but NOT on every chunk: a save
+                                // re-serializes and re-encrypts the WHOLE history, so it
+                                // runs on the ordered save thread, never here. The
+                                // completion save below still persists the full reply.
                                 val nowUptime = android.os.SystemClock.uptimeMillis()
                                 if (nowUptime - lastStreamSaveUptime >= STREAM_SAVE_INTERVAL_MS) {
                                     lastStreamSaveUptime = nowUptime
-                                    saveSettings()
+                                    saveStreamingProgress()
                                 }
                             }
                         }

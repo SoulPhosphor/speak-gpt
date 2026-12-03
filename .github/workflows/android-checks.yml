@@ -284,6 +284,7 @@ jobs:
             org.teslasoft.assistant.conversation.reply.ReplyHandOffInstrumentedTest \
             org.teslasoft.assistant.ui.activities.ChatSessionContinuityInstrumentedTest \
             org.teslasoft.assistant.preferences.logstore.EncryptedLogStorageInstrumentedTest \
+            org.teslasoft.assistant.ui.activities.StreamingReplySaveInstrumentedTest \
             org.teslasoft.assistant.ui.activities.ChatMessageDeleteInstrumentedTest \
             org.teslasoft.assistant.preferences.memory.Step2RecallInstrumentedTest \
             org.teslasoft.assistant.preferences.memory.MemoryLengthInstrumentedTest \
