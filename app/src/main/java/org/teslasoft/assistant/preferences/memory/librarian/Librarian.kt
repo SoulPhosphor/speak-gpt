@@ -1218,8 +1218,12 @@ class Librarian private constructor(private val appContext: Context) {
                     mem.content, mem.embeddingText, parseTags(mem.tagsJson)
                 )
                 val vec = embedStoredTextHeld(m, doc)
-                store.upsertEmbedding(mem.memoryId, key, VectorMath.toBlob(vec))
-                repaired++
+                // The read can wait while Whisper is busy: a memory edited or archived meanwhile is
+                // left to its own re-read rather than given the old text's vector.
+                val written = store.upsertEmbeddingIfCurrent(mem.memoryId, key, VectorMath.toBlob(vec)) { record ->
+                    RetrievalDocument.semanticDocument(record.content, record.embeddingText, parseTags(record.tagsJson)) == doc
+                }
+                if (written == true) repaired++
             } catch (t: Throwable) {
                 MemoryLog.log(appContext, "Librarian", "error", "Missing-vector repair failed for ${mem.memoryId}: ${t.message}")
             }
