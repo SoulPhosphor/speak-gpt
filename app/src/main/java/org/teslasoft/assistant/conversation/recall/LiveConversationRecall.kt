@@ -57,6 +57,9 @@ object LiveConversationRecall {
         try {
             val app = context.applicationContext
             if (!enabled(app, chatId)) return
+            EmbeddingModelStorage.activeModel(app)?.let {
+                org.teslasoft.assistant.preferences.memory.librarian.EmbeddingRuntimeDiagnostics.shared.selectedModel(it.id)
+            }
             val manager = app.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
             val memory = android.app.ActivityManager.MemoryInfo()
             manager?.getMemoryInfo(memory)
@@ -98,6 +101,7 @@ object LiveConversationRecall {
             val source = IndexChatRecallMessages(SavedChatIndexSource(app))
             val searched = source.read(chatId) ?: return LiveRecallDelivery()
             val model = EmbeddingModelStorage.activeModel(app) ?: return LiveRecallDelivery()
+            org.teslasoft.assistant.preferences.memory.librarian.EmbeddingRuntimeDiagnostics.shared.selectedModel(model.id)
             if (!ConversationIndexStore.exists(app) || budget.expired()) return LiveRecallDelivery()
             // Opening/read access never waits behind index recovery.
             val store = ConversationIndexAccess.sharedIfFree { ConversationIndexStore.get(app) }

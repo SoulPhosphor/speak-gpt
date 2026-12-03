@@ -3,6 +3,7 @@ package org.teslasoft.assistant.preferences.memory.librarian
 /** Cheap process-local numbers only. Reading diagnostics never creates a model, tokenizer, or database. */
 class EmbeddingRuntimeDiagnostics(private val nanos: () -> Long = System::nanoTime) {
     private var model = "none"
+    private var selectedModel = "none"
     private var state = "unloaded"
     private var stateSince = nanos()
     private var loadStarted = stateSince
@@ -23,8 +24,9 @@ class EmbeddingRuntimeDiagnostics(private val nanos: () -> Long = System::nanoTi
     @Synchronized fun modelState(id: String, value: String) {
         if (value == "loading") loadStarted = nanos()
         if (value == "ready" || value.startsWith("failed")) loadMillis = (nanos() - loadStarted) / 1_000_000
-        model = id; state = value; stateSince = nanos()
+        selectedModel = id; model = id; state = value; stateSince = nanos()
     }
+    @Synchronized fun selectedModel(id: String) { selectedModel = id }
     @Synchronized fun sessionOpened() { sessions++ }
     @Synchronized fun sessionClosed(success: Boolean) {
         if (success) sessions = (sessions - 1).coerceAtLeast(0) else closeFailures++
@@ -44,7 +46,7 @@ class EmbeddingRuntimeDiagnostics(private val nanos: () -> Long = System::nanoTi
         "embedding=$model/$state embeddingReads=$activeReads embeddingInput=$kind:$tokens"
 
     @Synchronized fun fields(): String =
-        "embedding=$model embeddingState=$state embeddingStateMs=${(nanos() - stateSince) / 1_000_000} embeddingLoadMs=$loadMillis " +
+        "embedding=$model embeddingSelected=$selectedModel embeddingState=$state embeddingStateMs=${(nanos() - stateSince) / 1_000_000} embeddingLoadMs=$loadMillis " +
             "embeddingSessions=$sessions embeddingCloseFailures=$closeFailures " +
             "embeddingReads=$activeReads embeddingInput=$kind:$tokens embeddingPeakTokens=$peakTokens " +
             "embeddingReadMs=${if (activeReads > 0) (nanos() - readSince) / 1_000_000 else lastReadMillis} " +

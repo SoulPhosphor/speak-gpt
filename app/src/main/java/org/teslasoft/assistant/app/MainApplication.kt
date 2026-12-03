@@ -296,7 +296,6 @@ class MainApplication : Application() {
             ChatSearchIndexManager.get(this).ensureReady()
             // The conversation index catches up in the background while Index Conversations is on.
             org.teslasoft.assistant.conversation.index.ConversationIndexHooks.appStarted(this)
-            org.teslasoft.assistant.conversation.recall.LiveConversationRecall.warmUp(this, "")
             try {
                 // Summarizer operations the previous session left unfinished are reported once.
                 org.teslasoft.assistant.util.summarizer.SummarizerInterruptionReport.reportAtStartup(this)

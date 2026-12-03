@@ -128,13 +128,4 @@ class RecallAssemblyTest {
 
     }
 
-    @Test fun sharesGiveUnusedRoomToLongerMessagesAndNeverExceedTheSpace() {
-        assertEquals(listOf(20, 980), RecallAssembly.shares(listOf(20, 5_000), 1_000))
-        assertEquals(listOf(500, 500), RecallAssembly.shares(listOf(5_000, 5_000), 1_000))
-        assertEquals(listOf(10, 495, 495), RecallAssembly.shares(listOf(10, 4_000, 3_000), 1_000))
-        assertEquals(listOf(30, 40), RecallAssembly.shares(listOf(30, 40), 1_000))
-        for (lengths in listOf(listOf(1, 2, 3), listOf(999, 1, 5_000, 7), listOf(333, 333, 333))) {
-            assertTrue(RecallAssembly.shares(lengths, 1_000).sum() <= 1_000)
-        }
-    }
 }

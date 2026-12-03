@@ -130,7 +130,7 @@ object RecallAssembly {
         if (start == end) return null
         // One short neighbouring message supplies the question/reply relationship.
         // It never receives half the budget merely because it is verbose.
-        val neighbour = if (message.isBot) main - 1 else main + 1
+        val neighbour = if (message.isBot) messages.indexOfFirst { !it.isBot } else main + 1
         val mainRoom = allowance - note.length - 2 - label(main).length - 1
         if (mainRoom < 40) return null
         val contextRoom = if (neighbour in messages.indices)
@@ -171,23 +171,6 @@ object RecallAssembly {
     }
 
     private val WORD = Regex("[\\p{L}\\p{Nd}']+")
-
-    /**
-     * Splits [available] characters between messages of the given [lengths]: each starts with an
-     * equal share, and the room a shorter message does not need goes to the longer ones. The
-     * shares never add up to more than [available].
-     */
-    internal fun shares(lengths: List<Int>, available: Int): List<Int> {
-        val out = IntArray(lengths.size)
-        var remaining = available
-        var left = lengths.size
-        for (i in lengths.indices.sortedBy { lengths[it] }) {
-            out[i] = minOf(lengths[i], remaining / left)
-            remaining -= out[i]
-            left--
-        }
-        return out.toList()
-    }
 
     /** Original substrings only; line/paragraph boundaries preferred, otherwise whole words. */
     internal fun excerpt(text: String, allowance: Int, matchStart: Int): String? {

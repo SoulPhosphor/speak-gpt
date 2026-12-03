@@ -543,12 +543,12 @@ class RecallEngine(
         else sim >= tuning.similarityFloor && (standout ?: 0.0) >= tuning.standoutMin
         val passedCertain = sim != null && sim >= tuning.certainSimilarity
         val passedKeyword = s.termWeight > 0 && kw >= tuning.keywordMin && rareEnough
-        val pieceRule = s.kind != QueryKind.PIECE || if (s.vector == null) passedKeyword
-            else sim != null && sim >= tuning.pieceSimilarityMin && matched.isNotEmpty()
+        val pieceRule = s.kind != QueryKind.PIECE || if (sim == null) passedKeyword
+            else sim >= tuning.pieceSimilarityMin && matched.isNotEmpty()
         val range0 = (tuning.fullStrengthSimilarity - tuning.similarityFloor).coerceAtLeast(1e-6)
         val meaning = sim?.let { ((it - tuning.similarityFloor) / range0).coerceIn(0.0, 1.0) } ?: 0.0
-        // No vector for this search (cold, unavailable, or failed): keywords are the entire score.
-        val combined = if (s.vector == null) kw else tuning.meaningWeight * meaning + tuning.keywordWeight * kw
+        // No usable similarity (cold query, waiting passage, or failed read): keywords are the entire score.
+        val combined = if (sim == null) kw else tuning.meaningWeight * meaning + tuning.keywordWeight * kw
         val inRange = range != null && passage.timeMillis != null && passage.timeMillis in range
         val k = tuning.rankFusionK.toDouble()
         val rrf = (s.meaningRank[passage.rowId]?.let { 1.0 / (k + it) } ?: 0.0) +

@@ -70,6 +70,13 @@ class RecallEvaluationDesktopTest {
         File(dir, "report-desktop.json").writeText(report.toString(1))
         println("RECALL_EVAL: wrote report-desktop.json")
 
+        val current = evaluation.delivery(ConversationRecallPreferences())
+        File(dir, "delivery-current.json").writeText(JSONObject()
+            .put("totals", DeliveryScore.totals(current)).put("rows", JSONArray(current.map { it.json() })).toString(1))
+        // Routine verification measures the current pipeline. Parameter/limit sweeps
+        // are an explicit development experiment, not work repeated on every fix.
+        if (System.getenv("RECALL_EVAL_COMPARE_SETTINGS") != "1") return
+
         // Candidate values compared side by side (development only; the recorded comparison is the emulator run).
         val sweep = JSONArray()
         for ((name, tuning) in RecallTuningCandidates.all) {
@@ -91,7 +98,7 @@ class RecallEvaluationDesktopTest {
     }
 
     private companion object {
-        /** The current limits (3 exchanges, 6,000 characters) first, then each value compared with them. */
+        /** Current delivery settings first, then the optional experimental alternatives. */
         val DELIVERY_LIMITS = listOf(ConversationRecallPreferences()) +
             listOf(1, 2, 4, 5, 6, 10).map { ConversationRecallPreferences(maximumExchanges = it) } +
             listOf(2_000, 3_000, 4_000, 8_000, 12_000, 32_000).map { ConversationRecallPreferences(roomForRecalledText = it) } +
