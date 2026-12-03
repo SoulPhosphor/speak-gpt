@@ -963,10 +963,13 @@ class Logger {
          * when Android killed the app to free memory. Call off the main thread.
          */
         fun saveLastMemorySample(context: Context, snapshot: String) {
+            persistMemorySample(context, encodeMemorySample(System.currentTimeMillis(), android.os.Process.myPid(), snapshot))
+        }
+
+        private fun persistMemorySample(context: Context, encoded: String) {
             try {
                 EncryptedPreferences.setEncryptedPreference(
-                    context.applicationContext, "logs", LAST_MEMORY_SAMPLE_KEY,
-                    encodeMemorySample(System.currentTimeMillis(), android.os.Process.myPid(), snapshot)
+                    context.applicationContext, "logs", LAST_MEMORY_SAMPLE_KEY, encoded
                 )
             } catch (_: Throwable) { /* diagnostics must never disturb the app */ }
         }
@@ -975,8 +978,10 @@ class Logger {
          * overwrite the previous process's final sample before its exit is recorded. */
         fun saveMemoryCheckpointAsync(context: Context, snapshot: String, tag: String = "MemSample", level: String = "info", logLine: Boolean = true) {
             val app = context.applicationContext
+            // Preserve capture time if the encrypted writer has queued work.
+            val encoded = encodeMemorySample(System.currentTimeMillis(), android.os.Process.myPid(), snapshot)
             backgroundLogWriter.execute {
-                saveLastMemorySample(app, snapshot)
+                persistMemorySample(app, encoded)
                 try {
                     if (logLine && Preferences.getPreferences(app, "").getMemoryUsageLogging())
                         log(app, "memory_usage", tag, level, snapshot)
@@ -1047,9 +1052,9 @@ class Logger {
                 .format(LOG_TIME_FORMAT)
             val detail = info.description?.takeIf { it.isNotBlank() }?.let { " — $it" } ?: ""
             val exitLine = "previous app session ended at $whenStr: ${describeExitReason(info.reason)}$detail"
-            // A memory kill carries the memory it was killed at, whether or
-            // not Memory usage logging is on.
-            val memoryLines = if (info.reason == ApplicationExitInfo.REASON_LOW_MEMORY) {
+            // Keep the same evidence for native crashes, signals and ANRs too:
+            // an interrupted embedding read is not always classified as LOW_MEMORY.
+            val memoryLines = if (isAbnormalExitReason(info.reason)) {
                 lowMemoryExitLines(
                     info.pss, info.rss,
                     decodeMemorySample(EncryptedPreferences.getEncryptedPreference(context, "logs", LAST_MEMORY_SAMPLE_KEY)),

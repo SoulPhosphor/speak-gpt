@@ -393,10 +393,13 @@ class RecallEngine(
         // the rank of the best of them: the latest copy that is still stored as
         // it was is kept, and the others are repeats. A copy that changed during
         // the search gives way to the next latest one.
-        val peaks = accepted.groupBy { it.first.origin }.mapValues { (_, list) -> list.maxOf { it.first.best?.combined ?: 0.0 } }
+        // Missing-vector keyword scores and hybrid scores occupy different scales.
+        // Pending indexing must not raise the cutoff for already-embedded history.
+        fun scoreGroup(candidate: Candidate) = candidate.origin to (candidate.best?.similarity != null)
+        val peaks = accepted.groupBy { scoreGroup(it.first) }.mapValues { (_, list) -> list.maxOf { it.first.best?.combined ?: 0.0 } }
         val confident = accepted.filter { (candidate, _) ->
             val keep = pieces.size > 1 || RecallQueryPolicy.isBroad(request.message) ||
-                (candidate.best?.combined ?: 0.0) >= peaks.getValue(candidate.origin) * tuning.scoreDropRatio
+                (candidate.best?.combined ?: 0.0) >= peaks.getValue(scoreGroup(candidate)) * tuning.scoreDropRatio
             if (!keep) excluded.add(Exclusion(candidate.key, ExclusionReason.SCORE_DROP))
             keep
         }
@@ -424,51 +427,69 @@ class RecallEngine(
         // when its rewording did not pass standalone query retrieval.
         if (timeRange == null && budget.mayStartOptional() && offered.isNotEmpty()) {
             val expanded = ArrayList<RecalledExchange>()
-            val byMessage = all.associateBy { it.message.messageId }
+            val byMessage = eligibleNow
             for (seed in offered) {
                 check(budget)
-                if (!budget.mayStartOptional()) { expanded.add(seed); continue }
-                val anchor = seed.best?.passage
-                val original = anchor?.let { byMessage[it.messageId]?.message }
-                val topics = if (anchor != null && original != null)
-                    RecallCorrectionLookahead.topics(members.getValue(seed.exchangeId).first().message.modelText + " " +
-                        original.modelText.substring(anchor.start, anchor.end)) else emptySet()
-                val topicRows = if (topics.isEmpty()) emptySet() else fromIndex {
-                    index.rowsWithAnyTerm(chatId, topics.take(tuning.maxQueryTerms).toSet())
-                }
-                // Select topic candidates across the entire chat, not merely the
-                // last few messages; a correction may itself be far back now.
-                val laterPassages = (topicRows.mapNotNull { byRow[it] } +
-                    usable.filter { anchor != null && it.chatPosition in (anchor.chatPosition + 1)..(anchor.chatPosition + 2) })
-                    .filter { offerable == null || it.rowId in offerable }
-                    .distinctBy { it.rowId }
-                    .sortedWith(compareByDescending<RecallPassage> { it.chatPosition }.thenByDescending { it.order })
-                    .take(tuning.correctionPassageLimit)
-                val update = if (anchor == null || topics.isEmpty()) null else laterPassages.firstOrNull { passage ->
-                    if (!budget.mayStartOptional()) return@firstOrNull false
-                    val message = byMessage[passage.messageId]?.message ?: return@firstOrNull false
-                    if (passage.chatPosition <= anchor.chatPosition || keyOf(passage) == seed.exchangeId ||
-                        quickExclusion(keyOf(passage), request, members, inFull) != null) return@firstOrNull false
-                    RecallCorrectionLookahead.matches(topics, request.message, message,
-                        message.modelText.substring(passage.start, passage.end), passage.chatPosition - anchor.chatPosition) &&
-                        recheck.stillStored(keyOf(passage), members)
-                }
-                if (update != null) {
+                var current = seed
+                var chainQuery = request.message
+                val chain = ArrayList<RecalledExchange>()
+                val visited = HashSet<String>()
+                while (budget.mayStartOptional() && chain.size < tuning.correctionPassageLimit && visited.add(current.exchangeId)) {
+                    val anchor = current.best?.passage ?: break
+                    val original = byMessage[anchor.messageId]?.message ?: break
+                    val topics = RecallCorrectionLookahead.topics(members.getValue(current.exchangeId).first().message.modelText + " " +
+                        original.modelText.substring(anchor.start, anchor.end))
+                    if (topics.isEmpty()) break
+                    val topicRows = fromIndex { index.rowsWithAnyTerm(chatId, topics.take(tuning.maxQueryTerms).toSet()) }
+                    // Topic candidates cover the entire chat; adjacency also finds
+                    // implicit changes such as blue -> red -> green.
+                    val laterPassages = (topicRows.mapNotNull { byRow[it] } +
+                        usable.filter { it.chatPosition in (anchor.chatPosition + 1)..(anchor.chatPosition + 2) })
+                        .filter { offerable == null || it.rowId in offerable }
+                        .distinctBy { it.rowId }
+                        .sortedWith(compareByDescending<RecallPassage> { it.chatPosition }.thenByDescending { it.order })
+                        .take(tuning.correctionPassageLimit)
+                    val update = laterPassages.firstOrNull { passage ->
+                        if (!budget.mayStartOptional()) return@firstOrNull false
+                        val message = byMessage[passage.messageId]?.message ?: return@firstOrNull false
+                        if (passage.chatPosition <= anchor.chatPosition || keyOf(passage) == current.exchangeId ||
+                            quickExclusion(keyOf(passage), request, members, inFull) != null) return@firstOrNull false
+                        RecallCorrectionLookahead.matches(topics, chainQuery, message,
+                            message.modelText.substring(passage.start, passage.end), passage.chatPosition - anchor.chatPosition) &&
+                            recheck.stillStored(keyOf(passage), members)
+                    } ?: break
                     val id = keyOf(update)
+                    chain.add(current.copy(supersededByExchangeId = id))
                     val context = PassageEvidence(update, QueryKind.WHOLE, 0, null, null, 0.0, emptyList(),
                         false, false, false, false, 0.0, 0.0, false, 0.0)
-                    expanded.add(toExchange(Candidate(id, RecallOrigin.UPDATE, 0.0, context, emptyList(), 1, false, 0.0),
-                        members.getValue(id)).copy(updatesExchangeIds = setOf(seed.exchangeId)))
-                    expanded.add(seed.copy(supersededByExchangeId = id))
-                } else expanded.add(seed)
+                    val previousId = current.exchangeId
+                    current = toExchange(Candidate(id, RecallOrigin.UPDATE, 0.0, context, emptyList(), 1, false, 0.0),
+                        members.getValue(id)).copy(updatesExchangeIds = setOf(previousId))
+                    chainQuery = byMessage.getValue(update.messageId).message.modelText
+                }
+                expanded.add(current)
+                expanded.addAll(chain.asReversed())
             }
-            val unique = expanded.groupBy { it.exchangeId }.values.map { copies ->
+            val positions = expanded.associate { it.exchangeId to it.chatPosition }
+            val unique = expanded.groupBy { it.exchangeId }.mapValues { (_, copies) ->
                 val best = copies.maxWith(compareBy<RecalledExchange> { if (it.origin == RecallOrigin.UPDATE) 0 else 1 }.thenBy { it.score })
                 best.copy(updatesExchangeIds = copies.flatMap { it.updatesExchangeIds }.toSet(),
-                    supersededByExchangeId = copies.firstNotNullOfOrNull { it.supersededByExchangeId })
+                    supersededByExchangeId = copies.mapNotNull { it.supersededByExchangeId }
+                        .maxByOrNull { positions[it] ?: -1 })
             }
+            // Merge overlapping chains, then keep dependencies ahead of the plans
+            // they supersede even when an intermediate update was also a direct hit.
+            val ordered = ArrayList<RecalledExchange>()
+            val orderedIds = HashSet<String>()
+            fun append(id: String) {
+                if (!orderedIds.add(id)) return
+                val exchange = unique[id] ?: return
+                exchange.supersededByExchangeId?.let(::append)
+                ordered.add(exchange)
+            }
+            unique.keys.forEach(::append)
             offered.clear()
-            offered.addAll(unique.take(tuning.maxExchanges))
+            offered.addAll(ordered.take(tuning.maxExchanges))
         }
 
         // Code-based continuity (G36): a carried exchange is offered again

@@ -208,4 +208,21 @@ class ConversationRecallReliabilityTest {
             assertEquals(setOf("export", "json"), assembly.exchanges.map { it.exchangeId }.toSet())
         }
     }
+
+    @Test fun repeatedImplicitCorrectionsReachTheLatestDecisionBeforeSpendingSpaceOnOldVersions() {
+        val f = indexed(listOf(user("blue", "The gateway provider uses the blue endpoint."), reply("blue-a", "Confirmed."),
+            user("red", "Actually, use red instead."), reply("red-a", "Confirmed."),
+            user("green", "Actually, use green instead."), reply("green-a", "Confirmed.")))
+        val result = search(f, "blue endpoint")
+        val assembly = RecallAssembly.assemble(result.exchanges, f.snapshot, f.snapshot, emptySet(), ConversationRecallPreferences())
+        assertEquals(setOf("blue", "red", "green"), assembly.exchanges.map { it.exchangeId }.toSet())
+        val text = assembly.text!!
+        assertTrue(text.indexOf("blue endpoint") < text.indexOf("use red"))
+        assertTrue(text.indexOf("use red") < text.indexOf("use green"))
+        assertTrue(text.contains("[Earlier Update]"))
+        val tight = RecallAssembly.assemble(result.exchanges, f.snapshot, f.snapshot, emptySet(), ConversationRecallPreferences(maximumExchanges = 2))
+        assertEquals(setOf("red", "green"), tight.exchanges.map { it.exchangeId }.toSet())
+        val changed = ChatSnapshot(f.snapshot.messages.map { if (it.messageId == "green") it.copy(hiddenFromAi = true) else it }, "2")
+        assertNull(RecallAssembly.assemble(result.exchanges, f.snapshot, changed, emptySet(), ConversationRecallPreferences()).text)
+    }
 }

@@ -560,4 +560,15 @@ class RecallEngineTest {
         assertTrue(RecallAssembly.assemble(result.exchanges, snapshot, snapshot, setOf("chosen"),
             org.teslasoft.assistant.preferences.memory.ConversationRecallPreferences()).exchanges.isEmpty())
     }
+
+    @Test fun pendingPassageVectorsCannotPushAnEmbeddedKeywordMatchOutOfTheRequest() {
+        val chat = filler(Chat()).user("ready", "The gateway provider uses the blue endpoint.").vector("ready", at(0.40))
+            .user("pending", "The gateway provider configuration is being indexed.").vector("pending", null)
+        val result = search(chat, request("gateway provider")) as RecallResult.Found
+        assertEquals(setOf("ready", "pending"), result.exchanges.map { it.exchangeId }.toSet())
+        val snapshot = chat.source.read("chat")!!
+        val assembly = RecallAssembly.assemble(result.exchanges, snapshot, snapshot, emptySet(),
+            org.teslasoft.assistant.preferences.memory.ConversationRecallPreferences())
+        assertEquals(setOf("ready", "pending"), assembly.exchanges.map { it.exchangeId }.toSet())
+    }
 }

@@ -86,6 +86,7 @@ object RecallAssembly {
             val slots = minOf(limits.maximumExchanges - kept.size, eligible.size - i).coerceAtLeast(1)
             val allowance = minOf(limits.maximumSnippetCharacters, remaining / slots)
             val relation = when {
+                exchange.updatesExchangeIds.isNotEmpty() && exchange.supersededByExchangeId != null -> "Earlier Update"
                 exchange.updatesExchangeIds.isNotEmpty() -> "Later Update"
                 exchange.supersededByExchangeId != null -> "Earlier"
                 else -> null
