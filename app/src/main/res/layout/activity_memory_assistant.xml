@@ -83,7 +83,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/memory_assistant_hint"
-                android:textColor="@color/text_subtitle"
+                android:textColor="?attr/appSubtleTextColor"
                 android:textSize="15sp" />
 
             <TextView
@@ -91,7 +91,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
-                android:textColor="@color/text_title"
+                android:textColor="?attr/appTitleTextColor"
                 android:textSize="15sp" />
 
             <TextView
@@ -99,7 +99,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:textColor="@color/text_title"
+                android:textColor="?attr/appTitleTextColor"
                 android:textSize="15sp" />
 
             <TextView
@@ -107,7 +107,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:textColor="@color/text_title"
+                android:textColor="?attr/appTitleTextColor"
                 android:textSize="15sp"
                 android:visibility="gone" />
 
@@ -126,7 +126,7 @@
                     android:layout_height="wrap_content"
                     android:gravity="center"
                     android:text="@string/mem_arch_not_ready_label"
-                    android:textColor="@color/text_title"
+                    android:textColor="?attr/appTitleTextColor"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -136,7 +136,7 @@
                     android:layout_marginTop="4dp"
                     android:gravity="center"
                     android:text="@string/mem_arch_not_ready_msg"
-                    android:textColor="@color/text_subtitle"
+                    android:textColor="?attr/appSubtleTextColor"
                     android:textSize="14sp" />
 
                 <com.google.android.material.button.MaterialButton
@@ -163,7 +163,7 @@
                     android:layout_height="wrap_content"
                     android:gravity="center"
                     android:text="@string/health_archivist_blocked"
-                    android:textColor="@color/text_title"
+                    android:textColor="?attr/appTitleTextColor"
                     android:textSize="14sp" />
 
                 <com.google.android.material.button.MaterialButton
@@ -286,7 +286,7 @@
                     android:layout_marginTop="10dp"
                     android:gravity="center"
                     android:text="@string/memory_assistant_analyzing"
-                    android:textColor="@color/text_title"
+                    android:textColor="?attr/appTitleTextColor"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -303,7 +303,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:gravity="center"
-                    android:textColor="@color/text_subtitle"
+                    android:textColor="?attr/appSubtleTextColor"
                     android:textSize="14sp"
                     android:visibility="gone" />
             </LinearLayout>
@@ -318,7 +318,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
                 android:gravity="center"
-                android:textColor="@color/text_title"
+                android:textColor="?attr/appTitleTextColor"
                 android:textSize="15sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
@@ -329,7 +329,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:gravity="center"
-                android:textColor="@color/text_subtitle"
+                android:textColor="?attr/appSubtleTextColor"
                 android:textSize="14sp"
                 android:visibility="gone" />
 
@@ -339,7 +339,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:gravity="center"
-                android:textColor="@color/text_subtitle"
+                android:textColor="?attr/appSubtleTextColor"
                 android:textSize="13sp"
                 android:visibility="gone" />
 
@@ -378,7 +378,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="28dp"
                 android:text="@string/memory_assistant_recent_header"
-                android:textColor="@color/text_title"
+                android:textColor="?attr/appTitleTextColor"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 

@@ -27,7 +27,7 @@
         android:id="@+id/text_delete_body"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textColor="@color/text"
+        android:textColor="?attr/appTextColor"
         android:textSize="16sp" />
 
     <CheckBox
@@ -36,5 +36,5 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
         android:text="@string/mem_comp_delete_also_memories"
-        android:textColor="@color/text" />
+        android:textColor="?attr/appTextColor" />
 </LinearLayout>

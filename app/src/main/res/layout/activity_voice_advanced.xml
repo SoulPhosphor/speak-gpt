@@ -58,7 +58,7 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="16dp"
                 android:text="@string/adv_intro"
-                android:textColor="@color/text_subtitle"
+                android:textColor="?attr/appSubtleTextColor"
                 android:textSize="14sp" />
 
             <!-- ============ Voice detection ============ -->
@@ -76,7 +76,7 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="4dp"
                 android:text="@string/adv_section_vad_caption"
-                android:textColor="@color/text_subtitle"
+                android:textColor="?attr/appSubtleTextColor"
                 android:textSize="13sp" />
 
             <LinearLayout
@@ -96,14 +96,14 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/adv_energy_gate_title"
-                        android:textColor="@color/text"
+                        android:textColor="?attr/appTextColor"
                         android:textSize="16sp" />
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/adv_energy_gate_desc"
-                        android:textColor="@color/text_subtitle"
+                        android:textColor="?attr/appSubtleTextColor"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -120,7 +120,7 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="20dp"
                 android:text="@string/adv_min_rms_title"
-                android:textColor="@color/text"
+                android:textColor="?attr/appTextColor"
                 android:textSize="16sp" />
 
             <com.google.android.material.slider.Slider
@@ -135,7 +135,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/adv_min_rms_desc"
-                android:textColor="@color/text_subtitle"
+                android:textColor="?attr/appSubtleTextColor"
                 android:textSize="13sp" />
 
             <TextView
@@ -144,7 +144,7 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="20dp"
                 android:text="@string/adv_floor_factor_title"
-                android:textColor="@color/text"
+                android:textColor="?attr/appTextColor"
                 android:textSize="16sp" />
 
             <com.google.android.material.slider.Slider
@@ -159,7 +159,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/adv_floor_factor_desc"
-                android:textColor="@color/text_subtitle"
+                android:textColor="?attr/appSubtleTextColor"
                 android:textSize="13sp" />
 
             <TextView
@@ -168,7 +168,7 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="20dp"
                 android:text="@string/adv_ceiling_title"
-                android:textColor="@color/text"
+                android:textColor="?attr/appTextColor"
                 android:textSize="16sp" />
 
             <com.google.android.material.slider.Slider
@@ -183,7 +183,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/adv_ceiling_desc"
-                android:textColor="@color/text_subtitle"
+                android:textColor="?attr/appSubtleTextColor"
                 android:textSize="13sp" />
 
             <TextView
@@ -192,7 +192,7 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="20dp"
                 android:text="@string/adv_min_speech_title"
-                android:textColor="@color/text"
+                android:textColor="?attr/appTextColor"
                 android:textSize="16sp" />
 
             <com.google.android.material.slider.Slider
@@ -207,7 +207,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/adv_min_speech_desc"
-                android:textColor="@color/text_subtitle"
+                android:textColor="?attr/appSubtleTextColor"
                 android:textSize="13sp" />
 
             <LinearLayout
@@ -227,14 +227,14 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/adv_hysteresis_title"
-                        android:textColor="@color/text"
+                        android:textColor="?attr/appTextColor"
                         android:textSize="16sp" />
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/adv_hysteresis_desc"
-                        android:textColor="@color/text_subtitle"
+                        android:textColor="?attr/appSubtleTextColor"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -251,7 +251,7 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="20dp"
                 android:text="@string/adv_hyst_exit_title"
-                android:textColor="@color/text"
+                android:textColor="?attr/appTextColor"
                 android:textSize="16sp" />
 
             <com.google.android.material.slider.Slider
@@ -266,7 +266,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/adv_hyst_exit_desc"
-                android:textColor="@color/text_subtitle"
+                android:textColor="?attr/appSubtleTextColor"
                 android:textSize="13sp" />
 
             <TextView
@@ -275,7 +275,7 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="20dp"
                 android:text="@string/adv_hangover_title"
-                android:textColor="@color/text"
+                android:textColor="?attr/appTextColor"
                 android:textSize="16sp" />
 
             <com.google.android.material.slider.Slider
@@ -290,7 +290,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/adv_hangover_desc"
-                android:textColor="@color/text_subtitle"
+                android:textColor="?attr/appSubtleTextColor"
                 android:textSize="13sp" />
 
             <TextView
@@ -299,7 +299,7 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="20dp"
                 android:text="@string/adv_silero_threshold_title"
-                android:textColor="@color/text"
+                android:textColor="?attr/appTextColor"
                 android:textSize="16sp" />
 
             <com.google.android.material.slider.Slider
@@ -314,7 +314,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/adv_silero_threshold_desc"
-                android:textColor="@color/text_subtitle"
+                android:textColor="?attr/appSubtleTextColor"
                 android:textSize="13sp" />
 
             <com.google.android.material.button.MaterialButton
@@ -340,7 +340,7 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="4dp"
                 android:text="@string/adv_section_whisper_caption"
-                android:textColor="@color/text_subtitle"
+                android:textColor="?attr/appSubtleTextColor"
                 android:textSize="13sp" />
 
             <TextView
@@ -348,7 +348,7 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="16dp"
                 android:text="@string/adv_decoder_title"
-                android:textColor="@color/text"
+                android:textColor="?attr/appTextColor"
                 android:textSize="16sp" />
 
             <RadioGroup
@@ -362,7 +362,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/adv_decoder_beam"
-                    android:textColor="@color/text"
+                    android:textColor="?attr/appTextColor"
                     android:textSize="15sp" />
 
                 <RadioButton
@@ -370,7 +370,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/adv_decoder_greedy"
-                    android:textColor="@color/text"
+                    android:textColor="?attr/appTextColor"
                     android:textSize="15sp" />
             </RadioGroup>
 
@@ -380,7 +380,7 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="16dp"
                 android:text="@string/adv_beam_size_title"
-                android:textColor="@color/text"
+                android:textColor="?attr/appTextColor"
                 android:textSize="16sp" />
 
             <com.google.android.material.slider.Slider
@@ -395,7 +395,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/adv_beam_size_desc"
-                android:textColor="@color/text_subtitle"
+                android:textColor="?attr/appSubtleTextColor"
                 android:textSize="13sp" />
 
             <TextView
@@ -404,7 +404,7 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="20dp"
                 android:text="@string/adv_temperature_title"
-                android:textColor="@color/text"
+                android:textColor="?attr/appTextColor"
                 android:textSize="16sp" />
 
             <com.google.android.material.slider.Slider
@@ -419,7 +419,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/adv_temperature_desc"
-                android:textColor="@color/text_subtitle"
+                android:textColor="?attr/appSubtleTextColor"
                 android:textSize="13sp" />
 
             <LinearLayout
@@ -439,14 +439,14 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/adv_suppress_blank_title"
-                        android:textColor="@color/text"
+                        android:textColor="?attr/appTextColor"
                         android:textSize="16sp" />
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/adv_suppress_blank_desc"
-                        android:textColor="@color/text_subtitle"
+                        android:textColor="?attr/appSubtleTextColor"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -474,14 +474,14 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/adv_single_segment_title"
-                        android:textColor="@color/text"
+                        android:textColor="?attr/appTextColor"
                         android:textSize="16sp" />
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/adv_single_segment_desc"
-                        android:textColor="@color/text_subtitle"
+                        android:textColor="?attr/appSubtleTextColor"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -497,7 +497,7 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="20dp"
                 android:text="@string/adv_initial_prompt_title"
-                android:textColor="@color/text"
+                android:textColor="?attr/appTextColor"
                 android:textSize="16sp" />
 
             <com.google.android.material.textfield.TextInputLayout
@@ -527,7 +527,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/adv_initial_prompt_desc"
-                android:textColor="@color/text_subtitle"
+                android:textColor="?attr/appSubtleTextColor"
                 android:textSize="13sp" />
 
             <LinearLayout
@@ -547,14 +547,14 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/adv_prev_context_title"
-                        android:textColor="@color/text"
+                        android:textColor="?attr/appTextColor"
                         android:textSize="16sp" />
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/adv_prev_context_desc"
-                        android:textColor="@color/text_subtitle"
+                        android:textColor="?attr/appSubtleTextColor"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -582,14 +582,14 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/adv_cleanup_title"
-                        android:textColor="@color/text"
+                        android:textColor="?attr/appTextColor"
                         android:textSize="16sp" />
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/adv_cleanup_desc"
-                        android:textColor="@color/text_subtitle"
+                        android:textColor="?attr/appSubtleTextColor"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -617,14 +617,14 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/adv_whisper_debug_title"
-                        android:textColor="@color/text"
+                        android:textColor="?attr/appTextColor"
                         android:textSize="16sp" />
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/adv_whisper_debug_desc"
-                        android:textColor="@color/text_subtitle"
+                        android:textColor="?attr/appSubtleTextColor"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -650,7 +650,7 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="4dp"
                 android:text="@string/adv_section_tts_caption"
-                android:textColor="@color/text_subtitle"
+                android:textColor="?attr/appSubtleTextColor"
                 android:textSize="13sp" />
 
             <TextView
@@ -659,7 +659,7 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="16dp"
                 android:text="@string/adv_tts_rate_title"
-                android:textColor="@color/text"
+                android:textColor="?attr/appTextColor"
                 android:textSize="16sp" />
 
             <com.google.android.material.slider.Slider
@@ -674,7 +674,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/adv_tts_rate_desc"
-                android:textColor="@color/text_subtitle"
+                android:textColor="?attr/appSubtleTextColor"
                 android:textSize="13sp" />
 
             <TextView
@@ -683,7 +683,7 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="20dp"
                 android:text="@string/adv_tts_pitch_title"
-                android:textColor="@color/text"
+                android:textColor="?attr/appTextColor"
                 android:textSize="16sp" />
 
             <com.google.android.material.slider.Slider
@@ -698,7 +698,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/adv_tts_pitch_desc"
-                android:textColor="@color/text_subtitle"
+                android:textColor="?attr/appSubtleTextColor"
                 android:textSize="13sp" />
 
         </LinearLayout>

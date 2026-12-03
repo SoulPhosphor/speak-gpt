@@ -101,7 +101,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/recovery_choice_protected_title"
-                        android:textColor="@color/text"
+                        android:textColor="?attr/appTextColor"
                         android:textSize="17sp"
                         android:textStyle="bold" />
 
@@ -110,7 +110,7 @@
                         android:layout_height="wrap_content"
                         android:paddingTop="6dp"
                         android:text="@string/recovery_choice_protected_desc"
-                        android:textColor="@color/text_subtitle"
+                        android:textColor="?attr/appSubtleTextColor"
                         android:textSize="14sp" />
                 </LinearLayout>
 
@@ -129,7 +129,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/recovery_choice_unencrypted_title"
-                        android:textColor="@color/text"
+                        android:textColor="?attr/appTextColor"
                         android:textSize="17sp"
                         android:textStyle="bold" />
 
@@ -138,7 +138,7 @@
                         android:layout_height="wrap_content"
                         android:paddingTop="6dp"
                         android:text="@string/recovery_choice_unencrypted_desc"
-                        android:textColor="@color/text_subtitle"
+                        android:textColor="?attr/appSubtleTextColor"
                         android:textSize="14sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -167,7 +167,7 @@
                     android:background="@drawable/expandable_window_background_16"
                     android:fontFamily="monospace"
                     android:padding="16dp"
-                    android:textColor="@color/text"
+                    android:textColor="?attr/appTextColor"
                     android:textIsSelectable="true"
                     android:textSize="18sp"
                     android:textStyle="bold" />
@@ -177,7 +177,7 @@
                     android:layout_height="wrap_content"
                     android:paddingTop="12dp"
                     android:text="@string/recovery_code_safety"
-                    android:textColor="@color/text_subtitle"
+                    android:textColor="?attr/appSubtleTextColor"
                     android:textSize="14sp" />
 
                 <com.google.android.material.button.MaterialButton
@@ -225,7 +225,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/recovery_password_explain"
-                    android:textColor="@color/text_subtitle"
+                    android:textColor="?attr/appSubtleTextColor"
                     android:textSize="14sp" />
 
                 <EditText
@@ -237,7 +237,7 @@
                     android:hint="@string/recovery_password_label"
                     android:importantForAutofill="no"
                     android:inputType="textPassword"
-                    android:textColor="@color/text" />
+                    android:textColor="?attr/appTextColor" />
 
                 <EditText
                     android:id="@+id/edit_password_confirm"
@@ -248,7 +248,7 @@
                     android:hint="@string/recovery_password_confirm_label"
                     android:importantForAutofill="no"
                     android:inputType="textPassword"
-                    android:textColor="@color/text" />
+                    android:textColor="?attr/appTextColor" />
 
                 <TextView
                     android:id="@+id/text_password_error"
@@ -288,7 +288,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/recovery_confirm_prompt"
-                    android:textColor="@color/text"
+                    android:textColor="?attr/appTextColor"
                     android:textSize="15sp" />
 
                 <EditText
@@ -301,7 +301,7 @@
                     android:hint="@string/recovery_your_code"
                     android:importantForAutofill="no"
                     android:inputType="textVisiblePassword"
-                    android:textColor="@color/text" />
+                    android:textColor="?attr/appTextColor" />
 
                 <TextView
                     android:id="@+id/text_confirm_error"
@@ -334,7 +334,7 @@
                     android:id="@+id/text_result"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/text"
+                    android:textColor="?attr/appTextColor"
                     android:textIsSelectable="true"
                     android:textSize="16sp" />
 
@@ -343,7 +343,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:paddingTop="8dp"
-                    android:textColor="@color/text_subtitle"
+                    android:textColor="?attr/appSubtleTextColor"
                     android:textIsSelectable="true"
                     android:textSize="14sp"
                     android:visibility="gone" />

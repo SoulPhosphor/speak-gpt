@@ -24,4 +24,5 @@
          four on the Chat Bookmarks page. -->
     <integer name="bookmark_details_notes_lines">10</integer>
     <integer name="chat_bookmarks_notes_min_lines">4</integer>
+    <integer name="splash_animation_duration_ms">1200</integer>
 </resources>

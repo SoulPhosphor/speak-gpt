@@ -79,7 +79,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:gravity="center_horizontal"
-            android:textColor="@color/text_subtitle"
+            android:textColor="?attr/appSubtleTextColor"
             android:textSize="13sp"
             tools:text="Date Added: July 5, 2026" />
 
@@ -89,7 +89,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:textColor="@color/text"
+            android:textColor="?attr/appTextColor"
             android:textSize="15sp"
             android:textStyle="bold"
             android:visibility="gone"

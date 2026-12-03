@@ -23,7 +23,6 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
 import cat.ereza.customactivityoncrash.config.CaocConfig
-import com.google.android.material.color.DynamicColors
 import org.conscrypt.Conscrypt
 import org.teslasoft.assistant.preferences.username.DefaultUsernameFill
 import org.teslasoft.assistant.R
@@ -61,10 +60,9 @@ import java.security.Security
  * the app and any necessary components.
  *
  * This implementation calls the [onCreate] method of the superclass [Application] and
- * applies dynamic colors to the activities of the app using the [DynamicColors] class.
+ * initializes the shared app services. Appearance comes from the app palette.
  *
  * @see [Application.onCreate]
- * @see [DynamicColors.applyToActivitiesIfAvailable]
  */
 class MainApplication : Application() {
     // App-wide memory heartbeat. A dedicated background thread so the sample —
@@ -107,7 +105,6 @@ class MainApplication : Application() {
         // "sessionMin/uptime" field measures from here (touches the lazy init).
         MemoryDiagnostics.processUptimeMinutes()
 
-        DynamicColors.applyToActivitiesIfAvailable(this)
         // Conversation index notices appear on the screen in front (Step 11).
         org.teslasoft.assistant.ui.conversationindex.ConversationIndexNotices.register(this)
         // Conversation indexing continues after the app is closed (Step 13).

@@ -1682,7 +1682,7 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
                 val row = TextView(context).apply {
                     text = (i + 1).toString()
                     setTextColor(foreground)
-                    textSize = 15f
+                    androidx.core.widget.TextViewCompat.setTextAppearance(this, R.style.TextAppearance_App_BodyMedium)
                     gravity = Gravity.CENTER
                     minWidth = (density * 44f).toInt()
                     val vpad = (density * 8f).toInt()
@@ -2372,9 +2372,9 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
             } else {
                 resolveThemeColor(
                     if (isBot) {
-                        androidx.appcompat.R.attr.colorPrimary
+                        R.attr.appAssistantMessageTextColor
                     } else {
-                        com.google.android.material.R.attr.colorSurface
+                        R.attr.appUserMessageTextColor
                     }
                 )
             }

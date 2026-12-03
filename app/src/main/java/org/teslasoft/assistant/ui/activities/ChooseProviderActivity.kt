@@ -520,7 +520,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
                 } else {
                     "${index + 1}. $name"
                 }
-                textSize = 14f
+                androidx.core.widget.TextViewCompat.setTextAppearance(this, R.style.TextAppearance_App_BodySmall)
                 setTextColor(
                     resolveAttrColor(if (unavailable) R.attr.appSubtleTextColor else R.attr.appTextColor)
                 )

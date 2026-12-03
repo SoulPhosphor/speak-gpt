@@ -106,7 +106,7 @@
                     android:layout_height="wrap_content"
                     android:paddingBottom="8dp"
                     android:text="@string/mem_review_select_hint"
-                    android:textColor="@color/text_subtitle"
+                    android:textColor="?attr/appSubtleTextColor"
                     android:textSize="13sp" />
 
                 <com.google.android.material.button.MaterialButton

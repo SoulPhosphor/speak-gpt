@@ -96,7 +96,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="debug.chat.name"
-                    android:textColor="@color/text_title"
+                    android:textColor="?attr/appTitleTextColor"
                     android:textSize="18sp" />
 
                 <TextView
@@ -106,7 +106,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="debug.message.content"
-                    android:textColor="@color/text_subtitle" />
+                    android:textColor="?attr/appSubtleTextColor" />
 
                 <TextView
                     android:id="@+id/model_name"
@@ -114,7 +114,7 @@
                     android:layout_height="wrap_content"
                     android:alpha="0.5"
                     android:text="debug.model.name"
-                    android:textColor="@color/text_subtitle"
+                    android:textColor="?attr/appSubtleTextColor"
                     android:visibility="gone" />
 
                 <TextView
@@ -124,7 +124,7 @@
                     android:alpha="0.7"
                     android:ellipsize="end"
                     android:lines="1"
-                    android:textColor="@color/text_subtitle"
+                    android:textColor="?attr/appSubtleTextColor"
                     android:textSize="12sp"
                     android:visibility="gone" />
             </LinearLayout>

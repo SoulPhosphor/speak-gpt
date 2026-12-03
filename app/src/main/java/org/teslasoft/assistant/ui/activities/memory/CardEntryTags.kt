@@ -55,7 +55,7 @@ object CardEntryTags {
             val chip = Chip(activity).apply {
                 text = tag.name
                 setTextColor(accent)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                androidx.core.widget.TextViewCompat.setTextAppearance(this, R.style.TextAppearance_App_Body)
                 chipBackgroundColor = ColorStateList.valueOf(Color.TRANSPARENT)
                 chipStrokeColor = ColorStateList.valueOf(accent)
                 chipStrokeWidth = strokeW

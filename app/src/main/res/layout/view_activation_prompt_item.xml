@@ -62,7 +62,7 @@
             android:ellipsize="end"
             android:maxLines="2"
             android:text="Prompt preview"
-            android:textColor="@color/text_subtitle"
+            android:textColor="?attr/appSubtleTextColor"
             android:textSize="14sp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@+id/btn_edit_activation_prompt"

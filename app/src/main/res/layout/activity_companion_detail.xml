@@ -89,7 +89,7 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="6dp"
                 android:text="@string/mem_comp_identity_hint"
-                android:textColor="@color/text_subtitle"
+                android:textColor="?attr/appSubtleTextColor"
                 android:textSize="13sp" />
 
             <!-- ============ Draft / approve ============ -->
@@ -105,7 +105,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/mem_comp_draft_notice"
-                    android:textColor="@color/text_subtitle"
+                    android:textColor="?attr/appSubtleTextColor"
                     android:textSize="13sp" />
 
                 <com.google.android.material.button.MaterialButton
@@ -142,7 +142,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/mem_comp_participation_section"
-                    android:textColor="@color/text"
+                    android:textColor="?attr/appTextColor"
                     android:textSize="16sp" />
 
                 <TextView
@@ -150,7 +150,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
-                    android:textColor="@color/text_subtitle"
+                    android:textColor="?attr/appSubtleTextColor"
                     android:textSize="14sp" />
             </LinearLayout>
 
@@ -159,7 +159,7 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="8dp"
                 android:text="@string/mem_comp_participation_hint"
-                android:textColor="@color/text_subtitle"
+                android:textColor="?attr/appSubtleTextColor"
                 android:textSize="13sp" />
 
             <!-- ============ Memories (into the central browser, this companion) ============ -->

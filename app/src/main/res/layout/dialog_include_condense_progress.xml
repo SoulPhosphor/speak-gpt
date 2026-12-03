@@ -22,7 +22,7 @@
         android:paddingTop="16dp"
         android:paddingBottom="8dp"
         android:text="@string/include_condense_working"
-        android:textColor="@color/text"
+        android:textColor="?attr/appTextColor"
         android:textSize="16sp" />
 
     <!-- Provider/app failure detail, shown only after a failure. -->

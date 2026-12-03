@@ -35,16 +35,17 @@ class GlobalPreferences private constructor(private var gp: SharedPreferences) {
      * @return amoled pitch black mode
      * */
     fun getAmoledPitchBlack() : Boolean {
-        return gp.getBoolean("amoled_pitch_black", false)
+        // Legacy preference is retained on disk; palettes now own the appearance.
+        return false
     }
 
     /**
      * Get UI color palette (see ui-redesign-plan.md). Global, not per-chat.
      *
-     * @return palette key, default "violet" (the app's original look)
+     * @return palette key, default "base" (the temporary shared base)
      * */
     fun getUiPalette() : String {
-        return gp.getString("ui_palette", "violet") ?: "violet"
+        return gp.getString("ui_palette", "base") ?: "base"
     }
 
     /**

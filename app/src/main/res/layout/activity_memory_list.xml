@@ -221,7 +221,7 @@
         android:gravity="center"
         android:paddingTop="48dp"
         android:text="@string/memory_list_empty"
-        android:textColor="@color/text_subtitle"
+        android:textColor="?attr/appSubtleTextColor"
         android:textSize="15sp"
         android:visibility="gone"
         app:layout_constraintEnd_toEndOf="parent"

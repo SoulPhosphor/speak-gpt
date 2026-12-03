@@ -14,7 +14,7 @@
         android:paddingTop="8dp"
         android:paddingBottom="8dp"
         android:text="@string/include_reduce_hint"
-        android:textColor="@color/text"
+        android:textColor="?attr/appTextColor"
         android:textSize="16sp" />
 
     <include layout="@layout/dialog_two_actions_cancel_first" />
@@ -26,6 +26,6 @@
         android:layout_marginHorizontal="24dp"
         android:layout_marginBottom="16dp"
         android:text="@string/include_reduce_never_show"
-        android:textColor="@color/text" />
+        android:textColor="?attr/appTextColor" />
 
 </LinearLayout>

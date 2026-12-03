@@ -101,7 +101,7 @@
                                 android:gravity="left|center_vertical"
                                 android:text="@string/app_name"
                                 android:textAppearance="?android:attr/textAppearanceLarge"
-                                android:textColor="@color/text_title"
+                                android:textColor="?attr/appTitleTextColor"
                                 android:textSize="24sp"
                                 android:textStyle="bold" />
 

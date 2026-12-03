@@ -84,7 +84,7 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="16dp"
                 android:text="@string/advanced_memory_intro"
-                android:textColor="@color/text_subtitle"
+                android:textColor="?attr/appSubtleTextColor"
                 android:textSize="14sp" />
 
             <!-- ============ System Status ============ -->
@@ -103,7 +103,7 @@
                 android:layout_height="wrap_content"
                 android:paddingTop="12dp"
                 android:text="@string/memory_status_loading"
-                android:textColor="@color/text"
+                android:textColor="?attr/appTextColor"
                 android:textIsSelectable="true"
                 android:textSize="15sp" />
             <!-- Rebuild Memory Index. The embedding models themselves moved to
@@ -120,7 +120,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingTop="8dp"
-                android:textColor="@color/text_subtitle"
+                android:textColor="?attr/appSubtleTextColor"
                 android:textSize="13sp" />
         </LinearLayout>
     </ScrollView>

@@ -479,7 +479,8 @@ class Preferences internal constructor(
      * @return amoled pitch black mode
      * */
     fun getAmoledPitchBlack() : Boolean {
-        return getGlobalBoolean("amoled_pitch_black", false)
+        // Legacy preference is retained on disk; palettes now own the appearance.
+        return false
     }
 
     /**

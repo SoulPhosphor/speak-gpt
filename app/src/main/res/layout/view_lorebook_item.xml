@@ -62,7 +62,7 @@
             android:ellipsize="end"
             android:maxLines="2"
             android:text="@string/memory_content_hint"
-            android:textColor="@color/text_subtitle"
+            android:textColor="?attr/appSubtleTextColor"
             android:textSize="14sp"
             app:layout_constraintEnd_toStartOf="@+id/btn_edit_memory"
             app:layout_constraintStart_toStartOf="parent"

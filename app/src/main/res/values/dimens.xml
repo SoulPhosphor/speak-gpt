@@ -17,6 +17,86 @@
 **************************************************************************/
 -->
 <resources>
+    <!-- Shared typography scale. Component roles below keep today's sizes,
+         but let one coordinated scale change reach every shared component.
+         Keep special display roles separate from ordinary reading text. -->
+    <dimen name="typography_fine_print">11sp</dimen>
+    <dimen name="typography_metadata">12sp</dimen>
+    <dimen name="typography_caption">13sp</dimen>
+    <dimen name="typography_body_small">14sp</dimen>
+    <dimen name="typography_body_medium">15sp</dimen>
+    <dimen name="typography_body">16sp</dimen>
+    <dimen name="typography_list_title">17sp</dimen>
+    <dimen name="typography_section_title">18sp</dimen>
+    <dimen name="typography_title">20sp</dimen>
+    <dimen name="typography_page_title">24sp</dimen>
+    <dimen name="typography_usage_total">31sp</dimen>
+
+    <!-- Semantic component sizes: independently adjustable when needed. -->
+    <dimen name="chart_cell_text_size">@dimen/typography_caption</dimen>
+    <dimen name="chat_action_menu_label_text_size">@dimen/typography_body</dimen>
+    <dimen name="chat_summary_marker_text_size">@dimen/typography_body_small</dimen>
+    <dimen name="chat_thinking_body_text_size">@dimen/typography_body_small</dimen>
+    <dimen name="chat_thinking_label_text_size">@dimen/typography_caption</dimen>
+    <dimen name="check_option_text_size">@dimen/typography_body_medium</dimen>
+    <dimen name="dropdown_label_text_size">@dimen/typography_body</dimen>
+    <dimen name="dropdown_value_text_size">@dimen/typography_body_small</dimen>
+    <dimen name="failure_detail_text_size">@dimen/typography_metadata</dimen>
+    <dimen name="field_counter_text_size">@dimen/typography_caption</dimen>
+    <dimen name="field_error_notice_text_size">@dimen/typography_body_medium</dimen>
+    <dimen name="field_error_text_size">@dimen/typography_caption</dimen>
+    <dimen name="field_hint_text_size">@dimen/typography_caption</dimen>
+    <dimen name="field_label_text_size">@dimen/typography_body</dimen>
+    <dimen name="field_number_blank_text_size">@dimen/typography_body</dimen>
+    <dimen name="flat_chat_row_metadata_text_size">@dimen/typography_caption</dimen>
+    <dimen name="flat_chat_row_snippet_text_size">@dimen/typography_body_small</dimen>
+    <dimen name="flat_chat_row_title_text_size">@dimen/typography_list_title</dimen>
+    <dimen name="include_label_text_size">@dimen/typography_caption</dimen>
+    <dimen name="include_name_text_size">@dimen/typography_body_small</dimen>
+    <dimen name="include_notice_text_size">@dimen/typography_caption</dimen>
+    <dimen name="include_weight_text_size">@dimen/typography_metadata</dimen>
+    <dimen name="name_entry_field_text_size">@dimen/typography_body</dimen>
+    <dimen name="pick_list_row_text_size">@dimen/typography_body</dimen>
+    <dimen name="pick_list_title_text_size">@dimen/typography_page_title</dimen>
+    <dimen name="prompt_tab_add_text_size">@dimen/typography_title</dimen>
+    <dimen name="prompt_tab_text_size">@dimen/typography_body_small</dimen>
+    <dimen name="quick_settings_action_value_text_size">@dimen/typography_body_medium</dimen>
+    <dimen name="quick_settings_lorebook_heading_text_size">@dimen/typography_body_medium</dimen>
+    <dimen name="response_version_count_text_size">@dimen/typography_caption</dimen>
+    <dimen name="row_radio_text_size">@dimen/typography_body</dimen>
+    <dimen name="row_selector_label_text_size">@dimen/typography_body</dimen>
+    <dimen name="row_subtitle_text_size">@dimen/typography_caption</dimen>
+    <dimen name="row_title_text_size">@dimen/typography_body</dimen>
+    <dimen name="row_trailing_status_error_text_size">@dimen/typography_body_small</dimen>
+    <dimen name="screen_intro_text_size">@dimen/typography_body_small</dimen>
+    <dimen name="search_status_text_size">@dimen/typography_body_small</dimen>
+    <dimen name="section_hint_text_size">@dimen/typography_caption</dimen>
+    <dimen name="summary_section_header_text_size">@dimen/typography_caption</dimen>
+    <dimen name="text_link_text_size">@dimen/typography_body_small</dimen>
+    <dimen name="usage_cache_rate_label_text_size">@dimen/typography_caption</dimen>
+    <dimen name="usage_cache_rate_value_text_size">@dimen/typography_caption</dimen>
+    <dimen name="usage_model_functions_text_size">@dimen/typography_metadata</dimen>
+    <dimen name="usage_model_meta_text_size">@dimen/typography_fine_print</dimen>
+    <dimen name="usage_model_name_text_size">@dimen/typography_title</dimen>
+    <dimen name="usage_model_total_text_size">@dimen/typography_section_title</dimen>
+    <dimen name="usage_price_caption_text_size">@dimen/typography_fine_print</dimen>
+    <dimen name="usage_price_fact_label_text_size">@dimen/typography_fine_print</dimen>
+    <dimen name="usage_price_fact_value_text_size">@dimen/typography_metadata</dimen>
+    <dimen name="usage_provider_meta_text_size">@dimen/typography_fine_print</dimen>
+    <dimen name="usage_provider_total_label_text_size">@dimen/typography_fine_print</dimen>
+    <dimen name="usage_provider_total_text_size">@dimen/typography_body</dimen>
+    <dimen name="usage_section_pill_text_size">@dimen/typography_title</dimen>
+    <dimen name="usage_table_header_label_text_size">@dimen/typography_fine_print</dimen>
+    <dimen name="usage_table_header_quantity_text_size">@dimen/typography_fine_print</dimen>
+    <dimen name="usage_table_label_text_size">@dimen/typography_body_small</dimen>
+    <dimen name="usage_table_quantity_text_size">@dimen/typography_body_small</dimen>
+    <dimen name="usage_total_cost_text_size">@dimen/typography_usage_total</dimen>
+    <dimen name="usage_total_label_text_size">@dimen/typography_metadata</dimen>
+    <dimen name="usage_total_meta_text_size">@dimen/typography_metadata</dimen>
+    <dimen name="voice_browser_action_text_size">@dimen/typography_metadata</dimen>
+    <dimen name="voice_browser_segment_text_size">@dimen/typography_body_small</dimen>
+    <dimen name="voice_identity_dialog_radio_button_text_size">@dimen/typography_body_small</dimen>
+
     <dimen name="drawer_row_padding_start">20dp</dimen>
     <dimen name="drawer_nested_indent">20dp</dimen>
     <dimen name="conversation_mode_selector_height">56dp</dimen>
@@ -465,4 +545,7 @@
     <dimen name="memory_token_meter_track">4dp</dimen>
     <dimen name="memory_token_meter_page_inset">20dp</dimen>
     <dimen name="memory_pair_action_gap">8dp</dimen>
+    <dimen name="chat_reading_surface_corner_radius">16dp</dimen>
+    <dimen name="chat_composer_input_padding_horizontal">8dp</dimen>
+    <dimen name="chat_composer_input_padding_vertical">13dp</dimen>
 </resources>

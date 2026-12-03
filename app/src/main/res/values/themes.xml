@@ -1,13 +1,23 @@
 <resources>
     <!-- Base application theme. -->
-    <style name="Theme.App" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Theme.App" parent="Base.Theme.App" />
+
+    <style name="Base.Theme.App" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="appPageBackgroundColor">?attr/colorSurface</item>
+        <item name="appInputBackgroundColor">?attr/colorSurfaceContainerHigh</item>
+        <item name="appInputTextColor">?attr/appTextColor</item>
+        <item name="appUserMessageBackgroundColor">?attr/colorPrimary</item>
+        <item name="appUserMessageTextColor">?attr/colorSurface</item>
+        <item name="appAssistantMessageBackgroundColor">?attr/colorSurfaceContainerHigh</item>
+        <item name="appAssistantMessageTextColor">?attr/colorPrimary</item>
+        <item name="appFontFamily">@font/default_font</item>
         <item name="appUsageModelBackgroundColor">?attr/colorPrimaryContainer</item>
         <item name="appUsageModelTextColor">?attr/colorOnPrimaryContainer</item>
         <item name="appUsageProviderBackgroundColor">?attr/colorSurfaceContainerHigh</item>
-        <item name="colorPrimary">@color/accent_500</item>
-        <item name="colorOnPrimary">@color/white</item>
-        <item name="colorSecondary">@color/accent_100</item>
-        <item name="colorOnSecondary">@color/black</item>
+        <item name="colorPrimary">@color/accent_900</item>
+        <item name="colorOnPrimary">@color/window_background</item>
+        <item name="colorSecondary">@color/accent_900</item>
+        <item name="colorOnSecondary">@color/window_background</item>
         <item name="colorAccent">@color/accent_900</item>
         <item name="appRowTitleColor">@color/text</item>
         <item name="appRowSubtitleColor">@color/text_subtitle</item>
@@ -22,11 +32,11 @@
         <item name="appDropdownDisabledBorderColor">@color/dropdown_disabled_border</item>
         <item name="android:windowContentTransitions">true</item>
         <item name="android:statusBarColor">@color/window_background</item>
-        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightStatusBar">false</item>
         <item name="android:navigationBarColor">@color/window_background</item>
         <item name="android:windowBackground">@color/window_background</item>
         <item name="android:typeface">sans</item>
-        <item name="android:fontFamily">@font/roboto_ttf</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
         <item name="bottomSheetDialogTheme">@style/ThemeOverlay.App.BottomSheetDialog</item>
         <!-- Owner ruling (July 2026): buttons are semi-square, not pills. This
              is the single shared shape for every default MaterialButton (Save,
@@ -58,6 +68,34 @@
         <item name="trackStopIndicatorSize">@dimen/progress_bar_stop_indicator</item>
     </style>
 
+    <!-- Typography-only styles for views created in code. Geometry and
+         state colors stay with their component styles and palette zones. -->
+    <style name="TextAppearance.App.Body" parent="">
+        <item name="android:fontFamily">?attr/appFontFamily</item>
+        <item name="fontFamily">?attr/appFontFamily</item>
+        <item name="android:textSize">@dimen/typography_body</item>
+    </style>
+    <style name="TextAppearance.App.BodySmall" parent="">
+        <item name="android:fontFamily">?attr/appFontFamily</item>
+        <item name="fontFamily">?attr/appFontFamily</item>
+        <item name="android:textSize">@dimen/typography_body_small</item>
+    </style>
+    <style name="TextAppearance.App.BodyMedium" parent="">
+        <item name="android:fontFamily">?attr/appFontFamily</item>
+        <item name="fontFamily">?attr/appFontFamily</item>
+        <item name="android:textSize">@dimen/typography_body_medium</item>
+    </style>
+    <style name="TextAppearance.App.Caption" parent="">
+        <item name="android:fontFamily">?attr/appFontFamily</item>
+        <item name="fontFamily">?attr/appFontFamily</item>
+        <item name="android:textSize">@dimen/typography_caption</item>
+    </style>
+    <style name="TextAppearance.App.ListTitle" parent="">
+        <item name="android:fontFamily">?attr/appFontFamily</item>
+        <item name="fontFamily">?attr/appFontFamily</item>
+        <item name="android:textSize">@dimen/typography_list_title</item>
+    </style>
+
     <!-- Default filled button, reshaped to 4dp corners (owner: no pills). -->
     <style name="App.Button" parent="Widget.Material3.Button">
         <item name="shapeAppearanceOverlay">@style/ShapeAppearance.App.Button</item>
@@ -76,7 +114,10 @@
         <item name="cornerSize">@dimen/button_corner_radius</item>
     </style>
 
-    <style name="TextAppearance.App.Button" parent="TextAppearance.Material3.LabelLarge" />
+    <style name="TextAppearance.App.Button" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:fontFamily">?attr/appFontFamily</item>
+        <item name="fontFamily">?attr/appFontFamily</item>
+    </style>
 
     <!-- Filled current button appearance. -->
     <style name="AppButton.Primary" parent="Widget.Material3.Button">
@@ -259,8 +300,9 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginEnd">6dp</item>
         <item name="android:textColor">?attr/colorPrimary</item>
-        <item name="android:textSize">13sp</item>
+        <item name="android:textSize">@dimen/include_label_text_size</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.Include.Name" parent="">
@@ -270,7 +312,8 @@
         <item name="android:maxLines">1</item>
         <item name="android:ellipsize">middle</item>
         <item name="android:textColor">?attr/appTextColor</item>
-        <item name="android:textSize">14sp</item>
+        <item name="android:textSize">@dimen/include_name_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- The "~N tokens" weight readout. Subtitle colour/size so it reads as
@@ -281,7 +324,8 @@
         <item name="android:layout_marginStart">8dp</item>
         <item name="android:maxLines">1</item>
         <item name="android:textColor">?attr/appSubtleTextColor</item>
-        <item name="android:textSize">12sp</item>
+        <item name="android:textSize">@dimen/include_weight_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.Include.Action" parent="">
@@ -301,7 +345,8 @@
         <item name="android:paddingEnd">12dp</item>
         <item name="android:paddingBottom">6dp</item>
         <item name="android:textColor">?attr/appSubtleTextColor</item>
-        <item name="android:textSize">13sp</item>
+        <item name="android:textSize">@dimen/include_notice_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- Shared chevron-row styles, preserving the current Memory Manager row
@@ -335,7 +380,8 @@
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:textColor">?attr/appRowTitleColor</item>
-        <item name="android:textSize">16sp</item>
+        <item name="android:textSize">@dimen/row_title_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- Explanatory subtext always wraps in full; never truncate it (owner
@@ -344,7 +390,8 @@
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:textColor">?attr/appRowSubtitleColor</item>
-        <item name="android:textSize">13sp</item>
+        <item name="android:textSize">@dimen/row_subtitle_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.Row.Chevron" parent="">
@@ -457,6 +504,7 @@
         <item name="android:textColor">?attr/appTitleTextColor</item>
         <item name="android:textSize">@dimen/progress_dialog_title_size</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.ProgressDialog.Percent" parent="">
@@ -465,6 +513,7 @@
         <item name="android:layout_marginStart">@dimen/progress_dialog_percent_gap</item>
         <item name="android:textColor">?attr/appSubtleTextColor</item>
         <item name="android:textSize">@dimen/progress_dialog_percent_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.ProgressDialog.Bar" parent="Widget.App.ProgressBar">
@@ -490,6 +539,7 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:textColor">?attr/appSubtleTextColor</item>
         <item name="android:textSize">@dimen/progress_dialog_status_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- The looping dots after the status; decorative, so screen readers
@@ -506,6 +556,7 @@
         <item name="android:textColor">?attr/appSubtleTextColor</item>
         <item name="android:textSize">@dimen/progress_dialog_model_size</item>
         <item name="android:visibility">gone</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- Smaller secondary stage row; reuses the model line's typography and theme. -->
@@ -531,6 +582,7 @@
         <item name="android:layout_marginTop">@dimen/progress_dialog_explanation_gap</item>
         <item name="android:textColor">?attr/appTitleTextColor</item>
         <item name="android:textSize">@dimen/progress_dialog_explanation_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.Dialog.Actions.EndRow" parent="">
@@ -636,8 +688,9 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginStart">16dp</item>
         <item name="android:textColor">?attr/colorPrimary</item>
-        <item name="android:textSize">16sp</item>
+        <item name="android:textSize">@dimen/row_selector_label_text_size</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- Right-aligned current value for Widget.App.Row.Selector. -->
@@ -708,7 +761,8 @@
         <item name="android:paddingBottom">8dp</item>
         <item name="android:buttonTint">?attr/colorPrimary</item>
         <item name="android:textColor">?attr/appRowTitleColor</item>
-        <item name="android:textSize">16sp</item>
+        <item name="android:textSize">@dimen/row_radio_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- Voice-input option whose label turns the theme's error color while it
@@ -735,7 +789,8 @@
         <item name="android:gravity">center_vertical|end</item>
         <item name="android:paddingHorizontal">12dp</item>
         <item name="android:textColor">?attr/colorError</item>
-        <item name="android:textSize">14sp</item>
+        <item name="android:textSize">@dimen/row_trailing_status_error_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- Trailing settings gear on a row: opens that option's own screen. -->
@@ -775,7 +830,8 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">24dp</item>
         <item name="android:textColor">?attr/appTitleTextColor</item>
-        <item name="android:textSize">24sp</item>
+        <item name="android:textSize">@dimen/pick_list_title_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.PickList.Row" parent="">
@@ -784,7 +840,8 @@
         <item name="android:gravity">center_vertical</item>
         <item name="android:paddingStart">8dp</item>
         <item name="android:paddingEnd">8dp</item>
-        <item name="android:textSize">16sp</item>
+        <item name="android:textSize">@dimen/pick_list_row_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- Unselected-state text for Widget.App.PickList.Row: same row-title
@@ -904,6 +961,7 @@
         <item name="android:autoSizeMinTextSize">@dimen/section_title_text_size</item>
         <item name="android:autoSizeMaxTextSize">@dimen/header_title_default_size</item>
         <item name="android:autoSizeStepGranularity">@dimen/header_title_size_step</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.ActionBar.Title" parent="Widget.App.HeaderTitle">
@@ -919,6 +977,7 @@
     <style name="Widget.App.ActionBar.Title.Compact" parent="Widget.App.ActionBar.Title">
         <item name="android:textSize">@dimen/header_title_compact_size</item>
         <item name="android:autoSizeMaxTextSize">@dimen/header_title_compact_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.ActionBar.Title.BeforeAction" parent="Widget.App.HeaderTitle">
@@ -932,6 +991,7 @@
     <style name="Widget.App.ActionBar.Title.BeforeAction.Compact" parent="Widget.App.ActionBar.Title.BeforeAction">
         <item name="android:textSize">@dimen/header_title_compact_size</item>
         <item name="android:autoSizeMaxTextSize">@dimen/header_title_compact_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- Standalone top headers without a containing action bar. -->
@@ -948,6 +1008,7 @@
         <item name="android:autoSizeTextType">none</item>
         <item name="android:textSize">@dimen/section_title_text_size</item>
         <item name="android:gravity">center</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- Left-aligned title for any Widget.App.ActionBar header that also has
@@ -1106,6 +1167,7 @@
         <item name="layout_constraintEnd_toStartOf">@+id/btn_close</item>
         <item name="layout_constraintStart_toStartOf">parent</item>
         <item name="layout_constraintTop_toTopOf">parent</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- Shared label-above-box form field (owner ruling, July 20 2026; see
@@ -1127,9 +1189,10 @@
              2026 — e.g. "Additional lorebooks" on the Edit Companion screen).
              Shared, so every screen using this label style — including the
              roleplay character card — moves together, which is the point. -->
-        <item name="android:textSize">16sp</item>
+        <item name="android:textSize">@dimen/field_label_text_size</item>
         <item name="android:textStyle">bold</item>
         <item name="android:layout_marginBottom">@dimen/field_label_box_gap</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- Optional small explanatory line under a field's Label, above its Box
@@ -1144,7 +1207,8 @@
         <item name="android:layout_marginTop">2dp</item>
         <item name="android:layout_marginBottom">@dimen/field_label_box_gap</item>
         <item name="android:textColor">?attr/appSubtleTextColor</item>
-        <item name="android:textSize">13sp</item>
+        <item name="android:textSize">@dimen/field_hint_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- Temporary save feedback changes only the drawable tint, never the background. -->
@@ -1167,7 +1231,8 @@
         <item name="android:paddingEnd">0dp</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:textColor">?attr/colorPrimary</item>
-        <item name="android:textSize">14sp</item>
+        <item name="android:textSize">@dimen/text_link_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- Inline validation / warning line directly under a field's Box. Color
@@ -1179,7 +1244,8 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">4dp</item>
         <item name="android:textColor">?attr/colorError</item>
-        <item name="android:textSize">13sp</item>
+        <item name="android:textSize">@dimen/field_error_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.Field.Error.PageInset" parent="Widget.App.Field.Error">
@@ -1219,6 +1285,7 @@
         <item name="android:textStyle">normal</item>
         <item name="android:textColor">?attr/appTextColor</item>
         <item name="android:gravity">top|start</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
     <!-- A normal label-sized primary button, centered in the saved-style box
          (owner ruling, Oct 9 2026). -->
@@ -1410,6 +1477,7 @@
         <item name="android:textIsSelectable">true</item>
         <item name="android:textSize">@dimen/message_details_text_size</item>
         <item name="android:visibility">gone</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
     <style name="Widget.App.MessageDetails.Value" parent="Widget.App.MessageDetails.FirstValue">
         <item name="android:layout_marginTop">@dimen/message_details_line_gap</item>
@@ -1420,6 +1488,7 @@
         <item name="android:textColor">?attr/appSubtleTextColor</item>
         <item name="android:textSize">@dimen/message_details_text_size</item>
         <item name="android:visibility">gone</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- Live character count, right-aligned directly under a field's Box. -->
@@ -1429,7 +1498,8 @@
         <item name="android:layout_marginTop">4dp</item>
         <item name="android:gravity">end</item>
         <item name="android:textColor">?attr/appSubtleTextColor</item>
-        <item name="android:textSize">13sp</item>
+        <item name="android:textSize">@dimen/field_counter_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- Counter for a capped list: turns the theme's error color once the cap
@@ -1440,7 +1510,8 @@
 
     <!-- Red notice under a capped list's entry field, ordinary body size. -->
     <style name="Widget.App.Field.Error.Notice">
-        <item name="android:textSize">15sp</item>
+        <item name="android:textSize">@dimen/field_error_notice_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- Bordered list of removable text entries (API Voice Service custom
@@ -1517,6 +1588,7 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:textColor">?attr/appSubtleTextColor</item>
         <item name="android:textSize">@dimen/list_tools_pending_count_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- Shown right after the view dropdown while filters narrow the current
@@ -1563,7 +1635,8 @@
         <item name="android:ellipsize">end</item>
         <item name="android:maxLines">1</item>
         <item name="android:textColor">?attr/appTextColor</item>
-        <item name="android:textSize">14sp</item>
+        <item name="android:textSize">@dimen/dropdown_value_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- A single-choice value that sizes to its text, so it does not take a
@@ -1602,6 +1675,7 @@
         <item name="android:textColor">?attr/colorPrimary</item>
         <item name="android:textSize">@dimen/section_title_text_size</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- Usage & Cost screen (owner ruling, October 6 2026): centered section
@@ -1622,8 +1696,9 @@
         <item name="android:paddingTop">9dp</item>
         <item name="android:paddingBottom">9dp</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
-        <item name="android:textSize">20sp</item>
+        <item name="android:textSize">@dimen/usage_section_pill_text_size</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.Usage.ModelCard" parent="">
@@ -1653,16 +1728,18 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_weight">1</item>
         <item name="android:textColor">?attr/appUsageModelTextColor</item>
-        <item name="android:textSize">20sp</item>
+        <item name="android:textSize">@dimen/usage_model_name_text_size</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.Usage.ModelTotal" parent="">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:textColor">?attr/appUsageModelTextColor</item>
-        <item name="android:textSize">18sp</item>
+        <item name="android:textSize">@dimen/usage_model_total_text_size</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.Usage.ModelMeta" parent="">
@@ -1670,15 +1747,17 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">3dp</item>
         <item name="android:textColor">?attr/appUsageModelTextColor</item>
-        <item name="android:textSize">11sp</item>
+        <item name="android:textSize">@dimen/usage_model_meta_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- What a Summarizing model was used for; hidden in other sections. -->
     <style name="Widget.App.Usage.ModelFunctions" parent="Widget.App.Usage.ModelMeta">
         <item name="android:textColor">?attr/appUsageModelTextColor</item>
-        <item name="android:textSize">12sp</item>
+        <item name="android:textSize">@dimen/usage_model_functions_text_size</item>
         <item name="android:textStyle">bold</item>
         <item name="android:visibility">gone</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- Space between two providers inside one model card. -->
@@ -1740,7 +1819,8 @@
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:textColor">?attr/appTextColor</item>
-        <item name="android:textSize">12sp</item>
+        <item name="android:textSize">@dimen/usage_total_label_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.Usage.TotalCost" parent="">
@@ -1748,10 +1828,11 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">2dp</item>
         <item name="android:textColor">?attr/appTextColor</item>
-        <item name="android:textSize">31sp</item>
+        <item name="android:textSize">@dimen/usage_total_cost_text_size</item>
         <item name="android:textStyle">bold</item>
         <item name="layout_constraintEnd_toEndOf">parent</item>
         <item name="layout_constraintStart_toStartOf">parent</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.Usage.TotalMeta" parent="">
@@ -1760,10 +1841,11 @@
         <item name="android:layout_marginTop">6dp</item>
         <item name="android:layout_marginBottom">@dimen/usage_total_bottom_gap</item>
         <item name="android:textColor">?attr/appTextColor</item>
-        <item name="android:textSize">12sp</item>
+        <item name="android:textSize">@dimen/usage_total_meta_text_size</item>
         <item name="layout_constraintBottom_toBottomOf">parent</item>
         <item name="layout_constraintEnd_toEndOf">parent</item>
         <item name="layout_constraintStart_toStartOf">parent</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.Usage.Scroll" parent="">
@@ -1828,7 +1910,8 @@
 
     <style name="Widget.App.Usage.ProviderMeta" parent="Widget.App.Row.Subtitle">
         <item name="android:layout_marginTop">3dp</item>
-        <item name="android:textSize">11sp</item>
+        <item name="android:textSize">@dimen/usage_provider_meta_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.Usage.ProviderTotalColumn" parent="">
@@ -1842,8 +1925,9 @@
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:textColor">?attr/appTextColor</item>
-        <item name="android:textSize">16sp</item>
+        <item name="android:textSize">@dimen/usage_provider_total_text_size</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.Usage.ProviderTotalLabel" parent="">
@@ -1851,7 +1935,8 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">3dp</item>
         <item name="android:textColor">?attr/appSubtleTextColor</item>
-        <item name="android:textSize">11sp</item>
+        <item name="android:textSize">@dimen/usage_provider_total_label_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- The usage chart: header row, then rows separated by TableDivider. -->
@@ -1877,7 +1962,8 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_weight">1</item>
         <item name="android:textColor">?attr/appSubtleTextColor</item>
-        <item name="android:textSize">11sp</item>
+        <item name="android:textSize">@dimen/usage_table_header_label_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.Usage.TableHeaderQuantity" parent="">
@@ -1885,7 +1971,8 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:gravity">end</item>
         <item name="android:textColor">?attr/appSubtleTextColor</item>
-        <item name="android:textSize">11sp</item>
+        <item name="android:textSize">@dimen/usage_table_header_quantity_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.Usage.TableHeaderCost" parent="Widget.App.Usage.TableHeaderQuantity">
@@ -1907,7 +1994,8 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_weight">1</item>
         <item name="android:textColor">?attr/appTextColor</item>
-        <item name="android:textSize">14sp</item>
+        <item name="android:textSize">@dimen/usage_table_label_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.Usage.TableQuantity" parent="">
@@ -1915,8 +2003,9 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:gravity">end</item>
         <item name="android:textColor">?attr/appTextColor</item>
-        <item name="android:textSize">14sp</item>
+        <item name="android:textSize">@dimen/usage_table_quantity_text_size</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.Usage.TableCost" parent="Widget.App.Usage.TableQuantity">
@@ -1961,15 +2050,17 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_weight">1</item>
         <item name="android:textColor">?attr/appUsageModelTextColor</item>
-        <item name="android:textSize">13sp</item>
+        <item name="android:textSize">@dimen/usage_cache_rate_label_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.Usage.CacheRateValue" parent="">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:textColor">?attr/appUsageModelTextColor</item>
-        <item name="android:textSize">13sp</item>
+        <item name="android:textSize">@dimen/usage_cache_rate_value_text_size</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- Frozen prices at the bottom of a provider: one PriceFact per billed
@@ -2004,7 +2095,8 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:gravity">center</item>
         <item name="android:textColor">?attr/appUsageModelTextColor</item>
-        <item name="android:textSize">11sp</item>
+        <item name="android:textSize">@dimen/usage_price_fact_label_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.Usage.PriceFactValue" parent="">
@@ -2013,8 +2105,9 @@
         <item name="android:layout_marginTop">2dp</item>
         <item name="android:gravity">center</item>
         <item name="android:textColor">?attr/appUsageModelTextColor</item>
-        <item name="android:textSize">12sp</item>
+        <item name="android:textSize">@dimen/usage_price_fact_value_text_size</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.Usage.PriceCaption" parent="">
@@ -2023,7 +2116,8 @@
         <item name="android:layout_marginTop">8dp</item>
         <item name="android:gravity">center</item>
         <item name="android:textColor">?attr/appUsageModelTextColor</item>
-        <item name="android:textSize">11sp</item>
+        <item name="android:textSize">@dimen/usage_price_caption_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- Explanatory text for a section, directly under its Section.Title and
@@ -2033,7 +2127,8 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:paddingTop">8dp</item>
         <item name="android:textColor">?attr/appSubtleTextColor</item>
-        <item name="android:textSize">13sp</item>
+        <item name="android:textSize">@dimen/section_hint_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- A section's live status line beneath its controls, such as the
@@ -2062,7 +2157,8 @@
         <item name="android:paddingTop">6dp</item>
         <item name="android:paddingBottom">6dp</item>
         <item name="android:textColor">?attr/appTextColor</item>
-        <item name="android:textSize">13sp</item>
+        <item name="android:textSize">@dimen/summary_section_header_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- The bookmark flag beside the summary section reached from the chat. -->
@@ -2077,7 +2173,8 @@
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:textColor">?attr/appTitleTextColor</item>
-        <item name="android:textSize">14sp</item>
+        <item name="android:textSize">@dimen/screen_intro_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- Result notices (Stage 6A): sentences reporting what happened to
@@ -2101,6 +2198,7 @@
         <item name="android:background">?attr/selectableItemBackground</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- A result notice that opens nothing: the same text, not tappable. -->
@@ -2139,9 +2237,10 @@
         <item name="android:ellipsize">end</item>
         <item name="android:gravity">center_vertical</item>
         <item name="android:singleLine">true</item>
-        <item name="android:textColor">@color/text_title</item>
+        <item name="android:textColor">?attr/appTitleTextColor</item>
         <item name="android:textSize">@dimen/chat_header_title_text_size</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- Right-side header icons (New Chat, Quick Settings, Settings, Summary,
@@ -2162,6 +2261,7 @@
         <item name="android:gravity">center</item>
         <item name="android:textColor">?attr/colorOnPrimary</item>
         <item name="android:textSize">@dimen/chat_header_badge_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- The Back/drawer icon at the header's left edge. -->
@@ -2217,6 +2317,7 @@
         <item name="android:textAlignment">center</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
         <item name="android:textSize">@dimen/chat_activity_popover_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- A popover line with an action (Stage 6A: the memory scan's Pause or
@@ -2236,6 +2337,7 @@
         <item name="android:textAlignment">viewStart</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
         <item name="android:textSize">@dimen/chat_activity_popover_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.Chat.ActivityPopover.Row.Action" parent="AppButton.Primary.Inline">
@@ -2260,6 +2362,7 @@
         <item name="android:textColor">?attr/appTitleTextColor</item>
         <item name="android:textSize">@dimen/chat_selection_count_text_size</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- The hint under the count; shared row-subtitle text. -->
@@ -2290,7 +2393,7 @@
     <!-- Chat composer surface: the editor and control row use the same
          theme-resolved surface as the incoming AI bubble. -->
     <style name="Widget.App.Chat.ComposerSurface" parent="">
-        <item name="android:background">@drawable/bubble_in</item>
+        <item name="android:background">@drawable/bg_input_surface</item>
     </style>
 
     <!-- Bare primary actions in the composer control row. Geometry, icon
@@ -2386,7 +2489,8 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:paddingEnd">8dp</item>
         <item name="android:textColor">?attr/appTextColor</item>
-        <item name="android:textSize">16sp</item>
+        <item name="android:textSize">@dimen/chat_action_menu_label_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- One manual-compaction boundary, centered between message units. -->
@@ -2401,8 +2505,9 @@
          reply and at the bottom of the Condense/Reduce result pop-up. -->
     <style name="Widget.App.FailureDetail" parent="">
         <item name="android:textColor">?attr/colorPrimary</item>
-        <item name="android:textSize">12sp</item>
+        <item name="android:textSize">@dimen/failure_detail_text_size</item>
         <item name="android:textStyle">italic</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- One moving automatic-summary boundary in ordinary centered text. -->
@@ -2413,8 +2518,9 @@
         <item name="android:paddingTop">12dp</item>
         <item name="android:paddingBottom">12dp</item>
         <item name="android:textColor">?attr/appTextColor</item>
-        <item name="android:textSize">14sp</item>
+        <item name="android:textSize">@dimen/chat_summary_marker_text_size</item>
         <item name="android:textStyle">normal</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- Bare expand/collapse controls for the live chat composer. Their shared
@@ -2455,8 +2561,9 @@
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:textColor">?attr/colorPrimary</item>
-        <item name="android:textSize">13sp</item>
+        <item name="android:textSize">@dimen/chat_thinking_label_text_size</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.Chat.Thinking.Chevron" parent="">
@@ -2471,7 +2578,8 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">4dp</item>
         <item name="android:textColor">?attr/colorPrimary</item>
-        <item name="android:textSize">14sp</item>
+        <item name="android:textSize">@dimen/chat_thinking_body_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- Regenerated-response pager (owner spec, Aug 16 2026): the far-right
@@ -2500,7 +2608,8 @@
         <item name="android:paddingTop">4dp</item>
         <item name="android:paddingBottom">4dp</item>
         <item name="android:textColor">?attr/colorPrimary</item>
-        <item name="android:textSize">13sp</item>
+        <item name="android:textSize">@dimen/response_version_count_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- Summoning Circle placement variants. They inherit the canonical
@@ -2599,7 +2708,8 @@
         <item name="android:maxLines">1</item>
         <item name="android:ellipsize">end</item>
         <item name="android:textColor">?attr/appTextColor</item>
-        <item name="android:textSize">15sp</item>
+        <item name="android:textSize">@dimen/quick_settings_action_value_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.QuickSettings.LorebookHeading" parent="">
@@ -2610,7 +2720,8 @@
         <item name="android:paddingTop">8dp</item>
         <item name="android:paddingBottom">4dp</item>
         <item name="android:textColor">?attr/appTextColor</item>
-        <item name="android:textSize">15sp</item>
+        <item name="android:textSize">@dimen/quick_settings_lorebook_heading_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.QuickSettings.LorebookRow" parent="">
@@ -2645,8 +2756,9 @@
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:textColor">?attr/colorPrimary</item>
-        <item name="android:textSize">16sp</item>
+        <item name="android:textSize">@dimen/dropdown_label_text_size</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.Dropdown.Value" parent="">
@@ -2672,8 +2784,9 @@
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:textColor">?attr/appDropdownLabelColor</item>
-        <item name="android:textSize">16sp</item>
+        <item name="android:textSize">@dimen/dropdown_label_text_size</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- Width is measured from the longest option by AppDropdown;
@@ -2693,7 +2806,8 @@
         <item name="android:paddingStart">12dp</item>
         <item name="android:paddingEnd">8dp</item>
         <item name="android:textColor">@color/dropdown_text</item>
-        <item name="android:textSize">14sp</item>
+        <item name="android:textSize">@dimen/dropdown_value_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- Fixed-width gallery filter. It preserves the compact floating Filter
@@ -2731,7 +2845,8 @@
         <item name="android:paddingStart">12dp</item>
         <item name="android:paddingEnd">38dp</item>
         <item name="android:textColor">?attr/appDropdownTextColor</item>
-        <item name="android:textSize">14sp</item>
+        <item name="android:textSize">@dimen/dropdown_value_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- Voice Browser family. All colors resolve through the same semantic
@@ -2743,9 +2858,10 @@
         <item name="android:layout_weight">1</item>
         <item name="android:backgroundTint">@color/voice_browser_segment_background</item>
         <item name="android:textColor">@color/voice_browser_segment_text</item>
-        <item name="android:textSize">14sp</item>
+        <item name="android:textSize">@dimen/voice_browser_segment_text_size</item>
         <item name="strokeColor">?attr/appDropdownBorderColor</item>
         <item name="strokeWidth">1dp</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.VoiceBrowser.Row" parent="">
@@ -2813,7 +2929,8 @@
         <item name="android:layout_weight">1</item>
         <item name="android:buttonTint">?attr/colorPrimary</item>
         <item name="android:textColor">?attr/appTextColor</item>
-        <item name="android:textSize">14sp</item>
+        <item name="android:textSize">@dimen/voice_identity_dialog_radio_button_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.VoiceIdentityDialog.IdentifierValue" parent="Widget.App.Row.Title">
@@ -2838,8 +2955,9 @@
         <item name="android:minWidth">72dp</item>
         <item name="android:paddingHorizontal">8dp</item>
         <item name="android:textColor">?attr/colorPrimary</item>
-        <item name="android:textSize">12sp</item>
+        <item name="android:textSize">@dimen/voice_browser_action_text_size</item>
         <item name="iconTint">?attr/colorPrimary</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- Provider chart (Choose Provider screen, owner spec Aug 2 2026): a
@@ -2864,8 +2982,9 @@
         <item name="android:maxLines">1</item>
         <item name="android:paddingEnd">8dp</item>
         <item name="android:textColor">?attr/appTextColor</item>
-        <item name="android:textSize">13sp</item>
+        <item name="android:textSize">@dimen/chart_cell_text_size</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.Chart.Cell" parent="">
@@ -2875,7 +2994,8 @@
         <item name="android:maxLines">1</item>
         <item name="android:paddingEnd">8dp</item>
         <item name="android:textColor">?attr/appTextColor</item>
-        <item name="android:textSize">13sp</item>
+        <item name="android:textSize">@dimen/chart_cell_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- A provider the user marked Favorite: the whole chart line uses the
@@ -2919,14 +3039,16 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginStart">8dp</item>
         <item name="android:textColor">?attr/appTextColor</item>
-        <item name="android:textSize">15sp</item>
+        <item name="android:textSize">@dimen/check_option_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.CheckOption.CheckBox" parent="Widget.Material3.CompoundButton.CheckBox">
         <item name="android:minHeight">40dp</item>
         <item name="android:paddingVertical">4dp</item>
         <item name="android:textColor">?attr/appTextColor</item>
-        <item name="android:textSize">15sp</item>
+        <item name="android:textSize">@dimen/check_option_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- Flat identity rows shared by the drawer and Search. They deliberately
@@ -2945,7 +3067,8 @@
 
     <style name="Widget.App.FlatChatRow.Title" parent="">
         <item name="android:textColor">?attr/appTextColor</item>
-        <item name="android:textSize">17sp</item>
+        <item name="android:textSize">@dimen/flat_chat_row_title_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- The drawer's fixed-bottom action row. Three equal-width text actions
@@ -2975,17 +3098,20 @@
     <style name="Widget.App.FlatChatRow.Metadata" parent="">
         <item name="android:layout_marginTop">2dp</item>
         <item name="android:textColor">?attr/appSubtleTextColor</item>
-        <item name="android:textSize">13sp</item>
+        <item name="android:textSize">@dimen/flat_chat_row_metadata_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.FlatChatRow.Snippet" parent="Widget.App.FlatChatRow.Metadata">
         <item name="android:textColor">?attr/appTextColor</item>
-        <item name="android:textSize">14sp</item>
+        <item name="android:textSize">@dimen/flat_chat_row_snippet_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.Search.Status" parent="">
         <item name="android:textColor">?attr/appSubtleTextColor</item>
-        <item name="android:textSize">14sp</item>
+        <item name="android:textSize">@dimen/search_status_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.NameEntry.Layout" parent="Widget.Material3.TextInputLayout.OutlinedBox">
@@ -3000,7 +3126,8 @@
 
     <style name="Widget.App.NameEntry.Field" parent="Widget.Material3.TextInputEditText.OutlinedBox">
         <item name="android:textColor">?attr/appTextColor</item>
-        <item name="android:textSize">16sp</item>
+        <item name="android:textSize">@dimen/name_entry_field_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- No outside margin, so the box's whole outline stays inside any row
@@ -3065,6 +3192,7 @@
         <item name="android:singleLine">true</item>
         <item name="android:textColor">?attr/appTextColor</item>
         <item name="android:textSize">@dimen/sampling_slider_value_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.SamplingSlider.Control" parent="Widget.Material3.Slider">
@@ -3147,6 +3275,7 @@
         <item name="android:textColor">?attr/appTitleTextColor</item>
         <item name="android:textSize">@dimen/model_parameters_model_name_text_size</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
 
@@ -3223,6 +3352,7 @@
         <item name="android:paddingTop">@dimen/field_expanded_input_padding_vertical</item>
         <item name="android:paddingBottom">@dimen/field_expanded_input_padding_vertical</item>
         <item name="android:textSize">@dimen/field_expanded_input_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.Field.ExpandedPanel.Toggle" parent="Widget.App.Chat.ComposerContentToggle">
@@ -3253,7 +3383,8 @@
         <item name="android:gravity">center</item>
         <item name="android:inputType">number</item>
         <item name="android:textColor">?attr/appTextColor</item>
-        <item name="android:textSize">16sp</item>
+        <item name="android:textSize">@dimen/field_number_blank_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="BottomNavigationView.ActiveIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
@@ -3269,7 +3400,8 @@
         <item name="android:statusBarColor">@color/transparent</item>
     </style>
 
-    <style name="AssistantWindowTheme" parent="Theme.Design.Light.BottomSheetDialog">
+    <style name="AssistantWindowTheme" parent="Theme.Design.BottomSheetDialog">
+        <item name="appFontFamily">@font/default_font</item>
         <item name="bottomSheetStyle">@style/AssistantWindowStyle</item>
         <item name="colorPrimary">@color/accent_500</item>
         <item name="colorOnPrimary">@color/white</item>
@@ -3289,7 +3421,7 @@
         <item name="appDropdownDisabledBorderColor">@color/dropdown_disabled_border</item>
         <item name="android:windowAnimationStyle">@style/AssistantWindowAnimation</item>
         <item name="android:typeface">sans</item>
-        <item name="android:fontFamily">@font/default_font</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
         <item name="android:backgroundDimAmount">0.4</item>
         <item name="android:windowIsFloating">false</item>
     </style>
@@ -3321,29 +3453,13 @@
         <item name="android:windowAnimationStyle">@style/Theme.Anim.Fade.Material</item>
     </style>
 
-    <style name="Theme.Transparent" parent="@style/Theme.Material3.DayNight.NoActionBar">
+    <style name="Theme.Transparent" parent="Theme.App">
         <item name="android:windowBackground">@color/shadow</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowContentTransitions">true</item>
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
-        <item name="android:statusBarColor">#99000000</item>
-        <item name="colorAccent">@color/accent_900</item>
-        <item name="colorPrimary">#ff121212</item>
-        <item name="colorPrimaryDark">#ff121212</item>
-        <item name="appRowTitleColor">@color/text</item>
-        <item name="appRowSubtitleColor">@color/text_subtitle</item>
-        <item name="appTextColor">@color/text</item>
-        <item name="appSubtleTextColor">@color/text_subtitle</item>
-        <item name="appTitleTextColor">@color/text_title</item>
-        <item name="appDropdownBorderColor">@color/dropdown_border</item>
-        <item name="appDropdownBackgroundColor">@color/window_background</item>
-        <item name="appDropdownTextColor">@color/text</item>
-        <item name="appDropdownLabelColor">?attr/colorPrimary</item>
-        <item name="appDropdownDisabledTextColor">@color/text_subtitle</item>
-        <item name="appDropdownDisabledBorderColor">@color/dropdown_disabled_border</item>
-        <item name="android:typeface">sans</item>
-        <item name="android:fontFamily">@font/default_font</item>
+        <item name="android:statusBarColor">@color/shadow</item>
     </style>
 
     <style name="Theme.Anim.Fade.Material" parent="@style/Theme.AppCompat">
@@ -3355,7 +3471,7 @@
         <item name="android:activityCloseExitAnimation">@anim/fade_out</item>
     </style>
 
-    <style name="Theme.Anim.Material" parent="@style/Theme.Material3.DayNight.NoActionBar">
+    <style name="Theme.Anim.Material" parent="@style/Theme.Material3.Dark.NoActionBar">
         <item name="android:activityOpenEnterAnimation">@anim/mtrl_activity_open_enter</item>
         <item name="android:activityOpenExitAnimation">@anim/mtrl_activity_open_exit</item>
         <item name="android:activityCloseEnterAnimation">@anim/mtrl_activity_close_enter</item>
@@ -3384,11 +3500,12 @@
         <item name="android:gravity">center</item>
         <item name="android:paddingHorizontal">14dp</item>
         <item name="android:textColor">?attr/appTextColor</item>
-        <item name="android:textSize">14sp</item>
+        <item name="android:textSize">@dimen/prompt_tab_text_size</item>
         <item name="android:maxLines">1</item>
         <item name="android:ellipsize">end</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.PromptTab.Active" parent="Widget.App.PromptTab">
@@ -3443,12 +3560,14 @@
         <item name="android:textColor">?attr/appTextColor</item>
         <item name="android:textSize">@dimen/chat_outline_text_size</item>
         <item name="android:textIsSelectable">true</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- The same tab while Edit shows its raw markdown. -->
     <style name="Widget.App.ChatOutline.Field" parent="Widget.App.VersionTabs.Field">
         <item name="android:textColor">?attr/appTextColor</item>
         <item name="android:textSize">@dimen/chat_outline_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- "Creating outline…" status line: a small spinner, then Screen.Intro text. -->
@@ -3517,9 +3636,10 @@
         <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
         <item name="android:gravity">center</item>
         <item name="android:textColor">?attr/appTextColor</item>
-        <item name="android:textSize">20sp</item>
+        <item name="android:textSize">@dimen/prompt_tab_add_text_size</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- Every dialog's title is centered (owner ruling, July 21 2026 -
@@ -3589,22 +3709,22 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
     </style>
 
-    <!-- Preset color palettes (ui-redesign-plan.md, Phase 0). Each palette is a
-         ThemeOverlay applied on top of the activity theme by
-         ThemeManager.applyPalette before setContentView. This overlay is
-         forced on top of everything else (including the Material dynamic-color
-         overlay) as the LAST theme layer applied at runtime, so it is the only
-         layer guaranteed to be present when a screen resolves a custom
-         attribute like appRowTitleColor/appRowSubtitleColor — defining them on
-         Theme.App alone is not enough, since that base layer can sit underneath
-         layers that don't carry the attribute forward (this crashed
-         CharactersActivity, see git history July 18 2026). Violet reproduces
-         the app's original colors unchanged; a future palette overlay — or the
-         future saved custom palette (ui-redesign-plan.md Section 4.5) —
-         redefines these same items (plus the Material color roles) to retheme
-         every shared row, title, hint, and text style with no layout or style
-         changes. Every attribute declared in attrs.xml must be defined here. -->
-    <style name="ThemeOverlay.Phosphor.Violet" parent="">
+    <!-- One complete palette is applied before view inflation. The base is
+         independent of Android light/dark mode, wallpaper colors, and the
+         retained legacy AMOLED preference. Violet is only a resource alias
+         for callers using the earlier placeholder identifier. Future preset
+         and custom themes must keep independently named zones distinct. -->
+    <style name="ThemeOverlay.Phosphor.Violet" parent="ThemeOverlay.Phosphor.Base" />
+
+    <style name="ThemeOverlay.Phosphor.Base" parent="">
+        <item name="appPageBackgroundColor">?attr/colorSurface</item>
+        <item name="appInputBackgroundColor">?attr/colorSurfaceContainerHigh</item>
+        <item name="appInputTextColor">?attr/appTextColor</item>
+        <item name="appUserMessageBackgroundColor">?attr/colorPrimary</item>
+        <item name="appUserMessageTextColor">?attr/colorSurface</item>
+        <item name="appAssistantMessageBackgroundColor">?attr/colorSurfaceContainerHigh</item>
+        <item name="appAssistantMessageTextColor">?attr/colorPrimary</item>
+        <item name="appFontFamily">@font/default_font</item>
         <item name="appUsageModelBackgroundColor">?attr/colorPrimaryContainer</item>
         <item name="appUsageModelTextColor">?attr/colorOnPrimaryContainer</item>
         <item name="appUsageProviderBackgroundColor">?attr/colorSurfaceContainerHigh</item>
@@ -3713,6 +3833,7 @@
         <item name="android:paddingStart">@dimen/bookmark_counter_padding_horizontal</item>
         <item name="android:paddingEnd">@dimen/bookmark_counter_padding_horizontal</item>
         <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
     <style name="Widget.App.Bookmark.SearchBox" parent="Widget.App.Field.Box">
         <item name="android:layout_width">0dp</item>
@@ -3733,6 +3854,7 @@
         <item name="android:textColor">?attr/appTextColor</item>
         <item name="android:textColorHint">?attr/appSubtleTextColor</item>
         <item name="android:textSize">@dimen/bookmark_counter_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
     <style name="AppButton.Primary.Inline.BookmarkSearch" parent="AppButton.Primary.Inline">
         <item name="android:layout_marginStart">@dimen/bookmark_search_gap</item>
@@ -3758,6 +3880,7 @@
         <item name="android:textColor">?attr/appTextColor</item>
         <item name="android:textColorHint">?attr/appSubtleTextColor</item>
         <item name="android:textSize">@dimen/bookmark_details_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
     <style name="Widget.App.BookmarkDetails.NotesField" parent="Widget.App.Field.Box">
         <item name="android:inputType">textCapSentences|textMultiLine</item>
@@ -3768,6 +3891,7 @@
         <item name="android:isScrollContainer">true</item>
         <item name="android:textColor">?attr/appTextColor</item>
         <item name="android:textSize">@dimen/bookmark_details_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- Chat Bookmarks page, shown over the chat. -->
@@ -3825,6 +3949,7 @@
         <item name="android:minLines">@integer/chat_bookmarks_notes_min_lines</item>
         <item name="android:textColor">?attr/appTextColor</item>
         <item name="android:textSize">@dimen/bookmark_details_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
     <!-- Chat message action icon (Copy, Edit, More, ...): glyph only, no
          background or tint of its own. ChatAdapter colors every action icon
@@ -3882,6 +4007,7 @@
         <item name="android:ellipsize">end</item>
         <item name="android:maxLines">2</item>
         <item name="android:textSize">@dimen/memory_browser_title_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
     <style name="Widget.App.MemoryBrowser.Badge" parent="">
         <item name="android:layout_width">wrap_content</item>
@@ -3892,17 +4018,20 @@
         <item name="android:textColor">?attr/colorOnTertiaryContainer</item>
         <item name="android:textSize">@dimen/memory_browser_metadata_text_size</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
     <style name="Widget.App.MemoryBrowser.Tags" parent="Widget.App.Field.Hint">
         <item name="android:layout_marginTop">@dimen/memory_browser_tags_gap</item>
         <item name="android:ellipsize">end</item>
         <item name="android:maxLines">1</item>
         <item name="android:textSize">@dimen/memory_browser_metadata_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
     <!-- A memory card's vibe line, under the memory text. -->
     <style name="Widget.App.MemoryBrowser.Vibe" parent="Widget.App.Field.Hint">
         <item name="android:layout_marginTop">@dimen/memory_browser_vibe_gap</item>
         <item name="android:textSize">@dimen/memory_browser_metadata_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
     <style name="Widget.App.MemoryBrowser.Note" parent="Widget.App.Field.Hint">
         <item name="android:textColor">?attr/colorPrimary</item>
@@ -3918,6 +4047,7 @@
         <item name="android:paddingVertical">@dimen/memory_browser_action_vertical_padding</item>
         <item name="android:paddingEnd">@dimen/memory_browser_action_end_padding</item>
         <item name="android:textSize">@dimen/memory_browser_action_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
     <style name="Widget.App.MemoryBrowser.PendingAction.Last" parent="Widget.App.MemoryBrowser.PendingAction">
         <item name="android:paddingEnd">0dp</item>
@@ -3937,6 +4067,7 @@
     </style>
     <style name="Widget.App.MemoryMatch.Heading" parent="Widget.App.Field.Label">
         <item name="android:textSize">@dimen/memory_match_heading_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
     <style name="Widget.App.MemoryMatch.Preview" parent="Widget.App.Field.Hint">
         <item name="android:ellipsize">end</item>
@@ -3945,6 +4076,7 @@
     <style name="Widget.App.MemoryMatch.Detail" parent="Widget.App.Field.Hint">
         <item name="android:layout_marginTop">@dimen/memory_match_detail_gap</item>
         <item name="android:textSize">@dimen/memory_match_detail_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
     <style name="Widget.App.MemoryMatch.Additional" parent="Widget.App.Field.Label">
         <item name="android:layout_width">wrap_content</item>
@@ -3954,6 +4086,7 @@
         <item name="android:background">?attr/selectableItemBackground</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
     <style name="Widget.App.MemoryBrowser.ImageHint" parent="Widget.App.Row.Icon">
         <item name="android:layout_width">@dimen/memory_browser_hint_size</item>
@@ -4016,6 +4149,7 @@
         <item name="android:layout_marginTop">@dimen/source_line_gap</item>
         <item name="android:textColor">?attr/appTextColor</item>
         <item name="android:textSize">@dimen/source_line_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <style name="Widget.App.SourceLine.Link">
@@ -4182,6 +4316,7 @@
         <item name="android:paddingEnd">@dimen/search_pill_scope_padding_end</item>
         <item name="android:textColor">@color/dropdown_text</item>
         <item name="android:textSize">@dimen/search_pill_scope_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- The thin line between the dropdown part and the search part. -->
@@ -4236,6 +4371,7 @@
         <item name="android:textColor">?attr/appTextColor</item>
         <item name="android:textColorHint">?attr/appSubtleTextColor</item>
         <item name="android:textSize">@dimen/search_pill_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- One-choice words in a pill; the chosen word sits on a highlight
@@ -4264,6 +4400,7 @@
         <item name="android:background">@android:color/transparent</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- The full model list's All / New / Free filter. -->
@@ -4317,6 +4454,7 @@
         <item name="android:textColor">?attr/appTextColor</item>
         <item name="android:textIsSelectable">true</item>
         <item name="android:textSize">@dimen/search_test_preview_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
     <!-- Model-rule text uses equal inner insets; constraints center short content. -->
     <style name="Widget.App.ModelRules.Body" parent="Widget.App.MemoryBrowser.Body">
@@ -4466,5 +4604,17 @@
     </style>
     <style name="AppButton.Destructive.Inline.MemoryPair" parent="AppButton.Destructive.Inline">
         <item name="android:layout_marginTop">@dimen/memory_pair_action_gap</item>
+    </style>
+    <style name="Widget.App.Chat.ComposerInput" parent="">
+        <item name="android:background">@android:color/transparent</item>
+        <item name="android:gravity">top|start</item>
+        <item name="android:paddingLeft">@dimen/chat_composer_input_padding_horizontal</item>
+        <item name="android:paddingRight">@dimen/chat_composer_input_padding_horizontal</item>
+        <item name="android:paddingTop">@dimen/chat_composer_input_padding_vertical</item>
+        <item name="android:paddingBottom">@dimen/chat_composer_input_padding_vertical</item>
+        <item name="android:textColor">?attr/appInputTextColor</item>
+        <item name="android:textColorHint">?attr/appSubtleTextColor</item>
+        <item name="android:textSize">@dimen/typography_body</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 </resources>

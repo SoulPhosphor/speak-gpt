@@ -77,7 +77,7 @@
         android:layout_marginHorizontal="32dp"
         android:gravity="center"
         android:text="@string/system_prompts_empty"
-        android:textColor="@color/text_subtitle"
+        android:textColor="?attr/appSubtleTextColor"
         android:textSize="16sp"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"

@@ -183,7 +183,7 @@ class ActiveMemoriesActivity : FragmentActivity() {
         })
         references.forEachIndexed { index, reference ->
             content.addView(TextView(this).apply {
-                textSize = 16f
+                androidx.core.widget.TextViewCompat.setTextAppearance(this, R.style.TextAppearance_App_Body)
                 setTextColor(getColorFromAttr(com.google.android.material.R.attr.colorOnSurface))
                 text = entryText(reference, resolved[reference])
             }, LinearLayout.LayoutParams(

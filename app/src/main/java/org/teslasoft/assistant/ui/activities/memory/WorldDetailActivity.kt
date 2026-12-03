@@ -313,7 +313,7 @@ class WorldDetailActivity : SettingsPageActivity() {
                     val header = TextView(this).apply {
                         setText(groupRes)
                         setTextColor(ResourcesCompat.getColor(resources, R.color.text_title, theme))
-                        textSize = 17f
+                        androidx.core.widget.TextViewCompat.setTextAppearance(this, R.style.TextAppearance_App_ListTitle)
                         setTypeface(typeface, android.graphics.Typeface.BOLD)
                         setPadding(0, (24 * resources.displayMetrics.density).toInt(), 0, 0)
                     }

@@ -10,20 +10,20 @@
     <color name="purple_800">#FF240077</color>
     <color name="purple_900">#FF0C1350</color>
     <color name="shadow">#99000000</color>
-    <color name="text">#ee000000</color>
-    <color name="hint">#aa000000</color>
+    <color name="text">#eeffffff</color>
+    <color name="hint">#aaffffff</color>
     <color name="transparent">#00000000</color>
     <color name="white">#ffffffff</color>
     <color name="warning">#ffff3d00</color>
-    <color name="delete_active">#7A2821</color>
-    <color name="pin_active">#2C3F85</color>
-    <color name="delete">#5A332C</color>
-    <color name="pin">#31344E</color>
-    <color name="delete_tint">#33B36E68</color>
-    <color name="pin_tint">#334C5ABA</color>
-    <color name="delete_tint_active">#55FF4331</color>
-    <color name="pin_tint_active">#552F49FF</color>
-    <color name="colorSurface">#ffbb86fc</color>
+    <color name="delete_active">#FF5647</color>
+    <color name="pin_active">#4E6AFF</color>
+    <color name="delete">#FFE3E0</color>
+    <color name="pin">#C4CEFF</color>
+    <color name="delete_tint">#55884C46</color>
+    <color name="pin_tint">#554C579C</color>
+    <color name="delete_tint_active">#22FF4333</color>
+    <color name="pin_tint_active">#222544FF</color>
+    <color name="colorSurface">#424250</color>
 
     <color name="amoled_accent_50">#121212</color>
     <color name="amoled_accent_100">#191919</color>
@@ -38,28 +38,28 @@
     <color name="amoled_button">@color/accent_100</color>
     <color name="amoled_window_background">#000000</color>
 
-    <color name="accent_50">#FFF4FE</color>
-    <color name="accent_100">#dfdded</color>
-    <color name="accent_100x2">#F4ECFF</color>
-    <color name="accent_200">#F3E6FF</color>
-    <color name="accent_250">#cac1de</color>
-    <color name="accent_250_static">#E8DEFF</color>
-    <color name="accent_300">#EAD9FF</color>
-    <color name="accent_400">#DAD0FF</color>
-    <color name="accent_500">#302936</color>
-    <color name="accent_600">#221F28</color>
-    <color name="accent_900">#27222D</color>
-    <color name="neutral_200">#312e36</color>
+    <color name="accent_50">#26262A</color>
+    <color name="accent_100">#2d2b36</color>
+    <color name="accent_100x2">#302f36</color>
+    <color name="accent_200">#424250</color>
+    <color name="accent_250">#424250</color>
+    <color name="accent_250_static">#424250</color>
+    <color name="accent_300">#424250</color>
+    <color name="accent_400">#424250</color>
+    <color name="accent_500">#a895e9</color>
+    <color name="accent_600">#a895e9</color>
+    <color name="accent_900">#d7d0f2</color>
+    <color name="neutral_200">#ddd9e6</color>
     <color name="shadow_assistant">#e3dfec</color>
     <color name="fab">@color/accent_100</color>
     <color name="icon_background">@color/accent_100</color>
     <color name="icon_foreground">@color/accent_900</color>
     <color name="bottom_navbar">@color/accent_900</color>
     <color name="button">@color/accent_900</color>
-    <color name="error">#4F1E1A</color>
-    <color name="success">#263E22</color>
+    <color name="error">#FF6060</color>
+    <color name="success">#DFFFDA</color>
     <color name="gray">#99999999</color>
-    <color name="window_background">#fdfbff</color>
+    <color name="window_background">#1b1b1e</color>
     <color name="disabled">#DD666666</color>
     <color name="green">#FF00FF00</color>
     <color name="light_red">#E83A3A</color>
@@ -70,137 +70,135 @@
     <color name="hands_free_active_red">#8B1A1A</color>
     <color name="light_green">#AADC79</color>
     <color name="mic_listening_green">#4CBB17</color>
-    <color name="tip1">#333b2f</color>
-    <color name="tip">#201C5500</color>
+    <color name="tip1">#F3FFED</color>
+    <color name="tip">#15E4FFD6</color>
     <color name="light_blue">#9592E4</color>
-    <color name="text_title">#FF000000</color>
-    <color name="text_title_inv">#FFFFFFFF</color>
-    <color name="text_subtitle">#AA000000</color>
-    <color name="text_field">#CC000000</color>
-    <color name="text_hint">#000000</color>
-    <!-- Paler hint for the memory search field (owner ruling, July 8 2026: the
-         default text_hint is too dark). Named so a future theme swap is one line;
-         the memory list layout is the only site using it today. -->
-    <color name="memory_hint_soft">#66000000</color>
-    <color name="text_subtitle_inv">#AAFFFFFF</color>
-    <color name="ripple">#32000000</color>
-    <color name="ripple_bg">#FF000000</color>
+    <color name="text_title">#FFFFFFFF</color>
+    <color name="text_title_inv">#FF000000</color>
+    <color name="text_subtitle">#99FFFFFF</color>
+    <color name="text_field">#DEFFFFFF</color>
+    <color name="text_hint">#EEFFFFFF</color>
+    <!-- Muted memory-search hint, independent of editable field text. -->
+    <color name="memory_hint_soft">#88FFFFFF</color>
+    <color name="text_subtitle_inv">#99000000</color>
+    <color name="ripple">#32FFFFFF</color>
+    <color name="ripple_bg">#AAFFFFFF</color>
     <color name="mtrl_textinput_default_box_stroke_color" tools:override="true">@color/accent_900</color>
     <color name="system_bars">@color/accent_100</color>
-    <color name="marker">#15000000</color>
-    <color name="warn_bg">#22CB493D</color>
-    <color name="disabled_background">#66666666</color>
-    <color name="disabled_icon">#FF666666</color>
+    <color name="marker">#15FFFFFF</color>
+    <color name="warn_bg">#1F994444</color>
+    <color name="disabled_background">#66999999</color>
+    <color name="disabled_icon">#FF999999</color>
 
-    <color name="cat_development">#573329</color>
-    <color name="cat_music">#522929</color>
-    <color name="cat_art">#272E4E</color>
-    <color name="cat_culture">#263729</color>
-    <color name="cat_business">#463656</color>
-    <color name="cat_gaming">#2E3E27</color>
-    <color name="cat_education">#2A3E42</color>
-    <color name="cat_history">#2E4539</color>
-    <color name="cat_food">#402A3C</color>
-    <color name="cat_tourism">#422D33</color>
-    <color name="cat_productivity">#393C28</color>
-    <color name="cat_tools">#232C3E</color>
-    <color name="cat_entertainment">#3E3329</color>
-    <color name="cat_sport">#263723</color>
-    <color name="cat_health">#22352C</color>
-    <color name="grey">#000000</color>
+    <color name="cat_development">#FFE0C5</color>
+    <color name="cat_music">#FFDDDD</color>
+    <color name="cat_art">#B4C1FF</color>
+    <color name="cat_culture">#BBFFC2</color>
+    <color name="cat_business">#E7CBFF</color>
+    <color name="cat_gaming">#CEFFBA</color>
+    <color name="cat_education">#B3FBFF</color>
+    <color name="cat_history">#AFFFD4</color>
+    <color name="cat_food">#FDBFEF</color>
+    <color name="cat_tourism">#FFC1D2</color>
+    <color name="cat_productivity">#F6FFB3</color>
+    <color name="cat_tools">#B8D0FF</color>
+    <color name="cat_entertainment">#FFDDB4</color>
+    <color name="cat_sport">#C0FFB5</color>
+    <color name="cat_health">#B0FFD3</color>
+    <color name="grey">#E2E2E2</color>
 
-    <color name="bg_cat_development">#FFECE6</color>
-    <color name="bg_cat_music">#FFEBEE</color>
-    <color name="bg_cat_art">#E8EAF6</color>
-    <color name="bg_cat_culture">#E8F5E9</color>
-    <color name="bg_cat_business">#EDE7F6</color>
-    <color name="bg_cat_gaming">#F1F8E9</color>
-    <color name="bg_cat_education">#E0F2F1</color>
-    <color name="bg_cat_history">#E8F5E9</color>
-    <color name="bg_cat_food">#FCE4EC</color>
-    <color name="bg_cat_tourism">#F3E5F5</color>
-    <color name="bg_cat_productivity">#FFFDE7</color>
-    <color name="bg_cat_tools">#E3F2FD</color>
-    <color name="bg_cat_entertainment">#FFF8E1</color>
-    <color name="bg_cat_sport">#CBFFC4</color>
-    <color name="bg_cat_health">#E8F5EC</color>
-    <color name="bg_grey">#E6E6E6</color>
+    <color name="bg_cat_development">#211E1D</color>
+    <color name="bg_cat_music">#211D1D</color>
+    <color name="bg_cat_art">#1D1D21</color>
+    <color name="bg_cat_culture">#1C1F1C</color>
+    <color name="bg_cat_business">#1F1D21</color>
+    <color name="bg_cat_gaming">#1D1F1B</color>
+    <color name="bg_cat_education">#1D2121</color>
+    <color name="bg_cat_history">#1C1F1E</color>
+    <color name="bg_cat_food">#231F1F</color>
+    <color name="bg_cat_tourism">#242024</color>
+    <color name="bg_cat_productivity">#21211A</color>
+    <color name="bg_cat_tools">#1A1D23</color>
+    <color name="bg_cat_entertainment">#23211D</color>
+    <color name="bg_cat_sport">#1E211E</color>
+    <color name="bg_cat_health">#1E211F</color>
+    <color name="bg_grey">#1B1B1B</color>
 
-    <color name="tint_cat_development">#25974E00</color>
-    <color name="tint_cat_music">#25730000</color>
-    <color name="tint_cat_art">#25000E55</color>
-    <color name="tint_cat_culture">#2500530A</color>
-    <color name="tint_cat_business">#2538006A</color>
-    <color name="tint_cat_gaming">#251C6500</color>
-    <color name="tint_cat_education">#25005D63</color>
-    <color name="tint_cat_history">#2500602E</color>
-    <color name="tint_cat_food">#2560004B</color>
-    <color name="tint_cat_tourism">#25460016</color>
-    <color name="tint_cat_productivity">#25505900</color>
-    <color name="tint_cat_tools">#25001E5A</color>
-    <color name="tint_cat_entertainment">#25532A00</color>
-    <color name="tint_cat_sport">#250C4700</color>
-    <color name="tint_cat_health">#25005329</color>
-    <color name="tint_grey">#25494949</color>
+    <color name="tint_cat_development">#25B19284</color>
+    <color name="tint_cat_music">#25A17878</color>
+    <color name="tint_cat_art">#257C83AA</color>
+    <color name="tint_cat_culture">#25617E65</color>
+    <color name="tint_cat_business">#258A759E</color>
+    <color name="tint_cat_gaming">#258EAA82</color>
+    <color name="tint_cat_education">#2586B0B3</color>
+    <color name="tint_cat_history">#2582AE97</color>
+    <color name="tint_cat_food">#25B686AC</color>
+    <color name="tint_cat_tourism">#25B37387</color>
+    <color name="tint_cat_productivity">#25A5AA7C</color>
+    <color name="tint_cat_tools">#258390AE</color>
+    <color name="tint_cat_entertainment">#25B39C84</color>
+    <color name="tint_cat_sport">#258CB884</color>
+    <color name="tint_cat_health">#2588BFA3</color>
+    <color name="tint_grey">#259C9C9C</color>
 
-    <color name="tint2_cat_development">#14974E00</color>
-    <color name="tint2_cat_music">#14730000</color>
-    <color name="tint2_cat_art">#14000E55</color>
-    <color name="tint2_cat_culture">#1400530A</color>
-    <color name="tint2_cat_business">#1438006A</color>
-    <color name="tint2_cat_gaming">#141C6500</color>
-    <color name="tint2_cat_education">#14005D63</color>
-    <color name="tint2_cat_history">#1400602E</color>
-    <color name="tint2_cat_food">#1460004B</color>
-    <color name="tint2_cat_tourism">#14460016</color>
-    <color name="tint2_cat_productivity">#14505900</color>
-    <color name="tint2_cat_tools">#14001E5A</color>
-    <color name="tint2_cat_entertainment">#14532A00</color>
-    <color name="tint2_cat_sport">#140C4700</color>
-    <color name="tint2_cat_health">#14005329</color>
-    <color name="tint2_grey">#14494949</color>
+    <color name="tint2_cat_development">#14B19284</color>
+    <color name="tint2_cat_music">#14A17878</color>
+    <color name="tint2_cat_art">#147C83AA</color>
+    <color name="tint2_cat_culture">#14617E65</color>
+    <color name="tint2_cat_business">#148A759E</color>
+    <color name="tint2_cat_gaming">#148EAA82</color>
+    <color name="tint2_cat_education">#1486B0B3</color>
+    <color name="tint2_cat_history">#1482AE97</color>
+    <color name="tint2_cat_food">#14B686AC</color>
+    <color name="tint2_cat_tourism">#14B37387</color>
+    <color name="tint2_cat_productivity">#14A5AA7C</color>
+    <color name="tint2_cat_tools">#148390AE</color>
+    <color name="tint2_cat_entertainment">#14B39C84</color>
+    <color name="tint2_cat_sport">#148CB884</color>
+    <color name="tint2_cat_health">#1488BFA3</color>
+    <color name="tint2_grey">#149C9C9C</color>
 
-    <color name="tint_cat_development_active">#50974E00</color>
-    <color name="tint_cat_music_active">#50730000</color>
-    <color name="tint_cat_art_active">#50000E55</color>
-    <color name="tint_cat_culture_active">#5000530A</color>
-    <color name="tint_cat_business_active">#5038006A</color>
-    <color name="tint_cat_gaming_active">#501C6500</color>
-    <color name="tint_cat_education_active">#50005D63</color>
-    <color name="tint_cat_history_active">#5000602E</color>
-    <color name="tint_cat_food_active">#5060004B</color>
-    <color name="tint_cat_tourism_active">#50460016</color>
-    <color name="tint_cat_productivity_active">#50505900</color>
-    <color name="tint_cat_tools_active">#50001E5A</color>
-    <color name="tint_cat_entertainment_active">#50532A00</color>
-    <color name="tint_cat_sport_active">#500C4700</color>
-    <color name="tint_cat_health_active">#50005329</color>
+    <color name="tint_cat_development_active">#50ffddad</color>
+    <color name="tint_cat_music_active">#50ffadad</color>
+    <color name="tint_cat_art_active">#50b5c1ff</color>
+    <color name="tint_cat_culture_active">#50b9fac1</color>
+    <color name="tint_cat_business_active">#50e0c3fa</color>
+    <color name="tint_cat_gaming_active">#50daffcc</color>
+    <color name="tint_cat_education_active">#50caf9fc</color>
+    <color name="tint_cat_history_active">#50cafce2</color>
+    <color name="tint_cat_food_active">#50fccaf1</color>
+    <color name="tint_cat_tourism_active">#50FFD6E3</color>
+    <color name="tint_cat_productivity_active">#50faffcc</color>
+    <color name="tint_cat_tools_active">#50ccddff</color>
+    <color name="tint_cat_entertainment_active">#50ffe6cc</color>
+    <color name="tint_cat_sport_active">#50d5ffcc</color>
+    <color name="tint_cat_health_active">#50CCFFE5</color>
 
-    <color name="tint_red">#25730000</color>
-    <color name="gpt_icon_red">#730000</color>
+    <color name="tint_red">#309C5E5E</color>
+    <color name="gpt_icon_red">#CCB4B4</color>
 
-    <color name="tint_yellow">#25736000</color>
-    <color name="gpt_icon_yellow">#736000</color>
+    <color name="tint_yellow">#308E7B57</color>
+    <color name="gpt_icon_yellow">#D0C9BC</color>
 
-    <color name="tint_green">#250C7300</color>
-    <color name="gpt_icon_green">#087300</color>
+    <color name="tint_green">#297F9F73</color>
+    <color name="gpt_icon_green">#C2CCB4</color>
 
-    <color name="tint_blue">#25003873</color>
-    <color name="gpt_icon_blue">#003D73</color>
+    <color name="tint_blue">#30627797</color>
+    <color name="gpt_icon_blue">#B4BFCC</color>
 
-    <color name="tint_purple">#25631780</color>
-    <color name="gpt_icon_purple">#5A0073</color>
+    <color name="tint_purple">#307F6298</color>
+    <color name="gpt_icon_purple">#C2B4CC</color>
 
-    <color name="tint_orange">#25733600</color>
-    <color name="gpt_icon_orange">#733600</color>
+    <color name="tint_orange">#30977563</color>
+    <color name="gpt_icon_orange">#CCBEB4</color>
 
-    <color name="tint_cyan">#25007373</color>
-    <color name="gpt_icon_cyan">#007373</color>
+    <color name="tint_cyan">#30639797</color>
+    <color name="gpt_icon_cyan">#B4CCCC</color>
 
-    <color name="tint_epic">#207F45B4</color>
-    <color name="gpt_icon_epic">#46218E</color>
+    <color name="tint_epic">#29BC9FD1</color>
+    <color name="gpt_icon_epic">#BE9AFF</color>
 
-    <color name="border">#33000000</color>
+    <color name="border">#38FFFFFF</color>
 
     <!-- Quick Settings tile border (owner ruling, July 21 2026): a thin, subtle
          line a shade lighter than the tile fill, so the top block reads as a
@@ -212,26 +210,33 @@
 
     <!-- Canonical dropdown borders: the same faint relative strength in both
          light and dark modes. values-night supplies the light-on-dark pair. -->
-    <color name="dropdown_border">#26000000</color>
-    <color name="dropdown_disabled_border">#14000000</color>
+    <color name="dropdown_border">#26FFFFFF</color>
+    <color name="dropdown_disabled_border">#14FFFFFF</color>
 
 
-    <color name="light_1">#05000000</color>
-    <color name="light_2">#17000000</color>
+    <color name="light_1">#05FFFFFF</color>
+    <color name="light_2">#12FFFFFF</color>
 
-    <color name="blur_background">#32000000</color>
+    <color name="blur_background">#12FFFFFF</color>
 
     <!-- Special pages premium UI -->
-    <color name="tint_on_blur_monotone">#12000000</color>
-    <color name="on_blur_monotone">#000000</color>
-    <color name="on_blur_monotone_secondary">#CC000000</color>
-    <color name="harmonized_blur_background">#C9E5FF</color>
-    <color name="harmonized_blur_foreground1">#FF6B25</color>
-    <color name="harmonized_blur_foreground2">#EB023B</color>
+    <color name="tint_on_blur_monotone">#12FFFFFF</color>
+    <color name="on_blur_monotone">#FFFFFF</color>
+    <color name="on_blur_monotone_secondary">#CCFFFFFF</color>
+    <color name="harmonized_blur_background">#091928</color>
+    <color name="harmonized_blur_foreground1">#FF8B25</color>
+    <color name="harmonized_blur_foreground2">#EB022D</color>
 
     <!-- Roleplay cards (3.6b): the 500-word Zone 1 count. A saturated red
          that stays readable on both light and dark surface containers — the
          count sits on a surface-container pill so a themed window background
          can never hide it (owner ruling, spec §8a). -->
     <color name="card_count_alert">#E53935</color>
+    <color name="icon_50">@color/purple_50</color>
+    <color name="icon_100">@color/purple_100</color>
+    <color name="icon_150">@color/purple_150</color>
+    <color name="icon_500">@color/purple_500</color>
+    <color name="icon_700">@color/purple_700</color>
+    <color name="icon_900">@color/purple_900</color>
+    <color name="mtrl_textinput_default_box_stroke_color">@color/accent_900</color>
 </resources>

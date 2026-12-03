@@ -3,8 +3,8 @@
     xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape>
-            <corners android:radius="16dp" />
-            <solid android:color="?attr/colorSurfaceContainerHigh" />
+            <corners android:radius="@dimen/chat_reading_surface_corner_radius" />
+            <solid android:color="?attr/appAssistantMessageBackgroundColor" />
         </shape>
     </item>
 </ripple>

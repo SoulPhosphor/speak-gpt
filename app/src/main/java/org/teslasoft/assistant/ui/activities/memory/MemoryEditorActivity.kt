@@ -558,7 +558,7 @@ class MemoryEditorActivity : SettingsPageActivity() {
         for ((id, name) in selectedTargets) {
             val box = TextView(this).apply {
                 text = name
-                textSize = 15f
+                androidx.core.widget.TextViewCompat.setTextAppearance(this, R.style.TextAppearance_App_BodyMedium)
                 setTextColor(ResourcesCompat.getColor(resources, R.color.text_title, theme))
                 background = ResourcesCompat.getDrawable(resources, R.drawable.bg_dropdown_box, theme)
                 setPadding(pad, pad, pad, pad)
