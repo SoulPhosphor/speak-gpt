@@ -104,6 +104,7 @@ class RecallAssemblyTest {
         val assembled = RecallAssembly.assemble(listOf(found("u1", 0, original)), s, s, emptySet(), limits)
         val delivery = LiveRecallDelivery(assembled) { true }
         assertTrue(delivery.valid(s))
+        assertFalse(LiveRecallDelivery(assembled) { false }.valid(s))
         assertFalse(delivery.valid(snapshot(pair("u1", "edited"))))
         assertEquals(assembled.exchanges.single().text, delivery.references.single().sentText)
     }

@@ -8286,10 +8286,14 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         // Prepared requests may have waited for a capacity or vision decision.
         // Revalidate against the live canonical chat immediately before dispatch.
         if (recallDelivery.prompt != null) {
-            val valid = withContext(Dispatchers.IO) {
-                val now = org.teslasoft.assistant.conversation.index.IndexSourceMessages.fromStored(this@ChatSession, messages.toList())
-                recallDelivery.valid(ChatSnapshot(now, "live"))
-            }
+            val currentMessages = messages.map { HashMap(it) }
+            val valid = try {
+                withContext(Dispatchers.IO) {
+                    val now = org.teslasoft.assistant.conversation.index.IndexSourceMessages.fromStored(this@ChatSession, currentMessages)
+                    recallDelivery.valid(ChatSnapshot(now, "live"))
+                }
+            } catch (e: CancellationException) { throw e }
+              catch (_: Exception) { false }
             if (!valid || experimentalModeOn()) {
                 val recalledText = recallDelivery.prompt
                 chatCompletionRequest = chatCompletionRequest.copy(messages = chatCompletionRequest.messages.filterNot {

@@ -661,10 +661,15 @@ class Enforcer private constructor(private val appContext: Context) {
     }
 
     /** An explicit attachment remains usable with automatic recall switched off. */
-    private fun snapshots(memories: List<AssembledMemory>) = memories.map {
-        org.teslasoft.assistant.preferences.memory.ActiveMemoryReference(
-            org.teslasoft.assistant.preferences.memory.ActiveMemoryReference.SOURCE_MEMORY,
-            it.memoryId, "Saved Memory", PromptAssembler.renderMemoryLine(it))
+    private fun snapshots(memories: List<AssembledMemory>): List<org.teslasoft.assistant.preferences.memory.ActiveMemoryReference> {
+        val types = try { MemoryStore.getInstance(appContext).getMemoryTypes().associate { it.typeId to it.name } }
+            catch (_: Exception) { emptyMap() }
+        return memories.map {
+            org.teslasoft.assistant.preferences.memory.ActiveMemoryReference(
+                org.teslasoft.assistant.preferences.memory.ActiveMemoryReference.SOURCE_MEMORY,
+                it.memoryId, types[it.typeId] ?: appContext.getString(org.teslasoft.assistant.R.string.mem_type_none),
+                PromptAssembler.renderMemoryLine(it))
+        }
     }
 
     private fun manualOnlyAssembly(input: TurnInput, memories: List<AssembledMemory>): AssemblyResult? {

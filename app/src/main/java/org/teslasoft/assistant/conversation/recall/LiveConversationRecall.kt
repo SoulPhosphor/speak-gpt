@@ -48,17 +48,19 @@ object LiveConversationRecall {
     fun mode(preferences: Preferences): RecallMode = when {
         !preferences.getMemoryContextHelperEnabled() -> RecallMode.OFF
         preferences.getMemoryContextHelperMethod() == "api_ai" -> RecallMode.API_AI
-        else -> RecallMode.CODE_BASED
+        preferences.getMemoryContextHelperMethod() == "code_based" -> RecallMode.CODE_BASED
+        else -> RecallMode.OFF
     }
 
-    fun enabled(context: Context, chatId: String): Boolean {
+    fun enabled(context: Context, chatId: String): Boolean = try {
         val prefs = Preferences.getPreferences(context, chatId)
-        return prefs.getChatMemoryEnabled() && prefs.getConversationRecallEnabled() &&
+        prefs.getChatMemoryEnabled() && prefs.getConversationRecallEnabled() &&
             ConversationIndexSetting.isOn(context) &&
             !ConversationIndexConditions.rebuilding && !ConversationIndexConditions.recoveryFailed(context) &&
             !ConversationIndexConditions.recoveryPending(context) &&
             EmbeddingModelStorage.activeModel(context) != null
-    }
+    } catch (e: java.util.concurrent.CancellationException) { throw e }
+      catch (_: Exception) { false }
 
     fun prepare(
         context: Context, chatId: String, message: String,
@@ -82,7 +84,7 @@ object LiveConversationRecall {
             val prefs = Preferences.getPreferences(app, chatId)
             val mode = mode(prefs)
             val result = RecallEngine(StoreRecallIndex(store), source,
-                Librarian.getInstance(app).recallQueryReader(),
+                Librarian.getInstance(app).recallQueryReader(model.embeddingTag),
                 configuration.recallTuning).search(
                 RecallRequest(chatId, message, currentMessageId, System.currentTimeMillis(),
                     ZoneId.systemDefault(), model.embeddingTag, model.dimensions,
