@@ -233,6 +233,33 @@ class RecallEngineTest {
         assertEquals(emptyList<String>(), ids(search(hidden, request("which wood"))))
     }
 
+    @Test fun oneSendsReadsSearchAndAssembleFromOneReadOfAnUnchangedChat() {
+        val chat = filler(Chat()).user("x", "we chose cedar").vector("x", at(0.9))
+        var reads = 0
+        val counting = object : RecallMessageSource by chat.source {
+            override fun read(chatId: String): ChatSnapshot? { reads++; return chat.source.read(chatId) }
+        }
+        val send = OneSendChatReads(counting)
+        val searched = send.read("chat")
+        val found = RecallEngine(chat.index, send, null).search(request("which wood"), RecallBudget.unlimited())
+        assertEquals(listOf("x"), ids(found))
+        assertTrue(searched === send.read("chat"))
+        assertEquals(1, reads)
+    }
+
+    @Test fun oneSendsReadsStillLeaveOutAMessageEditedWhileTheSearchRuns() {
+        val chat = filler(Chat()).user("x", "we chose cedar").vector("x", at(0.9)).ai("xa", "cedar it is").vector("xa", at(0.2))
+        val send = OneSendChatReads(chat.source)
+        chat.onRecheck = {
+            val i = chat.messages.indexOfFirst { it.messageId == "xa" }
+            chat.messages[i] = chat.messages[i].copy(modelText = "steel it is")
+        }
+        val edited = RecallEngine(chat.index, send, null).search(request("which wood"), RecallBudget.unlimited()) as RecallResult.Found
+        assertTrue(edited.exchanges.isEmpty())
+        assertTrue(edited.report.excluded.any { it.exchangeId == "x" && it.reason == ExclusionReason.NO_LONGER_ELIGIBLE })
+        assertEquals("steel it is", send.read("chat")!!.messages.first { it.messageId == "xa" }.modelText)
+    }
+
     @Test fun aChatThatCannotBeReadNowIsSkippedNotSearchedFromTheIndexAlone() {
         val chat = filler(Chat()).user("x", "cedar").vector("x", at(0.9))
         chat.readable = false
