@@ -192,6 +192,8 @@ class LiveConversationRecallInstrumentedTest {
                     store.indexedMessages(chatId).keys == wanted
             }
         }
+        // Only the first wait measures indexing the chat; later waits are catch-ups after a change.
+        if (chatId in indexMillis) return
         indexMillis[chatId] = (System.nanoTime() - started) / 1_000_000
         indexCounts[chatId] = JSONObject().put("eligible_messages", eligible(chatId).size).put("passages",
             ConversationIndexAccess.shared { ConversationIndexStore.get(app).chatSummaries(modelTag, modelDimensions)[chatId]?.passages ?: 0 })

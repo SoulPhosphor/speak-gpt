@@ -532,11 +532,10 @@ mostly chat and index reads, not retained memory. PSS is the whole test
 process, model included. An earlier run of the same test on another emulator
 instance recorded 306–447 ms for the same calls.
 
-The 122-message chat's indexing time differed between runs: 46.5 s in the
-first run and 0.7 s in run 47055605662. The second figure is not explained yet
-and is not used as an indexing result. The report now records the chat's
-eligible message and passage counts with each indexing time, so the next run
-can show what was measured.
+Indexing a chat from saving it to every vector made took 5.8 s for the
+8-message chat and 46.5 s for the 122-message chat. These come from the first
+run, [47047012562](https://github.com/SoulPhosphor/speak-gpt/actions/runs/47047012562); later iteration runs reported a later catch-up wait under the same name,
+which review caught and the test now keeps apart.
 
 Findings:
 - Every check passed. No implementation bug was confirmed (see the plan's
