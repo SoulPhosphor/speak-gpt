@@ -1620,6 +1620,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
 
         if (chatStartupComplete && chatId != "") {
             preferences = Preferences.getPreferences(this, chatId)
+            org.teslasoft.assistant.conversation.recall.LiveConversationRecall.warmUp(applicationContext, chatId)
             fillOpenChatUsernames()
             observeSpeechSelection()
             val recoveryToken = speechRecoveryGate.begin()
@@ -2638,6 +2639,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         }
 
         chatStartupComplete = true
+        org.teslasoft.assistant.conversation.recall.LiveConversationRecall.warmUp(applicationContext, chatId)
         session.showHeldDialog()
         // Opened from the bookmark star in the chat list.
         if (intent.getBooleanExtra(ChatBookmarkActions.EXTRA_OPEN_BOOKMARKS, false)) {

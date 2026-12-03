@@ -162,8 +162,9 @@ class ConversationIndexUpdater(
  * overlap word count and the reader key. A change means cutting again; the
  * vector worker reads them back to rebuild a passage's search text exactly.
  */
-data class SearchSettings(val targetTokens: Int, val overlapWords: Int, val readerKey: String) {
-    val encoded: String get() = "cut-t$targetTokens|o$overlapWords|$readerKey"
+data class SearchSettings(val targetTokens: Int, val overlapWords: Int, val readerKey: String,
+    val keywordVersion: Int = ConversationKeywords.VERSION) {
+    val encoded: String get() = "cut-t$targetTokens|o$overlapWords|$readerKey|kw$keywordVersion"
 
     companion object {
         private val FORM = Regex("""cut-t(\d+)\|o(\d+)\|(.+)""", RegexOption.DOT_MATCHES_ALL)
@@ -173,7 +174,10 @@ data class SearchSettings(val targetTokens: Int, val overlapWords: Int, val read
             val match = FORM.matchEntire(encoded) ?: return null
             val target = match.groupValues[1].toIntOrNull() ?: return null
             val overlap = match.groupValues[2].toIntOrNull() ?: return null
-            return SearchSettings(target, overlap, match.groupValues[3])
+            val tail = match.groupValues[3]
+            val version = tail.substringAfterLast("|kw", "").toIntOrNull()
+            return SearchSettings(target, overlap, if (version == null) tail else tail.substringBeforeLast("|kw"),
+                version ?: 1)
         }
     }
 }

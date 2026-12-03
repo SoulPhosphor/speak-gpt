@@ -12,8 +12,8 @@ import org.teslasoft.assistant.conversation.index.IndexEligibility
 import org.teslasoft.assistant.conversation.index.IndexFingerprint
 import org.teslasoft.assistant.conversation.index.IndexSourceMessage
 import org.teslasoft.assistant.conversation.index.Speaker
+import org.teslasoft.assistant.conversation.index.ConversationKeywords
 import org.teslasoft.assistant.preferences.MessageCompletionState
-import org.teslasoft.assistant.preferences.memory.librarian.LiveRetrieval
 import org.teslasoft.assistant.preferences.memory.librarian.LongMessageSearch
 import org.teslasoft.assistant.preferences.memory.librarian.VectorMath
 
@@ -62,6 +62,7 @@ class RecallEngine(
         var spread = 0.0
         val meaningRank = HashMap<Long, Int>()
         val keywordRank = HashMap<Long, Int>()
+        val categoryInOpening = HashMap<String, Boolean>()
     }
 
     /** One stored message as first read, with what retrieval needs to know about it. */
@@ -151,7 +152,10 @@ class RecallEngine(
         val usable = indexed.filter { p ->
             val now = eligibleNow[p.messageId]
             now != null && now.fingerprint == p.textFingerprint && p.messageId != request.currentMessageId
-        }.map { p -> p.copy(exchangeId = eligibleNow.getValue(p.messageId).exchangeKey) }
+        }.map { p ->
+            val now = eligibleNow.getValue(p.messageId)
+            p.copy(exchangeId = now.exchangeKey, chatPosition = now.position, timeMillis = now.message.timeMillis)
+        }
         val outdated = indexed.count { p -> eligibleNow[p.messageId]?.fingerprint != p.textFingerprint }
         // The identity filter (evaluation variant C) limits which passages may be
         // offered; the chat's typical similarity and word rarity are still
@@ -179,7 +183,10 @@ class RecallEngine(
             val r = reader ?: return null
             // A read that fails leaves that search to keywords; it never fails the send.
             val v = try {
-                r.read(text, budget.remainingMillis())
+                // A queue/inference timeout must leave time to finish keyword retrieval.
+                val remaining = budget.remainingMillis()
+                val reserve = maxOf(tuning.minOptionalMillis, remaining / 3)
+                if (remaining <= reserve) null else r.read(text, remaining - reserve)
             } catch (e: java.util.concurrent.CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -190,6 +197,10 @@ class RecallEngine(
         }
         val searches = ArrayList<Search>()
         searches.add(Search(QueryKind.WHOLE, 0, request.message, vectorFor(request.message, request.messageVector)))
+        // Keep short topic terms such as UI/DB during fallback; common function
+        // words remain excluded so "what about that?" cannot match arbitrary history.
+        val queryMinTermLength = if (searches.first().vector == null) minOf(2, tuning.queryMinTermLength)
+            else tuning.queryMinTermLength
         if (!modelReady) skipped.add(QueryKind.WHOLE to "no embedding model: keywords only")
 
         // Keyword rarity in this chat: how many usable passages hold a term. A
@@ -203,13 +214,13 @@ class RecallEngine(
         val lookable: Set<String> = run {
             val order = LinkedHashSet<String>()
             val parts = (if (pieces.size > 1) pieces.map { it.text } else listOf(request.message))
-                .map { part -> LiveRetrieval.queryTerms(part, tuning.queryMinTermLength).sortedByDescending { it.length }.toMutableList() }
+                .map { part -> ConversationKeywords.queryTerms(part, queryMinTermLength).sortedByDescending { it.length }.toMutableList() }
             while (parts.any { it.isNotEmpty() }) for (part in parts) if (part.isNotEmpty()) order.add(part.removeAt(0))
             val own = order.take(tuning.maxTermLookups).toSet()
             // The helper's lower-priority query gets lookups of its own on top,
             // never the message's.
             val helper = if (request.mode == RecallMode.API_AI) request.helperQuery?.let { q ->
-                LiveRetrieval.queryTerms(q, tuning.queryMinTermLength).filterNot { it in own }.sortedByDescending { it.length }.take(tuning.maxQueryTerms)
+                ConversationKeywords.queryTerms(q, queryMinTermLength).filterNot { it in own }.sortedByDescending { it.length }.take(tuning.maxQueryTerms)
             }.orEmpty() else emptyList()
             own + helper
         }
@@ -254,7 +265,7 @@ class RecallEngine(
         // word still weighs in the message's total, so a long message's one
         // accidental shared word stays a small share (G.6 stage 4).
         for (s in searches) {
-            val terms = LiveRetrieval.queryTerms(s.text, tuning.queryMinTermLength).toList()
+            val terms = RecallQueryPolicy.keywordTerms(s.text, queryMinTermLength).toList()
             val (present, absent) = terms.partition { rowsOf(it).isNotEmpty() }
             s.terms = present.sortedWith(compareBy({ rowsOf(it).size }, { terms.indexOf(it) })).take(tuning.maxQueryTerms)
             s.termWeight = present.sumOf { idf(it) } + absent.size * ln(1.0 + (passageCount + 0.5) / 0.5)
@@ -265,7 +276,7 @@ class RecallEngine(
         // over all of them, never over the best few (G.6 stage 4).
         val vectorSearches = searches.filter { it.vector != null }
         var withVector = 0
-        if (modelReady) {
+        if (modelReady && vectorSearches.isNotEmpty()) {
             var after = Long.MIN_VALUE
             while (true) {
                 check(budget)
@@ -314,8 +325,18 @@ class RecallEngine(
                 val sim = s.similarities[row]
                 val standout = sim?.let { (it - s.median) / s.spread }
                 val (kw, matched) = keywordScores[row] ?: (0.0 to emptyList())
-                val rareEnough = matched.sumOf { idf(it) } >= rarityNeeded - 1e-9
-                val e = evaluate(s, passage, sim, standout, kw.coerceIn(0.0, 1.0), matched.sorted(), small, timeRange, rareEnough)
+                // Two fully covered topic words are useful even in a small chat
+                // devoted to that topic. One common word still cannot pass alone.
+                val categoryQuery = RecallQueryPolicy.isBroad(s.text) && RecallQueryPolicy.pluralTopics(s.text).isNotEmpty()
+                val keywordEligible = !categoryQuery || passage.speaker == Speaker.USER ||
+                    s.categoryInOpening.getOrPut(keyOf(passage)) {
+                        val opening = members[keyOf(passage)]?.firstOrNull { !it.message.isBot }?.message?.modelText.orEmpty()
+                        ConversationKeywords.terms(opening).any { it in RecallQueryPolicy.pluralTopics(s.text) }
+                    }
+                val rareEnough = matched.sumOf { idf(it) } >= rarityNeeded - 1e-9 ||
+                    ((matched.size >= 2 || categoryQuery) && kw >= 1.0 - 1e-9)
+                val e = evaluate(s, passage, sim, standout, kw.coerceIn(0.0, 1.0), matched.sorted(), small, timeRange,
+                    rareEnough && keywordEligible, 1.0)
                 if (e.passed) evidence.add(e) else if (isBorderline(e, small)) borderline.add(e)
             }
         }
@@ -329,9 +350,14 @@ class RecallEngine(
         // bounded separately, so the helper's stronger matches can never push
         // out an exchange the message found itself.
         val kept = HashSet<PassageEvidence>()
-        for (tier in evidence.partition { it.query in ownKinds }.toList()) {
-            kept.addAll(boundedByExchange(tier.filter { it.passedMeaning || it.passedCertain }) { it.similarity ?: 0.0 })
-            kept.addAll(boundedByExchange(tier.filter { it.passedKeyword }) { it.keywordScore })
+        // Measure recency relative to relevant history, so an archived chat does
+        // not flatten every matching decision to the same age floor.
+        val newestPosition = evidence.maxOfOrNull { it.passage.chatPosition } ?: all.lastIndex
+        val newestTime = evidence.mapNotNull { it.passage.timeMillis }.filter { it <= request.nowMillis }.maxOrNull() ?: request.nowMillis
+        val rankedEvidence = evidence.map { it.copy(recencyMultiplier = recency(it.passage, newestTime, newestPosition, timeRange != null)) }
+        for (tier in rankedEvidence.partition { it.query in ownKinds }.toList()) {
+            kept.addAll(boundedByExchange(tier.filter { it.passedMeaning || it.passedCertain }) { it.score })
+            kept.addAll(boundedByExchange(tier.filter { it.passedKeyword }) { it.score })
         }
 
         // Stages 5 and 6: one score per passage (its best search), grouped into exchanges.
@@ -345,7 +371,7 @@ class RecallEngine(
             val best = ranked.first()
             val extra = (list.size - 1).coerceAtMost(tuning.maxExtraPassages)
             val inRange = list.any { it.inTimeRange }
-            val score = best.score + tuning.extraPassageBonus * extra + if (inRange) tuning.timeRangeBonus else 0.0
+            val score = best.score + tuning.extraPassageBonus * extra * best.recencyMultiplier + if (inRange) tuning.timeRangeBonus else 0.0
             Candidate(key, if (own) RecallOrigin.OWN else RecallOrigin.HELPER, score, best,
                 ranked.drop(1).take(tuning.supportingPassages), list.size, inRange,
                 list.maxOf { it.rankFusion })
@@ -367,10 +393,20 @@ class RecallEngine(
         // the rank of the best of them: the latest copy that is still stored as
         // it was is kept, and the others are repeats. A copy that changed during
         // the search gives way to the next latest one.
-        val byText = accepted.groupBy({ it.second }, { it.first })
+        // Missing-vector keyword scores and hybrid scores occupy different scales.
+        // Pending indexing must not raise the cutoff for already-embedded history.
+        fun scoreGroup(candidate: Candidate) = candidate.origin to (candidate.best?.similarity != null)
+        val peaks = accepted.groupBy { scoreGroup(it.first) }.mapValues { (_, list) -> list.maxOf { it.first.best?.combined ?: 0.0 } }
+        val confident = accepted.filter { (candidate, _) ->
+            val keep = pieces.size > 1 || RecallQueryPolicy.isBroad(request.message) ||
+                (candidate.best?.combined ?: 0.0) >= peaks.getValue(scoreGroup(candidate)) * tuning.scoreDropRatio
+            if (!keep) excluded.add(Exclusion(candidate.key, ExclusionReason.SCORE_DROP))
+            keep
+        }
+        val byText = confident.groupBy({ it.second }, { it.first })
         val settled = HashSet<String>()
         val offered = ArrayList<RecalledExchange>()
-        for ((c, text) in accepted) {
+        for ((c, text) in confident) {
             if (!settled.add(text)) continue
             if (offered.size >= tuning.maxExchanges) continue
             val copies = byText.getValue(text).sortedByDescending { members.getValue(it.key).first().position }
@@ -385,6 +421,75 @@ class RecallEngine(
                 else excluded.add(Exclusion(copy.key, ExclusionReason.NO_LONGER_ELIGIBLE))
             }
             kept?.let { offered.add(toExchange(it, members.getValue(it.key))) }
+        }
+
+        // An explicit newer correction is context for a qualified match, even
+        // when its rewording did not pass standalone query retrieval.
+        if (timeRange == null && budget.mayStartOptional() && offered.isNotEmpty()) {
+            val expanded = ArrayList<RecalledExchange>()
+            val byMessage = eligibleNow
+            for (seed in offered) {
+                check(budget)
+                var current = seed
+                var chainQuery = request.message
+                val chain = ArrayList<RecalledExchange>()
+                val visited = HashSet<String>()
+                while (budget.mayStartOptional() && chain.size < tuning.correctionPassageLimit && visited.add(current.exchangeId)) {
+                    val anchor = current.best?.passage ?: break
+                    val original = byMessage[anchor.messageId]?.message ?: break
+                    val topics = RecallCorrectionLookahead.topics(members.getValue(current.exchangeId).first().message.modelText + " " +
+                        original.modelText.substring(anchor.start, anchor.end))
+                    if (topics.isEmpty()) break
+                    val topicRows = fromIndex { index.rowsWithAnyTerm(chatId, topics.take(tuning.maxQueryTerms).toSet()) }
+                    // Topic candidates cover the entire chat; adjacency also finds
+                    // implicit changes such as blue -> red -> green.
+                    val laterPassages = (topicRows.mapNotNull { byRow[it] } +
+                        usable.filter { it.chatPosition in (anchor.chatPosition + 1)..(anchor.chatPosition + 2) })
+                        .filter { offerable == null || it.rowId in offerable }
+                        .distinctBy { it.rowId }
+                        .sortedWith(compareByDescending<RecallPassage> { it.chatPosition }.thenByDescending { it.order })
+                        .take(tuning.correctionPassageLimit)
+                    val update = laterPassages.firstOrNull { passage ->
+                        if (!budget.mayStartOptional()) return@firstOrNull false
+                        val message = byMessage[passage.messageId]?.message ?: return@firstOrNull false
+                        if (passage.chatPosition <= anchor.chatPosition || keyOf(passage) == current.exchangeId ||
+                            quickExclusion(keyOf(passage), request, members, inFull) != null) return@firstOrNull false
+                        RecallCorrectionLookahead.matches(topics, chainQuery, message,
+                            message.modelText.substring(passage.start, passage.end), passage.chatPosition - anchor.chatPosition) &&
+                            recheck.stillStored(keyOf(passage), members)
+                    } ?: break
+                    val id = keyOf(update)
+                    chain.add(current.copy(supersededByExchangeId = id))
+                    val context = PassageEvidence(update, QueryKind.WHOLE, 0, null, null, 0.0, emptyList(),
+                        false, false, false, false, 0.0, 0.0, false, 0.0)
+                    val previousId = current.exchangeId
+                    current = toExchange(Candidate(id, RecallOrigin.UPDATE, 0.0, context, emptyList(), 1, false, 0.0),
+                        members.getValue(id)).copy(updatesExchangeIds = setOf(previousId))
+                    chainQuery = byMessage.getValue(update.messageId).message.modelText
+                }
+                expanded.add(current)
+                expanded.addAll(chain.asReversed())
+            }
+            val positions = expanded.associate { it.exchangeId to it.chatPosition }
+            val unique = expanded.groupBy { it.exchangeId }.mapValues { (_, copies) ->
+                val best = copies.maxWith(compareBy<RecalledExchange> { if (it.origin == RecallOrigin.UPDATE) 0 else 1 }.thenBy { it.score })
+                best.copy(updatesExchangeIds = copies.flatMap { it.updatesExchangeIds }.toSet(),
+                    supersededByExchangeId = copies.mapNotNull { it.supersededByExchangeId }
+                        .maxByOrNull { positions[it] ?: -1 })
+            }
+            // Merge overlapping chains, then keep dependencies ahead of the plans
+            // they supersede even when an intermediate update was also a direct hit.
+            val ordered = ArrayList<RecalledExchange>()
+            val orderedIds = HashSet<String>()
+            fun append(id: String) {
+                if (!orderedIds.add(id)) return
+                val exchange = unique[id] ?: return
+                exchange.supersededByExchangeId?.let(::append)
+                ordered.add(exchange)
+            }
+            unique.keys.forEach(::append)
+            offered.clear()
+            offered.addAll(ordered.take(tuning.maxExchanges))
         }
 
         // Code-based continuity (G36): a carried exchange is offered again
@@ -452,22 +557,37 @@ class RecallEngine(
 
     private fun evaluate(
         s: Search, passage: RecallPassage, sim: Double?, standout: Double?, kw: Double,
-        matched: List<String>, small: Boolean, range: RecallTimeReference.Range?, rareEnough: Boolean
+        matched: List<String>, small: Boolean, range: RecallTimeReference.Range?, rareEnough: Boolean,
+        recencyMultiplier: Double
     ): PassageEvidence {
         val passedMeaning = sim != null && if (small) sim >= max(tuning.similarityFloor, tuning.smallChatFloor)
         else sim >= tuning.similarityFloor && (standout ?: 0.0) >= tuning.standoutMin
         val passedCertain = sim != null && sim >= tuning.certainSimilarity
         val passedKeyword = s.termWeight > 0 && kw >= tuning.keywordMin && rareEnough
-        val pieceRule = s.kind != QueryKind.PIECE || (sim != null && sim >= tuning.pieceSimilarityMin && matched.isNotEmpty())
+        val pieceRule = s.kind != QueryKind.PIECE || if (sim == null) passedKeyword
+            else sim >= tuning.pieceSimilarityMin && matched.isNotEmpty()
         val range0 = (tuning.fullStrengthSimilarity - tuning.similarityFloor).coerceAtLeast(1e-6)
         val meaning = sim?.let { ((it - tuning.similarityFloor) / range0).coerceIn(0.0, 1.0) } ?: 0.0
-        val combined = tuning.meaningWeight * meaning + tuning.keywordWeight * kw
+        // No usable similarity (cold query, waiting passage, or failed read): keywords are the entire score.
+        val combined = if (sim == null) kw else tuning.meaningWeight * meaning + tuning.keywordWeight * kw
         val inRange = range != null && passage.timeMillis != null && passage.timeMillis in range
         val k = tuning.rankFusionK.toDouble()
         val rrf = (s.meaningRank[passage.rowId]?.let { 1.0 / (k + it) } ?: 0.0) +
             (s.keywordRank[passage.rowId]?.let { 1.0 / (k + it) } ?: 0.0)
         return PassageEvidence(passage, s.kind, s.pieceNumber, sim, standout, kw, matched, passedMeaning,
-            passedCertain, passedKeyword, pieceRule, meaning, combined, inRange, rrf)
+            passedCertain, passedKeyword, pieceRule, meaning, combined, inRange, rrf, recencyMultiplier,
+            combined >= tuning.minimumScore)
+    }
+
+    private fun recency(passage: RecallPassage, now: Long, latestPosition: Int, explicitTime: Boolean): Double {
+        // A question about a named historical period should be ranked for that period.
+        if (explicitTime) return 1.0
+        val ageDays = passage.timeMillis?.let { ((now.toDouble() - it.toDouble()) / 86_400_000).coerceAtLeast(0.0) } ?: 0.0
+        val distance = (latestPosition - passage.chatPosition).coerceAtLeast(0).toDouble()
+        val age = max(ageDays / tuning.recencyHalfLifeDays.coerceAtLeast(1.0),
+            distance / tuning.recencyHalfLifeMessages.coerceAtLeast(1.0))
+        val floor = tuning.recencyFloor.coerceIn(0.0, 1.0)
+        return floor + (1.0 - floor) * Math.pow(0.5, age)
     }
 
     private fun isBorderline(e: PassageEvidence, small: Boolean): Boolean {
@@ -488,7 +608,7 @@ class RecallEngine(
     /** Pieces holding the chat's rarest words first, each new word counted once (G.10). */
     private fun piecesByRarity(pieces: List<LongMessageSearch.Section>, df: (String) -> Int): List<LongMessageSearch.Section> {
         val weights = pieces.associate { p ->
-            p.number to LiveRetrieval.queryTerms(p.text, tuning.queryMinTermLength).associateWith { t -> df(t).let { if (it == 0) 0.0 else 1.0 / it } }
+            p.number to ConversationKeywords.queryTerms(p.text, tuning.queryMinTermLength).associateWith { t -> df(t).let { if (it == 0) 0.0 else 1.0 / it } }
         }
         val remaining = pieces.toMutableList()
         val covered = HashSet<String>()

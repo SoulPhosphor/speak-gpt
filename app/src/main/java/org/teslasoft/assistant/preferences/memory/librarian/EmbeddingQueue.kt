@@ -161,6 +161,16 @@ class EmbeddingQueue {
     /** Reads waiting for their turn. For tests and measurements. */
     fun waitingCount(): Int = lock.withLock { waiting.size }
 
+    /** Never make a memory sampler wait behind the embedding queue. */
+    fun diagnosticFields(): String {
+        if (!lock.tryLock()) return "embeddingQueue=busy"
+        return try {
+            "embeddingQueue=${running?.priority?.name?.lowercase() ?: "idle"} " +
+                "embeddingWaitingLive=${waiting.count { it.priority == Priority.LIVE }} " +
+                "embeddingWaitingBackground=${waiting.count { it.priority == Priority.BACKGROUND }}"
+        } finally { lock.unlock() }
+    }
+
     private fun awaitTurn(ticket: Ticket, alreadyQueued: Boolean, deadline: Long?): ReadControl {
         var toStop: ReadControl? = null
         val control: ReadControl

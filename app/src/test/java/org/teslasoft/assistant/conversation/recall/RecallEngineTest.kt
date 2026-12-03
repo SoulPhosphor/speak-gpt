@@ -13,7 +13,7 @@ import org.teslasoft.assistant.conversation.index.IndexFingerprint
 import org.teslasoft.assistant.conversation.index.IndexSourceMessage
 import org.teslasoft.assistant.conversation.index.Speaker
 import org.teslasoft.assistant.preferences.MessageCompletionState
-import org.teslasoft.assistant.preferences.memory.librarian.KeywordText
+import org.teslasoft.assistant.conversation.index.ConversationKeywords
 import org.teslasoft.assistant.preferences.memory.librarian.VectorMath
 
 /**
@@ -82,7 +82,7 @@ class RecallEngineTest {
             }
             override fun passages(chatId: String) = if (chatId == id) rows().map { it.first } else emptyList()
             override fun rowsWithTerm(chatId: String, term: String) =
-                rows().filter { (_, m) -> term in KeywordText.terms(m.modelText).toSet() }.map { it.first.rowId }.toSet()
+                rows().filter { (_, m) -> term in ConversationKeywords.terms(m.modelText).toSet() }.map { it.first.rowId }.toSet()
             override fun vectors(chatId: String, vectorModel: String, vectorDimensions: Int, afterRowId: Long, limit: Int) =
                 rows().filter { (p, _) -> p.rowId > afterRowId && p.vectorModel == vectorModel && vectors[p.messageId] != null }
                     .take(limit).map { (p, _) -> RecallIndex.RowVector(p.rowId, VectorMath.normalize(vectors.getValue(p.messageId)!!)) }
@@ -559,5 +559,16 @@ class RecallEngineTest {
         assertTrue(assembled.text!!.contains("the exact original answer"))
         assertTrue(RecallAssembly.assemble(result.exchanges, snapshot, snapshot, setOf("chosen"),
             org.teslasoft.assistant.preferences.memory.ConversationRecallPreferences()).exchanges.isEmpty())
+    }
+
+    @Test fun pendingPassageVectorsCannotPushAnEmbeddedKeywordMatchOutOfTheRequest() {
+        val chat = filler(Chat()).user("ready", "The gateway provider uses the blue endpoint.").vector("ready", at(0.40))
+            .user("pending", "The gateway provider configuration is being indexed.").vector("pending", null)
+        val result = search(chat, request("gateway provider")) as RecallResult.Found
+        assertEquals(setOf("ready", "pending"), result.exchanges.map { it.exchangeId }.toSet())
+        val snapshot = chat.source.read("chat")!!
+        val assembly = RecallAssembly.assemble(result.exchanges, snapshot, snapshot, emptySet(),
+            org.teslasoft.assistant.preferences.memory.ConversationRecallPreferences())
+        assertEquals(setOf("ready", "pending"), assembly.exchanges.map { it.exchangeId }.toSet())
     }
 }

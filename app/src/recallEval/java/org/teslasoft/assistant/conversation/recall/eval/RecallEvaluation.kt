@@ -10,6 +10,9 @@ import org.json.JSONObject
 import org.teslasoft.assistant.conversation.index.IndexSourceMessage
 import org.teslasoft.assistant.conversation.index.SpeakerTitlePolicy
 import org.teslasoft.assistant.conversation.recall.ExclusionReason
+import org.teslasoft.assistant.conversation.recall.RecallAssembly
+import org.teslasoft.assistant.conversation.recall.RecallAssemblyResult
+import org.teslasoft.assistant.preferences.memory.ConversationRecallPreferences
 import org.teslasoft.assistant.conversation.recall.RecallBudget
 import org.teslasoft.assistant.conversation.recall.RecallEngine
 import org.teslasoft.assistant.conversation.recall.RecallIndex
@@ -93,6 +96,18 @@ class RecallEvaluation(
         if (chat.keptInFull() != null) emptySet()
         else chat.messages.filter { !it.isBot }.map { it.messageId }.takeLast(tuning.recentExchangesSentInFull).toSet()
 
+    /** Already-read status is an input fact, independent of passing the relevance gate. */
+    private fun alreadySentExchanges(chat: RecallFixtures.Chat): Set<String> {
+        val sent = chat.keptInFull().orEmpty()
+        val exchanges = HashSet<String>()
+        var start: String? = null
+        for (message in chat.messages) {
+            if (!message.isBot) start = message.messageId
+            if (message.messageId in sent) start?.let(exchanges::add)
+        }
+        return exchanges
+    }
+
     private fun request(
         indexChat: String, chat: RecallFixtures.Chat, message: String, at: Long,
         mode: RecallMode = RecallMode.OFF, helper: String? = null, carried: List<String> = emptyList(),
@@ -154,11 +169,12 @@ class RecallEvaluation(
     private fun score(
         id: String, group: String, variant: String, expect: List<String>, mustNot: List<String>,
         result: RecallResult, readMillis: Long, extra: JSONObject = JSONObject(),
-        uncappedResult: RecallResult? = null
+        uncappedResult: RecallResult? = null,
+        alreadyInRequest: Set<String> = emptySet()
     ): Scored {
         val details = JSONArray()
         val returned = ArrayList<String>()
-        var alreadySent = emptyList<String>()
+        var alreadySent = expect.filter { it in alreadyInRequest }
         when (result) {
             is RecallResult.Found -> {
                 for (e in result.exchanges) {
@@ -173,7 +189,7 @@ class RecallEvaluation(
                         .put("passed", e.best?.let { listOfNotNull("meaning".takeIf { _ -> it.passedMeaning }, "certain".takeIf { _ -> it.passedCertain }, "keyword".takeIf { _ -> it.passedKeyword }).joinToString("+") } ?: "carried")
                         .put("in_time_range", e.inTimeRange).put("rrf", round(e.rankFusion, 5)))
                 }
-                alreadySent = expect.filter { exp -> result.report.excluded.any { it.exchangeId == exp && it.reason == ExclusionReason.SENT_IN_FULL } }
+                alreadySent = (alreadySent + expect.filter { exp -> result.report.excluded.any { it.exchangeId == exp && it.reason == ExclusionReason.SENT_IN_FULL } }).distinct()
                 extra.put("follow_up", result.report.followUp.name)
                 extra.put("passages_without_vector", result.report.passagesWithoutVector)
                 // Why each expected exchange was missed, when the report can tell.
@@ -215,7 +231,8 @@ class RecallEvaluation(
                 q.later?.let { extra.put("later", it) }
                 q.required?.let { extra.put("required", it) }
                 extra.put("expected_in_last_exchanges", JSONArray(q.expect.filter { it in lastExchanges(chat) }))
-                out.add(score(q.id, group(q.set, q.situation), variant.name, q.expect, q.mustNot, result, readMillis, extra, uncappedResult))
+                out.add(score(q.id, group(q.set, q.situation), variant.name, q.expect, q.mustNot, result, readMillis, extra, uncappedResult,
+                    alreadySentExchanges(chat)))
             }
         }
         return out
@@ -231,12 +248,14 @@ class RecallEvaluation(
             // Off: the message alone.
             run {
                 val (req, ms) = request(id, chat, f.message, f.askedAtMillis)
-                out.add(score(f.id, group, "OFF", f.expect, f.mustNot, engine.search(req, RecallBudget.unlimited()), ms))
+                out.add(score(f.id, group, "OFF", f.expect, f.mustNot, engine.search(req, RecallBudget.unlimited()), ms,
+                    alreadyInRequest = alreadySentExchanges(chat)))
             }
             // API AI: the helper's query as a second search (hand-written stand-in, no model call).
             run {
                 val (req, ms) = request(id, chat, f.message, f.askedAtMillis, RecallMode.API_AI, helper = f.helperQuery)
-                out.add(score(f.id, group, "API_AI", f.expect, f.mustNot, engine.search(req, RecallBudget.unlimited()), ms))
+                out.add(score(f.id, group, "API_AI", f.expect, f.mustNot, engine.search(req, RecallBudget.unlimited()), ms,
+                    alreadyInRequest = alreadySentExchanges(chat)))
             }
             // Code-based: the previous message's results are delivered (at most the assembly's count),
             // then the follow-up is searched with them carried and no saved-memory subject.
@@ -246,8 +265,61 @@ class RecallEvaluation(
                     ?.exchanges?.take(tuning.maxCarriedExchanges)?.map { it.exchangeId }.orEmpty()
                 val (req, ms) = request(id, chat, f.message, f.askedAtMillis, RecallMode.CODE_BASED, carried = delivered)
                 val extra = JSONObject().put("delivered_before", JSONArray(delivered))
-                out.add(score(f.id, group, "CODE_BASED", f.expect, f.mustNot, engine.search(req, RecallBudget.unlimited()), ms, extra))
+                out.add(score(f.id, group, "CODE_BASED", f.expect, f.mustNot, engine.search(req, RecallBudget.unlimited()), ms, extra,
+                    alreadyInRequest = alreadySentExchanges(chat)))
             }
+        }
+        return out
+    }
+
+    /**
+     * What the AI already reads in full, passed to retrieval and assembly as the live request
+     * passes it: the messages after the summary point, or, for a chat stored whole, the messages of
+     * its last [RecallTuning.recentExchangesSentInFull] exchanges (the plan's rule for a compacted
+     * chat). Without a summary the live app sends every message, so recall would add nothing.
+     */
+    private fun alreadyRead(chat: RecallFixtures.Chat): Set<String> = chat.keptInFull() ?: run {
+        val starts = chat.messages.indices.filter { !chat.messages[it].isBot }
+        val from = starts.takeLast(tuning.recentExchangesSentInFull).firstOrNull() ?: chat.messages.size
+        chat.messages.drop(from).map { it.messageId }.toSet()
+    }
+
+    private fun deliver(
+        indexChat: String, chat: RecallFixtures.Chat, message: String, at: Long,
+        limits: ConversationRecallPreferences, mode: RecallMode = RecallMode.OFF,
+        helper: String? = null, carried: List<String> = emptyList()
+    ): RecallAssemblyResult {
+        val sent = alreadyRead(chat)
+        val (req, _) = request(indexChat, chat, message, at, mode, helper, carried)
+        val result = engine.search(req.copy(sentInFull = SentInFull.Messages(sent)), RecallBudget.unlimited())
+        val found = (result as? RecallResult.Found)?.exchanges.orEmpty()
+        val snapshot = backend.messages.read(indexChat) ?: return RecallAssemblyResult()
+        return RecallAssembly.assemble(found, snapshot, snapshot, sent, limits)
+    }
+
+    /**
+     * Scores what the real assembly ([RecallAssembly]) hands the AI under [limits]: every question
+     * with the live speaker titles (variant A) and every follow-up under each context-assistance
+     * mode. Code-based follow-ups carry what assembly delivered for the previous message.
+     */
+    fun delivery(limits: ConversationRecallPreferences): List<DeliveryScore> {
+        val out = ArrayList<DeliveryScore>()
+        for (q in fixtures.questions.filter { included(it.chat) }) {
+            val chat = fixtures.chats.getValue(q.chat)
+            val assembly = deliver(indexId(RecallFixtures.GENERIC, q.chat), chat, q.message, q.askedAtMillis, limits)
+            out.add(DeliveryScore.of(q.id, q.set, "question", q.expect, q.mustNot, alreadyRead(chat), assembly))
+        }
+        for (f in fixtures.followUps.filter { included(it.chat) }) {
+            val chat = fixtures.chats.getValue(f.chat)
+            val id = indexId(RecallFixtures.GENERIC, f.chat)
+            val sent = alreadyRead(chat)
+            fun add(mode: String, r: RecallAssemblyResult) =
+                out.add(DeliveryScore.of(f.id, f.set, "follow_up_$mode", f.expect, f.mustNot, sent, r))
+            add("OFF", deliver(id, chat, f.message, f.askedAtMillis, limits))
+            add("API_AI", deliver(id, chat, f.message, f.askedAtMillis, limits, RecallMode.API_AI, helper = f.helperQuery))
+            val previous = deliver(id, chat, f.previousMessage, f.askedAtMillis, limits, RecallMode.CODE_BASED)
+                .exchanges.map { it.exchangeId }
+            add("CODE_BASED", deliver(id, chat, f.message, f.askedAtMillis, limits, RecallMode.CODE_BASED, carried = previous))
         }
         return out
     }

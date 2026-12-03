@@ -86,6 +86,9 @@ object ResourceDiagnostics {
     fun fields(): String {
         val (open, closed) = chatScreens.counts()
         return "whisper=${probe { org.teslasoft.assistant.stt.LocalWhisperEngine.get().loadedModelId() ?: "none" }} " +
+            "${probe { org.teslasoft.assistant.preferences.memory.librarian.EmbeddingRuntimeDiagnostics.shared.fields() }} " +
+            "${probe { org.teslasoft.assistant.preferences.memory.librarian.Librarian.diagnosticsIfCreated() }} " +
+            "embeddingTokenizerVocab=${probe { org.teslasoft.assistant.preferences.memory.librarian.EmbeddingTokenCounter.cachedVocabularySize() ?: "unloaded" }} " +
             "chatScreens=$open closedChatScreensInMemory=$closed " +
             "imageScreens=${probe { org.teslasoft.assistant.imagegen.ImageGenerationJobRegistry.attachedScreenCount() }} " +
             "summaryScreens=${probe { org.teslasoft.assistant.util.summarizer.SummarizerControllerRegistry.attachedScreenCount() }} " +

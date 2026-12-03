@@ -19,7 +19,9 @@ import org.teslasoft.assistant.conversation.index.MessageEntries
 import org.teslasoft.assistant.conversation.index.MessageStamp
 import org.teslasoft.assistant.conversation.index.SearchTextReader
 import org.teslasoft.assistant.conversation.index.SpeakerTitlePolicy
+import org.teslasoft.assistant.conversation.recall.eval.DeliveryScore
 import org.teslasoft.assistant.conversation.recall.eval.RecallEvalBackend
+import org.teslasoft.assistant.preferences.memory.ConversationRecallPreferences
 import org.teslasoft.assistant.conversation.recall.eval.RecallEvaluation
 import org.teslasoft.assistant.conversation.recall.eval.RecallFixtures
 import org.teslasoft.assistant.conversation.recall.eval.RecallTuningCandidates
@@ -68,6 +70,13 @@ class RecallEvaluationDesktopTest {
         File(dir, "report-desktop.json").writeText(report.toString(1))
         println("RECALL_EVAL: wrote report-desktop.json")
 
+        val current = evaluation.delivery(ConversationRecallPreferences())
+        File(dir, "delivery-current.json").writeText(JSONObject()
+            .put("totals", DeliveryScore.totals(current)).put("rows", JSONArray(current.map { it.json() })).toString(1))
+        // Routine verification measures the current pipeline. Parameter/limit sweeps
+        // are an explicit development experiment, not work repeated on every fix.
+        if (System.getenv("RECALL_EVAL_COMPARE_SETTINGS") != "1") return
+
         // Candidate values compared side by side (development only; the recorded comparison is the emulator run).
         val sweep = JSONArray()
         for ((name, tuning) in RecallTuningCandidates.all) {
@@ -76,6 +85,24 @@ class RecallEvaluationDesktopTest {
             sweep.put(JSONObject().put("tuning", name).put("totals", RecallEvaluation.totals(rows)))
         }
         File(dir, "sweep-desktop.json").writeText(sweep.toString(1))
+
+        // What assembly actually delivers, at the current limits and at the values compared with them.
+        val delivery = JSONArray()
+        for (limits in DELIVERY_LIMITS) {
+            val rows = evaluation.delivery(limits)
+            delivery.put(JSONObject().put("exchanges", limits.maximumExchanges).put("characters", limits.roomForRecalledText)
+                .put("totals", DeliveryScore.totals(rows)).put("rows", JSONArray(rows.map { it.json() })))
+        }
+        File(dir, "delivery-desktop.json").writeText(delivery.toString(1))
+        println("RECALL_EVAL: wrote delivery-desktop.json")
+    }
+
+    private companion object {
+        /** Current delivery settings first, then the optional experimental alternatives. */
+        val DELIVERY_LIMITS = listOf(ConversationRecallPreferences()) +
+            listOf(1, 2, 4, 5, 6, 10).map { ConversationRecallPreferences(maximumExchanges = it) } +
+            listOf(2_000, 3_000, 4_000, 8_000, 12_000, 32_000).map { ConversationRecallPreferences(roomForRecalledText = it) } +
+            listOf(ConversationRecallPreferences(5, 12_000), ConversationRecallPreferences(10, 32_000))
     }
 
     /** In-memory index stores written by the real updater; vectors looked up by exact model input. */

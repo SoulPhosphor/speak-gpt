@@ -68,6 +68,12 @@ data class RecallTuning(
     val fullStrengthSimilarity: Double = MemoryConfiguration.EMBEDDING_GEMMA.calibration.conversationRecall.fullStrengthSimilarity,
     val meaningWeight: Double = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.meaningWeight,
     val keywordWeight: Double = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.keywordWeight,
+    val minimumScore: Double = MemoryConfiguration.EMBEDDING_GEMMA.calibration.conversationRecall.minimumScore,
+    val recencyFloor: Double = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.recencyFloor,
+    val recencyHalfLifeDays: Double = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.recencyHalfLifeDays,
+    val recencyHalfLifeMessages: Double = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.recencyHalfLifeMessages,
+    val scoreDropRatio: Double = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.scoreDropRatio,
+    val correctionPassageLimit: Int = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.correctionPassageLimit,
     /** Added to a passage written inside a recognised time range (stage 2); ranking only. */
     val timeRangeBonus: Double = MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.timeRangeBonus,
     /** Rank fusion's constant, computed alongside only for comparison. */

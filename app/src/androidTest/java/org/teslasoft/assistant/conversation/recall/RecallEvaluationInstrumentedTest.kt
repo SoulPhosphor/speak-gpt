@@ -28,10 +28,12 @@ import org.teslasoft.assistant.conversation.index.QueuedPassageVectorReader
 import org.teslasoft.assistant.conversation.index.SearchTextReader
 import org.teslasoft.assistant.conversation.index.SpeakerTitlePolicy
 import org.teslasoft.assistant.conversation.index.StoreRecallIndex
+import org.teslasoft.assistant.conversation.recall.eval.DeliveryScore
 import org.teslasoft.assistant.conversation.recall.eval.RecallEvalBackend
 import org.teslasoft.assistant.conversation.recall.eval.RecallEvaluation
 import org.teslasoft.assistant.conversation.recall.eval.RecallFixtures
 import org.teslasoft.assistant.conversation.recall.eval.RecallTuningCandidates
+import org.teslasoft.assistant.preferences.memory.ConversationRecallPreferences
 import org.teslasoft.assistant.preferences.memory.librarian.EmbeddingModel
 import org.teslasoft.assistant.preferences.memory.librarian.EmbeddingModelStorage
 import org.teslasoft.assistant.preferences.memory.librarian.EmbeddingModels
@@ -114,6 +116,8 @@ class RecallEvaluationInstrumentedTest {
                 .put("rows", JSONArray(rows.map { it.json() })))
         }
         val timing = evaluation.timing { text -> backend.timedRead(text) }
+        // What assembly delivers at the current limits (query vectors are already read above).
+        val delivery = evaluation.delivery(ConversationRecallPreferences())
 
         val report = JSONObject()
             .put("backend", "Android ONNX Runtime on the CI emulator (not phone timings)")
@@ -126,6 +130,8 @@ class RecallEvaluationInstrumentedTest {
             .put("follow_ups", JSONArray(followUps.map { it.json() }))
             .put("tunings", sweep)
             .put("timing", timing)
+            .put("delivery_totals", DeliveryScore.totals(delivery))
+            .put("delivery", JSONArray(delivery.map { it.json() }))
         File(context.getExternalFilesDir(null), "recall-step14-report.json").writeText(report.toString())
 
         // Rules that must hold, whatever the scores: a hidden message, an edited message's old
@@ -140,6 +146,14 @@ class RecallEvaluationInstrumentedTest {
         }
         // Every passage got its vector, so nothing was scored while still waiting.
         assertTrue(questions.all { it.extra.optInt("passages_without_vector", 0) == 0 })
+        // Delivery keeps within both limits and never repeats an exchange the AI already reads in full.
+        val limits = ConversationRecallPreferences()
+        assertTrue(delivery.isNotEmpty())
+        for (row in delivery) {
+            assertTrue("${row.kind} ${row.id}", row.delivered.size <= limits.maximumExchanges)
+            assertTrue("${row.kind} ${row.id}", row.characters <= limits.roomForRecalledText)
+            assertTrue("${row.kind} ${row.id}", row.delivered.none { it in row.alreadyRead })
+        }
     }
 
     private inner class DeviceBackend(

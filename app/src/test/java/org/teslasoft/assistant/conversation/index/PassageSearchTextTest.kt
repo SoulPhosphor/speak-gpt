@@ -126,8 +126,8 @@ class PassageSearchTextTest {
         )
         val passages = PassageSearchText.build(text, HUMAN, reader(), target, 8).passages
         assertEquals(2, passages.size)
-        assertEquals("mov box everywhere", passages[0].keywords)
-        assertEquals("red bicycle stay leed", passages[1].keywords)
+        assertEquals("move box everywher", passages[0].keywords)
+        assertEquals("red bicycl stay leed", passages[1].keywords)
     }
 
     @Test fun theSameMessageAlwaysBuildsTheSameSearchTexts() {

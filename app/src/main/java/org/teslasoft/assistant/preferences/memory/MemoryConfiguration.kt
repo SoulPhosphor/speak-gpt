@@ -34,7 +34,9 @@ data class RecallCalibration(
     val keywordMin: Double = 0.5,
     val keywordMaxShare: Double = 0.10,
     val pieceSimilarityMin: Double = 0.48,
-    val fullStrengthSimilarity: Double = 0.55
+    val fullStrengthSimilarity: Double = 0.55,
+    /** Reject barely-passing passages whose blended evidence is still negligible. */
+    val minimumScore: Double = 0.12
 )
 
 data class MemoryCalibration(
@@ -72,6 +74,12 @@ data class RecallProcessing(
     val borderlineKeyword: Double = 0.1,
     val meaningWeight: Double = 0.7,
     val keywordWeight: Double = 0.3,
+    /** Ranking only: retain old facts, prefer recent evidence among similarly relevant matches. */
+    val recencyFloor: Double = 0.65,
+    val recencyHalfLifeDays: Double = 30.0,
+    val recencyHalfLifeMessages: Double = 20.0,
+    val scoreDropRatio: Double = 0.65,
+    val correctionPassageLimit: Int = 256,
     val timeRangeBonus: Double = 0.10,
     val rankFusionK: Int = 60,
     val extraPassageBonus: Double = 0.05,
@@ -82,7 +90,7 @@ data class RecallProcessing(
     val typedAllowanceMillis: Long = 1_500,
     val handsFreeAllowanceMillis: Long = 750,
     val minOptionalMillis: Long = 300,
-    val maxCarriedExchanges: Int = 3,
+    val maxCarriedExchanges: Int = 8,
     val followUpMaxWords: Int = 25,
     val followUpTermShare: Double = 0.5,
     val continuityMaxChats: Int = 64,
@@ -134,9 +142,12 @@ data class MemoryProcessing(
 
 /** No persistence here: existing preference keys and policy JSON remain authoritative. */
 data class ConversationRecallPreferences(
-    val maximumExchanges: Int = 3,
+    val maximumExchanges: Int = 8,
     /** Independent character allowance, including recall framing. Never uses Memory Space. */
-    val roomForRecalledText: Int = 6_000
+    val roomForRecalledText: Int = 6_000,
+    /** Prevent one verbose answer from consuming the entire recall allowance. */
+    val maximumSnippetCharacters: Int = 1_200,
+    val contextWindowCharacters: Int = 120
 )
 
 data class ContextHelperPreferences(val enabled: Boolean, val method: String, val pastExchanges: Int)
@@ -188,8 +199,14 @@ data class ResolvedMemoryConfiguration(
         borderlineStandout = processing.conversationRecall.borderlineStandout,
         borderlineKeyword = processing.conversationRecall.borderlineKeyword,
         fullStrengthSimilarity = calibration.conversationRecall.fullStrengthSimilarity,
+        minimumScore = calibration.conversationRecall.minimumScore,
         meaningWeight = processing.conversationRecall.meaningWeight,
         keywordWeight = processing.conversationRecall.keywordWeight,
+        recencyFloor = processing.conversationRecall.recencyFloor,
+        recencyHalfLifeDays = processing.conversationRecall.recencyHalfLifeDays,
+        recencyHalfLifeMessages = processing.conversationRecall.recencyHalfLifeMessages,
+        scoreDropRatio = processing.conversationRecall.scoreDropRatio,
+        correctionPassageLimit = processing.conversationRecall.correctionPassageLimit,
         timeRangeBonus = processing.conversationRecall.timeRangeBonus,
         rankFusionK = processing.conversationRecall.rankFusionK,
         extraPassageBonus = processing.conversationRecall.extraPassageBonus,

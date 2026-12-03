@@ -88,10 +88,10 @@ class RecallTimeAndContinuityTest {
         assertEquals(1_500, RecallBudget.forSend(handsFree = false, shared = null, clock = clock).remainingMillis())
     }
 
-    @Test fun continuityKeepsAtMostThreeExchangesPerChatInMemoryAndIsClearedWhenAsked() {
+    @Test fun continuityKeepsUpToEightDeliveredExchangesPerChatAndIsClearedWhenAsked() {
         val c = RecallContinuity()
-        c.delivered("chat", listOf("a", "b", "a", "c", "d"))
-        assertEquals(listOf("a", "b", "c"), c.carried("chat"))
+        c.delivered("chat", listOf("a", "b", "a", "c", "d", "e", "f", "g", "h", "i"))
+        assertEquals(listOf("a", "b", "c", "d", "e", "f", "g", "h"), c.carried("chat"))
         c.delivered("chat", emptyList())
         assertEquals(emptyList<String>(), c.carried("chat"))
         c.delivered("chat", listOf("x"))

@@ -560,13 +560,145 @@ so each run takes about that much longer. The job's total time varies far more
 than this between runs: 21 minutes on `main` in run 47039874589, 37 minutes in
 run 47061811173. Use the test's own time, not the job total, to judge its cost.
 
+## Delivered Recall Accuracy (2026-12-03)
+
+### What was measured
+
+- **What assembly actually hands the AI**, not what retrieval finds: every
+  question of the frozen Step 6 set, the Step 14 additions and the independent
+  holdout set, and every follow-up under Off, API AI and Code-based. Expected
+  answers are unchanged. The live title policy (Human/Companion) is used.
+- **Path:** the Step 14 engine with the live retrieval values, then
+  `RecallAssembly.assemble` with the limits under test, exactly as
+  `LiveConversationRecall` calls it. Code-based follow-ups carry what assembly
+  delivered for the previous message.
+- **Already sent is never recalled again.** The messages the AI already reads
+  are passed to both retrieval and assembly, as the live request passes them:
+  after the summary point, or the last 3 exchanges of a chat stored whole. In
+  the live app a chat without a summary sends every message, so recall adds
+  nothing there (the emulator test confirms this); the last-3 rule stands in
+  for a compacted chat, as in Step 14.
+- **Scoring:** "found" = expected exchange delivered; "missed" = expected,
+  not delivered and not already read ("cut" = of those, ones retrieval found
+  but a delivery limit left out); "wrong" = delivered but not expected
+  ("must-not" = of those, ones the sample names as unrelated); "already read"
+  = expected exchanges the AI already has in full.
+- **Runtime:** desktop ONNX Runtime 1.20.0 (the app's version) with the pinned
+  q4 files, `RecallEvaluationDesktopTest`. It reproduces Step 14's retrieval
+  totals on the holdout set exactly and differs by one wrong exchange on the
+  set used to choose values (30 instead of 29). The emulator run now also
+  reports the delivered score at the current limits for its six chats.
+
+### Excerpt space correction
+
+When a long exchange has to be shortened, assembly used to split the space
+evenly between its messages, so a short question left most of its half unused
+and the long reply got about half the allowance (the 8,849-character shipwreck
+reply was cut to about 2,800 characters under 6,000). The correction
+(`RecallAssembly.shares`) gives each message an equal share first and passes
+the room a shorter message does not need to the longer ones. The exchange
+count, the character allowance and the whole-request check are unchanged, and
+the text never exceeds the allowance (`RecallAssemblyTest`). The same reply
+now keeps about 5,950 characters.
+
+At the current limits (3 exchanges, 6,000 characters), before and after:
+
+| Measured | Before | After |
+|---|---|---|
+| Used to choose: found / missed / wrong | 53 / 23 / 20 | 53 / 23 / **19** |
+| Independent holdout: found / missed / wrong | 8 / 2 / 3 | 8 / 2 / 3 |
+| Follow-ups, every mode and set | unchanged | unchanged |
+| Facts kept in shortened long answers (of 4) | 3 | **4** |
+
+The one fewer wrong exchange: a fuller excerpt of a wrongly ranked long
+exchange left no room for two more wrong ones in the same question. All
+numbers below are after the correction.
+
+### Retrieval (Step 14) and delivery at the current limits (3 exchanges, 6,000 characters)
+
+Questions. "Used to choose" is the Step 6 set plus the Step 14 additions.
+
+| Set | Measured | Found | Missed (cut by a limit) | Wrong (must-not) | Already read |
+|---|---|---:|---:|---:|---:|
+| Used to choose | Retrieval, same run | 69 | 30 | 30 (6) | — |
+| Used to choose | **Delivered** | **53** | **23 (3)** | **19 (5)** | 24 |
+| Independent holdout | Retrieval, same run | 12 | 3 | 5 (2) | — |
+| Independent holdout | **Delivered** | **8** | **2 (0)** | **3 (2)** | 5 |
+
+Most of the drop from 69 to 53 is not loss: 24 expected exchanges are already
+in what the AI reads. Compared with no practical limit (10 exchanges), the
+limit of 3 cut 3 correct exchanges and 1 wrong one.
+
+Follow-ups, delivered (found / missed / wrong):
+
+| Set | Off | API AI | Code-based |
+|---|---|---|---|
+| Used to choose | 3 / 2 / 2 | 5 / 0 / 2 | 4 / 1 / 2 |
+| Independent holdout | 1 / 1 / 0 | 2 / 0 / 1 | 2 / 0 / 1 |
+
+Every follow-up set has 1 expected exchange already read; no follow-up was cut
+by a limit.
+
+### Other limits compared
+
+Questions, delivered (found / missed / wrong). Follow-ups were the same at
+every value below.
+
+| Exchanges | Characters | Used to choose | Independent holdout |
+|---:|---:|---|---|
+| 1 | 6,000 | 47 / 29 / 6 | 8 / 2 / 1 |
+| 2 | 6,000 | 52 / 24 / 16 | 8 / 2 / 3 |
+| **3** | **6,000** | **53 / 23 / 19** | **8 / 2 / 3** |
+| 4 or 5 | 6,000 | 55–56 / 21–20 / 19 | 8 / 2 / 3 |
+| 6 or 10 | 6,000 | 56 / 20 / 20 | 8 / 2 / 3 |
+| 3 | 2,000 or 4,000 | 53 / 23 / 19–20 | 8 / 2 / 3 |
+| 3 | 3,000 or 8,000 | 52 / 24 / 19 | 8 / 2 / 3 |
+| 3 | 12,000 or 32,000 | 53 / 23 / 20 | 8 / 2 / 3 |
+| 5 | 12,000 | 56 / 20 / 21 | 8 / 2 / 3 |
+
+**Exchanges.** On the holdout set, 2 to 10 exchanges give identical results.
+One exchange removes 2 wrong exchanges there, but on the larger set it loses 6
+correct ones; the holdout set has no question that needs more than one
+exchange, so it cannot show that loss. 4 or 5 exchanges add 2–3 correct
+exchanges on the set used to choose and nothing on the holdout set. **Kept at 3.**
+
+**Characters.** The allowance mostly decides how much of a long exchange is
+kept. At 6,000, four questions received a shortened exchange: three expected
+ones (holding four facts asked for) and one wrong one. Whether each fact
+survived (the holdout set has no long exchanges):
+
+| Allowance | Questions with a shortened exchange | Facts kept (of 4) |
+|---:|---:|---:|
+| 2,000 | 9 questions, 3 follow-ups | 2 |
+| 3,000 | 7 questions, 3 follow-ups | 3 |
+| 4,000 | 7 questions, 3 follow-ups | 3 |
+| **6,000** | **4 questions** | **4** |
+| 8,000 | 4 questions | 4 |
+| 12,000 | none | 4 |
+
+At 3,000 and 8,000 one question ("What did Wren find at the top of the
+lighthouse?") loses its correct exchange: a long wrong exchange ranked first
+now fills the space with a fuller excerpt, and the correct one no longer fits.
+This does not happen at 6,000. The holdout set cannot show a difference, so
+under the rule that a value changes only when the holdout set improves,
+**6,000 is kept.**
+
+### Findings for a later decision
+
+- **A wrongly ranked long exchange can use most of the space.** With fuller
+  excerpts, a long wrong exchange ranked first can leave no room for a correct
+  one ranked below it (seen at 3,000 and 8,000, not at 6,000).
+- **Larger allowances keep long answers whole.** 12,000 kept every long
+  answer whole; the cost is up to about 10,000 characters per message on long
+  chats.
+- **The samples are small.** The holdout set has 17 questions and no long
+  exchanges, so it confirms the absence of new wrong additions more than it
+  tests the limits.
+
 ### Later Automated Testing and Calibration
 
-1. Extend the existing frozen semantic evaluation to score actual assembled
-   delivery for all prewritten questions, reporting found/missed/wrong and
-   omissions from delivery limits separately. Keep expected answers unchanged.
-2. Compare 3 exchanges and 6,000 characters against alternatives on independent
-   holdout samples; measure excerpt usefulness and tradeoffs before retuning.
+1. Done: delivered accuracy above.
+2. Done for the exchange count, the allowance and the excerpt split.
 3. Implement the dedicated Conversation Recall Test inspector using the shared
    engine/assembly results, including skipped/omitted reasons. Do not duplicate
    assembly logic.

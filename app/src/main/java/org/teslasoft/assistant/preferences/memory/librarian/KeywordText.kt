@@ -58,12 +58,13 @@ object KeywordText {
     )
 
     /** The informative, normalized terms of [text], in order (may repeat). */
-    fun terms(text: String): List<String> =
+    fun terms(text: String): List<String> = words(text).map(::stem).filter { it.length >= 2 }
+
+    /** Informative words before stemming, for indexes with their own word-form policy. */
+    fun words(text: String): List<String> =
         WORD.findAll(text.lowercase().replace('’', '\''))
             .map { it.value.trim('\'') }
             .filter { it.length >= 2 && it !in COMMON }
-            .map(::stem)
-            .filter { it.length >= 2 }
             .toList()
 
     /** Removes common English word-form endings. Deliberately simple: the

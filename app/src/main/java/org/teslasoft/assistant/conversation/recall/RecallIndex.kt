@@ -42,8 +42,11 @@ interface RecallIndex {
     /** Every indexed passage of [chatId]. */
     fun passages(chatId: String): List<RecallPassage>
 
-    /** The row IDs of [chatId]'s passages whose own words include [term] (a [org.teslasoft.assistant.preferences.memory.librarian.KeywordText] term). */
+    /** Row IDs whose own words include [term], normalized by [org.teslasoft.assistant.conversation.index.ConversationKeywords]. */
     fun rowsWithTerm(chatId: String, term: String): Set<Long>
+
+    /** Bounded topic expansion in one database lookup where the backend supports it. */
+    fun rowsWithAnyTerm(chatId: String, terms: Set<String>): Set<Long> = terms.flatMap { rowsWithTerm(chatId, it) }.toSet()
 
     /**
      * Up to [limit] made vectors of [chatId]'s passages for exactly this
