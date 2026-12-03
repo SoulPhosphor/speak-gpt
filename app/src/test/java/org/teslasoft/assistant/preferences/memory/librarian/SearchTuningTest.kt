@@ -73,7 +73,11 @@ class SearchTuningTest {
         val resolved = MemoryConfiguration.resolve(policyJson = policy, temporarySearchTuning = trial,
             recallPreferences = ConversationRecallPreferences(maximumExchanges = 4))
         assertEquals(trial, resolved.preferences.savedMemory)
-        assertEquals(4, resolved.recallTuning.maxExchanges)
+        assertEquals(4, resolved.preferences.conversationRecall.maximumExchanges)
+        assertEquals(
+            MemoryConfiguration.EMBEDDING_GEMMA.processing.conversationRecall.retrievalMaximumExchanges,
+            resolved.recallTuning.maxExchanges
+        )
         assertEquals(null, resolved.preferences.conversationRecall.roomForRecalledText)
         assertEquals(stored, MemoryConfiguration.resolve(policyJson = policy).preferences.savedMemory)
     }
