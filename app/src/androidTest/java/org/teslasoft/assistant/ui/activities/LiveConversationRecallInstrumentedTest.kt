@@ -253,9 +253,7 @@ class LiveConversationRecallInstrumentedTest {
     ))
 
     /** The chat as a chat screen opens it, with no screen attached. */
-    private fun session(chatId: String): ChatSession = onMain {
-        // A chat has one session: the one before it is closed, as reopening the chat does.
-        sessions.filter { it.chatId == chatId && !it.closed }.forEach { it.releaseConversation("chat reopened"); it.close() }
+    private fun session(chatId: String): ChatSession = closeSessions(chatId).let { onMain {
         ChatSession(app).apply {
             this.chatId = chatId
             chatName = "Recall test"
@@ -264,7 +262,25 @@ class LiveConversationRecallInstrumentedTest {
             ai = fakeServer()
             messages = stored(chatId)
         }.also(sessions::add)
+    } }
+
+    /**
+     * A chat has one session; the open one is closed before the chat is changed
+     * outside it (it could otherwise save its older copy over the change) and
+     * before the chat is opened again.
+     */
+    private fun closeSessions(chatId: String) = onMain {
+        sessions.filter { it.chatId == chatId && !it.closed }.forEach { it.releaseConversation("chat reopened"); it.close() }
     }
+
+    /** Where [words] appear in what the AI received, for an assertion message. */
+    private fun whereSent(request: JSONObject, words: String): String =
+        messagesOf(request).withIndex().filter { contentOf(it.value).contains(words) }.joinToString { (i, m) ->
+            "message $i (${m.optString("role")}${if (contentOf(m).startsWith(RecallAssembly.HEADER)) ", recall" else ""})"
+        }
+
+    private fun assertNotSent(request: JSONObject, words: String) =
+        assertFalse("'$words' reached the AI in ${whereSent(request, words)}", everything(request).contains(words))
 
     private data class Sent(val request: JSONObject, val millis: Long, val reply: HashMap<String, Any>)
 
@@ -416,9 +432,10 @@ class LiveConversationRecallInstrumentedTest {
         val edited = PETS_CHAT[0].first.replace("Biscuit", "Pancake")
 
         // Edited: sent at once, before the index has caught up with the edit.
+        closeSessions(chatId)
         chats.editMessage(app, chatId, 0, edited)
         val beforeIndex = sendTyped(session(chatId), QUESTION)
-        assertFalse("the old words are never sent", everything(beforeIndex.request).contains("named him Biscuit"))
+        assertNotSent(beforeIndex.request, "named him Biscuit")
         recallBlock(beforeIndex.request)?.let { assertFalse(it.contains("named him Biscuit")) }
 
         // Once indexed again, the new words are recalled.
@@ -431,18 +448,21 @@ class LiveConversationRecallInstrumentedTest {
         assertFalse(block.contains("named him Biscuit"))
 
         // Hidden from the AI: sent at once and after indexing, the message is never recalled.
+        closeSessions(chatId)
         val hidden = stored(chatId).apply { first { MessageIdentity.idOf(it) == firstId }[MessageVisibility.KEY] = true }
         save(chatId, hidden)
         val hiddenAtOnce = sendTyped(session(chatId), QUESTION)
-        assertFalse(everything(hiddenAtOnce.request).contains("named him Pancake"))
+        assertNotSent(hiddenAtOnce.request, "named him Pancake")
         waitUntilIndexed(chatId)
         val hiddenIndexed = sendTyped(session(chatId), QUESTION)
-        assertFalse(everything(hiddenIndexed.request).contains("named him Pancake"))
+        assertNotSent(hiddenIndexed.request, "named him Pancake")
 
         // Shown again, then deleted with its reply, as the app's deletion does.
+        closeSessions(chatId)
         val shownAgain = stored(chatId).apply { first { MessageIdentity.idOf(it) == firstId }.remove(MessageVisibility.KEY) }
         save(chatId, shownAgain)
         waitUntilIndexed(chatId)
+        closeSessions(chatId)
         val rows = stored(chatId)
         val index = rows.indexOfFirst { MessageIdentity.idOf(it) == firstId }
         rows.removeAt(index + 1)
@@ -453,10 +473,10 @@ class LiveConversationRecallInstrumentedTest {
             setManualCompactionBoundary(getManualCompactionBoundary() - 2)
         }
         val deletedAtOnce = sendTyped(session(chatId), QUESTION)
-        assertFalse(everything(deletedAtOnce.request).contains("named him Pancake"))
+        assertNotSent(deletedAtOnce.request, "named him Pancake")
         waitUntilIndexed(chatId)
         val deletedIndexed = sendTyped(session(chatId), QUESTION)
-        assertFalse(everything(deletedIndexed.request).contains("named him Pancake"))
+        assertNotSent(deletedIndexed.request, "named him Pancake")
         assertTrue(recalledReferences(deletedIndexed.reply).none { it.sentText!!.contains("Pancake") })
     }
 
