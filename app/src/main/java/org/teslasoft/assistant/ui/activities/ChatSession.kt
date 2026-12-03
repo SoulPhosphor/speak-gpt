@@ -5666,7 +5666,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         if (delivery?.prompt != null) {
             val currentMessages = messages.map { HashMap(it) }
             val valid = try { withContext(Dispatchers.IO) {
-                LiveConversationRecall.validForSend(this@ChatSession, delivery, currentMessages) &&
+                LiveConversationRecall.validForSend(this@ChatSession, chatId, delivery, currentMessages) &&
                     LiveConversationRecall.fits(
                         LiveConversationRecall.withMessages(request, delivery.withoutRecall(request.messages)),
                         delivery.prompt!!,
@@ -8313,7 +8313,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             val currentMessages = messages.map { HashMap(it) }
             val valid = try {
                 withContext(Dispatchers.IO) {
-                    LiveConversationRecall.validForSend(this@ChatSession, recallDelivery, currentMessages)
+                    LiveConversationRecall.validForSend(this@ChatSession, chatId, recallDelivery, currentMessages)
                 }
             } catch (e: CancellationException) { throw e }
               catch (_: Exception) { false }

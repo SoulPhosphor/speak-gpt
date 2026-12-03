@@ -19,6 +19,7 @@ data class RecallContext(val helperQuery: String? = null, val memorySubjectChang
 /** Lives with a frozen request, including through a capacity-confirmation wait. */
 class LiveRecallDelivery(
     val assembly: RecallAssemblyResult = RecallAssemblyResult(),
+    val chatId: String? = null,
     private val enabled: () -> Boolean = { false }
 ) {
     val prompt: String? get() = assembly.text
@@ -28,8 +29,9 @@ class LiveRecallDelivery(
                 "Recalled Exchange", it.text)
         }
 
-    fun valid(current: ChatSnapshot): Boolean =
-        assembly.exchanges.isEmpty() || (enabled() && assembly.exchanges.all { RecallAssembly.stillEligible(it, current) })
+    fun valid(current: ChatSnapshot, currentChatId: String? = chatId): Boolean =
+        assembly.exchanges.isEmpty() || ((chatId == null || currentChatId == chatId) &&
+            enabled() && assembly.exchanges.all { RecallAssembly.stillEligible(it, current) })
 
     fun commit(chatId: String, mode: RecallMode) {
         if (mode == RecallMode.CODE_BASED) RecallContinuity.shared.delivered(chatId, assembly.exchanges.map { it.exchangeId })
@@ -105,7 +107,7 @@ object LiveConversationRecall {
             val assembly = RecallAssembly.assemble(result.exchanges, searched, current, sentMessageIds,
                 configuration.preferences.conversationRecall, fits)
             if (budget.expired() || source.changedSince(chatId, current)) return LiveRecallDelivery()
-            LiveRecallDelivery(assembly) {
+            LiveRecallDelivery(assembly, chatId) {
                 enabled(app, chatId) &&
                     EmbeddingModelStorage.activeModel(app)?.embeddingTag == model.embeddingTag &&
                     MemoryConfiguration.read(app).preferences.conversationRecall == configuration.preferences.conversationRecall &&
@@ -116,9 +118,9 @@ object LiveConversationRecall {
     }
 
     /** The source/settings guard also runs after waiting for an image tool. */
-    fun validForSend(context: Context, delivery: LiveRecallDelivery, currentMessages: List<Map<String, Any>>): Boolean =
+    fun validForSend(context: Context, chatId: String, delivery: LiveRecallDelivery, currentMessages: List<Map<String, Any>>): Boolean =
         try {
-            delivery.valid(ChatSnapshot(IndexSourceMessages.fromStored(context, currentMessages), "live"))
+            delivery.valid(ChatSnapshot(IndexSourceMessages.fromStored(context, currentMessages), "live"), chatId)
         } catch (e: java.util.concurrent.CancellationException) { throw e }
           catch (_: Exception) { false }
 
