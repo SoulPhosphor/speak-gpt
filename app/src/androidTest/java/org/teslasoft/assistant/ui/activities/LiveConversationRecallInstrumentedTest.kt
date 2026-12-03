@@ -193,7 +193,11 @@ class LiveConversationRecallInstrumentedTest {
             }
         }
         indexMillis[chatId] = (System.nanoTime() - started) / 1_000_000
+        indexCounts[chatId] = JSONObject().put("eligible_messages", eligible(chatId).size).put("passages",
+            ConversationIndexAccess.shared { ConversationIndexStore.get(app).chatSummaries(modelTag, modelDimensions)[chatId]?.passages ?: 0 })
     }
+
+    private val indexCounts = HashMap<String, JSONObject>()
 
     /** What indexing was doing, for a wait that timed out. Holds no conversation text. */
     private fun indexingState(chatId: String): String = runCatching {
@@ -397,6 +401,7 @@ class LiveConversationRecallInstrumentedTest {
         val spokenBlock = recallBlock(spoken.request)
         report.put("summarized_chat", JSONObject()
             .put("index_ms", indexMillis[chatId])
+            .put("index_counts", indexCounts[chatId])
             .put("typed_send_to_dispatch_ms", typed.millis)
             .put("typed_recalled_exchanges", references.size)
             .put("typed_recall_characters", block.length)
@@ -549,6 +554,7 @@ class LiveConversationRecallInstrumentedTest {
         report.put("long_chat", JSONObject()
             .put("messages", pairs.size * 2)
             .put("index_ms", indexMillis[chatId])
+            .put("index_counts", indexCounts[chatId])
             .put("warm_typed_send_to_dispatch_ms", warm.millis)
             .put("cold_typed_send_to_dispatch_ms", cold.millis)
             .put("cold_recalled", recallBlock(cold.request) != null)

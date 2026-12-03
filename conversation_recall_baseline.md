@@ -496,6 +496,59 @@ the actual work. No model is downloaded automatically.
 - New response snapshots increase stored response size by at most the selected
   recall allowance plus saved-memory snapshots; older snapshots are not rebuilt.
 
+### Live Delivery on the CI Emulator (2026-12-03)
+
+These are from `LiveConversationRecallInstrumentedTest` on the Android Checks
+emulator (Android 15, x86_64, EmbeddingGemma q4, Android ONNX Runtime). Source:
+`live-recall-report.json` from iteration run
+[47055605662](https://github.com/SoulPhosphor/speak-gpt/actions/runs/47055605662).
+Emulator timings are not phone timings. One wording per question was used, so
+these are correctness and cost measurements, not an accuracy result.
+
+"Send to dispatch" runs from the send action to the request reaching the fake
+AI server. It includes request building, saved-memory steps and recall.
+
+| Situation | Send to dispatch | Recall delivered |
+|---|---|---|
+| Typed, 8-message compacted chat | 407 ms | Yes: 1 exchange, 460 characters |
+| Hands-free while indexing read the turn just saved | 765 ms | Yes, 460 characters |
+| Hands-free with indexing idle | 418 ms | Yes, 460 characters |
+| Typed, 122-message compacted chat | 811 ms | Yes |
+| Typed, model not loaded (as after a restart) | 206 ms | No; recall gave way |
+
+The live recall function (`LiveConversationRecall.prepare`), timed alone on the
+122-message chat with the model loaded, over 5 runs each:
+
+| Path | Time | Exchanges | Java heap change | Native heap change | Process PSS |
+|---|---|---|---|---|---|
+| Typed (1,500 ms allowance) | 410–468 ms | 1 | 7.7–14.4 MB | −0.2 to +0.2 MB | 327–343 MB |
+| Hands-free (750 ms allowance) | 412–429 ms | 1 | 8.0–8.2 MB | −2.8 to +0.6 MB | 327–331 MB |
+| Model not loaded | 44 ms | 0 | 4.8 MB | ~0 | 253 MB |
+
+On the 8-message chat, hands-free recall took 358 ms with indexing idle.
+
+The Java heap change is short-lived allocation measured just after the call,
+mostly chat and index reads, not retained memory. PSS is the whole test
+process, model included. An earlier run of the same test on another emulator
+instance recorded 306–447 ms for the same calls.
+
+The 122-message chat's indexing time differed between runs: 46.5 s in the
+first run and 0.7 s in run 47055605662. The second figure is not explained yet
+and is not used as an indexing result. The report now records the chat's
+eligible message and passage counts with each indexing time, so the next run
+can show what was measured.
+
+Findings:
+- Every check passed. No implementation bug was confirmed (see the plan's
+  **Live Recall Emulator Verification**).
+- Recall stayed within both allowances on the emulator, including during
+  background indexing. The margin for hands-free is about 300 ms on this
+  emulator. A phone's margin is unmeasured.
+- With the model not loaded, recall gave nothing in these chats: semantic
+  reading was unavailable, and the keyword fallback's 10% rarity gate rejected
+  this chat's repeated words. Until background indexing or saved-memory search
+  loads the model again, the first messages after a restart may get no recall.
+
 ### Later Automated Testing and Calibration
 
 1. Extend the existing frozen semantic evaluation to score actual assembled
@@ -510,8 +563,11 @@ the actual work. No model is downloaded automatically.
    are not a real helper-quality result.
 5. Measure on-phone cold/warm query time, long dictated text, large-chat reads,
    native termination latency, queue contention during background indexing and
-   total pre-send latency for typed and hands-free paths. Include RAG without a
-   provisioned saved-memory database and scanner-disabled operation.
+   total pre-send latency for typed and hands-free paths. The emulator values
+   above (including RAG without a saved-memory database and with no scanner)
+   are the comparison point; phone values are still unmeasured.
+   Also measure how soon after a restart the model is loaded again, and decide
+   whether the first messages after a restart need recall.
 6. Exercise model removal/switching, storage failures, index recovery/deletion
    and restore during preparation on a physical phone. Automated source checks
    cover the relevant logical decisions; phone performance is still unmeasured.
