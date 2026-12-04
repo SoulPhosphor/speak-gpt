@@ -254,11 +254,11 @@ class ActiveMemoriesActivity : FragmentActivity() {
         if (Build.VERSION.SDK_INT < 35) return
         try {
             val insets = window.decorView.rootWindowInsets
-            actionBar.setPadding(UiAppearance.pixels(this@ActiveMemoriesActivity.resources, R.dimen.preserved_runtime_active_memories_activity_appearance_1), insets.getInsets(WindowInsets.Type.statusBars()).top, UiAppearance.pixels(this@ActiveMemoriesActivity.resources, R.dimen.preserved_runtime_active_memories_activity_appearance_2), UiAppearance.pixels(this@ActiveMemoriesActivity.resources, R.dimen.preserved_runtime_active_memories_activity_appearance_3))
+            actionBar.setPadding(0, insets.getInsets(WindowInsets.Type.statusBars()).top, 0, 0)
             scroll.setPadding(
-                UiAppearance.pixels(this@ActiveMemoriesActivity.resources, R.dimen.preserved_runtime_active_memories_activity_appearance_4),
-                UiAppearance.pixels(this@ActiveMemoriesActivity.resources, R.dimen.preserved_runtime_active_memories_activity_appearance_5),
-                UiAppearance.pixels(this@ActiveMemoriesActivity.resources, R.dimen.preserved_runtime_active_memories_activity_appearance_6),
+                0,
+                0,
+                0,
                 insets.getInsets(WindowInsets.Type.navigationBars()).bottom + UiAppearance.pixels(this@ActiveMemoriesActivity.resources, R.dimen.preserved_runtime_active_memories_activity_spacing_2)
             )
         } catch (_: Exception) { /* Window insets are not available yet. */ }

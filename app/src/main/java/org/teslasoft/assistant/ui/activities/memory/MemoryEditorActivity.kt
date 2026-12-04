@@ -631,7 +631,7 @@ class MemoryEditorActivity : SettingsPageActivity() {
         val pad = (UiAppearance.dimension(resources, R.dimen.preserved_runtime_memory_editor_activity_dimension_2)).toInt()
         val container = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.VERTICAL
-            setPadding(pad, pad, pad, UiAppearance.pixels(this@MemoryEditorActivity.resources, R.dimen.preserved_runtime_memory_editor_activity_appearance_1))
+            setPadding(pad, pad, pad, 0)
             addView(input)
         }
         MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)

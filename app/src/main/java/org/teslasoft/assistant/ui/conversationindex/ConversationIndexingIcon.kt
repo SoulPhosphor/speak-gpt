@@ -4,8 +4,6 @@
  **************************************************************************/
 package org.teslasoft.assistant.ui.conversationindex
 
-import org.teslasoft.assistant.ui.style.UiAppearance
-
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.content.Context
@@ -163,7 +161,7 @@ class ConversationIndexingIcon(
         turningOn = false
         turning?.cancel()
         turning = null
-        icon.rotation = UiAppearance.opacity(this@ConversationIndexingIcon, R.attr.appConversationIndexingIconPreservedAppearance1)
+        icon.rotation = 0f
     }
 
     private companion object {

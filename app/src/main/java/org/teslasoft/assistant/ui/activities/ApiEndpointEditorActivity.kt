@@ -16,8 +16,6 @@
 
 package org.teslasoft.assistant.ui.activities
 
-import org.teslasoft.assistant.ui.style.UiAppearance
-
 import org.teslasoft.assistant.ui.util.ScreenChrome
 
 import android.content.res.ColorStateList
@@ -969,7 +967,7 @@ class ApiEndpointEditorActivity : SettingsPageActivity() {
 
     private fun toggleCapabilitySection() {
         imageCapabilityExpanded = !imageCapabilityExpanded
-        imageCapabilityChevron?.rotation = if (imageCapabilityExpanded) UiAppearance.opacity(this@ApiEndpointEditorActivity, R.attr.appApiEndpointEditorActivityPreservedAppearance3) else UiAppearance.opacity(this@ApiEndpointEditorActivity, R.attr.appApiEndpointEditorActivityPreservedAppearance4)
+        imageCapabilityChevron?.rotation = if (imageCapabilityExpanded) 180f else 0f
         imageCapabilityBody?.visibility = if (imageCapabilityExpanded) View.VISIBLE else View.GONE
     }
 
@@ -997,15 +995,15 @@ class ApiEndpointEditorActivity : SettingsPageActivity() {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (4 * dp).toInt() }
-            orientation = UiAppearance.integer(this@ApiEndpointEditorActivity, R.attr.appApiEndpointEditorActivityPreservedAppearance5)
-            gravity = UiAppearance.integer(this@ApiEndpointEditorActivity, R.attr.appApiEndpointEditorActivityPreservedAppearance6)
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
         }
         val label = TextView(this, null, 0, R.style.Widget_App_Dropdown_Label).apply {
             text = imageCapabilityDisplayLabel(modelId)
         }
         val value = TextView(this, null, 0, R.style.Widget_App_Dropdown_Value).apply {
             layoutParams = LinearLayout.LayoutParams(
-                UiAppearance.pixels(this@ApiEndpointEditorActivity.resources, R.dimen.preserved_runtime_api_endpoint_editor_activity_appearance_1), LinearLayout.LayoutParams.WRAP_CONTENT, UiAppearance.opacity(this@ApiEndpointEditorActivity, R.attr.appApiEndpointEditorActivityPreservedAppearance2)
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
             ).apply { marginStart = (8 * dp).toInt() }
             text = capabilityLabel(capability)
             tag = modelId

@@ -5,8 +5,6 @@
 
 package org.teslasoft.assistant.ui.activities
 
-import org.teslasoft.assistant.ui.style.UiAppearance
-
 import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -309,15 +307,15 @@ class TokenPricingDetailsActivity : FragmentActivity() {
         if (Build.VERSION.SDK_INT < 35) return
         try {
             findViewById<View>(R.id.action_bar)?.setPadding(
-                UiAppearance.pixels(this@TokenPricingDetailsActivity.resources, R.dimen.preserved_runtime_token_pricing_details_activity_appearance_1),
+                0,
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.statusBars()).top,
-                UiAppearance.pixels(this@TokenPricingDetailsActivity.resources, R.dimen.preserved_runtime_token_pricing_details_activity_appearance_2),
-                UiAppearance.pixels(this@TokenPricingDetailsActivity.resources, R.dimen.preserved_runtime_token_pricing_details_activity_appearance_3)
+                0,
+                0
             )
             findViewById<ScrollView>(R.id.scroll)?.setPadding(
-                UiAppearance.pixels(this@TokenPricingDetailsActivity.resources, R.dimen.preserved_runtime_token_pricing_details_activity_appearance_4),
-                UiAppearance.pixels(this@TokenPricingDetailsActivity.resources, R.dimen.preserved_runtime_token_pricing_details_activity_appearance_5),
-                UiAppearance.pixels(this@TokenPricingDetailsActivity.resources, R.dimen.preserved_runtime_token_pricing_details_activity_appearance_6),
+                0,
+                0,
+                0,
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom
             )
         } catch (_: Exception) { }

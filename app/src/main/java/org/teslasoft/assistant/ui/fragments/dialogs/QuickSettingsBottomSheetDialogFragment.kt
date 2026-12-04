@@ -598,7 +598,7 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
 
         val padding = (UiAppearance.dimension(resources, R.dimen.preserved_runtime_quick_settings_bottom_sheet_dialog_fragment_dimension_2)).toInt()
         val wrapper = LinearLayout(context)
-        wrapper.orientation = UiAppearance.integer(requireContext(), R.attr.appQuickSettingsBottomSheetDialogFragmentPreservedAppearance3)
+        wrapper.orientation = LinearLayout.VERTICAL
         wrapper.setPadding(padding, padding, padding, padding)
         wrapper.addView(dropdown)
 
@@ -1698,8 +1698,8 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
         }
         val pad = (UiAppearance.dimension(resources, R.dimen.preserved_runtime_quick_settings_bottom_sheet_dialog_fragment_dimension_1)).toInt()
         val container = LinearLayout(ctx).apply {
-            orientation = UiAppearance.integer(requireContext(), R.attr.appQuickSettingsBottomSheetDialogFragmentPreservedAppearance4)
-            setPadding(pad, UiAppearance.pixels(requireContext().resources, R.dimen.preserved_runtime_quick_settings_bottom_sheet_dialog_fragment_appearance_1), pad, UiAppearance.pixels(requireContext().resources, R.dimen.preserved_runtime_quick_settings_bottom_sheet_dialog_fragment_appearance_2))
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, 0, pad, 0)
             addView(reasonInput)
             addView(sceneBox)
         }
