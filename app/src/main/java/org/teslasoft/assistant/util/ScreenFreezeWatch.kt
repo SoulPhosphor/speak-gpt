@@ -21,7 +21,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
+import java.util.concurrent.Future
 import org.teslasoft.assistant.preferences.Logger
 
 /**
@@ -43,7 +43,6 @@ object ScreenFreezeWatch : Application.ActivityLifecycleCallbacks, ComponentCall
     private const val MEMORY_TRIMS = 8
     /** The other threads are taken when the freeze is reported and again at this point if it goes on. */
     private const val SECOND_DUMP_MS = 8_000L
-    private const val READING_WAIT_MS = 1_500L
 
     private val main = Handler(Looper.getMainLooper())
     private val tracker = ScreenFreezeTracker(ScreenFreezeReport.THRESHOLD_MS)
@@ -55,9 +54,15 @@ object ScreenFreezeWatch : Application.ActivityLifecycleCallbacks, ComponentCall
     @Volatile private var installed = false
     private lateinit var app: Context
 
-    /** Readings that may wait on the app's own locks run here, never on the watch. */
-    private val readings = Executors.newSingleThreadExecutor { r ->
-        Thread(r, "screen-freeze-readings").apply { isDaemon = true }
+    /**
+     * Readings that may wait on the app's own locks run on their own threads,
+     * never on the watch, which keeps sampling and writing meanwhile.
+     */
+    private val memoryReader = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "screen-freeze-memory").apply { isDaemon = true }
+    }
+    private val workReader = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "screen-freeze-work").apply { isDaemon = true }
     }
 
     private val heartbeat = Runnable {
@@ -80,8 +85,8 @@ object ScreenFreezeWatch : Application.ActivityLifecycleCallbacks, ComponentCall
     private var freezeStartWall = 0L
     private var samples = FreezeMainSamples()
     private var dumps = ArrayList<Pair<Long, List<FreezeThread>>>()
-    private var memory = ""
-    private var resources = ""
+    private var memory: Future<String>? = null
+    private var resources: Future<String>? = null
     private var queue = emptyList<String>()
     private var appLine = ""
     private var earlyWritten = false
@@ -121,12 +126,11 @@ object ScreenFreezeWatch : Application.ActivityLifecycleCallbacks, ComponentCall
         dumps = ArrayList()
         earlyWritten = false
         secondDumpTaken = false
+        memory = submit(memoryReader) { MemoryDiagnostics.snapshotFull(app) }
+        resources = submit(workReader) { ResourceDiagnostics.fields() }
         sampleMain(stuckMs)
         dumps += stuckMs to otherThreads()
         queue = mainQueue()
-        val (mem, res) = memoryReadings()
-        memory = mem
-        resources = res
         if (appLine.isEmpty()) appLine = appDescription()
     }
 
@@ -159,8 +163,8 @@ object ScreenFreezeWatch : Application.ActivityLifecycleCallbacks, ComponentCall
                 screensStarted = started,
                 lifecycle = synchronized(history) { events.map { (at, what) -> "${relative(at)} $what" } },
                 memoryTrims = synchronized(history) { trims.map { (at, what) -> "${relative(at)} $what" } },
-                memory = memory,
-                resources = resources,
+                memory = result(memory),
+                resources = result(resources),
                 mainSamples = samples.groups(),
                 droppedSamples = samples.dropped,
                 mainQueue = queue,
@@ -198,19 +202,17 @@ object ScreenFreezeWatch : Application.ActivityLifecycleCallbacks, ComponentCall
         emptyList()
     }
 
-    /** Memory and the app's work; read off the watch, since they may wait on the app's locks. */
-    private fun memoryReadings(): Pair<String, String> {
-        val mem = readWithin { MemoryDiagnostics.snapshotFull(app) }
-        val res = readWithin { ResourceDiagnostics.fields() }
-        return mem to res
+    private fun submit(reader: java.util.concurrent.ExecutorService, read: () -> String): Future<String>? = try {
+        reader.submit(Callable { read() })
+    } catch (_: Throwable) {
+        null
     }
 
-    private fun readWithin(read: () -> String): String = try {
-        readings.submit(Callable { read() }).get(READING_WAIT_MS, TimeUnit.MILLISECONDS)
-    } catch (_: java.util.concurrent.TimeoutException) {
-        "not readable within ${ScreenFreezeReport.seconds(READING_WAIT_MS)} seconds (it waits on something the stuck work holds)"
-    } catch (e: Throwable) {
-        "not readable (${e.javaClass.simpleName})"
+    /** A reading taken when the freeze was reported, or why it is missing; never waits. */
+    private fun result(reading: Future<String>?): String = when {
+        reading == null -> "not readable (could not be started)"
+        !reading.isDone -> "still being read when this was written (it waits on something the stuck work holds)"
+        else -> try { reading.get() } catch (e: Throwable) { "not readable (${(e.cause ?: e).javaClass.simpleName})" }
     }
 
     private fun appDescription(): String = try {
