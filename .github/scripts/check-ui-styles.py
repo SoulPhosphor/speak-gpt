@@ -15,7 +15,7 @@ import json
 
 ROOT = Path(__file__).resolve().parents[2]
 FROZEN_NAME = re.compile(r'voice|whisper|tts|speech|keyboard|composer', re.I)
-FROZEN_EXACT = {'ChatActivity.kt', 'ChatAdapter.kt', 'WindowInsetsUtil.kt',
+FROZEN_EXACT = {'ChatActivity.kt', 'ChatAdapter.kt', 'WindowInsetsUtil.kt', 'CrashHandler.kt',
                 'activity_chat.xml', 'fragment_quick_settings.xml', 'activity_crash.xml',
                 'bg_input_surface.xml', 'bg_chat_composer_includes_action.xml'}
 VISUAL = re.compile(r'background.*|foreground.*|.*Tint.*|textColor.*|textSize|fontFamily|typeface|textStyle|letterSpacing|lineSpacing.*|padding.*|layout_margin.*|elevation|minWidth|minHeight|maxWidth|maxHeight|drawablePadding|gravity|alpha|rotation|scale[XY]|translation[XY]|stroke.*|corner.*|radius|fontFeatureSettings|includeFontPadding|width|height|cardElevation|indicatorColor|trackColor|trackThickness|boxStrokeColor|boxBackgroundColor|iconPadding|iconSize|blurOverlayColor')

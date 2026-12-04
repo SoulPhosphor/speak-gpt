@@ -34,7 +34,7 @@ jobs:
           (
             cd "$worktree"
             python3 .github/scripts/complete_appearance_checkpoint.py
-            git add -A
+            git add app/src/main app/build.gradle .github/appearance .github/scripts/verify-appearance-extraction.py ui-style-guide.md app/src/androidTest/assets/appearance/layouts.txt
             git diff --cached --binary > "$RUNNER_TEMP/complete-stylesheet.patch"
           )
           git apply --binary "$RUNNER_TEMP/complete-stylesheet.patch"
