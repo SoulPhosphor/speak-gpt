@@ -88,7 +88,10 @@ object LocalWhisperModels {
         fileName = "ggml-large-v3-turbo.bin",
         url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin",
         sha256 = null,
-        description = "Max quality. Slower, heavier on battery in long calls."
+        description = "Max quality. Slower, heavier on battery in long calls.",
+        // Host harness (app/src/test/cpp/real-whisper), beam 5: up to 2,307 MB
+        // live heap with the working state kept, 1,557 MB with weights only.
+        workingMemoryMb = 750
     )
 
     /** Display order in the model picker. */
