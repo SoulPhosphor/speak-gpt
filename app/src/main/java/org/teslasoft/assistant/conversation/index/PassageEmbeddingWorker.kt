@@ -9,6 +9,7 @@ import android.content.Context
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import org.teslasoft.assistant.preferences.memory.librarian.EmbeddingQueue
 import org.teslasoft.assistant.preferences.memory.librarian.InputTooLongException
 import org.teslasoft.assistant.preferences.memory.librarian.Librarian
 import org.teslasoft.assistant.preferences.memory.librarian.VectorMath
@@ -118,7 +119,8 @@ class PassageEmbeddingWorker(
         pauseState.paused = false
     }
 
-    private enum class Result { MADE, FAILED, SKIPPED }
+    /** [HELD]: background reads are held (Whisper is busy, Step 4); nothing was read or written for this vector. */
+    private enum class Result { MADE, FAILED, SKIPPED, HELD }
 
     private var made = 0
     private var failed = 0
@@ -152,10 +154,18 @@ class PassageEmbeddingWorker(
                     if (pauseState.paused) return Outcome.Paused(counts())
                     if (isCancelled()) return Outcome.Cancelled(counts())
                     after = waiting.key.searchFingerprint
-                    when (makeVector(waiting)) {
+                    var result = makeVector(waiting)
+                    // A held read stops here at the next check, or is tried again once reads may run.
+                    while (result == Result.HELD) {
+                        if (pauseState.paused) return Outcome.Paused(counts())
+                        if (isCancelled()) return Outcome.Cancelled(counts())
+                        result = makeVector(waiting)
+                    }
+                    when (result) {
                         Result.MADE -> made++
                         Result.FAILED -> failed++
                         Result.SKIPPED -> skipped++
+                        Result.HELD -> Unit
                     }
                 }
             }
@@ -200,6 +210,8 @@ class PassageEmbeddingWorker(
                 }
             } catch (_: InputTooLongException) {
                 null
+            } catch (_: EmbeddingQueue.BackgroundHeldException) {
+                return Result.HELD
             }
             vector = read
             val write = if (read == null) {

@@ -200,7 +200,12 @@ class LocalWhisperEngine private constructor() {
 
     @Volatile private var activeCapture: ActiveCapture? = null
     private var captureJob: Job? = null
+    // Reported to [WhisperActivity], which holds background search-model work while Whisper records.
     @Volatile private var isCapturing: Boolean = false
+        set(value) {
+            field = value
+            WhisperActivity.shared.recording(value)
+        }
 
     // Voice-activity-detection state for hands-free capture. Null config =>
     // plain push-to-talk (caller decides when to stop), matching the
@@ -834,6 +839,17 @@ class LocalWhisperEngine private constructor() {
         activeModelId: String,
         language: String = "en",
         onPhase: ((Phase) -> Unit)? = null
+    ): LocalWhisperTranscription {
+        if (!isCapturing && activeCapture == null) return transcribeCapture(context, activeModelId, language, onPhase)
+        // Busy from before recording ends until the transcription returns, so no background model work starts in between.
+        return WhisperActivity.shared.transcribing { transcribeCapture(context, activeModelId, language, onPhase) }
+    }
+
+    private suspend fun transcribeCapture(
+        context: Context,
+        activeModelId: String,
+        language: String,
+        onPhase: ((Phase) -> Unit)?
     ): LocalWhisperTranscription {
         val totalStartMs = SystemClock.elapsedRealtime()
         val capture = activeCapture

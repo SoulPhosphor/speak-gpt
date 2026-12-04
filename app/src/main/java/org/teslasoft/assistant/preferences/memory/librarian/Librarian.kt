@@ -16,6 +16,7 @@
 
 package org.teslasoft.assistant.preferences.memory.librarian
 
+import org.teslasoft.assistant.stt.WhisperActivity
 import org.teslasoft.assistant.preferences.memory.MemoryProcessing
 import org.teslasoft.assistant.preferences.memory.importanceRatings
 import org.teslasoft.assistant.preferences.memory.read
@@ -434,7 +435,12 @@ class Librarian private constructor(private val appContext: Context) {
     // of every waiting background read, and background work is queued one
     // text at a time, so a live turn waits for at most one running read; a
     // running background read is stopped for it where the model allows.
-    private val embeddingQueue = EmbeddingQueue()
+    // While on-device Whisper records or transcribes, background reads wait and a running one is stopped (Step 4).
+    private val embeddingQueue = EmbeddingQueue { WhisperActivity.shared.busy }
+
+    init {
+        WhisperActivity.shared.onChange { embeddingQueue.holdChanged() }
+    }
 
     private fun diagnosticFields(): String {
         val lore = synchronized(loreCacheLock) {
@@ -466,6 +472,12 @@ class Librarian private constructor(private val appContext: Context) {
      *  document — with the stored-text reading limit. */
     private fun embedStoredText(m: EmbeddingModel, document: String): FloatArray =
         embeddingQueue.run(EmbeddingQueue.Priority.BACKGROUND) { control ->
+            m.embed(document, isQuery = false, tokenLimit = m.storedTextTokenLimit, control = control)
+        }
+
+    /** [embedStoredText] for automatic work nobody waits on: held while Whisper records or transcribes (Step 4). */
+    private fun embedStoredTextHeld(m: EmbeddingModel, document: String): FloatArray =
+        embeddingQueue.runBackgroundHeld { control ->
             m.embed(document, isQuery = false, tokenLimit = m.storedTextTokenLimit, control = control)
         }
 
@@ -512,7 +524,8 @@ class Librarian private constructor(private val appContext: Context) {
         if (model != null || modelLoadFailed || !recallWarmupInFlight.compareAndSet(false, true)) return
         try {
             repairExecutor.execute {
-                try { ensureModel() } finally { recallWarmupInFlight.set(false) }
+                // The model is not loaded while Whisper records or transcribes (Step 4).
+                try { WhisperActivity.shared.awaitIdle(); ensureModel() } finally { recallWarmupInFlight.set(false) }
             }
         } catch (_: Exception) { recallWarmupInFlight.set(false) }
     }
@@ -1183,7 +1196,7 @@ class Librarian private constructor(private val appContext: Context) {
         if (!repairInFlight.compareAndSet(false, true)) return true
         return try {
             repairExecutor.execute {
-                try { repairMissingVectors() } finally { repairInFlight.set(false) }
+                try { WhisperActivity.shared.awaitIdle(); repairMissingVectors() } finally { repairInFlight.set(false) }
             }
             true
         } catch (t: Throwable) {
@@ -1219,9 +1232,13 @@ class Librarian private constructor(private val appContext: Context) {
                 val doc = RetrievalDocument.semanticDocument(
                     mem.content, mem.embeddingText, parseTags(mem.tagsJson)
                 )
-                val vec = embedStoredText(m, doc)
-                store.upsertEmbedding(mem.memoryId, key, VectorMath.toBlob(vec))
-                repaired++
+                val vec = embedStoredTextHeld(m, doc)
+                // The read can wait while Whisper is busy: a memory edited or archived meanwhile is
+                // left to its own re-read rather than given the old text's vector.
+                val written = store.upsertEmbeddingIfCurrent(mem.memoryId, key, VectorMath.toBlob(vec)) { record ->
+                    RetrievalDocument.semanticDocument(record.content, record.embeddingText, parseTags(record.tagsJson)) == doc
+                }
+                if (written == true) repaired++
             } catch (t: Throwable) {
                 MemoryLog.log(appContext, "Librarian", "error", "Missing-vector repair failed for ${mem.memoryId}: ${t.message}")
             }
@@ -1249,7 +1266,7 @@ class Librarian private constructor(private val appContext: Context) {
         if (!rereadInFlight.compareAndSet(false, true)) return
         try {
             repairExecutor.execute {
-                try { rereadLongMemories() } catch (_: Throwable) { } finally { rereadInFlight.set(false) }
+                try { WhisperActivity.shared.awaitIdle(); rereadLongMemories() } catch (_: Throwable) { } finally { rereadInFlight.set(false) }
             }
         } catch (_: Throwable) {
             rereadInFlight.set(false)
@@ -1282,7 +1299,7 @@ class Librarian private constructor(private val appContext: Context) {
                 }
             }
             override fun countTokens(document: String): Int = m.countTokens(document, isQuery = false)
-            override fun read(document: String): FloatArray = embedStoredText(m, document)
+            override fun read(document: String): FloatArray = embedStoredTextHeld(m, document)
             override fun replaceIfCurrent(
                 memoryId: String,
                 document: String,

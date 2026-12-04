@@ -4,6 +4,7 @@
  **************************************************************************/
 package org.teslasoft.assistant.conversation.index
 
+import org.teslasoft.assistant.stt.WhisperActivity
 import org.teslasoft.assistant.preferences.memory.MemoryConfiguration
 import android.content.Context
 import java.util.concurrent.Executors
@@ -206,11 +207,14 @@ object ConversationIndexRuntime {
             runPass = { runVectorPass(app, source) },
             runner = IndexTaskRunner.on(vectorExecutor),
             // A pass while paused only loads the model, so its availability is known, and stops at once.
-            // While the app is closed without the background service nothing is loaded or read.
-            isOn = { isOn(app) && backgroundPermit.mayRun() },
+            // While the app is closed without the background service nothing is loaded or read,
+            // nor while Whisper records or transcribes (Step 4).
+            isOn = { isOn(app) && backgroundPermit.mayRun() && WhisperActivity.shared.mayRunBackground() },
             preparationFailure = { lastPreparationFailure }
         )
         vectorPasses = vectors
+        // Vector work that waited for Whisper continues once it is idle.
+        WhisperActivity.shared.onIdleAfterHold { vectors.request() }
         // A catch-up whose passes stopped on a failure, with none asked for, cannot end by itself (Step 13).
         progress(app).vectorRequests = { vectors.requestCount }
         progress(app).vectorsStoppedOnFailureAt = { vectors.stoppedOnFailureAt }
@@ -507,7 +511,10 @@ object ConversationIndexRuntime {
             // The model loaded and passed its check: a paused condition is over.
             ConversationIndexConditions.clearModelProblem(app)
             val catchUp = progress(app).vectorPassStarting()
-            val outcome = worker.runPass { !isOn(app) || ConversationIndexAccess.recovering || !backgroundPermit.mayRun() }
+            val outcome = worker.runPass {
+                !isOn(app) || ConversationIndexAccess.recovering || !backgroundPermit.mayRun() ||
+                    !WhisperActivity.shared.mayRunBackground()
+            }
             outcomeCounts(outcome)?.let { totals.vectorPass(it.made, it.failed) }
             when (outcome) {
                 is PassageEmbeddingWorker.Outcome.Finished -> {
