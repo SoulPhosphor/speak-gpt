@@ -34,6 +34,15 @@ jobs:
       - name: Verify the Original Layout Contract
         run: python3 .github/scripts/verify-appearance-extraction.py
 
+      - name: Install the Image Comparator
+        run: python3 -m pip install 'pillow==11.3.0'
+
+      - name: Verify the Build Guard and Its Regression Checks
+        run: |
+          python3 -m py_compile .github/scripts/check-ui-styles.py .github/scripts/ui_appearance_source.py .github/scripts/update-ui-style-guide.py
+          python3 .github/scripts/check-ui-styles.py
+          python3 -m unittest discover -s .github/tests -v
+
       - name: Set Up Java
         uses: actions/setup-java@v4
         with:
@@ -58,14 +67,6 @@ jobs:
 
       - name: Start the Emulator
         run: bash .github/scripts/emulator-suite.sh start
-
-      - name: Install the Image Comparator
-        run: python3 -m pip install 'pillow==11.3.0'
-
-      - name: Verify the Build Guard and Its Regression Checks
-        run: |
-          python3 .github/scripts/check-ui-styles.py
-          python3 -m unittest discover -s .github/tests -v
 
       - name: Render and Compare Both APKs
         run: bash .github/scripts/appearance-snapshots.sh
