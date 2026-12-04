@@ -11,6 +11,11 @@ on:
       - '.github/tests/**'
       - '.github/workflows/appearance-preservation.yml'
       - 'app/src/main/res/**'
+      - 'app/src/main/**/*.kt'
+      - 'app/build.gradle'
+      - 'build.gradle'
+      - 'gradle.properties'
+      - 'gradle/**'
       - 'app/src/androidTest/**/AppearanceSnapshotsInstrumentedTest.kt'
       - 'app/src/debug/**/AppearanceSnapshotActivity.kt'
   workflow_dispatch:
