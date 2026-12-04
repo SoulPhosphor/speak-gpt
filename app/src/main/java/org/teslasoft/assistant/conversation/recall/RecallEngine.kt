@@ -268,7 +268,14 @@ class RecallEngine(
             val terms = RecallQueryPolicy.keywordTerms(s.text, queryMinTermLength).toList()
             val (present, absent) = terms.partition { rowsOf(it).isNotEmpty() }
             s.terms = present.sortedWith(compareBy({ rowsOf(it).size }, { terms.indexOf(it) })).take(tuning.maxQueryTerms)
-            s.termWeight = present.sumOf { idf(it) } + absent.size * ln(1.0 + (passageCount + 0.5) / 0.5)
+            // With meaning, a word the chat never used weighs as the rarest word, so one
+            // accidental shared word stays a small share. Keywords alone (the model not
+            // ready, or its read failed) have nothing else to go on, so such a word weighs
+            // less: everyday words the chat never used ("going", "getting") must not sink an
+            // ordinary question. The rarity check still keeps one common shared word from qualifying.
+            val absentWeight = absent.size * ln(1.0 + (passageCount + 0.5) / 0.5) *
+                (if (s.vector == null) tuning.keywordsOnlyAbsentShare else 1.0)
+            s.termWeight = present.sumOf { idf(it) } + absentWeight
         }
 
         // Meaning: every usable passage vector of this model, a batch at a
@@ -397,9 +404,20 @@ class RecallEngine(
         // Pending indexing must not raise the cutoff for already-embedded history.
         fun scoreGroup(candidate: Candidate) = candidate.origin to (candidate.best?.similarity != null)
         val peaks = accepted.groupBy { scoreGroup(it.first) }.mapValues { (_, list) -> list.maxOf { it.first.best?.combined ?: 0.0 } }
+        // A newer explicit correction ("actually", "instead") slightly weaker
+        // than an older answer is the changed plan, not a weak extra.
+        val peakPosition = accepted.groupBy { scoreGroup(it.first) }.mapValues { (_, list) ->
+            list.maxBy { it.first.best?.combined ?: 0.0 }.first.best?.passage?.chatPosition ?: Int.MAX_VALUE
+        }
+        fun newerCorrection(candidate: Candidate): Boolean {
+            val position = candidate.best?.passage?.chatPosition ?: return false
+            if (position <= peakPosition.getValue(scoreGroup(candidate))) return false
+            return members.getValue(candidate.key).any { !it.message.isBot && RecallCorrectionLookahead.isCorrection(it.message.modelText) }
+        }
         val confident = accepted.filter { (candidate, _) ->
             val keep = pieces.size > 1 || RecallQueryPolicy.isBroad(request.message) ||
-                (candidate.best?.combined ?: 0.0) >= peaks.getValue(scoreGroup(candidate)) * tuning.scoreDropRatio
+                (candidate.best?.combined ?: 0.0) >= peaks.getValue(scoreGroup(candidate)) * tuning.scoreDropRatio ||
+                newerCorrection(candidate)
             if (!keep) excluded.add(Exclusion(candidate.key, ExclusionReason.SCORE_DROP))
             keep
         }
@@ -566,8 +584,7 @@ class RecallEngine(
         val passedKeyword = s.termWeight > 0 && kw >= tuning.keywordMin && rareEnough
         val pieceRule = s.kind != QueryKind.PIECE || if (sim == null) passedKeyword
             else sim >= tuning.pieceSimilarityMin && matched.isNotEmpty()
-        val range0 = (tuning.fullStrengthSimilarity - tuning.similarityFloor).coerceAtLeast(1e-6)
-        val meaning = sim?.let { ((it - tuning.similarityFloor) / range0).coerceIn(0.0, 1.0) } ?: 0.0
+        val meaning = sim?.let { RecallMeaningScore.of(it, tuning.similarityFloor, tuning.fullStrengthSimilarity) } ?: 0.0
         // No usable similarity (cold query, waiting passage, or failed read): keywords are the entire score.
         val combined = if (sim == null) kw else tuning.meaningWeight * meaning + tuning.keywordWeight * kw
         val inRange = range != null && passage.timeMillis != null && passage.timeMillis in range

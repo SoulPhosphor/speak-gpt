@@ -8,7 +8,7 @@ object ConversationKeywords {
     const val VERSION = 2
     private val ENGLISH = Regex("[a-z]+(?:'s)?")
     private val QUERY_FRAMING by lazy {
-        terms("remember recall decide decided choose chose pick picked discuss discussed mention mentioned").toSet()
+        terms("remember remind recall decide decided choose chose pick picked discuss discussed mention mentioned").toSet()
     }
 
     fun terms(text: String): List<String> {

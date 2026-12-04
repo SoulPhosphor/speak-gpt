@@ -324,6 +324,36 @@ class RecallEvaluation(
         return out
     }
 
+    /**
+     * The raw similarity of every exchange to every question (live speaker
+     * titles), before any gate or score: each exchange's best passage, marked
+     * expected or not. Shows how the model spreads correct and wrong matches,
+     * apart from the meaning score's own scale.
+     */
+    fun similarities(): JSONArray {
+        val rows = JSONArray()
+        for (q in fixtures.questions.filter { included(it.chat) }) {
+            val chatId = indexId(RecallFixtures.GENERIC, q.chat)
+            val query = backend.queryVector(q.message).first ?: continue
+            val passages = backend.recallIndex.passages(chatId).associateBy { it.rowId }
+            val best = HashMap<String, Double>()
+            for (v in backend.recallIndex.vectors(chatId, backend.vectorModel, backend.vectorDimensions, 0, Int.MAX_VALUE)) {
+                val p = passages[v.rowId] ?: continue
+                val key = p.exchangeId ?: p.messageId
+                val sim = org.teslasoft.assistant.preferences.memory.librarian.VectorMath.cosine(query, v.vector).toDouble()
+                if (sim > (best[key] ?: -1.0)) best[key] = sim
+            }
+            val already = alreadySentExchanges(fixtures.chats.getValue(q.chat))
+            for ((exchange, sim) in best) {
+                rows.put(JSONObject().put("question", q.id).put("set", q.set).put("situation", q.situation)
+                    .put("exchange", exchange).put("similarity", round(sim, 4))
+                    .put("expected", exchange in q.expect).put("must_not", exchange in q.mustNot)
+                    .put("already_in_request", exchange in already))
+            }
+        }
+        return rows
+    }
+
     /** Recall's own time with the typed and hands-free allowances, reading the message with the real model each time. */
     fun timing(read: (String) -> Long): JSONArray {
         val rows = JSONArray()

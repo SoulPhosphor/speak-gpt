@@ -20,6 +20,9 @@ object RecallCorrectionLookahead {
 
     fun topics(text: String): Set<String> = ConversationKeywords.queryTerms(text, 3) - GENERIC
 
+    /** Whether [text] is worded as a correction or a direct short change of plan. */
+    fun isCorrection(text: String): Boolean = CORRECTION.containsMatchIn(text) || DIRECT.containsMatchIn(text.trimStart())
+
     fun matches(earlierTopics: Set<String>, query: String, later: IndexSourceMessage, passageText: String, distance: Int): Boolean {
         if (later.isBot || distance <= 0) return false
         // An explicit new subject beats adjacency: "Actually, use steel for
