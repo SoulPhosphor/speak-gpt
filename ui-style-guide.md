@@ -332,6 +332,9 @@ problem (for example the Hands-Free notification's "Memory Functions Limited
 Due to Low Memory") asks for `@color/notification_error_text` through a text
 colour span. Android may ignore the colour, especially in call-style or
 promoted notifications, so the wording alone must make the problem clear.
+Android 16 does ignore it in the Hands-Free call notification (checked on
+the Android 16 emulator), and shows at most two text lines under the state
+there, so a two-line notice hides the line after it until the notice ends.
 
 ## Dialogs
 
