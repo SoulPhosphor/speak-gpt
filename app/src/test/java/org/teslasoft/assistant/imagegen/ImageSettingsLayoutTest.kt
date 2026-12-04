@@ -2,6 +2,9 @@ package org.teslasoft.assistant.imagegen
 
 import org.junit.Assert.*
 import org.junit.Test
+import org.teslasoft.assistant.testing.readStyledLayoutSource
+import org.xml.sax.InputSource
+import java.io.StringReader
 import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
@@ -13,7 +16,7 @@ class ImageSettingsLayoutTest {
         val relative = "src/main/res/layout/view_image_setting_$name.xml"
         val file = listOf(File(relative), File("app/$relative")).first { it.exists() }
         return DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
-            .newDocumentBuilder().parse(file).documentElement
+            .newDocumentBuilder().parse(InputSource(StringReader(file.readStyledLayoutSource()))).documentElement
     }
     private fun children(element: Element): List<Element> = (0 until element.childNodes.length)
         .mapNotNull { element.childNodes.item(it) as? Element }
