@@ -34243,5 +34243,45 @@
         "Widget.App.Preserved.WebView.ActivityDocumentation_Webview"
       ]
     }
+  },
+  "baseline_commit": "e0f673f54c4c8f0592c73b53193eb101ea8e78d4",
+  "palette_aliases": {
+    "appBackdropColor": "@color/black",
+    "appFieldAccentTextColor": "@color/button",
+    "appErrorIndicatorColor": "@color/error",
+    "appDecorativePanelBackgroundColor": "@color/harmonized_blur_background",
+    "appDecorativeWashStartColor": "@color/harmonized_blur_foreground1",
+    "appDecorativeWashEndColor": "@color/harmonized_blur_foreground2",
+    "appTextMarkerColor": "@color/marker",
+    "appMemorySearchHintColor": "@color/memory_hint_soft",
+    "appDecorativeTextColor": "@color/on_blur_monotone",
+    "appDecorativeSecondaryTextColor": "@color/on_blur_monotone_secondary",
+    "appSuccessTextColor": "@color/success",
+    "appPlainFieldTextColor": "@color/text_field",
+    "appMaterialFieldTextColor": "@color/text_hint",
+    "appDecorativeTintColor": "@color/tint_on_blur_monotone",
+    "appWarningBackgroundColor": "@color/warn_bg"
+  },
+  "theme_default_aliases": {
+    "materialAlertDialogTheme": {
+      "style": "ThemeOverlay.App.AlertDialog.Default",
+      "parent": "ThemeOverlay.Material3.MaterialAlertDialog"
+    },
+    "popupMenuStyle": {
+      "style": "Widget.App.PopupMenu.Default",
+      "parent": "Widget.Material3.PopupMenu"
+    },
+    "listPopupWindowStyle": {
+      "style": "Widget.App.PopupMenu.List.Default",
+      "parent": "Widget.Material3.PopupMenu.ListPopupWindow"
+    },
+    "circularProgressIndicatorStyle": {
+      "style": "Widget.App.ProgressCircular.Default",
+      "parent": "Widget.Material3.CircularProgressIndicator"
+    },
+    "textInputStyle": {
+      "style": "Widget.App.TextInput.Default",
+      "parent": "Widget.Material3.TextInputLayout.OutlinedBox"
+    }
   }
 }

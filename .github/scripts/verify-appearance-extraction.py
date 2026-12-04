@@ -26,7 +26,7 @@ def named_resources(path, kind):
     return found
 
 
-def expand_layout(element, styles, dimensions):
+def expand_layout(element, styles, dimensions, palette_aliases=None):
     attributes = dict(element.attrib)
     reference = attributes.get('style', '')
     if reference.startswith(PREFIX):
@@ -42,10 +42,12 @@ def expand_layout(element, styles, dimensions):
             if key in attributes:
                 raise ValueError(f'{reference}: local appearance override remains: {key}')
             value = item.text
+            if value and value.startswith('?attr/') and palette_aliases:
+                value = palette_aliases.get(value[len('?attr/'):], value)
             if value and value.startswith('@dimen/preserved_'):
                 value = dimensions[value.split('/')[1]].text
             attributes[key] = value
-    return element.tag, attributes, [expand_layout(child, styles, dimensions) for child in element]
+    return element.tag, attributes, [expand_layout(child, styles, dimensions, palette_aliases) for child in element]
 
 
 def verify(root):
@@ -54,11 +56,16 @@ def verify(root):
     baseline = json.loads((root / '.github/appearance/layout-baseline.json').read_text())
     catalog = json.loads((root / '.github/appearance/extraction-catalog.json').read_text())
     problems = []
+    for layer in ['Base.Theme.App', 'ThemeOverlay.Phosphor.Base']:
+        items = {item.attrib['name']: item.text for item in styles[layer]}
+        for role, value in catalog.get('palette_aliases', {}).items():
+            if items.get(role) != value:
+                problems.append(f'{layer}: palette role {role} changed its original color target')
     kinds = {}
     for path, original in baseline.items():
         try:
-            old = expand_layout(ET.fromstring(original), styles, dimensions)
-            new = expand_layout(ET.parse(root / path).getroot(), styles, dimensions)
+            old = expand_layout(ET.fromstring(original), styles, dimensions, catalog.get('palette_aliases'))
+            new = expand_layout(ET.parse(root / path).getroot(), styles, dimensions, catalog.get('palette_aliases'))
             if old != new:
                 problems.append(f'{path}: attributes, element order, or hierarchy changed')
         except (ET.ParseError, KeyError, ValueError, OSError) as error:

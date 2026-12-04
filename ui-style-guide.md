@@ -3885,3 +3885,45 @@ This is an extraction checkpoint, not a claim of completed screen conversion. Ru
 | `preserved_web_view_layout_height_0dp` | `0dp` |
 | `preserved_web_view_layout_margin_top_16dp` | `16dp` |
 | `preserved_web_view_layout_width_0dp` | `0dp` |
+
+
+## Rendered Preservation Checks
+
+The **Appearance Preservation** workflow builds the recorded original production source and the proposed source as separate debug APKs. It injects the same debug-only screenshot host and layout catalog into the original tree. Both APKs render every converted layout on the same Android 15 emulator at 360 × 800dp with normal and 150% text. Missing images, failed inflation, different dimensions, or any changed pixel fail the comparison; the workflow archives both image sets and differences.
+
+These are Android emulator layout-inflation screenshots. They do not establish navigation, populated data, hidden states, or coverage of controls constructed by activity code. Those need their own runtime checks when converted. No screenshot pass is claimed until the workflow actually succeeds. The snapshot host adds no production screen or navigation route.
+
+
+## Remaining Layout Color Roles
+
+These independent roles retain the exact existing color-resource targets. Complete themes must define each role. They control the preserved layout variants; transparent backgrounds and theme-aware dropdown state lists remain shared immutable/state resources. Decorative wash colors retain their current static values; wallpaper-driven coloring is not restored.
+
+| Theme Role | Current Exact Target |
+|---|---|
+| `appBackdropColor` | `@color/black` |
+| `appFieldAccentTextColor` | `@color/button` |
+| `appErrorIndicatorColor` | `@color/error` |
+| `appDecorativePanelBackgroundColor` | `@color/harmonized_blur_background` |
+| `appDecorativeWashStartColor` | `@color/harmonized_blur_foreground1` |
+| `appDecorativeWashEndColor` | `@color/harmonized_blur_foreground2` |
+| `appTextMarkerColor` | `@color/marker` |
+| `appMemorySearchHintColor` | `@color/memory_hint_soft` |
+| `appDecorativeTextColor` | `@color/on_blur_monotone` |
+| `appDecorativeSecondaryTextColor` | `@color/on_blur_monotone_secondary` |
+| `appSuccessTextColor` | `@color/success` |
+| `appPlainFieldTextColor` | `@color/text_field` |
+| `appMaterialFieldTextColor` | `@color/text_hint` |
+| `appDecorativeTintColor` | `@color/tint_on_blur_monotone` |
+| `appWarningBackgroundColor` | `@color/warn_bg` |
+
+### Base Theme Component Defaults
+
+These aliases inherit the pinned Material library’s current defaults without changing a property. The centered explicit `App.MaterialAlertDialog` remains a distinct existing variant; assigning it to the one currently default-style dialog would change that dialog’s alignment. Plain `EditText` defaults remain untouched because the composer uses them.
+
+| Theme Setting | Shared Style | Unchanged Parent |
+|---|---|---|
+| `materialAlertDialogTheme` | `ThemeOverlay.App.AlertDialog.Default` | `ThemeOverlay.Material3.MaterialAlertDialog` |
+| `popupMenuStyle` | `Widget.App.PopupMenu.Default` | `Widget.Material3.PopupMenu` |
+| `listPopupWindowStyle` | `Widget.App.PopupMenu.List.Default` | `Widget.Material3.PopupMenu.ListPopupWindow` |
+| `circularProgressIndicatorStyle` | `Widget.App.ProgressCircular.Default` | `Widget.Material3.CircularProgressIndicator` |
+| `textInputStyle` | `Widget.App.TextInput.Default` | `Widget.Material3.TextInputLayout.OutlinedBox` |

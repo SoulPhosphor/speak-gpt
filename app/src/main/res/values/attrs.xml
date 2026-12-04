@@ -76,4 +76,21 @@
     <attr name="appAssistantMessageBackgroundColor" format="color" />
     <attr name="appAssistantMessageTextColor" format="color" />
     <attr name="appFontFamily" format="reference|string" />
+
+    <!-- Palette roles for the remaining pre-existing layout colors. -->
+    <attr name="appBackdropColor" format="color|reference" />
+    <attr name="appFieldAccentTextColor" format="color|reference" />
+    <attr name="appErrorIndicatorColor" format="color|reference" />
+    <attr name="appDecorativePanelBackgroundColor" format="color|reference" />
+    <attr name="appDecorativeWashStartColor" format="color|reference" />
+    <attr name="appDecorativeWashEndColor" format="color|reference" />
+    <attr name="appTextMarkerColor" format="color|reference" />
+    <attr name="appMemorySearchHintColor" format="color|reference" />
+    <attr name="appDecorativeTextColor" format="color|reference" />
+    <attr name="appDecorativeSecondaryTextColor" format="color|reference" />
+    <attr name="appSuccessTextColor" format="color|reference" />
+    <attr name="appPlainFieldTextColor" format="color|reference" />
+    <attr name="appMaterialFieldTextColor" format="color|reference" />
+    <attr name="appDecorativeTintColor" format="color|reference" />
+    <attr name="appWarningBackgroundColor" format="color|reference" />
 </resources>
