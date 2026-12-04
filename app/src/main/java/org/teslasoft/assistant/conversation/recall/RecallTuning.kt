@@ -56,6 +56,12 @@ data class RecallTuning(
      * its own (G.6: one accidental shared word does not pass). 1.0 turns it off.
      */
     val keywordMaxShare: Double = MemoryConfiguration.EMBEDDING_GEMMA.calibration.conversationRecall.keywordMaxShare,
+    /**
+     * Keywords alone (no meaning vector for the message): the share of a
+     * rarest word's weight that a word the chat never used adds to the
+     * message's total. 1.0 counts it in full, as when meaning is available.
+     */
+    val keywordsOnlyAbsentShare: Double = MemoryConfiguration.EMBEDDING_GEMMA.calibration.conversationRecall.keywordsOnlyAbsentShare,
     /** A piece's match also needs this similarity and one shared informative word (G.10). */
     val pieceSimilarityMin: Double = MemoryConfiguration.EMBEDDING_GEMMA.calibration.conversationRecall.pieceSimilarityMin,
     /** A failed candidate within these margins is recorded as borderline (reported, never offered). */

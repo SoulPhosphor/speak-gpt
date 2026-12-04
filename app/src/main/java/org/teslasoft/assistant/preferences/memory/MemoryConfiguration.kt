@@ -33,10 +33,18 @@ data class RecallCalibration(
     val smallChatFloor: Double = 0.40,
     val keywordMin: Double = 0.5,
     val keywordMaxShare: Double = 0.10,
+    /** Keywords alone: how much a word the chat never used weighs against a match (RecallEngine). */
+    val keywordsOnlyAbsentShare: Double = 0.4,
     val pieceSimilarityMin: Double = 0.48,
-    val fullStrengthSimilarity: Double = 0.55,
-    /** Reject barely-passing passages whose blended evidence is still negligible. */
-    val minimumScore: Double = 0.12
+    /**
+     * The meaning score reaches full strength here. EmbeddingGemma's correct
+     * matches on the conversation test chats reach about 0.81, and wrong ones
+     * thin out sharply above 0.55, so a lower point flattened strong and
+     * mediocre matches together (RecallMeaningScore).
+     */
+    val fullStrengthSimilarity: Double = 0.80,
+    /** Reject barely-passing passages whose blended evidence is still negligible; on the 0.80 scale. */
+    val minimumScore: Double = 0.16
 )
 
 data class MemoryCalibration(
@@ -78,7 +86,8 @@ data class RecallProcessing(
     val recencyFloor: Double = 0.65,
     val recencyHalfLifeDays: Double = 30.0,
     val recencyHalfLifeMessages: Double = 20.0,
-    val scoreDropRatio: Double = 0.65,
+    /** A narrow question's candidate must reach this share of the strongest match; on the 0.80 meaning scale. */
+    val scoreDropRatio: Double = 0.80,
     val correctionPassageLimit: Int = 256,
     val timeRangeBonus: Double = 0.10,
     val rankFusionK: Int = 60,
@@ -194,6 +203,7 @@ data class ResolvedMemoryConfiguration(
         smallChatFloor = calibration.conversationRecall.smallChatFloor,
         keywordMin = calibration.conversationRecall.keywordMin,
         keywordMaxShare = calibration.conversationRecall.keywordMaxShare,
+        keywordsOnlyAbsentShare = calibration.conversationRecall.keywordsOnlyAbsentShare,
         pieceSimilarityMin = calibration.conversationRecall.pieceSimilarityMin,
         borderlineSimilarity = processing.conversationRecall.borderlineSimilarity,
         borderlineStandout = processing.conversationRecall.borderlineStandout,

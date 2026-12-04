@@ -73,6 +73,38 @@ class RecallEvaluationDesktopTest {
         val current = evaluation.delivery(ConversationRecallPreferences())
         File(dir, "delivery-current.json").writeText(JSONObject()
             .put("totals", DeliveryScore.totals(current)).put("rows", JSONArray(current.map { it.json() })).toString(1))
+        File(dir, "similarities-desktop.json").writeText(evaluation.similarities().toString(1))
+
+        // A message sent before the model is ready: no query vector, keywords only.
+        val cold = object : RecallEvalBackend by backend {
+            override fun queryVector(text: String): Pair<FloatArray?, Long> = null to 0L
+        }
+        if (System.getenv("RECALL_EVAL_COLD_SWEEP") == "1") {
+            val sweep = JSONArray()
+            for (share in listOf(0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 1.0)) for (minimum in listOf(0.4, 0.5, 0.6)) {
+                val rows = RecallEvaluation(fixtures, cold, RecallTuning(keywordsOnlyAbsentShare = share, keywordMin = minimum))
+                    .delivery(ConversationRecallPreferences())
+                sweep.put(JSONObject().put("absent_share", share).put("keyword_min", minimum).put("totals", DeliveryScore.totals(rows)))
+            }
+            File(dir, "keywords-only-sweep.json").writeText(sweep.toString(1))
+        }
+        val coldRows = RecallEvaluation(fixtures, cold).delivery(ConversationRecallPreferences())
+        File(dir, "delivery-keywords-only.json").writeText(JSONObject()
+            .put("totals", DeliveryScore.totals(coldRows)).put("rows", JSONArray(coldRows.map { it.json() })).toString(1))
+
+        // Meaning-scale candidates (development only): the full-strength point, with the
+        // minimum score and the relative cutoff recalibrated together on what assembly delivers.
+        if (System.getenv("RECALL_EVAL_MEANING_SWEEP") == "1") {
+            val sweep = JSONArray()
+            for (tuning in RecallTuningCandidates.meaningScale) {
+                val rows = RecallEvaluation(fixtures, backend, tuning).delivery(ConversationRecallPreferences())
+                sweep.put(JSONObject().put("full", tuning.fullStrengthSimilarity).put("minimum", tuning.minimumScore)
+                    .put("drop", tuning.scoreDropRatio).put("totals", DeliveryScore.totals(rows)))
+            }
+            File(dir, "meaning-sweep-desktop.json").writeText(sweep.toString(1))
+            println("RECALL_EVAL: wrote meaning-sweep-desktop.json")
+        }
+
         // Routine verification measures the current pipeline. Parameter/limit sweeps
         // are an explicit development experiment, not work repeated on every fix.
         if (System.getenv("RECALL_EVAL_COMPARE_SETTINGS") != "1") return

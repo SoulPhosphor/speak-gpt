@@ -116,6 +116,47 @@ class ConversationRecallReliabilityTest {
         }
     }
 
+    @Test fun beforeTheModelIsReadyOrdinaryConversationalQuestionsStillFindTheirExchange() {
+        // Sent right after startup: no query vector yet, keywords only. The chat
+        // has ordinary other conversation around the four topics, as a real one does.
+        val other = listOf("The neighbours painted their fence green", "I finally finished the mystery novel",
+            "Our team won the quiz night at the pub", "The printer at work jammed twice", "I tried a new yoga class",
+            "My sister is moving to Denver in autumn", "The phone screen cracked when it fell", "We watched a documentary about whales",
+            "I need to renew my passport soon", "The tomatoes on the balcony are ripening", "Traffic on the bridge was awful today",
+            "I started learning the guitar chords")
+        val f = indexed(other.flatMapIndexed { i, text -> listOf(user("other$i", text), reply("other$i-a", "That sounds nice.")) } + listOf(
+            user("door", "The back door hinge keeps squeaking every time I open it."),
+            reply("door-a", "Try a little white lithium grease on the hinge pins."),
+            user("vet", "The vet said Biscuit should switch to the salmon kibble for his skin."),
+            reply("vet-a", "Salmon kibble is a good choice for skin and coat."),
+            user("trip", "We booked the train to Lisbon for the second week of May."),
+            reply("trip-a", "The train is a relaxing way to see the coast."),
+            user("bread", "My sourdough came out flat again this morning."),
+            reply("bread-a", "A flat loaf usually means the starter was not active enough.")
+        ))
+        val asked = mapOf(
+            "Hey, what did you tell me to do about that squeaky door again?" to "door",
+            "Can you remind me what the vet said about Biscuit's food?" to "vet",
+            "So when are we going to Lisbon, and how are we getting there?" to "trip",
+            "Why do you think my sourdough keeps coming out flat?" to "bread",
+            "Remind me, what was the trick for the hinge?" to "door",
+            "What kibble did the vet recommend for Biscuit?" to "vet",
+            "Did we book anything for May?" to "trip",
+            "What was wrong with my sourdough this morning?" to "bread"
+        )
+        for ((question, expected) in asked) {
+            for (reader in listOf(null, QueryVectorReader { _, _ -> null })) {
+                val found = search(f, question, reader).exchanges.map { it.exchangeId }
+                assertEquals(question, expected, found.firstOrNull())
+            }
+        }
+        // A question about nothing the chat holds still finds nothing.
+        assertTrue(search(f, "What do you think about the weather today?").exchanges.isEmpty())
+        // A different word for the same thing ("bread" for "sourdough") needs meaning, not keywords:
+        // an everyday word the chat used elsewhere ("keeps") does not stand in for it.
+        assertTrue(search(f, "Why do you think my bread keeps coming out flat?").exchanges.none { it.exchangeId == "door" })
+    }
+
     @Test fun aTimedOutEmbeddingAttemptLeavesTimeForKeywordRecall() {
         var tick = 0L
         val clock = RecallClock { tick * 1_000_000 }
