@@ -14,9 +14,8 @@ on:
 
 concurrency:
   group: appearance-preservation-${{ github.event.pull_request.number || github.ref }}
-  # Keep an already-built original APK and its evidence when a checkpoint
-  # lands; the next comparison waits for this useful run to finish.
-  cancel-in-progress: false
+  # A new catalog or harness supersedes unfinished older comparisons.
+  cancel-in-progress: true
 
 jobs:
   preserved-layouts:

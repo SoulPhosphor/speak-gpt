@@ -100,6 +100,8 @@ class MainApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // A stuck screen is recorded in the Error Log with what it was waiting on.
+        org.teslasoft.assistant.util.ScreenFreezeWatch.install(this)
         chatMemorySampling = org.teslasoft.assistant.util.ChatMemorySampling(this)
         // Anchor the process-uptime clock to app start so every memory sample's
         // "sessionMin/uptime" field measures from here (touches the lazy init).

@@ -437,6 +437,53 @@ class Logger {
         }
 
         /**
+         * Writes one Error Log entry under [tag] off the main thread, in place
+         * of any earlier entry of that tag containing [replaces], then keeps the
+         * newest [keep] entries of the tag. For a record written while its event
+         * is still going and completed later, so the two stay one entry.
+         */
+        fun logErrorLogReplacing(
+            context: Context,
+            tag: String,
+            level: String,
+            message: String,
+            replaces: String,
+            keep: Int
+        ) {
+            val lvl = level.lowercase()
+            if (lvl != "info" && lvl != "error" && lvl != "warning" &&
+                lvl != "debug" && lvl != "verbose"
+            ) return
+            val appContext = context.applicationContext
+            backgroundLogWriter.execute {
+                try {
+                    val timestamp = LocalDateTime.now().format(LOG_TIME_FORMAT)
+                    val logString = "[$timestamp] [$tag] [${lvl.uppercase()}] $message\n"
+                    DiagnosticLogs.rewrite(appContext, "crash", errorLogRetention()) { kept ->
+                        keepNewestTagged(
+                            trimByEntries(
+                                withoutTaggedContaining(kept, tag, replaces) + logString,
+                                ERROR_LOG_MAX_ENTRIES, ERROR_LOG_MAX_AGE_DAYS
+                            ),
+                            tag,
+                            keep
+                        )
+                    }
+                } catch (_: Throwable) { /* diagnostics must never disturb the caller */ }
+            }
+        }
+
+        /** [log] without the entries of [tag] whose text contains [token]; everything else unchanged. */
+        internal fun withoutTaggedContaining(log: String, tag: String, token: String): String {
+            val marker = " [$tag] "
+            return splitEntries(log).filterNot { entry ->
+                val header = ENTRY_HEADER.find(entry)
+                header != null && header.range.first == 0 &&
+                    entry.startsWith(marker, header.range.last + 1) && entry.contains(token)
+            }.joinToString("")
+        }
+
+        /**
          * Append one entry to the Provider Failure Log, in the owner-specified
          * shape (July 31 2026):
          *
