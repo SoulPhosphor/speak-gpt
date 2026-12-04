@@ -71,6 +71,30 @@ class PaletteFoundationTest {
         }
     }
 
+    @Test fun baseDarkSurfacesKeepTheOriginalVioletCharcoalPalette() {
+        // Guard the visible palette, not just day/night consistency. Without
+        // these explicit roles, Material 3 silently supplies neutral gray.
+        for (night in listOf(false, true)) {
+            val themed = context(night)
+            assertEquals(0xFF26262A.toInt(),
+                color(themed, com.google.android.material.R.attr.colorSurface))
+            assertEquals(0xFF302F36.toInt(),
+                color(themed, com.google.android.material.R.attr.colorSurfaceContainerHigh))
+            assertEquals(0xFF424250.toInt(),
+                color(themed, com.google.android.material.R.attr.colorSurfaceContainerHighest))
+            assertEquals(0xFF2D2B36.toInt(),
+                color(themed, com.google.android.material.R.attr.colorSecondaryContainer))
+            assertEquals(0xFFD7D0F2.toInt(),
+                color(themed, androidx.appcompat.R.attr.colorPrimary))
+            assertEquals(color(themed, com.google.android.material.R.attr.colorSurface),
+                color(themed, R.attr.appPageBackgroundColor))
+            assertEquals(color(themed, com.google.android.material.R.attr.colorSurfaceContainerHigh),
+                color(themed, R.attr.appInputBackgroundColor))
+            assertEquals(color(themed, com.google.android.material.R.attr.colorSurfaceContainerHigh),
+                color(themed, R.attr.appAssistantMessageBackgroundColor))
+        }
+    }
+
     @Test fun retainedAmoledSettingsCannotOverrideTheBaseOrDisappearFromStorage() {
         val context = context(false)
         val global = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
