@@ -270,17 +270,17 @@ class LoreBookEntriesActivity : SettingsPageActivity() {
         try {
             val actionBar = findViewById<ConstraintLayout>(R.id.action_bar)
             actionBar?.setPadding(
-                UiAppearance.pixels(this@LoreBookEntriesActivity.resources, R.dimen.preserved_runtime_lore_book_entries_activity_appearance_1),
+                0,
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.statusBars()).top,
-                UiAppearance.pixels(this@LoreBookEntriesActivity.resources, R.dimen.preserved_runtime_lore_book_entries_activity_appearance_2),
-                UiAppearance.pixels(this@LoreBookEntriesActivity.resources, R.dimen.preserved_runtime_lore_book_entries_activity_appearance_3)
+                0,
+                0
             )
 
             val list = findViewById<ListView>(R.id.list_view)
             list?.setPadding(
-                UiAppearance.pixels(this@LoreBookEntriesActivity.resources, R.dimen.preserved_runtime_lore_book_entries_activity_appearance_4),
+                0,
                 UiAppearance.pixels(this@LoreBookEntriesActivity.resources, R.dimen.preserved_runtime_lore_book_entries_activity_spacing_1),
-                UiAppearance.pixels(this@LoreBookEntriesActivity.resources, R.dimen.preserved_runtime_lore_book_entries_activity_appearance_5),
+                0,
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom
             )
 
@@ -289,7 +289,7 @@ class LoreBookEntriesActivity : SettingsPageActivity() {
                 ConstraintLayout.LayoutParams.WRAP_CONTENT,
                 ConstraintLayout.LayoutParams.WRAP_CONTENT
             )
-            params.setMargins(UiAppearance.pixels(this@LoreBookEntriesActivity.resources, R.dimen.preserved_runtime_lore_book_entries_activity_appearance_6), UiAppearance.pixels(this@LoreBookEntriesActivity.resources, R.dimen.preserved_runtime_lore_book_entries_activity_appearance_7), extendedFab!!.marginRight, window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom + extendedFab!!.marginBottom)
+            params.setMargins(0, 0, extendedFab!!.marginRight, window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom + extendedFab!!.marginBottom)
             params.bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
             params.endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
             extendedFab.layoutParams = params

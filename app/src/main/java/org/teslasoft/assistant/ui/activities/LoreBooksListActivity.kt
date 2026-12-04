@@ -235,8 +235,8 @@ class LoreBooksListActivity : SettingsPageActivity() {
         val s = suggestions.getOrNull(position) ?: return
         val pad = (UiAppearance.dimension(resources, R.dimen.preserved_runtime_lore_books_list_activity_dimension_2)).toInt()
         val container = LinearLayout(this).apply {
-            orientation = UiAppearance.integer(this@LoreBooksListActivity, R.attr.appLoreBooksListActivityPreservedAppearance9)
-            setPadding(pad, pad / 2, pad, UiAppearance.pixels(this@LoreBooksListActivity.resources, R.dimen.preserved_runtime_lore_books_list_activity_appearance_1))
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad / 2, pad, 0)
         }
         val contentField = EditText(this).apply {
             setText(s.content)
@@ -564,17 +564,17 @@ class LoreBooksListActivity : SettingsPageActivity() {
         try {
             val actionBar = findViewById<ConstraintLayout>(R.id.action_bar)
             actionBar?.setPadding(
-                UiAppearance.pixels(this@LoreBooksListActivity.resources, R.dimen.preserved_runtime_lore_books_list_activity_appearance_2),
+                0,
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.statusBars()).top,
-                UiAppearance.pixels(this@LoreBooksListActivity.resources, R.dimen.preserved_runtime_lore_books_list_activity_appearance_3),
-                UiAppearance.pixels(this@LoreBooksListActivity.resources, R.dimen.preserved_runtime_lore_books_list_activity_appearance_4)
+                0,
+                0
             )
 
             val list = findViewById<ListView>(R.id.list_view)
             list?.setPadding(
-                UiAppearance.pixels(this@LoreBooksListActivity.resources, R.dimen.preserved_runtime_lore_books_list_activity_appearance_5),
+                0,
                 UiAppearance.pixels(this@LoreBooksListActivity.resources, R.dimen.preserved_runtime_lore_books_list_activity_spacing_1),
-                UiAppearance.pixels(this@LoreBooksListActivity.resources, R.dimen.preserved_runtime_lore_books_list_activity_appearance_6),
+                0,
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom
             )
 
@@ -583,7 +583,7 @@ class LoreBooksListActivity : SettingsPageActivity() {
                 ConstraintLayout.LayoutParams.WRAP_CONTENT,
                 ConstraintLayout.LayoutParams.WRAP_CONTENT
             )
-            params.setMargins(UiAppearance.pixels(this@LoreBooksListActivity.resources, R.dimen.preserved_runtime_lore_books_list_activity_appearance_7), UiAppearance.pixels(this@LoreBooksListActivity.resources, R.dimen.preserved_runtime_lore_books_list_activity_appearance_8), extendedFab!!.marginRight, window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom + extendedFab!!.marginBottom)
+            params.setMargins(0, 0, extendedFab!!.marginRight, window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom + extendedFab!!.marginBottom)
             params.bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
             params.endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
             extendedFab.layoutParams = params

@@ -29,9 +29,16 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m py_compile .github/scripts/check-ui-styles.py .github/scripts/complete_appearance_checkpoint.py
-          python3 .github/scripts/complete_appearance_checkpoint.py
+          worktree="$RUNNER_TEMP/stylesheet-edit"
+          git worktree add --detach "$worktree" HEAD
+          (
+            cd "$worktree"
+            python3 .github/scripts/complete_appearance_checkpoint.py
+            git add -A
+            git diff --cached --binary > "$RUNNER_TEMP/complete-stylesheet.patch"
+          )
+          git apply --binary "$RUNNER_TEMP/complete-stylesheet.patch"
       - name: Save the Checkpoint to the Working Branch
-        if: always()
         shell: bash
         run: |
           set -euo pipefail

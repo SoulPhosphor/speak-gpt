@@ -154,10 +154,10 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
         if (Build.VERSION.SDK_INT < 35) return
         try {
             actionBar?.setPadding(
-                UiAppearance.pixels(this@MemoryFilterPanelActivity.resources, R.dimen.preserved_runtime_memory_filter_panel_activity_appearance_1),
+                0,
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.statusBars()).top,
-                UiAppearance.pixels(this@MemoryFilterPanelActivity.resources, R.dimen.preserved_runtime_memory_filter_panel_activity_appearance_2),
-                UiAppearance.pixels(this@MemoryFilterPanelActivity.resources, R.dimen.preserved_runtime_memory_filter_panel_activity_appearance_3)
+                0,
+                0
             )
         } catch (_: Exception) { /* unused */ }
     }
@@ -295,7 +295,7 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
         selection: MutableSet<String>
     ) {
         val section = LinearLayout(this).apply {
-            orientation = UiAppearance.integer(this@MemoryFilterPanelActivity, R.attr.appMemoryFilterPanelActivityPreservedAppearance4)
+            orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             )

@@ -13,7 +13,7 @@ if stage_path.exists():
     print('This appearance checkpoint is already saved.')
     raise SystemExit(0)
 
-records, dimensions, numeric = [], {}, {}
+records, dimensions, numeric, aliases, colors = [], {}, {}, {}, {}
 gravity = {'NO_GRAVITY':0,'AXIS_SPECIFIED':1,'TOP':48,'BOTTOM':80,'LEFT':3,'RIGHT':5,
            'CENTER_VERTICAL':16,'FILL_VERTICAL':112,'CENTER_HORIZONTAL':1,
            'FILL_HORIZONTAL':7,'CENTER':17,'FILL':119,'START':8388611,'END':8388613}
@@ -27,6 +27,7 @@ for path in sorted((ROOT/'app/src/main').rglob('*.kt')):
         context = 'this@'+file
     elif re.search(r':\s*(?:BottomSheetDialogFragment|DialogFragment|Fragment)\s*\(',source) or file.endswith(('Fragment','Sheet')):
         context = 'requireContext()'
+    elif re.search(r'\bactivity\s*:\s*(?:android\.app\.)?Activity\b',source): context = 'activity'
     elif file == 'ChatDrawerController': context = 'activity'
     elif file in ('PromptVariantEditor','DedicatedModelRows'): context = 'activity'
     elif re.search(r'\b(?:val|var)\s+context\s*:\s*Context\b',source) or re.search(r'\bcontext\s*:\s*Context', source):
@@ -92,10 +93,30 @@ for path in sorted((ROOT/'app/src/main').rglob('*.kt')):
     if file=='ConversationPreviewSheet':
         for match in re.finditer(r'(?<=heightPixels \* )0\.92f',text):
             add(match.start(),match.end(),'0.92','float')
+    if file=='FramingView':
+        fixed='0x99000000.toInt()'
+        start=text.find(fixed)
+        if start>=0:
+            role='appCropScrimColor'
+            aliases[role]='@color/preserved_crop_scrim'
+            colors['preserved_crop_scrim']='#99000000'
+            changes.append((start,start+len(fixed),f'UiAppearance.color(context, R.attr.{role})'))
+        for expression,role,value in [
+            ('min(w, h) * 0.82f','appCropWindowFraction','0.82'),
+            ('cropSize * 0.12f','appCropCornerGuideFraction','0.12')]:
+            start=text.find(expression)
+            if start>=0:
+                original=value+'f'
+                a=start+len(expression)-len(original)
+                numeric[role]=dict(kind='float',value=value)
+                changes.append((a,a+len(original),f'UiAppearance.opacity(context, R.attr.{role})'))
     if changes: write_stage(path,source,changes,records)
 add_dimensions(dimensions)
-add_roles({},numeric)
-stage_path.write_text(json.dumps(dict(files=records,dimensions=dimensions,numeric_attributes=numeric),indent=2)+'\n')
+add_roles(aliases,numeric)
+if colors:
+    p=ROOT/'app/src/main/res/values/colors.xml'
+    p.write_text(p.read_text().replace('</resources>','\n'+''.join('    <color name="'+name+'">'+value+'</color>\n' for name,value in colors.items())+'</resources>'))
+stage_path.write_text(json.dumps(dict(files=records,dimensions=dimensions,numeric_attributes=numeric,palette_aliases=aliases,colors=colors),indent=2)+'\n')
 
 # Lift the final layout appearance attributes using the same element kind and
 # full original style. Existing styles keep their exact parents and items.

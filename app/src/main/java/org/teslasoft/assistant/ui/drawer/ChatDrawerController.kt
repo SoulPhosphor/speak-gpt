@@ -1,7 +1,5 @@
 package org.teslasoft.assistant.ui.drawer
 
-import org.teslasoft.assistant.ui.style.UiAppearance
-
 import android.content.Intent
 import android.app.Activity
 import android.view.Gravity
@@ -132,7 +130,7 @@ class ChatDrawerController private constructor(
         }
         ViewCompat.setOnApplyWindowInsetsListener(panel) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.setPadding(UiAppearance.pixels(this@ChatDrawerController.resources, R.dimen.preserved_runtime_chat_drawer_controller_appearance_1), bars.top, UiAppearance.pixels(this@ChatDrawerController.resources, R.dimen.preserved_runtime_chat_drawer_controller_appearance_2), bars.bottom)
+            view.setPadding(0, bars.top, 0, bars.bottom)
             insets
         }
         drawer.addDrawerListener(object : DrawerLayout.SimpleDrawerListener() {

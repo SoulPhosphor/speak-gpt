@@ -146,7 +146,7 @@ class ImageGalleryActivity : FragmentActivity(), GeneratedImageGalleryAdapter.Li
         if (Build.VERSION.SDK_INT >= 35) runCatching {
             val insets = window.decorView.rootWindowInsets
             findViewById<View>(R.id.action_bar).setPadding(
-                UiAppearance.pixels(this@ImageGalleryActivity.resources, R.dimen.preserved_runtime_image_gallery_activity_appearance_1), insets.getInsets(WindowInsets.Type.statusBars()).top, UiAppearance.pixels(this@ImageGalleryActivity.resources, R.dimen.preserved_runtime_image_gallery_activity_appearance_2), UiAppearance.pixels(this@ImageGalleryActivity.resources, R.dimen.preserved_runtime_image_gallery_activity_appearance_3)
+                0, insets.getInsets(WindowInsets.Type.statusBars()).top, 0, 0
             )
             val navBottom = insets.getInsets(WindowInsets.Type.navigationBars()).bottom
             bottomBar.setPadding(bottomBar.paddingLeft, bottomBar.paddingTop, bottomBar.paddingRight, navBottom + UiAppearance.pixels(this@ImageGalleryActivity.resources, R.dimen.preserved_runtime_image_gallery_activity_spacing_1))

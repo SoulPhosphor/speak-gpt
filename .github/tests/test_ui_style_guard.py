@@ -22,6 +22,8 @@ class UiStyleGuardTest(unittest.TestCase):
             'val width = dp(14)',
             'view.gravity = Gravity.CENTER',
             'val color = Color.argb(150, 0, 0, 0)',
+            'paint.color = 0x99000000.toInt()',
+            'val color = Color.parseColor("#ff0033")',
         ]:
             with self.subTest(source=source):
                 self.assertTrue(guard.kotlin_findings(source),source)

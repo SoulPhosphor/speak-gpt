@@ -209,7 +209,7 @@ class ProfileImagesActivity : SettingsPageActivity(), ProfileImageDetailBottomSh
         if (Build.VERSION.SDK_INT < 35) return
         try {
             val statusTop = window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.statusBars()).top
-            findViewById<View>(R.id.action_bar)?.setPadding(UiAppearance.pixels(this@ProfileImagesActivity.resources, R.dimen.preserved_runtime_profile_images_activity_appearance_1), statusTop, UiAppearance.pixels(this@ProfileImagesActivity.resources, R.dimen.preserved_runtime_profile_images_activity_appearance_2), UiAppearance.pixels(this@ProfileImagesActivity.resources, R.dimen.preserved_runtime_profile_images_activity_appearance_3))
+            findViewById<View>(R.id.action_bar)?.setPadding(0, statusTop, 0, 0)
 
             val navBottom = window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom
             val sidePx = UiAppearance.pixels(this@ProfileImagesActivity.resources, R.dimen.preserved_runtime_profile_images_activity_spacing_1)

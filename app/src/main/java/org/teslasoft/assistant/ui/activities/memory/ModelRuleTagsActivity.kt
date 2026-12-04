@@ -89,12 +89,12 @@ class ModelRuleTagsActivity : MemoryScreenActivity() {
             setText(currentName)
             setSelection(text.length)
             setSingleLine(true)
-            gravity = UiAppearance.integer(this@ModelRuleTagsActivity, R.attr.appModelRuleTagsActivityPreservedAppearance2)
+            gravity = Gravity.START
         }
         val pad = (UiAppearance.dimension(resources, R.dimen.preserved_runtime_model_rule_tags_activity_dimension_1)).toInt()
         val container = LinearLayout(this).apply {
-            orientation = UiAppearance.integer(this@ModelRuleTagsActivity, R.attr.appModelRuleTagsActivityPreservedAppearance3)
-            setPadding(pad, pad, pad, UiAppearance.pixels(this@ModelRuleTagsActivity.resources, R.dimen.preserved_runtime_model_rule_tags_activity_appearance_1))
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad, pad, 0)
             addView(field)
         }
         MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)

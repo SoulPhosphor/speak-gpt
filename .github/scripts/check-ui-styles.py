@@ -115,6 +115,7 @@ def kotlin_findings(source):
     rules = [
         (r'\b(?:android\.graphics\.)?Color\.(?:BLACK|WHITE|TRANSPARENT|RED|GREEN|BLUE|GRAY|LTGRAY|DKGRAY|YELLOW|CYAN|MAGENTA)\b', 'fixed color'),
         (r'\bR\.color\.\w+', 'fixed color resource; use a theme role'),
+        (r'\bcolor\s*=\s*0x[0-9A-Fa-f]+', 'fixed color literal'),
         (r'\b(?:dp|dpToPx|dip|pxToDp)\s*\(\s*-?\d', 'literal dimension'),
         (r'\bTypedValue\.applyDimension\s*\(\s*[^,]+,\s*-?\d', 'literal dimension'),
         (r'(?<![\w.])-?\d+(?:\.\d+)?f?\s*\*\s*(?:resources\.)?displayMetrics\.(?:density|scaledDensity)', 'literal density conversion'),
@@ -128,7 +129,7 @@ def kotlin_findings(source):
     for match in re.finditer(r'\b(?:android\.graphics\.)?Color\.(rgb|argb|parseColor)\s*\(', text):
         args = arguments(text, match.end())
         if args and (all(NUMBER.fullmatch(text[a:b]) for a,b in args) or (
-            match.group(1) == 'parseColor' and source[args[0][0]:args[0][1]].strip().startswith('"')
+            match.group(1) == 'parseColor' and source[match.end():].lstrip().startswith('"')
         )):
             found.append((match.start(), match.end(), 'fixed color construction'))
     for match in SINK.finditer(text):
