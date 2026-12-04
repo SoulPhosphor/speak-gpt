@@ -26,6 +26,8 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executors
+import org.teslasoft.assistant.preferences.logstore.DiagnosticLogs
+import org.teslasoft.assistant.preferences.logstore.LogRetention
 
 class Logger {
     /** One saved memory reading: when, which process, and the MemSample fields. */
@@ -49,14 +51,7 @@ class Logger {
          * Get crash log
          * */
         fun getCrashLog(context: Context) : String {
-            return EncryptedPreferences.getEncryptedPreference(context, "logs", "crash")
-        }
-
-        /**
-         * Set crash log
-         * */
-        private fun setCrashLog(context: Context, log: String) {
-            EncryptedPreferences.setEncryptedPreference(context, "logs", "crash", log)
+            return readLog(context, "crash")
         }
 
         /**
@@ -79,14 +74,7 @@ class Logger {
             return try {
                 val timestamp = LocalDateTime.now().format(LOG_TIME_FORMAT)
                 val logString = "[$timestamp] [$tag] [${lvl.uppercase()}] $message\n"
-                val log = trimByEntries(
-                    "${getCrashLog(context)}$logString",
-                    ERROR_LOG_MAX_ENTRIES,
-                    ERROR_LOG_MAX_AGE_DAYS
-                )
-                EncryptedPreferences.setEncryptedPreferenceCommit(
-                    context, "logs", "crash", log
-                )
+                DiagnosticLogs.append(context, "crash", logString, errorLogRetention(), durable = true)
             } catch (_: Exception) {
                 false
             }
@@ -96,28 +84,21 @@ class Logger {
          * Clear crash log
          * */
         fun clearCrashLog(context: Context) {
-            setCrashLog(context, "")
+            DiagnosticLogs.clear(context, "crash")
         }
 
         /**
          * Get event log
          * */
         fun getEventLog(context: Context) : String {
-            return EncryptedPreferences.getEncryptedPreference(context, "logs", "event")
-        }
-
-        /**
-         * Set event log
-         * */
-        private fun setEventLog(context: Context, log: String) {
-            EncryptedPreferences.setEncryptedPreference(context, "logs", "event", log)
+            return readLog(context, "event")
         }
 
         /**
          * Clear event log
          * */
         fun clearEventLog(context: Context) {
-            setEventLog(context, "")
+            DiagnosticLogs.clear(context, "event")
         }
 
         /**
@@ -126,15 +107,11 @@ class Logger {
          * mix. Written only when "Memory diagnostics logging" is enabled.
          * */
         fun getMemoryLog(context: Context) : String {
-            return EncryptedPreferences.getEncryptedPreference(context, "logs", "memory")
-        }
-
-        private fun setMemoryLog(context: Context, log: String) {
-            EncryptedPreferences.setEncryptedPreference(context, "logs", "memory", log)
+            return readLog(context, "memory")
         }
 
         fun clearMemoryLog(context: Context) {
-            setMemoryLog(context, "")
+            DiagnosticLogs.clear(context, "memory")
         }
 
         /**
@@ -149,15 +126,11 @@ class Logger {
          * decode spike next to the memory state at that instant).
          * */
         fun getPerformanceLog(context: Context) : String {
-            return EncryptedPreferences.getEncryptedPreference(context, "logs", "performance")
-        }
-
-        private fun setPerformanceLog(context: Context, log: String) {
-            EncryptedPreferences.setEncryptedPreference(context, "logs", "performance", log)
+            return readLog(context, "performance")
         }
 
         fun clearPerformanceLog(context: Context) {
-            setPerformanceLog(context, "")
+            DiagnosticLogs.clear(context, "performance")
         }
 
         /**
@@ -170,15 +143,11 @@ class Logger {
          * untouched (no migration) — this is a fresh channel.
          * */
         fun getWhisperPerfLog(context: Context) : String {
-            return EncryptedPreferences.getEncryptedPreference(context, "logs", "whisper_perf")
-        }
-
-        private fun setWhisperPerfLog(context: Context, log: String) {
-            EncryptedPreferences.setEncryptedPreference(context, "logs", "whisper_perf", log)
+            return readLog(context, "whisper_perf")
         }
 
         fun clearWhisperPerfLog(context: Context) {
-            setWhisperPerfLog(context, "")
+            DiagnosticLogs.clear(context, "whisper_perf")
         }
 
         /**
@@ -189,15 +158,11 @@ class Logger {
          * channel above.
          * */
         fun getMemoryUsageLog(context: Context) : String {
-            return EncryptedPreferences.getEncryptedPreference(context, "logs", "memory_usage")
-        }
-
-        private fun setMemoryUsageLog(context: Context, log: String) {
-            EncryptedPreferences.setEncryptedPreference(context, "logs", "memory_usage", log)
+            return readLog(context, "memory_usage")
         }
 
         fun clearMemoryUsageLog(context: Context) {
-            setMemoryUsageLog(context, "")
+            DiagnosticLogs.clear(context, "memory_usage")
         }
 
         /**
@@ -210,15 +175,11 @@ class Logger {
          * through [log].
          */
         fun getProviderFailLog(context: Context) : String {
-            return EncryptedPreferences.getEncryptedPreference(context, "logs", "provider_fail")
-        }
-
-        private fun setProviderFailLog(context: Context, log: String) {
-            EncryptedPreferences.setEncryptedPreference(context, "logs", "provider_fail", log)
+            return readLog(context, "provider_fail")
         }
 
         fun clearProviderFailLog(context: Context) {
-            setProviderFailLog(context, "")
+            DiagnosticLogs.clear(context, "provider_fail")
         }
 
         /**
@@ -231,15 +192,11 @@ class Logger {
          * block is trimmed as a whole entry.
          */
         fun getResponseLifecycleLog(context: Context) : String {
-            return EncryptedPreferences.getEncryptedPreference(context, "logs", "response_lifecycle")
-        }
-
-        private fun setResponseLifecycleLog(context: Context, log: String) {
-            EncryptedPreferences.setEncryptedPreference(context, "logs", "response_lifecycle", log)
+            return readLog(context, "response_lifecycle")
         }
 
         fun clearResponseLifecycleLog(context: Context) {
-            setResponseLifecycleLog(context, "")
+            DiagnosticLogs.clear(context, "response_lifecycle")
         }
 
         /**
@@ -251,15 +208,11 @@ class Logger {
          * zero-means-unlimited rule of the success log never applies here).
          * */
         fun getImageGenErrorsLog(context: Context) : String {
-            return EncryptedPreferences.getEncryptedPreference(context, "logs", "image_gen_errors")
-        }
-
-        private fun setImageGenErrorsLog(context: Context, log: String) {
-            EncryptedPreferences.setEncryptedPreference(context, "logs", "image_gen_errors", log)
+            return readLog(context, "image_gen_errors")
         }
 
         fun clearImageGenErrorsLog(context: Context) {
-            setImageGenErrorsLog(context, "")
+            DiagnosticLogs.clear(context, "image_gen_errors")
         }
 
         /**
@@ -269,15 +222,11 @@ class Logger {
          * means unlimited — only for these two fields.
          * */
         fun getImageGenLog(context: Context) : String {
-            return EncryptedPreferences.getEncryptedPreference(context, "logs", "image_gen")
-        }
-
-        private fun setImageGenLog(context: Context, log: String) {
-            EncryptedPreferences.setEncryptedPreference(context, "logs", "image_gen", log)
+            return readLog(context, "image_gen")
         }
 
         fun clearImageGenLog(context: Context) {
-            setImageGenLog(context, "")
+            DiagnosticLogs.clear(context, "image_gen")
         }
 
         /**
@@ -291,15 +240,11 @@ class Logger {
          * text actually spoken.
          * */
         fun getTtsLifecycleLog(context: Context) : String {
-            return EncryptedPreferences.getEncryptedPreference(context, "logs", "tts_lifecycle")
-        }
-
-        private fun setTtsLifecycleLog(context: Context, log: String) {
-            EncryptedPreferences.setEncryptedPreference(context, "logs", "tts_lifecycle", log)
+            return readLog(context, "tts_lifecycle")
         }
 
         fun clearTtsLifecycleLog(context: Context) {
-            setTtsLifecycleLog(context, "")
+            DiagnosticLogs.clear(context, "tts_lifecycle")
         }
 
         /**
@@ -312,15 +257,11 @@ class Logger {
          * historical records (no migration).
          * */
         fun getSystemLog(context: Context) : String {
-            return EncryptedPreferences.getEncryptedPreference(context, "logs", "system")
-        }
-
-        private fun setSystemLog(context: Context, log: String) {
-            EncryptedPreferences.setEncryptedPreference(context, "logs", "system", log)
+            return readLog(context, "system")
         }
 
         fun clearSystemLog(context: Context) {
-            setSystemLog(context, "")
+            DiagnosticLogs.clear(context, "system")
         }
 
         /**
@@ -330,15 +271,11 @@ class Logger {
          * Indexing failures go to the Error Log instead.
          * */
         fun getIndexingLog(context: Context) : String {
-            return EncryptedPreferences.getEncryptedPreference(context, "logs", INDEXING_LOG_TYPE)
-        }
-
-        private fun setIndexingLog(context: Context, log: String) {
-            EncryptedPreferences.setEncryptedPreference(context, "logs", INDEXING_LOG_TYPE, log)
+            return readLog(context, INDEXING_LOG_TYPE)
         }
 
         fun clearIndexingLog(context: Context) {
-            setIndexingLog(context, "")
+            DiagnosticLogs.clear(context, INDEXING_LOG_TYPE)
         }
 
         /**
@@ -355,6 +292,61 @@ class Logger {
                 type == "image_gen_errors" || type == "image_gen" ||
                 type == "response_lifecycle" || type == "tts_lifecycle" ||
                 type == SYSTEM_LOG_TYPE || type == INDEXING_LOG_TYPE
+
+        /**
+         * How many entries each log keeps and for how long; null for a name
+         * that is not a log. The Error Log ("crash") and Voice Debug Log
+         * ("event") keep fixed limits. The user-configurable logs read their own
+         * per-channel "Maximum Logs Saved" / "Maximum Days Saved" from
+         * Preferences (owner spec, July 23 2026); the getters clamp to the
+         * owner's ceilings, so a bad value can never reach the trimmer, and a
+         * device with nothing set yet falls back to the shared defaults. Image
+         * Generation Errors (§13) follows the Error Log's fixed retention; the
+         * Image Generation Log (§13) has its own fields where ZERO means
+         * unlimited on that axis (a century of days stands in for "no age
+         * limit" so the entry parser stays safe). The old shared Performance
+         * Log keeps its original limits; nothing writes to it after the July 23
+         * 2026 split.
+         */
+        internal fun retentionFor(context: Context, type: String): LogRetention? {
+            val p by lazy { Preferences.getPreferences(context, "") }
+            return when (type) {
+                "crash", "image_gen_errors" -> errorLogRetention()
+                "event" -> LogRetention(VOICE_LOG_MAX_ENTRIES, VOICE_LOG_MAX_AGE_DAYS)
+                "memory" -> LogRetention(p.getMemoryLogMaxEntries(), p.getMemoryLogMaxDays().toLong())
+                "whisper_perf" -> LogRetention(p.getWhisperPerfLogMaxEntries(), p.getWhisperPerfLogMaxDays().toLong())
+                "memory_usage" -> LogRetention(p.getMemoryUsageLogMaxEntries(), p.getMemoryUsageLogMaxDays().toLong())
+                "tts_lifecycle" -> LogRetention(p.getTtsLifecycleLogMaxEntries(), p.getTtsLifecycleLogMaxDays().toLong())
+                INDEXING_LOG_TYPE -> LogRetention(p.getIndexingLogMaxEntries(), p.getIndexingLogMaxDays().toLong())
+                SYSTEM_LOG_TYPE -> LogRetention(p.getSystemLogMaxEntries(), p.getSystemLogMaxDays().toLong())
+                "response_lifecycle" ->
+                    LogRetention(p.getResponseLifecycleLogMaxEntries(), p.getResponseLifecycleLogMaxDays().toLong())
+                "provider_fail" -> LogRetention(p.getProviderFailLogMaxEntries(), p.getProviderFailLogMaxDays().toLong())
+                "image_gen" -> {
+                    val maxEntries = p.getImageGenLogMaxEntries()
+                    val maxDays = p.getImageGenLogMaxDays()
+                    LogRetention(
+                        if (maxEntries == 0) Int.MAX_VALUE else maxEntries,
+                        if (maxDays == 0) 36500L else maxDays.toLong()
+                    )
+                }
+                "performance" -> LogRetention(PERF_LOG_MAX_ENTRIES, PERF_LOG_MAX_AGE_DAYS)
+                else -> null
+            }
+        }
+
+        /** The kept text of each of [logs], for export; null for a log that cannot be read now. */
+        fun exportSnapshot(context: Context, logs: Set<String> = DiagnosticLogs.LOGS): Map<String, String?> =
+            logs.filter { it in DiagnosticLogs.LOGS }.associateWith { type ->
+                val retention = retentionFor(context, type) ?: return@associateWith ""
+                DiagnosticLogs.read(context, type, retention)
+            }
+
+        private fun errorLogRetention() = LogRetention(ERROR_LOG_MAX_ENTRIES, ERROR_LOG_MAX_AGE_DAYS)
+
+        /** A log's kept text, or "" when it is empty or cannot be read now. */
+        private fun readLog(context: Context, type: String): String =
+            retentionFor(context, type)?.let { DiagnosticLogs.read(context, type, it) } ?: ""
 
         /**
          * @param type - type of log (crash/event/memory/performance)
@@ -386,138 +378,10 @@ class Logger {
             val timestamp = LocalDateTime.now().format(LOG_TIME_FORMAT)
             val logString =
                 "[$timestamp] [$tag] [${lvl.uppercase()}] $message\n"
-            when (type) {
-                // The "crash" channel is the user-facing Error Log (app crashes
-                // plus all generation/handled GenError entries); the "event"
-                // channel is the Voice Debug Log. Storage keys are kept as-is so
-                // existing logs survive; only the labels and retention differ.
-                "crash" -> {
-                    val log = trimByEntries(
-                        "${getCrashLog(context)}$logString", ERROR_LOG_MAX_ENTRIES, ERROR_LOG_MAX_AGE_DAYS
-                    )
-                    setCrashLog(context, log)
-                }
-
-                "event" -> {
-                    val log = trimByEntries(
-                        "${getEventLog(context)}$logString", VOICE_LOG_MAX_ENTRIES, VOICE_LOG_MAX_AGE_DAYS
-                    )
-                    setEventLog(context, log)
-                }
-
-                // The three user-configurable diagnostic logs read their own
-                // per-channel "Maximum Logs Saved" / "Maximum Days Saved" from
-                // Preferences (owner spec, July 23 2026). The getters clamp to
-                // the owner's ceilings, so a bad value can never reach the
-                // trimmer; a device with nothing set yet falls back to the
-                // shared defaults. Reading the global "settings" prefs here is
-                // a cheap, thread-safe SharedPreferences lookup.
-                "memory" -> {
-                    val p = Preferences.getPreferences(context, "")
-                    val log = trimByEntries(
-                        "${getMemoryLog(context)}$logString",
-                        p.getMemoryLogMaxEntries(), p.getMemoryLogMaxDays().toLong()
-                    )
-                    setMemoryLog(context, log)
-                }
-
-                "whisper_perf" -> {
-                    val p = Preferences.getPreferences(context, "")
-                    val log = trimByEntries(
-                        "${getWhisperPerfLog(context)}$logString",
-                        p.getWhisperPerfLogMaxEntries(), p.getWhisperPerfLogMaxDays().toLong()
-                    )
-                    setWhisperPerfLog(context, log)
-                }
-
-                "memory_usage" -> {
-                    val p = Preferences.getPreferences(context, "")
-                    val log = trimByEntries(
-                        "${getMemoryUsageLog(context)}$logString",
-                        p.getMemoryUsageLogMaxEntries(), p.getMemoryUsageLogMaxDays().toLong()
-                    )
-                    setMemoryUsageLog(context, log)
-                }
-
-                "tts_lifecycle" -> {
-                    val p = Preferences.getPreferences(context, "")
-                    val log = trimByEntries(
-                        "${getTtsLifecycleLog(context)}$logString",
-                        p.getTtsLifecycleLogMaxEntries(), p.getTtsLifecycleLogMaxDays().toLong()
-                    )
-                    setTtsLifecycleLog(context, log)
-                }
-
-                INDEXING_LOG_TYPE -> {
-                    val p = Preferences.getPreferences(context, "")
-                    val log = trimByEntries(
-                        "${getIndexingLog(context)}$logString",
-                        p.getIndexingLogMaxEntries(), p.getIndexingLogMaxDays().toLong()
-                    )
-                    setIndexingLog(context, log)
-                }
-
-                SYSTEM_LOG_TYPE -> {
-                    val p = Preferences.getPreferences(context, "")
-                    val log = trimByEntries(
-                        "${getSystemLog(context)}$logString",
-                        p.getSystemLogMaxEntries(), p.getSystemLogMaxDays().toLong()
-                    )
-                    setSystemLog(context, log)
-                }
-
-                // Response Lifecycle: the structured entries are written by
-                // [logResponseLifecycle], but the channel is honored here too so
-                // a plain diagnostic line can share it; same configurable
-                // retention as the other user-tunable logs.
-                "response_lifecycle" -> {
-                    val p = Preferences.getPreferences(context, "")
-                    val log = trimByEntries(
-                        "${getResponseLifecycleLog(context)}$logString",
-                        p.getResponseLifecycleLogMaxEntries(), p.getResponseLifecycleLogMaxDays().toLong()
-                    )
-                    setResponseLifecycleLog(context, log)
-                }
-
-                // Image Generation Errors (§13): the page's existing fixed
-                // error-log retention applies, exactly like the Error Log.
-                "image_gen_errors" -> {
-                    val log = trimByEntries(
-                        "${getImageGenErrorsLog(context)}$logString",
-                        ERROR_LOG_MAX_ENTRIES, ERROR_LOG_MAX_AGE_DAYS
-                    )
-                    setImageGenErrorsLog(context, log)
-                }
-
-                // Image Generation Log (§13): its own retention fields, and
-                // ZERO means unlimited on that axis (a century of days stands
-                // in for "no age limit" so the entry parser stays safe).
-                "image_gen" -> {
-                    val p = Preferences.getPreferences(context, "")
-                    val maxEntries = p.getImageGenLogMaxEntries()
-                    val maxDays = p.getImageGenLogMaxDays()
-                    val log = trimByEntries(
-                        "${getImageGenLog(context)}$logString",
-                        if (maxEntries == 0) Int.MAX_VALUE else maxEntries,
-                        if (maxDays == 0) 36500L else maxDays.toLong()
-                    )
-                    setImageGenLog(context, log)
-                }
-
-                // The old shared Performance Log. Nothing writes here anymore
-                // after the July 23 2026 split (both producers moved to the two
-                // channels above); the branch and its stored contents are left
-                // in place, untouched, per the no-migration decision.
-                "performance" -> {
-                    val log = trimByEntries(
-                        "${getPerformanceLog(context)}$logString", PERF_LOG_MAX_ENTRIES, PERF_LOG_MAX_AGE_DAYS
-                    )
-                    setPerformanceLog(context, log)
-                }
-
-                // Unknown channel: drop silently rather than crash.
-                else -> return
-            }
+            // Unknown channel: drop silently rather than crash.
+            if (!isPersistentType(type)) return
+            val retention = retentionFor(context, type) ?: return
+            DiagnosticLogs.append(context, type, logString, retention)
         }
 
         /**
@@ -559,16 +423,15 @@ class Logger {
                 try {
                     val timestamp = LocalDateTime.now().format(LOG_TIME_FORMAT)
                     val logString = "[$timestamp] [$tag] [${lvl.uppercase()}] $message\n"
-                    val log = keepNewestTagged(
-                        trimByEntries(
-                            "${getCrashLog(appContext)}$logString",
-                            ERROR_LOG_MAX_ENTRIES,
-                            ERROR_LOG_MAX_AGE_DAYS
-                        ),
-                        tag,
-                        keep
-                    )
-                    setCrashLog(appContext, log)
+                    // The one writer that drops older entries of its own: the
+                    // Error Log alone is rewritten, as before.
+                    DiagnosticLogs.rewrite(appContext, "crash", errorLogRetention()) { kept ->
+                        keepNewestTagged(
+                            trimByEntries("$kept$logString", ERROR_LOG_MAX_ENTRIES, ERROR_LOG_MAX_AGE_DAYS),
+                            tag,
+                            keep
+                        )
+                    }
                 } catch (_: Throwable) { /* diagnostics must never disturb the caller */ }
             }
         }
@@ -621,12 +484,7 @@ class Logger {
                 "Provider Error Type: ${providerErrorType ?: "Not Reported"}\n" +
                 "Content Filter Side: ${contentFilterSide ?: "Not Reported"}\n" +
                 "Attempt ID: ${attemptId ?: "Not Reported"}\n\n\n"
-            val p = Preferences.getPreferences(context, "")
-            val log = trimByEntries(
-                "${getProviderFailLog(context)}$entry",
-                p.getProviderFailLogMaxEntries(), p.getProviderFailLogMaxDays().toLong()
-            )
-            setProviderFailLog(context, log)
+            retentionFor(context, "provider_fail")?.let { DiagnosticLogs.append(context, "provider_fail", entry, it) }
         }
 
         /**
@@ -641,12 +499,7 @@ class Logger {
         fun logResponseLifecycle(context: Context, body: String) {
             val timestamp = LocalDateTime.now().format(LOG_TIME_FORMAT)
             val entry = "[$timestamp]\n$body\n\n\n"
-            val p = Preferences.getPreferences(context, "")
-            val log = trimByEntries(
-                "${getResponseLifecycleLog(context)}$entry",
-                p.getResponseLifecycleLogMaxEntries(), p.getResponseLifecycleLogMaxDays().toLong()
-            )
-            setResponseLifecycleLog(context, log)
+            retentionFor(context, "response_lifecycle")?.let { DiagnosticLogs.append(context, "response_lifecycle", entry, it) }
         }
 
         /**
@@ -783,6 +636,24 @@ class Logger {
         private val SECONDS_FIELD = Regex("""(\d{1,2}:\d{2}):\d{2}""")
 
         /**
+         * Every entry of [log] by the same header rule [trimByEntries] uses,
+         * each with its exact text, in order; text before the first header is
+         * its own piece. Joined, they give [log] back unchanged.
+         */
+        internal fun splitEntries(log: String): List<String> {
+            if (log.isEmpty()) return emptyList()
+            val starts = ENTRY_HEADER.findAll(log).map { it.range.first }.toMutableList()
+            if (starts.firstOrNull() != 0) starts.add(0, 0)
+            return starts.indices.map { i -> log.substring(starts[i], if (i + 1 < starts.size) starts[i + 1] else log.length) }
+        }
+
+        /** The time of the newest entry in [log] whose header time can be read, or null. */
+        internal fun newestEntryTime(log: String): LocalDateTime? =
+            ENTRY_HEADER.findAll(log).toList().asReversed().firstNotNullOfOrNull { header ->
+                try { LocalDateTime.parse(header.groupValues[1], LOG_TIME_FORMAT) } catch (_: Exception) { null }
+            }
+
+        /**
          * Keeps only the newest [keep] entries whose header carries [tag];
          * entries with any other tag, and text before the first entry, are
          * kept unchanged and in order. `internal` for unit testing.
@@ -812,7 +683,12 @@ class Logger {
          * Drops entries older than [maxAgeDays], then, if still over [maxEntries],
          * drops the oldest until the count fits. `internal` for unit testing.
          */
-        internal fun trimByEntries(log: String, maxEntries: Int, maxAgeDays: Long): String {
+        internal fun trimByEntries(
+            log: String,
+            maxEntries: Int,
+            maxAgeDays: Long,
+            now: LocalDateTime = LocalDateTime.now()
+        ): String {
             if (log.isEmpty()) return log
             val headers = ENTRY_HEADER.findAll(log).toList()
             if (headers.isEmpty()) {
@@ -834,7 +710,7 @@ class Logger {
                 entries.add(Entry(ts, log.substring(start, end)))
             }
 
-            val cutoff = LocalDateTime.now().minusDays(maxAgeDays)
+            val cutoff = now.minusDays(maxAgeDays)
             // Keep entries newer than the cutoff; an unparseable timestamp is kept
             // rather than guessed away.
             var kept = entries.filter { it.timestamp == null || !it.timestamp.isBefore(cutoff) }
