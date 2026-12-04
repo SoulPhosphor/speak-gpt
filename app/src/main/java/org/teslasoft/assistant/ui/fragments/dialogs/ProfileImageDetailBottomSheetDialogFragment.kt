@@ -165,7 +165,7 @@ class ProfileImageDetailBottomSheetDialogFragment : BottomSheetDialogFragment() 
                 row.setTextColor(UiAppearance.color(resources, requireContext().theme, R.attr.appTextColor))
                 androidx.core.widget.TextViewCompat.setTextAppearance(row, R.style.TextAppearance_App_BodySmall)
                 val padding = (UiAppearance.dimension(resources, R.dimen.preserved_runtime_profile_image_detail_bottom_sheet_dialog_fragment_dimension_1)).toInt()
-                row.setPadding(0, padding, 0, padding)
+                row.setPadding(UiAppearance.pixels(requireContext().resources, R.dimen.preserved_runtime_profile_image_detail_bottom_sheet_dialog_fragment_appearance_1), padding, UiAppearance.pixels(requireContext().resources, R.dimen.preserved_runtime_profile_image_detail_bottom_sheet_dialog_fragment_appearance_2), padding)
                 identityContainer.addView(row)
             }
             // Owner ruling, July 19 2026: in-use images are deletable too,

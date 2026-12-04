@@ -4,6 +4,8 @@
  **************************************************************************/
 package org.teslasoft.assistant.ui.fragments.dialogs
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import org.teslasoft.assistant.preferences.damaged.DamagedChatOperation
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -53,7 +55,7 @@ class ConversationPreviewSheet : BottomSheetDialogFragment() {
         val sheet = (dialog as? BottomSheetDialog)
             ?.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet) ?: return
         sheet.layoutParams = sheet.layoutParams.apply {
-            height = (resources.displayMetrics.heightPixels * 0.92f).toInt()
+            height = (resources.displayMetrics.heightPixels * UiAppearance.opacity(requireContext(), R.attr.appConversationPreviewSheetPreservedAppearance1)).toInt()
         }
         BottomSheetBehavior.from(sheet).apply {
             skipCollapsed = true

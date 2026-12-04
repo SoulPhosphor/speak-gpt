@@ -856,11 +856,11 @@ class EditPersonaActivity : SettingsPageActivity() {
         if (Build.VERSION.SDK_INT < 35) return
         try {
             val insets = window.decorView.rootWindowInsets
-            actionBar?.setPadding(0, insets.getInsets(WindowInsets.Type.statusBars()).top, 0, 0)
+            actionBar?.setPadding(UiAppearance.pixels(this@EditPersonaActivity.resources, R.dimen.preserved_runtime_edit_persona_activity_appearance_1), insets.getInsets(WindowInsets.Type.statusBars()).top, UiAppearance.pixels(this@EditPersonaActivity.resources, R.dimen.preserved_runtime_edit_persona_activity_appearance_2), UiAppearance.pixels(this@EditPersonaActivity.resources, R.dimen.preserved_runtime_edit_persona_activity_appearance_3))
             val navBottom = insets.getInsets(WindowInsets.Type.navigationBars()).bottom
             // Save moved into the header, so the bottom bar is gone; keep the
             // scroll content clear of the nav bar instead.
-            findViewById<ScrollView>(R.id.scroll)?.setPadding(0, 0, 0, UiAppearance.pixels(this@EditPersonaActivity.resources, R.dimen.preserved_runtime_edit_persona_activity_spacing_3) + navBottom)
+            findViewById<ScrollView>(R.id.scroll)?.setPadding(UiAppearance.pixels(this@EditPersonaActivity.resources, R.dimen.preserved_runtime_edit_persona_activity_appearance_4), UiAppearance.pixels(this@EditPersonaActivity.resources, R.dimen.preserved_runtime_edit_persona_activity_appearance_5), UiAppearance.pixels(this@EditPersonaActivity.resources, R.dimen.preserved_runtime_edit_persona_activity_appearance_6), UiAppearance.pixels(this@EditPersonaActivity.resources, R.dimen.preserved_runtime_edit_persona_activity_spacing_3) + navBottom)
         } catch (_: Exception) { /* unused */ }
     }
 

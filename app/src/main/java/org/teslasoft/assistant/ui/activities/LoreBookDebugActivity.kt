@@ -116,10 +116,10 @@ class LoreBookDebugActivity : SettingsPageActivity() {
         if (Build.VERSION.SDK_INT < 35) return
         try {
             actionBar?.setPadding(
-                0,
+                UiAppearance.pixels(this@LoreBookDebugActivity.resources, R.dimen.preserved_runtime_lore_book_debug_activity_appearance_1),
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.statusBars()).top,
-                0,
-                0
+                UiAppearance.pixels(this@LoreBookDebugActivity.resources, R.dimen.preserved_runtime_lore_book_debug_activity_appearance_2),
+                UiAppearance.pixels(this@LoreBookDebugActivity.resources, R.dimen.preserved_runtime_lore_book_debug_activity_appearance_3)
             )
 
             val clearButton = findViewById<MaterialButton>(R.id.btn_clear)

@@ -543,15 +543,15 @@ abstract class MemoryScreenActivity : SettingsPageActivity(), MemoryRowAdapter.O
         if (Build.VERSION.SDK_INT < 35) return
         try {
             actionBar?.setPadding(
-                0,
+                UiAppearance.pixels(this@MemoryScreenActivity.resources, R.dimen.preserved_runtime_memory_screen_activity_appearance_1),
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.statusBars()).top,
-                0,
-                0
+                UiAppearance.pixels(this@MemoryScreenActivity.resources, R.dimen.preserved_runtime_memory_screen_activity_appearance_2),
+                UiAppearance.pixels(this@MemoryScreenActivity.resources, R.dimen.preserved_runtime_memory_screen_activity_appearance_3)
             )
             listView?.setPadding(
-                0,
+                UiAppearance.pixels(this@MemoryScreenActivity.resources, R.dimen.preserved_runtime_memory_screen_activity_appearance_4),
                 UiAppearance.pixels(this@MemoryScreenActivity.resources, R.dimen.preserved_runtime_memory_screen_activity_spacing_1),
-                0,
+                UiAppearance.pixels(this@MemoryScreenActivity.resources, R.dimen.preserved_runtime_memory_screen_activity_appearance_5),
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom
             )
         } catch (_: Exception) { /* unused */ }

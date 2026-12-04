@@ -196,12 +196,12 @@ class ChatSettingsActivity : SettingsPageActivity() {
         if (Build.VERSION.SDK_INT < 35) return
         try {
             val insets = window.decorView.rootWindowInsets
-            actionBar?.setPadding(0, insets.getInsets(WindowInsets.Type.statusBars()).top, 0, 0)
+            actionBar?.setPadding(UiAppearance.pixels(this@ChatSettingsActivity.resources, R.dimen.preserved_runtime_chat_settings_activity_appearance_1), insets.getInsets(WindowInsets.Type.statusBars()).top, UiAppearance.pixels(this@ChatSettingsActivity.resources, R.dimen.preserved_runtime_chat_settings_activity_appearance_2), UiAppearance.pixels(this@ChatSettingsActivity.resources, R.dimen.preserved_runtime_chat_settings_activity_appearance_3))
             val density = resources.displayMetrics.density
             findViewById<ScrollView>(R.id.scroll)?.setPadding(
-                0,
-                0,
-                0,
+                UiAppearance.pixels(this@ChatSettingsActivity.resources, R.dimen.preserved_runtime_chat_settings_activity_appearance_4),
+                UiAppearance.pixels(this@ChatSettingsActivity.resources, R.dimen.preserved_runtime_chat_settings_activity_appearance_5),
+                UiAppearance.pixels(this@ChatSettingsActivity.resources, R.dimen.preserved_runtime_chat_settings_activity_appearance_6),
                 insets.getInsets(WindowInsets.Type.navigationBars()).bottom + (UiAppearance.dimension(this@ChatSettingsActivity.resources, R.dimen.preserved_runtime_chat_settings_activity_dimension_1)).toInt()
             )
         } catch (_: Exception) { /* Window insets are not available yet. */ }

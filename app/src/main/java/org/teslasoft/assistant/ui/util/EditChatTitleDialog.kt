@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.util
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Context
 import android.view.LayoutInflater
 import android.widget.LinearLayout
@@ -54,7 +56,7 @@ object EditChatTitleDialog {
         // The field and the action row are separate layouts, so they are
         // stacked into one custom view rather than fighting over setView.
         val container = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
+            orientation = UiAppearance.integer(context, R.attr.appEditChatTitleDialogPreservedAppearance1)
             addView(body)
             addView(actions)
         }
