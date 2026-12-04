@@ -189,7 +189,7 @@ When changing a shared component, identify which screens use it, whether it shar
 
 A screen is only "Shared" or fully converted when its repeated visual components use the approved design system. Update `ui-style-adoption.md` whenever approved conversion status changes; never claim a visual audit or device check that was not done.
 
-AMOLED-specific styling and palette/theme redesign work are paused until the owner reauthorizes them. Preserve working existing code without expanding the per-screen recoloring mechanism. New UI should remain compatible with shared theme colors and future palette changes.
+The owner does not want AMOLED features. The existing AMOLED code stays in place only so it can be reused later if theming needs it: do not remove, update, expand, or reactivate it, and do not propose AMOLED work. Palette/theme redesign work is paused until the owner reauthorizes it. New UI should remain compatible with shared theme colors and future palette changes.
 
 Do not include the app's name in user-facing copy or wording proposals; name the feature instead.
 
