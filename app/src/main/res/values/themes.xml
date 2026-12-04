@@ -3,6 +3,30 @@
     <style name="Theme.App" parent="Base.Theme.App" />
 
     <style name="Base.Theme.App" parent="Theme.Material3.Dark.NoActionBar">
+        <!-- Preserve the app's original violet-charcoal dark surfaces.
+             Material3.Dark supplies neutral gray defaults unless its surface
+             roles are explicitly assigned. These values are the existing
+             pre-standardization dark accent resources, not wallpaper colors. -->
+        <item name="colorSurface">@color/accent_50</item>
+        <item name="colorSurfaceDim">@color/window_background</item>
+        <item name="colorSurfaceBright">@color/accent_200</item>
+        <item name="colorSurfaceContainerLowest">@color/window_background</item>
+        <item name="colorSurfaceContainerLow">@color/accent_50</item>
+        <item name="colorSurfaceContainer">@color/accent_100</item>
+        <item name="colorSurfaceContainerHigh">@color/accent_100x2</item>
+        <item name="colorSurfaceContainerHighest">@color/accent_200</item>
+        <item name="colorSurfaceVariant">@color/accent_200</item>
+        <item name="colorOnSurface">@color/text</item>
+        <item name="colorOnSurfaceVariant">@color/neutral_200</item>
+        <item name="colorSurfaceTint">@color/accent_500</item>
+        <item name="colorOutline">@color/accent_200</item>
+        <item name="colorOutlineVariant">@color/accent_100x2</item>
+        <item name="colorPrimaryContainer">@color/accent_200</item>
+        <item name="colorOnPrimaryContainer">@color/accent_900</item>
+        <item name="colorSecondaryContainer">@color/accent_100</item>
+        <item name="colorOnSecondaryContainer">@color/accent_900</item>
+        <item name="android:colorBackground">@color/window_background</item>
+        <item name="colorOnBackground">@color/text</item>
         <item name="appPageBackgroundColor">?attr/colorSurface</item>
         <item name="appInputBackgroundColor">?attr/colorSurfaceContainerHigh</item>
         <item name="appInputTextColor">?attr/appTextColor</item>
