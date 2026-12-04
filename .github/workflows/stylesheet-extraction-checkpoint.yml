@@ -6,6 +6,8 @@ on:
       - '.github/scripts/appearance_migration_common.py'
       - '.github/scripts/migrate_runtime_*.py'
       - '.github/scripts/finalize_runtime_migration.py'
+      - '.github/scripts/complete_appearance_checkpoint.py'
+      - '.github/scripts/check-ui-styles.py'
       - '.github/workflows/stylesheet-extraction-checkpoint.yml'
 permissions:
   contents: write
@@ -22,45 +24,31 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-      - name: Apply and Verify the Recorded Extraction
+      - name: Complete the Recorded Extraction
         shell: bash
         run: |
           set -euo pipefail
-          if [ -f .github/appearance/runtime-geometry-extraction.json ]; then
-            echo "This checkpoint is already applied."
-            exit 0
-          fi
-          python3 -m py_compile .github/scripts/appearance_migration_common.py .github/scripts/migrate_runtime_dimensions.py .github/scripts/migrate_runtime_states.py .github/scripts/migrate_runtime_geometry.py .github/scripts/finalize_runtime_migration.py
-          python3 .github/scripts/migrate_runtime_dimensions.py
-          python3 .github/scripts/migrate_runtime_states.py
-          python3 .github/scripts/migrate_runtime_geometry.py
-          python3 .github/scripts/finalize_runtime_migration.py
-          python3 .github/scripts/verify-appearance-extraction.py
-          python3 -m pip install 'pillow==11.3.0'
-          python3 -m unittest discover -s .github/tests -v
-          git diff --check
+          python3 -m py_compile .github/scripts/check-ui-styles.py .github/scripts/complete_appearance_checkpoint.py
+          python3 .github/scripts/complete_appearance_checkpoint.py
       - name: Save the Checkpoint to the Working Branch
+        if: always()
         shell: bash
         run: |
           set -euo pipefail
           test "$(git branch --show-current)" != main
-          git add app/src/main .github/appearance .github/scripts/verify-appearance-extraction.py ui-style-guide.md
+          git add app/src/main app/build.gradle .github/appearance .github/scripts/verify-appearance-extraction.py ui-style-guide.md app/src/androidTest/assets/appearance/layouts.txt
           if git diff --cached --quiet; then
             echo "No generated change to save."
             exit 0
           fi
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Centralize Runtime Geometry, Painting, and Typography"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Guard Shared Styles and Preserve Remaining Appearance Values"
           git push origin HEAD:refs/heads/refactor/preserve-appearance-styles
-      - name: Preserve Any Failed Work as a Patch
-        if: failure()
+      - name: Verify the Saved Appearance Contract and Build Guard
         shell: bash
         run: |
-          git add -A
-          git diff --cached --binary > "$RUNNER_TEMP/stylesheet-extraction.patch"
-      - name: Archive the Patch
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: stylesheet-extraction-checkpoint
-          path: ${{ runner.temp }}/stylesheet-extraction.patch
-          if-no-files-found: error
+          set -euo pipefail
+          python3 .github/scripts/verify-appearance-extraction.py
+          python3 .github/scripts/check-ui-styles.py
+          python3 -m pip install 'pillow==11.3.0'
+          python3 -m unittest discover -s .github/tests -v
+          git diff --check HEAD^ HEAD
