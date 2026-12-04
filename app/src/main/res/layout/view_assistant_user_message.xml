@@ -208,9 +208,8 @@
             <!-- No android:id here on purpose: an id on an <include> REPLACES the
                  included layout's root id, so the root keeps its own
                  @id/include_summary that ChatAdapter looks up. -->
-            <include
+            <include style="@style/Widget.App.Preserved.include.ViewAssistantUserMessage_29"
                 layout="@layout/view_include_summary"
-                android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"

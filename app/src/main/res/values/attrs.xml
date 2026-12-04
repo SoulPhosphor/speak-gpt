@@ -93,4 +93,19 @@
     <attr name="appMaterialFieldTextColor" format="color|reference" />
     <attr name="appDecorativeTintColor" format="color|reference" />
     <attr name="appWarningBackgroundColor" format="color|reference" />
+
+    <!-- Runtime state colors, retaining their exact original defaults. -->
+    <attr name="appModelSelectedTextColor" format="color|reference" />
+    <attr name="appAccentForegroundColor" format="color|reference" />
+    <attr name="appSwipeDeleteBackgroundColor" format="color|reference" />
+    <attr name="appSwipeDeleteActiveBackgroundColor" format="color|reference" />
+    <attr name="appDisabledIconColor" format="color|reference" />
+    <attr name="appDefaultPromptMarkerColor" format="color|reference" />
+    <attr name="appLogErrorHighlightColor" format="color|reference" />
+    <attr name="appSwipePinBackgroundColor" format="color|reference" />
+    <attr name="appSwipePinActiveBackgroundColor" format="color|reference" />
+    <attr name="appSelectedTileSubtitleColor" format="color|reference" />
+    <attr name="appSelectedTileTitleColor" format="color|reference" />
+    <attr name="appTransparentColor" format="color|reference" />
+    <attr name="appWindowBackgroundColor" format="color|reference" />
 </resources>

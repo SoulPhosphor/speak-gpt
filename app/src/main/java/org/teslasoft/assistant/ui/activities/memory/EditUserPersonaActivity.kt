@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities.memory
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import org.teslasoft.assistant.ui.util.ScreenChrome
 
 import android.content.Context
@@ -328,7 +330,7 @@ class EditUserPersonaActivity : SettingsPageActivity() {
             // accent_900 is the app's established glyph tint - a plain color
             // resource, avoiding the material colorPrimary code-side resolution
             // failure this project has hit in CI before.
-            iv.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(iv.context, R.color.accent_900))
+            iv.imageTintList = ColorStateList.valueOf(UiAppearance.color(iv.context, R.attr.appAccentForegroundColor))
         }
         updateAvatarContentDescription()
     }

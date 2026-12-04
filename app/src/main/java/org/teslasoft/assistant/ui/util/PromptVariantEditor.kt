@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.util
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
@@ -134,7 +136,7 @@ class PromptVariantEditor(
         val dot = android.text.SpannableString("●  $name")
         dot.setSpan(
             android.text.style.ForegroundColorSpan(
-                ResourcesCompat.getColor(activity.resources, R.color.light_green, activity.theme)
+                UiAppearance.color(activity.resources, activity.theme, R.attr.appDefaultPromptMarkerColor)
             ),
             0, 1, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
         )

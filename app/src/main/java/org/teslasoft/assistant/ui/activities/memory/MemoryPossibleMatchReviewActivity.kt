@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities.memory
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import org.teslasoft.assistant.ui.util.ScreenChrome
 
 import androidx.activity.addCallback
@@ -328,7 +330,7 @@ class MemoryPossibleMatchReviewActivity : SettingsPageActivity() {
     private fun addIntro(parent: LinearLayout) {
         val tv = TextView(this).apply {
             text = getString(R.string.mem_review_intro)
-            setTextColor(ResourcesCompat.getColor(resources, R.color.text_subtitle, theme))
+            setTextColor(UiAppearance.color(resources, theme, R.attr.appSubtleTextColor))
             androidx.core.widget.TextViewCompat.setTextAppearance(this, R.style.TextAppearance_App_BodySmall)
             val h = dp(20); setPadding(h, dp(4), h, dp(12))
         }

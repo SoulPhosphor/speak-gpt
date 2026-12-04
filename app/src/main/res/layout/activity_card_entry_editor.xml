@@ -67,12 +67,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                  />
-            <com.google.android.material.textfield.TextInputLayout
+            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryName"
                 android:id="@+id/layout_entry_name"
-                style="?attr/textInputOutlinedDenseStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:hint="@string/entry_hint_name">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/field_entry_name"
@@ -120,12 +118,10 @@
                     android:layout_height="wrap_content"
                     android:text="@string/mem_world_campaign_none" />
             </LinearLayout>
-            <com.google.android.material.textfield.TextInputLayout
+            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryQuantity"
                 android:id="@+id/layout_entry_quantity"
-                style="?attr/textInputOutlinedDenseStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:hint="@string/entry_hint_quantity"
                 android:visibility="gone">
                 <com.google.android.material.textfield.TextInputEditText
@@ -159,12 +155,10 @@
                     android:text="@string/mem_world_campaign_none" />
             </LinearLayout>
             <!-- Campaign Cast fields (spec §6d). -->
-            <com.google.android.material.textfield.TextInputLayout
+            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryIdentity"
                 android:id="@+id/layout_entry_identity"
-                style="?attr/textInputOutlinedDenseStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:hint="@string/entry_hint_identity"
                 android:visibility="gone">
                 <com.google.android.material.textfield.TextInputEditText
@@ -173,12 +167,10 @@
                     android:layout_height="wrap_content"
                     android:inputType="textMultiLine|textCapSentences" />
             </com.google.android.material.textfield.TextInputLayout>
-            <com.google.android.material.textfield.TextInputLayout
+            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryDisposition"
                 android:id="@+id/layout_entry_disposition"
-                style="?attr/textInputOutlinedDenseStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:hint="@string/entry_hint_disposition"
                 android:visibility="gone">
                 <com.google.android.material.textfield.TextInputEditText
@@ -187,12 +179,10 @@
                     android:layout_height="wrap_content"
                     android:inputType="textMultiLine|textCapSentences" />
             </com.google.android.material.textfield.TextInputLayout>
-            <com.google.android.material.textfield.TextInputLayout
+            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryCastStatus"
                 android:id="@+id/layout_entry_cast_status"
-                style="?attr/textInputOutlinedDenseStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:hint="@string/entry_hint_cast_status"
                 android:visibility="gone">
                 <com.google.android.material.textfield.TextInputEditText
@@ -202,12 +192,10 @@
                     android:inputType="textMultiLine|textCapSentences" />
             </com.google.android.material.textfield.TextInputLayout>
             <!-- Campaign Locations fields (spec §6d). -->
-            <com.google.android.material.textfield.TextInputLayout
+            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryCondition"
                 android:id="@+id/layout_entry_condition"
-                style="?attr/textInputOutlinedDenseStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:hint="@string/entry_hint_condition"
                 android:visibility="gone">
                 <com.google.android.material.textfield.TextInputEditText
@@ -216,12 +204,10 @@
                     android:layout_height="wrap_content"
                     android:inputType="textMultiLine|textCapSentences" />
             </com.google.android.material.textfield.TextInputLayout>
-            <com.google.android.material.textfield.TextInputLayout
+            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryChanges"
                 android:id="@+id/layout_entry_changes"
-                style="?attr/textInputOutlinedDenseStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:hint="@string/entry_hint_changes"
                 android:visibility="gone">
                 <com.google.android.material.textfield.TextInputEditText
@@ -230,12 +216,10 @@
                     android:layout_height="wrap_content"
                     android:inputType="textMultiLine|textCapSentences" />
             </com.google.android.material.textfield.TextInputLayout>
-            <com.google.android.material.textfield.TextInputLayout
+            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryDescription"
                 android:id="@+id/layout_entry_description"
-                style="?attr/textInputOutlinedDenseStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:hint="@string/entry_hint_description_optional">
                 <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityCampaignDetail_FieldCampaignQuestAnchor"
                     android:id="@+id/field_entry_description"
@@ -246,12 +230,10 @@
             </com.google.android.material.textfield.TextInputLayout>
             <!-- Reliquary fields (spec §6d): plot items — owned gear lives on
                  character/NPC cards; the Reliquary owns narrative weight. -->
-            <com.google.android.material.textfield.TextInputLayout
+            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryHolder"
                 android:id="@+id/layout_entry_holder"
-                style="?attr/textInputOutlinedDenseStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:hint="@string/entry_hint_holder"
                 android:visibility="gone">
                 <com.google.android.material.textfield.TextInputEditText
@@ -260,12 +242,10 @@
                     android:layout_height="wrap_content"
                     android:inputType="textMultiLine|textCapSentences" />
             </com.google.android.material.textfield.TextInputLayout>
-            <com.google.android.material.textfield.TextInputLayout
+            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntrySignificance"
                 android:id="@+id/layout_entry_significance"
-                style="?attr/textInputOutlinedDenseStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:hint="@string/entry_hint_significance"
                 android:visibility="gone">
                 <com.google.android.material.textfield.TextInputEditText
@@ -292,16 +272,11 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
-                <com.google.android.material.textfield.TextInputLayout
+                <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryTagInput"
                     android:id="@+id/layout_entry_tag_input"
-                    style="?attr/textInputOutlinedDenseStyle"
-                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    app:boxCornerRadiusBottomEnd="4dp"
-                    app:boxCornerRadiusBottomStart="4dp"
-                    app:boxCornerRadiusTopEnd="4dp"
-                    app:boxCornerRadiusTopStart="4dp">
+                    >
                     <AutoCompleteTextView
                         android:id="@+id/field_entry_tag_input"
                         android:layout_width="match_parent"

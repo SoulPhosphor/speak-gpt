@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -80,7 +82,7 @@ class LogsActivity : SettingsPageActivity() {
         ) return raw
         return try {
             val spannable = android.text.SpannableString(raw)
-            val red = androidx.core.content.res.ResourcesCompat.getColor(resources, R.color.light_red, theme)
+            val red = UiAppearance.color(resources, theme, R.attr.appLogErrorHighlightColor)
             for (match in LIFECYCLE_RED_OUTCOME.findAll(raw)) {
                 spannable.setSpan(
                     android.text.style.ForegroundColorSpan(red),
@@ -107,7 +109,7 @@ class LogsActivity : SettingsPageActivity() {
         if (linked.isEmpty() || !linked.contains("[DatabaseHealth]")) return linked
         return try {
             val spannable = android.text.SpannableString(linked)
-            val red = androidx.core.content.res.ResourcesCompat.getColor(resources, R.color.light_red, theme)
+            val red = UiAppearance.color(resources, theme, R.attr.appLogErrorHighlightColor)
             for (match in HEALTH_HEADER.findAll(linked)) {
                 val group = match.groups[1] ?: continue
                 spannable.setSpan(

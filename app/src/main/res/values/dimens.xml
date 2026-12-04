@@ -1086,4 +1086,24 @@
     <dimen name="preserved_web_view_layout_height_0dp">0dp</dimen>
     <dimen name="preserved_web_view_layout_margin_top_16dp">16dp</dimen>
     <dimen name="preserved_web_view_layout_width_0dp">0dp</dimen>
+    <dimen name="preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_end_24dp">24dp</dimen>
+    <dimen name="preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_bottom_24dp">24dp</dimen>
+    <dimen name="preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_elevation_6dp">6dp</dimen>
+    <dimen name="preserved_include_layout_width_0dp">0dp</dimen>
+    <dimen name="preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_bottom_end_4dp">4dp</dimen>
+    <dimen name="preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_bottom_start_4dp">4dp</dimen>
+    <dimen name="preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_top_end_4dp">4dp</dimen>
+    <dimen name="preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_top_start_4dp">4dp</dimen>
+    <dimen name="preserved_include_layout_margin_start_24dp">24dp</dimen>
+    <dimen name="preserved_include_layout_margin_top_10dp">10dp</dimen>
+    <dimen name="preserved_include_layout_margin_end_24dp">24dp</dimen>
+    <dimen name="preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_end_24dp">24dp</dimen>
+    <dimen name="preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_bottom_24dp">24dp</dimen>
+    <dimen name="preserved_include_layout_margin_top_12dp">12dp</dimen>
+    <dimen name="preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_bottom_20dp">20dp</dimen>
+    <dimen name="preserved_com_google_android_material_floatingactionbutton_floating_action_button_elevation_6dp">6dp</dimen>
+    <dimen name="preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_bottom_144dp">144dp</dimen>
+    <dimen name="preserved_com_google_android_material_button_material_button_layout_margin_start_12dp">12dp</dimen>
+    <dimen name="preserved_progress_bar_layout_width_22dp">22dp</dimen>
+    <dimen name="preserved_progress_bar_layout_height_22dp">22dp</dimen>
 </resources>

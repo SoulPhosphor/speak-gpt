@@ -106,13 +106,10 @@
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/field_label" />
-            <include
+            <include style="@style/Widget.App.Preserved.include.ActivityEditPersona_ChatSignature"
                 android:id="@+id/chat_signature"
                 layout="@layout/view_chat_signature"
-                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/signature_host_inset"
-                android:layout_marginEnd="@dimen/signature_host_inset"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/text_field_label_error" />
@@ -138,14 +135,10 @@
                 app:layout_constraintTop_toBottomOf="@+id/hint_field_prompt" />
             <!-- Shared multiple-prompt editor: tab row + editor frame
                  (layout/view_prompt_variant_editor.xml). -->
-            <include
+            <include style="@style/Widget.App.Preserved.include.ActivityEditPersona_PromptVariantEditor"
                 android:id="@+id/prompt_variant_editor"
                 layout="@layout/view_prompt_variant_editor"
-                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="10dp"
-                android:layout_marginEnd="24dp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/text_field_prompt_error" />

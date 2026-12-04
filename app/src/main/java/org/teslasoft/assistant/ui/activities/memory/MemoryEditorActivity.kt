@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities.memory
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import org.teslasoft.assistant.ui.util.ParameterInfoDialog
 import org.teslasoft.assistant.ui.util.SaveIconFlash
 import org.teslasoft.assistant.ui.widgets.AppDropdown
@@ -559,7 +561,7 @@ class MemoryEditorActivity : SettingsPageActivity() {
             val box = TextView(this).apply {
                 text = name
                 androidx.core.widget.TextViewCompat.setTextAppearance(this, R.style.TextAppearance_App_BodyMedium)
-                setTextColor(ResourcesCompat.getColor(resources, R.color.text_title, theme))
+                setTextColor(UiAppearance.color(resources, theme, R.attr.appTitleTextColor))
                 background = ResourcesCompat.getDrawable(resources, R.drawable.bg_dropdown_box, theme)
                 setPadding(pad, pad, pad, pad)
                 setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_close, 0)

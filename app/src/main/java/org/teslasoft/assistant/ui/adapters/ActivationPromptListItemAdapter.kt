@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.adapters
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Context
 import android.content.res.ColorStateList
 import android.view.LayoutInflater
@@ -103,15 +105,15 @@ class ActivationPromptListItemAdapter(
             if (isSelected) {
                 ui?.backgroundTintList = null
                 ui?.background = ContextCompat.getDrawable(mContext, R.drawable.tile_active)
-                activationLabel?.setTextColor(mContext.getColor(R.color.text_title_inv))
-                activationPrompt?.setTextColor(mContext.getColor(R.color.text_subtitle_inv))
-                btnEdit?.imageTintList = ColorStateList.valueOf(mContext.getColor(R.color.window_background))
+                activationLabel?.setTextColor(UiAppearance.color(mContext, R.attr.appSelectedTileTitleColor))
+                activationPrompt?.setTextColor(UiAppearance.color(mContext, R.attr.appSelectedTileSubtitleColor))
+                btnEdit?.imageTintList = ColorStateList.valueOf(UiAppearance.color(mContext, R.attr.appWindowBackgroundColor))
             } else {
                 ui?.background = ContextCompat.getDrawable(mContext, R.drawable.btn_accent_tonal_selector_v3)
                 ui?.backgroundTintList = ColorStateList.valueOf(SurfaceColors.SURFACE_2.getColor(mContext))
-                activationLabel?.setTextColor(mContext.getColor(R.color.accent_900))
-                activationPrompt?.setTextColor(mContext.getColor(R.color.text_subtitle))
-                btnEdit?.imageTintList = ColorStateList.valueOf(mContext.getColor(R.color.accent_900))
+                activationLabel?.setTextColor(UiAppearance.color(mContext, R.attr.appAccentForegroundColor))
+                activationPrompt?.setTextColor(UiAppearance.color(mContext, R.attr.appSubtleTextColor))
+                btnEdit?.imageTintList = ColorStateList.valueOf(UiAppearance.color(mContext, R.attr.appAccentForegroundColor))
             }
 
             btnEdit?.setOnClickListener {

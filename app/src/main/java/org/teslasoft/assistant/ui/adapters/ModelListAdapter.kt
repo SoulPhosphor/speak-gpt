@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.adapters
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Context
 import android.content.res.ColorStateList
 import android.view.LayoutInflater
@@ -94,14 +96,14 @@ class ModelListAdapter(
         if (preferences.getModel() == item) {
             viewHolder.voiceBg.background = ContextCompat.getDrawable(context, R.drawable.bg_model_row_selected)
 
-            rowTextColor = ContextCompat.getColor(context, R.color.accent_250)
+            rowTextColor = UiAppearance.color(context, R.attr.appModelSelectedTextColor)
             viewHolder.textView.setTextColor(rowTextColor)
 
             viewHolder.modelAction.setImageResource(R.drawable.ic_like_item_inv)
         } else {
             viewHolder.voiceBg.background = ContextCompat.getDrawable(context, R.drawable.bg_model_row)
 
-            rowTextColor = ContextCompat.getColor(context, R.color.text)
+            rowTextColor = UiAppearance.color(context, R.attr.appTextColor)
             viewHolder.textView.setTextColor(rowTextColor)
 
             viewHolder.modelAction.setImageResource(R.drawable.ic_like_item)

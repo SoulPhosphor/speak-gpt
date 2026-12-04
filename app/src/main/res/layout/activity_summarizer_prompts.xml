@@ -78,12 +78,12 @@
             <TextView
                 android:id="@+id/text_prompt_kind_hint"
                 style="@style/Widget.App.Section.Hint" />
-            <include
+            <include style="@style/Widget.App.Preserved.include.ActivitySummarizerPrompts_PromptVariantEditor"
                 android:id="@+id/prompt_variant_editor"
                 layout="@layout/view_prompt_variant_editor"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp" />
+                 />
         </LinearLayout>
     </ScrollView>
 </androidx.constraintlayout.widget.ConstraintLayout>

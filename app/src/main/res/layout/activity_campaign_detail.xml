@@ -76,11 +76,9 @@
                 android:layout_height="wrap_content"
                 android:text="@string/card_zone1_subtext"
                  />
-            <com.google.android.material.textfield.TextInputLayout
-                style="?attr/textInputOutlinedDenseStyle"
+            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityCampaignDetail_10"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:hint="@string/mem_world_campaign_hint_name">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/field_campaign_name"
@@ -89,11 +87,9 @@
                     android:inputType="textCapSentences"
                     android:singleLine="true" />
             </com.google.android.material.textfield.TextInputLayout>
-            <com.google.android.material.textfield.TextInputLayout
-                style="?attr/textInputOutlinedDenseStyle"
+            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityCampaignDetail_12"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:hint="@string/card_field_quest_anchor">
                 <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityCampaignDetail_FieldCampaignQuestAnchor"
                     android:id="@+id/field_campaign_quest_anchor"
@@ -102,11 +98,9 @@
                     android:inputType="textMultiLine|textCapSentences"
                     android:minLines="2" />
             </com.google.android.material.textfield.TextInputLayout>
-            <com.google.android.material.textfield.TextInputLayout
-                style="?attr/textInputOutlinedDenseStyle"
+            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityCampaignDetail_14"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:hint="@string/card_field_active_scene">
                 <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityCampaignDetail_FieldCampaignQuestAnchor"
                     android:id="@+id/field_campaign_active_scene"

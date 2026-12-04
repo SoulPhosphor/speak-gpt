@@ -4,18 +4,14 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton style="@style/Widget.App.Preserved.ExtendedFloatingActionButton.ActivityPromptMemoryList_BtnAdd"
         android:id="@+id/btn_add"
-        style="?attr/extendedFloatingActionButtonPrimaryStyle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="24dp"
-        android:layout_marginBottom="24dp"
         android:clickable="true"
         android:text="@string/btn_new_memory"
         android:tooltipText="@string/btn_new_memory"
         android:visibility="gone"
-        app:elevation="6dp"
         app:icon="@drawable/ic_add"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
@@ -37,10 +33,9 @@
             style="@style/Widget.App.ActionBar.Title.NearBack"
             app:layout_constraintEnd_toStartOf="@id/btn_search_toggle" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-    <include
+    <include style="@style/Widget.App.Preserved.include.ActivityPromptMemoryList_SearchControls"
         android:id="@+id/search_controls"
         layout="@layout/view_search_controls"
-        android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:visibility="gone"
         app:layout_constraintStart_toStartOf="parent"

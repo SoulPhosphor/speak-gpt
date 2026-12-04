@@ -40,12 +40,11 @@
                 android:layout_height="wrap_content"
                  />
         </LinearLayout>
-        <com.google.android.material.button.MaterialButton
+        <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ViewEmbeddingModelRow_ModelRowAction"
             android:id="@+id/model_row_action"
-            style="?attr/materialButtonOutlinedStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp" />
+             />
     </LinearLayout>
     <com.google.android.material.progressindicator.LinearProgressIndicator style="@style/Widget.App.Preserved.LinearProgressIndicator.ViewEmbeddingModelRow_ModelRowProgress"
         android:id="@+id/model_row_progress"

@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.fragments.tabs
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import org.teslasoft.assistant.preferences.damaged.DamagedChatOperation
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -367,7 +369,7 @@ class ChatsListFragment : Fragment(), ChatListAdapter.OnInteractionListener {
             val itemView = viewHolder.itemView
             val background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
-                setColor(ResourcesCompat.getColor(mContext?.resources ?: return, R.color.transparent, mContext?.theme))
+                setColor(UiAppearance.color(mContext?.resources ?: return, mContext?.theme, R.attr.appTransparentColor))
                 cornerRadius = dpToPx(128).toFloat()
             }
 
@@ -380,11 +382,11 @@ class ChatsListFragment : Fragment(), ChatListAdapter.OnInteractionListener {
                 val iconRight = iconLeft + iconDLeft.intrinsicWidth
                 iconDLeft.setBounds(iconLeft, iconTop, iconRight, iconBottom)
                 iconDLeft.alpha = maxAlpha(abs(dX.toInt()))
-                background.setColor(ResourcesCompat.getColor(mContext?.resources?: return, R.color.pin_tint, mContext?.theme))
+                background.setColor(UiAppearance.color(mContext?.resources?: return, mContext?.theme, R.attr.appSwipePinBackgroundColor))
                 background.alpha = maxAlpha(abs(dX.toInt()))
 
                 if (maxX(dX.toInt() / 5) == dpToPx(16)) {
-                    background.setColor(ResourcesCompat.getColor(mContext?.resources?: return, R.color.pin_tint_active, mContext?.theme))
+                    background.setColor(UiAppearance.color(mContext?.resources?: return, mContext?.theme, R.attr.appSwipePinActiveBackgroundColor))
                 }
 
                 background.setBounds(iconLeft - maxX(dX.toInt() / 5), iconTop - maxX(dX.toInt() / 5), iconRight + maxX(dX.toInt() / 5), iconBottom + maxX(dX.toInt() / 5))
@@ -399,11 +401,11 @@ class ChatsListFragment : Fragment(), ChatListAdapter.OnInteractionListener {
                 val iconRight = itemView.right - iconMargin - dpToPx(16)
                 iconDRight.setBounds(iconLeft, iconTop, iconRight, iconBottom)
                 iconDRight.alpha = maxAlpha(abs(dX.toInt()))
-                background.setColor(ResourcesCompat.getColor(mContext?.resources?: return, R.color.delete_tint, mContext?.theme))
+                background.setColor(UiAppearance.color(mContext?.resources?: return, mContext?.theme, R.attr.appSwipeDeleteBackgroundColor))
                 background.alpha = maxAlpha(abs(dX.toInt()))
 
                 if (maxX(dX.toInt() / 5) == dpToPx(-16)) {
-                    background.setColor(ResourcesCompat.getColor(mContext?.resources?: return, R.color.delete_tint_active, mContext?.theme))
+                    background.setColor(UiAppearance.color(mContext?.resources?: return, mContext?.theme, R.attr.appSwipeDeleteActiveBackgroundColor))
                 }
 
                 background.setBounds(iconLeft + maxX(dX.toInt() / 5), iconTop + maxX(dX.toInt() / 5), iconRight - maxX(dX.toInt() / 5), iconBottom - maxX(dX.toInt() / 5))

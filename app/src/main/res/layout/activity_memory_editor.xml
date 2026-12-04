@@ -231,11 +231,9 @@
                          />
                 </LinearLayout>
             </LinearLayout>
-            <com.google.android.material.textfield.TextInputLayout
-                style="?attr/textInputOutlinedDenseStyle"
+            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityMemoryEditor_44"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
                 android:hint="@string/mem_edit_hint_tags">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/field_mem_tags"

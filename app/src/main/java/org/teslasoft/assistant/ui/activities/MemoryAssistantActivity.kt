@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
@@ -739,7 +741,7 @@ class MemoryAssistantActivity : SettingsPageActivity() {
     }
 
     private fun neutralLabelColor(): Int =
-        ResourcesCompat.getColor(resources, R.color.text_title, theme)
+        UiAppearance.color(resources, theme, R.attr.appTitleTextColor)
 
     /** Full failure: [category] is the run's already-chosen dominant reason. If
      *  it is one of the three rejection subtypes but the run's failed

@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.fragments.dialogs
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.app.Dialog
 import android.content.Context
 import android.os.Bundle
@@ -160,7 +162,7 @@ class ProfileImageDetailBottomSheetDialogFragment : BottomSheetDialogFragment() 
             for (line in identityLines) {
                 val row = TextView(requireContext())
                 row.text = line
-                row.setTextColor(resources.getColor(R.color.text, requireContext().theme))
+                row.setTextColor(UiAppearance.color(resources, requireContext().theme, R.attr.appTextColor))
                 androidx.core.widget.TextViewCompat.setTextAppearance(row, R.style.TextAppearance_App_BodySmall)
                 val padding = (resources.displayMetrics.density * 4).toInt()
                 row.setPadding(0, padding, 0, padding)

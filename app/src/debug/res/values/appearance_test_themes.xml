@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Debug-only contrasting values for exercising runtime theme lookups. -->
+    <style name="ThemeOverlay.AppearanceTest.First" parent="">
+        <item name="appAccentForegroundColor">#FF123456</item>
+        <item name="appSelectedTileTitleColor">#FF234567</item>
+        <item name="appLogErrorHighlightColor">#FF345678</item>
+    </style>
+    <style name="ThemeOverlay.AppearanceTest.Second" parent="">
+        <item name="appAccentForegroundColor">#FF654321</item>
+        <item name="appSelectedTileTitleColor">#FF765432</item>
+        <item name="appLogErrorHighlightColor">#FF876543</item>
+    </style>
+</resources>

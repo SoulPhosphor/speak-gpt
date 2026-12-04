@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.adapters.memory
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Context
 import android.content.res.ColorStateList
 import android.view.LayoutInflater
@@ -112,7 +114,7 @@ class ProfileImageRowAdapter(
         val shape = GlobalPreferences.getPreferences(context).getProfileImageShape()
         ProfileImageBinder.bind(context, avatar, file, shape) { iv ->
             iv.setImageResource(R.drawable.ic_user)
-            iv.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(iv.context, R.color.accent_900))
+            iv.imageTintList = ColorStateList.valueOf(UiAppearance.color(iv.context, R.attr.appAccentForegroundColor))
         }
         avatar.contentDescription = ProfileImageResolver.userContentDescription(context, row.title, row.imageRef)
 

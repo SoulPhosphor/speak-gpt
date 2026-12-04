@@ -162,11 +162,10 @@
             <TextView
                 style="@style/Widget.App.Section.Hint"
                 android:text="@string/memory_assistant_adv_extraction_prompt_hint" />
-            <com.google.android.material.textfield.TextInputLayout
-                style="?attr/textInputOutlinedDenseStyle"
+            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityMemoryAssistantAdvancedSettings_41"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp">
+                >
                 <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityCampaignDetail_FieldCampaignQuestAnchor"
                     android:id="@+id/field_extraction_prompt"
                     android:layout_width="match_parent"
@@ -187,11 +186,10 @@
             <TextView
                 style="@style/Widget.App.Section.Hint"
                 android:text="@string/memory_assistant_adv_extraction_prompt_hint" />
-            <com.google.android.material.textfield.TextInputLayout
-                style="?attr/textInputOutlinedDenseStyle"
+            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityMemoryAssistantAdvancedSettings_46"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp">
+                >
                 <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityCampaignDetail_FieldCampaignQuestAnchor"
                     android:id="@+id/field_lorebook_prompt"
                     android:layout_width="match_parent"

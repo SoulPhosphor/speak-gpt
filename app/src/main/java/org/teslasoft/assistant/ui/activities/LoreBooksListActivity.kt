@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
@@ -438,7 +440,7 @@ class LoreBooksListActivity : SettingsPageActivity() {
         val selected = MaterialColors.getColor(
             btnModeLorebooks ?: return, androidx.appcompat.R.attr.colorPrimary
         )
-        val unselected = ResourcesCompat.getColor(resources, R.color.text_subtitle, theme)
+        val unselected = UiAppearance.color(resources, theme, R.attr.appSubtleTextColor)
         btnModeLorebooks?.setTextColor(if (pending) unselected else selected)
         btnModePending?.setTextColor(if (pending) selected else unselected)
     }

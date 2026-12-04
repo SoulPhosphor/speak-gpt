@@ -3,6 +3,19 @@
     <style name="Theme.App" parent="Base.Theme.App" />
 
     <style name="Base.Theme.App" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="appModelSelectedTextColor">@color/accent_250</item>
+        <item name="appAccentForegroundColor">@color/accent_900</item>
+        <item name="appSwipeDeleteBackgroundColor">@color/delete_tint</item>
+        <item name="appSwipeDeleteActiveBackgroundColor">@color/delete_tint_active</item>
+        <item name="appDisabledIconColor">@color/disabled_icon</item>
+        <item name="appDefaultPromptMarkerColor">@color/light_green</item>
+        <item name="appLogErrorHighlightColor">@color/light_red</item>
+        <item name="appSwipePinBackgroundColor">@color/pin_tint</item>
+        <item name="appSwipePinActiveBackgroundColor">@color/pin_tint_active</item>
+        <item name="appSelectedTileSubtitleColor">@color/text_subtitle_inv</item>
+        <item name="appSelectedTileTitleColor">@color/text_title_inv</item>
+        <item name="appTransparentColor">@color/transparent</item>
+        <item name="appWindowBackgroundColor">@color/window_background</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.App.AlertDialog.Default</item>
         <item name="popupMenuStyle">@style/Widget.App.PopupMenu.Default</item>
         <item name="listPopupWindowStyle">@style/Widget.App.PopupMenu.List.Default</item>
@@ -3737,6 +3750,19 @@
     <style name="ThemeOverlay.Phosphor.Violet" parent="ThemeOverlay.Phosphor.Base" />
 
     <style name="ThemeOverlay.Phosphor.Base" parent="">
+        <item name="appModelSelectedTextColor">@color/accent_250</item>
+        <item name="appAccentForegroundColor">@color/accent_900</item>
+        <item name="appSwipeDeleteBackgroundColor">@color/delete_tint</item>
+        <item name="appSwipeDeleteActiveBackgroundColor">@color/delete_tint_active</item>
+        <item name="appDisabledIconColor">@color/disabled_icon</item>
+        <item name="appDefaultPromptMarkerColor">@color/light_green</item>
+        <item name="appLogErrorHighlightColor">@color/light_red</item>
+        <item name="appSwipePinBackgroundColor">@color/pin_tint</item>
+        <item name="appSwipePinActiveBackgroundColor">@color/pin_tint_active</item>
+        <item name="appSelectedTileSubtitleColor">@color/text_subtitle_inv</item>
+        <item name="appSelectedTileTitleColor">@color/text_title_inv</item>
+        <item name="appTransparentColor">@color/transparent</item>
+        <item name="appWindowBackgroundColor">@color/window_background</item>
         <item name="appBackdropColor">@color/black</item>
         <item name="appFieldAccentTextColor">@color/button</item>
         <item name="appErrorIndicatorColor">@color/error</item>
@@ -8039,4 +8065,202 @@
     <style name="Widget.App.PopupMenu.List.Default" parent="Widget.Material3.PopupMenu.ListPopupWindow" />
     <style name="Widget.App.ProgressCircular.Default" parent="Widget.Material3.CircularProgressIndicator" />
     <style name="Widget.App.TextInput.Default" parent="Widget.Material3.TextInputLayout.OutlinedBox" />
+
+    <!-- Additional preserved theme-style and include variants. -->
+    <style name="Widget.App.Preserved.ExtendedFloatingActionButton.ActivityActivationPromptList_BtnAdd" parent="Widget.Material3.ExtendedFloatingActionButton.Icon.Primary">
+        <item name="android:layout_marginEnd">@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_end_24dp</item>
+        <item name="android:layout_marginBottom">@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_bottom_24dp</item>
+        <item name="elevation">@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_elevation_6dp</item>
+    </style>
+    <style name="Widget.App.Preserved.include.ActivityActivationPromptList_SearchControls" parent="">
+        <item name="android:layout_width">@dimen/preserved_include_layout_width_0dp</item>
+    </style>
+    <style name="Widget.App.Preserved.ExtendedFloatingActionButton.ActivityApiEndpointList_BtnAdd" parent="Widget.Material3.ExtendedFloatingActionButton.Icon.Primary">
+        <item name="android:layout_marginEnd">@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_end_24dp</item>
+        <item name="android:layout_marginBottom">@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_bottom_24dp</item>
+        <item name="elevation">@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_elevation_6dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextInputLayout.ActivityCampaignDetail_10" parent="Widget.Material3.TextInputLayout.OutlinedBox.Dense">
+        <item name="android:layout_marginTop">@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextInputLayout.ActivityCampaignDetail_12" parent="Widget.Material3.TextInputLayout.OutlinedBox.Dense">
+        <item name="android:layout_marginTop">@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextInputLayout.ActivityCampaignDetail_14" parent="Widget.Material3.TextInputLayout.OutlinedBox.Dense">
+        <item name="android:layout_marginTop">@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryName" parent="Widget.Material3.TextInputLayout.OutlinedBox.Dense">
+        <item name="android:layout_marginTop">@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryQuantity" parent="Widget.Material3.TextInputLayout.OutlinedBox.Dense">
+        <item name="android:layout_marginTop">@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryIdentity" parent="Widget.Material3.TextInputLayout.OutlinedBox.Dense">
+        <item name="android:layout_marginTop">@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryDisposition" parent="Widget.Material3.TextInputLayout.OutlinedBox.Dense">
+        <item name="android:layout_marginTop">@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryCastStatus" parent="Widget.Material3.TextInputLayout.OutlinedBox.Dense">
+        <item name="android:layout_marginTop">@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryCondition" parent="Widget.Material3.TextInputLayout.OutlinedBox.Dense">
+        <item name="android:layout_marginTop">@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryChanges" parent="Widget.Material3.TextInputLayout.OutlinedBox.Dense">
+        <item name="android:layout_marginTop">@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryDescription" parent="Widget.Material3.TextInputLayout.OutlinedBox.Dense">
+        <item name="android:layout_marginTop">@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryHolder" parent="Widget.Material3.TextInputLayout.OutlinedBox.Dense">
+        <item name="android:layout_marginTop">@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntrySignificance" parent="Widget.Material3.TextInputLayout.OutlinedBox.Dense">
+        <item name="android:layout_marginTop">@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryTagInput" parent="Widget.Material3.TextInputLayout.OutlinedBox.Dense">
+        <item name="android:layout_width">@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_width_0dp</item>
+        <item name="boxCornerRadiusBottomEnd">@dimen/preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_bottom_end_4dp</item>
+        <item name="boxCornerRadiusBottomStart">@dimen/preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_bottom_start_4dp</item>
+        <item name="boxCornerRadiusTopEnd">@dimen/preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_top_end_4dp</item>
+        <item name="boxCornerRadiusTopStart">@dimen/preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_top_start_4dp</item>
+    </style>
+    <style name="Widget.App.Preserved.include.ActivityEditPersona_ChatSignature" parent="">
+        <item name="android:layout_width">@dimen/preserved_include_layout_width_0dp</item>
+        <item name="android:layout_marginStart">@dimen/signature_host_inset</item>
+        <item name="android:layout_marginEnd">@dimen/signature_host_inset</item>
+    </style>
+    <style name="Widget.App.Preserved.include.ActivityEditPersona_PromptVariantEditor" parent="">
+        <item name="android:layout_width">@dimen/preserved_include_layout_width_0dp</item>
+        <item name="android:layout_marginStart">@dimen/preserved_include_layout_margin_start_24dp</item>
+        <item name="android:layout_marginTop">@dimen/preserved_include_layout_margin_top_10dp</item>
+        <item name="android:layout_marginEnd">@dimen/preserved_include_layout_margin_end_24dp</item>
+    </style>
+    <style name="Widget.App.Preserved.include.ActivityEditUserPersona_ChatSignature" parent="">
+        <item name="android:layout_width">@dimen/preserved_include_layout_width_0dp</item>
+        <item name="android:layout_marginStart">@dimen/signature_host_inset</item>
+        <item name="android:layout_marginEnd">@dimen/signature_host_inset</item>
+    </style>
+    <style name="Widget.App.Preserved.FloatingActionButton.ActivityImageview_BtnDownload" parent="Widget.Material3.FloatingActionButton.Tertiary">
+        <item name="android:layout_marginEnd">@dimen/preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_end_24dp</item>
+        <item name="android:layout_marginBottom">@dimen/preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_bottom_24dp</item>
+    </style>
+    <style name="Widget.App.Preserved.FloatingActionButton.ActivityImageview_BtnShare" parent="Widget.Material3.FloatingActionButton.Primary">
+        <item name="android:layout_marginEnd">@dimen/preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_end_24dp</item>
+        <item name="android:layout_marginBottom">@dimen/preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_bottom_24dp</item>
+    </style>
+    <style name="Widget.App.Preserved.ExtendedFloatingActionButton.ActivityLogitBiasConfigList_BtnAdd" parent="Widget.Material3.ExtendedFloatingActionButton.Icon.Primary">
+        <item name="android:layout_marginEnd">@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_end_24dp</item>
+        <item name="android:layout_marginBottom">@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_bottom_24dp</item>
+        <item name="elevation">@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_elevation_6dp</item>
+    </style>
+    <style name="Widget.App.Preserved.ExtendedFloatingActionButton.ActivityLorebookEntries_BtnAdd" parent="Widget.Material3.ExtendedFloatingActionButton.Icon.Primary">
+        <item name="android:layout_marginEnd">@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_end_24dp</item>
+        <item name="android:layout_marginBottom">@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_bottom_24dp</item>
+        <item name="elevation">@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_elevation_6dp</item>
+    </style>
+    <style name="Widget.App.Preserved.ExtendedFloatingActionButton.ActivityLorebooksList_BtnAdd" parent="Widget.Material3.ExtendedFloatingActionButton.Icon.Primary">
+        <item name="android:layout_marginEnd">@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_end_24dp</item>
+        <item name="android:layout_marginBottom">@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_bottom_24dp</item>
+        <item name="elevation">@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_elevation_6dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextInputLayout.ActivityMemoryAssistantAdvancedSettings_41" parent="Widget.Material3.TextInputLayout.OutlinedBox.Dense">
+        <item name="android:layout_marginTop">@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextInputLayout.ActivityMemoryAssistantAdvancedSettings_46" parent="Widget.Material3.TextInputLayout.OutlinedBox.Dense">
+        <item name="android:layout_marginTop">@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextInputLayout.ActivityMemoryEditor_44" parent="Widget.Material3.TextInputLayout.OutlinedBox.Dense">
+        <item name="android:layout_marginTop">@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_20dp</item>
+    </style>
+    <style name="Widget.App.Preserved.ExtendedFloatingActionButton.ActivityMemoryList_BtnAdd" parent="Widget.Material3.ExtendedFloatingActionButton.Icon.Primary">
+        <item name="android:layout_marginEnd">@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_end_24dp</item>
+        <item name="android:layout_marginBottom">@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_bottom_24dp</item>
+        <item name="elevation">@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_elevation_6dp</item>
+    </style>
+    <style name="Widget.App.Preserved.ExtendedFloatingActionButton.ActivityMemoryListSimple_BtnAdd" parent="Widget.Material3.ExtendedFloatingActionButton.Icon.Primary">
+        <item name="android:layout_marginEnd">@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_end_24dp</item>
+        <item name="android:layout_marginBottom">@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_bottom_24dp</item>
+        <item name="elevation">@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_elevation_6dp</item>
+    </style>
+    <style name="Widget.App.Preserved.ExtendedFloatingActionButton.ActivityPersonaList_BtnAdd" parent="Widget.Material3.ExtendedFloatingActionButton.Icon.Primary">
+        <item name="android:layout_marginEnd">@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_end_24dp</item>
+        <item name="android:layout_marginBottom">@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_bottom_24dp</item>
+        <item name="elevation">@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_elevation_6dp</item>
+    </style>
+    <style name="Widget.App.Preserved.include.ActivityPersonaList_SearchControls" parent="">
+        <item name="android:layout_width">@dimen/preserved_include_layout_width_0dp</item>
+    </style>
+    <style name="Widget.App.Preserved.ExtendedFloatingActionButton.ActivityPromptMemoryList_BtnAdd" parent="Widget.Material3.ExtendedFloatingActionButton.Icon.Primary">
+        <item name="android:layout_marginEnd">@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_end_24dp</item>
+        <item name="android:layout_marginBottom">@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_bottom_24dp</item>
+        <item name="elevation">@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_elevation_6dp</item>
+    </style>
+    <style name="Widget.App.Preserved.include.ActivityPromptMemoryList_SearchControls" parent="">
+        <item name="android:layout_width">@dimen/preserved_include_layout_width_0dp</item>
+    </style>
+    <style name="Widget.App.Preserved.include.ActivitySearch_SearchControls" parent="">
+        <item name="android:layout_width">@dimen/preserved_include_layout_width_0dp</item>
+    </style>
+    <style name="Widget.App.Preserved.include.ActivitySummarizerPrompts_PromptVariantEditor" parent="">
+        <item name="android:layout_marginTop">@dimen/preserved_include_layout_margin_top_12dp</item>
+    </style>
+    <style name="Widget.App.Preserved.ExtendedFloatingActionButton.ActivitySystemPromptsList_BtnAdd" parent="Widget.Material3.ExtendedFloatingActionButton.Icon.Primary">
+        <item name="android:layout_marginEnd">@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_end_24dp</item>
+        <item name="android:layout_marginBottom">@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_bottom_24dp</item>
+        <item name="elevation">@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_elevation_6dp</item>
+    </style>
+    <style name="Widget.App.Preserved.include.ActivitySystemPromptsList_SearchControls" parent="">
+        <item name="android:layout_width">@dimen/preserved_include_layout_width_0dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextInputLayout.ActivityWorldDetail_10" parent="Widget.Material3.TextInputLayout.OutlinedBox.Dense">
+        <item name="android:layout_marginTop">@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextInputLayout.ActivityWorldDetail_12" parent="Widget.Material3.TextInputLayout.OutlinedBox.Dense">
+        <item name="android:layout_marginTop">@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextInputLayout.ActivityWorldDetail_14" parent="Widget.Material3.TextInputLayout.OutlinedBox.Dense">
+        <item name="android:layout_marginTop">@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextInputLayout.ActivityWorldDetail_16" parent="Widget.Material3.TextInputLayout.OutlinedBox.Dense">
+        <item name="android:layout_marginTop">@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp</item>
+    </style>
+    <style name="Widget.App.Preserved.ExtendedFloatingActionButton.FragmentChatsList_BtnAdd" parent="Widget.Material3.ExtendedFloatingActionButton.Icon.Primary">
+        <item name="android:layout_marginEnd">@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_end_24dp</item>
+        <item name="android:layout_marginBottom">@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_bottom_24dp</item>
+        <item name="elevation">@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_elevation_6dp</item>
+    </style>
+    <style name="Widget.App.Preserved.FloatingActionButton.FragmentChatsList_BtnImport" parent="Widget.Material3.ExtendedFloatingActionButton.Icon.Tertiary">
+        <item name="android:layout_marginEnd">@dimen/preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_end_24dp</item>
+        <item name="android:layout_marginBottom">@dimen/preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_bottom_20dp</item>
+        <item name="elevation">@dimen/preserved_com_google_android_material_floatingactionbutton_floating_action_button_elevation_6dp</item>
+    </style>
+    <style name="Widget.App.Preserved.FloatingActionButton.FragmentPlayground_BtnTokenize" parent="Widget.Material3.ExtendedFloatingActionButton.Icon.Tertiary">
+        <item name="android:layout_marginEnd">@dimen/preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_end_24dp</item>
+        <item name="android:layout_marginBottom">@dimen/preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_bottom_144dp</item>
+        <item name="elevation">@dimen/preserved_com_google_android_material_floatingactionbutton_floating_action_button_elevation_6dp</item>
+    </style>
+    <style name="Widget.App.Preserved.FloatingActionButton.FragmentPlayground_BtnRun" parent="Widget.Material3.FloatingActionButton.Large.Primary">
+        <item name="android:layout_marginEnd">@dimen/preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_end_24dp</item>
+        <item name="android:layout_marginBottom">@dimen/preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_bottom_24dp</item>
+        <item name="elevation">@dimen/preserved_com_google_android_material_floatingactionbutton_floating_action_button_elevation_6dp</item>
+    </style>
+    <style name="Widget.App.Preserved.FloatingActionButton.FragmentPlayground_BtnStop" parent="Widget.Material3.FloatingActionButton.Large.Primary">
+        <item name="android:layout_marginEnd">@dimen/preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_end_24dp</item>
+        <item name="android:layout_marginBottom">@dimen/preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_bottom_24dp</item>
+        <item name="elevation">@dimen/preserved_com_google_android_material_floatingactionbutton_floating_action_button_elevation_6dp</item>
+    </style>
+    <style name="Widget.App.Preserved.include.ViewAssistantBotMessage_5" parent="">
+        <item name="android:layout_width">@dimen/preserved_include_layout_width_0dp</item>
+    </style>
+    <style name="Widget.App.Preserved.include.ViewAssistantUserMessage_29" parent="">
+        <item name="android:layout_width">@dimen/preserved_include_layout_width_0dp</item>
+    </style>
+    <style name="Widget.App.Preserved.MaterialButton.ViewEmbeddingModelRow_ModelRowAction" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:layout_marginStart">@dimen/preserved_com_google_android_material_button_material_button_layout_margin_start_12dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextInputLayout.ViewReviewMemoryCard_18" parent="Widget.Material3.TextInputLayout.OutlinedBox.Dense">
+        <item name="android:layout_marginTop">@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_8dp</item>
+    </style>
 </resources>

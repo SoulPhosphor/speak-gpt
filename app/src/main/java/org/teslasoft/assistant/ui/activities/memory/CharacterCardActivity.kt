@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities.memory
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
@@ -346,7 +348,7 @@ class CharacterCardActivity : SettingsPageActivity() {
         ProfileImageBinder.bind(this, imageView, file, shape) { iv ->
             iv.setImageResource(R.drawable.ic_user)
             iv.imageTintList = ColorStateList.valueOf(
-                ContextCompat.getColor(iv.context, R.color.accent_900)
+                UiAppearance.color(iv.context, R.attr.appAccentForegroundColor)
             )
         }
         updateAvatarContentDescription()

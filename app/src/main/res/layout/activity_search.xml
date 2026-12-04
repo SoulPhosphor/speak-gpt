@@ -19,10 +19,9 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-    <include
+    <include style="@style/Widget.App.Preserved.include.ActivitySearch_SearchControls"
         android:id="@+id/search_controls"
         layout="@layout/view_search_controls"
-        android:layout_width="0dp"
         android:layout_height="wrap_content"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"

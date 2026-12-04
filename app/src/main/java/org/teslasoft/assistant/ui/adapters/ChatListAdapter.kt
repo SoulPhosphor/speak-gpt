@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.adapters
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import org.teslasoft.assistant.preferences.damaged.DamagedChatOperation
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -612,7 +614,7 @@ class ChatListAdapter(
 
                 else -> {
                     icon.setImageResource(R.drawable.chatgpt_icon)
-                    DrawableCompat.setTint(icon.getDrawable(), ContextCompat.getColor(mContext.requireActivity(), R.color.accent_900))
+                    DrawableCompat.setTint(icon.getDrawable(), UiAppearance.color(mContext.requireActivity(), R.attr.appAccentForegroundColor))
                     // This branch does not route through updateCard(), so apply
                     // the Companion override here too.
                     applyCompanionOverride()

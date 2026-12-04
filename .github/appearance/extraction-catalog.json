@@ -469,6 +469,26 @@
           "android:layout_height": "0dp",
           "android:paddingVertical": "8dp"
         }
+      },
+      {
+        "tag": "com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton",
+        "identity": "btn_add",
+        "style": "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityActivationPromptList_BtnAdd",
+        "parent": "?attr/extendedFloatingActionButtonPrimaryStyle",
+        "values": {
+          "android:layout_marginEnd": "24dp",
+          "android:layout_marginBottom": "24dp",
+          "app:elevation": "6dp"
+        }
+      },
+      {
+        "tag": "include",
+        "identity": "search_controls",
+        "style": "Widget.App.Preserved.include.ActivityActivationPromptList_SearchControls",
+        "parent": "",
+        "values": {
+          "android:layout_width": "0dp"
+        }
       }
     ],
     "app/src/main/res/layout/activity_active_memories.xml": [
@@ -2616,6 +2636,17 @@
           "android:layout_height": "0dp",
           "android:paddingVertical": "8dp"
         }
+      },
+      {
+        "tag": "com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton",
+        "identity": "btn_add",
+        "style": "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityApiEndpointList_BtnAdd",
+        "parent": "?attr/extendedFloatingActionButtonPrimaryStyle",
+        "values": {
+          "android:layout_marginEnd": "24dp",
+          "android:layout_marginBottom": "24dp",
+          "app:elevation": "6dp"
+        }
       }
     ],
     "app/src/main/res/layout/activity_app_appearance.xml": [
@@ -3266,6 +3297,33 @@
           "android:textColor": "?attr/appSubtleTextColor",
           "android:textSize": "14sp"
         }
+      },
+      {
+        "tag": "com.google.android.material.textfield.TextInputLayout",
+        "identity": "10",
+        "style": "Widget.App.Preserved.TextInputLayout.ActivityCampaignDetail_10",
+        "parent": "?attr/textInputOutlinedDenseStyle",
+        "values": {
+          "android:layout_marginTop": "12dp"
+        }
+      },
+      {
+        "tag": "com.google.android.material.textfield.TextInputLayout",
+        "identity": "12",
+        "style": "Widget.App.Preserved.TextInputLayout.ActivityCampaignDetail_12",
+        "parent": "?attr/textInputOutlinedDenseStyle",
+        "values": {
+          "android:layout_marginTop": "12dp"
+        }
+      },
+      {
+        "tag": "com.google.android.material.textfield.TextInputLayout",
+        "identity": "14",
+        "style": "Widget.App.Preserved.TextInputLayout.ActivityCampaignDetail_14",
+        "parent": "?attr/textInputOutlinedDenseStyle",
+        "values": {
+          "android:layout_marginTop": "12dp"
+        }
       }
     ],
     "app/src/main/res/layout/activity_card_entry_editor.xml": [
@@ -3474,6 +3532,109 @@
         "parent": "@style/Widget.Material3.Button.TextButton",
         "values": {
           "android:layout_marginTop": "8dp"
+        }
+      },
+      {
+        "tag": "com.google.android.material.textfield.TextInputLayout",
+        "identity": "layout_entry_name",
+        "style": "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryName",
+        "parent": "?attr/textInputOutlinedDenseStyle",
+        "values": {
+          "android:layout_marginTop": "12dp"
+        }
+      },
+      {
+        "tag": "com.google.android.material.textfield.TextInputLayout",
+        "identity": "layout_entry_quantity",
+        "style": "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryQuantity",
+        "parent": "?attr/textInputOutlinedDenseStyle",
+        "values": {
+          "android:layout_marginTop": "12dp"
+        }
+      },
+      {
+        "tag": "com.google.android.material.textfield.TextInputLayout",
+        "identity": "layout_entry_identity",
+        "style": "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryIdentity",
+        "parent": "?attr/textInputOutlinedDenseStyle",
+        "values": {
+          "android:layout_marginTop": "12dp"
+        }
+      },
+      {
+        "tag": "com.google.android.material.textfield.TextInputLayout",
+        "identity": "layout_entry_disposition",
+        "style": "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryDisposition",
+        "parent": "?attr/textInputOutlinedDenseStyle",
+        "values": {
+          "android:layout_marginTop": "12dp"
+        }
+      },
+      {
+        "tag": "com.google.android.material.textfield.TextInputLayout",
+        "identity": "layout_entry_cast_status",
+        "style": "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryCastStatus",
+        "parent": "?attr/textInputOutlinedDenseStyle",
+        "values": {
+          "android:layout_marginTop": "12dp"
+        }
+      },
+      {
+        "tag": "com.google.android.material.textfield.TextInputLayout",
+        "identity": "layout_entry_condition",
+        "style": "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryCondition",
+        "parent": "?attr/textInputOutlinedDenseStyle",
+        "values": {
+          "android:layout_marginTop": "12dp"
+        }
+      },
+      {
+        "tag": "com.google.android.material.textfield.TextInputLayout",
+        "identity": "layout_entry_changes",
+        "style": "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryChanges",
+        "parent": "?attr/textInputOutlinedDenseStyle",
+        "values": {
+          "android:layout_marginTop": "12dp"
+        }
+      },
+      {
+        "tag": "com.google.android.material.textfield.TextInputLayout",
+        "identity": "layout_entry_description",
+        "style": "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryDescription",
+        "parent": "?attr/textInputOutlinedDenseStyle",
+        "values": {
+          "android:layout_marginTop": "12dp"
+        }
+      },
+      {
+        "tag": "com.google.android.material.textfield.TextInputLayout",
+        "identity": "layout_entry_holder",
+        "style": "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryHolder",
+        "parent": "?attr/textInputOutlinedDenseStyle",
+        "values": {
+          "android:layout_marginTop": "12dp"
+        }
+      },
+      {
+        "tag": "com.google.android.material.textfield.TextInputLayout",
+        "identity": "layout_entry_significance",
+        "style": "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntrySignificance",
+        "parent": "?attr/textInputOutlinedDenseStyle",
+        "values": {
+          "android:layout_marginTop": "12dp"
+        }
+      },
+      {
+        "tag": "com.google.android.material.textfield.TextInputLayout",
+        "identity": "layout_entry_tag_input",
+        "style": "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryTagInput",
+        "parent": "?attr/textInputOutlinedDenseStyle",
+        "values": {
+          "android:layout_width": "0dp",
+          "app:boxCornerRadiusBottomEnd": "4dp",
+          "app:boxCornerRadiusBottomStart": "4dp",
+          "app:boxCornerRadiusTopEnd": "4dp",
+          "app:boxCornerRadiusTopStart": "4dp"
         }
       }
     ],
@@ -4832,6 +4993,29 @@
           "android:layout_marginEnd": "24dp",
           "android:layout_marginBottom": "@dimen/companion_editor_bottom_gap"
         }
+      },
+      {
+        "tag": "include",
+        "identity": "chat_signature",
+        "style": "Widget.App.Preserved.include.ActivityEditPersona_ChatSignature",
+        "parent": "",
+        "values": {
+          "android:layout_width": "0dp",
+          "android:layout_marginStart": "@dimen/signature_host_inset",
+          "android:layout_marginEnd": "@dimen/signature_host_inset"
+        }
+      },
+      {
+        "tag": "include",
+        "identity": "prompt_variant_editor",
+        "style": "Widget.App.Preserved.include.ActivityEditPersona_PromptVariantEditor",
+        "parent": "",
+        "values": {
+          "android:layout_width": "0dp",
+          "android:layout_marginStart": "24dp",
+          "android:layout_marginTop": "10dp",
+          "android:layout_marginEnd": "24dp"
+        }
       }
     ],
     "app/src/main/res/layout/activity_edit_user_persona.xml": [
@@ -5029,6 +5213,17 @@
           "android:layout_marginStart": "24dp",
           "android:layout_marginEnd": "24dp",
           "android:layout_marginBottom": "24dp"
+        }
+      },
+      {
+        "tag": "include",
+        "identity": "chat_signature",
+        "style": "Widget.App.Preserved.include.ActivityEditUserPersona_ChatSignature",
+        "parent": "",
+        "values": {
+          "android:layout_width": "0dp",
+          "android:layout_marginStart": "@dimen/signature_host_inset",
+          "android:layout_marginEnd": "@dimen/signature_host_inset"
         }
       }
     ],
@@ -5234,6 +5429,26 @@
           "android:layout_height": "0dp",
           "android:adjustViewBounds": "true",
           "android:scaleType": "fitCenter"
+        }
+      },
+      {
+        "tag": "com.google.android.material.floatingactionbutton.FloatingActionButton",
+        "identity": "btn_download",
+        "style": "Widget.App.Preserved.FloatingActionButton.ActivityImageview_BtnDownload",
+        "parent": "?attr/floatingActionButtonTertiaryStyle",
+        "values": {
+          "android:layout_marginEnd": "24dp",
+          "android:layout_marginBottom": "24dp"
+        }
+      },
+      {
+        "tag": "com.google.android.material.floatingactionbutton.FloatingActionButton",
+        "identity": "btn_share",
+        "style": "Widget.App.Preserved.FloatingActionButton.ActivityImageview_BtnShare",
+        "parent": "?attr/floatingActionButtonPrimaryStyle",
+        "values": {
+          "android:layout_marginEnd": "24dp",
+          "android:layout_marginBottom": "24dp"
         }
       }
     ],
@@ -5739,6 +5954,17 @@
           "android:layout_height": "0dp",
           "android:layout_marginTop": "6dp"
         }
+      },
+      {
+        "tag": "com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton",
+        "identity": "btn_add",
+        "style": "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityLogitBiasConfigList_BtnAdd",
+        "parent": "?attr/extendedFloatingActionButtonPrimaryStyle",
+        "values": {
+          "android:layout_marginEnd": "24dp",
+          "android:layout_marginBottom": "24dp",
+          "app:elevation": "6dp"
+        }
       }
     ],
     "app/src/main/res/layout/activity_logit_bias_list.xml": [
@@ -6022,6 +6248,17 @@
           "android:layout_height": "0dp",
           "android:paddingVertical": "8dp"
         }
+      },
+      {
+        "tag": "com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton",
+        "identity": "btn_add",
+        "style": "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityLorebookEntries_BtnAdd",
+        "parent": "?attr/extendedFloatingActionButtonPrimaryStyle",
+        "values": {
+          "android:layout_marginEnd": "24dp",
+          "android:layout_marginBottom": "24dp",
+          "app:elevation": "6dp"
+        }
       }
     ],
     "app/src/main/res/layout/activity_lorebook_settings.xml": [
@@ -6136,6 +6373,17 @@
           "android:layout_width": "0dp",
           "android:layout_height": "0dp",
           "android:paddingVertical": "8dp"
+        }
+      },
+      {
+        "tag": "com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton",
+        "identity": "btn_add",
+        "style": "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityLorebooksList_BtnAdd",
+        "parent": "?attr/extendedFloatingActionButtonPrimaryStyle",
+        "values": {
+          "android:layout_marginEnd": "24dp",
+          "android:layout_marginBottom": "24dp",
+          "app:elevation": "6dp"
         }
       }
     ],
@@ -6603,6 +6851,24 @@
         "values": {
           "android:layout_marginTop": "24dp"
         }
+      },
+      {
+        "tag": "com.google.android.material.textfield.TextInputLayout",
+        "identity": "41",
+        "style": "Widget.App.Preserved.TextInputLayout.ActivityMemoryAssistantAdvancedSettings_41",
+        "parent": "?attr/textInputOutlinedDenseStyle",
+        "values": {
+          "android:layout_marginTop": "12dp"
+        }
+      },
+      {
+        "tag": "com.google.android.material.textfield.TextInputLayout",
+        "identity": "46",
+        "style": "Widget.App.Preserved.TextInputLayout.ActivityMemoryAssistantAdvancedSettings_46",
+        "parent": "?attr/textInputOutlinedDenseStyle",
+        "values": {
+          "android:layout_marginTop": "12dp"
+        }
       }
     ],
     "app/src/main/res/layout/activity_memory_backup_restore.xml": [
@@ -6987,6 +7253,15 @@
         "values": {
           "android:layout_marginTop": "8dp"
         }
+      },
+      {
+        "tag": "com.google.android.material.textfield.TextInputLayout",
+        "identity": "44",
+        "style": "Widget.App.Preserved.TextInputLayout.ActivityMemoryEditor_44",
+        "parent": "?attr/textInputOutlinedDenseStyle",
+        "values": {
+          "android:layout_marginTop": "20dp"
+        }
       }
     ],
     "app/src/main/res/layout/activity_memory_filter_panel.xml": [
@@ -7108,6 +7383,17 @@
           "android:layout_height": "0dp",
           "android:paddingVertical": "8dp"
         }
+      },
+      {
+        "tag": "com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton",
+        "identity": "btn_add",
+        "style": "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityMemoryList_BtnAdd",
+        "parent": "?attr/extendedFloatingActionButtonPrimaryStyle",
+        "values": {
+          "android:layout_marginEnd": "24dp",
+          "android:layout_marginBottom": "24dp",
+          "app:elevation": "6dp"
+        }
       }
     ],
     "app/src/main/res/layout/activity_memory_list_simple.xml": [
@@ -7161,6 +7447,17 @@
           "android:layout_width": "0dp",
           "android:layout_height": "0dp",
           "android:paddingVertical": "8dp"
+        }
+      },
+      {
+        "tag": "com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton",
+        "identity": "btn_add",
+        "style": "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityMemoryListSimple_BtnAdd",
+        "parent": "?attr/extendedFloatingActionButtonPrimaryStyle",
+        "values": {
+          "android:layout_marginEnd": "24dp",
+          "android:layout_marginBottom": "24dp",
+          "app:elevation": "6dp"
         }
       }
     ],
@@ -7410,6 +7707,26 @@
           "android:layout_width": "0dp",
           "android:layout_height": "0dp",
           "android:paddingVertical": "8dp"
+        }
+      },
+      {
+        "tag": "com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton",
+        "identity": "btn_add",
+        "style": "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityPersonaList_BtnAdd",
+        "parent": "?attr/extendedFloatingActionButtonPrimaryStyle",
+        "values": {
+          "android:layout_marginEnd": "24dp",
+          "android:layout_marginBottom": "24dp",
+          "app:elevation": "6dp"
+        }
+      },
+      {
+        "tag": "include",
+        "identity": "search_controls",
+        "style": "Widget.App.Preserved.include.ActivityPersonaList_SearchControls",
+        "parent": "",
+        "values": {
+          "android:layout_width": "0dp"
         }
       }
     ],
@@ -7854,6 +8171,26 @@
           "android:layout_width": "0dp",
           "android:layout_height": "0dp",
           "android:paddingVertical": "8dp"
+        }
+      },
+      {
+        "tag": "com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton",
+        "identity": "btn_add",
+        "style": "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityPromptMemoryList_BtnAdd",
+        "parent": "?attr/extendedFloatingActionButtonPrimaryStyle",
+        "values": {
+          "android:layout_marginEnd": "24dp",
+          "android:layout_marginBottom": "24dp",
+          "app:elevation": "6dp"
+        }
+      },
+      {
+        "tag": "include",
+        "identity": "search_controls",
+        "style": "Widget.App.Preserved.include.ActivityPromptMemoryList_SearchControls",
+        "parent": "",
+        "values": {
+          "android:layout_width": "0dp"
         }
       }
     ],
@@ -8609,6 +8946,15 @@
           "android:paddingTop": "8dp",
           "android:paddingBottom": "24dp"
         }
+      },
+      {
+        "tag": "include",
+        "identity": "search_controls",
+        "style": "Widget.App.Preserved.include.ActivitySearch_SearchControls",
+        "parent": "",
+        "values": {
+          "android:layout_width": "0dp"
+        }
       }
     ],
     "app/src/main/res/layout/activity_settings.xml": [
@@ -8939,6 +9285,15 @@
         "values": {
           "android:layout_marginStart": "8dp"
         }
+      },
+      {
+        "tag": "include",
+        "identity": "prompt_variant_editor",
+        "style": "Widget.App.Preserved.include.ActivitySummarizerPrompts_PromptVariantEditor",
+        "parent": "",
+        "values": {
+          "android:layout_marginTop": "12dp"
+        }
       }
     ],
     "app/src/main/res/layout/activity_summarizer_settings.xml": [
@@ -9146,6 +9501,26 @@
           "android:layout_width": "0dp",
           "android:layout_height": "0dp",
           "android:paddingVertical": "8dp"
+        }
+      },
+      {
+        "tag": "com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton",
+        "identity": "btn_add",
+        "style": "Widget.App.Preserved.ExtendedFloatingActionButton.ActivitySystemPromptsList_BtnAdd",
+        "parent": "?attr/extendedFloatingActionButtonPrimaryStyle",
+        "values": {
+          "android:layout_marginEnd": "24dp",
+          "android:layout_marginBottom": "24dp",
+          "app:elevation": "6dp"
+        }
+      },
+      {
+        "tag": "include",
+        "identity": "search_controls",
+        "style": "Widget.App.Preserved.include.ActivitySystemPromptsList_SearchControls",
+        "parent": "",
+        "values": {
+          "android:layout_width": "0dp"
         }
       }
     ],
@@ -9614,6 +9989,42 @@
           "android:paddingTop": "12dp",
           "android:textColor": "?attr/appSubtleTextColor",
           "android:textSize": "14sp"
+        }
+      },
+      {
+        "tag": "com.google.android.material.textfield.TextInputLayout",
+        "identity": "10",
+        "style": "Widget.App.Preserved.TextInputLayout.ActivityWorldDetail_10",
+        "parent": "?attr/textInputOutlinedDenseStyle",
+        "values": {
+          "android:layout_marginTop": "12dp"
+        }
+      },
+      {
+        "tag": "com.google.android.material.textfield.TextInputLayout",
+        "identity": "12",
+        "style": "Widget.App.Preserved.TextInputLayout.ActivityWorldDetail_12",
+        "parent": "?attr/textInputOutlinedDenseStyle",
+        "values": {
+          "android:layout_marginTop": "12dp"
+        }
+      },
+      {
+        "tag": "com.google.android.material.textfield.TextInputLayout",
+        "identity": "14",
+        "style": "Widget.App.Preserved.TextInputLayout.ActivityWorldDetail_14",
+        "parent": "?attr/textInputOutlinedDenseStyle",
+        "values": {
+          "android:layout_marginTop": "12dp"
+        }
+      },
+      {
+        "tag": "com.google.android.material.textfield.TextInputLayout",
+        "identity": "16",
+        "style": "Widget.App.Preserved.TextInputLayout.ActivityWorldDetail_16",
+        "parent": "?attr/textInputOutlinedDenseStyle",
+        "values": {
+          "android:layout_marginTop": "12dp"
         }
       }
     ],
@@ -10720,6 +11131,28 @@
           "android:layout_marginBottom": "4dp",
           "android:background": "@drawable/btn_accent_tonal_unmodifiable"
         }
+      },
+      {
+        "tag": "com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton",
+        "identity": "btn_add",
+        "style": "Widget.App.Preserved.ExtendedFloatingActionButton.FragmentChatsList_BtnAdd",
+        "parent": "?attr/extendedFloatingActionButtonPrimaryStyle",
+        "values": {
+          "android:layout_marginEnd": "24dp",
+          "android:layout_marginBottom": "24dp",
+          "app:elevation": "6dp"
+        }
+      },
+      {
+        "tag": "com.google.android.material.floatingactionbutton.FloatingActionButton",
+        "identity": "btn_import",
+        "style": "Widget.App.Preserved.FloatingActionButton.FragmentChatsList_BtnImport",
+        "parent": "?attr/extendedFloatingActionButtonTertiaryStyle",
+        "values": {
+          "android:layout_marginEnd": "24dp",
+          "android:layout_marginBottom": "20dp",
+          "app:elevation": "6dp"
+        }
       }
     ],
     "app/src/main/res/layout/fragment_edit_api_endpoint.xml": [
@@ -11575,6 +12008,39 @@
           "android:background": "@drawable/mtrl_shape_clover",
           "android:backgroundTint": "@color/warn_bg",
           "android:tint": "@color/error"
+        }
+      },
+      {
+        "tag": "com.google.android.material.floatingactionbutton.FloatingActionButton",
+        "identity": "btn_tokenize",
+        "style": "Widget.App.Preserved.FloatingActionButton.FragmentPlayground_BtnTokenize",
+        "parent": "?attr/extendedFloatingActionButtonTertiaryStyle",
+        "values": {
+          "android:layout_marginEnd": "24dp",
+          "android:layout_marginBottom": "144dp",
+          "app:elevation": "6dp"
+        }
+      },
+      {
+        "tag": "com.google.android.material.floatingactionbutton.FloatingActionButton",
+        "identity": "btn_run",
+        "style": "Widget.App.Preserved.FloatingActionButton.FragmentPlayground_BtnRun",
+        "parent": "?attr/floatingActionButtonLargePrimaryStyle",
+        "values": {
+          "android:layout_marginEnd": "24dp",
+          "android:layout_marginBottom": "24dp",
+          "app:elevation": "6dp"
+        }
+      },
+      {
+        "tag": "com.google.android.material.floatingactionbutton.FloatingActionButton",
+        "identity": "btn_stop",
+        "style": "Widget.App.Preserved.FloatingActionButton.FragmentPlayground_BtnStop",
+        "parent": "?attr/floatingActionButtonLargePrimaryStyle",
+        "values": {
+          "android:layout_marginEnd": "24dp",
+          "android:layout_marginBottom": "24dp",
+          "app:elevation": "6dp"
         }
       }
     ],
@@ -12631,6 +13097,15 @@
           "android:background": "@drawable/btn_accent_tonal",
           "android:padding": "6dp"
         }
+      },
+      {
+        "tag": "include",
+        "identity": "5",
+        "style": "Widget.App.Preserved.include.ViewAssistantBotMessage_5",
+        "parent": "",
+        "values": {
+          "android:layout_width": "0dp"
+        }
       }
     ],
     "app/src/main/res/layout/view_assistant_user_message.xml": [
@@ -12955,6 +13430,15 @@
           "android:layout_marginEnd": "@dimen/chat_portrait_edge_inset",
           "android:background": "@drawable/btn_accent_tonal",
           "android:padding": "6dp"
+        }
+      },
+      {
+        "tag": "include",
+        "identity": "29",
+        "style": "Widget.App.Preserved.include.ViewAssistantUserMessage_29",
+        "parent": "",
+        "values": {
+          "android:layout_width": "0dp"
         }
       }
     ],
@@ -13464,6 +13948,15 @@
         "values": {
           "android:textColor": "?attr/appSubtleTextColor",
           "android:textSize": "12sp"
+        }
+      },
+      {
+        "tag": "com.google.android.material.button.MaterialButton",
+        "identity": "model_row_action",
+        "style": "Widget.App.Preserved.MaterialButton.ViewEmbeddingModelRow_ModelRowAction",
+        "parent": "?attr/materialButtonOutlinedStyle",
+        "values": {
+          "android:layout_marginStart": "12dp"
         }
       }
     ],
@@ -15549,6 +16042,15 @@
         "parent": "",
         "values": {
           "android:gravity": "top"
+        }
+      },
+      {
+        "tag": "com.google.android.material.textfield.TextInputLayout",
+        "identity": "18",
+        "style": "Widget.App.Preserved.TextInputLayout.ViewReviewMemoryCard_18",
+        "parent": "?attr/textInputOutlinedDenseStyle",
+        "values": {
+          "android:layout_marginTop": "8dp"
         }
       }
     ],
@@ -30097,6 +30599,841 @@
       "uses": [
         "app/src/main/res/layout/view_system_prompt_item.xml:system_prompt_title"
       ]
+    },
+    "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityActivationPromptList_BtnAdd": {
+      "parent": "Widget.Material3.ExtendedFloatingActionButton.Icon.Primary",
+      "source_style": "?attr/extendedFloatingActionButtonPrimaryStyle",
+      "items": [
+        [
+          "android:layout_marginEnd",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_end_24dp"
+        ],
+        [
+          "android:layout_marginBottom",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_bottom_24dp"
+        ],
+        [
+          "elevation",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_elevation_6dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_activation_prompt_list.xml:btn_add"
+      ]
+    },
+    "Widget.App.Preserved.include.ActivityActivationPromptList_SearchControls": {
+      "parent": "",
+      "source_style": "",
+      "items": [
+        [
+          "android:layout_width",
+          "@dimen/preserved_include_layout_width_0dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_activation_prompt_list.xml:search_controls"
+      ]
+    },
+    "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityApiEndpointList_BtnAdd": {
+      "parent": "Widget.Material3.ExtendedFloatingActionButton.Icon.Primary",
+      "source_style": "?attr/extendedFloatingActionButtonPrimaryStyle",
+      "items": [
+        [
+          "android:layout_marginEnd",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_end_24dp"
+        ],
+        [
+          "android:layout_marginBottom",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_bottom_24dp"
+        ],
+        [
+          "elevation",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_elevation_6dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_api_endpoint_list.xml:btn_add"
+      ]
+    },
+    "Widget.App.Preserved.TextInputLayout.ActivityCampaignDetail_10": {
+      "parent": "Widget.Material3.TextInputLayout.OutlinedBox.Dense",
+      "source_style": "?attr/textInputOutlinedDenseStyle",
+      "items": [
+        [
+          "android:layout_marginTop",
+          "@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_campaign_detail.xml:10"
+      ]
+    },
+    "Widget.App.Preserved.TextInputLayout.ActivityCampaignDetail_12": {
+      "parent": "Widget.Material3.TextInputLayout.OutlinedBox.Dense",
+      "source_style": "?attr/textInputOutlinedDenseStyle",
+      "items": [
+        [
+          "android:layout_marginTop",
+          "@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_campaign_detail.xml:12"
+      ]
+    },
+    "Widget.App.Preserved.TextInputLayout.ActivityCampaignDetail_14": {
+      "parent": "Widget.Material3.TextInputLayout.OutlinedBox.Dense",
+      "source_style": "?attr/textInputOutlinedDenseStyle",
+      "items": [
+        [
+          "android:layout_marginTop",
+          "@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_campaign_detail.xml:14"
+      ]
+    },
+    "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryName": {
+      "parent": "Widget.Material3.TextInputLayout.OutlinedBox.Dense",
+      "source_style": "?attr/textInputOutlinedDenseStyle",
+      "items": [
+        [
+          "android:layout_marginTop",
+          "@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_card_entry_editor.xml:layout_entry_name"
+      ]
+    },
+    "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryQuantity": {
+      "parent": "Widget.Material3.TextInputLayout.OutlinedBox.Dense",
+      "source_style": "?attr/textInputOutlinedDenseStyle",
+      "items": [
+        [
+          "android:layout_marginTop",
+          "@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_card_entry_editor.xml:layout_entry_quantity"
+      ]
+    },
+    "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryIdentity": {
+      "parent": "Widget.Material3.TextInputLayout.OutlinedBox.Dense",
+      "source_style": "?attr/textInputOutlinedDenseStyle",
+      "items": [
+        [
+          "android:layout_marginTop",
+          "@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_card_entry_editor.xml:layout_entry_identity"
+      ]
+    },
+    "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryDisposition": {
+      "parent": "Widget.Material3.TextInputLayout.OutlinedBox.Dense",
+      "source_style": "?attr/textInputOutlinedDenseStyle",
+      "items": [
+        [
+          "android:layout_marginTop",
+          "@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_card_entry_editor.xml:layout_entry_disposition"
+      ]
+    },
+    "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryCastStatus": {
+      "parent": "Widget.Material3.TextInputLayout.OutlinedBox.Dense",
+      "source_style": "?attr/textInputOutlinedDenseStyle",
+      "items": [
+        [
+          "android:layout_marginTop",
+          "@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_card_entry_editor.xml:layout_entry_cast_status"
+      ]
+    },
+    "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryCondition": {
+      "parent": "Widget.Material3.TextInputLayout.OutlinedBox.Dense",
+      "source_style": "?attr/textInputOutlinedDenseStyle",
+      "items": [
+        [
+          "android:layout_marginTop",
+          "@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_card_entry_editor.xml:layout_entry_condition"
+      ]
+    },
+    "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryChanges": {
+      "parent": "Widget.Material3.TextInputLayout.OutlinedBox.Dense",
+      "source_style": "?attr/textInputOutlinedDenseStyle",
+      "items": [
+        [
+          "android:layout_marginTop",
+          "@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_card_entry_editor.xml:layout_entry_changes"
+      ]
+    },
+    "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryDescription": {
+      "parent": "Widget.Material3.TextInputLayout.OutlinedBox.Dense",
+      "source_style": "?attr/textInputOutlinedDenseStyle",
+      "items": [
+        [
+          "android:layout_marginTop",
+          "@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_card_entry_editor.xml:layout_entry_description"
+      ]
+    },
+    "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryHolder": {
+      "parent": "Widget.Material3.TextInputLayout.OutlinedBox.Dense",
+      "source_style": "?attr/textInputOutlinedDenseStyle",
+      "items": [
+        [
+          "android:layout_marginTop",
+          "@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_card_entry_editor.xml:layout_entry_holder"
+      ]
+    },
+    "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntrySignificance": {
+      "parent": "Widget.Material3.TextInputLayout.OutlinedBox.Dense",
+      "source_style": "?attr/textInputOutlinedDenseStyle",
+      "items": [
+        [
+          "android:layout_marginTop",
+          "@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_card_entry_editor.xml:layout_entry_significance"
+      ]
+    },
+    "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryTagInput": {
+      "parent": "Widget.Material3.TextInputLayout.OutlinedBox.Dense",
+      "source_style": "?attr/textInputOutlinedDenseStyle",
+      "items": [
+        [
+          "android:layout_width",
+          "@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_width_0dp"
+        ],
+        [
+          "boxCornerRadiusBottomEnd",
+          "@dimen/preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_bottom_end_4dp"
+        ],
+        [
+          "boxCornerRadiusBottomStart",
+          "@dimen/preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_bottom_start_4dp"
+        ],
+        [
+          "boxCornerRadiusTopEnd",
+          "@dimen/preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_top_end_4dp"
+        ],
+        [
+          "boxCornerRadiusTopStart",
+          "@dimen/preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_top_start_4dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_card_entry_editor.xml:layout_entry_tag_input"
+      ]
+    },
+    "Widget.App.Preserved.include.ActivityEditPersona_ChatSignature": {
+      "parent": "",
+      "source_style": "",
+      "items": [
+        [
+          "android:layout_width",
+          "@dimen/preserved_include_layout_width_0dp"
+        ],
+        [
+          "android:layout_marginStart",
+          "@dimen/signature_host_inset"
+        ],
+        [
+          "android:layout_marginEnd",
+          "@dimen/signature_host_inset"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_edit_persona.xml:chat_signature"
+      ]
+    },
+    "Widget.App.Preserved.include.ActivityEditPersona_PromptVariantEditor": {
+      "parent": "",
+      "source_style": "",
+      "items": [
+        [
+          "android:layout_width",
+          "@dimen/preserved_include_layout_width_0dp"
+        ],
+        [
+          "android:layout_marginStart",
+          "@dimen/preserved_include_layout_margin_start_24dp"
+        ],
+        [
+          "android:layout_marginTop",
+          "@dimen/preserved_include_layout_margin_top_10dp"
+        ],
+        [
+          "android:layout_marginEnd",
+          "@dimen/preserved_include_layout_margin_end_24dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_edit_persona.xml:prompt_variant_editor"
+      ]
+    },
+    "Widget.App.Preserved.include.ActivityEditUserPersona_ChatSignature": {
+      "parent": "",
+      "source_style": "",
+      "items": [
+        [
+          "android:layout_width",
+          "@dimen/preserved_include_layout_width_0dp"
+        ],
+        [
+          "android:layout_marginStart",
+          "@dimen/signature_host_inset"
+        ],
+        [
+          "android:layout_marginEnd",
+          "@dimen/signature_host_inset"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_edit_user_persona.xml:chat_signature"
+      ]
+    },
+    "Widget.App.Preserved.FloatingActionButton.ActivityImageview_BtnDownload": {
+      "parent": "Widget.Material3.FloatingActionButton.Tertiary",
+      "source_style": "?attr/floatingActionButtonTertiaryStyle",
+      "items": [
+        [
+          "android:layout_marginEnd",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_end_24dp"
+        ],
+        [
+          "android:layout_marginBottom",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_bottom_24dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_imageview.xml:btn_download"
+      ]
+    },
+    "Widget.App.Preserved.FloatingActionButton.ActivityImageview_BtnShare": {
+      "parent": "Widget.Material3.FloatingActionButton.Primary",
+      "source_style": "?attr/floatingActionButtonPrimaryStyle",
+      "items": [
+        [
+          "android:layout_marginEnd",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_end_24dp"
+        ],
+        [
+          "android:layout_marginBottom",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_bottom_24dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_imageview.xml:btn_share"
+      ]
+    },
+    "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityLogitBiasConfigList_BtnAdd": {
+      "parent": "Widget.Material3.ExtendedFloatingActionButton.Icon.Primary",
+      "source_style": "?attr/extendedFloatingActionButtonPrimaryStyle",
+      "items": [
+        [
+          "android:layout_marginEnd",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_end_24dp"
+        ],
+        [
+          "android:layout_marginBottom",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_bottom_24dp"
+        ],
+        [
+          "elevation",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_elevation_6dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_logit_bias_config_list.xml:btn_add"
+      ]
+    },
+    "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityLorebookEntries_BtnAdd": {
+      "parent": "Widget.Material3.ExtendedFloatingActionButton.Icon.Primary",
+      "source_style": "?attr/extendedFloatingActionButtonPrimaryStyle",
+      "items": [
+        [
+          "android:layout_marginEnd",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_end_24dp"
+        ],
+        [
+          "android:layout_marginBottom",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_bottom_24dp"
+        ],
+        [
+          "elevation",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_elevation_6dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_lorebook_entries.xml:btn_add"
+      ]
+    },
+    "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityLorebooksList_BtnAdd": {
+      "parent": "Widget.Material3.ExtendedFloatingActionButton.Icon.Primary",
+      "source_style": "?attr/extendedFloatingActionButtonPrimaryStyle",
+      "items": [
+        [
+          "android:layout_marginEnd",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_end_24dp"
+        ],
+        [
+          "android:layout_marginBottom",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_bottom_24dp"
+        ],
+        [
+          "elevation",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_elevation_6dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_lorebooks_list.xml:btn_add"
+      ]
+    },
+    "Widget.App.Preserved.TextInputLayout.ActivityMemoryAssistantAdvancedSettings_41": {
+      "parent": "Widget.Material3.TextInputLayout.OutlinedBox.Dense",
+      "source_style": "?attr/textInputOutlinedDenseStyle",
+      "items": [
+        [
+          "android:layout_marginTop",
+          "@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_memory_assistant_advanced_settings.xml:41"
+      ]
+    },
+    "Widget.App.Preserved.TextInputLayout.ActivityMemoryAssistantAdvancedSettings_46": {
+      "parent": "Widget.Material3.TextInputLayout.OutlinedBox.Dense",
+      "source_style": "?attr/textInputOutlinedDenseStyle",
+      "items": [
+        [
+          "android:layout_marginTop",
+          "@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_memory_assistant_advanced_settings.xml:46"
+      ]
+    },
+    "Widget.App.Preserved.TextInputLayout.ActivityMemoryEditor_44": {
+      "parent": "Widget.Material3.TextInputLayout.OutlinedBox.Dense",
+      "source_style": "?attr/textInputOutlinedDenseStyle",
+      "items": [
+        [
+          "android:layout_marginTop",
+          "@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_20dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_memory_editor.xml:44"
+      ]
+    },
+    "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityMemoryList_BtnAdd": {
+      "parent": "Widget.Material3.ExtendedFloatingActionButton.Icon.Primary",
+      "source_style": "?attr/extendedFloatingActionButtonPrimaryStyle",
+      "items": [
+        [
+          "android:layout_marginEnd",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_end_24dp"
+        ],
+        [
+          "android:layout_marginBottom",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_bottom_24dp"
+        ],
+        [
+          "elevation",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_elevation_6dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_memory_list.xml:btn_add"
+      ]
+    },
+    "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityMemoryListSimple_BtnAdd": {
+      "parent": "Widget.Material3.ExtendedFloatingActionButton.Icon.Primary",
+      "source_style": "?attr/extendedFloatingActionButtonPrimaryStyle",
+      "items": [
+        [
+          "android:layout_marginEnd",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_end_24dp"
+        ],
+        [
+          "android:layout_marginBottom",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_bottom_24dp"
+        ],
+        [
+          "elevation",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_elevation_6dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_memory_list_simple.xml:btn_add"
+      ]
+    },
+    "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityPersonaList_BtnAdd": {
+      "parent": "Widget.Material3.ExtendedFloatingActionButton.Icon.Primary",
+      "source_style": "?attr/extendedFloatingActionButtonPrimaryStyle",
+      "items": [
+        [
+          "android:layout_marginEnd",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_end_24dp"
+        ],
+        [
+          "android:layout_marginBottom",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_bottom_24dp"
+        ],
+        [
+          "elevation",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_elevation_6dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_persona_list.xml:btn_add"
+      ]
+    },
+    "Widget.App.Preserved.include.ActivityPersonaList_SearchControls": {
+      "parent": "",
+      "source_style": "",
+      "items": [
+        [
+          "android:layout_width",
+          "@dimen/preserved_include_layout_width_0dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_persona_list.xml:search_controls"
+      ]
+    },
+    "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityPromptMemoryList_BtnAdd": {
+      "parent": "Widget.Material3.ExtendedFloatingActionButton.Icon.Primary",
+      "source_style": "?attr/extendedFloatingActionButtonPrimaryStyle",
+      "items": [
+        [
+          "android:layout_marginEnd",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_end_24dp"
+        ],
+        [
+          "android:layout_marginBottom",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_bottom_24dp"
+        ],
+        [
+          "elevation",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_elevation_6dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_prompt_memory_list.xml:btn_add"
+      ]
+    },
+    "Widget.App.Preserved.include.ActivityPromptMemoryList_SearchControls": {
+      "parent": "",
+      "source_style": "",
+      "items": [
+        [
+          "android:layout_width",
+          "@dimen/preserved_include_layout_width_0dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_prompt_memory_list.xml:search_controls"
+      ]
+    },
+    "Widget.App.Preserved.include.ActivitySearch_SearchControls": {
+      "parent": "",
+      "source_style": "",
+      "items": [
+        [
+          "android:layout_width",
+          "@dimen/preserved_include_layout_width_0dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_search.xml:search_controls"
+      ]
+    },
+    "Widget.App.Preserved.include.ActivitySummarizerPrompts_PromptVariantEditor": {
+      "parent": "",
+      "source_style": "",
+      "items": [
+        [
+          "android:layout_marginTop",
+          "@dimen/preserved_include_layout_margin_top_12dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_summarizer_prompts.xml:prompt_variant_editor"
+      ]
+    },
+    "Widget.App.Preserved.ExtendedFloatingActionButton.ActivitySystemPromptsList_BtnAdd": {
+      "parent": "Widget.Material3.ExtendedFloatingActionButton.Icon.Primary",
+      "source_style": "?attr/extendedFloatingActionButtonPrimaryStyle",
+      "items": [
+        [
+          "android:layout_marginEnd",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_end_24dp"
+        ],
+        [
+          "android:layout_marginBottom",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_bottom_24dp"
+        ],
+        [
+          "elevation",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_elevation_6dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_system_prompts_list.xml:btn_add"
+      ]
+    },
+    "Widget.App.Preserved.include.ActivitySystemPromptsList_SearchControls": {
+      "parent": "",
+      "source_style": "",
+      "items": [
+        [
+          "android:layout_width",
+          "@dimen/preserved_include_layout_width_0dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_system_prompts_list.xml:search_controls"
+      ]
+    },
+    "Widget.App.Preserved.TextInputLayout.ActivityWorldDetail_10": {
+      "parent": "Widget.Material3.TextInputLayout.OutlinedBox.Dense",
+      "source_style": "?attr/textInputOutlinedDenseStyle",
+      "items": [
+        [
+          "android:layout_marginTop",
+          "@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_world_detail.xml:10"
+      ]
+    },
+    "Widget.App.Preserved.TextInputLayout.ActivityWorldDetail_12": {
+      "parent": "Widget.Material3.TextInputLayout.OutlinedBox.Dense",
+      "source_style": "?attr/textInputOutlinedDenseStyle",
+      "items": [
+        [
+          "android:layout_marginTop",
+          "@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_world_detail.xml:12"
+      ]
+    },
+    "Widget.App.Preserved.TextInputLayout.ActivityWorldDetail_14": {
+      "parent": "Widget.Material3.TextInputLayout.OutlinedBox.Dense",
+      "source_style": "?attr/textInputOutlinedDenseStyle",
+      "items": [
+        [
+          "android:layout_marginTop",
+          "@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_world_detail.xml:14"
+      ]
+    },
+    "Widget.App.Preserved.TextInputLayout.ActivityWorldDetail_16": {
+      "parent": "Widget.Material3.TextInputLayout.OutlinedBox.Dense",
+      "source_style": "?attr/textInputOutlinedDenseStyle",
+      "items": [
+        [
+          "android:layout_marginTop",
+          "@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_world_detail.xml:16"
+      ]
+    },
+    "Widget.App.Preserved.ExtendedFloatingActionButton.FragmentChatsList_BtnAdd": {
+      "parent": "Widget.Material3.ExtendedFloatingActionButton.Icon.Primary",
+      "source_style": "?attr/extendedFloatingActionButtonPrimaryStyle",
+      "items": [
+        [
+          "android:layout_marginEnd",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_end_24dp"
+        ],
+        [
+          "android:layout_marginBottom",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_bottom_24dp"
+        ],
+        [
+          "elevation",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_elevation_6dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/fragment_chats_list.xml:btn_add"
+      ]
+    },
+    "Widget.App.Preserved.FloatingActionButton.FragmentChatsList_BtnImport": {
+      "parent": "Widget.Material3.ExtendedFloatingActionButton.Icon.Tertiary",
+      "source_style": "?attr/extendedFloatingActionButtonTertiaryStyle",
+      "items": [
+        [
+          "android:layout_marginEnd",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_end_24dp"
+        ],
+        [
+          "android:layout_marginBottom",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_bottom_20dp"
+        ],
+        [
+          "elevation",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_floating_action_button_elevation_6dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/fragment_chats_list.xml:btn_import"
+      ]
+    },
+    "Widget.App.Preserved.FloatingActionButton.FragmentPlayground_BtnTokenize": {
+      "parent": "Widget.Material3.ExtendedFloatingActionButton.Icon.Tertiary",
+      "source_style": "?attr/extendedFloatingActionButtonTertiaryStyle",
+      "items": [
+        [
+          "android:layout_marginEnd",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_end_24dp"
+        ],
+        [
+          "android:layout_marginBottom",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_bottom_144dp"
+        ],
+        [
+          "elevation",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_floating_action_button_elevation_6dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/fragment_playground.xml:btn_tokenize"
+      ]
+    },
+    "Widget.App.Preserved.FloatingActionButton.FragmentPlayground_BtnRun": {
+      "parent": "Widget.Material3.FloatingActionButton.Large.Primary",
+      "source_style": "?attr/floatingActionButtonLargePrimaryStyle",
+      "items": [
+        [
+          "android:layout_marginEnd",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_end_24dp"
+        ],
+        [
+          "android:layout_marginBottom",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_bottom_24dp"
+        ],
+        [
+          "elevation",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_floating_action_button_elevation_6dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/fragment_playground.xml:btn_run"
+      ]
+    },
+    "Widget.App.Preserved.FloatingActionButton.FragmentPlayground_BtnStop": {
+      "parent": "Widget.Material3.FloatingActionButton.Large.Primary",
+      "source_style": "?attr/floatingActionButtonLargePrimaryStyle",
+      "items": [
+        [
+          "android:layout_marginEnd",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_end_24dp"
+        ],
+        [
+          "android:layout_marginBottom",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_bottom_24dp"
+        ],
+        [
+          "elevation",
+          "@dimen/preserved_com_google_android_material_floatingactionbutton_floating_action_button_elevation_6dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/fragment_playground.xml:btn_stop"
+      ]
+    },
+    "Widget.App.Preserved.include.ViewAssistantBotMessage_5": {
+      "parent": "",
+      "source_style": "",
+      "items": [
+        [
+          "android:layout_width",
+          "@dimen/preserved_include_layout_width_0dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/view_assistant_bot_message.xml:5"
+      ]
+    },
+    "Widget.App.Preserved.include.ViewAssistantUserMessage_29": {
+      "parent": "",
+      "source_style": "",
+      "items": [
+        [
+          "android:layout_width",
+          "@dimen/preserved_include_layout_width_0dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/view_assistant_user_message.xml:29"
+      ]
+    },
+    "Widget.App.Preserved.MaterialButton.ViewEmbeddingModelRow_ModelRowAction": {
+      "parent": "Widget.Material3.Button.OutlinedButton",
+      "source_style": "?attr/materialButtonOutlinedStyle",
+      "items": [
+        [
+          "android:layout_marginStart",
+          "@dimen/preserved_com_google_android_material_button_material_button_layout_margin_start_12dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/view_embedding_model_row.xml:model_row_action"
+      ]
+    },
+    "Widget.App.Preserved.TextInputLayout.ViewReviewMemoryCard_18": {
+      "parent": "Widget.Material3.TextInputLayout.OutlinedBox.Dense",
+      "source_style": "?attr/textInputOutlinedDenseStyle",
+      "items": [
+        [
+          "android:layout_marginTop",
+          "@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_8dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/view_review_memory_card.xml:18"
+      ]
     }
   },
   "dimensions": {
@@ -31379,7 +32716,26 @@
       "styles": [
         "Widget.App.Preserved.TextInputLayout.FragmentActivationPrompt_PromptInputLayout",
         "Widget.App.Preserved.TextInputLayout.FragmentEditApiEndpoint_TextInputLayout10",
-        "Widget.App.Preserved.TextInputLayout.FragmentReportContent_TextInputLayout2"
+        "Widget.App.Preserved.TextInputLayout.FragmentReportContent_TextInputLayout2",
+        "Widget.App.Preserved.TextInputLayout.ActivityCampaignDetail_10",
+        "Widget.App.Preserved.TextInputLayout.ActivityCampaignDetail_12",
+        "Widget.App.Preserved.TextInputLayout.ActivityCampaignDetail_14",
+        "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryName",
+        "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryQuantity",
+        "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryIdentity",
+        "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryDisposition",
+        "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryCastStatus",
+        "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryCondition",
+        "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryChanges",
+        "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryDescription",
+        "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryHolder",
+        "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntrySignificance",
+        "Widget.App.Preserved.TextInputLayout.ActivityMemoryAssistantAdvancedSettings_41",
+        "Widget.App.Preserved.TextInputLayout.ActivityMemoryAssistantAdvancedSettings_46",
+        "Widget.App.Preserved.TextInputLayout.ActivityWorldDetail_10",
+        "Widget.App.Preserved.TextInputLayout.ActivityWorldDetail_12",
+        "Widget.App.Preserved.TextInputLayout.ActivityWorldDetail_14",
+        "Widget.App.Preserved.TextInputLayout.ActivityWorldDetail_16"
       ]
     },
     "preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_16dp": {
@@ -31391,7 +32747,8 @@
     "preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_20dp": {
       "value": "20dp",
       "styles": [
-        "Widget.App.Preserved.TextInputLayout.ActivityActivation_TextInputLayout"
+        "Widget.App.Preserved.TextInputLayout.ActivityActivation_TextInputLayout",
+        "Widget.App.Preserved.TextInputLayout.ActivityMemoryEditor_44"
       ]
     },
     "preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_8dp": {
@@ -31399,7 +32756,8 @@
       "styles": [
         "Widget.App.Preserved.TextInputLayout.ActivityMemoryList_SearchBar",
         "Widget.App.Preserved.TextInputLayout.ActivityMemoryListSimple_SearchBar",
-        "Widget.App.Preserved.TextInputLayout.DialogFineRotation_FineRotationInputLayout"
+        "Widget.App.Preserved.TextInputLayout.DialogFineRotation_FineRotationInputLayout",
+        "Widget.App.Preserved.TextInputLayout.ViewReviewMemoryCard_18"
       ]
     },
     "preserved_com_google_android_material_textfield_text_input_layout_layout_width_0dp": {
@@ -31416,7 +32774,8 @@
         "Widget.App.Preserved.TextInputLayout.FragmentActivationPrompt_PromptInputLayout",
         "Widget.App.Preserved.TextInputLayout.FragmentAddChat_4",
         "Widget.App.Preserved.TextInputLayout.FragmentEditApiEndpoint_TextInputLayout10",
-        "Widget.App.Preserved.TextInputLayout.FragmentReportContent_TextInputLayout2"
+        "Widget.App.Preserved.TextInputLayout.FragmentReportContent_TextInputLayout2",
+        "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryTagInput"
       ]
     },
     "preserved_com_google_android_material_textfield_text_input_layout_layout_width_130dp": {
@@ -34242,6 +35601,172 @@
       "styles": [
         "Widget.App.Preserved.WebView.ActivityDocumentation_Webview"
       ]
+    },
+    "preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_end_24dp": {
+      "value": "24dp",
+      "styles": [
+        "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityActivationPromptList_BtnAdd",
+        "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityApiEndpointList_BtnAdd",
+        "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityLogitBiasConfigList_BtnAdd",
+        "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityLorebookEntries_BtnAdd",
+        "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityLorebooksList_BtnAdd",
+        "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityMemoryList_BtnAdd",
+        "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityMemoryListSimple_BtnAdd",
+        "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityPersonaList_BtnAdd",
+        "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityPromptMemoryList_BtnAdd",
+        "Widget.App.Preserved.ExtendedFloatingActionButton.ActivitySystemPromptsList_BtnAdd",
+        "Widget.App.Preserved.ExtendedFloatingActionButton.FragmentChatsList_BtnAdd"
+      ]
+    },
+    "preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_bottom_24dp": {
+      "value": "24dp",
+      "styles": [
+        "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityActivationPromptList_BtnAdd",
+        "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityApiEndpointList_BtnAdd",
+        "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityLogitBiasConfigList_BtnAdd",
+        "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityLorebookEntries_BtnAdd",
+        "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityLorebooksList_BtnAdd",
+        "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityMemoryList_BtnAdd",
+        "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityMemoryListSimple_BtnAdd",
+        "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityPersonaList_BtnAdd",
+        "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityPromptMemoryList_BtnAdd",
+        "Widget.App.Preserved.ExtendedFloatingActionButton.ActivitySystemPromptsList_BtnAdd",
+        "Widget.App.Preserved.ExtendedFloatingActionButton.FragmentChatsList_BtnAdd"
+      ]
+    },
+    "preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_elevation_6dp": {
+      "value": "6dp",
+      "styles": [
+        "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityActivationPromptList_BtnAdd",
+        "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityApiEndpointList_BtnAdd",
+        "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityLogitBiasConfigList_BtnAdd",
+        "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityLorebookEntries_BtnAdd",
+        "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityLorebooksList_BtnAdd",
+        "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityMemoryList_BtnAdd",
+        "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityMemoryListSimple_BtnAdd",
+        "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityPersonaList_BtnAdd",
+        "Widget.App.Preserved.ExtendedFloatingActionButton.ActivityPromptMemoryList_BtnAdd",
+        "Widget.App.Preserved.ExtendedFloatingActionButton.ActivitySystemPromptsList_BtnAdd",
+        "Widget.App.Preserved.ExtendedFloatingActionButton.FragmentChatsList_BtnAdd"
+      ]
+    },
+    "preserved_include_layout_width_0dp": {
+      "value": "0dp",
+      "styles": [
+        "Widget.App.Preserved.include.ActivityActivationPromptList_SearchControls",
+        "Widget.App.Preserved.include.ActivityEditPersona_ChatSignature",
+        "Widget.App.Preserved.include.ActivityEditPersona_PromptVariantEditor",
+        "Widget.App.Preserved.include.ActivityEditUserPersona_ChatSignature",
+        "Widget.App.Preserved.include.ActivityPersonaList_SearchControls",
+        "Widget.App.Preserved.include.ActivityPromptMemoryList_SearchControls",
+        "Widget.App.Preserved.include.ActivitySearch_SearchControls",
+        "Widget.App.Preserved.include.ActivitySystemPromptsList_SearchControls",
+        "Widget.App.Preserved.include.ViewAssistantBotMessage_5",
+        "Widget.App.Preserved.include.ViewAssistantUserMessage_29"
+      ]
+    },
+    "preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_bottom_end_4dp": {
+      "value": "4dp",
+      "styles": [
+        "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryTagInput"
+      ]
+    },
+    "preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_bottom_start_4dp": {
+      "value": "4dp",
+      "styles": [
+        "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryTagInput"
+      ]
+    },
+    "preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_top_end_4dp": {
+      "value": "4dp",
+      "styles": [
+        "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryTagInput"
+      ]
+    },
+    "preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_top_start_4dp": {
+      "value": "4dp",
+      "styles": [
+        "Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryTagInput"
+      ]
+    },
+    "preserved_include_layout_margin_start_24dp": {
+      "value": "24dp",
+      "styles": [
+        "Widget.App.Preserved.include.ActivityEditPersona_PromptVariantEditor"
+      ]
+    },
+    "preserved_include_layout_margin_top_10dp": {
+      "value": "10dp",
+      "styles": [
+        "Widget.App.Preserved.include.ActivityEditPersona_PromptVariantEditor"
+      ]
+    },
+    "preserved_include_layout_margin_end_24dp": {
+      "value": "24dp",
+      "styles": [
+        "Widget.App.Preserved.include.ActivityEditPersona_PromptVariantEditor"
+      ]
+    },
+    "preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_end_24dp": {
+      "value": "24dp",
+      "styles": [
+        "Widget.App.Preserved.FloatingActionButton.ActivityImageview_BtnDownload",
+        "Widget.App.Preserved.FloatingActionButton.ActivityImageview_BtnShare",
+        "Widget.App.Preserved.FloatingActionButton.FragmentChatsList_BtnImport",
+        "Widget.App.Preserved.FloatingActionButton.FragmentPlayground_BtnTokenize",
+        "Widget.App.Preserved.FloatingActionButton.FragmentPlayground_BtnRun",
+        "Widget.App.Preserved.FloatingActionButton.FragmentPlayground_BtnStop"
+      ]
+    },
+    "preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_bottom_24dp": {
+      "value": "24dp",
+      "styles": [
+        "Widget.App.Preserved.FloatingActionButton.ActivityImageview_BtnDownload",
+        "Widget.App.Preserved.FloatingActionButton.ActivityImageview_BtnShare",
+        "Widget.App.Preserved.FloatingActionButton.FragmentPlayground_BtnRun",
+        "Widget.App.Preserved.FloatingActionButton.FragmentPlayground_BtnStop"
+      ]
+    },
+    "preserved_include_layout_margin_top_12dp": {
+      "value": "12dp",
+      "styles": [
+        "Widget.App.Preserved.include.ActivitySummarizerPrompts_PromptVariantEditor"
+      ]
+    },
+    "preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_bottom_20dp": {
+      "value": "20dp",
+      "styles": [
+        "Widget.App.Preserved.FloatingActionButton.FragmentChatsList_BtnImport"
+      ]
+    },
+    "preserved_com_google_android_material_floatingactionbutton_floating_action_button_elevation_6dp": {
+      "value": "6dp",
+      "styles": [
+        "Widget.App.Preserved.FloatingActionButton.FragmentChatsList_BtnImport",
+        "Widget.App.Preserved.FloatingActionButton.FragmentPlayground_BtnTokenize",
+        "Widget.App.Preserved.FloatingActionButton.FragmentPlayground_BtnRun",
+        "Widget.App.Preserved.FloatingActionButton.FragmentPlayground_BtnStop"
+      ]
+    },
+    "preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_bottom_144dp": {
+      "value": "144dp",
+      "styles": [
+        "Widget.App.Preserved.FloatingActionButton.FragmentPlayground_BtnTokenize"
+      ]
+    },
+    "preserved_com_google_android_material_button_material_button_layout_margin_start_12dp": {
+      "value": "12dp",
+      "styles": [
+        "Widget.App.Preserved.MaterialButton.ViewEmbeddingModelRow_ModelRowAction"
+      ]
+    },
+    "preserved_progress_bar_layout_width_22dp": {
+      "value": "22dp",
+      "styles": []
+    },
+    "preserved_progress_bar_layout_height_22dp": {
+      "value": "22dp",
+      "styles": []
     }
   },
   "baseline_commit": "e0f673f54c4c8f0592c73b53193eb101ea8e78d4",
@@ -34283,5 +35808,21 @@
       "style": "Widget.App.TextInput.Default",
       "parent": "Widget.Material3.TextInputLayout.OutlinedBox"
     }
-  }
+  },
+  "direct_dimensions": [
+    {
+      "layout": "app/src/main/res/layout/view_memory_pending_card.xml",
+      "identity": "@+id/pending_loading",
+      "attribute": "android:layout_width",
+      "dimension": "preserved_progress_bar_layout_width_22dp",
+      "value": "22dp"
+    },
+    {
+      "layout": "app/src/main/res/layout/view_memory_pending_card.xml",
+      "identity": "@+id/pending_loading",
+      "attribute": "android:layout_height",
+      "dimension": "preserved_progress_bar_layout_height_22dp",
+      "value": "22dp"
+    }
+  ]
 }

@@ -3344,6 +3344,57 @@ This is an extraction checkpoint, not a claim of completed screen conversion. Ru
 | `Widget.App.Preserved.TextInputEditText.ViewSummarySection_SummarySectionText` | `Widget.App.Field.Box` | `view_summary_section.xml:summary_section_text` |
 | `Widget.App.Preserved.ConstraintLayout.ViewSystemPromptItem_Ui` | Theme/default widget style | `view_system_prompt_item.xml:ui` |
 | `Widget.App.Preserved.TextView.ViewSystemPromptItem_SystemPromptTitle` | Theme/default widget style | `view_system_prompt_item.xml:system_prompt_title` |
+| `Widget.App.Preserved.ExtendedFloatingActionButton.ActivityActivationPromptList_BtnAdd` | `?attr/extendedFloatingActionButtonPrimaryStyle` | `activity_activation_prompt_list.xml:btn_add` |
+| `Widget.App.Preserved.include.ActivityActivationPromptList_SearchControls` | Theme/default widget style | `activity_activation_prompt_list.xml:search_controls` |
+| `Widget.App.Preserved.ExtendedFloatingActionButton.ActivityApiEndpointList_BtnAdd` | `?attr/extendedFloatingActionButtonPrimaryStyle` | `activity_api_endpoint_list.xml:btn_add` |
+| `Widget.App.Preserved.TextInputLayout.ActivityCampaignDetail_10` | `?attr/textInputOutlinedDenseStyle` | `activity_campaign_detail.xml:10` |
+| `Widget.App.Preserved.TextInputLayout.ActivityCampaignDetail_12` | `?attr/textInputOutlinedDenseStyle` | `activity_campaign_detail.xml:12` |
+| `Widget.App.Preserved.TextInputLayout.ActivityCampaignDetail_14` | `?attr/textInputOutlinedDenseStyle` | `activity_campaign_detail.xml:14` |
+| `Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryName` | `?attr/textInputOutlinedDenseStyle` | `activity_card_entry_editor.xml:layout_entry_name` |
+| `Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryQuantity` | `?attr/textInputOutlinedDenseStyle` | `activity_card_entry_editor.xml:layout_entry_quantity` |
+| `Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryIdentity` | `?attr/textInputOutlinedDenseStyle` | `activity_card_entry_editor.xml:layout_entry_identity` |
+| `Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryDisposition` | `?attr/textInputOutlinedDenseStyle` | `activity_card_entry_editor.xml:layout_entry_disposition` |
+| `Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryCastStatus` | `?attr/textInputOutlinedDenseStyle` | `activity_card_entry_editor.xml:layout_entry_cast_status` |
+| `Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryCondition` | `?attr/textInputOutlinedDenseStyle` | `activity_card_entry_editor.xml:layout_entry_condition` |
+| `Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryChanges` | `?attr/textInputOutlinedDenseStyle` | `activity_card_entry_editor.xml:layout_entry_changes` |
+| `Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryDescription` | `?attr/textInputOutlinedDenseStyle` | `activity_card_entry_editor.xml:layout_entry_description` |
+| `Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryHolder` | `?attr/textInputOutlinedDenseStyle` | `activity_card_entry_editor.xml:layout_entry_holder` |
+| `Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntrySignificance` | `?attr/textInputOutlinedDenseStyle` | `activity_card_entry_editor.xml:layout_entry_significance` |
+| `Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryTagInput` | `?attr/textInputOutlinedDenseStyle` | `activity_card_entry_editor.xml:layout_entry_tag_input` |
+| `Widget.App.Preserved.include.ActivityEditPersona_ChatSignature` | Theme/default widget style | `activity_edit_persona.xml:chat_signature` |
+| `Widget.App.Preserved.include.ActivityEditPersona_PromptVariantEditor` | Theme/default widget style | `activity_edit_persona.xml:prompt_variant_editor` |
+| `Widget.App.Preserved.include.ActivityEditUserPersona_ChatSignature` | Theme/default widget style | `activity_edit_user_persona.xml:chat_signature` |
+| `Widget.App.Preserved.FloatingActionButton.ActivityImageview_BtnDownload` | `?attr/floatingActionButtonTertiaryStyle` | `activity_imageview.xml:btn_download` |
+| `Widget.App.Preserved.FloatingActionButton.ActivityImageview_BtnShare` | `?attr/floatingActionButtonPrimaryStyle` | `activity_imageview.xml:btn_share` |
+| `Widget.App.Preserved.ExtendedFloatingActionButton.ActivityLogitBiasConfigList_BtnAdd` | `?attr/extendedFloatingActionButtonPrimaryStyle` | `activity_logit_bias_config_list.xml:btn_add` |
+| `Widget.App.Preserved.ExtendedFloatingActionButton.ActivityLorebookEntries_BtnAdd` | `?attr/extendedFloatingActionButtonPrimaryStyle` | `activity_lorebook_entries.xml:btn_add` |
+| `Widget.App.Preserved.ExtendedFloatingActionButton.ActivityLorebooksList_BtnAdd` | `?attr/extendedFloatingActionButtonPrimaryStyle` | `activity_lorebooks_list.xml:btn_add` |
+| `Widget.App.Preserved.TextInputLayout.ActivityMemoryAssistantAdvancedSettings_41` | `?attr/textInputOutlinedDenseStyle` | `activity_memory_assistant_advanced_settings.xml:41` |
+| `Widget.App.Preserved.TextInputLayout.ActivityMemoryAssistantAdvancedSettings_46` | `?attr/textInputOutlinedDenseStyle` | `activity_memory_assistant_advanced_settings.xml:46` |
+| `Widget.App.Preserved.TextInputLayout.ActivityMemoryEditor_44` | `?attr/textInputOutlinedDenseStyle` | `activity_memory_editor.xml:44` |
+| `Widget.App.Preserved.ExtendedFloatingActionButton.ActivityMemoryList_BtnAdd` | `?attr/extendedFloatingActionButtonPrimaryStyle` | `activity_memory_list.xml:btn_add` |
+| `Widget.App.Preserved.ExtendedFloatingActionButton.ActivityMemoryListSimple_BtnAdd` | `?attr/extendedFloatingActionButtonPrimaryStyle` | `activity_memory_list_simple.xml:btn_add` |
+| `Widget.App.Preserved.ExtendedFloatingActionButton.ActivityPersonaList_BtnAdd` | `?attr/extendedFloatingActionButtonPrimaryStyle` | `activity_persona_list.xml:btn_add` |
+| `Widget.App.Preserved.include.ActivityPersonaList_SearchControls` | Theme/default widget style | `activity_persona_list.xml:search_controls` |
+| `Widget.App.Preserved.ExtendedFloatingActionButton.ActivityPromptMemoryList_BtnAdd` | `?attr/extendedFloatingActionButtonPrimaryStyle` | `activity_prompt_memory_list.xml:btn_add` |
+| `Widget.App.Preserved.include.ActivityPromptMemoryList_SearchControls` | Theme/default widget style | `activity_prompt_memory_list.xml:search_controls` |
+| `Widget.App.Preserved.include.ActivitySearch_SearchControls` | Theme/default widget style | `activity_search.xml:search_controls` |
+| `Widget.App.Preserved.include.ActivitySummarizerPrompts_PromptVariantEditor` | Theme/default widget style | `activity_summarizer_prompts.xml:prompt_variant_editor` |
+| `Widget.App.Preserved.ExtendedFloatingActionButton.ActivitySystemPromptsList_BtnAdd` | `?attr/extendedFloatingActionButtonPrimaryStyle` | `activity_system_prompts_list.xml:btn_add` |
+| `Widget.App.Preserved.include.ActivitySystemPromptsList_SearchControls` | Theme/default widget style | `activity_system_prompts_list.xml:search_controls` |
+| `Widget.App.Preserved.TextInputLayout.ActivityWorldDetail_10` | `?attr/textInputOutlinedDenseStyle` | `activity_world_detail.xml:10` |
+| `Widget.App.Preserved.TextInputLayout.ActivityWorldDetail_12` | `?attr/textInputOutlinedDenseStyle` | `activity_world_detail.xml:12` |
+| `Widget.App.Preserved.TextInputLayout.ActivityWorldDetail_14` | `?attr/textInputOutlinedDenseStyle` | `activity_world_detail.xml:14` |
+| `Widget.App.Preserved.TextInputLayout.ActivityWorldDetail_16` | `?attr/textInputOutlinedDenseStyle` | `activity_world_detail.xml:16` |
+| `Widget.App.Preserved.ExtendedFloatingActionButton.FragmentChatsList_BtnAdd` | `?attr/extendedFloatingActionButtonPrimaryStyle` | `fragment_chats_list.xml:btn_add` |
+| `Widget.App.Preserved.FloatingActionButton.FragmentChatsList_BtnImport` | `?attr/extendedFloatingActionButtonTertiaryStyle` | `fragment_chats_list.xml:btn_import` |
+| `Widget.App.Preserved.FloatingActionButton.FragmentPlayground_BtnTokenize` | `?attr/extendedFloatingActionButtonTertiaryStyle` | `fragment_playground.xml:btn_tokenize` |
+| `Widget.App.Preserved.FloatingActionButton.FragmentPlayground_BtnRun` | `?attr/floatingActionButtonLargePrimaryStyle` | `fragment_playground.xml:btn_run` |
+| `Widget.App.Preserved.FloatingActionButton.FragmentPlayground_BtnStop` | `?attr/floatingActionButtonLargePrimaryStyle` | `fragment_playground.xml:btn_stop` |
+| `Widget.App.Preserved.include.ViewAssistantBotMessage_5` | Theme/default widget style | `view_assistant_bot_message.xml:5` |
+| `Widget.App.Preserved.include.ViewAssistantUserMessage_29` | Theme/default widget style | `view_assistant_user_message.xml:29` |
+| `Widget.App.Preserved.MaterialButton.ViewEmbeddingModelRow_ModelRowAction` | `?attr/materialButtonOutlinedStyle` | `view_embedding_model_row.xml:model_row_action` |
+| `Widget.App.Preserved.TextInputLayout.ViewReviewMemoryCard_18` | `?attr/textInputOutlinedDenseStyle` | `view_review_memory_card.xml:18` |
 
 ### Extracted Named Dimensions
 
@@ -3417,6 +3468,7 @@ This is an extraction checkpoint, not a claim of completed screen conversion. Ru
 | `preserved_com_google_android_material_button_material_button_layout_margin_end_6dp` | `6dp` |
 | `preserved_com_google_android_material_button_material_button_layout_margin_horizontal_16dp` | `16dp` |
 | `preserved_com_google_android_material_button_material_button_layout_margin_horizontal_8dp` | `8dp` |
+| `preserved_com_google_android_material_button_material_button_layout_margin_start_12dp` | `12dp` |
 | `preserved_com_google_android_material_button_material_button_layout_margin_start_14dp` | `14dp` |
 | `preserved_com_google_android_material_button_material_button_layout_margin_start_24dp` | `24dp` |
 | `preserved_com_google_android_material_button_material_button_layout_margin_start_4dp` | `4dp` |
@@ -3470,6 +3522,14 @@ This is an extraction checkpoint, not a claim of completed screen conversion. Ru
 | `preserved_com_google_android_material_chip_chip_group_chip_spacing_vertical_6dp` | `6dp` |
 | `preserved_com_google_android_material_chip_chip_group_layout_margin_top_6dp` | `6dp` |
 | `preserved_com_google_android_material_chip_chip_group_layout_margin_top_8dp` | `8dp` |
+| `preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_elevation_6dp` | `6dp` |
+| `preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_bottom_24dp` | `24dp` |
+| `preserved_com_google_android_material_floatingactionbutton_extended_floating_action_button_layout_margin_end_24dp` | `24dp` |
+| `preserved_com_google_android_material_floatingactionbutton_floating_action_button_elevation_6dp` | `6dp` |
+| `preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_bottom_144dp` | `144dp` |
+| `preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_bottom_20dp` | `20dp` |
+| `preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_bottom_24dp` | `24dp` |
+| `preserved_com_google_android_material_floatingactionbutton_floating_action_button_layout_margin_end_24dp` | `24dp` |
 | `preserved_com_google_android_material_loadingindicator_loading_indicator_elevation_1dp` | `1dp` |
 | `preserved_com_google_android_material_loadingindicator_loading_indicator_indicator_size_56dp` | `56dp` |
 | `preserved_com_google_android_material_loadingindicator_loading_indicator_indicator_size_72dp` | `72dp` |
@@ -3515,12 +3575,16 @@ This is an extraction checkpoint, not a claim of completed screen conversion. Ru
 | `preserved_com_google_android_material_textfield_text_input_edit_text_padding_12dp` | `12dp` |
 | `preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_bottom_end_16dp` | `16dp` |
 | `preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_bottom_end_24dp` | `24dp` |
+| `preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_bottom_end_4dp` | `4dp` |
 | `preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_bottom_start_16dp` | `16dp` |
 | `preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_bottom_start_24dp` | `24dp` |
+| `preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_bottom_start_4dp` | `4dp` |
 | `preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_top_end_16dp` | `16dp` |
 | `preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_top_end_24dp` | `24dp` |
+| `preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_top_end_4dp` | `4dp` |
 | `preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_top_start_16dp` | `16dp` |
 | `preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_top_start_24dp` | `24dp` |
+| `preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_top_start_4dp` | `4dp` |
 | `preserved_com_google_android_material_textfield_text_input_layout_layout_margin_end_16dp` | `16dp` |
 | `preserved_com_google_android_material_textfield_text_input_layout_layout_margin_end_24dp` | `24dp` |
 | `preserved_com_google_android_material_textfield_text_input_layout_layout_margin_end_8dp` | `8dp` |
@@ -3656,6 +3720,11 @@ This is an extraction checkpoint, not a claim of completed screen conversion. Ru
 | `preserved_image_view_padding_4dp` | `4dp` |
 | `preserved_image_view_padding_64dp` | `64dp` |
 | `preserved_image_view_padding_6dp` | `6dp` |
+| `preserved_include_layout_margin_end_24dp` | `24dp` |
+| `preserved_include_layout_margin_start_24dp` | `24dp` |
+| `preserved_include_layout_margin_top_10dp` | `10dp` |
+| `preserved_include_layout_margin_top_12dp` | `12dp` |
+| `preserved_include_layout_width_0dp` | `0dp` |
 | `preserved_linear_layout_elevation_10dp` | `10dp` |
 | `preserved_linear_layout_layout_height_0dp` | `0dp` |
 | `preserved_linear_layout_layout_height_160dp` | `160dp` |
@@ -3765,6 +3834,8 @@ This is an extraction checkpoint, not a claim of completed screen conversion. Ru
 | `preserved_org_teslasoft_assistant_ui_widgets_parameter_section_header_layout_width_0dp` | `0dp` |
 | `preserved_org_teslasoft_assistant_ui_widgets_parameter_section_header_padding_top_24dp` | `24dp` |
 | `preserved_org_teslasoft_assistant_ui_widgets_sampling_parameter_control_layout_width_0dp` | `0dp` |
+| `preserved_progress_bar_layout_height_22dp` | `22dp` |
+| `preserved_progress_bar_layout_width_22dp` | `22dp` |
 | `preserved_radio_button_padding_vertical_16dp` | `16dp` |
 | `preserved_radio_group_layout_margin_end_24dp` | `24dp` |
 | `preserved_radio_group_layout_margin_start_24dp` | `24dp` |
@@ -3927,3 +3998,29 @@ These aliases inherit the pinned Material library’s current defaults without c
 | `listPopupWindowStyle` | `Widget.App.PopupMenu.List.Default` | `Widget.Material3.PopupMenu.ListPopupWindow` |
 | `circularProgressIndicatorStyle` | `Widget.App.ProgressCircular.Default` | `Widget.Material3.CircularProgressIndicator` |
 | `textInputStyle` | `Widget.App.TextInput.Default` | `Widget.Material3.TextInputLayout.OutlinedBox` |
+
+
+## Runtime Color Roles
+
+`UiAppearance.color` and `.colors` read colors and state lists from the current context’s theme. They contain no fixed palette fallback. Runtime binders and state changes keep their original conditions and data. The runtime extraction catalog records each replaced color read, its unchanged default target, and a checksum proving that reversing those reads recovers the original implementation.
+
+| Theme Role | Unchanged Default Target |
+|---|---|
+| `appAccentForegroundColor` | `@color/accent_900` |
+| `appDefaultPromptMarkerColor` | `@color/light_green` |
+| `appDisabledIconColor` | `@color/disabled_icon` |
+| `appLogErrorHighlightColor` | `@color/light_red` |
+| `appModelSelectedTextColor` | `@color/accent_250` |
+| `appSelectedTileSubtitleColor` | `@color/text_subtitle_inv` |
+| `appSelectedTileTitleColor` | `@color/text_title_inv` |
+| `appSubtleTextColor` | `@color/text_subtitle` |
+| `appSwipeDeleteActiveBackgroundColor` | `@color/delete_tint_active` |
+| `appSwipeDeleteBackgroundColor` | `@color/delete_tint` |
+| `appSwipePinActiveBackgroundColor` | `@color/pin_tint_active` |
+| `appSwipePinBackgroundColor` | `@color/pin_tint` |
+| `appTextColor` | `@color/text` |
+| `appTitleTextColor` | `@color/text_title` |
+| `appTransparentColor` | `@color/transparent` |
+| `appWindowBackgroundColor` | `@color/window_background` |
+
+The platform small-spinner variant keeps its `?android:attr/progressBarStyleSmall` reference, so Android retains its API-specific appearance. Its existing 22dp width and height now come from separately named shared dimensions; there is no new fixed parent substituting for the platform theme.
