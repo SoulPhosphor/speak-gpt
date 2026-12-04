@@ -5,6 +5,8 @@ import android.view.ContextThemeWrapper
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import android.util.TypedValue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -59,4 +61,52 @@ class RuntimeAppearanceTest {
             assertEquals(UiAppearance.color(second, role), UiAppearance.colors(second, role).defaultColor)
         }
     }
+    private fun catalogs(): List<JSONObject> = listOf(
+        "runtime-color-extraction", "runtime-size-extraction",
+        "runtime-state-extraction", "runtime-geometry-extraction", "runtime-extra-extraction"
+    ).mapNotNull { name ->
+        listOf(File(".github/appearance/$name.json"), File("../.github/appearance/$name.json"))
+            .firstOrNull { it.exists() }?.let { JSONObject(it.readText()) }
+    }
+
+    @Test fun everyRuntimeNumberKeepsItsOriginalValueAndUnit() {
+        val context = context()
+        val resources = context.resources
+        val resourcePackage = resources.getResourcePackageName(R.attr.appTextColor)
+        for (catalog in catalogs()) {
+            val dimensions = catalog.optJSONObject("dimensions") ?: JSONObject()
+            for (name in dimensions.keys()) {
+                val encoded = dimensions.getString(name)
+                val amount = encoded.dropLast(2).toFloat()
+                val unit = when (encoded.takeLast(2)) {
+                    "dp" -> TypedValue.COMPLEX_UNIT_DIP
+                    "sp" -> TypedValue.COMPLEX_UNIT_SP
+                    "px" -> TypedValue.COMPLEX_UNIT_PX
+                    else -> error("Unknown dimension unit: $encoded")
+                }
+                val id = resources.getIdentifier(name, "dimen", resourcePackage)
+                assertNotEquals("Missing dimension $name", 0, id)
+                val expected = TypedValue.applyDimension(unit, amount, resources.displayMetrics)
+                assertEquals(name, expected, UiAppearance.dimension(resources, id), 0f)
+                assertEquals(name, expected.toInt(), UiAppearance.pixels(resources, id))
+                assertEquals(name, amount, UiAppearance.logicalDimension(resources, id), 0f)
+            }
+            val numeric = catalog.optJSONObject("numeric_attributes") ?: JSONObject()
+            for (name in numeric.keys()) {
+                val definition = numeric.getJSONObject(name)
+                val role = resources.getIdentifier(name, "attr", resourcePackage)
+                assertNotEquals("Missing numeric role $name", 0, role)
+                if (definition.getString("kind") == "float") {
+                    assertEquals(name, definition.getString("value").toFloat(),
+                        UiAppearance.opacity(context, role), 0f)
+                } else {
+                    assertEquals(name, definition.getString("value").toInt(),
+                        UiAppearance.integer(context, role))
+                }
+            }
+        }
+        assertNull("The drawer retains its existing null typeface",
+            UiAppearance.font(context, R.attr.appDrawerFontFamily))
+    }
+
 }
