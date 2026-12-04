@@ -61,6 +61,7 @@ def expand_layout(element, styles, dimensions, palette_aliases=None, style_catal
 def verify(root):
     styles = named_resources(root / 'app/src/main/res/values/themes.xml', 'style')
     dimensions = named_resources(root / 'app/src/main/res/values/dimens.xml', 'dimen')
+    colors = named_resources(root / 'app/src/main/res/values/colors.xml', 'color')
     baseline = json.loads((root / '.github/appearance/layout-baseline.json').read_text())
     catalog = json.loads((root / '.github/appearance/extraction-catalog.json').read_text())
     problems = []
@@ -100,6 +101,9 @@ def verify(root):
             old = sources.setdefault(file['path'], file['original_normalized_sha256'])
             if old != file['original_normalized_sha256']:
                 problems.append(file['path'] + ': inconsistent source preservation baseline')
+        for name, value in stage.get('colors', {}).items():
+            if name not in colors or colors[name].text != value:
+                problems.append(f'{name}: code-built color changed its original value')
         for name, value in stage.get('dimensions', {}).items():
             if name not in dimensions or dimensions[name].text != value:
                 problems.append(f'{name}: code-built dimension changed its number or unit')

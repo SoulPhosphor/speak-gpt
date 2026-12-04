@@ -2692,7 +2692,7 @@ The complete style and named-value index appears at the end of this document.
 
 The **Appearance Preservation** workflow builds the recorded original production source and the proposed source as separate debug APKs. It injects the same debug-only screenshot host and layout catalog into the original tree. Both APKs render every converted layout on the same Android 15 emulator at 360 × 800dp with normal and 150% text. Missing images, failed inflation, different dimensions, or any changed pixel fail the comparison; the workflow archives both image sets and differences.
 
-These are Android emulator layout-inflation screenshots. They do not establish navigation, populated data, hidden states, or coverage of controls constructed by activity code. Those need their own runtime checks when converted. No screenshot pass is claimed until the workflow actually succeeds. The snapshot host adds no production screen or navigation route.
+The harness also renders 32 programmatic component states: crop images and rotation dials, parameter headers, conversation-mode choices, normal/error/disabled fields, determinate progress indicators, both existing dialog variants, and the production dropdown with a disabled option. These exercise production constructors and state methods. They do not establish complete live navigation or every data-populated screen and hidden state; that coverage remains unverified. No final screenshot pass is claimed until the latest workflow succeeds. The snapshot host adds no production screen or navigation route.
 
 
 ## Remaining Layout Color Roles

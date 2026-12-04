@@ -34,7 +34,10 @@ jobs:
           (
             cd "$worktree"
             python3 .github/scripts/complete_appearance_checkpoint.py
-            git add app/src/main app/build.gradle .github/appearance .github/scripts/verify-appearance-extraction.py ui-style-guide.md app/src/androidTest/assets/appearance/layouts.txt
+            python3 .github/scripts/update-ui-style-guide.py
+            rm .github/scripts/appearance_migration_common.py .github/scripts/migrate_runtime_dimensions.py .github/scripts/migrate_runtime_states.py .github/scripts/migrate_runtime_geometry.py .github/scripts/finalize_runtime_migration.py .github/scripts/complete_appearance_checkpoint.py .github/workflows/stylesheet-extraction-checkpoint.yml
+            git add -u
+            git add .github/appearance
             git diff --cached --binary > "$RUNNER_TEMP/complete-stylesheet.patch"
           )
           git apply --binary "$RUNNER_TEMP/complete-stylesheet.patch"

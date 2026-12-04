@@ -9,9 +9,10 @@ from pathlib import Path
 import re
 import sys
 import xml.etree.ElementTree as ET
-from appearance_migration_common import code, mask, end_balanced
+from ui_appearance_source import code, mask, end_balanced
 import hashlib
 import json
+import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
 FROZEN_NAME = re.compile(r'voice|whisper|tts|speech|keyboard|composer', re.I)
@@ -178,6 +179,8 @@ def main():
     if problems:
         print(f'{len(problems)} direct appearance settings remain.', file=sys.stderr)
         return 1
+    subprocess.run([sys.executable, str(args.root / '.github/scripts/update-ui-style-guide.py'),
+                    '--root', str(args.root), '--check'], check=True)
     print('No direct appearance settings in the editable app UI. No per-line exceptions.')
     return 0
 
