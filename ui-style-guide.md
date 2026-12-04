@@ -324,6 +324,15 @@ notices. First user: failed **Delete Conversation Index** in RAG Active Memory
 Settings. The section's counts and ongoing condition keep using
 `Widget.App.Section.Status`.
 
+## Phone notifications
+
+Android draws notifications and decides most of their look; a notification
+only supplies text. A line in a notification that reports a temporary
+problem (for example the Hands-Free notification's "Memory Functions Limited
+Due to Low Memory") asks for `@color/notification_error_text` through a text
+colour span. Android may ignore the colour, especially in call-style or
+promoted notifications, so the wording alone must make the problem clear.
+
 ## Dialogs
 
 ### Standard dialog theme

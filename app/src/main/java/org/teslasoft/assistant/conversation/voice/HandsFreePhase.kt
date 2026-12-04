@@ -62,4 +62,14 @@ object HandsFreeNotificationText {
     /** The line under the title: the chat's name, or the existing return hint when it has none. */
     fun text(chatName: String?, fallback: String): String =
         chatName?.takeIf { it.isNotBlank() } ?: fallback
+
+    /**
+     * The lines under the title, top first: while memory functions are
+     * limited for lack of memory, [limitedNotice] first (shown as a temporary
+     * problem), then the chat line. [notice] is the index of the notice, or -1.
+     */
+    class Lines(val lines: List<String>, val notice: Int)
+
+    fun lines(chatLine: String, memoryLimited: Boolean, limitedNotice: String): Lines =
+        if (memoryLimited) Lines(listOf(limitedNotice, chatLine), 0) else Lines(listOf(chatLine), -1)
 }

@@ -505,6 +505,9 @@ object ConversationIndexRuntime {
             }
             lastPreparationFailure = null
             if (worker == null) {
+                // Voice holding the model for memory started meanwhile: the pass is
+                // continued when the hold ends; the model is not missing (Part A).
+                if (!WhisperActivity.shared.mayRunBackground()) return@shared null
                 events.modelUnavailable(null)
                 return@shared null
             }

@@ -3151,6 +3151,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         val startedChat = chatId
         val startedName = chatName
         org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryStore.started(applicationContext, startedChat, startedName, sessionId)
+        org.teslasoft.assistant.conversation.voice.VoiceMemoryRelief.handsFreeStarted(this)
         try {
             HandsFreeService.start(this, owner, chatName)
         } catch (e: Exception) {
@@ -3169,6 +3170,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         // The conversation ended while the app ran: there is nothing to recover.
         val endedChat = chatId
         org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryStore.clearFor(applicationContext, endedChat, sessionId)
+        org.teslasoft.assistant.conversation.voice.VoiceMemoryRelief.handsFreeEnded(this)
         // System Logs records a running conversation ending, and why.
         if (serviceOwned) {
             org.teslasoft.assistant.util.ResourceDiagnostics.handsFreeEnded(this, reason)

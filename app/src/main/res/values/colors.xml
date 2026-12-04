@@ -57,6 +57,8 @@
     <color name="bottom_navbar">@color/accent_900</color>
     <color name="button">@color/accent_900</color>
     <color name="error">#FF6060</color>
+    <!-- A temporary problem line in a phone notification (ui-style-guide.md, Notifications). -->
+    <color name="notification_error_text">@color/error</color>
     <color name="success">#DFFFDA</color>
     <color name="gray">#99999999</color>
     <color name="window_background">#1b1b1e</color>

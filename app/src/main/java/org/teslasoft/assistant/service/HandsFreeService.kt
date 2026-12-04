@@ -158,6 +158,12 @@ class HandsFreeService : Service() {
          * service of the same conversation to show instead of a second one.
          * Null while no hands-free conversation runs.
          */
+        /** Memory functions became limited or available again: the notification shows it. */
+        fun memoryLimitedChanged(@Suppress("UNUSED_PARAMETER") context: Context) {
+            val service = activeService ?: return
+            service.mainHandler.post { service.refreshNotification() }
+        }
+
         fun sharedNotification(owner: SessionOwner?): Notification? {
             val service = activeService ?: return null
             if (owner == null || !runningFor(owner)) return null
@@ -171,6 +177,35 @@ class HandsFreeService : Service() {
     @Volatile private var chatId: String? = null
     @Volatile private var chatName: String? = null
     @Volatile private var phase: HandsFreePhase = HandsFreePhase.LISTENING
+
+    private fun refreshNotification() {
+        if (!isRunning || activeService !== this) return
+        try {
+            getSystemService(NotificationManager::class.java)
+                ?.notify(NOTIFICATION_ID, buildNotification(chatId, chatName, phase))
+        } catch (_: Throwable) { /* the conversation goes on with the previous notification */ }
+    }
+
+    /** The text under the state: the memory notice while memory functions are limited, then the chat. */
+    private fun notificationText(chatName: String?): CharSequence {
+        val chatLine = HandsFreeNotificationText.text(chatName, getString(R.string.hands_free_notification_text))
+        val shown = HandsFreeNotificationText.lines(chatLine,
+            org.teslasoft.assistant.conversation.voice.VoiceMemoryRelief.limited(),
+            getString(R.string.hands_free_memory_limited))
+        val text = android.text.SpannableStringBuilder()
+        shown.lines.forEachIndexed { index, line ->
+            if (index > 0) text.append('\n')
+            val start = text.length
+            text.append(line)
+            if (index == shown.notice) {
+                // Android may draw it in its own text colour; the line is shown either way.
+                text.setSpan(android.text.style.ForegroundColorSpan(
+                    androidx.core.content.ContextCompat.getColor(this, R.color.notification_error_text)),
+                    start, text.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
+        return text
+    }
 
     private fun applyPhase(next: HandsFreePhase) {
         if (!isRunning || activeService !== this || phase == next) return
@@ -487,9 +522,7 @@ class HandsFreeService : Service() {
             // POST_PROMOTED_NOTIFICATIONS permission and no colorized style.
             .setContentTitle(status)
             .setRequestPromotedOngoing(true)
-            .setContentText(
-                HandsFreeNotificationText.text(chatName, getString(R.string.hands_free_notification_text))
-            )
+            .setContentText(notificationText(chatName))
             .setStyle(NotificationCompat.CallStyle.forOngoingCall(state, buildHangUpIntent()))
             .setOngoing(true)
             .setOnlyAlertOnce(true)

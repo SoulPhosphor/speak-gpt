@@ -14,6 +14,11 @@ import java.util.concurrent.CopyOnWriteArrayList
  * overlap at Whisper's memory peak (Owner, Step 4). Work the user is waiting
  * on, such as the search for the message being sent, is never held.
  *
+ * During a Hands-Free conversation in which the search model had to be
+ * unloaded for lack of memory ([holdSearchModel]), the same hold continues
+ * between turns: background model work waits as it does while Whisper is
+ * busy, and continues when the hold ends.
+ *
  * Background work that found Whisper busy is continued once Whisper is idle:
  * the refusal is remembered in the same locked step that the change to idle
  * reads it, so none is missed, and nothing is started when nothing waited.
@@ -24,14 +29,26 @@ class WhisperActivity {
     private val lock = Object()
     private var recording = false
     private var transcriptions = 0
+    private var searchModelHeld = false
     /** Background work was held since Whisper last became busy. Guarded by [lock]. */
     private var held = false
 
+    /** Background search-model work must wait: Whisper is busy, or the search model is held for voice. */
     @Volatile var busy: Boolean = false
+        private set
+
+    /** Whisper itself records or transcribes right now. */
+    @Volatile var whisperActive: Boolean = false
+        private set
+
+    /** The search model must not be loaded now (Hands-Free under memory pressure). */
+    @Volatile var searchModelHold: Boolean = false
         private set
 
     private val changeListeners = CopyOnWriteArrayList<() -> Unit>()
     private val idleListeners = CopyOnWriteArrayList<() -> Unit>()
+    private val startingListeners = CopyOnWriteArrayList<() -> Unit>()
+    private val endedListeners = CopyOnWriteArrayList<() -> Unit>()
 
     /**
      * Checked by background model work at every safe point. False while
@@ -44,7 +61,7 @@ class WhisperActivity {
         }
     }
 
-    /** Called, outside any lock, whenever [busy] may have changed. Must only signal: [busy] is read again. */
+    /** Called, outside any lock, whenever [busy] or [whisperActive] may have changed. Must only signal: they are read again. */
     fun onChange(listener: () -> Unit) { changeListeners += listener }
 
     /** Called once, outside any lock, when Whisper becomes idle after background work was held. */
@@ -73,21 +90,40 @@ class WhisperActivity {
         }
     }
 
-    fun transcriptionStarted() = change { transcriptions++ }
+    fun transcriptionStarted() {
+        // Before the transcription starts using memory, so room can be made first.
+        startingListeners.forEach { runSafely(it) }
+        change { transcriptions++ }
+    }
 
-    fun transcriptionEnded() = change { if (transcriptions > 0) transcriptions-- }
+    fun transcriptionEnded() {
+        change { if (transcriptions > 0) transcriptions-- }
+        endedListeners.forEach { runSafely(it) }
+    }
+
+    /** [starting] runs just before each transcription, [ended] just after it; on the transcribing thread. */
+    fun onTranscription(starting: () -> Unit, ended: () -> Unit) {
+        startingListeners += starting
+        endedListeners += ended
+    }
+
+    /** Holds the search model off (no load, background work waits) until called with false. */
+    fun holdSearchModel(on: Boolean) = change { searchModelHeld = on }
 
     private fun change(update: () -> Unit) {
         var changed: Boolean
         var continueHeld: Boolean
         synchronized(lock) {
             val before = busy
+            val activeBefore = whisperActive
             update()
-            busy = recording || transcriptions > 0
-            changed = before != busy
-            continueHeld = changed && !busy && held
+            whisperActive = recording || transcriptions > 0
+            searchModelHold = searchModelHeld
+            busy = whisperActive || searchModelHeld
+            changed = before != busy || activeBefore != whisperActive
+            continueHeld = before && !busy && held
             if (continueHeld) held = false
-            if (changed && !busy) lock.notifyAll()
+            if (before && !busy) lock.notifyAll()
         }
         if (!changed) return
         changeListeners.forEach { runSafely(it) }

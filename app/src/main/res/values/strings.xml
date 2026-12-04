@@ -831,6 +831,8 @@
     <string name="hands_free_channel_desc">Shown while a hands-free conversation is active so the system keeps the mic open with the screen off.</string>
     <string name="hands_free_notification_title">Hands-free conversation active</string>
     <string name="hands_free_notification_text">Tap to return to the chat</string>
+    <!-- Owner wording, Part A: shown under the Hands-Free state while the search model is unloaded for lack of memory. -->
+    <string name="hands_free_memory_limited">Memory Functions Limited Due to Low Memory</string>
     <string name="generation_channel_name">Response generation</string>
     <string name="generation_channel_desc">Shown while a response is being generated so the connection survives the screen turning off or switching to another app.</string>
     <string name="generation_notification_title">Generating response…</string>

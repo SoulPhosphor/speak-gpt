@@ -55,7 +55,9 @@ interface LogEntryFormat {
  * A record that was cut short when the app died is not read and is removed
  * before the next append; a record that cannot be decrypted is skipped and
  * the rest of the log stays readable. When the key cannot be read, every log
- * reads as unavailable and nothing is written, as before.
+ * reads as unavailable and nothing is written until it can be read; a key
+ * that can never be read again is replaced only after [quarantineAll] moved
+ * the logs aside ([LogKeyRecovery]).
  *
  * File: the 4-byte [MAGIC], then records of a 4-byte big-endian length, a
  * 12-byte nonce and the ciphertext with its 16-byte tag. The log's name is
@@ -145,6 +147,28 @@ class EncryptedLogStore(
         val secret = key() ?: return null
         readAll(log, secret)
     }
+
+    /** Whether any log has a file; for telling a first use from a lost key. */
+    internal fun hasLogFiles(): Boolean = synchronized(lock) { logFiles().isNotEmpty() }
+
+    /**
+     * Moves every log file, unchanged, into a new folder under [QUARANTINE],
+     * for a key that can never be read again: nothing is deleted. True when no
+     * log file is left in place.
+     */
+    internal fun quarantineAll(stamp: String): Boolean = synchronized(lock) {
+        val files = logFiles()
+        if (files.isNotEmpty()) {
+            val target = File(File(dir, QUARANTINE), stamp)
+            if (!target.mkdirs() && !target.isDirectory) return false
+            files.forEach { it.renameTo(File(target, it.name)) }
+        }
+        records.clear(); tornAt.clear(); oldest.clear()
+        logFiles().isEmpty()
+    }
+
+    private fun logFiles(): List<File> =
+        dir.listFiles { f -> f.isFile && f.name.endsWith(EXTENSION) }?.toList().orEmpty()
 
     /** Whether the log's oldest entry is older than its day limit plus a quarter, as of the entry just added. */
     private fun pastDayLimit(log: String, added: String, retention: LogRetention, secret: SecretKey): Boolean {
@@ -270,6 +294,7 @@ class EncryptedLogStore(
     companion object {
         internal val MAGIC = byteArrayOf('L'.code.toByte(), 'O'.code.toByte(), 'G'.code.toByte(), 1)
         internal const val EXTENSION = ".log"
+        internal const val QUARANTINE = "quarantine"
         private const val TEMP = ".tmp"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
         private const val NONCE_BYTES = 12

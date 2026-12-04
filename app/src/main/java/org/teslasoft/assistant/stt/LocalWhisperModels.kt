@@ -45,7 +45,14 @@ object LocalWhisperModels {
         /** Known-good SHA-256, lowercase hex; null skips verification. */
         val sha256: String?,
         /** Short one-line description for the model row in Settings. */
-        val description: String
+        val description: String,
+        /**
+         * Measured extra memory one transcription needs on top of the loaded
+         * weights (its working state, beam 5), in megabytes; null when never
+         * measured. Used only to decide whether the search model must make
+         * room during a transcription.
+         */
+        val workingMemoryMb: Int? = null
     )
 
     val BASE_EN = Model(
@@ -55,7 +62,10 @@ object LocalWhisperModels {
         fileName = "ggml-base.en.bin",
         url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin",
         sha256 = null,
-        description = "Fast default. Clearly better than Google dictation."
+        description = "Fast default. Clearly better than Google dictation.",
+        // Host harness (app/src/test/cpp/real-whisper), beam 5: up to 654 MB
+        // live heap with the working state kept, 149 MB with weights only.
+        workingMemoryMb = 505
     )
 
     val SMALL_EN = Model(
@@ -65,7 +75,10 @@ object LocalWhisperModels {
         fileName = "ggml-small.en.bin",
         url = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.en.bin",
         sha256 = null,
-        description = "Noticeable accuracy bump. Still real-time on Pixel-class phones."
+        description = "Noticeable accuracy bump. Still real-time on Pixel-class phones.",
+        // whisper-memory-and-voice-handoff-2026-11-28.md: 1,164 MB live heap
+        // with the working state kept, 476 MB with weights only.
+        workingMemoryMb = 690
     )
 
     val LARGE_V3_TURBO = Model(
