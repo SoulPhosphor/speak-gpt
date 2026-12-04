@@ -147,6 +147,8 @@ collect_diagnostics() {
     "$dir/hands-free-notification-failure.png" >/dev/null 2>&1 || true
   adb_t 30 pull "/sdcard/Android/data/$APP_PACKAGE/files/hands-free-notification-failure.xml" \
     "$dir/hands-free-notification-failure.xml" >/dev/null 2>&1 || true
+  adb_t 30 pull "/sdcard/Android/data/$APP_PACKAGE/files/hands-free-notification-memory-limited.png" \
+    "$dir/hands-free-notification-memory-limited.png" >/dev/null 2>&1 || true
   echo "$dir"
 }
 

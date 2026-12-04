@@ -16,6 +16,7 @@
 
 package org.teslasoft.assistant.preferences.memory.librarian
 
+import org.teslasoft.assistant.conversation.voice.VoiceMemoryReadings
 import org.teslasoft.assistant.stt.WhisperActivity
 import org.teslasoft.assistant.preferences.memory.MemoryProcessing
 import org.teslasoft.assistant.preferences.memory.importanceRatings
@@ -52,6 +53,9 @@ class Librarian private constructor(private val appContext: Context) {
 
         /** A diagnostic read must never instantiate Librarian or load its model. */
         fun diagnosticsIfCreated(): String = instance?.diagnosticFields() ?: "embeddingQueue=uncreated embeddingCaches=0"
+
+        /** The instance if one was made; voice's memory checks never create it. */
+        fun ifCreated(): Librarian? = instance
 
         fun getInstance(context: Context): Librarian =
             instance ?: synchronized(this) {
@@ -545,7 +549,10 @@ class Librarian private constructor(private val appContext: Context) {
     private fun ensureModel(): EmbeddingModel? {
         model?.let { return it }
         if (modelLoadFailed) return null
+        // Unloaded for voice under memory pressure: keyword search until the hold ends (Part A).
+        if (WhisperActivity.shared.searchModelHold) return null
         val catalog = EmbeddingModelStorage.activeModel(appContext) ?: return null
+        val residentBefore = VoiceMemoryReadings.residentMb()
         var checkingModel = false
         var candidate: OnnxEmbeddingModel? = null
         return try {
@@ -577,8 +584,16 @@ class Librarian private constructor(private val appContext: Context) {
                 try { marker.createNewFile() } catch (_: Throwable) { /* re-check next process; still correct */ }
                 MemoryLog.log(appContext, "Librarian", "info", "Embedding self-check passed for ${catalog.id}")
             }
+            if (WhisperActivity.shared.searchModelHold) {
+                // Voice took the memory while this load ran: not kept, not a failure.
+                try { m.close() } catch (_: Throwable) { }
+                EmbeddingRuntimeDiagnostics.shared.modelState("none", "unloaded")
+                return null
+            }
             model = m
             modelProblem = null
+            val residentAfter = VoiceMemoryReadings.residentMb()
+            if (residentBefore != null && residentAfter != null) loadedMemoryMb = (residentAfter - residentBefore).coerceAtLeast(0)
             EmbeddingRuntimeDiagnostics.shared.modelState(catalog.id, "ready")
             org.teslasoft.assistant.util.EmbeddingMemoryCheckpoint.capture(appContext, "ready")
             requestLongMemoryReread()
@@ -727,6 +742,42 @@ class Librarian private constructor(private val appContext: Context) {
         } catch (t: Throwable) {
             MemoryLog.log(appContext, "Librarian", "error", "Reindex of $memoryId failed: ${t.message}")
         }
+    }
+
+    /** The search model's memory in MB as measured when it last loaded in this process, or null. */
+    @Volatile var loadedMemoryMb: Long? = null
+        private set
+
+    fun isModelLoaded(): Boolean = model != null
+
+    /**
+     * Unloads the model to make room for a voice transcription; it loads
+     * again on its next use (or stays unloaded while voice holds it). A read
+     * already running finishes first; a search that reads it afterwards
+     * falls back to keywords.
+     */
+    fun unloadForVoice() {
+        // Not synchronized: called as a transcription starts, it must never wait behind a model load.
+        // A load finishing during a voice hold is not kept (ensureModel).
+        val m = model ?: return
+        model = null
+        try { m.close() } catch (_: Throwable) { }
+        unloadedForVoice = m
+        EmbeddingRuntimeDiagnostics.shared.modelState("none", "unloaded")
+    }
+
+    @Volatile private var unloadedForVoice: EmbeddingModel? = null
+
+    /**
+     * Waits until the model unloaded for voice has really released its memory:
+     * a read still running when it was unloaded releases it when it ends. Off
+     * the main thread, before Whisper takes the memory. True when released.
+     */
+    fun awaitVoiceUnload(timeoutMillis: Long): Boolean {
+        val m = unloadedForVoice ?: return true
+        val released = try { m.awaitReleased(timeoutMillis) } catch (_: InterruptedException) { Thread.currentThread().interrupt(); false }
+        if (released && unloadedForVoice === m) unloadedForVoice = null
+        return released
     }
 
     /** Force a reload next time (after a model download/removal). */

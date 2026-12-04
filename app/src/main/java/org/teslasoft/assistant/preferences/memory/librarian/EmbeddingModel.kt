@@ -99,6 +99,13 @@ interface EmbeddingModel {
 
     /** Release native sessions. Safe to call more than once. */
     fun close()
+
+    /**
+     * After [close]: waits until the native sessions are actually released (a
+     * read still running releases them when it ends), or [timeoutMillis]
+     * passed. True when released.
+     */
+    fun awaitReleased(timeoutMillis: Long): Boolean = true
 }
 
 /** An input that does not fit the model's limit; it was not read, not cut. */

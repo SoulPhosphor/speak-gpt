@@ -178,4 +178,18 @@ class EncryptedLogStoreTest {
         assertEquals(4, parts.size)
         assertEquals(text, parts.joinToString(""))
     }
+    @Test fun quarantineMovesEveryLogFileUnchangedAndANewKeyStartsCleanLogs() {
+        store.append("crash", entry("old crash"), wide)
+        store.append("event", entry("old event"), wide)
+        val crashBytes = file("crash").readBytes()
+        assertTrue(store.hasLogFiles())
+        assertTrue(store.quarantineAll("20261204-101500"))
+        assertFalse("no log file left in place", store.hasLogFiles())
+        val kept = File(File(File(dir, "quarantine"), "20261204-101500"), "crash.log")
+        assertArrayEquals("moved, never deleted or changed", crashBytes, kept.readBytes())
+        assertTrue(File(kept.parentFile, "event.log").exists())
+        // The store forgot what it knew of the old files: a new line starts a new file.
+        assertTrue(store.append("crash", entry("after"), wide))
+        assertEquals(entry("after"), store.read("crash", wide))
+    }
 }

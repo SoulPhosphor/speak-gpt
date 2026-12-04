@@ -105,6 +105,9 @@ class MainApplication : Application() {
         // "sessionMin/uptime" field measures from here (touches the lazy init).
         MemoryDiagnostics.processUptimeMinutes()
 
+        // Whisper's idle unload and the search model making room for it (Part A).
+        org.teslasoft.assistant.conversation.voice.VoiceMemoryRelief.install(this)
+
         // Conversation index notices appear on the screen in front (Step 11).
         org.teslasoft.assistant.ui.conversationindex.ConversationIndexNotices.register(this)
         // Conversation indexing continues after the app is closed (Step 13).
@@ -403,6 +406,7 @@ class MainApplication : Application() {
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         recordMemoryPressure("onTrimMemory ${trimLevelName(level)}")
+        org.teslasoft.assistant.conversation.voice.VoiceMemoryRelief.trimmed(level, trimLevelName(level))
     }
 
     @Suppress("DEPRECATION")

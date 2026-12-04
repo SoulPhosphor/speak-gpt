@@ -98,13 +98,15 @@ internal class WhisperModelContext(private val native: NativeOps) {
      * Frees the loaded context if its load began before release request
      * [ticket] — including a load that was still in progress when the
      * release was requested, since this waits for it to finish. A context
-     * whose load began after the request (a newer model) is kept. Waits for
-     * a running transcription to stop.
+     * whose load began after the request (a newer model) is kept, and so is
+     * any context while [keep] is true. Waits for a running transcription to stop.
      */
-    suspend fun releaseLoadedBefore(ticket: Long): Loaded? =
+    suspend fun releaseLoadedBefore(ticket: Long, keep: () -> Boolean = { false }): Loaded? =
         contextMutex.withLock {
             val target = loaded ?: return@withLock null
             if (target.loadTicket >= ticket) return@withLock null
+            // Checked under the load lock: a recording that started meanwhile keeps its model.
+            if (keep()) return@withLock null
             if (freeLocked(target)) target else null
         }
 

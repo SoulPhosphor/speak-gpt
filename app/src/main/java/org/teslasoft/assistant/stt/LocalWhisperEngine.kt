@@ -128,6 +128,23 @@ class LocalWhisperEngine private constructor() {
         }
 
         @Volatile private var instance: LocalWhisperEngine? = null
+
+        private val idleTimer = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r ->
+            Thread(r, "whisper-idle-release").apply { isDaemon = true }
+        }
+
+        /** Frees the model after 5 idle minutes outside Hands-Free (Owner, Part A). */
+        val idleRelease = WhisperIdleRelease(WhisperIdleRelease.IDLE_MILLIS,
+            schedule = { delay, task ->
+                val future = idleTimer.schedule(task, delay, java.util.concurrent.TimeUnit.MILLISECONDS)
+                ({ future.cancel(false); Unit })
+            },
+            release = { instance?.releaseIdle() })
+
+        init {
+            WhisperActivity.shared.onChange { idleRelease.whisperActiveChanged(WhisperActivity.shared.whisperActive) }
+        }
+
         fun get(): LocalWhisperEngine {
             instance?.let { return it }
             return synchronized(this) {
@@ -907,6 +924,8 @@ class LocalWhisperEngine private constructor() {
         // not resident yet) can add multiple seconds, and the whole point of the
         // Whisper performance log is to tell that apart from a genuinely slow
         // decode. loadMs is ~0 when the context was already warm.
+        // Memory the search model gave up for this transcription is really free first.
+        withContext(Dispatchers.IO) { WhisperActivity.shared.awaitRoom() }
         val loadStart = SystemClock.elapsedRealtime()
         if (!isModelLoaded(activeModelId)) onPhase?.invoke(Phase.LOADING_MODEL)
         if (!ensureContext(context, activeModelId)) {
@@ -1111,12 +1130,13 @@ class LocalWhisperEngine private constructor() {
      * starts after this call is kept. Subsequent transcribe calls will
      * reload from disk.
      */
-    fun release(reason: String = "requested") {
-        cancel()
+    fun release(reason: String = "requested", keep: (() -> Boolean)? = null) {
+        // An idle release ([keep] given) never stops a recording or transcription.
+        if (keep == null) cancel()
         val ticket = modelContext.requestRelease()
         releaseScope.launch {
             val nativeBefore = ResourceDiagnostics.nativeHeapMb()
-            val freed = modelContext.releaseLoadedBefore(ticket)
+            val freed = modelContext.releaseLoadedBefore(ticket) { keep?.invoke() == true }
             val context = logContext
             if (context != null && freed != null) {
                 logWhisperModel(
@@ -1127,6 +1147,13 @@ class LocalWhisperEngine private constructor() {
             }
         }
     }
+
+    /**
+     * Frees the model after Whisper was idle ([idleRelease]). Unlike a plain
+     * [release] it never stops anything: a model that is recording or
+     * transcribing again by the time the free runs is kept.
+     */
+    private fun releaseIdle() = release("idle") { WhisperActivity.shared.whisperActive }
 
     private fun drainBuffer(): ShortArray {
         synchronized(chunkLock) {

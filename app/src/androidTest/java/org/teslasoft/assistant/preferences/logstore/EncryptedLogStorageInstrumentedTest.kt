@@ -9,8 +9,6 @@ import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -36,25 +34,59 @@ class EncryptedLogStorageInstrumentedTest {
         DiagnosticLogs.LOGS.forEach { EncryptedPreferences.removeEncryptedPreferenceCommit(app, oldFile, it) }
     }
 
-    private fun store(key: LogStoreKey) = EncryptedLogStore(dir, DiagnosticLogs.Entries, key::get)
+    private val notes = ArrayList<String>()
 
-    @Test fun theKeyIsKeptForTheNextProcessAndADamagedKeyFileIsNeverReplaced() {
-        val keyFile = File(dir, "key")
-        val first = LogStoreKey(app, keyFile).get()
-        assertNotNull(first)
-        assertArrayEquals("a new process reads the same key", first!!.encoded, LogStoreKey(app, keyFile).get()!!.encoded)
+    /** A store with its own two-copy key, as the app wires it. */
+    private fun store(): EncryptedLogStore {
+        lateinit var created: EncryptedLogStore
+        val key = LogStoreKey(app, File(dir, "key"), File(dir, "log_key.bak"),
+            logsExist = { created.hasLogFiles() }, quarantine = { created.quarantineAll("test") },
+            report = { synchronized(notes) { notes += it } })
+        created = EncryptedLogStore(dir, DiagnosticLogs.Entries, key::get)
+        return created
+    }
 
-        val writer = store(LogStoreKey(app, keyFile))
-        val line = Logger.splitEntries("[2026-12-03 4:15 PM] [Test] [INFO] kept\n").single()
-        assertTrue(writer.append("crash", line, wide))
-        assertEquals(line, store(LogStoreKey(app, keyFile)).read("crash", wide))
+    private fun damage(file: File) {
+        file.setWritable(true)
+        file.writeBytes(file.readBytes().also { it[it.size - 1] = (it[it.size - 1].toInt() xor 0xFF).toByte() })
+    }
 
-        val damaged = keyFile.readBytes().also { it[it.size - 1] = (it[it.size - 1].toInt() xor 0xFF).toByte() }
-        keyFile.writeBytes(damaged)
-        val unreadable = store(LogStoreKey(app, keyFile))
-        assertNull(unreadable.read("crash", wide))
-        assertFalse(unreadable.append("crash", line, wide))
-        assertArrayEquals("the damaged key file is left as it was", damaged, keyFile.readBytes())
+    private val line = Logger.splitEntries("[2026-12-03 4:15 PM] [Test] [INFO] kept\n").single()
+
+    @Test fun theKeyIsKeptInTwoReadOnlyCopiesForTheNextProcess() {
+        assertTrue(store().append("crash", line, wide))
+        val primary = File(dir, "key"); val backup = File(dir, "log_key.bak")
+        assertTrue(primary.exists() && backup.exists())
+        assertFalse("written once, then read-only", primary.canWrite() || backup.canWrite())
+        assertEquals("a new process reads the same key", line, store().read("crash", wide))
+        assertTrue(notes.isEmpty())
+    }
+
+    @Test fun aDamagedOrMissingCopyIsRestoredFromTheOtherAndNoLogIsLost() {
+        assertTrue(store().append("crash", line, wide))
+        val primary = File(dir, "key"); val backup = File(dir, "log_key.bak")
+        damage(primary)
+        assertEquals("read through the backup's own Keystore key", line, store().read("crash", wide))
+        assertTrue(primary.canRead() && !primary.canWrite())
+        primary.delete()
+        assertEquals("a missing primary is restored, never replaced by a new key", line, store().read("crash", wide))
+        damage(backup)
+        assertEquals(line, store().read("crash", wide))
+        assertEquals(3, notes.size)
+        assertTrue(notes.all { it.endsWith("it was restored from the other copy.") })
+        assertFalse(File(dir, "quarantine").exists())
+    }
+
+    @Test fun onlyWhenBothCopiesAreLostAreTheLogsQuarantinedAndLoggingStartsAgain() {
+        assertTrue(store().append("crash", line, wide))
+        val oldBytes = File(dir, "crash.log").readBytes()
+        damage(File(dir, "key")); damage(File(dir, "log_key.bak"))
+        val reopened = store()
+        assertTrue("logging works again with a new key", reopened.append("crash", line, wide))
+        assertEquals(line, reopened.read("crash", wide))
+        assertArrayEquals("the unreadable log is kept, unchanged", oldBytes,
+            File(File(File(dir, "quarantine"), "test"), "crash.log").readBytes())
+        assertTrue(notes.single().endsWith("a new key was made and unreadable logs were quarantined."))
     }
 
     @Test fun logsInTheOldEncryptedFileAreMovedWithTheirExactTextAndThenRemovedFromIt() {
@@ -63,7 +95,7 @@ class EncryptedLogStorageInstrumentedTest {
         assertTrue(EncryptedPreferences.setEncryptedPreferenceCommit(app, oldFile, "crash", errors))
         assertTrue(EncryptedPreferences.setEncryptedPreferenceCommit(app, oldFile, "event", voice))
         assertTrue(EncryptedPreferences.setEncryptedPreferenceCommit(app, oldFile, "last_exit_ts", "123"))
-        val target = store(LogStoreKey(app, File(dir, "key")))
+        val target = store()
         val moved = LogMigration(target, DiagnosticLogs.Entries, File(dir, "moved"), DiagnosticLogs.LOGS,
             oldValues = { EncryptedPreferences.snapshotStrings(app, oldFile) },
             removeOld = { names -> names.all { EncryptedPreferences.removeEncryptedPreferenceCommit(app, oldFile, it) } }

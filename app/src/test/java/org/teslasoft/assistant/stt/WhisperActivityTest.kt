@@ -90,4 +90,37 @@ class WhisperActivityTest {
         assertEquals(2, after.get())
         assertFalse(whisper.busy)
     }
+
+    @Test fun holdingTheSearchModelKeepsBackgroundWorkWaitingBetweenTurnsAndContinuesItWhenLifted() {
+        val continued = AtomicInteger()
+        whisper.onIdleAfterHold { continued.incrementAndGet() }
+        whisper.holdSearchModel(true)
+        assertTrue(whisper.searchModelHold)
+        assertFalse("not Whisper itself", whisper.whisperActive)
+        assertFalse(whisper.mayRunBackground())
+        whisper.recording(true); whisper.recording(false)
+        assertTrue("Whisper idle again, but the hold continues", whisper.busy)
+        assertEquals(0, continued.get())
+        whisper.holdSearchModel(false)
+        assertFalse(whisper.busy)
+        assertEquals(1, continued.get())
+    }
+
+    @Test fun whisperGoingIdleDuringAHoldIsStillReported() {
+        val active = mutableListOf<Boolean>()
+        whisper.onChange { active += whisper.whisperActive }
+        whisper.holdSearchModel(true)
+        whisper.recording(true)
+        whisper.recording(false)
+        assertEquals(listOf(false, true, false), active)
+    }
+
+    @Test fun roomIsMadeBeforeATranscriptionAndCheckedAfterIt() {
+        val events = mutableListOf<String>()
+        whisper.onTranscription(
+            starting = { events += "starting busy=${whisper.whisperActive}" },
+            ended = { events += "ended busy=${whisper.whisperActive}" })
+        whisper.transcribing { events += "transcribing" }
+        assertEquals(listOf("starting busy=false", "transcribing", "ended busy=false"), events)
+    }
 }

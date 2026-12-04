@@ -246,6 +246,15 @@ class WhisperModelContextTest {
         assertEquals(0, native.frees.get())
     }
 
+    @Test fun anIdleReleaseKeepsAModelThatIsInUseAgainWhenTheFreeRuns() = runBlocking {
+        ensure("small")
+        assertNull(context.releaseLoadedBefore(context.requestRelease()) { true })
+        assertEquals("small", context.current()?.modelId)
+        assertEquals(0, native.frees.get())
+        assertEquals("small", context.releaseLoadedBefore(context.requestRelease()) { false }?.modelId)
+        assertEquals(1, native.frees.get())
+    }
+
     @Test fun engineReleaseRecordsTheRequestEvenWhenNothingIsLoadedYet() {
         // The engine must take its ticket when release() is called, never
         // return early because no model has finished loading yet.

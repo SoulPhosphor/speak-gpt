@@ -7,6 +7,7 @@ package org.teslasoft.assistant.preferences.logstore
 import android.content.Context
 import java.io.File
 import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import org.teslasoft.assistant.preferences.EncryptedPreferences
 import org.teslasoft.assistant.preferences.Logger
 
@@ -29,6 +30,8 @@ object DiagnosticLogs {
 
     private const val DIRECTORY = "encrypted_logs"
     private const val KEY_FILE = "key"
+    private const val BACKUP_KEY_FILE = "log_key.bak"
+    private val QUARANTINE_STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
     private const val STATE_FILE = "moved"
 
     private val lock = Any()
@@ -48,7 +51,12 @@ object DiagnosticLogs {
             store ?: run {
                 val app = context.applicationContext
                 val dir = File(app.noBackupFilesDir, DIRECTORY)
-                val created = EncryptedLogStore(dir, Entries, LogStoreKey(app, File(dir, KEY_FILE))::get)
+                lateinit var created: EncryptedLogStore
+                val key = LogStoreKey(app, File(dir, KEY_FILE), File(dir, BACKUP_KEY_FILE),
+                    logsExist = { created.hasLogFiles() },
+                    quarantine = { created.quarantineAll(LocalDateTime.now().format(QUARANTINE_STAMP)) },
+                    report = { note -> Logger.logAsync(app, "event", "DiagnosticLogs", "error", note) })
+                created = EncryptedLogStore(dir, Entries, key::get)
                 // Tried once per process; an unfinished move is resumed by the next one.
                 try {
                     LogMigration(created, Entries, File(dir, STATE_FILE), LOGS,

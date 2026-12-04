@@ -263,6 +263,8 @@ class OnnxEmbeddingModel private constructor(
         lifecycle.close()
     }
 
+    override fun awaitReleased(timeoutMillis: Long): Boolean = lifecycle.awaitReleased(timeoutMillis)
+
     companion object {
         /**
          * Loads the tokenizer.json and builds the ORT session. Throws on any

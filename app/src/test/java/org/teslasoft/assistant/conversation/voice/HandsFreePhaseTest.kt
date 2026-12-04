@@ -26,4 +26,13 @@ class HandsFreePhaseTest {
         assertEquals(HandsFreePhase.LISTENING, HandsFreePhase.of(
             readingAloud = false, hearingUser = true, turnInProgress = false, transcribing = false))
     }
+
+    @Test fun theMemoryNoticeSitsUnderTheStateAboveTheChatOnlyWhileMemoryFunctionsAreLimited() {
+        val limited = HandsFreeNotificationText.lines("Trip plans", memoryLimited = true, limitedNotice = "Memory Functions Limited Due to Low Memory")
+        org.junit.Assert.assertEquals(listOf("Memory Functions Limited Due to Low Memory", "Trip plans"), limited.lines)
+        org.junit.Assert.assertEquals(0, limited.notice)
+        val normal = HandsFreeNotificationText.lines("Trip plans", memoryLimited = false, limitedNotice = "Memory Functions Limited Due to Low Memory")
+        org.junit.Assert.assertEquals(listOf("Trip plans"), normal.lines)
+        org.junit.Assert.assertEquals(-1, normal.notice)
+    }
 }
