@@ -189,6 +189,13 @@ class AppearanceSnapshotsInstrumentedTest {
                                 if (name == "mode-chat") ConversationMode.CHAT else ConversationMode.PLAYGROUND
                             )
                         }
+                        if (child is FramingView) {
+                            val exported = checkNotNull(child.getResultBitmap(64))
+                            File(output, "runtime-$name-export-font-$scale.png").outputStream().use {
+                                check(exported.compress(Bitmap.CompressFormat.PNG, 100, it))
+                            }
+                            exported.recycle()
+                        }
                         writeRuntimeImage(host, output, "runtime-$name-font-$scale.png")
                         count++
                     }

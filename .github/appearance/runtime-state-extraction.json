@@ -360,7 +360,7 @@
         },
         {
           "original": "Color.BLACK",
-          "replacement": "UiAppearance.color(this@FramingView.context, R.attr.appCropCanvasBackgroundColor)"
+          "replacement": "UiAppearance.imageExportMatte(this@FramingView.resources)"
         }
       ]
     },
@@ -617,7 +617,6 @@
     "appCategoryArtSampleColor": "@color/tint_cat_art",
     "appCategoryBusinessSampleColor": "@color/tint_cat_business",
     "appCropGuideColor": "@color/white",
-    "appCropCanvasBackgroundColor": "@color/black",
     "appCardWordCountAlertColor": "@color/card_count_alert",
     "appSubtleTextColor": "@color/text_subtitle",
     "appTagChipBackgroundColor": "@color/accent_100",
@@ -724,5 +723,8 @@
   "dimensions": {
     "preserved_tag_chip_corner_radius": "4dp",
     "preserved_tag_chip_stroke_width": "1dp"
+  },
+  "colors": {
+    "export_image_matte": "#ff000000"
   }
 }

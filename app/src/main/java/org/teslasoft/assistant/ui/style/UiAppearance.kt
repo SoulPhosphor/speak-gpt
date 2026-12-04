@@ -54,6 +54,11 @@ object UiAppearance {
         } finally { attributes.recycle() }
     }
 
+    /** The exported image's existing black matte is image content, not a theme surface. */
+    @ColorInt
+    fun imageExportMatte(resources: Resources): Int =
+        resources.getColor(org.teslasoft.assistant.R.color.export_image_matte, null)
+
     @ColorInt
     fun color(context: Context, @AttrRes role: Int): Int = colors(context, role).defaultColor
 

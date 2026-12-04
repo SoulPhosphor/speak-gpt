@@ -158,7 +158,7 @@ class FramingView @JvmOverloads constructor(
         if (cropSize <= 0f) return null
         val out = Bitmap.createBitmap(outputSize, outputSize, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
-        canvas.drawColor(UiAppearance.color(this@FramingView.context, R.attr.appCropCanvasBackgroundColor))
+        canvas.drawColor(UiAppearance.imageExportMatte(this@FramingView.resources))
         val m = Matrix()
         m.setValues(ProfileImageTransform.outputMatrixValues(params, bmp.width, bmp.height, cropSize, outputSize))
         canvas.drawBitmap(bmp, m, bitmapPaint)

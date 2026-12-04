@@ -107,11 +107,18 @@ class RuntimeAppearanceTest {
             }
         }
         assertEquals(android.graphics.Color.WHITE, UiAppearance.color(context, R.attr.appCropGuideColor))
-        assertEquals(android.graphics.Color.BLACK, UiAppearance.color(context, R.attr.appCropCanvasBackgroundColor))
+        assertEquals(android.graphics.Color.BLACK, UiAppearance.imageExportMatte(context.resources))
         assertEquals(android.graphics.Color.TRANSPARENT, UiAppearance.color(context, R.attr.appTransparentColor))
         assertEquals(0x99000000.toInt(), UiAppearance.color(context, R.attr.appCropScrimColor))
         assertNull("The drawer retains its existing null typeface",
             UiAppearance.font(context, R.attr.appDrawerFontFamily))
+    }
+
+    @Test fun changingScreenThemeCannotRecolorAnExportedPhoto() {
+        for (overlay in listOf(R.style.ThemeOverlay_AppearanceTest_First, R.style.ThemeOverlay_AppearanceTest_Second)) {
+            val changed = context().apply { theme.applyStyle(overlay, true) }
+            assertEquals(android.graphics.Color.BLACK, UiAppearance.imageExportMatte(changed.resources))
+        }
     }
 
 }

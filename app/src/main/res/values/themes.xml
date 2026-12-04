@@ -88,7 +88,6 @@
         <item name="appCategoryArtSampleColor">@color/tint_cat_art</item>
         <item name="appCategoryBusinessSampleColor">@color/tint_cat_business</item>
         <item name="appCropGuideColor">@color/white</item>
-        <item name="appCropCanvasBackgroundColor">@color/black</item>
         <item name="appCardWordCountAlertColor">@color/card_count_alert</item>
         <item name="appTagChipBackgroundColor">@color/accent_100</item>
         <item name="appGalleryBadgeIconColor">@color/white</item>
@@ -3948,7 +3947,6 @@
         <item name="appCategoryArtSampleColor">@color/tint_cat_art</item>
         <item name="appCategoryBusinessSampleColor">@color/tint_cat_business</item>
         <item name="appCropGuideColor">@color/white</item>
-        <item name="appCropCanvasBackgroundColor">@color/black</item>
         <item name="appCardWordCountAlertColor">@color/card_count_alert</item>
         <item name="appTagChipBackgroundColor">@color/accent_100</item>
         <item name="appGalleryBadgeIconColor">@color/white</item>

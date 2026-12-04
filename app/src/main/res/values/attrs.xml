@@ -135,7 +135,6 @@
     <attr name="appCategoryArtSampleColor" format="color|reference" />
     <attr name="appCategoryBusinessSampleColor" format="color|reference" />
     <attr name="appCropGuideColor" format="color|reference" />
-    <attr name="appCropCanvasBackgroundColor" format="color|reference" />
     <attr name="appCardWordCountAlertColor" format="color|reference" />
     <attr name="appTagChipBackgroundColor" format="color|reference" />
     <attr name="appGalleryBadgeIconColor" format="color|reference" />

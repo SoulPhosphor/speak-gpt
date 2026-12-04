@@ -242,4 +242,5 @@
     <color name="icon_900">@color/purple_900</color>
 
     <color name="preserved_crop_scrim">#99000000</color>
+    <color name="export_image_matte">#ff000000</color>
 </resources>
