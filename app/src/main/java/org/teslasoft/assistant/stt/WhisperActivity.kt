@@ -107,6 +107,14 @@ class WhisperActivity {
         endedListeners += ended
     }
 
+    private val roomWaiters = CopyOnWriteArrayList<() -> Unit>()
+
+    /** [waiter] blocks until memory freed for a transcription is really free. */
+    fun onAwaitRoom(waiter: () -> Unit) { roomWaiters += waiter }
+
+    /** Called on a background thread just before Whisper loads or transcribes. */
+    fun awaitRoom() = roomWaiters.forEach { runSafely(it) }
+
     /** Holds the search model off (no load, background work waits) until called with false. */
     fun holdSearchModel(on: Boolean) = change { searchModelHeld = on }
 

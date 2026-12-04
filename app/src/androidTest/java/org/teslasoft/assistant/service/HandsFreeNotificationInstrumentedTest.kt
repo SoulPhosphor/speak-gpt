@@ -64,6 +64,7 @@ class HandsFreeNotificationInstrumentedTest {
     }
 
     @After fun tearDown() {
+        org.teslasoft.assistant.conversation.voice.VoiceMemoryRelief.limitedForTest = null
         onMain { if (::session.isInitialized) { HandsFreeService.stop(app, session.owner); session.close() } }
         waitFor("hands-free stops") { !HandsFreeService.isRunning }
         while (GenerationForegroundService.diagnostics().activeGenerations > 0) onMain { GenerationForegroundService.end(app, owner = if (::session.isInitialized) session.owner else null) }
@@ -175,6 +176,64 @@ class HandsFreeNotificationInstrumentedTest {
             "api=${Build.VERSION.SDK_INT} hangUpVisible=$collapsed stillExpanded=$stillExpanded")
         if (!collapsed) captureNotificationFailure()
         assertAllShown(device, if (collapse != null) "after collapsing the notification" else "with no collapse control offered")
+    }
+
+    /**
+     * While memory functions are limited for lack of memory, the line sits
+     * under the state and above the chat, asks for the error colour, and the
+     * state, chat and Hang Up all stay visible without expanding. When it
+     * ends, the notification is as before.
+     */
+    @Test fun theMemoryNoticeShowsUnderTheStateWhileMemoryFunctionsAreLimited() {
+        startConversation()
+        shown("Listening")
+        val notice = app.getString(org.teslasoft.assistant.R.string.hands_free_memory_limited)
+        org.teslasoft.assistant.conversation.voice.VoiceMemoryRelief.limitedForTest = true
+        HandsFreeService.memoryLimitedChanged(app)
+        val limited = waitForValue("the memory notice in the notification") {
+            find(HANDS_FREE_ID)?.takeIf { it.notification.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.startsWith(notice) == true }
+        }
+        val text = limited.notification.extras.getCharSequence(Notification.EXTRA_TEXT)!!
+        assertEquals("$notice\nTrip plans", text.toString())
+        assertEquals("Listening", title(limited))
+        val spans = (text as? android.text.Spanned)?.getSpans(0, notice.length, android.text.style.ForegroundColorSpan::class.java).orEmpty()
+        android.util.Log.i("HandsFreeNotificationTest", "api=${Build.VERSION.SDK_INT} memoryNoticeColourSpans=${spans.size}")
+
+        val device = UiDevice.getInstance(instrumentation)
+        device.openNotification()
+        assertTrue("the shade shows the conversation", device.wait(Until.hasObject(By.text(Pattern.compile("(?s).*Trip plans.*"))), 15_000))
+        Thread.sleep(800)
+        saveShade("hands-free-notification-memory-limited.png")
+        val missing = listOf("Listening", notice, "Trip plans", "Hang Up").filter { label -> !shownOnScreenWithin(device, label) }
+        if (missing.isNotEmpty()) {
+            captureNotificationFailure()
+            throw AssertionError("Not visible while memory functions are limited: ${missing.joinToString()}")
+        }
+        shell("cmd statusbar collapse")
+
+        org.teslasoft.assistant.conversation.voice.VoiceMemoryRelief.limitedForTest = false
+        HandsFreeService.memoryLimitedChanged(app)
+        waitFor("the notification is as before") {
+            find(HANDS_FREE_ID)?.notification?.extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString() == "Trip plans"
+        }
+    }
+
+    /** Like [shownOnScreen], also when Android draws the text lines as one view. */
+    private fun shownOnScreenWithin(device: UiDevice, label: String): Boolean {
+        if (shownOnScreen(device, label)) return true
+        val pattern = Pattern.compile("(?s).*" + Pattern.quote(label) + ".*")
+        return (device.findObjects(By.text(pattern)) + device.findObjects(By.desc(pattern))).any { it.visibleBounds.height() > 0 }
+    }
+
+    private fun saveShade(name: String) {
+        runCatching {
+            instrumentation.uiAutomation.takeScreenshot()?.let { screenshot ->
+                try {
+                    java.io.File(app.getExternalFilesDir(null), name).outputStream()
+                        .use { screenshot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                } finally { screenshot.recycle() }
+            }
+        }
     }
 
     private fun assertAllShown(device: UiDevice, moment: String) {

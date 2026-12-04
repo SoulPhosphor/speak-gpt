@@ -46,6 +46,9 @@ object VoiceMemoryReadings {
 object VoiceMemoryRelief {
     @Volatile private var yielder: SearchModelVoiceYield? = null
 
+    /** Longest wait for a running search read to end before Whisper goes ahead anyway. */
+    private const val ROOM_WAIT_MILLIS = 10_000L
+
     fun install(context: Context) {
         val app = context.applicationContext
         val created = SearchModelVoiceYield(
@@ -66,6 +69,9 @@ object VoiceMemoryRelief {
             limitedChanged = { HandsFreeService.memoryLimitedChanged(app) }
         )
         yielder = created
+        // A search still reading the unloaded model frees it when it ends; Whisper
+        // waits for that, but never longer than a send's own search may take.
+        WhisperActivity.shared.onAwaitRoom { Librarian.ifCreated()?.awaitVoiceUnload(ROOM_WAIT_MILLIS) }
         WhisperActivity.shared.onTranscription(
             starting = { created.transcriptionStarting() },
             ended = { created.transcriptionEnded() }
@@ -73,7 +79,11 @@ object VoiceMemoryRelief {
     }
 
     /** Whether memory functions are limited for lack of memory now (Hands-Free notification). */
-    fun limited(): Boolean = yielder?.limited() == true
+    fun limited(): Boolean = limitedForTest ?: (yielder?.limited() == true)
+
+    /** Instrumented tests only: shows the notification's memory line without real memory pressure. */
+    @androidx.annotation.VisibleForTesting
+    @Volatile internal var limitedForTest: Boolean? = null
 
     fun handsFreeStarted(key: Any) {
         LocalWhisperEngine.idleRelease.handsFreeStarted(key)

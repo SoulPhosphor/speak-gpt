@@ -5,6 +5,11 @@ package org.teslasoft.assistant.preferences.memory.librarian
  * model; new readers fail before accessing its native session. */
 internal class ModelReadLifecycle(private val release: () -> Unit) {
     private val lock = Any()
+    private val releasedSignal = java.util.concurrent.CountDownLatch(1)
+
+    /** Waits until the native release has run, or [timeoutMillis] passed; true when released. */
+    fun awaitReleased(timeoutMillis: Long): Boolean =
+        releasedSignal.await(timeoutMillis, java.util.concurrent.TimeUnit.MILLISECONDS)
     private var readers = 0
     private var retired = false
     private var released = false
@@ -19,7 +24,7 @@ internal class ModelReadLifecycle(private val release: () -> Unit) {
                 readers--
                 takeRelease()
             }
-            if (shouldRelease) release()
+            if (shouldRelease) releaseNow()
         }
     }
 
@@ -28,7 +33,11 @@ internal class ModelReadLifecycle(private val release: () -> Unit) {
             retired = true
             takeRelease()
         }
-        if (shouldRelease) release()
+        if (shouldRelease) releaseNow()
+    }
+
+    private fun releaseNow() {
+        try { release() } finally { releasedSignal.countDown() }
     }
 
     /** Called only while holding [lock]. */

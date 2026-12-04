@@ -762,7 +762,22 @@ class Librarian private constructor(private val appContext: Context) {
         val m = model ?: return
         model = null
         try { m.close() } catch (_: Throwable) { }
+        unloadedForVoice = m
         EmbeddingRuntimeDiagnostics.shared.modelState("none", "unloaded")
+    }
+
+    @Volatile private var unloadedForVoice: EmbeddingModel? = null
+
+    /**
+     * Waits until the model unloaded for voice has really released its memory:
+     * a read still running when it was unloaded releases it when it ends. Off
+     * the main thread, before Whisper takes the memory. True when released.
+     */
+    fun awaitVoiceUnload(timeoutMillis: Long): Boolean {
+        val m = unloadedForVoice ?: return true
+        val released = try { m.awaitReleased(timeoutMillis) } catch (_: InterruptedException) { Thread.currentThread().interrupt(); false }
+        if (released && unloadedForVoice === m) unloadedForVoice = null
+        return released
     }
 
     /** Force a reload next time (after a model download/removal). */

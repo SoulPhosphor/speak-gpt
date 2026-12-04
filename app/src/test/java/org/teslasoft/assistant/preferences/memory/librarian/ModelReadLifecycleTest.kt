@@ -40,4 +40,28 @@ class ModelReadLifecycleTest {
         lifecycle.close()
         assertEquals(1, released)
     }
+
+    @Test fun waitingForTheReleaseEndsOnlyWhenARunningReadHasLetGoOfTheMemory() {
+        val released = AtomicInteger()
+        val lifecycle = ModelReadLifecycle { released.incrementAndGet() }
+        val started = CountDownLatch(1)
+        val finish = CountDownLatch(1)
+        val reader = Thread { lifecycle.read { started.countDown(); finish.await(5, TimeUnit.SECONDS) } }
+            .apply { isDaemon = true; start() }
+        assertTrue(started.await(5, TimeUnit.SECONDS))
+        lifecycle.close()
+        assertFalse("the read still holds the native session", lifecycle.awaitReleased(50))
+        val waited = AtomicReference<Boolean?>()
+        val waiter = Thread { waited.set(lifecycle.awaitReleased(5000)) }.apply { isDaemon = true; start() }
+        finish.countDown()
+        waiter.join(5000); reader.join(5000)
+        assertEquals(true, waited.get())
+        assertEquals(1, released.get())
+    }
+
+    @Test fun withNoReadRunningTheReleaseIsImmediate() {
+        val lifecycle = ModelReadLifecycle { }
+        lifecycle.close()
+        assertTrue(lifecycle.awaitReleased(0))
+    }
 }

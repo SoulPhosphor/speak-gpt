@@ -924,6 +924,8 @@ class LocalWhisperEngine private constructor() {
         // not resident yet) can add multiple seconds, and the whole point of the
         // Whisper performance log is to tell that apart from a genuinely slow
         // decode. loadMs is ~0 when the context was already warm.
+        // Memory the search model gave up for this transcription is really free first.
+        withContext(Dispatchers.IO) { WhisperActivity.shared.awaitRoom() }
         val loadStart = SystemClock.elapsedRealtime()
         if (!isModelLoaded(activeModelId)) onPhase?.invoke(Phase.LOADING_MODEL)
         if (!ensureContext(context, activeModelId)) {
