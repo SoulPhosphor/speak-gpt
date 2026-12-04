@@ -5,6 +5,8 @@
 
 package org.teslasoft.assistant.ui.chat
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
@@ -39,7 +41,7 @@ class ConversationModeSelector @JvmOverloads constructor(
         isSaveEnabled = true
         minimumHeight = resources.getDimensionPixelSize(R.dimen.conversation_mode_selector_height)
         background = GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
+            shape = UiAppearance.integer(context, R.attr.appConversationModeSelectorPreservedAppearance5)
             cornerRadius = radius
             setColor(MaterialColors.getColor(
                 this@ConversationModeSelector,
@@ -48,18 +50,18 @@ class ConversationModeSelector @JvmOverloads constructor(
         }
 
         indicator.radius = radius - inset
-        indicator.cardElevation = 0f
+        indicator.cardElevation = UiAppearance.dimension(context.resources, R.dimen.preserved_runtime_conversation_mode_selector_appearance_4)
         indicator.setCardBackgroundColor(MaterialColors.getColor(
             this,
             com.google.android.material.R.attr.colorSecondaryContainer
         ))
-        addView(indicator, LayoutParams(0, LayoutParams.MATCH_PARENT).apply {
-            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+        addView(indicator, LayoutParams(UiAppearance.pixels(context.resources, R.dimen.preserved_runtime_conversation_mode_selector_appearance_1), LayoutParams.MATCH_PARENT).apply {
+            gravity = UiAppearance.integer(context, R.attr.appConversationModeSelectorPreservedAppearance6)
             setMargins(inset, inset, inset, inset)
         })
 
-        labels.orientation = LinearLayout.HORIZONTAL
-        labels.gravity = Gravity.CENTER_VERTICAL
+        labels.orientation = UiAppearance.integer(context, R.attr.appConversationModeSelectorPreservedAppearance7)
+        labels.gravity = UiAppearance.integer(context, R.attr.appConversationModeSelectorPreservedAppearance8)
         labels.addView(chat)
         labels.addView(playground)
         addView(labels, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
@@ -93,12 +95,12 @@ class ConversationModeSelector @JvmOverloads constructor(
 
     private fun choice(textRes: Int): AppCompatTextView = AppCompatTextView(context).apply {
         setText(textRes)
-        gravity = Gravity.CENTER
+        gravity = UiAppearance.integer(context, R.attr.appConversationModeSelectorPreservedAppearance9)
         minWidth = resources.getDimensionPixelSize(R.dimen.conversation_mode_selector_choice_min_width)
         val horizontal = resources.getDimensionPixelSize(
             R.dimen.conversation_mode_selector_choice_padding
         )
-        setPadding(horizontal, 0, horizontal, 0)
+        setPadding(horizontal, UiAppearance.pixels(context.resources, R.dimen.preserved_runtime_conversation_mode_selector_appearance_2), horizontal, UiAppearance.pixels(context.resources, R.dimen.preserved_runtime_conversation_mode_selector_appearance_3))
         androidx.core.widget.TextViewCompat.setTextAppearance(this, R.style.TextAppearance_App_Body)
         isClickable = true
         isFocusable = true

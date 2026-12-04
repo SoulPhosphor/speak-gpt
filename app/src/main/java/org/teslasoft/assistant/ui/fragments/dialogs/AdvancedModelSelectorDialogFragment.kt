@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.fragments.dialogs
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import org.teslasoft.assistant.ui.chat.setup.ParallelModelSelection
 import org.teslasoft.assistant.ui.chat.setup.SetupModelResolver
 import org.teslasoft.assistant.conversation.setup.ExperimentalSetup
@@ -914,10 +916,10 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
         window.decorView.post {
             val insets = window.decorView.rootWindowInsets ?: return@post
             root.findViewById<View>(R.id.action_bar)?.setPadding(
-                0,
+                UiAppearance.pixels(requireContext().resources, R.dimen.preserved_runtime_advanced_model_selector_dialog_fragment_appearance_1),
                 insets.getInsets(WindowInsets.Type.statusBars()).top,
-                0,
-                0
+                UiAppearance.pixels(requireContext().resources, R.dimen.preserved_runtime_advanced_model_selector_dialog_fragment_appearance_2),
+                UiAppearance.pixels(requireContext().resources, R.dimen.preserved_runtime_advanced_model_selector_dialog_fragment_appearance_3)
             )
             root.setPadding(
                 root.paddingLeft,

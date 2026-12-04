@@ -212,16 +212,16 @@ class SystemPromptsListActivity : SettingsPageActivity() {
         if (Build.VERSION.SDK_INT < 35) return
         try {
             actionBar?.setPadding(
-                0,
+                UiAppearance.pixels(this@SystemPromptsListActivity.resources, R.dimen.preserved_runtime_system_prompts_list_activity_appearance_1),
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.statusBars()).top,
-                0,
-                0
+                UiAppearance.pixels(this@SystemPromptsListActivity.resources, R.dimen.preserved_runtime_system_prompts_list_activity_appearance_2),
+                UiAppearance.pixels(this@SystemPromptsListActivity.resources, R.dimen.preserved_runtime_system_prompts_list_activity_appearance_3)
             )
 
             listView?.setPadding(
-                0,
+                UiAppearance.pixels(this@SystemPromptsListActivity.resources, R.dimen.preserved_runtime_system_prompts_list_activity_appearance_4),
                 UiAppearance.pixels(this@SystemPromptsListActivity.resources, R.dimen.preserved_runtime_system_prompts_list_activity_spacing_1),
-                0,
+                UiAppearance.pixels(this@SystemPromptsListActivity.resources, R.dimen.preserved_runtime_system_prompts_list_activity_appearance_5),
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom
             )
 
@@ -230,7 +230,7 @@ class SystemPromptsListActivity : SettingsPageActivity() {
                 ConstraintLayout.LayoutParams.WRAP_CONTENT,
                 ConstraintLayout.LayoutParams.WRAP_CONTENT
             )
-            params.setMargins(0, 0, extendedFab!!.marginRight, window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom + extendedFab.marginBottom)
+            params.setMargins(UiAppearance.pixels(this@SystemPromptsListActivity.resources, R.dimen.preserved_runtime_system_prompts_list_activity_appearance_6), UiAppearance.pixels(this@SystemPromptsListActivity.resources, R.dimen.preserved_runtime_system_prompts_list_activity_appearance_7), extendedFab!!.marginRight, window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom + extendedFab.marginBottom)
             params.bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
             params.endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
             extendedFab.layoutParams = params

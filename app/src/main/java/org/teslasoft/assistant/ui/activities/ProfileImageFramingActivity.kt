@@ -189,7 +189,7 @@ class ProfileImageFramingActivity : SettingsPageActivity() {
                 extra8dp, statusBarTop + extra8dp, extra8dp, extra8dp
             )
             findViewById<LinearLayout>(R.id.framing_bottom)?.setPadding(
-                extra8dp, 0, extra8dp, navBarBottom + extra8dp
+                extra8dp, UiAppearance.pixels(this@ProfileImageFramingActivity.resources, R.dimen.preserved_runtime_profile_image_framing_activity_appearance_1), extra8dp, navBarBottom + extra8dp
             )
         } catch (_: Exception) { /* unused */ }
     }

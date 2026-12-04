@@ -82,9 +82,9 @@ class DebugMaterial : FragmentActivity() {
         try {
             val root = findViewById<ConstraintLayout>(R.id.root)
             root?.setPadding(
-                0,
+                UiAppearance.pixels(this@DebugMaterial.resources, R.dimen.preserved_runtime_debug_material_appearance_1),
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.statusBars()).top,
-                0,
+                UiAppearance.pixels(this@DebugMaterial.resources, R.dimen.preserved_runtime_debug_material_appearance_2),
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom
             )
         } catch (_: Exception) { /* unused */ }
