@@ -29,15 +29,15 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
-        <androidx.constraintlayout.widget.ConstraintLayout style="@style/Widget.App.Preserved.ConstraintLayout.ActivityAboutNew_Tl"
+        <androidx.constraintlayout.widget.ConstraintLayout style="@style/Widget.App.Preserved.ConstraintLayout.ActivityTerms_Tl_Appearance"
             android:id="@+id/tl"
-            android:rotation="-22.5"
+
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent">
         </androidx.constraintlayout.widget.ConstraintLayout>
-        <androidx.constraintlayout.widget.ConstraintLayout style="@style/Widget.App.Preserved.ConstraintLayout.ActivityAboutNew_Tr"
+        <androidx.constraintlayout.widget.ConstraintLayout style="@style/Widget.App.Preserved.ConstraintLayout.ActivityTerms_Tr_Appearance"
             android:id="@+id/tr"
-            android:rotation="-22.5"
+
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent">
         </androidx.constraintlayout.widget.ConstraintLayout>

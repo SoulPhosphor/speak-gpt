@@ -1,0 +1,2078 @@
+{
+  "files": [
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ActivationPromptsListActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "9a51aeb429757f4d0029798cddf656224bfdb4df0605cbdd715a292260bc3d2b",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ActivationPromptsListActivity.resources, R.dimen.preserved_runtime_activation_prompts_list_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ActivationPromptsListActivity.resources, R.dimen.preserved_runtime_activation_prompts_list_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ActivationPromptsListActivity.resources, R.dimen.preserved_runtime_activation_prompts_list_activity_appearance_3)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ActivationPromptsListActivity.resources, R.dimen.preserved_runtime_activation_prompts_list_activity_appearance_4)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ActivationPromptsListActivity.resources, R.dimen.preserved_runtime_activation_prompts_list_activity_appearance_5)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ActivationPromptsListActivity.resources, R.dimen.preserved_runtime_activation_prompts_list_activity_appearance_6)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ActivationPromptsListActivity.resources, R.dimen.preserved_runtime_activation_prompts_list_activity_appearance_7)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ActiveMemoriesActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "68f4193a92dff6fd7dff642979014080b7309fb829bc1569fc89ce1ac3f30050",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ActiveMemoriesActivity.resources, R.dimen.preserved_runtime_active_memories_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ActiveMemoriesActivity.resources, R.dimen.preserved_runtime_active_memories_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ActiveMemoriesActivity.resources, R.dimen.preserved_runtime_active_memories_activity_appearance_3)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ActiveMemoriesActivity.resources, R.dimen.preserved_runtime_active_memories_activity_appearance_4)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ActiveMemoriesActivity.resources, R.dimen.preserved_runtime_active_memories_activity_appearance_5)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ActiveMemoriesActivity.resources, R.dimen.preserved_runtime_active_memories_activity_appearance_6)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/AiSystemSettingsActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "2f071085d58607e55d378beda0f6fcbaf1a221f71ec246db7fbf30d9364c06d7",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@AiSystemSettingsActivity.resources, R.dimen.preserved_runtime_ai_system_settings_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@AiSystemSettingsActivity.resources, R.dimen.preserved_runtime_ai_system_settings_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@AiSystemSettingsActivity.resources, R.dimen.preserved_runtime_ai_system_settings_activity_appearance_3)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@AiSystemSettingsActivity.resources, R.dimen.preserved_runtime_ai_system_settings_activity_appearance_4)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@AiSystemSettingsActivity.resources, R.dimen.preserved_runtime_ai_system_settings_activity_appearance_5)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@AiSystemSettingsActivity.resources, R.dimen.preserved_runtime_ai_system_settings_activity_appearance_6)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ApiEndpointEditorActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "7f69905948ce40dc17ee4f3b723eb04fd6dfbd21533436127422f17113fbe39d",
+      "replacements": [
+        {
+          "original": "180f",
+          "replacement": "UiAppearance.opacity(this@ApiEndpointEditorActivity, R.attr.appApiEndpointEditorActivityPreservedAppearance3)"
+        },
+        {
+          "original": "0f",
+          "replacement": "UiAppearance.opacity(this@ApiEndpointEditorActivity, R.attr.appApiEndpointEditorActivityPreservedAppearance4)"
+        },
+        {
+          "original": "LinearLayout.HORIZONTAL",
+          "replacement": "UiAppearance.integer(this@ApiEndpointEditorActivity, R.attr.appApiEndpointEditorActivityPreservedAppearance5)"
+        },
+        {
+          "original": "android.view.Gravity.CENTER_VERTICAL",
+          "replacement": "UiAppearance.integer(this@ApiEndpointEditorActivity, R.attr.appApiEndpointEditorActivityPreservedAppearance6)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ApiEndpointEditorActivity.resources, R.dimen.preserved_runtime_api_endpoint_editor_activity_appearance_1)"
+        },
+        {
+          "original": "1f",
+          "replacement": "UiAppearance.opacity(this@ApiEndpointEditorActivity, R.attr.appApiEndpointEditorActivityPreservedAppearance2)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ApiEndpointsListActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "2024283289364297449acce59fe50373143b48086653012dfbf6a4d8e637b633",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ApiEndpointsListActivity.resources, R.dimen.preserved_runtime_api_endpoints_list_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ApiEndpointsListActivity.resources, R.dimen.preserved_runtime_api_endpoints_list_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ApiEndpointsListActivity.resources, R.dimen.preserved_runtime_api_endpoints_list_activity_appearance_3)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ApiEndpointsListActivity.resources, R.dimen.preserved_runtime_api_endpoints_list_activity_appearance_4)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ApiEndpointsListActivity.resources, R.dimen.preserved_runtime_api_endpoints_list_activity_appearance_5)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ApiEndpointsListActivity.resources, R.dimen.preserved_runtime_api_endpoints_list_activity_appearance_6)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ApiEndpointsListActivity.resources, R.dimen.preserved_runtime_api_endpoints_list_activity_appearance_7)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/AppearanceActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "06e09450018a4e8ca5f0a2825bc90a41159eb1a0ea44a66156d3d7642b1483fd",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@AppearanceActivity.resources, R.dimen.preserved_runtime_appearance_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@AppearanceActivity.resources, R.dimen.preserved_runtime_appearance_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@AppearanceActivity.resources, R.dimen.preserved_runtime_appearance_activity_appearance_3)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@AppearanceActivity.resources, R.dimen.preserved_runtime_appearance_activity_appearance_4)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@AppearanceActivity.resources, R.dimen.preserved_runtime_appearance_activity_appearance_5)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@AppearanceActivity.resources, R.dimen.preserved_runtime_appearance_activity_appearance_6)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/AudioDebuggingActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "8a40811ab574e50d26e8414350e11262c03469e934a6b5caec65290bd354d0fa",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@AudioDebuggingActivity.resources, R.dimen.preserved_runtime_audio_debugging_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@AudioDebuggingActivity.resources, R.dimen.preserved_runtime_audio_debugging_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@AudioDebuggingActivity.resources, R.dimen.preserved_runtime_audio_debugging_activity_appearance_3)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@AudioDebuggingActivity.resources, R.dimen.preserved_runtime_audio_debugging_activity_appearance_4)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@AudioDebuggingActivity.resources, R.dimen.preserved_runtime_audio_debugging_activity_appearance_5)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@AudioDebuggingActivity.resources, R.dimen.preserved_runtime_audio_debugging_activity_appearance_6)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/CharactersActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "c673c7fe2cbb9f440cb681194b48d53792c5c6f27425b8465f8d538b938d7cb7",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@CharactersActivity.resources, R.dimen.preserved_runtime_characters_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@CharactersActivity.resources, R.dimen.preserved_runtime_characters_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@CharactersActivity.resources, R.dimen.preserved_runtime_characters_activity_appearance_3)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ChatSettingsActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "76c1df71aa2d110016dab90321011895c6999b629638781ae21b5cf6bf4ce4b9",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ChatSettingsActivity.resources, R.dimen.preserved_runtime_chat_settings_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ChatSettingsActivity.resources, R.dimen.preserved_runtime_chat_settings_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ChatSettingsActivity.resources, R.dimen.preserved_runtime_chat_settings_activity_appearance_3)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ChatSettingsActivity.resources, R.dimen.preserved_runtime_chat_settings_activity_appearance_4)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ChatSettingsActivity.resources, R.dimen.preserved_runtime_chat_settings_activity_appearance_5)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ChatSettingsActivity.resources, R.dimen.preserved_runtime_chat_settings_activity_appearance_6)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ChooseProviderActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "0be33d44958322b06e682738e25e9abc7c404b89f5a5b679a6213d367717fdf6",
+      "replacements": [
+        {
+          "original": "LinearLayout.HORIZONTAL",
+          "replacement": "UiAppearance.integer(this@ChooseProviderActivity, R.attr.appChooseProviderActivityPreservedAppearance11)"
+        },
+        {
+          "original": "Gravity.CENTER_VERTICAL",
+          "replacement": "UiAppearance.integer(this@ChooseProviderActivity, R.attr.appChooseProviderActivityPreservedAppearance12)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_appearance_1)"
+        },
+        {
+          "original": "1f",
+          "replacement": "UiAppearance.opacity(this@ChooseProviderActivity, R.attr.appChooseProviderActivityPreservedAppearance2)"
+        },
+        {
+          "original": "180f",
+          "replacement": "UiAppearance.opacity(this@ChooseProviderActivity, R.attr.appChooseProviderActivityPreservedAppearance9)"
+        },
+        {
+          "original": "0f",
+          "replacement": "UiAppearance.opacity(this@ChooseProviderActivity, R.attr.appChooseProviderActivityPreservedAppearance10)"
+        },
+        {
+          "original": "LinearLayout.HORIZONTAL",
+          "replacement": "UiAppearance.integer(this@ChooseProviderActivity, R.attr.appChooseProviderActivityPreservedAppearance13)"
+        },
+        {
+          "original": "Gravity.CENTER_VERTICAL",
+          "replacement": "UiAppearance.integer(this@ChooseProviderActivity, R.attr.appChooseProviderActivityPreservedAppearance14)"
+        },
+        {
+          "original": "LinearLayout.HORIZONTAL",
+          "replacement": "UiAppearance.integer(this@ChooseProviderActivity, R.attr.appChooseProviderActivityPreservedAppearance15)"
+        },
+        {
+          "original": "Gravity.CENTER_VERTICAL",
+          "replacement": "UiAppearance.integer(this@ChooseProviderActivity, R.attr.appChooseProviderActivityPreservedAppearance16)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_appearance_3)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_appearance_4)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_appearance_5)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_appearance_6)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_appearance_7)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_appearance_8)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/DamagedChatLogActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "a9cc4a1d2e5feeb724cb005778f308571bfd0cd55db1c2e5613f67a9ec86153b",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@DamagedChatLogActivity.resources, R.dimen.preserved_runtime_damaged_chat_log_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@DamagedChatLogActivity.resources, R.dimen.preserved_runtime_damaged_chat_log_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@DamagedChatLogActivity.resources, R.dimen.preserved_runtime_damaged_chat_log_activity_appearance_3)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@DamagedChatLogActivity.resources, R.dimen.preserved_runtime_damaged_chat_log_activity_appearance_4)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@DamagedChatLogActivity.resources, R.dimen.preserved_runtime_damaged_chat_log_activity_appearance_5)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@DamagedChatLogActivity.resources, R.dimen.preserved_runtime_damaged_chat_log_activity_appearance_6)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/DebugMaterial.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "91e6402543b6dd90fcdabb8d57ec8a8be678360176b4444a055dc618aec6f508",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@DebugMaterial.resources, R.dimen.preserved_runtime_debug_material_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@DebugMaterial.resources, R.dimen.preserved_runtime_debug_material_appearance_2)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/DefaultImagesActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "e280c0be1c61c5c2a091faa50b7537e79d3cb24b0d20e21898706503bd483e55",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@DefaultImagesActivity.resources, R.dimen.preserved_runtime_default_images_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@DefaultImagesActivity.resources, R.dimen.preserved_runtime_default_images_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@DefaultImagesActivity.resources, R.dimen.preserved_runtime_default_images_activity_appearance_3)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@DefaultImagesActivity.resources, R.dimen.preserved_runtime_default_images_activity_appearance_4)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@DefaultImagesActivity.resources, R.dimen.preserved_runtime_default_images_activity_appearance_5)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@DefaultImagesActivity.resources, R.dimen.preserved_runtime_default_images_activity_appearance_6)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/EditPersonaActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "30aca12180a087e17587e0bb25341b29990fef74ae48ca4cdd07356565e525d5",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@EditPersonaActivity.resources, R.dimen.preserved_runtime_edit_persona_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@EditPersonaActivity.resources, R.dimen.preserved_runtime_edit_persona_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@EditPersonaActivity.resources, R.dimen.preserved_runtime_edit_persona_activity_appearance_3)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@EditPersonaActivity.resources, R.dimen.preserved_runtime_edit_persona_activity_appearance_4)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@EditPersonaActivity.resources, R.dimen.preserved_runtime_edit_persona_activity_appearance_5)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@EditPersonaActivity.resources, R.dimen.preserved_runtime_edit_persona_activity_appearance_6)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ImageGalleryActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "0b0ec551f3632f0111bb41f7ef7ecabcd8a789a41b9e03e4c7ba711b7769fca7",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ImageGalleryActivity.resources, R.dimen.preserved_runtime_image_gallery_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ImageGalleryActivity.resources, R.dimen.preserved_runtime_image_gallery_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ImageGalleryActivity.resources, R.dimen.preserved_runtime_image_gallery_activity_appearance_3)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/LegacyChatConverterActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "66f7d0bb1903bd4fe36feb06fb3d040099b0668ebdcab1662c46fd686b825efd",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@LegacyChatConverterActivity.resources, R.dimen.preserved_runtime_legacy_chat_converter_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@LegacyChatConverterActivity.resources, R.dimen.preserved_runtime_legacy_chat_converter_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@LegacyChatConverterActivity.resources, R.dimen.preserved_runtime_legacy_chat_converter_activity_appearance_3)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/LogsActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "420ab54eb20290fbd8859d4e8064bef5015f1ccc54b6f7269e46e9814b65bb85",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@LogsActivity.resources, R.dimen.preserved_runtime_logs_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@LogsActivity.resources, R.dimen.preserved_runtime_logs_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@LogsActivity.resources, R.dimen.preserved_runtime_logs_activity_appearance_3)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/LoreBookDebugActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "a742ac1ab6725ba91d8552512d59e60eb87cc0c0e8d2a88af4530e46d19e2943",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@LoreBookDebugActivity.resources, R.dimen.preserved_runtime_lore_book_debug_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@LoreBookDebugActivity.resources, R.dimen.preserved_runtime_lore_book_debug_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@LoreBookDebugActivity.resources, R.dimen.preserved_runtime_lore_book_debug_activity_appearance_3)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/LoreBookEntriesActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "dea907a6f4592151aa0e164f789be5890dda63ea77dce1b31f65125a227a67bb",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@LoreBookEntriesActivity.resources, R.dimen.preserved_runtime_lore_book_entries_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@LoreBookEntriesActivity.resources, R.dimen.preserved_runtime_lore_book_entries_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@LoreBookEntriesActivity.resources, R.dimen.preserved_runtime_lore_book_entries_activity_appearance_3)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@LoreBookEntriesActivity.resources, R.dimen.preserved_runtime_lore_book_entries_activity_appearance_4)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@LoreBookEntriesActivity.resources, R.dimen.preserved_runtime_lore_book_entries_activity_appearance_5)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@LoreBookEntriesActivity.resources, R.dimen.preserved_runtime_lore_book_entries_activity_appearance_6)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@LoreBookEntriesActivity.resources, R.dimen.preserved_runtime_lore_book_entries_activity_appearance_7)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/LoreBooksListActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "e986b801b87f764e7bad87afb1ea74d4cd8ad5fa1c6a5f5d869066ccfca95cf1",
+      "replacements": [
+        {
+          "original": "LinearLayout.VERTICAL",
+          "replacement": "UiAppearance.integer(this@LoreBooksListActivity, R.attr.appLoreBooksListActivityPreservedAppearance9)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@LoreBooksListActivity.resources, R.dimen.preserved_runtime_lore_books_list_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@LoreBooksListActivity.resources, R.dimen.preserved_runtime_lore_books_list_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@LoreBooksListActivity.resources, R.dimen.preserved_runtime_lore_books_list_activity_appearance_3)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@LoreBooksListActivity.resources, R.dimen.preserved_runtime_lore_books_list_activity_appearance_4)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@LoreBooksListActivity.resources, R.dimen.preserved_runtime_lore_books_list_activity_appearance_5)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@LoreBooksListActivity.resources, R.dimen.preserved_runtime_lore_books_list_activity_appearance_6)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@LoreBooksListActivity.resources, R.dimen.preserved_runtime_lore_books_list_activity_appearance_7)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@LoreBooksListActivity.resources, R.dimen.preserved_runtime_lore_books_list_activity_appearance_8)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/MemoryAssistantActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "d7c7b7cb1c87e8aff2b06b7470257263f5b3d8e9be0051f125fd07cfbd4305c8",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@MemoryAssistantActivity.resources, R.dimen.preserved_runtime_memory_assistant_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@MemoryAssistantActivity.resources, R.dimen.preserved_runtime_memory_assistant_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@MemoryAssistantActivity.resources, R.dimen.preserved_runtime_memory_assistant_activity_appearance_3)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/MemoryBackupRestoreActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "714c33f90dfb409afc0109506803a0751d78e5dbe67d4f1b53b7c7fb52a8f154",
+      "replacements": [
+        {
+          "original": "LinearLayout.VERTICAL",
+          "replacement": "UiAppearance.integer(this@MemoryBackupRestoreActivity, R.attr.appMemoryBackupRestoreActivityPreservedAppearance8)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_appearance_3)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_appearance_4)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_appearance_5)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_appearance_6)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_appearance_7)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/MemoryControlsActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "4d66eff4ef83ca79e0b29e5f993d567dc578e09e510e94f093e6621b217cde85",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@MemoryControlsActivity.resources, R.dimen.preserved_runtime_memory_controls_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@MemoryControlsActivity.resources, R.dimen.preserved_runtime_memory_controls_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@MemoryControlsActivity.resources, R.dimen.preserved_runtime_memory_controls_activity_appearance_3)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@MemoryControlsActivity.resources, R.dimen.preserved_runtime_memory_controls_activity_appearance_4)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@MemoryControlsActivity.resources, R.dimen.preserved_runtime_memory_controls_activity_appearance_5)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@MemoryControlsActivity.resources, R.dimen.preserved_runtime_memory_controls_activity_appearance_6)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/MemoryManagerActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "e95ae12dd91b1888b1283a25521cce486793bdbf74f4e5f686f5a18d158ad104",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@MemoryManagerActivity.resources, R.dimen.preserved_runtime_memory_manager_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@MemoryManagerActivity.resources, R.dimen.preserved_runtime_memory_manager_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@MemoryManagerActivity.resources, R.dimen.preserved_runtime_memory_manager_activity_appearance_3)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@MemoryManagerActivity.resources, R.dimen.preserved_runtime_memory_manager_activity_appearance_4)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@MemoryManagerActivity.resources, R.dimen.preserved_runtime_memory_manager_activity_appearance_5)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@MemoryManagerActivity.resources, R.dimen.preserved_runtime_memory_manager_activity_appearance_6)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ModelCleanupActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "ab96829fb145beade9769905a7d2f84476bcec54b5066c0385168578a363e98c",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ModelCleanupActivity.resources, R.dimen.preserved_runtime_model_cleanup_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ModelCleanupActivity.resources, R.dimen.preserved_runtime_model_cleanup_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ModelCleanupActivity.resources, R.dimen.preserved_runtime_model_cleanup_activity_appearance_3)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ModelCleanupActivity.resources, R.dimen.preserved_runtime_model_cleanup_activity_appearance_4)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ModelCleanupActivity.resources, R.dimen.preserved_runtime_model_cleanup_activity_appearance_5)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ModelCleanupActivity.resources, R.dimen.preserved_runtime_model_cleanup_activity_appearance_6)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ModelCleanupActivity.resources, R.dimen.preserved_runtime_model_cleanup_activity_appearance_7)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ModelCleanupActivity.resources, R.dimen.preserved_runtime_model_cleanup_activity_appearance_8)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ModelCleanupActivity.resources, R.dimen.preserved_runtime_model_cleanup_activity_appearance_9)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ModelParametersActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "0c84153cf902077f957962f20073fb770f207c1cea22e064e8cc080d4652a152",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ModelParametersActivity.resources, R.dimen.preserved_runtime_model_parameters_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ModelParametersActivity.resources, R.dimen.preserved_runtime_model_parameters_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ModelParametersActivity.resources, R.dimen.preserved_runtime_model_parameters_activity_appearance_3)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ModelParametersActivity.resources, R.dimen.preserved_runtime_model_parameters_activity_appearance_4)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ModelParametersActivity.resources, R.dimen.preserved_runtime_model_parameters_activity_appearance_5)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ModelParametersActivity.resources, R.dimen.preserved_runtime_model_parameters_activity_appearance_6)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/PersonasListActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "76ee163510519c2a153afaa684b4c561097f533572eb4bdadc677864676771be",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@PersonasListActivity.resources, R.dimen.preserved_runtime_personas_list_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@PersonasListActivity.resources, R.dimen.preserved_runtime_personas_list_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@PersonasListActivity.resources, R.dimen.preserved_runtime_personas_list_activity_appearance_3)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@PersonasListActivity.resources, R.dimen.preserved_runtime_personas_list_activity_appearance_4)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@PersonasListActivity.resources, R.dimen.preserved_runtime_personas_list_activity_appearance_5)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@PersonasListActivity.resources, R.dimen.preserved_runtime_personas_list_activity_appearance_6)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@PersonasListActivity.resources, R.dimen.preserved_runtime_personas_list_activity_appearance_7)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ProfileImageFramingActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "1f9859121b1a6e0fe75aa095aba8ac87300ca1559e8c2c6705848f4d272a36c0",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ProfileImageFramingActivity.resources, R.dimen.preserved_runtime_profile_image_framing_activity_appearance_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ProfileImagePropertiesActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "5d274129f4d03fa575b1badac7110cd1990d2da26d7482a70883008aff5719de",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ProfileImagePropertiesActivity.resources, R.dimen.preserved_runtime_profile_image_properties_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ProfileImagePropertiesActivity.resources, R.dimen.preserved_runtime_profile_image_properties_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ProfileImagePropertiesActivity.resources, R.dimen.preserved_runtime_profile_image_properties_activity_appearance_3)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ProfileImagePropertiesActivity.resources, R.dimen.preserved_runtime_profile_image_properties_activity_appearance_4)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ProfileImagePropertiesActivity.resources, R.dimen.preserved_runtime_profile_image_properties_activity_appearance_5)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ProfileImagePropertiesActivity.resources, R.dimen.preserved_runtime_profile_image_properties_activity_appearance_6)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ProfileImagesActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "99b13c99e6825eb91543c592151b38996a6e2341594efcbf4e9049713a6194f8",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ProfileImagesActivity.resources, R.dimen.preserved_runtime_profile_images_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ProfileImagesActivity.resources, R.dimen.preserved_runtime_profile_images_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ProfileImagesActivity.resources, R.dimen.preserved_runtime_profile_images_activity_appearance_3)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ProviderFilterPanelActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "1315d47195b90e55038e3dffac8490b2ec50fee26c6758e0d3e32feb0d0c5b3f",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ProviderFilterPanelActivity.resources, R.dimen.preserved_runtime_provider_filter_panel_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ProviderFilterPanelActivity.resources, R.dimen.preserved_runtime_provider_filter_panel_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ProviderFilterPanelActivity.resources, R.dimen.preserved_runtime_provider_filter_panel_activity_appearance_3)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ReasoningSettingsActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "e7178a9ef3599b4afc6d06ed0c5c80e4fb0929d10814ec3265a4725a3e5397e6",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ReasoningSettingsActivity.resources, R.dimen.preserved_runtime_reasoning_settings_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ReasoningSettingsActivity.resources, R.dimen.preserved_runtime_reasoning_settings_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ReasoningSettingsActivity.resources, R.dimen.preserved_runtime_reasoning_settings_activity_appearance_3)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ReasoningSettingsActivity.resources, R.dimen.preserved_runtime_reasoning_settings_activity_appearance_4)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ReasoningSettingsActivity.resources, R.dimen.preserved_runtime_reasoning_settings_activity_appearance_5)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ReasoningSettingsActivity.resources, R.dimen.preserved_runtime_reasoning_settings_activity_appearance_6)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/RecoveryBackupActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "2b926a68564550401429461f7564b39f6f26b839235caf34d22f6927b77d7e41",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@RecoveryBackupActivity.resources, R.dimen.preserved_runtime_recovery_backup_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@RecoveryBackupActivity.resources, R.dimen.preserved_runtime_recovery_backup_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@RecoveryBackupActivity.resources, R.dimen.preserved_runtime_recovery_backup_activity_appearance_3)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@RecoveryBackupActivity.resources, R.dimen.preserved_runtime_recovery_backup_activity_appearance_4)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@RecoveryBackupActivity.resources, R.dimen.preserved_runtime_recovery_backup_activity_appearance_5)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@RecoveryBackupActivity.resources, R.dimen.preserved_runtime_recovery_backup_activity_appearance_6)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/SystemPromptsListActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "ed7e9b74f541f3528b5529b29333a6894f663e5f0a0fb62655c1c4eff5a2ef7d",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@SystemPromptsListActivity.resources, R.dimen.preserved_runtime_system_prompts_list_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@SystemPromptsListActivity.resources, R.dimen.preserved_runtime_system_prompts_list_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@SystemPromptsListActivity.resources, R.dimen.preserved_runtime_system_prompts_list_activity_appearance_3)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@SystemPromptsListActivity.resources, R.dimen.preserved_runtime_system_prompts_list_activity_appearance_4)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@SystemPromptsListActivity.resources, R.dimen.preserved_runtime_system_prompts_list_activity_appearance_5)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@SystemPromptsListActivity.resources, R.dimen.preserved_runtime_system_prompts_list_activity_appearance_6)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@SystemPromptsListActivity.resources, R.dimen.preserved_runtime_system_prompts_list_activity_appearance_7)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/TokenPricingDetailsActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "63f77dcfe3eec3e2f4789334330817b4d0e1562a1d54a36f02e245d5c9decabb",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@TokenPricingDetailsActivity.resources, R.dimen.preserved_runtime_token_pricing_details_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@TokenPricingDetailsActivity.resources, R.dimen.preserved_runtime_token_pricing_details_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@TokenPricingDetailsActivity.resources, R.dimen.preserved_runtime_token_pricing_details_activity_appearance_3)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@TokenPricingDetailsActivity.resources, R.dimen.preserved_runtime_token_pricing_details_activity_appearance_4)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@TokenPricingDetailsActivity.resources, R.dimen.preserved_runtime_token_pricing_details_activity_appearance_5)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@TokenPricingDetailsActivity.resources, R.dimen.preserved_runtime_token_pricing_details_activity_appearance_6)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/memory/CampaignDetailActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "c1ad6296ea24ce380f04ff8ad875fd7b8abd98ab19386ca7fc2aec7ed3e85c1e",
+      "replacements": [
+        {
+          "original": "LinearLayout.VERTICAL",
+          "replacement": "UiAppearance.integer(this@CampaignDetailActivity, R.attr.appCampaignDetailActivityPreservedAppearance2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@CampaignDetailActivity.resources, R.dimen.preserved_runtime_campaign_detail_activity_appearance_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/memory/CardEntryEditorActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "a100ca6b44fc786eb19806380e82d56ebea601aca987088efc351cefc1d34ed0",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@CardEntryEditorActivity.resources, R.dimen.preserved_runtime_card_entry_editor_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@CardEntryEditorActivity.resources, R.dimen.preserved_runtime_card_entry_editor_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@CardEntryEditorActivity.resources, R.dimen.preserved_runtime_card_entry_editor_activity_appearance_3)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@CardEntryEditorActivity.resources, R.dimen.preserved_runtime_card_entry_editor_activity_appearance_4)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@CardEntryEditorActivity.resources, R.dimen.preserved_runtime_card_entry_editor_activity_appearance_5)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@CardEntryEditorActivity.resources, R.dimen.preserved_runtime_card_entry_editor_activity_appearance_6)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/memory/CharacterCardActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "5d76c270ab9beb9a3997e8b445c2a9c5eb921658bd0f5142facc1610dbaa2733",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@CharacterCardActivity.resources, R.dimen.preserved_runtime_character_card_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@CharacterCardActivity.resources, R.dimen.preserved_runtime_character_card_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@CharacterCardActivity.resources, R.dimen.preserved_runtime_character_card_activity_appearance_3)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@CharacterCardActivity.resources, R.dimen.preserved_runtime_character_card_activity_appearance_4)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@CharacterCardActivity.resources, R.dimen.preserved_runtime_character_card_activity_appearance_5)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@CharacterCardActivity.resources, R.dimen.preserved_runtime_character_card_activity_appearance_6)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/memory/CompanionDetailActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "cc8d46e11047b7af8e8bfe9642a7cb64c39c20dd4ce2d34bdca6d49141af0cd3",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@CompanionDetailActivity.resources, R.dimen.preserved_runtime_companion_detail_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@CompanionDetailActivity.resources, R.dimen.preserved_runtime_companion_detail_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@CompanionDetailActivity.resources, R.dimen.preserved_runtime_companion_detail_activity_appearance_3)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@CompanionDetailActivity.resources, R.dimen.preserved_runtime_companion_detail_activity_appearance_4)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@CompanionDetailActivity.resources, R.dimen.preserved_runtime_companion_detail_activity_appearance_5)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@CompanionDetailActivity.resources, R.dimen.preserved_runtime_companion_detail_activity_appearance_6)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/memory/MemoryEditorActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "acca102f5a88e1379f0effbe6fc8856b3c75a2d1539602a53fb9c13acdded107",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@MemoryEditorActivity.resources, R.dimen.preserved_runtime_memory_editor_activity_appearance_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/memory/MemoryFilterPanelActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "6c8dc22cab3325c7cfb9a0cd0f2f7bce05db445fd01c8fc8e852dd76b217a27b",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@MemoryFilterPanelActivity.resources, R.dimen.preserved_runtime_memory_filter_panel_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@MemoryFilterPanelActivity.resources, R.dimen.preserved_runtime_memory_filter_panel_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@MemoryFilterPanelActivity.resources, R.dimen.preserved_runtime_memory_filter_panel_activity_appearance_3)"
+        },
+        {
+          "original": "LinearLayout.VERTICAL",
+          "replacement": "UiAppearance.integer(this@MemoryFilterPanelActivity, R.attr.appMemoryFilterPanelActivityPreservedAppearance4)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/memory/MemoryScreenActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "3aa5d5028ce050b4cd821d4a147f3d865ec1bee72033e31163dfbdd0f975975a",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@MemoryScreenActivity.resources, R.dimen.preserved_runtime_memory_screen_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@MemoryScreenActivity.resources, R.dimen.preserved_runtime_memory_screen_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@MemoryScreenActivity.resources, R.dimen.preserved_runtime_memory_screen_activity_appearance_3)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@MemoryScreenActivity.resources, R.dimen.preserved_runtime_memory_screen_activity_appearance_4)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@MemoryScreenActivity.resources, R.dimen.preserved_runtime_memory_screen_activity_appearance_5)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/memory/ModelRuleTagsActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "b0f9090ab9010d07e9f4496145751fbd94dacca20e857ec0958de90458534a67",
+      "replacements": [
+        {
+          "original": "Gravity.START",
+          "replacement": "UiAppearance.integer(this@ModelRuleTagsActivity, R.attr.appModelRuleTagsActivityPreservedAppearance2)"
+        },
+        {
+          "original": "LinearLayout.VERTICAL",
+          "replacement": "UiAppearance.integer(this@ModelRuleTagsActivity, R.attr.appModelRuleTagsActivityPreservedAppearance3)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ModelRuleTagsActivity.resources, R.dimen.preserved_runtime_model_rule_tags_activity_appearance_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/memory/RoleplayHubActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "b9e82d45db03f0bc8a6bda94152dd035b3fcaaba902cb610811b3e458592223b",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@RoleplayHubActivity.resources, R.dimen.preserved_runtime_roleplay_hub_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@RoleplayHubActivity.resources, R.dimen.preserved_runtime_roleplay_hub_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@RoleplayHubActivity.resources, R.dimen.preserved_runtime_roleplay_hub_activity_appearance_3)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@RoleplayHubActivity.resources, R.dimen.preserved_runtime_roleplay_hub_activity_appearance_4)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@RoleplayHubActivity.resources, R.dimen.preserved_runtime_roleplay_hub_activity_appearance_5)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@RoleplayHubActivity.resources, R.dimen.preserved_runtime_roleplay_hub_activity_appearance_6)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/memory/WorldDetailActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "1eba53dcc0dc839806f75ef2ae8e65ae63fca196b5a56b7bb0e4623486b00960",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@WorldDetailActivity.resources, R.dimen.preserved_runtime_world_detail_activity_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@WorldDetailActivity.resources, R.dimen.preserved_runtime_world_detail_activity_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@WorldDetailActivity.resources, R.dimen.preserved_runtime_world_detail_activity_appearance_3)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/adapters/FavoriteModelListAdapter.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "bc1f4091e97b542e21071d8acdb7abda408e55332102a8d0635ca7d1e2e36951",
+      "replacements": [
+        {
+          "original": "1f",
+          "replacement": "UiAppearance.opacity(context, R.attr.appFavoriteModelListAdapterPreservedAppearance1)"
+        },
+        {
+          "original": "1f",
+          "replacement": "UiAppearance.opacity(context, R.attr.appFavoriteModelListAdapterPreservedAppearance2)"
+        },
+        {
+          "original": "0.82f",
+          "replacement": "UiAppearance.opacity(context, R.attr.appFavoriteModelListAdapterPreservedAppearance3)"
+        },
+        {
+          "original": "0.82f",
+          "replacement": "UiAppearance.opacity(context, R.attr.appFavoriteModelListAdapterPreservedAppearance4)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/adapters/ModelListAdapter.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "fc2a73d3a43867a38d5ec967433b39add497540a314e0c42f520b884656c3dc6",
+      "replacements": [
+        {
+          "original": "0.82f",
+          "replacement": "UiAppearance.opacity(context, R.attr.appModelListAdapterPreservedAppearance1)"
+        },
+        {
+          "original": "0.82f",
+          "replacement": "UiAppearance.opacity(context, R.attr.appModelListAdapterPreservedAppearance2)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/chat/ConversationModeSelector.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "d080a675df43c7cbaac17e68a65c7d92ed7e9a61020754bc219e21cb352f42a3",
+      "replacements": [
+        {
+          "original": "GradientDrawable.RECTANGLE",
+          "replacement": "UiAppearance.integer(context, R.attr.appConversationModeSelectorPreservedAppearance5)"
+        },
+        {
+          "original": "0f",
+          "replacement": "UiAppearance.dimension(context.resources, R.dimen.preserved_runtime_conversation_mode_selector_appearance_4)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(context.resources, R.dimen.preserved_runtime_conversation_mode_selector_appearance_1)"
+        },
+        {
+          "original": "Gravity.START or Gravity.CENTER_VERTICAL",
+          "replacement": "UiAppearance.integer(context, R.attr.appConversationModeSelectorPreservedAppearance6)"
+        },
+        {
+          "original": "LinearLayout.HORIZONTAL",
+          "replacement": "UiAppearance.integer(context, R.attr.appConversationModeSelectorPreservedAppearance7)"
+        },
+        {
+          "original": "Gravity.CENTER_VERTICAL",
+          "replacement": "UiAppearance.integer(context, R.attr.appConversationModeSelectorPreservedAppearance8)"
+        },
+        {
+          "original": "Gravity.CENTER",
+          "replacement": "UiAppearance.integer(context, R.attr.appConversationModeSelectorPreservedAppearance9)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(context.resources, R.dimen.preserved_runtime_conversation_mode_selector_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(context.resources, R.dimen.preserved_runtime_conversation_mode_selector_appearance_3)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/conversationindex/ConversationIndexingIcon.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "3db4d889924a73ea045d43a0c5c5885f23ec9e633a920c73941491ff4ce880ff",
+      "replacements": [
+        {
+          "original": "0f",
+          "replacement": "UiAppearance.opacity(this@ConversationIndexingIcon, R.attr.appConversationIndexingIconPreservedAppearance1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/drawer/ChatDrawerController.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "0742d4d3f3c46e10b5c8dbd8cc18fa48c59ac0adf22c607aff785e19ef4a0274",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ChatDrawerController.resources, R.dimen.preserved_runtime_chat_drawer_controller_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(this@ChatDrawerController.resources, R.dimen.preserved_runtime_chat_drawer_controller_appearance_2)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/fragments/dialogs/AdvancedModelSelectorDialogFragment.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "3591b826b547e12e62e2b8cf5ce9b4bda50fec3c4a0b8ad6ea52d2e0a807d643",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(requireContext().resources, R.dimen.preserved_runtime_advanced_model_selector_dialog_fragment_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(requireContext().resources, R.dimen.preserved_runtime_advanced_model_selector_dialog_fragment_appearance_2)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(requireContext().resources, R.dimen.preserved_runtime_advanced_model_selector_dialog_fragment_appearance_3)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/fragments/dialogs/ConversationPreviewSheet.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "91f747a23dd7f20656a19e14774beda6d952ec7c1746665d1128bf7194b2947e",
+      "replacements": [
+        {
+          "original": "0.92f",
+          "replacement": "UiAppearance.opacity(requireContext(), R.attr.appConversationPreviewSheetPreservedAppearance1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/fragments/dialogs/ProfileImageDetailBottomSheetDialogFragment.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "11def95e7fcf2e9368847921192aedfccb96a1450713384eca740dd7aeba93b9",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(requireContext().resources, R.dimen.preserved_runtime_profile_image_detail_bottom_sheet_dialog_fragment_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(requireContext().resources, R.dimen.preserved_runtime_profile_image_detail_bottom_sheet_dialog_fragment_appearance_2)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/fragments/dialogs/QuickSettingsBottomSheetDialogFragment.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "e75075d217cd2337e769a03c168f07067d33a5fb7b2ff21f3e95d38e2e6de5d5",
+      "replacements": [
+        {
+          "original": "LinearLayout.VERTICAL",
+          "replacement": "UiAppearance.integer(requireContext(), R.attr.appQuickSettingsBottomSheetDialogFragmentPreservedAppearance3)"
+        },
+        {
+          "original": "LinearLayout.VERTICAL",
+          "replacement": "UiAppearance.integer(requireContext(), R.attr.appQuickSettingsBottomSheetDialogFragmentPreservedAppearance4)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(requireContext().resources, R.dimen.preserved_runtime_quick_settings_bottom_sheet_dialog_fragment_appearance_1)"
+        },
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(requireContext().resources, R.dimen.preserved_runtime_quick_settings_bottom_sheet_dialog_fragment_appearance_2)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/fragments/tabs/ChatsListFragment.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "ebb097eb7c4a51a5766b1acfaaed394a39985abbe84418f251ee5e6deef8dd2c",
+      "replacements": [
+        {
+          "original": "GradientDrawable.RECTANGLE",
+          "replacement": "UiAppearance.integer(requireContext(), R.attr.appChatsListFragmentPreservedAppearance1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/util/ChangeUsernameDialog.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "a6ae38fc9ce45196b0ed47d8a073119214a8855aa868b1f108ecc96f81625a8e",
+      "replacements": [
+        {
+          "original": "LinearLayout.VERTICAL",
+          "replacement": "UiAppearance.integer(context, R.attr.appChangeUsernameDialogPreservedAppearance1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/util/ChatExportDialog.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "6690d02d8f4aaf149376adbeb60f57bc5157d94586fe90b7e3f0beb28b57992a",
+      "replacements": [
+        {
+          "original": "LinearLayout.VERTICAL",
+          "replacement": "UiAppearance.integer(context, R.attr.appChatExportDialogPreservedAppearance1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/util/EditChatTitleDialog.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "bb4836c98a7773736e7620d08123e4feb53f174d5093db6f0663088c763db935",
+      "replacements": [
+        {
+          "original": "LinearLayout.VERTICAL",
+          "replacement": "UiAppearance.integer(context, R.attr.appEditChatTitleDialogPreservedAppearance1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/util/HintConfirmDialog.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "f484f27ffecbeaa289c00ac8079f1a91aed20d8ff82344b4a60e5f939dc14fd3",
+      "replacements": [
+        {
+          "original": "LinearLayout.VERTICAL",
+          "replacement": "UiAppearance.integer(activity, R.attr.appHintConfirmDialogPreservedAppearance1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/util/IncludeEditDialog.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "1d7bb8fb2f89d79eaf3c3bc1f4bf49feb3009ce2b69fbed1407259d88f8c64c5",
+      "replacements": [
+        {
+          "original": "LinearLayout.VERTICAL",
+          "replacement": "UiAppearance.integer(context, R.attr.appIncludeEditDialogPreservedAppearance1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/util/PromptVariantEditor.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "2cb20136cefd04b8dedeeecdb2688ef61e5d4842dcc2e30e65320fb1f94581f2",
+      "replacements": [
+        {
+          "original": "LinearLayout.HORIZONTAL",
+          "replacement": "UiAppearance.integer(activity, R.attr.appPromptVariantEditorPreservedAppearance1)"
+        },
+        {
+          "original": "LinearLayout.VERTICAL",
+          "replacement": "UiAppearance.integer(activity, R.attr.appPromptVariantEditorPreservedAppearance2)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/views/FramingView.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "3f2e4f54e015133112c8aefd849c01d9a473e4a279f270faa9f8f4598400cda9",
+      "replacements": [
+        {
+          "original": "0x99000000.toInt()",
+          "replacement": "UiAppearance.color(context, R.attr.appCropScrimColor)"
+        },
+        {
+          "original": "0.82f",
+          "replacement": "UiAppearance.opacity(context, R.attr.appCropWindowFraction)"
+        },
+        {
+          "original": "0.12f",
+          "replacement": "UiAppearance.opacity(context, R.attr.appCropCornerGuideFraction)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/widgets/AppDropdown.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "d24edce4655e56b6dc1717a4da453fb2c50bb028fa5b7acfbc53c38c12897a4a",
+      "replacements": [
+        {
+          "original": "0",
+          "replacement": "UiAppearance.pixels(context.resources, R.dimen.preserved_runtime_app_dropdown_appearance_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/widgets/ParameterSectionHeader.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "46c7228ec9165268b83be34f56b6ccf7428550414706b1b033ab46f3c92f086d",
+      "replacements": [
+        {
+          "original": "Gravity.CENTER_VERTICAL",
+          "replacement": "UiAppearance.integer(context, R.attr.appParameterSectionHeaderPreservedAppearance1)"
+        }
+      ]
+    }
+  ],
+  "dimensions": {
+    "preserved_runtime_activation_prompts_list_activity_appearance_1": "0px",
+    "preserved_runtime_activation_prompts_list_activity_appearance_2": "0px",
+    "preserved_runtime_activation_prompts_list_activity_appearance_3": "0px",
+    "preserved_runtime_activation_prompts_list_activity_appearance_4": "0px",
+    "preserved_runtime_activation_prompts_list_activity_appearance_5": "0px",
+    "preserved_runtime_activation_prompts_list_activity_appearance_6": "0px",
+    "preserved_runtime_activation_prompts_list_activity_appearance_7": "0px",
+    "preserved_runtime_active_memories_activity_appearance_1": "0px",
+    "preserved_runtime_active_memories_activity_appearance_2": "0px",
+    "preserved_runtime_active_memories_activity_appearance_3": "0px",
+    "preserved_runtime_active_memories_activity_appearance_4": "0px",
+    "preserved_runtime_active_memories_activity_appearance_5": "0px",
+    "preserved_runtime_active_memories_activity_appearance_6": "0px",
+    "preserved_runtime_ai_system_settings_activity_appearance_1": "0px",
+    "preserved_runtime_ai_system_settings_activity_appearance_2": "0px",
+    "preserved_runtime_ai_system_settings_activity_appearance_3": "0px",
+    "preserved_runtime_ai_system_settings_activity_appearance_4": "0px",
+    "preserved_runtime_ai_system_settings_activity_appearance_5": "0px",
+    "preserved_runtime_ai_system_settings_activity_appearance_6": "0px",
+    "preserved_runtime_api_endpoint_editor_activity_appearance_1": "0px",
+    "preserved_runtime_api_endpoints_list_activity_appearance_1": "0px",
+    "preserved_runtime_api_endpoints_list_activity_appearance_2": "0px",
+    "preserved_runtime_api_endpoints_list_activity_appearance_3": "0px",
+    "preserved_runtime_api_endpoints_list_activity_appearance_4": "0px",
+    "preserved_runtime_api_endpoints_list_activity_appearance_5": "0px",
+    "preserved_runtime_api_endpoints_list_activity_appearance_6": "0px",
+    "preserved_runtime_api_endpoints_list_activity_appearance_7": "0px",
+    "preserved_runtime_appearance_activity_appearance_1": "0px",
+    "preserved_runtime_appearance_activity_appearance_2": "0px",
+    "preserved_runtime_appearance_activity_appearance_3": "0px",
+    "preserved_runtime_appearance_activity_appearance_4": "0px",
+    "preserved_runtime_appearance_activity_appearance_5": "0px",
+    "preserved_runtime_appearance_activity_appearance_6": "0px",
+    "preserved_runtime_audio_debugging_activity_appearance_1": "0px",
+    "preserved_runtime_audio_debugging_activity_appearance_2": "0px",
+    "preserved_runtime_audio_debugging_activity_appearance_3": "0px",
+    "preserved_runtime_audio_debugging_activity_appearance_4": "0px",
+    "preserved_runtime_audio_debugging_activity_appearance_5": "0px",
+    "preserved_runtime_audio_debugging_activity_appearance_6": "0px",
+    "preserved_runtime_characters_activity_appearance_1": "0px",
+    "preserved_runtime_characters_activity_appearance_2": "0px",
+    "preserved_runtime_characters_activity_appearance_3": "0px",
+    "preserved_runtime_chat_settings_activity_appearance_1": "0px",
+    "preserved_runtime_chat_settings_activity_appearance_2": "0px",
+    "preserved_runtime_chat_settings_activity_appearance_3": "0px",
+    "preserved_runtime_chat_settings_activity_appearance_4": "0px",
+    "preserved_runtime_chat_settings_activity_appearance_5": "0px",
+    "preserved_runtime_chat_settings_activity_appearance_6": "0px",
+    "preserved_runtime_choose_provider_activity_appearance_1": "0px",
+    "preserved_runtime_choose_provider_activity_appearance_3": "0px",
+    "preserved_runtime_choose_provider_activity_appearance_4": "0px",
+    "preserved_runtime_choose_provider_activity_appearance_5": "0px",
+    "preserved_runtime_choose_provider_activity_appearance_6": "0px",
+    "preserved_runtime_choose_provider_activity_appearance_7": "0px",
+    "preserved_runtime_choose_provider_activity_appearance_8": "0px",
+    "preserved_runtime_damaged_chat_log_activity_appearance_1": "0px",
+    "preserved_runtime_damaged_chat_log_activity_appearance_2": "0px",
+    "preserved_runtime_damaged_chat_log_activity_appearance_3": "0px",
+    "preserved_runtime_damaged_chat_log_activity_appearance_4": "0px",
+    "preserved_runtime_damaged_chat_log_activity_appearance_5": "0px",
+    "preserved_runtime_damaged_chat_log_activity_appearance_6": "0px",
+    "preserved_runtime_debug_material_appearance_1": "0px",
+    "preserved_runtime_debug_material_appearance_2": "0px",
+    "preserved_runtime_default_images_activity_appearance_1": "0px",
+    "preserved_runtime_default_images_activity_appearance_2": "0px",
+    "preserved_runtime_default_images_activity_appearance_3": "0px",
+    "preserved_runtime_default_images_activity_appearance_4": "0px",
+    "preserved_runtime_default_images_activity_appearance_5": "0px",
+    "preserved_runtime_default_images_activity_appearance_6": "0px",
+    "preserved_runtime_edit_persona_activity_appearance_1": "0px",
+    "preserved_runtime_edit_persona_activity_appearance_2": "0px",
+    "preserved_runtime_edit_persona_activity_appearance_3": "0px",
+    "preserved_runtime_edit_persona_activity_appearance_4": "0px",
+    "preserved_runtime_edit_persona_activity_appearance_5": "0px",
+    "preserved_runtime_edit_persona_activity_appearance_6": "0px",
+    "preserved_runtime_image_gallery_activity_appearance_1": "0px",
+    "preserved_runtime_image_gallery_activity_appearance_2": "0px",
+    "preserved_runtime_image_gallery_activity_appearance_3": "0px",
+    "preserved_runtime_legacy_chat_converter_activity_appearance_1": "0px",
+    "preserved_runtime_legacy_chat_converter_activity_appearance_2": "0px",
+    "preserved_runtime_legacy_chat_converter_activity_appearance_3": "0px",
+    "preserved_runtime_logs_activity_appearance_1": "0px",
+    "preserved_runtime_logs_activity_appearance_2": "0px",
+    "preserved_runtime_logs_activity_appearance_3": "0px",
+    "preserved_runtime_lore_book_debug_activity_appearance_1": "0px",
+    "preserved_runtime_lore_book_debug_activity_appearance_2": "0px",
+    "preserved_runtime_lore_book_debug_activity_appearance_3": "0px",
+    "preserved_runtime_lore_book_entries_activity_appearance_1": "0px",
+    "preserved_runtime_lore_book_entries_activity_appearance_2": "0px",
+    "preserved_runtime_lore_book_entries_activity_appearance_3": "0px",
+    "preserved_runtime_lore_book_entries_activity_appearance_4": "0px",
+    "preserved_runtime_lore_book_entries_activity_appearance_5": "0px",
+    "preserved_runtime_lore_book_entries_activity_appearance_6": "0px",
+    "preserved_runtime_lore_book_entries_activity_appearance_7": "0px",
+    "preserved_runtime_lore_books_list_activity_appearance_1": "0px",
+    "preserved_runtime_lore_books_list_activity_appearance_2": "0px",
+    "preserved_runtime_lore_books_list_activity_appearance_3": "0px",
+    "preserved_runtime_lore_books_list_activity_appearance_4": "0px",
+    "preserved_runtime_lore_books_list_activity_appearance_5": "0px",
+    "preserved_runtime_lore_books_list_activity_appearance_6": "0px",
+    "preserved_runtime_lore_books_list_activity_appearance_7": "0px",
+    "preserved_runtime_lore_books_list_activity_appearance_8": "0px",
+    "preserved_runtime_memory_assistant_activity_appearance_1": "0px",
+    "preserved_runtime_memory_assistant_activity_appearance_2": "0px",
+    "preserved_runtime_memory_assistant_activity_appearance_3": "0px",
+    "preserved_runtime_memory_backup_restore_activity_appearance_1": "0px",
+    "preserved_runtime_memory_backup_restore_activity_appearance_2": "0px",
+    "preserved_runtime_memory_backup_restore_activity_appearance_3": "0px",
+    "preserved_runtime_memory_backup_restore_activity_appearance_4": "0px",
+    "preserved_runtime_memory_backup_restore_activity_appearance_5": "0px",
+    "preserved_runtime_memory_backup_restore_activity_appearance_6": "0px",
+    "preserved_runtime_memory_backup_restore_activity_appearance_7": "0px",
+    "preserved_runtime_memory_controls_activity_appearance_1": "0px",
+    "preserved_runtime_memory_controls_activity_appearance_2": "0px",
+    "preserved_runtime_memory_controls_activity_appearance_3": "0px",
+    "preserved_runtime_memory_controls_activity_appearance_4": "0px",
+    "preserved_runtime_memory_controls_activity_appearance_5": "0px",
+    "preserved_runtime_memory_controls_activity_appearance_6": "0px",
+    "preserved_runtime_memory_manager_activity_appearance_1": "0px",
+    "preserved_runtime_memory_manager_activity_appearance_2": "0px",
+    "preserved_runtime_memory_manager_activity_appearance_3": "0px",
+    "preserved_runtime_memory_manager_activity_appearance_4": "0px",
+    "preserved_runtime_memory_manager_activity_appearance_5": "0px",
+    "preserved_runtime_memory_manager_activity_appearance_6": "0px",
+    "preserved_runtime_model_cleanup_activity_appearance_1": "0px",
+    "preserved_runtime_model_cleanup_activity_appearance_2": "0px",
+    "preserved_runtime_model_cleanup_activity_appearance_3": "0px",
+    "preserved_runtime_model_cleanup_activity_appearance_4": "0px",
+    "preserved_runtime_model_cleanup_activity_appearance_5": "0px",
+    "preserved_runtime_model_cleanup_activity_appearance_6": "0px",
+    "preserved_runtime_model_cleanup_activity_appearance_7": "0px",
+    "preserved_runtime_model_cleanup_activity_appearance_8": "0px",
+    "preserved_runtime_model_cleanup_activity_appearance_9": "0px",
+    "preserved_runtime_model_parameters_activity_appearance_1": "0px",
+    "preserved_runtime_model_parameters_activity_appearance_2": "0px",
+    "preserved_runtime_model_parameters_activity_appearance_3": "0px",
+    "preserved_runtime_model_parameters_activity_appearance_4": "0px",
+    "preserved_runtime_model_parameters_activity_appearance_5": "0px",
+    "preserved_runtime_model_parameters_activity_appearance_6": "0px",
+    "preserved_runtime_personas_list_activity_appearance_1": "0px",
+    "preserved_runtime_personas_list_activity_appearance_2": "0px",
+    "preserved_runtime_personas_list_activity_appearance_3": "0px",
+    "preserved_runtime_personas_list_activity_appearance_4": "0px",
+    "preserved_runtime_personas_list_activity_appearance_5": "0px",
+    "preserved_runtime_personas_list_activity_appearance_6": "0px",
+    "preserved_runtime_personas_list_activity_appearance_7": "0px",
+    "preserved_runtime_profile_image_framing_activity_appearance_1": "0px",
+    "preserved_runtime_profile_image_properties_activity_appearance_1": "0px",
+    "preserved_runtime_profile_image_properties_activity_appearance_2": "0px",
+    "preserved_runtime_profile_image_properties_activity_appearance_3": "0px",
+    "preserved_runtime_profile_image_properties_activity_appearance_4": "0px",
+    "preserved_runtime_profile_image_properties_activity_appearance_5": "0px",
+    "preserved_runtime_profile_image_properties_activity_appearance_6": "0px",
+    "preserved_runtime_profile_images_activity_appearance_1": "0px",
+    "preserved_runtime_profile_images_activity_appearance_2": "0px",
+    "preserved_runtime_profile_images_activity_appearance_3": "0px",
+    "preserved_runtime_provider_filter_panel_activity_appearance_1": "0px",
+    "preserved_runtime_provider_filter_panel_activity_appearance_2": "0px",
+    "preserved_runtime_provider_filter_panel_activity_appearance_3": "0px",
+    "preserved_runtime_reasoning_settings_activity_appearance_1": "0px",
+    "preserved_runtime_reasoning_settings_activity_appearance_2": "0px",
+    "preserved_runtime_reasoning_settings_activity_appearance_3": "0px",
+    "preserved_runtime_reasoning_settings_activity_appearance_4": "0px",
+    "preserved_runtime_reasoning_settings_activity_appearance_5": "0px",
+    "preserved_runtime_reasoning_settings_activity_appearance_6": "0px",
+    "preserved_runtime_recovery_backup_activity_appearance_1": "0px",
+    "preserved_runtime_recovery_backup_activity_appearance_2": "0px",
+    "preserved_runtime_recovery_backup_activity_appearance_3": "0px",
+    "preserved_runtime_recovery_backup_activity_appearance_4": "0px",
+    "preserved_runtime_recovery_backup_activity_appearance_5": "0px",
+    "preserved_runtime_recovery_backup_activity_appearance_6": "0px",
+    "preserved_runtime_system_prompts_list_activity_appearance_1": "0px",
+    "preserved_runtime_system_prompts_list_activity_appearance_2": "0px",
+    "preserved_runtime_system_prompts_list_activity_appearance_3": "0px",
+    "preserved_runtime_system_prompts_list_activity_appearance_4": "0px",
+    "preserved_runtime_system_prompts_list_activity_appearance_5": "0px",
+    "preserved_runtime_system_prompts_list_activity_appearance_6": "0px",
+    "preserved_runtime_system_prompts_list_activity_appearance_7": "0px",
+    "preserved_runtime_token_pricing_details_activity_appearance_1": "0px",
+    "preserved_runtime_token_pricing_details_activity_appearance_2": "0px",
+    "preserved_runtime_token_pricing_details_activity_appearance_3": "0px",
+    "preserved_runtime_token_pricing_details_activity_appearance_4": "0px",
+    "preserved_runtime_token_pricing_details_activity_appearance_5": "0px",
+    "preserved_runtime_token_pricing_details_activity_appearance_6": "0px",
+    "preserved_runtime_campaign_detail_activity_appearance_1": "0px",
+    "preserved_runtime_card_entry_editor_activity_appearance_1": "0px",
+    "preserved_runtime_card_entry_editor_activity_appearance_2": "0px",
+    "preserved_runtime_card_entry_editor_activity_appearance_3": "0px",
+    "preserved_runtime_card_entry_editor_activity_appearance_4": "0px",
+    "preserved_runtime_card_entry_editor_activity_appearance_5": "0px",
+    "preserved_runtime_card_entry_editor_activity_appearance_6": "0px",
+    "preserved_runtime_character_card_activity_appearance_1": "0px",
+    "preserved_runtime_character_card_activity_appearance_2": "0px",
+    "preserved_runtime_character_card_activity_appearance_3": "0px",
+    "preserved_runtime_character_card_activity_appearance_4": "0px",
+    "preserved_runtime_character_card_activity_appearance_5": "0px",
+    "preserved_runtime_character_card_activity_appearance_6": "0px",
+    "preserved_runtime_companion_detail_activity_appearance_1": "0px",
+    "preserved_runtime_companion_detail_activity_appearance_2": "0px",
+    "preserved_runtime_companion_detail_activity_appearance_3": "0px",
+    "preserved_runtime_companion_detail_activity_appearance_4": "0px",
+    "preserved_runtime_companion_detail_activity_appearance_5": "0px",
+    "preserved_runtime_companion_detail_activity_appearance_6": "0px",
+    "preserved_runtime_memory_editor_activity_appearance_1": "0px",
+    "preserved_runtime_memory_filter_panel_activity_appearance_1": "0px",
+    "preserved_runtime_memory_filter_panel_activity_appearance_2": "0px",
+    "preserved_runtime_memory_filter_panel_activity_appearance_3": "0px",
+    "preserved_runtime_memory_screen_activity_appearance_1": "0px",
+    "preserved_runtime_memory_screen_activity_appearance_2": "0px",
+    "preserved_runtime_memory_screen_activity_appearance_3": "0px",
+    "preserved_runtime_memory_screen_activity_appearance_4": "0px",
+    "preserved_runtime_memory_screen_activity_appearance_5": "0px",
+    "preserved_runtime_model_rule_tags_activity_appearance_1": "0px",
+    "preserved_runtime_roleplay_hub_activity_appearance_1": "0px",
+    "preserved_runtime_roleplay_hub_activity_appearance_2": "0px",
+    "preserved_runtime_roleplay_hub_activity_appearance_3": "0px",
+    "preserved_runtime_roleplay_hub_activity_appearance_4": "0px",
+    "preserved_runtime_roleplay_hub_activity_appearance_5": "0px",
+    "preserved_runtime_roleplay_hub_activity_appearance_6": "0px",
+    "preserved_runtime_world_detail_activity_appearance_1": "0px",
+    "preserved_runtime_world_detail_activity_appearance_2": "0px",
+    "preserved_runtime_world_detail_activity_appearance_3": "0px",
+    "preserved_runtime_conversation_mode_selector_appearance_1": "0px",
+    "preserved_runtime_conversation_mode_selector_appearance_2": "0px",
+    "preserved_runtime_conversation_mode_selector_appearance_3": "0px",
+    "preserved_runtime_conversation_mode_selector_appearance_4": "0px",
+    "preserved_runtime_chat_drawer_controller_appearance_1": "0px",
+    "preserved_runtime_chat_drawer_controller_appearance_2": "0px",
+    "preserved_runtime_advanced_model_selector_dialog_fragment_appearance_1": "0px",
+    "preserved_runtime_advanced_model_selector_dialog_fragment_appearance_2": "0px",
+    "preserved_runtime_advanced_model_selector_dialog_fragment_appearance_3": "0px",
+    "preserved_runtime_profile_image_detail_bottom_sheet_dialog_fragment_appearance_1": "0px",
+    "preserved_runtime_profile_image_detail_bottom_sheet_dialog_fragment_appearance_2": "0px",
+    "preserved_runtime_quick_settings_bottom_sheet_dialog_fragment_appearance_1": "0px",
+    "preserved_runtime_quick_settings_bottom_sheet_dialog_fragment_appearance_2": "0px",
+    "preserved_runtime_app_dropdown_appearance_1": "0px"
+  },
+  "numeric_attributes": {
+    "appApiEndpointEditorActivityPreservedAppearance2": {
+      "kind": "float",
+      "value": "1"
+    },
+    "appApiEndpointEditorActivityPreservedAppearance3": {
+      "kind": "float",
+      "value": "180"
+    },
+    "appApiEndpointEditorActivityPreservedAppearance4": {
+      "kind": "float",
+      "value": "0"
+    },
+    "appApiEndpointEditorActivityPreservedAppearance5": {
+      "kind": "integer",
+      "value": "0"
+    },
+    "appApiEndpointEditorActivityPreservedAppearance6": {
+      "kind": "integer",
+      "value": "16"
+    },
+    "appChooseProviderActivityPreservedAppearance2": {
+      "kind": "float",
+      "value": "1"
+    },
+    "appChooseProviderActivityPreservedAppearance9": {
+      "kind": "float",
+      "value": "180"
+    },
+    "appChooseProviderActivityPreservedAppearance10": {
+      "kind": "float",
+      "value": "0"
+    },
+    "appChooseProviderActivityPreservedAppearance11": {
+      "kind": "integer",
+      "value": "0"
+    },
+    "appChooseProviderActivityPreservedAppearance12": {
+      "kind": "integer",
+      "value": "16"
+    },
+    "appChooseProviderActivityPreservedAppearance13": {
+      "kind": "integer",
+      "value": "0"
+    },
+    "appChooseProviderActivityPreservedAppearance14": {
+      "kind": "integer",
+      "value": "16"
+    },
+    "appChooseProviderActivityPreservedAppearance15": {
+      "kind": "integer",
+      "value": "0"
+    },
+    "appChooseProviderActivityPreservedAppearance16": {
+      "kind": "integer",
+      "value": "16"
+    },
+    "appLoreBooksListActivityPreservedAppearance9": {
+      "kind": "integer",
+      "value": "1"
+    },
+    "appMemoryBackupRestoreActivityPreservedAppearance8": {
+      "kind": "integer",
+      "value": "1"
+    },
+    "appCampaignDetailActivityPreservedAppearance2": {
+      "kind": "integer",
+      "value": "1"
+    },
+    "appMemoryFilterPanelActivityPreservedAppearance4": {
+      "kind": "integer",
+      "value": "1"
+    },
+    "appModelRuleTagsActivityPreservedAppearance2": {
+      "kind": "integer",
+      "value": "8388611"
+    },
+    "appModelRuleTagsActivityPreservedAppearance3": {
+      "kind": "integer",
+      "value": "1"
+    },
+    "appFavoriteModelListAdapterPreservedAppearance1": {
+      "kind": "float",
+      "value": "1"
+    },
+    "appFavoriteModelListAdapterPreservedAppearance2": {
+      "kind": "float",
+      "value": "1"
+    },
+    "appFavoriteModelListAdapterPreservedAppearance3": {
+      "kind": "float",
+      "value": "0.82"
+    },
+    "appFavoriteModelListAdapterPreservedAppearance4": {
+      "kind": "float",
+      "value": "0.82"
+    },
+    "appModelListAdapterPreservedAppearance1": {
+      "kind": "float",
+      "value": "0.82"
+    },
+    "appModelListAdapterPreservedAppearance2": {
+      "kind": "float",
+      "value": "0.82"
+    },
+    "appConversationModeSelectorPreservedAppearance5": {
+      "kind": "integer",
+      "value": "0"
+    },
+    "appConversationModeSelectorPreservedAppearance6": {
+      "kind": "integer",
+      "value": "8388627"
+    },
+    "appConversationModeSelectorPreservedAppearance7": {
+      "kind": "integer",
+      "value": "0"
+    },
+    "appConversationModeSelectorPreservedAppearance8": {
+      "kind": "integer",
+      "value": "16"
+    },
+    "appConversationModeSelectorPreservedAppearance9": {
+      "kind": "integer",
+      "value": "17"
+    },
+    "appConversationIndexingIconPreservedAppearance1": {
+      "kind": "float",
+      "value": "0"
+    },
+    "appConversationPreviewSheetPreservedAppearance1": {
+      "kind": "float",
+      "value": "0.92"
+    },
+    "appQuickSettingsBottomSheetDialogFragmentPreservedAppearance3": {
+      "kind": "integer",
+      "value": "1"
+    },
+    "appQuickSettingsBottomSheetDialogFragmentPreservedAppearance4": {
+      "kind": "integer",
+      "value": "1"
+    },
+    "appChatsListFragmentPreservedAppearance1": {
+      "kind": "integer",
+      "value": "0"
+    },
+    "appChangeUsernameDialogPreservedAppearance1": {
+      "kind": "integer",
+      "value": "1"
+    },
+    "appChatExportDialogPreservedAppearance1": {
+      "kind": "integer",
+      "value": "1"
+    },
+    "appEditChatTitleDialogPreservedAppearance1": {
+      "kind": "integer",
+      "value": "1"
+    },
+    "appHintConfirmDialogPreservedAppearance1": {
+      "kind": "integer",
+      "value": "1"
+    },
+    "appIncludeEditDialogPreservedAppearance1": {
+      "kind": "integer",
+      "value": "1"
+    },
+    "appPromptVariantEditorPreservedAppearance1": {
+      "kind": "integer",
+      "value": "0"
+    },
+    "appPromptVariantEditorPreservedAppearance2": {
+      "kind": "integer",
+      "value": "1"
+    },
+    "appCropWindowFraction": {
+      "kind": "float",
+      "value": "0.82"
+    },
+    "appCropCornerGuideFraction": {
+      "kind": "float",
+      "value": "0.12"
+    },
+    "appParameterSectionHeaderPreservedAppearance1": {
+      "kind": "integer",
+      "value": "16"
+    }
+  },
+  "palette_aliases": {
+    "appCropScrimColor": "@color/preserved_crop_scrim"
+  },
+  "colors": {
+    "preserved_crop_scrim": "#99000000"
+  }
+}

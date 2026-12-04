@@ -211,7 +211,7 @@ class PromptVariantEditor(
         for ((rowPos, row) in reordered.withIndex()) {
             val isBottomRow = rowPos == reordered.size - 1
             val rowLayout = LinearLayout(activity).apply {
-                orientation = LinearLayout.HORIZONTAL
+                orientation = UiAppearance.integer(activity, R.attr.appPromptVariantEditorPreservedAppearance1)
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
@@ -310,7 +310,7 @@ class PromptVariantEditor(
 
         val actionsView = activity.layoutInflater.inflate(R.layout.dialog_two_actions_cancel_first, null)
         val wrapper = LinearLayout(activity)
-        wrapper.orientation = LinearLayout.VERTICAL
+        wrapper.orientation = UiAppearance.integer(activity, R.attr.appPromptVariantEditorPreservedAppearance2)
         wrapper.addView(input)
         wrapper.addView(actionsView)
 

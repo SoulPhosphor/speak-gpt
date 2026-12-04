@@ -3,6 +3,53 @@
     <style name="Theme.App" parent="Base.Theme.App" />
 
     <style name="Base.Theme.App" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="appCropScrimColor">@color/preserved_crop_scrim</item>
+        <item name="appApiEndpointEditorActivityPreservedAppearance2">1</item>
+        <item name="appApiEndpointEditorActivityPreservedAppearance3">180</item>
+        <item name="appApiEndpointEditorActivityPreservedAppearance4">0</item>
+        <item name="appApiEndpointEditorActivityPreservedAppearance5">0</item>
+        <item name="appApiEndpointEditorActivityPreservedAppearance6">16</item>
+        <item name="appChooseProviderActivityPreservedAppearance2">1</item>
+        <item name="appChooseProviderActivityPreservedAppearance9">180</item>
+        <item name="appChooseProviderActivityPreservedAppearance10">0</item>
+        <item name="appChooseProviderActivityPreservedAppearance11">0</item>
+        <item name="appChooseProviderActivityPreservedAppearance12">16</item>
+        <item name="appChooseProviderActivityPreservedAppearance13">0</item>
+        <item name="appChooseProviderActivityPreservedAppearance14">16</item>
+        <item name="appChooseProviderActivityPreservedAppearance15">0</item>
+        <item name="appChooseProviderActivityPreservedAppearance16">16</item>
+        <item name="appLoreBooksListActivityPreservedAppearance9">1</item>
+        <item name="appMemoryBackupRestoreActivityPreservedAppearance8">1</item>
+        <item name="appCampaignDetailActivityPreservedAppearance2">1</item>
+        <item name="appMemoryFilterPanelActivityPreservedAppearance4">1</item>
+        <item name="appModelRuleTagsActivityPreservedAppearance2">8388611</item>
+        <item name="appModelRuleTagsActivityPreservedAppearance3">1</item>
+        <item name="appFavoriteModelListAdapterPreservedAppearance1">1</item>
+        <item name="appFavoriteModelListAdapterPreservedAppearance2">1</item>
+        <item name="appFavoriteModelListAdapterPreservedAppearance3">0.82</item>
+        <item name="appFavoriteModelListAdapterPreservedAppearance4">0.82</item>
+        <item name="appModelListAdapterPreservedAppearance1">0.82</item>
+        <item name="appModelListAdapterPreservedAppearance2">0.82</item>
+        <item name="appConversationModeSelectorPreservedAppearance5">0</item>
+        <item name="appConversationModeSelectorPreservedAppearance6">8388627</item>
+        <item name="appConversationModeSelectorPreservedAppearance7">0</item>
+        <item name="appConversationModeSelectorPreservedAppearance8">16</item>
+        <item name="appConversationModeSelectorPreservedAppearance9">17</item>
+        <item name="appConversationIndexingIconPreservedAppearance1">0</item>
+        <item name="appConversationPreviewSheetPreservedAppearance1">0.92</item>
+        <item name="appQuickSettingsBottomSheetDialogFragmentPreservedAppearance3">1</item>
+        <item name="appQuickSettingsBottomSheetDialogFragmentPreservedAppearance4">1</item>
+        <item name="appChatsListFragmentPreservedAppearance1">0</item>
+        <item name="appChangeUsernameDialogPreservedAppearance1">1</item>
+        <item name="appChatExportDialogPreservedAppearance1">1</item>
+        <item name="appEditChatTitleDialogPreservedAppearance1">1</item>
+        <item name="appHintConfirmDialogPreservedAppearance1">1</item>
+        <item name="appIncludeEditDialogPreservedAppearance1">1</item>
+        <item name="appPromptVariantEditorPreservedAppearance1">0</item>
+        <item name="appPromptVariantEditorPreservedAppearance2">1</item>
+        <item name="appCropWindowFraction">0.82</item>
+        <item name="appCropCornerGuideFraction">0.12</item>
+        <item name="appParameterSectionHeaderPreservedAppearance1">16</item>
         <item name="appDrawerFontFamily">system-default</item>
         <item name="appSearchResultAdapterBoldTextStyle">1</item>
         <item name="appDrawerRegularTextStyle">0</item>
@@ -3816,6 +3863,53 @@
     <style name="ThemeOverlay.Phosphor.Violet" parent="ThemeOverlay.Phosphor.Base" />
 
     <style name="ThemeOverlay.Phosphor.Base" parent="">
+        <item name="appCropScrimColor">@color/preserved_crop_scrim</item>
+        <item name="appApiEndpointEditorActivityPreservedAppearance2">1</item>
+        <item name="appApiEndpointEditorActivityPreservedAppearance3">180</item>
+        <item name="appApiEndpointEditorActivityPreservedAppearance4">0</item>
+        <item name="appApiEndpointEditorActivityPreservedAppearance5">0</item>
+        <item name="appApiEndpointEditorActivityPreservedAppearance6">16</item>
+        <item name="appChooseProviderActivityPreservedAppearance2">1</item>
+        <item name="appChooseProviderActivityPreservedAppearance9">180</item>
+        <item name="appChooseProviderActivityPreservedAppearance10">0</item>
+        <item name="appChooseProviderActivityPreservedAppearance11">0</item>
+        <item name="appChooseProviderActivityPreservedAppearance12">16</item>
+        <item name="appChooseProviderActivityPreservedAppearance13">0</item>
+        <item name="appChooseProviderActivityPreservedAppearance14">16</item>
+        <item name="appChooseProviderActivityPreservedAppearance15">0</item>
+        <item name="appChooseProviderActivityPreservedAppearance16">16</item>
+        <item name="appLoreBooksListActivityPreservedAppearance9">1</item>
+        <item name="appMemoryBackupRestoreActivityPreservedAppearance8">1</item>
+        <item name="appCampaignDetailActivityPreservedAppearance2">1</item>
+        <item name="appMemoryFilterPanelActivityPreservedAppearance4">1</item>
+        <item name="appModelRuleTagsActivityPreservedAppearance2">8388611</item>
+        <item name="appModelRuleTagsActivityPreservedAppearance3">1</item>
+        <item name="appFavoriteModelListAdapterPreservedAppearance1">1</item>
+        <item name="appFavoriteModelListAdapterPreservedAppearance2">1</item>
+        <item name="appFavoriteModelListAdapterPreservedAppearance3">0.82</item>
+        <item name="appFavoriteModelListAdapterPreservedAppearance4">0.82</item>
+        <item name="appModelListAdapterPreservedAppearance1">0.82</item>
+        <item name="appModelListAdapterPreservedAppearance2">0.82</item>
+        <item name="appConversationModeSelectorPreservedAppearance5">0</item>
+        <item name="appConversationModeSelectorPreservedAppearance6">8388627</item>
+        <item name="appConversationModeSelectorPreservedAppearance7">0</item>
+        <item name="appConversationModeSelectorPreservedAppearance8">16</item>
+        <item name="appConversationModeSelectorPreservedAppearance9">17</item>
+        <item name="appConversationIndexingIconPreservedAppearance1">0</item>
+        <item name="appConversationPreviewSheetPreservedAppearance1">0.92</item>
+        <item name="appQuickSettingsBottomSheetDialogFragmentPreservedAppearance3">1</item>
+        <item name="appQuickSettingsBottomSheetDialogFragmentPreservedAppearance4">1</item>
+        <item name="appChatsListFragmentPreservedAppearance1">0</item>
+        <item name="appChangeUsernameDialogPreservedAppearance1">1</item>
+        <item name="appChatExportDialogPreservedAppearance1">1</item>
+        <item name="appEditChatTitleDialogPreservedAppearance1">1</item>
+        <item name="appHintConfirmDialogPreservedAppearance1">1</item>
+        <item name="appIncludeEditDialogPreservedAppearance1">1</item>
+        <item name="appPromptVariantEditorPreservedAppearance1">0</item>
+        <item name="appPromptVariantEditorPreservedAppearance2">1</item>
+        <item name="appCropWindowFraction">0.82</item>
+        <item name="appCropCornerGuideFraction">0.12</item>
+        <item name="appParameterSectionHeaderPreservedAppearance1">16</item>
         <item name="appDrawerFontFamily">system-default</item>
         <item name="appSearchResultAdapterBoldTextStyle">1</item>
         <item name="appDrawerRegularTextStyle">0</item>
@@ -8394,5 +8488,145 @@
     </style>
     <style name="Widget.App.Preserved.TextInputLayout.ViewReviewMemoryCard_18" parent="Widget.Material3.TextInputLayout.OutlinedBox.Dense">
         <item name="android:layout_marginTop">@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_8dp</item>
+    </style>
+
+    <!-- Final exact appearance variants. -->
+    <style name="Widget.App.Preserved.ConstraintLayout.ActivityAboutNew_Tl_Appearance" parent="">
+        <item name="android:layout_width">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_width_300dp</item>
+        <item name="android:layout_height">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_1000dp</item>
+        <item name="android:layout_marginTop">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_top_minus_200dp</item>
+        <item name="android:layout_marginEnd">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_end_minus_275dp</item>
+        <item name="android:background">?attr/appDecorativeWashStartColor</item>
+        <item name="android:rotation">-22.5</item>
+    </style>
+    <style name="Widget.App.Preserved.ConstraintLayout.ActivityAboutNew_Tr_Appearance" parent="">
+        <item name="android:layout_width">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_width_300dp</item>
+        <item name="android:layout_height">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_1000dp</item>
+        <item name="android:layout_marginStart">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_start_minus_275dp</item>
+        <item name="android:layout_marginBottom">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_bottom_minus_200dp</item>
+        <item name="android:background">?attr/appDecorativeWashEndColor</item>
+        <item name="android:rotation">-22.5</item>
+    </style>
+    <style name="Widget.App.Preserved.ConstraintLayout.ActivityActivation_Tl_Appearance" parent="">
+        <item name="android:layout_width">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_width_300dp</item>
+        <item name="android:layout_height">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_1000dp</item>
+        <item name="android:layout_marginTop">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_top_minus_200dp</item>
+        <item name="android:layout_marginEnd">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_end_minus_275dp</item>
+        <item name="android:background">?attr/appDecorativeWashStartColor</item>
+        <item name="android:rotation">-22.5</item>
+    </style>
+    <style name="Widget.App.Preserved.ConstraintLayout.ActivityActivation_Tr_Appearance" parent="">
+        <item name="android:layout_width">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_width_300dp</item>
+        <item name="android:layout_height">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_1000dp</item>
+        <item name="android:layout_marginStart">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_start_minus_275dp</item>
+        <item name="android:layout_marginBottom">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_bottom_minus_200dp</item>
+        <item name="android:background">?attr/appDecorativeWashEndColor</item>
+        <item name="android:rotation">-22.5</item>
+    </style>
+    <style name="Widget.App.Preserved.ImageView.ActivityApiEndpointEditor_ImageCapabilityChevron_Appearance" parent="">
+        <item name="android:layout_width">@dimen/preserved_image_view_layout_width_24dp</item>
+        <item name="android:layout_height">@dimen/preserved_image_view_layout_height_24dp</item>
+        <item name="android:layout_marginStart">@dimen/preserved_image_view_layout_margin_start_8dp</item>
+        <item name="android:tint">?attr/colorPrimary</item>
+        <item name="android:rotation">0</item>
+    </style>
+    <style name="Widget.App.Preserved.ImageView.ActivityApiEndpointEditorNew_ImageCapabilityChevron_Appearance" parent="">
+        <item name="android:layout_width">@dimen/preserved_image_view_layout_width_24dp</item>
+        <item name="android:layout_height">@dimen/preserved_image_view_layout_height_24dp</item>
+        <item name="android:layout_marginStart">@dimen/preserved_image_view_layout_margin_start_8dp</item>
+        <item name="android:tint">?attr/colorPrimary</item>
+        <item name="android:rotation">0</item>
+    </style>
+    <style name="Widget.App.Preserved.RecyclerView.ActivityMaterial_Carousel_Appearance" parent="">
+        <item name="android:layout_width">@dimen/preserved_androidx_recyclerview_widget_recycler_view_layout_width_0dp</item>
+        <item name="android:layout_height">@dimen/preserved_androidx_recyclerview_widget_recycler_view_layout_height_250dp</item>
+        <item name="android:layout_marginStart">@dimen/preserved_androidx_recyclerview_widget_recycler_view_layout_margin_start_16dp</item>
+        <item name="android:layout_marginTop">@dimen/preserved_androidx_recyclerview_widget_recycler_view_layout_margin_top_24dp</item>
+        <item name="android:layout_marginEnd">@dimen/preserved_androidx_recyclerview_widget_recycler_view_layout_margin_end_16dp</item>
+    </style>
+    <style name="Widget.App.Preserved.RecyclerView.ActivityMaterial_Carousel2_Appearance" parent="">
+        <item name="android:layout_width">@dimen/preserved_androidx_recyclerview_widget_recycler_view_layout_width_0dp</item>
+        <item name="android:layout_height">@dimen/preserved_androidx_recyclerview_widget_recycler_view_layout_height_0dp</item>
+        <item name="android:layout_marginStart">@dimen/preserved_androidx_recyclerview_widget_recycler_view_layout_margin_start_16dp</item>
+        <item name="android:layout_marginTop">@dimen/preserved_androidx_recyclerview_widget_recycler_view_layout_margin_top_24dp</item>
+        <item name="android:layout_marginEnd">@dimen/preserved_androidx_recyclerview_widget_recycler_view_layout_margin_end_16dp</item>
+        <item name="android:layout_marginBottom">@dimen/preserved_androidx_recyclerview_widget_recycler_view_layout_margin_bottom_24dp</item>
+    </style>
+    <style name="Widget.App.Preserved.ConstraintLayout.ActivityPurpose_Tl_Appearance" parent="">
+        <item name="android:layout_width">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_width_300dp</item>
+        <item name="android:layout_height">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_1000dp</item>
+        <item name="android:layout_marginTop">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_top_minus_200dp</item>
+        <item name="android:layout_marginEnd">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_end_minus_275dp</item>
+        <item name="android:background">?attr/appDecorativeWashStartColor</item>
+        <item name="android:rotation">-22.5</item>
+    </style>
+    <style name="Widget.App.Preserved.ConstraintLayout.ActivityPurpose_Tr_Appearance" parent="">
+        <item name="android:layout_width">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_width_300dp</item>
+        <item name="android:layout_height">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_1000dp</item>
+        <item name="android:layout_marginStart">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_start_minus_275dp</item>
+        <item name="android:layout_marginBottom">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_bottom_minus_200dp</item>
+        <item name="android:background">?attr/appDecorativeWashEndColor</item>
+        <item name="android:rotation">-22.5</item>
+    </style>
+    <style name="Widget.App.Preserved.ConstraintLayout.ActivityTerms_Tl_Appearance" parent="">
+        <item name="android:layout_width">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_width_300dp</item>
+        <item name="android:layout_height">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_1000dp</item>
+        <item name="android:layout_marginTop">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_top_minus_200dp</item>
+        <item name="android:layout_marginEnd">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_end_minus_275dp</item>
+        <item name="android:background">?attr/appDecorativeWashStartColor</item>
+        <item name="android:rotation">-22.5</item>
+    </style>
+    <style name="Widget.App.Preserved.ConstraintLayout.ActivityTerms_Tr_Appearance" parent="">
+        <item name="android:layout_width">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_width_300dp</item>
+        <item name="android:layout_height">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_1000dp</item>
+        <item name="android:layout_marginStart">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_start_minus_275dp</item>
+        <item name="android:layout_marginBottom">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_bottom_minus_200dp</item>
+        <item name="android:background">?attr/appDecorativeWashEndColor</item>
+        <item name="android:rotation">-22.5</item>
+    </style>
+    <style name="Widget.App.Preserved.ConstraintLayout.ActivityWelcome_Tl_Appearance" parent="">
+        <item name="android:layout_width">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_width_300dp</item>
+        <item name="android:layout_height">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_1000dp</item>
+        <item name="android:layout_marginTop">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_top_minus_200dp</item>
+        <item name="android:layout_marginEnd">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_end_minus_275dp</item>
+        <item name="android:background">?attr/appDecorativeWashStartColor</item>
+        <item name="android:rotation">-22.5</item>
+    </style>
+    <style name="Widget.App.Preserved.ConstraintLayout.ActivityWelcome_Tr_Appearance" parent="">
+        <item name="android:layout_width">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_width_300dp</item>
+        <item name="android:layout_height">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_1000dp</item>
+        <item name="android:layout_marginStart">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_start_minus_275dp</item>
+        <item name="android:layout_marginBottom">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_bottom_minus_200dp</item>
+        <item name="android:background">?attr/appDecorativeWashEndColor</item>
+        <item name="android:rotation">-22.5</item>
+    </style>
+
+    <style name="Widget.App.ExperimentalSetup.Scroll" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">0dp</item>
+        <item name="android:fillViewport">true</item>
+    </style>
+    <style name="Widget.App.ExperimentalSetup.WeightedSubtitle" parent="Widget.App.Row.Subtitle">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+    </style>
+
+    <style name="Widget.App.ParallelResponse.Controls" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+    <style name="Widget.App.ParallelResponse.Tab" parent="Widget.App.Row.Subtitle">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:minHeight">@dimen/parallel_response_tab_touch_target</item>
+        <item name="android:maxWidth">@dimen/parallel_response_tab_max_width</item>
+        <item name="android:padding">@dimen/parallel_response_tab_padding</item>
+        <item name="android:gravity">center</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:textColor">@color/parallel_response_tab_text</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
     </style>
 </resources>

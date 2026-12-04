@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.app.Activity
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -145,10 +147,10 @@ class CharactersActivity : SettingsPageActivity() {
         if (Build.VERSION.SDK_INT < 35) return
         try {
             actionBar?.setPadding(
-                0,
+                UiAppearance.pixels(this@CharactersActivity.resources, R.dimen.preserved_runtime_characters_activity_appearance_1),
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.statusBars()).top,
-                0,
-                0
+                UiAppearance.pixels(this@CharactersActivity.resources, R.dimen.preserved_runtime_characters_activity_appearance_2),
+                UiAppearance.pixels(this@CharactersActivity.resources, R.dimen.preserved_runtime_characters_activity_appearance_3)
             )
         } catch (_: Exception) { /* unused */ }
     }

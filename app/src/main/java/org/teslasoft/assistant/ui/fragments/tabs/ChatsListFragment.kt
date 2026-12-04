@@ -368,7 +368,7 @@ class ChatsListFragment : Fragment(), ChatListAdapter.OnInteractionListener {
             }
             val itemView = viewHolder.itemView
             val background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
+                shape = UiAppearance.integer(requireContext(), R.attr.appChatsListFragmentPreservedAppearance1)
                 setColor(UiAppearance.color(mContext?.resources ?: return, mContext?.theme, R.attr.appTransparentColor))
                 cornerRadius = UiAppearance.pixels(mContext!!.resources, R.dimen.preserved_runtime_chats_list_fragment_spacing_4).toFloat()
             }

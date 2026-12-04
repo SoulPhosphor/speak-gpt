@@ -60,7 +60,7 @@ class FramingView @JvmOverloads constructor(
     private var cropSize = 0f
 
     private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
-    private val scrimPaint = Paint().apply { color = 0x99000000.toInt() }
+    private val scrimPaint = Paint().apply { color = UiAppearance.color(context, R.attr.appCropScrimColor) }
     private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         color = UiAppearance.color(this@FramingView.context, R.attr.appCropGuideColor)
@@ -167,7 +167,7 @@ class FramingView @JvmOverloads constructor(
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        cropSize = min(w, h) * 0.82f
+        cropSize = min(w, h) * UiAppearance.opacity(context, R.attr.appCropWindowFraction)
         val cx = w / 2f
         val cy = h / 2f
         val half = cropSize / 2f
@@ -246,7 +246,7 @@ class FramingView @JvmOverloads constructor(
     }
 
     private fun drawCornerGuides(canvas: Canvas) {
-        val len = cropSize * 0.12f
+        val len = cropSize * UiAppearance.opacity(context, R.attr.appCropCornerGuideFraction)
         val l = cropRect.left
         val t = cropRect.top
         val r = cropRect.right

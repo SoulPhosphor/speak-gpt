@@ -140,7 +140,7 @@ object AppDropdown {
         popup.listView?.apply {
             selector = ColorDrawable(UiAppearance.color(context, R.attr.appTransparentColor))
             divider = null
-            dividerHeight = 0
+            dividerHeight = UiAppearance.pixels(context.resources, R.dimen.preserved_runtime_app_dropdown_appearance_1)
         }
     }
 }

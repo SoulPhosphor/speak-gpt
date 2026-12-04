@@ -62,7 +62,7 @@ object ChatExportDialog {
         export.setText(R.string.chat_export_action)
 
         val container = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
+            orientation = UiAppearance.integer(context, R.attr.appChatExportDialogPreservedAppearance1)
             addView(body)
             addView(actions)
         }

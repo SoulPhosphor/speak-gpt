@@ -5,6 +5,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -257,10 +259,10 @@ class LegacyChatConverterActivity : SettingsPageActivity() {
         if (Build.VERSION.SDK_INT >= 35) {
             try {
                 actionBar?.setPadding(
-                    0,
+                    UiAppearance.pixels(this@LegacyChatConverterActivity.resources, R.dimen.preserved_runtime_legacy_chat_converter_activity_appearance_1),
                     window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.statusBars()).top,
-                    0,
-                    0
+                    UiAppearance.pixels(this@LegacyChatConverterActivity.resources, R.dimen.preserved_runtime_legacy_chat_converter_activity_appearance_2),
+                    UiAppearance.pixels(this@LegacyChatConverterActivity.resources, R.dimen.preserved_runtime_legacy_chat_converter_activity_appearance_3)
                 )
             } catch (_: Exception) { }
         }

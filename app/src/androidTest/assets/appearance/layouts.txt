@@ -45,6 +45,7 @@ activity_lorebook_debug
 activity_lorebook_entries
 activity_lorebook_settings
 activity_lorebooks_list
+activity_material
 activity_memory_assistant
 activity_memory_assistant_advanced_settings
 activity_memory_backup_restore

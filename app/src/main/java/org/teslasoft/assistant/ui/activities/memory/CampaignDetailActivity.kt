@@ -664,8 +664,8 @@ class CampaignDetailActivity : SettingsPageActivity() {
         }
         val pad = (UiAppearance.dimension(resources, R.dimen.preserved_runtime_campaign_detail_activity_dimension_1)).toInt()
         val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(pad, pad, pad, 0)
+            orientation = UiAppearance.integer(this@CampaignDetailActivity, R.attr.appCampaignDetailActivityPreservedAppearance2)
+            setPadding(pad, pad, pad, UiAppearance.pixels(this@CampaignDetailActivity.resources, R.dimen.preserved_runtime_campaign_detail_activity_appearance_1))
             addView(delBox)
         }
         MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)

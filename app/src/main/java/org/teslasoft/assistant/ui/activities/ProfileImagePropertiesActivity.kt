@@ -84,15 +84,15 @@ class ProfileImagePropertiesActivity : SettingsPageActivity() {
         if (Build.VERSION.SDK_INT < 35) return
         try {
             findViewById<View>(R.id.action_bar)?.setPadding(
-                0,
+                UiAppearance.pixels(this@ProfileImagePropertiesActivity.resources, R.dimen.preserved_runtime_profile_image_properties_activity_appearance_1),
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.statusBars()).top,
-                0,
-                0
+                UiAppearance.pixels(this@ProfileImagePropertiesActivity.resources, R.dimen.preserved_runtime_profile_image_properties_activity_appearance_2),
+                UiAppearance.pixels(this@ProfileImagePropertiesActivity.resources, R.dimen.preserved_runtime_profile_image_properties_activity_appearance_3)
             )
             findViewById<ScrollView>(R.id.scroll)?.setPadding(
-                0,
-                0,
-                0,
+                UiAppearance.pixels(this@ProfileImagePropertiesActivity.resources, R.dimen.preserved_runtime_profile_image_properties_activity_appearance_4),
+                UiAppearance.pixels(this@ProfileImagePropertiesActivity.resources, R.dimen.preserved_runtime_profile_image_properties_activity_appearance_5),
+                UiAppearance.pixels(this@ProfileImagePropertiesActivity.resources, R.dimen.preserved_runtime_profile_image_properties_activity_appearance_6),
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom + UiAppearance.pixels(this@ProfileImagePropertiesActivity.resources, R.dimen.preserved_runtime_profile_image_properties_activity_spacing_1)
             )
         } catch (_: Exception) { /* unused */ }

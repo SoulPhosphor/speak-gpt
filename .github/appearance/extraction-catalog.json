@@ -13,27 +13,29 @@
       {
         "tag": "androidx.constraintlayout.widget.ConstraintLayout",
         "identity": "tl",
-        "style": "Widget.App.Preserved.ConstraintLayout.ActivityAboutNew_Tl",
+        "style": "Widget.App.Preserved.ConstraintLayout.ActivityAboutNew_Tl_Appearance",
         "parent": "",
         "values": {
           "android:layout_width": "300dp",
           "android:layout_height": "1000dp",
           "android:layout_marginTop": "-200dp",
           "android:layout_marginEnd": "-275dp",
-          "android:background": "@color/harmonized_blur_foreground1"
+          "android:background": "@color/harmonized_blur_foreground1",
+          "android:rotation": "-22.5"
         }
       },
       {
         "tag": "androidx.constraintlayout.widget.ConstraintLayout",
         "identity": "tr",
-        "style": "Widget.App.Preserved.ConstraintLayout.ActivityAboutNew_Tr",
+        "style": "Widget.App.Preserved.ConstraintLayout.ActivityAboutNew_Tr_Appearance",
         "parent": "",
         "values": {
           "android:layout_width": "300dp",
           "android:layout_height": "1000dp",
           "android:layout_marginStart": "-275dp",
           "android:layout_marginBottom": "-200dp",
-          "android:background": "@color/harmonized_blur_foreground2"
+          "android:background": "@color/harmonized_blur_foreground2",
+          "android:rotation": "-22.5"
         }
       },
       {
@@ -240,27 +242,29 @@
       {
         "tag": "androidx.constraintlayout.widget.ConstraintLayout",
         "identity": "tl",
-        "style": "Widget.App.Preserved.ConstraintLayout.ActivityAboutNew_Tl",
+        "style": "Widget.App.Preserved.ConstraintLayout.ActivityActivation_Tl_Appearance",
         "parent": "",
         "values": {
           "android:layout_width": "300dp",
           "android:layout_height": "1000dp",
           "android:layout_marginTop": "-200dp",
           "android:layout_marginEnd": "-275dp",
-          "android:background": "@color/harmonized_blur_foreground1"
+          "android:background": "@color/harmonized_blur_foreground1",
+          "android:rotation": "-22.5"
         }
       },
       {
         "tag": "androidx.constraintlayout.widget.ConstraintLayout",
         "identity": "tr",
-        "style": "Widget.App.Preserved.ConstraintLayout.ActivityAboutNew_Tr",
+        "style": "Widget.App.Preserved.ConstraintLayout.ActivityActivation_Tr_Appearance",
         "parent": "",
         "values": {
           "android:layout_width": "300dp",
           "android:layout_height": "1000dp",
           "android:layout_marginStart": "-275dp",
           "android:layout_marginBottom": "-200dp",
-          "android:background": "@color/harmonized_blur_foreground2"
+          "android:background": "@color/harmonized_blur_foreground2",
+          "android:rotation": "-22.5"
         }
       },
       {
@@ -2036,13 +2040,14 @@
       {
         "tag": "ImageView",
         "identity": "image_capability_chevron",
-        "style": "Widget.App.Preserved.ImageView.ActivityApiEndpointEditor_ImageCapabilityChevron",
+        "style": "Widget.App.Preserved.ImageView.ActivityApiEndpointEditor_ImageCapabilityChevron_Appearance",
         "parent": "",
         "values": {
           "android:layout_width": "24dp",
           "android:layout_height": "24dp",
           "android:layout_marginStart": "8dp",
-          "android:tint": "?attr/colorPrimary"
+          "android:tint": "?attr/colorPrimary",
+          "android:rotation": "0"
         }
       },
       {
@@ -2534,13 +2539,14 @@
       {
         "tag": "ImageView",
         "identity": "image_capability_chevron",
-        "style": "Widget.App.Preserved.ImageView.ActivityApiEndpointEditor_ImageCapabilityChevron",
+        "style": "Widget.App.Preserved.ImageView.ActivityApiEndpointEditorNew_ImageCapabilityChevron_Appearance",
         "parent": "",
         "values": {
           "android:layout_width": "24dp",
           "android:layout_height": "24dp",
           "android:layout_marginStart": "8dp",
-          "android:tint": "?attr/colorPrimary"
+          "android:tint": "?attr/colorPrimary",
+          "android:rotation": "0"
         }
       },
       {
@@ -8388,27 +8394,29 @@
       {
         "tag": "androidx.constraintlayout.widget.ConstraintLayout",
         "identity": "tl",
-        "style": "Widget.App.Preserved.ConstraintLayout.ActivityAboutNew_Tl",
+        "style": "Widget.App.Preserved.ConstraintLayout.ActivityPurpose_Tl_Appearance",
         "parent": "",
         "values": {
           "android:layout_width": "300dp",
           "android:layout_height": "1000dp",
           "android:layout_marginTop": "-200dp",
           "android:layout_marginEnd": "-275dp",
-          "android:background": "@color/harmonized_blur_foreground1"
+          "android:background": "@color/harmonized_blur_foreground1",
+          "android:rotation": "-22.5"
         }
       },
       {
         "tag": "androidx.constraintlayout.widget.ConstraintLayout",
         "identity": "tr",
-        "style": "Widget.App.Preserved.ConstraintLayout.ActivityAboutNew_Tr",
+        "style": "Widget.App.Preserved.ConstraintLayout.ActivityPurpose_Tr_Appearance",
         "parent": "",
         "values": {
           "android:layout_width": "300dp",
           "android:layout_height": "1000dp",
           "android:layout_marginStart": "-275dp",
           "android:layout_marginBottom": "-200dp",
-          "android:background": "@color/harmonized_blur_foreground2"
+          "android:background": "@color/harmonized_blur_foreground2",
+          "android:rotation": "-22.5"
         }
       },
       {
@@ -9537,27 +9545,29 @@
       {
         "tag": "androidx.constraintlayout.widget.ConstraintLayout",
         "identity": "tl",
-        "style": "Widget.App.Preserved.ConstraintLayout.ActivityAboutNew_Tl",
+        "style": "Widget.App.Preserved.ConstraintLayout.ActivityTerms_Tl_Appearance",
         "parent": "",
         "values": {
           "android:layout_width": "300dp",
           "android:layout_height": "1000dp",
           "android:layout_marginTop": "-200dp",
           "android:layout_marginEnd": "-275dp",
-          "android:background": "@color/harmonized_blur_foreground1"
+          "android:background": "@color/harmonized_blur_foreground1",
+          "android:rotation": "-22.5"
         }
       },
       {
         "tag": "androidx.constraintlayout.widget.ConstraintLayout",
         "identity": "tr",
-        "style": "Widget.App.Preserved.ConstraintLayout.ActivityAboutNew_Tr",
+        "style": "Widget.App.Preserved.ConstraintLayout.ActivityTerms_Tr_Appearance",
         "parent": "",
         "values": {
           "android:layout_width": "300dp",
           "android:layout_height": "1000dp",
           "android:layout_marginStart": "-275dp",
           "android:layout_marginBottom": "-200dp",
-          "android:background": "@color/harmonized_blur_foreground2"
+          "android:background": "@color/harmonized_blur_foreground2",
+          "android:rotation": "-22.5"
         }
       },
       {
@@ -9710,27 +9720,29 @@
       {
         "tag": "androidx.constraintlayout.widget.ConstraintLayout",
         "identity": "tl",
-        "style": "Widget.App.Preserved.ConstraintLayout.ActivityAboutNew_Tl",
+        "style": "Widget.App.Preserved.ConstraintLayout.ActivityWelcome_Tl_Appearance",
         "parent": "",
         "values": {
           "android:layout_width": "300dp",
           "android:layout_height": "1000dp",
           "android:layout_marginTop": "-200dp",
           "android:layout_marginEnd": "-275dp",
-          "android:background": "@color/harmonized_blur_foreground1"
+          "android:background": "@color/harmonized_blur_foreground1",
+          "android:rotation": "-22.5"
         }
       },
       {
         "tag": "androidx.constraintlayout.widget.ConstraintLayout",
         "identity": "tr",
-        "style": "Widget.App.Preserved.ConstraintLayout.ActivityAboutNew_Tr",
+        "style": "Widget.App.Preserved.ConstraintLayout.ActivityWelcome_Tr_Appearance",
         "parent": "",
         "values": {
           "android:layout_width": "300dp",
           "android:layout_height": "1000dp",
           "android:layout_marginStart": "-275dp",
           "android:layout_marginBottom": "-200dp",
-          "android:background": "@color/harmonized_blur_foreground2"
+          "android:background": "@color/harmonized_blur_foreground2",
+          "android:rotation": "-22.5"
         }
       },
       {
@@ -16314,6 +16326,35 @@
         "parent": "@style/Widget.App.Row.Subtitle",
         "values": {
           "android:layout_marginTop": "2dp"
+        }
+      }
+    ],
+    "app/src/main/res/layout/activity_material.xml": [
+      {
+        "tag": "androidx.recyclerview.widget.RecyclerView",
+        "identity": "carousel",
+        "style": "Widget.App.Preserved.RecyclerView.ActivityMaterial_Carousel_Appearance",
+        "parent": "",
+        "values": {
+          "android:layout_width": "0dp",
+          "android:layout_height": "250dp",
+          "android:layout_marginStart": "16dp",
+          "android:layout_marginTop": "24dp",
+          "android:layout_marginEnd": "16dp"
+        }
+      },
+      {
+        "tag": "androidx.recyclerview.widget.RecyclerView",
+        "identity": "carousel2",
+        "style": "Widget.App.Preserved.RecyclerView.ActivityMaterial_Carousel2_Appearance",
+        "parent": "",
+        "values": {
+          "android:layout_width": "0dp",
+          "android:layout_height": "0dp",
+          "android:layout_marginStart": "16dp",
+          "android:layout_marginTop": "24dp",
+          "android:layout_marginEnd": "16dp",
+          "android:layout_marginBottom": "24dp"
         }
       }
     ]
@@ -31434,6 +31475,442 @@
       "uses": [
         "app/src/main/res/layout/view_review_memory_card.xml:18"
       ]
+    },
+    "Widget.App.Preserved.ConstraintLayout.ActivityAboutNew_Tl_Appearance": {
+      "parent": "",
+      "items": [
+        [
+          "android:layout_width",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_width_300dp"
+        ],
+        [
+          "android:layout_height",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_1000dp"
+        ],
+        [
+          "android:layout_marginTop",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_top_minus_200dp"
+        ],
+        [
+          "android:layout_marginEnd",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_end_minus_275dp"
+        ],
+        [
+          "android:background",
+          "?attr/appDecorativeWashStartColor"
+        ],
+        [
+          "android:rotation",
+          "-22.5"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_about_new.xml:tl"
+      ]
+    },
+    "Widget.App.Preserved.ConstraintLayout.ActivityAboutNew_Tr_Appearance": {
+      "parent": "",
+      "items": [
+        [
+          "android:layout_width",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_width_300dp"
+        ],
+        [
+          "android:layout_height",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_1000dp"
+        ],
+        [
+          "android:layout_marginStart",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_start_minus_275dp"
+        ],
+        [
+          "android:layout_marginBottom",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_bottom_minus_200dp"
+        ],
+        [
+          "android:background",
+          "?attr/appDecorativeWashEndColor"
+        ],
+        [
+          "android:rotation",
+          "-22.5"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_about_new.xml:tr"
+      ]
+    },
+    "Widget.App.Preserved.ConstraintLayout.ActivityActivation_Tl_Appearance": {
+      "parent": "",
+      "items": [
+        [
+          "android:layout_width",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_width_300dp"
+        ],
+        [
+          "android:layout_height",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_1000dp"
+        ],
+        [
+          "android:layout_marginTop",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_top_minus_200dp"
+        ],
+        [
+          "android:layout_marginEnd",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_end_minus_275dp"
+        ],
+        [
+          "android:background",
+          "?attr/appDecorativeWashStartColor"
+        ],
+        [
+          "android:rotation",
+          "-22.5"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_activation.xml:tl"
+      ]
+    },
+    "Widget.App.Preserved.ConstraintLayout.ActivityActivation_Tr_Appearance": {
+      "parent": "",
+      "items": [
+        [
+          "android:layout_width",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_width_300dp"
+        ],
+        [
+          "android:layout_height",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_1000dp"
+        ],
+        [
+          "android:layout_marginStart",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_start_minus_275dp"
+        ],
+        [
+          "android:layout_marginBottom",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_bottom_minus_200dp"
+        ],
+        [
+          "android:background",
+          "?attr/appDecorativeWashEndColor"
+        ],
+        [
+          "android:rotation",
+          "-22.5"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_activation.xml:tr"
+      ]
+    },
+    "Widget.App.Preserved.ImageView.ActivityApiEndpointEditor_ImageCapabilityChevron_Appearance": {
+      "parent": "",
+      "items": [
+        [
+          "android:layout_width",
+          "@dimen/preserved_image_view_layout_width_24dp"
+        ],
+        [
+          "android:layout_height",
+          "@dimen/preserved_image_view_layout_height_24dp"
+        ],
+        [
+          "android:layout_marginStart",
+          "@dimen/preserved_image_view_layout_margin_start_8dp"
+        ],
+        [
+          "android:tint",
+          "?attr/colorPrimary"
+        ],
+        [
+          "android:rotation",
+          "0"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_api_endpoint_editor.xml:image_capability_chevron"
+      ]
+    },
+    "Widget.App.Preserved.ImageView.ActivityApiEndpointEditorNew_ImageCapabilityChevron_Appearance": {
+      "parent": "",
+      "items": [
+        [
+          "android:layout_width",
+          "@dimen/preserved_image_view_layout_width_24dp"
+        ],
+        [
+          "android:layout_height",
+          "@dimen/preserved_image_view_layout_height_24dp"
+        ],
+        [
+          "android:layout_marginStart",
+          "@dimen/preserved_image_view_layout_margin_start_8dp"
+        ],
+        [
+          "android:tint",
+          "?attr/colorPrimary"
+        ],
+        [
+          "android:rotation",
+          "0"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_api_endpoint_editor_new.xml:image_capability_chevron"
+      ]
+    },
+    "Widget.App.Preserved.RecyclerView.ActivityMaterial_Carousel_Appearance": {
+      "parent": "",
+      "items": [
+        [
+          "android:layout_width",
+          "@dimen/preserved_androidx_recyclerview_widget_recycler_view_layout_width_0dp"
+        ],
+        [
+          "android:layout_height",
+          "@dimen/preserved_androidx_recyclerview_widget_recycler_view_layout_height_250dp"
+        ],
+        [
+          "android:layout_marginStart",
+          "@dimen/preserved_androidx_recyclerview_widget_recycler_view_layout_margin_start_16dp"
+        ],
+        [
+          "android:layout_marginTop",
+          "@dimen/preserved_androidx_recyclerview_widget_recycler_view_layout_margin_top_24dp"
+        ],
+        [
+          "android:layout_marginEnd",
+          "@dimen/preserved_androidx_recyclerview_widget_recycler_view_layout_margin_end_16dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_material.xml:carousel"
+      ]
+    },
+    "Widget.App.Preserved.RecyclerView.ActivityMaterial_Carousel2_Appearance": {
+      "parent": "",
+      "items": [
+        [
+          "android:layout_width",
+          "@dimen/preserved_androidx_recyclerview_widget_recycler_view_layout_width_0dp"
+        ],
+        [
+          "android:layout_height",
+          "@dimen/preserved_androidx_recyclerview_widget_recycler_view_layout_height_0dp"
+        ],
+        [
+          "android:layout_marginStart",
+          "@dimen/preserved_androidx_recyclerview_widget_recycler_view_layout_margin_start_16dp"
+        ],
+        [
+          "android:layout_marginTop",
+          "@dimen/preserved_androidx_recyclerview_widget_recycler_view_layout_margin_top_24dp"
+        ],
+        [
+          "android:layout_marginEnd",
+          "@dimen/preserved_androidx_recyclerview_widget_recycler_view_layout_margin_end_16dp"
+        ],
+        [
+          "android:layout_marginBottom",
+          "@dimen/preserved_androidx_recyclerview_widget_recycler_view_layout_margin_bottom_24dp"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_material.xml:carousel2"
+      ]
+    },
+    "Widget.App.Preserved.ConstraintLayout.ActivityPurpose_Tl_Appearance": {
+      "parent": "",
+      "items": [
+        [
+          "android:layout_width",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_width_300dp"
+        ],
+        [
+          "android:layout_height",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_1000dp"
+        ],
+        [
+          "android:layout_marginTop",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_top_minus_200dp"
+        ],
+        [
+          "android:layout_marginEnd",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_end_minus_275dp"
+        ],
+        [
+          "android:background",
+          "?attr/appDecorativeWashStartColor"
+        ],
+        [
+          "android:rotation",
+          "-22.5"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_purpose.xml:tl"
+      ]
+    },
+    "Widget.App.Preserved.ConstraintLayout.ActivityPurpose_Tr_Appearance": {
+      "parent": "",
+      "items": [
+        [
+          "android:layout_width",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_width_300dp"
+        ],
+        [
+          "android:layout_height",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_1000dp"
+        ],
+        [
+          "android:layout_marginStart",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_start_minus_275dp"
+        ],
+        [
+          "android:layout_marginBottom",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_bottom_minus_200dp"
+        ],
+        [
+          "android:background",
+          "?attr/appDecorativeWashEndColor"
+        ],
+        [
+          "android:rotation",
+          "-22.5"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_purpose.xml:tr"
+      ]
+    },
+    "Widget.App.Preserved.ConstraintLayout.ActivityTerms_Tl_Appearance": {
+      "parent": "",
+      "items": [
+        [
+          "android:layout_width",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_width_300dp"
+        ],
+        [
+          "android:layout_height",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_1000dp"
+        ],
+        [
+          "android:layout_marginTop",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_top_minus_200dp"
+        ],
+        [
+          "android:layout_marginEnd",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_end_minus_275dp"
+        ],
+        [
+          "android:background",
+          "?attr/appDecorativeWashStartColor"
+        ],
+        [
+          "android:rotation",
+          "-22.5"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_terms.xml:tl"
+      ]
+    },
+    "Widget.App.Preserved.ConstraintLayout.ActivityTerms_Tr_Appearance": {
+      "parent": "",
+      "items": [
+        [
+          "android:layout_width",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_width_300dp"
+        ],
+        [
+          "android:layout_height",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_1000dp"
+        ],
+        [
+          "android:layout_marginStart",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_start_minus_275dp"
+        ],
+        [
+          "android:layout_marginBottom",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_bottom_minus_200dp"
+        ],
+        [
+          "android:background",
+          "?attr/appDecorativeWashEndColor"
+        ],
+        [
+          "android:rotation",
+          "-22.5"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_terms.xml:tr"
+      ]
+    },
+    "Widget.App.Preserved.ConstraintLayout.ActivityWelcome_Tl_Appearance": {
+      "parent": "",
+      "items": [
+        [
+          "android:layout_width",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_width_300dp"
+        ],
+        [
+          "android:layout_height",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_1000dp"
+        ],
+        [
+          "android:layout_marginTop",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_top_minus_200dp"
+        ],
+        [
+          "android:layout_marginEnd",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_end_minus_275dp"
+        ],
+        [
+          "android:background",
+          "?attr/appDecorativeWashStartColor"
+        ],
+        [
+          "android:rotation",
+          "-22.5"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_welcome.xml:tl"
+      ]
+    },
+    "Widget.App.Preserved.ConstraintLayout.ActivityWelcome_Tr_Appearance": {
+      "parent": "",
+      "items": [
+        [
+          "android:layout_width",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_width_300dp"
+        ],
+        [
+          "android:layout_height",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_1000dp"
+        ],
+        [
+          "android:layout_marginStart",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_start_minus_275dp"
+        ],
+        [
+          "android:layout_marginBottom",
+          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_bottom_minus_200dp"
+        ],
+        [
+          "android:background",
+          "?attr/appDecorativeWashEndColor"
+        ],
+        [
+          "android:rotation",
+          "-22.5"
+        ]
+      ],
+      "uses": [
+        "app/src/main/res/layout/activity_welcome.xml:tr"
+      ]
     }
   },
   "dimensions": {
@@ -31711,7 +32188,8 @@
         "Widget.App.Preserved.RecyclerView.ActivityImageGallery_RecyclerGallery",
         "Widget.App.Preserved.RecyclerView.ActivitySearch_SearchResults",
         "Widget.App.Preserved.RecyclerView.FragmentChatsList_Chats",
-        "Widget.App.Preserved.RecyclerView.SheetConversationPreview_PreviewMessages"
+        "Widget.App.Preserved.RecyclerView.SheetConversationPreview_PreviewMessages",
+        "Widget.App.Preserved.RecyclerView.ActivityMaterial_Carousel2_Appearance"
       ]
     },
     "preserved_androidx_recyclerview_widget_recycler_view_layout_margin_top_minus_24dp": {
@@ -31725,7 +32203,9 @@
       "styles": [
         "Widget.App.Preserved.RecyclerView.ActivityImageGallery_RecyclerGallery",
         "Widget.App.Preserved.RecyclerView.ActivitySearch_SearchResults",
-        "Widget.App.Preserved.RecyclerView.FragmentChatsList_Chats"
+        "Widget.App.Preserved.RecyclerView.FragmentChatsList_Chats",
+        "Widget.App.Preserved.RecyclerView.ActivityMaterial_Carousel_Appearance",
+        "Widget.App.Preserved.RecyclerView.ActivityMaterial_Carousel2_Appearance"
       ]
     },
     "preserved_androidx_recyclerview_widget_recycler_view_padding_4dp": {
@@ -35767,6 +36247,39 @@
     "preserved_progress_bar_layout_height_22dp": {
       "value": "22dp",
       "styles": []
+    },
+    "preserved_androidx_recyclerview_widget_recycler_view_layout_height_250dp": {
+      "value": "250dp",
+      "styles": [
+        "Widget.App.Preserved.RecyclerView.ActivityMaterial_Carousel_Appearance"
+      ]
+    },
+    "preserved_androidx_recyclerview_widget_recycler_view_layout_margin_start_16dp": {
+      "value": "16dp",
+      "styles": [
+        "Widget.App.Preserved.RecyclerView.ActivityMaterial_Carousel_Appearance",
+        "Widget.App.Preserved.RecyclerView.ActivityMaterial_Carousel2_Appearance"
+      ]
+    },
+    "preserved_androidx_recyclerview_widget_recycler_view_layout_margin_top_24dp": {
+      "value": "24dp",
+      "styles": [
+        "Widget.App.Preserved.RecyclerView.ActivityMaterial_Carousel_Appearance",
+        "Widget.App.Preserved.RecyclerView.ActivityMaterial_Carousel2_Appearance"
+      ]
+    },
+    "preserved_androidx_recyclerview_widget_recycler_view_layout_margin_end_16dp": {
+      "value": "16dp",
+      "styles": [
+        "Widget.App.Preserved.RecyclerView.ActivityMaterial_Carousel_Appearance",
+        "Widget.App.Preserved.RecyclerView.ActivityMaterial_Carousel2_Appearance"
+      ]
+    },
+    "preserved_androidx_recyclerview_widget_recycler_view_layout_margin_bottom_24dp": {
+      "value": "24dp",
+      "styles": [
+        "Widget.App.Preserved.RecyclerView.ActivityMaterial_Carousel2_Appearance"
+      ]
     }
   },
   "baseline_commit": "e0f673f54c4c8f0592c73b53193eb101ea8e78d4",

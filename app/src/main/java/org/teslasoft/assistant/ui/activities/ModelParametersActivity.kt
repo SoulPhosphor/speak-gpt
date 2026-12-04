@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Context
 import android.content.res.ColorStateList
 import android.content.Intent
@@ -320,9 +322,9 @@ class ModelParametersActivity : FragmentActivity() {
         if (Build.VERSION.SDK_INT < 35) return
         try {
             val insets = window.decorView.rootWindowInsets ?: return
-            actionBar?.setPadding(0, insets.getInsets(WindowInsets.Type.statusBars()).top, 0, 0)
+            actionBar?.setPadding(UiAppearance.pixels(this@ModelParametersActivity.resources, R.dimen.preserved_runtime_model_parameters_activity_appearance_1), insets.getInsets(WindowInsets.Type.statusBars()).top, UiAppearance.pixels(this@ModelParametersActivity.resources, R.dimen.preserved_runtime_model_parameters_activity_appearance_2), UiAppearance.pixels(this@ModelParametersActivity.resources, R.dimen.preserved_runtime_model_parameters_activity_appearance_3))
             val navBottom = insets.getInsets(WindowInsets.Type.navigationBars()).bottom
-            findViewById<ScrollView>(R.id.scroll)?.setPadding(0, 0, 0, navBottom)
+            findViewById<ScrollView>(R.id.scroll)?.setPadding(UiAppearance.pixels(this@ModelParametersActivity.resources, R.dimen.preserved_runtime_model_parameters_activity_appearance_4), UiAppearance.pixels(this@ModelParametersActivity.resources, R.dimen.preserved_runtime_model_parameters_activity_appearance_5), UiAppearance.pixels(this@ModelParametersActivity.resources, R.dimen.preserved_runtime_model_parameters_activity_appearance_6), navBottom)
         } catch (_: Exception) { /* best-effort inset padding */ }
     }
 }

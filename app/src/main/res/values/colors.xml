@@ -240,4 +240,6 @@
     <color name="icon_500">@color/purple_500</color>
     <color name="icon_700">@color/purple_700</color>
     <color name="icon_900">@color/purple_900</color>
+
+    <color name="preserved_crop_scrim">#99000000</color>
 </resources>

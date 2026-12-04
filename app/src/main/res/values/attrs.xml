@@ -178,4 +178,53 @@
     <attr name="appMemoryPossibleMatchReviewActivityBoldTextStyle" format="integer" />
     <attr name="appWorldDetailActivityBoldTextStyle" format="integer" />
     <attr name="appDrawerFontFamily" format="reference|string" />
+
+    <!-- Existing runtime appearance roles. -->
+    <attr name="appCropScrimColor" format="color|reference" />
+    <attr name="appApiEndpointEditorActivityPreservedAppearance2" format="float" />
+    <attr name="appApiEndpointEditorActivityPreservedAppearance3" format="float" />
+    <attr name="appApiEndpointEditorActivityPreservedAppearance4" format="float" />
+    <attr name="appApiEndpointEditorActivityPreservedAppearance5" format="integer" />
+    <attr name="appApiEndpointEditorActivityPreservedAppearance6" format="integer" />
+    <attr name="appChooseProviderActivityPreservedAppearance2" format="float" />
+    <attr name="appChooseProviderActivityPreservedAppearance9" format="float" />
+    <attr name="appChooseProviderActivityPreservedAppearance10" format="float" />
+    <attr name="appChooseProviderActivityPreservedAppearance11" format="integer" />
+    <attr name="appChooseProviderActivityPreservedAppearance12" format="integer" />
+    <attr name="appChooseProviderActivityPreservedAppearance13" format="integer" />
+    <attr name="appChooseProviderActivityPreservedAppearance14" format="integer" />
+    <attr name="appChooseProviderActivityPreservedAppearance15" format="integer" />
+    <attr name="appChooseProviderActivityPreservedAppearance16" format="integer" />
+    <attr name="appLoreBooksListActivityPreservedAppearance9" format="integer" />
+    <attr name="appMemoryBackupRestoreActivityPreservedAppearance8" format="integer" />
+    <attr name="appCampaignDetailActivityPreservedAppearance2" format="integer" />
+    <attr name="appMemoryFilterPanelActivityPreservedAppearance4" format="integer" />
+    <attr name="appModelRuleTagsActivityPreservedAppearance2" format="integer" />
+    <attr name="appModelRuleTagsActivityPreservedAppearance3" format="integer" />
+    <attr name="appFavoriteModelListAdapterPreservedAppearance1" format="float" />
+    <attr name="appFavoriteModelListAdapterPreservedAppearance2" format="float" />
+    <attr name="appFavoriteModelListAdapterPreservedAppearance3" format="float" />
+    <attr name="appFavoriteModelListAdapterPreservedAppearance4" format="float" />
+    <attr name="appModelListAdapterPreservedAppearance1" format="float" />
+    <attr name="appModelListAdapterPreservedAppearance2" format="float" />
+    <attr name="appConversationModeSelectorPreservedAppearance5" format="integer" />
+    <attr name="appConversationModeSelectorPreservedAppearance6" format="integer" />
+    <attr name="appConversationModeSelectorPreservedAppearance7" format="integer" />
+    <attr name="appConversationModeSelectorPreservedAppearance8" format="integer" />
+    <attr name="appConversationModeSelectorPreservedAppearance9" format="integer" />
+    <attr name="appConversationIndexingIconPreservedAppearance1" format="float" />
+    <attr name="appConversationPreviewSheetPreservedAppearance1" format="float" />
+    <attr name="appQuickSettingsBottomSheetDialogFragmentPreservedAppearance3" format="integer" />
+    <attr name="appQuickSettingsBottomSheetDialogFragmentPreservedAppearance4" format="integer" />
+    <attr name="appChatsListFragmentPreservedAppearance1" format="integer" />
+    <attr name="appChangeUsernameDialogPreservedAppearance1" format="integer" />
+    <attr name="appChatExportDialogPreservedAppearance1" format="integer" />
+    <attr name="appEditChatTitleDialogPreservedAppearance1" format="integer" />
+    <attr name="appHintConfirmDialogPreservedAppearance1" format="integer" />
+    <attr name="appIncludeEditDialogPreservedAppearance1" format="integer" />
+    <attr name="appPromptVariantEditorPreservedAppearance1" format="integer" />
+    <attr name="appPromptVariantEditorPreservedAppearance2" format="integer" />
+    <attr name="appCropWindowFraction" format="float" />
+    <attr name="appCropCornerGuideFraction" format="float" />
+    <attr name="appParameterSectionHeaderPreservedAppearance1" format="integer" />
 </resources>

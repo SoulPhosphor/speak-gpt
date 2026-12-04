@@ -3182,8 +3182,8 @@ open class MemoryBackupRestoreActivity : SettingsPageActivity() {
         }
         val pad = (UiAppearance.dimension(resources, R.dimen.preserved_runtime_memory_backup_restore_activity_dimension_2)).toInt()
         val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(pad, pad, pad, 0)
+            orientation = UiAppearance.integer(this@MemoryBackupRestoreActivity, R.attr.appMemoryBackupRestoreActivityPreservedAppearance8)
+            setPadding(pad, pad, pad, UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_appearance_1))
             addView(backupBox)
         }
         MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
@@ -3274,16 +3274,16 @@ open class MemoryBackupRestoreActivity : SettingsPageActivity() {
         if (Build.VERSION.SDK_INT < 35) return
         try {
             actionBar?.setPadding(
-                0,
+                UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_appearance_2),
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.statusBars()).top,
-                0,
-                0
+                UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_appearance_3),
+                UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_appearance_4)
             )
             val scroll = findViewById<ScrollView>(R.id.scroll)
             scroll?.setPadding(
-                0,
-                0,
-                0,
+                UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_appearance_5),
+                UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_appearance_6),
+                UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_appearance_7),
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom + UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_spacing_1)
             )
         } catch (_: Exception) { /* unused */ }

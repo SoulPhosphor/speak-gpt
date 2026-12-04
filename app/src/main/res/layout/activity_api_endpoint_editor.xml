@@ -421,10 +421,10 @@
                 <TextView style="@style/Widget.App.Preserved.TextView.ActivityApiEndpointEditor_72"
                     android:layout_weight="1"
                     android:text="@string/image_capability_section_title" />
-                <ImageView style="@style/Widget.App.Preserved.ImageView.ActivityApiEndpointEditor_ImageCapabilityChevron"
+                <ImageView style="@style/Widget.App.Preserved.ImageView.ActivityApiEndpointEditor_ImageCapabilityChevron_Appearance"
                     android:id="@+id/image_capability_chevron"
                     android:contentDescription="@string/include_expand_desc"
-                    android:rotation="0"
+
                     android:src="@drawable/ic_chevron_down"
                      />
             </LinearLayout>
