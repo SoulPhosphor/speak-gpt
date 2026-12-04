@@ -6,6 +6,9 @@ on:
     paths:
       - '.github/appearance/**'
       - '.github/scripts/*appearance*'
+      - '.github/scripts/check-ui-styles.py'
+      - '.github/scripts/update-ui-style-guide.py'
+      - '.github/tests/**'
       - '.github/workflows/appearance-preservation.yml'
       - 'app/src/main/res/**'
       - 'app/src/androidTest/**/AppearanceSnapshotsInstrumentedTest.kt'
@@ -58,6 +61,11 @@ jobs:
 
       - name: Install the Image Comparator
         run: python3 -m pip install 'pillow==11.3.0'
+
+      - name: Verify the Build Guard and Its Regression Checks
+        run: |
+          python3 .github/scripts/check-ui-styles.py
+          python3 -m unittest discover -s .github/tests -v
 
       - name: Render and Compare Both APKs
         run: bash .github/scripts/appearance-snapshots.sh

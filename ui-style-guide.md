@@ -14,7 +14,13 @@ Appearance values belong in `app/src/main/res/values/themes.xml`, `dimens.xml`, 
 - New elements must use the documented component family, theme roles, and named dimensions. An existing difference in values requires a preservation variant, not an invented compromise.
 - Conversion is complete only after the appearance build check passes, values are verified unchanged, and before/after emulator screenshots of each converted screen match. A source audit or successful build alone does not establish a visual match.
 
+## Frozen and Unconverted Areas
+
+The chat composer, keyboard behavior, Whisper and voice code, and AMOLED definitions remain unchanged under the owner's hard limits. The existing crash screen also retains its AMOLED resources. Direct values in those frozen areas were not converted; the build checks their recorded integrity instead. User-selected signature fonts and sizes remain user settings. PDF paper formatting remains part of document export rather than the app-screen stylesheet.
+
 ## Current Appearance Base
+
+This document is the authoritative current appearance contract. Earlier redesign plans remain historical context; new UI work follows the component guidance and complete resource index here.
 
 One static dark base applies everywhere, independently of the phone's
 light/dark setting and wallpaper colors. Existing AMOLED code and resources

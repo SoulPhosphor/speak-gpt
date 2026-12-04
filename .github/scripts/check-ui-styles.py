@@ -21,8 +21,8 @@ FROZEN_EXACT = {'ChatActivity.kt', 'ChatAdapter.kt', 'WindowInsetsUtil.kt', 'Cra
                 'bg_input_surface.xml', 'bg_chat_composer_includes_action.xml'}
 VISUAL = re.compile(r'background.*|foreground.*|.*Tint.*|textColor.*|textSize|fontFamily|typeface|textStyle|letterSpacing|lineSpacing.*|padding.*|layout_margin.*|elevation|minWidth|minHeight|maxWidth|maxHeight|drawablePadding|gravity|alpha|rotation|scale[XY]|translation[XY]|stroke.*|corner.*|radius|fontFeatureSettings|includeFontPadding|width|height|cardElevation|indicatorColor|trackColor|trackThickness|boxStrokeColor|boxBackgroundColor|iconPadding|iconSize|blurOverlayColor')
 NUMBER = re.compile(r'-?\d+(?:\.\d+)?[fF]?')
-SINK = re.compile(r'\b(setPadding|setPaddingRelative|setMargins|LayoutParams)\s*\(')
-SCALAR = re.compile(r'\b(alpha|scaleX|scaleY|elevation|cardElevation|strokeWidth|cornerRadius|textSize|minimumWidth|minimumHeight|dividerHeight)\s*=\s*(-?\d+(?:\.\d+)?[fF]?)(?![\w.])')
+SINK = re.compile(r'\b(setPadding|setPaddingRelative|setMargins|LayoutParams|setTextSize|setStroke|setStrokeWidth|setCornerRadius|setElevation|setAlpha|setMinWidth|setMaxWidth|setMinHeight|setMaxHeight|setWidth|setHeight|setBackgroundColor|setTextColor|setColor|drawColor|ColorDrawable|setShadowLayer|setLineSpacing|setLetterSpacing)\s*\(')
+SCALAR = re.compile(r'\b(alpha|scaleX|scaleY|elevation|cardElevation|strokeWidth|cornerRadius|textSize|minimumWidth|minimumHeight|minWidth|maxWidth|minHeight|maxHeight|width|height|radius|letterSpacing|textScaleX|dividerHeight)\s*=\s*(-?\d+(?:\.\d+)?[fF]?)(?![\w.])')
 ENUM = re.compile(r'\b(?:gravity|orientation|shape)\s*=\s*(?:(?:android\.view\.)?Gravity\.|LinearLayout\.(?:HORIZONTAL|VERTICAL)|GradientDrawable\.)')
 
 def frozen(path):
@@ -117,10 +117,10 @@ def kotlin_findings(source):
         (r'\b(?:android\.graphics\.)?Color\.(?:BLACK|WHITE|TRANSPARENT|RED|GREEN|BLUE|GRAY|LTGRAY|DKGRAY|YELLOW|CYAN|MAGENTA)\b', 'fixed color'),
         (r'\bR\.color\.\w+', 'fixed color resource; use a theme role'),
         (r'\bcolor\s*=\s*0x[0-9A-Fa-f]+', 'fixed color literal'),
+        (r'\b(?:setTextColor|setBackgroundColor|setColor|drawColor|ColorDrawable)\s*\(\s*0x', 'fixed color literal'),
         (r'\b(?:dp|dpToPx|dip|pxToDp)\s*\(\s*-?\d', 'literal dimension'),
         (r'\bTypedValue\.applyDimension\s*\(\s*[^,]+,\s*-?\d', 'literal dimension'),
         (r'(?<![\w.])-?\d+(?:\.\d+)?f?\s*\*\s*(?:resources\.)?displayMetrics\.(?:density|scaledDensity)', 'literal density conversion'),
-        (SCALAR.pattern, 'literal appearance property'),
         (ENUM.pattern, 'fixed appearance enum'),
         (r'\bsetTypeface\s*\([^,\n]+,\s*(?:android\.graphics\.)?Typeface\.(?:BOLD|NORMAL|ITALIC|BOLD_ITALIC)\b', 'fixed font weight'),
     ]
@@ -133,8 +133,66 @@ def kotlin_findings(source):
             match.group(1) == 'parseColor' and source[match.end():].lstrip().startswith('"')
         )):
             found.append((match.start(), match.end(), 'fixed color construction'))
+    for match in SCALAR.finditer(text):
+        # A zero-initialized measurement cache is behavior, not a chosen size.
+        if re.search(r'\b(?:val|var)\s+
+                found.append((a, b, 'literal layout dimension or weight'))
+    return sorted(set(found))
+
+def layout_findings(source):
+    root = ET.fromstring(source)
+    result = []
+    for element in root.iter():
+        for key, value in element.attrib.items():
+            local = key.split('}')[-1]
+            if VISUAL.fullmatch(local) or (
+                local in ('layout_width', 'layout_height') and re.match(r'-?\d', value)
+            ):
+                identity = element.attrib.get('{http://schemas.android.com/apk/res/android}id', element.tag)
+                result.append(f'{identity}: {local}={value}')
+    return result
+
+def check(root=ROOT):
+    problems = frozen_findings(root)
+    for path in sorted((root / 'app/src/main/res').glob('layout*/*.xml')):
+        if frozen(path): continue
+        try:
+            for problem in layout_findings(path.read_text()):
+                problems.append(f'{path.relative_to(root)}: {problem}')
+        except ET.ParseError as error:
+            problems.append(f'{path.relative_to(root)}: {error}')
+    for path in sorted((root / 'app/src/main').rglob('*.kt')):
+        if frozen(path): continue
+        source = path.read_text()
+        if not ui_source(source): continue
+        for start, _, reason in kotlin_findings(source):
+            line = source.count('\n', 0, start) + 1
+            problems.append(f'{path.relative_to(root)}:{line}: {reason}')
+    return problems
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--root', type=Path, default=ROOT)
+    args = parser.parse_args()
+    problems = check(args.root)
+    for problem in problems: print(problem, file=sys.stderr)
+    if problems:
+        print(f'{len(problems)} direct appearance settings remain.', file=sys.stderr)
+        return 1
+    subprocess.run([sys.executable, str(args.root / '.github/scripts/update-ui-style-guide.py'),
+                    '--root', str(args.root), '--check'], check=True)
+    print('No direct appearance settings in the editable app UI. No per-line exceptions.')
+    return 0
+
+if __name__ == '__main__':
+    sys.exit(main())
+, text[:match.start()]): continue
+        found.append((match.start(), match.end(), 'literal appearance property'))
     for match in SINK.finditer(text):
-        for a, b in arguments(text, match.end()):
+        args = arguments(text, match.end())
+        for index, (a, b) in enumerate(args):
+            # Android's two-argument text-size API also takes a unit enum.
+            if match.group(1) == 'setTextSize' and len(args) == 2 and index == 0: continue
             if NUMBER.fullmatch(text[a:b]):
                 found.append((a, b, 'literal layout dimension or weight'))
     return sorted(set(found))

@@ -94,6 +94,7 @@ def verify(root):
                        'runtime-state-extraction.json', 'runtime-geometry-extraction.json', 'runtime-extra-extraction.json']:
         path = root / '.github/appearance' / stage_name
         if not path.exists():
+            problems.append(stage_name + ': required preservation catalog is missing')
             continue
         stage = json.loads(path.read_text())
         stages.append((stage_name, stage))

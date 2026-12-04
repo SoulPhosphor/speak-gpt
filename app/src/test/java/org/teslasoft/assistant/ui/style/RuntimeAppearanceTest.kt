@@ -27,11 +27,11 @@ class RuntimeAppearanceTest {
 
     @Test fun everyExtractedRuntimeColorKeepsItsOriginalDefault() {
         val context = context()
-        val catalog = listOf(
-            File(".github/appearance/runtime-color-extraction.json"),
-            File("../.github/appearance/runtime-color-extraction.json")
-        ).first { it.exists() }
-        val aliases = JSONObject(catalog.readText()).getJSONObject("palette_aliases")
+        val aliases = JSONObject()
+        for (catalog in catalogs()) {
+            val entries = catalog.optJSONObject("palette_aliases") ?: continue
+            for (role in entries.keys()) aliases.put(role, entries.getString(role))
+        }
         val roles = aliases.keys()
         val resourcePackage = context.resources.getResourcePackageName(R.attr.appTextColor)
         while (roles.hasNext()) {
@@ -64,9 +64,10 @@ class RuntimeAppearanceTest {
     private fun catalogs(): List<JSONObject> = listOf(
         "runtime-color-extraction", "runtime-size-extraction",
         "runtime-state-extraction", "runtime-geometry-extraction", "runtime-extra-extraction"
-    ).mapNotNull { name ->
-        listOf(File(".github/appearance/$name.json"), File("../.github/appearance/$name.json"))
-            .firstOrNull { it.exists() }?.let { JSONObject(it.readText()) }
+    ).map { name ->
+        val file = listOf(File(".github/appearance/$name.json"), File("../.github/appearance/$name.json"))
+            .first { it.exists() }
+        JSONObject(file.readText())
     }
 
     @Test fun everyRuntimeNumberKeepsItsOriginalValueAndUnit() {
@@ -105,6 +106,10 @@ class RuntimeAppearanceTest {
                 }
             }
         }
+        assertEquals(android.graphics.Color.WHITE, UiAppearance.color(context, R.attr.appCropGuideColor))
+        assertEquals(android.graphics.Color.BLACK, UiAppearance.color(context, R.attr.appCropCanvasBackgroundColor))
+        assertEquals(android.graphics.Color.TRANSPARENT, UiAppearance.color(context, R.attr.appTransparentColor))
+        assertEquals(0x99000000.toInt(), UiAppearance.color(context, R.attr.appCropScrimColor))
         assertNull("The drawer retains its existing null typeface",
             UiAppearance.font(context, R.attr.appDrawerFontFamily))
     }
