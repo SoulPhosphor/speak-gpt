@@ -341,4 +341,22 @@ class ChatHistoryWriteOrderTest {
         reader.join(5_000)
         assertEquals(listOf("a"), served)
     }
+
+    @Test fun aReaderGetsACopyOfTheWaitingSnapshotAndItsNumberUntilItIsSaved() {
+        val storage = Storage().apply { failuresLeft = 1 }
+        val order = ChatHistoryWriteOrder(scheduler = null)
+        assertNull(order.waiting(chat))
+        val seq = order.claim(chat)
+        order.saveInBackground(chat, seq, rows("kept", "reply"), false, storage.writer)
+        val waiting = order.waiting(chat)!!
+        assertEquals(seq, waiting.seq)
+        assertEquals(seq, order.waitingSeq(chat))
+        assertEquals(listOf("kept", "reply"), waiting.messages.map { it["message"] })
+        (waiting.messages[0] as HashMap<String, Any>)["message"] = "changed by the reader"
+        assertEquals("the copy never changes what is saved", "kept", order.waiting(chat)!!.messages[0]["message"])
+        order.attemptNow(chat)
+        assertEquals(listOf("kept", "reply"), storage.stored[chat])
+        assertNull(order.waiting(chat))
+        assertNull(order.waitingSeq(chat))
+    }
 }
