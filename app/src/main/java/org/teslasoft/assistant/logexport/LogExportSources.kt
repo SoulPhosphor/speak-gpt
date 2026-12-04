@@ -5,6 +5,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.teslasoft.assistant.R
 import org.teslasoft.assistant.preferences.EncryptedPreferences
+import org.teslasoft.assistant.preferences.Logger
 import org.teslasoft.assistant.preferences.damaged.DamagedChatLog
 import java.time.Instant
 import java.time.ZoneId
@@ -25,19 +26,23 @@ object LogExportSources {
 
     data class Capture(val records: List<ExportRecord>, val unavailable: Set<String>)
 
-    /** Off-main-thread only. Text logs share one atomic map read. No view limits or log toggles apply.
+    /** Off-main-thread only. Each text log is read with the limits it is kept to; no log toggles apply.
      * A locked unselected source must not prevent exporting a readable selected source. */
     fun read(context: Context, zone: ZoneId, selected: Set<String> = ids): Capture = capture(zone, selected,
-        { EncryptedPreferences.snapshotStrings(context, "logs") }, { DamagedChatLog.exportSnapshot(context) })
+        { logs -> Logger.exportSnapshot(context, logs) }, { DamagedChatLog.exportSnapshot(context) })
 
-    internal fun capture(zone: ZoneId, selected: Set<String>, textSnapshot: () -> Map<String, String>,
+    /** [textSnapshot] reads the given text logs; a log that cannot be read now is null, so only it is unavailable. */
+    internal fun capture(zone: ZoneId, selected: Set<String>, textSnapshot: (Set<String>) -> Map<String, String?>,
         damagedSnapshot: () -> String): Capture {
         val records = mutableListOf<ExportRecord>()
         val unavailable = mutableSetOf<String>()
         val textSources = all.filter { it.id != "damaged_chat" && it.id in selected }
         if (textSources.isNotEmpty()) try {
-            val stored = textSnapshot()
-            textSources.forEach { source -> records += LogExport.parse(source.id, stored[source.id].orEmpty(), zone) }
+            val stored = textSnapshot(textSources.map { it.id }.toSet())
+            textSources.forEach { source ->
+                if (stored.containsKey(source.id) && stored[source.id] == null) unavailable += source.id
+                else records += LogExport.parse(source.id, stored[source.id].orEmpty(), zone)
+            }
         } catch (_: Exception) { unavailable += textSources.map { it.id } }
         if ("damaged_chat" in selected) try {
             val damaged = damagedSnapshot()

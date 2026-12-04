@@ -199,6 +199,17 @@ class ChatHistoryWriteOrder internal constructor(
         states[chatId]?.pending?.messages?.mapTo(ArrayList()) { HashMap(it) }
     }
 
+    /** A snapshot still waiting to be saved: its save number and a copy of its rows. */
+    class Waiting(val seq: Long, val messages: List<HashMap<String, Any>>)
+
+    /** The snapshot of [chatId] still waiting to be saved, copied, for readers that never write it; null when none waits. */
+    fun waiting(chatId: String): Waiting? = synchronized(stateLock) {
+        states[chatId]?.pending?.let { pending -> Waiting(pending.seq, pending.messages.map { HashMap(it) }) }
+    }
+
+    /** The save number of the snapshot of [chatId] still waiting to be saved, or null. */
+    fun waitingSeq(chatId: String): Long? = synchronized(stateLock) { states[chatId]?.pending?.seq }
+
     /** True while a snapshot for [chatId] has not been saved yet. */
     fun hasPending(chatId: String): Boolean = synchronized(stateLock) { states[chatId]?.pending != null }
 

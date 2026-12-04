@@ -98,7 +98,7 @@ object LiveConversationRecall {
         return try {
             val configuration = MemoryConfiguration.read(app)
             val budget = RecallBudget.forSend(handsFree, deadline, configuration.recallTuning)
-            val source = OneSendChatReads(IndexChatRecallMessages(SavedChatIndexSource(app)))
+            val source = OneSendChatReads(IndexChatRecallMessages(SavedChatIndexSource(app), SavedChatWaitingSave(app)))
             val searched = source.read(chatId) ?: return LiveRecallDelivery()
             val model = EmbeddingModelStorage.activeModel(app) ?: return LiveRecallDelivery()
             org.teslasoft.assistant.preferences.memory.librarian.EmbeddingRuntimeDiagnostics.shared.selectedModel(model.id)

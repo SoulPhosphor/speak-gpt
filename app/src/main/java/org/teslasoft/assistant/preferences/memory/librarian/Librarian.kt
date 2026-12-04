@@ -26,6 +26,7 @@ import org.json.JSONObject
 import org.teslasoft.assistant.preferences.Preferences
 import org.teslasoft.assistant.preferences.memory.ImportanceRanking
 import org.teslasoft.assistant.preferences.memory.MemoryLog
+import org.teslasoft.assistant.preferences.memory.MemoryRecord
 import org.teslasoft.assistant.preferences.memory.MemoryStore
 import org.teslasoft.assistant.preferences.memory.RetrievableMemory
 import org.teslasoft.assistant.preferences.memory.RetrievalPolicy
@@ -149,6 +150,10 @@ class Librarian private constructor(private val appContext: Context) {
          * stored live weighting. Importance, recency, and context together can
          * contribute at most this much after base semantic/lexical relevance. */
         const val RECONCILIATION_MAX_TIE_BREAK = 0.06
+
+        /** Reads of a memory edited again and again while it is read, before its vector is left to the next save. */
+        private const val MAX_CURRENT_TEXT_READS = 3
+
         private const val RECONCILIATION_IMPORTANCE_WEIGHT = 0.02
         private const val RECONCILIATION_RECENCY_WEIGHT = 0.02
         private const val RECONCILIATION_CONTEXT_CAP = 0.02
@@ -717,14 +722,8 @@ class Librarian private constructor(private val appContext: Context) {
     fun reindexMemory(memoryId: String) {
         if (!MemoryStore.isProvisioned(appContext)) return
         val m = ensureModel() ?: return
-        val store = MemoryStore.getInstance(appContext)
-        val mem = store.getMemory(memoryId)?.takeIf { it.status == "active" } ?: return
         try {
-            val doc = RetrievalDocument.semanticDocument(
-                mem.content, mem.embeddingText, parseTags(mem.tagsJson)
-            )
-            val vec = embedStoredText(m, doc)
-            store.upsertEmbedding(memoryId, RetrievalDocument.effectiveKey(m.tag), VectorMath.toBlob(vec))
+            embedCurrentText(m, RetrievalDocument.effectiveKey(m.tag), memoryId)
         } catch (t: Throwable) {
             MemoryLog.log(appContext, "Librarian", "error", "Reindex of $memoryId failed: ${t.message}")
         }
@@ -1127,6 +1126,26 @@ class Librarian private constructor(private val appContext: Context) {
     private fun parseTags(tagsJson: String): List<String> = RetrievalDocument.parseTags(tagsJson)
 
     /**
+     * [memoryId]'s vector from its current text, written in the same
+     * transaction that checks the text is unchanged ([CurrentTextVector]).
+     */
+    private fun embedCurrentText(m: EmbeddingModel, key: String, memoryId: String): Boolean {
+        val store = MemoryStore.getInstance(appContext)
+        fun document(record: MemoryRecord) =
+            RetrievalDocument.semanticDocument(record.content, record.embeddingText, parseTags(record.tagsJson))
+        return CurrentTextVector.write(MAX_CURRENT_TEXT_READS,
+            currentText = { store.getMemory(memoryId)?.takeIf { it.status == "active" }?.let(::document) },
+            read = { doc -> embedStoredText(m, doc) },
+            writeIfCurrent = { doc, vec ->
+                when (store.upsertEmbeddingIfCurrent(memoryId, key, VectorMath.toBlob(vec)) { document(it) == doc }) {
+                    true -> CurrentTextVector.Write.WRITTEN
+                    false -> CurrentTextVector.Write.CHANGED
+                    null -> CurrentTextVector.Write.GONE
+                }
+            })
+    }
+
+    /**
      * (Re)embed every active memory with the current model, replacing vectors
      * from any other model so a switch re-indexes cleanly. Reports progress as
      * (done, total). Returns the number embedded, or -1 when no model is usable.
@@ -1144,11 +1163,7 @@ class Librarian private constructor(private val appContext: Context) {
         var failed = 0
         for (mem in memories) {
             try {
-                val doc = RetrievalDocument.semanticDocument(
-                    mem.content, mem.embeddingText, parseTags(mem.tagsJson)
-                )
-                val vec = embedStoredText(m, doc)
-                store.upsertEmbedding(mem.memoryId, key, VectorMath.toBlob(vec))
+                embedCurrentText(m, key, mem.memoryId)
             } catch (t: Throwable) {
                 failed++
                 MemoryLog.log(appContext, "Librarian", "error", "Embed failed for ${mem.memoryId}: ${t.message}")
