@@ -17,6 +17,9 @@ on:
       - 'gradle.properties'
       - 'gradle/**'
       - 'app/src/androidTest/**/AppearanceSnapshotsInstrumentedTest.kt'
+      - 'app/src/androidTest/**/LiveAppearanceSnapshotsInstrumentedTest.kt'
+      - 'app/src/androidTest/**/AppearanceScreenFixtures.kt'
+      - 'app/src/androidTest/assets/appearance/**'
       - 'app/src/debug/**/AppearanceSnapshotActivity.kt'
   workflow_dispatch:
 

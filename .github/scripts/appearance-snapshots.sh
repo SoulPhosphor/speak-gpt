@@ -13,6 +13,9 @@ git worktree add --detach "$before_tree" "$base"
 for relative in \
     app/src/debug/java/org/teslasoft/assistant/ui/style/AppearanceSnapshotActivity.kt \
     app/src/androidTest/java/org/teslasoft/assistant/ui/style/AppearanceSnapshotsInstrumentedTest.kt \
+    app/src/androidTest/java/org/teslasoft/assistant/ui/style/AppearanceScreenFixtures.kt \
+    app/src/androidTest/java/org/teslasoft/assistant/ui/style/LiveAppearanceSnapshotsInstrumentedTest.kt \
+    app/src/androidTest/assets/appearance/activities.json \
     app/src/androidTest/assets/appearance/layouts.txt; do
     mkdir -p "$before_tree/$(dirname "$relative")"
     cp "$root/$relative" "$before_tree/$relative"
@@ -40,7 +43,7 @@ for phase in before after; do
         adb install -t app/build/outputs/apk/debug/app-debug.apk
         adb install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
         adb shell am instrument -w -r \
-            -e class org.teslasoft.assistant.ui.style.AppearanceSnapshotsInstrumentedTest \
+            -e class org.teslasoft.assistant.ui.style.AppearanceSnapshotsInstrumentedTest,org.teslasoft.assistant.ui.style.LiveAppearanceSnapshotsInstrumentedTest \
             com.soulphosphor.phosphorshines.test/androidx.test.runner.AndroidJUnitRunner \
             | tee "$results/$phase-instrumentation.txt"
         # adb/am can return zero even when AndroidJUnitRunner reports failure.
