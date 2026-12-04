@@ -234,7 +234,7 @@ class FavoriteModelListAdapter(
         viewHolder.reasoningSettings.imageTintList = ColorStateList.valueOf(tintColor)
         viewHolder.reasoningSettings.visibility = View.VISIBLE
         if (capability.hasConfigurableSetting) {
-            viewHolder.reasoningSettings.alpha = 1f
+            viewHolder.reasoningSettings.alpha = UiAppearance.opacity(viewHolder.reasoningSettings.context, R.attr.appPreservedFavoriteModelListAdapterViewHolderReasoningSettingsAlphaOpacity1)
             viewHolder.reasoningSettings.scaleX = 1f
             viewHolder.reasoningSettings.scaleY = 1f
             viewHolder.reasoningSettings.isClickable = true
@@ -249,7 +249,7 @@ class FavoriteModelListAdapter(
         } else {
             // A fixed reasoning model keeps the bulb's identity meaning but has
             // no empty settings screen to open.
-            viewHolder.reasoningSettings.alpha = 0.55f
+            viewHolder.reasoningSettings.alpha = UiAppearance.opacity(viewHolder.reasoningSettings.context, R.attr.appPreservedFavoriteModelListAdapterViewHolderReasoningSettingsAlphaOpacity0p55)
             viewHolder.reasoningSettings.scaleX = 0.82f
             viewHolder.reasoningSettings.scaleY = 0.82f
             viewHolder.reasoningSettings.isClickable = false

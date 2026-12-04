@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities.memory
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.os.Build
@@ -333,7 +335,7 @@ class CompanionDetailActivity : SettingsPageActivity() {
                 0,
                 0,
                 0,
-                window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom + pxToDp(24)
+                window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom + UiAppearance.pixels(this@CompanionDetailActivity.resources, R.dimen.preserved_runtime_companion_detail_activity_spacing_1)
             )
         } catch (_: Exception) { /* unused */ }
     }

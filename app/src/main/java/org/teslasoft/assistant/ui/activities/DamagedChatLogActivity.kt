@@ -7,6 +7,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Intent
 
 import android.net.Uri
@@ -500,7 +502,7 @@ class DamagedChatLogActivity : SettingsPageActivity() {
                 0,
                 0,
                 0,
-                insets.getInsets(WindowInsets.Type.navigationBars()).bottom + (24 * density).toInt()
+                insets.getInsets(WindowInsets.Type.navigationBars()).bottom + (UiAppearance.dimension(this@DamagedChatLogActivity.resources, R.dimen.preserved_runtime_damaged_chat_log_activity_dimension_1)).toInt()
             )
         } catch (_: Exception) { /* Window insets are not available yet. */ }
     }

@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -91,7 +93,7 @@ class ProfileImagePropertiesActivity : SettingsPageActivity() {
                 0,
                 0,
                 0,
-                window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom + pxToDp(24)
+                window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom + UiAppearance.pixels(this@ProfileImagePropertiesActivity.resources, R.dimen.preserved_runtime_profile_image_properties_activity_spacing_1)
             )
         } catch (_: Exception) { /* unused */ }
     }

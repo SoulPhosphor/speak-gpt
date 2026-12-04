@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
@@ -247,7 +249,7 @@ class ActivationPromptsListActivity : SettingsPageActivity() {
             val list = findViewById<ListView>(R.id.list_view)
             list?.setPadding(
                 0,
-                pxToDp(8),
+                UiAppearance.pixels(this@ActivationPromptsListActivity.resources, R.dimen.preserved_runtime_activation_prompts_list_activity_spacing_1),
                 0,
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom
             )

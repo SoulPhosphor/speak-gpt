@@ -4024,3 +4024,248 @@ These aliases inherit the pinned Material library’s current defaults without c
 | `appWindowBackgroundColor` | `@color/window_background` |
 
 The platform small-spinner variant keeps its `?android:attr/progressBarStyleSmall` reference, so Android retains its API-specific appearance. Its existing 22dp width and height now come from separately named shared dimensions; there is no new fixed parent substituting for the platform theme.
+
+
+## Programmatic Appearance Values
+
+UiAppearance reads runtime colors, dimensions, opacity and typography from shared resources and the current theme. Its pixels method preserves truncation toward zero. Raw pixels remain pixels. Logical dp calculations retain their original integer arithmetic, including summing chart widths before conversion. The drawer system-default font marker preserves its former null typeface. A complete future theme may supply a font resource or family instead. That choice is independent from the existing Noto Sans UI family because those current fonts differ.
+
+### Runtime Size Extraction
+
+| Named Dimension | Exact Preserved Value |
+|---|---|
+| `preserved_runtime_activation_prompts_list_activity_spacing_1` | `8dp` |
+| `preserved_runtime_active_memories_activity_spacing_1` | `16dp` |
+| `preserved_runtime_active_memories_activity_spacing_2` | `24dp` |
+| `preserved_runtime_ai_system_settings_activity_spacing_1` | `24dp` |
+| `preserved_runtime_api_endpoints_list_activity_spacing_1` | `8dp` |
+| `preserved_runtime_appearance_activity_dimension_1` | `24dp` |
+| `preserved_runtime_audio_debugging_activity_spacing_1` | `24dp` |
+| `preserved_runtime_campaign_detail_activity_dimension_1` | `20dp` |
+| `preserved_runtime_card_entry_editor_activity_dimension_1` | `24dp` |
+| `preserved_runtime_character_card_activity_dimension_1` | `24dp` |
+| `preserved_runtime_chat_export_dialog_dimension_1` | `64dp` |
+| `preserved_runtime_chat_settings_activity_dimension_1` | `24dp` |
+| `preserved_runtime_chats_list_fragment_spacing_1` | `16dp` |
+| `preserved_runtime_chats_list_fragment_spacing_10` | `-16dp` |
+| `preserved_runtime_chats_list_fragment_spacing_11` | `-16dp` |
+| `preserved_runtime_chats_list_fragment_spacing_12` | `16dp` |
+| `preserved_runtime_chats_list_fragment_spacing_13` | `16dp` |
+| `preserved_runtime_chats_list_fragment_spacing_2` | `16dp` |
+| `preserved_runtime_chats_list_fragment_spacing_3` | `-16dp` |
+| `preserved_runtime_chats_list_fragment_spacing_4` | `128dp` |
+| `preserved_runtime_chats_list_fragment_spacing_5` | `16dp` |
+| `preserved_runtime_chats_list_fragment_spacing_6` | `16dp` |
+| `preserved_runtime_chats_list_fragment_spacing_7` | `16dp` |
+| `preserved_runtime_chats_list_fragment_spacing_8` | `16dp` |
+| `preserved_runtime_chats_list_fragment_spacing_9` | `-16dp` |
+| `preserved_runtime_choose_provider_activity_spacing_1` | `6dp` |
+| `preserved_runtime_choose_provider_activity_spacing_10` | `32dp` |
+| `preserved_runtime_choose_provider_activity_spacing_11` | `4dp` |
+| `preserved_runtime_choose_provider_activity_spacing_12` | `4dp` |
+| `preserved_runtime_choose_provider_activity_spacing_13` | `4dp` |
+| `preserved_runtime_choose_provider_activity_spacing_14` | `4dp` |
+| `preserved_runtime_choose_provider_activity_spacing_15` | `4dp` |
+| `preserved_runtime_choose_provider_activity_spacing_16` | `16dp` |
+| `preserved_runtime_choose_provider_activity_spacing_17` | `16dp` |
+| `preserved_runtime_choose_provider_activity_spacing_18` | `24dp` |
+| `preserved_runtime_choose_provider_activity_spacing_19` | `24dp` |
+| `preserved_runtime_choose_provider_activity_spacing_2` | `32dp` |
+| `preserved_runtime_choose_provider_activity_spacing_20` | `16dp` |
+| `preserved_runtime_choose_provider_activity_spacing_21` | `16dp` |
+| `preserved_runtime_choose_provider_activity_spacing_22` | `24dp` |
+| `preserved_runtime_choose_provider_activity_spacing_3` | `32dp` |
+| `preserved_runtime_choose_provider_activity_spacing_4` | `4dp` |
+| `preserved_runtime_choose_provider_activity_spacing_5` | `7dp` |
+| `preserved_runtime_choose_provider_activity_spacing_6` | `7dp` |
+| `preserved_runtime_choose_provider_activity_spacing_7` | `7dp` |
+| `preserved_runtime_choose_provider_activity_spacing_8` | `7dp` |
+| `preserved_runtime_choose_provider_activity_spacing_9` | `32dp` |
+| `preserved_runtime_companion_detail_activity_spacing_1` | `24dp` |
+| `preserved_runtime_damaged_chat_log_activity_dimension_1` | `24dp` |
+| `preserved_runtime_default_images_activity_spacing_1` | `24dp` |
+| `preserved_runtime_edit_persona_activity_spacing_1` | `2dp` |
+| `preserved_runtime_edit_persona_activity_spacing_2` | `2dp` |
+| `preserved_runtime_edit_persona_activity_spacing_3` | `12dp` |
+| `preserved_runtime_framing_view_spacing_1` | `1dp` |
+| `preserved_runtime_framing_view_spacing_2` | `3dp` |
+| `preserved_runtime_image_gallery_activity_spacing_1` | `12dp` |
+| `preserved_runtime_includes_popup_controller_dimension_2` | `8dp` |
+| `preserved_runtime_includes_popup_controller_popup_spacing_1` | `48dp` |
+| `preserved_runtime_logs_activity_dimension_1` | `24dp` |
+| `preserved_runtime_lore_book_debug_activity_spacing_1` | `24dp` |
+| `preserved_runtime_lore_book_entries_activity_spacing_1` | `8dp` |
+| `preserved_runtime_lore_books_list_activity_dimension_2` | `16dp` |
+| `preserved_runtime_lore_books_list_activity_spacing_1` | `8dp` |
+| `preserved_runtime_memory_backup_restore_activity_dimension_2` | `20dp` |
+| `preserved_runtime_memory_backup_restore_activity_padding_10` | `12px` |
+| `preserved_runtime_memory_backup_restore_activity_padding_11` | `48px` |
+| `preserved_runtime_memory_backup_restore_activity_padding_12` | `12px` |
+| `preserved_runtime_memory_backup_restore_activity_padding_13` | `48px` |
+| `preserved_runtime_memory_backup_restore_activity_padding_14` | `12px` |
+| `preserved_runtime_memory_backup_restore_activity_padding_15` | `48px` |
+| `preserved_runtime_memory_backup_restore_activity_padding_16` | `12px` |
+| `preserved_runtime_memory_backup_restore_activity_padding_17` | `48px` |
+| `preserved_runtime_memory_backup_restore_activity_padding_18` | `12px` |
+| `preserved_runtime_memory_backup_restore_activity_padding_3` | `48px` |
+| `preserved_runtime_memory_backup_restore_activity_padding_4` | `12px` |
+| `preserved_runtime_memory_backup_restore_activity_padding_5` | `48px` |
+| `preserved_runtime_memory_backup_restore_activity_padding_6` | `12px` |
+| `preserved_runtime_memory_backup_restore_activity_padding_7` | `48px` |
+| `preserved_runtime_memory_backup_restore_activity_padding_8` | `12px` |
+| `preserved_runtime_memory_backup_restore_activity_padding_9` | `48px` |
+| `preserved_runtime_memory_backup_restore_activity_spacing_1` | `24dp` |
+| `preserved_runtime_memory_controls_activity_spacing_1` | `24dp` |
+| `preserved_runtime_memory_editor_activity_dimension_1` | `10dp` |
+| `preserved_runtime_memory_editor_activity_dimension_2` | `20dp` |
+| `preserved_runtime_memory_filter_panel_activity_spacing_1` | `6dp` |
+| `preserved_runtime_memory_filter_panel_activity_spacing_2` | `4dp` |
+| `preserved_runtime_memory_filter_panel_activity_spacing_3` | `4dp` |
+| `preserved_runtime_memory_filter_panel_activity_spacing_4` | `8dp` |
+| `preserved_runtime_memory_filter_panel_activity_spacing_5` | `10dp` |
+| `preserved_runtime_memory_manager_activity_spacing_1` | `24dp` |
+| `preserved_runtime_memory_possible_match_review_activity_spacing_1` | `20dp` |
+| `preserved_runtime_memory_possible_match_review_activity_spacing_2` | `4dp` |
+| `preserved_runtime_memory_possible_match_review_activity_spacing_3` | `12dp` |
+| `preserved_runtime_memory_possible_match_review_activity_spacing_4` | `20dp` |
+| `preserved_runtime_memory_possible_match_review_activity_spacing_5` | `12dp` |
+| `preserved_runtime_memory_possible_match_review_activity_spacing_6` | `20dp` |
+| `preserved_runtime_memory_possible_match_review_activity_spacing_7` | `4dp` |
+| `preserved_runtime_memory_screen_activity_spacing_1` | `8dp` |
+| `preserved_runtime_model_cleanup_activity_spacing_1` | `16dp` |
+| `preserved_runtime_model_cleanup_activity_spacing_2` | `4dp` |
+| `preserved_runtime_model_cleanup_activity_spacing_3` | `12dp` |
+| `preserved_runtime_model_cleanup_activity_spacing_4` | `5dp` |
+| `preserved_runtime_model_cleanup_activity_spacing_5` | `5dp` |
+| `preserved_runtime_model_cleanup_activity_spacing_6` | `24dp` |
+| `preserved_runtime_model_rule_tags_activity_dimension_1` | `20dp` |
+| `preserved_runtime_personas_list_activity_spacing_1` | `8dp` |
+| `preserved_runtime_profile_image_detail_bottom_sheet_dialog_fragment_dimension_1` | `4dp` |
+| `preserved_runtime_profile_image_framing_activity_spacing_1` | `8dp` |
+| `preserved_runtime_profile_image_properties_activity_spacing_1` | `24dp` |
+| `preserved_runtime_profile_images_activity_spacing_1` | `16dp` |
+| `preserved_runtime_profile_images_activity_spacing_2` | `12dp` |
+| `preserved_runtime_prompt_variant_editor_dimension_5` | `24dp` |
+| `preserved_runtime_prompt_variant_editor_spacing_1` | `24dp` |
+| `preserved_runtime_prompt_variant_editor_spacing_2` | `16dp` |
+| `preserved_runtime_prompt_variant_editor_spacing_3` | `24dp` |
+| `preserved_runtime_prompt_variant_editor_spacing_4` | `8dp` |
+| `preserved_runtime_quick_settings_bottom_sheet_dialog_fragment_dimension_1` | `20dp` |
+| `preserved_runtime_quick_settings_bottom_sheet_dialog_fragment_dimension_2` | `24dp` |
+| `preserved_runtime_quick_settings_bottom_sheet_dialog_fragment_dimension_3` | `48dp` |
+| `preserved_runtime_recovery_backup_activity_dimension_1` | `24dp` |
+| `preserved_runtime_responsive_message_actions_layout_dimension_1` | `2dp` |
+| `preserved_runtime_roleplay_hub_activity_spacing_1` | `24dp` |
+| `preserved_runtime_rotation_dial_view_spacing_1` | `6dp` |
+| `preserved_runtime_rotation_dial_view_spacing_2` | `1dp` |
+| `preserved_runtime_rotation_dial_view_spacing_3` | `1.5dp` |
+| `preserved_runtime_rotation_dial_view_spacing_4` | `2dp` |
+| `preserved_runtime_settings_activity_dimension_1` | `48dp` |
+| `preserved_runtime_system_prompts_list_activity_spacing_1` | `8dp` |
+| `preserved_runtime_world_detail_activity_dimension_1` | `24dp` |
+
+### Runtime State Extraction
+
+| Named Dimension | Exact Preserved Value |
+|---|---|
+| `preserved_tag_chip_corner_radius` | `4dp` |
+| `preserved_tag_chip_stroke_width` | `1dp` |
+
+| Theme Role | Type | Exact Current Default |
+|---|---|---|
+| `appAccentForegroundColor` | `color/reference` | `@color/accent_900` |
+| `appAvatarBlueBackgroundColor` | `color/reference` | `@color/tint_blue` |
+| `appAvatarBlueForegroundColor` | `color/reference` | `@color/gpt_icon_blue` |
+| `appAvatarCyanBackgroundColor` | `color/reference` | `@color/tint_cyan` |
+| `appAvatarCyanForegroundColor` | `color/reference` | `@color/gpt_icon_cyan` |
+| `appAvatarEpicBackgroundColor` | `color/reference` | `@color/tint_epic` |
+| `appAvatarEpicForegroundColor` | `color/reference` | `@color/gpt_icon_epic` |
+| `appAvatarGreenBackgroundColor` | `color/reference` | `@color/tint_green` |
+| `appAvatarGreenForegroundColor` | `color/reference` | `@color/gpt_icon_green` |
+| `appAvatarOrangeBackgroundColor` | `color/reference` | `@color/tint_orange` |
+| `appAvatarOrangeForegroundColor` | `color/reference` | `@color/gpt_icon_orange` |
+| `appAvatarPurpleBackgroundColor` | `color/reference` | `@color/tint_purple` |
+| `appAvatarPurpleForegroundColor` | `color/reference` | `@color/gpt_icon_purple` |
+| `appAvatarRedBackgroundColor` | `color/reference` | `@color/tint_red` |
+| `appAvatarRedForegroundColor` | `color/reference` | `@color/gpt_icon_red` |
+| `appAvatarYellowBackgroundColor` | `color/reference` | `@color/tint_yellow` |
+| `appAvatarYellowForegroundColor` | `color/reference` | `@color/gpt_icon_yellow` |
+| `appCardWordCountAlertColor` | `color/reference` | `@color/card_count_alert` |
+| `appCategoryArtSampleColor` | `color/reference` | `@color/tint_cat_art` |
+| `appCategoryBusinessSampleColor` | `color/reference` | `@color/tint_cat_business` |
+| `appCategoryDevelopmentSampleColor` | `color/reference` | `@color/tint_cat_development` |
+| `appCategoryEducationSampleColor` | `color/reference` | `@color/tint_cat_education` |
+| `appCategoryGamingSampleColor` | `color/reference` | `@color/tint_cat_gaming` |
+| `appCategoryMusicSampleColor` | `color/reference` | `@color/tint_cat_music` |
+| `appCategoryProductivitySampleColor` | `color/reference` | `@color/tint_cat_productivity` |
+| `appCropCanvasBackgroundColor` | `color/reference` | `@color/black` |
+| `appCropGuideColor` | `color/reference` | `@color/white` |
+| `appGalleryBadgeIconColor` | `color/reference` | `@color/white` |
+| `appPreservedAppDropdownTextViewAlphaOpacity0p38` | `float` | `0.38` |
+| `appPreservedAppDropdownTextViewAlphaOpacity1` | `float` | `1` |
+| `appPreservedChatListAdapterItemViewAlphaOpacity1` | `float` | `1` |
+| `appPreservedChooseProviderActivityAlphaOpacity0p3` | `float` | `0.3` |
+| `appPreservedDedicatedModelRowsEndpointGearAlphaOpacity1` | `float` | `1` |
+| `appPreservedDedicatedModelRowsRoutingValueAlphaOpacity1` | `float` | `1` |
+| `appPreservedDedicatedModelRowsViewAllAlphaOpacity1` | `float` | `1` |
+| `appPreservedExperimentalModelBlockAlphaOpacity0p5` | `float` | `0.5` |
+| `appPreservedExperimentalModelBlockAlphaOpacity1` | `float` | `1` |
+| `appPreservedFavoriteModelListAdapterViewHolderReasoningSettingsAlphaOpacity0p55` | `float` | `0.55` |
+| `appPreservedFavoriteModelListAdapterViewHolderReasoningSettingsAlphaOpacity1` | `float` | `1` |
+| `appPreservedGeneratedImageGalleryAdapterItemViewAlphaOpacity0p6` | `float` | `0.6` |
+| `appPreservedGeneratedImageGalleryAdapterItemViewAlphaOpacity1` | `float` | `1` |
+| `appPreservedLoreBookItemAdapterUiAlphaOpacity0p5` | `float` | `0.5` |
+| `appPreservedLoreBookItemAdapterUiAlphaOpacity1p0` | `float` | `1.0` |
+| `appPreservedMaterialAdapterColorDrawableAlphaOpacity150` | `integer` | `150` |
+| `appPreservedModelListAdapterViewHolderReasoningIndicatorAlphaOpacity0p55` | `float` | `0.55` |
+| `appPreservedProfileImageGalleryAdapterRootAlphaOpacity0p6` | `float` | `0.6` |
+| `appPreservedProfileImageGalleryAdapterRootAlphaOpacity1` | `float` | `1` |
+| `appPreservedQuickSettingsBottomSheetDialogFragmentRowAlphaOpacity0p5` | `float` | `0.5` |
+| `appPreservedQuickSettingsBottomSheetDialogFragmentRowAlphaOpacity1` | `float` | `1` |
+| `appPreservedReasoningSettingsActivityRowThinkingAlphaOpacity0p5` | `float` | `0.5` |
+| `appPreservedReasoningSettingsActivityRowThinkingAlphaOpacity1` | `float` | `1` |
+| `appPreservedRotationDialViewAlphaOpacity160` | `integer` | `160` |
+| `appSelectedChatBackgroundColor` | `color/reference` | `@color/accent_300` |
+| `appSubtleTextColor` | `color/reference` | `@color/text_subtitle` |
+| `appTagChipBackgroundColor` | `color/reference` | `@color/accent_100` |
+| `appTransparentColor` | `color/reference` | `@color/transparent` |
+
+### Runtime Geometry Extraction
+
+| Named Dimension | Exact Preserved Value |
+|---|---|
+| `dialog_action_text_shrink_step` | `0.5sp` |
+| `includes_popup_max_height` | `400dp` |
+| `includes_popup_side_margin` | `16dp` |
+| `profile_images_horizontal_allowance` | `16dp` |
+| `profile_images_min_tile_width` | `110dp` |
+| `provider_chart_column_cache_width` | `60dp` |
+| `provider_chart_column_caching_width` | `64dp` |
+| `provider_chart_column_ignore_width` | `52dp` |
+| `provider_chart_column_latency_width` | `64dp` |
+| `provider_chart_column_price_width` | `84dp` |
+| `provider_chart_column_provider_width` | `120dp` |
+| `provider_chart_column_quant_width` | `56dp` |
+| `provider_chart_column_tools_width` | `48dp` |
+| `provider_chart_column_uptime_width` | `60dp` |
+| `provider_chart_column_zdr_width` | `44dp` |
+| `provider_chart_lead_control_width` | `40dp` |
+| `provider_chart_spacer_height` | `1px` |
+
+| Theme Role | Type | Exact Current Default |
+|---|---|---|
+| `appActiveMemoriesActivityBoldTextStyle` | `integer` | `1` |
+| `appAppDropdownBoldTextStyle` | `integer` | `1` |
+| `appAppDropdownNormalTextStyle` | `integer` | `0` |
+| `appDrawerEmphasisTextStyle` | `integer` | `1` |
+| `appDrawerFontFamily` | `reference|string` | `system-default` |
+| `appDrawerRegularTextStyle` | `integer` | `0` |
+| `appMemoryPossibleMatchReviewActivityBoldTextStyle` | `integer` | `1` |
+| `appRotationMajorTickHeight` | `float` | `0.5` |
+| `appRotationMinorTickHeight` | `float` | `0.3` |
+| `appRotationPointerBottom` | `float` | `0.85` |
+| `appRotationPointerTop` | `float` | `0.15` |
+| `appSearchResultAdapterBoldTextStyle` | `integer` | `1` |
+| `appWorldDetailActivityBoldTextStyle` | `integer` | `1` |
+
+The preservation check reverses recorded appearance substitutions and verifies the original implementation checksum. It does not replace paired emulator screenshots or runtime tests. The strict build guard and complete final verification remain required before this migration is finished.

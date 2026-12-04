@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.fragments.dialogs
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.Dialog
@@ -594,7 +596,7 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
             LinearLayout.LayoutParams.WRAP_CONTENT
         )
 
-        val padding = (24 * density).toInt()
+        val padding = (UiAppearance.dimension(resources, R.dimen.preserved_runtime_quick_settings_bottom_sheet_dialog_fragment_dimension_2)).toInt()
         val wrapper = LinearLayout(context)
         wrapper.orientation = LinearLayout.VERTICAL
         wrapper.setPadding(padding, padding, padding, padding)
@@ -608,7 +610,7 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
         dialog.setCanceledOnTouchOutside(false)
 
         AppDropdown.sizeToOptions(dropdown, labels) {
-            resources.displayMetrics.widthPixels - padding * 2 - (48 * density).toInt()
+            resources.displayMetrics.widthPixels - padding * 2 - (UiAppearance.dimension(resources, R.dimen.preserved_runtime_quick_settings_bottom_sheet_dialog_fragment_dimension_3)).toInt()
         }
 
         dropdown.setOnClickListener {
@@ -717,7 +719,7 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
         if (capability.thinkingChoices().isNotEmpty()) {
             row.visibility = View.VISIBLE
             row.isEnabled = true
-            row.alpha = 1f
+            row.alpha = UiAppearance.opacity(requireContext(), R.attr.appPreservedQuickSettingsBottomSheetDialogFragmentRowAlphaOpacity1)
             refreshReasoningEffortLabel(capability)
             row.setOnClickListener { showReasoningEffortDropdown(textReasoningEffort ?: it, capability) }
             textReasoningEffort?.setOnClickListener { showReasoningEffortDropdown(it, capability) }
@@ -734,7 +736,7 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
                 else R.string.reasoning_effort_auto
             )
             row.isEnabled = false
-            row.alpha = 0.5f
+            row.alpha = UiAppearance.opacity(requireContext(), R.attr.appPreservedQuickSettingsBottomSheetDialogFragmentRowAlphaOpacity0p5)
             row.setOnClickListener(null)
             textReasoningEffort?.setOnClickListener(null)
         } else {
@@ -743,7 +745,7 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
             row.visibility = View.VISIBLE
             textReasoningEffort?.text = getString(R.string.reasoning_effort_unavailable)
             row.isEnabled = false
-            row.alpha = 0.5f
+            row.alpha = UiAppearance.opacity(requireContext(), R.attr.appPreservedQuickSettingsBottomSheetDialogFragmentRowAlphaOpacity0p5)
             row.setOnClickListener(null)
             textReasoningEffort?.setOnClickListener(null)
         }
@@ -1694,7 +1696,7 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
             text = getString(R.string.rp_continue_scene_check)
             isChecked = true
         }
-        val pad = (20 * resources.displayMetrics.density).toInt()
+        val pad = (UiAppearance.dimension(resources, R.dimen.preserved_runtime_quick_settings_bottom_sheet_dialog_fragment_dimension_1)).toInt()
         val container = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, 0, pad, 0)

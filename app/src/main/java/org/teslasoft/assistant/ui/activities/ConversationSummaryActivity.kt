@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import org.teslasoft.assistant.preferences.damaged.DamagedChatOperation
 import android.content.Context
 import android.content.Intent
@@ -420,7 +422,7 @@ class ConversationSummaryActivity : FragmentActivity(), ConversationPreviewSheet
         val outline = MaterialColors.getColor(row, com.google.android.material.R.attr.colorOutline)
         val error = MaterialColors.getColor(row, androidx.appcompat.R.attr.colorError)
         val surface = MaterialColors.getColor(row, com.google.android.material.R.attr.colorSurfaceContainerHigh)
-        val transparent = android.graphics.Color.TRANSPARENT
+        val transparent = UiAppearance.color(this@ConversationSummaryActivity, R.attr.appTransparentColor)
         val strokeWidth = resources.getDimension(R.dimen.prompt_tab_stroke_width)
         val slant = resources.getDimension(R.dimen.prompt_tab_slant_width)
         versionState.versions.forEachIndexed { index, version ->

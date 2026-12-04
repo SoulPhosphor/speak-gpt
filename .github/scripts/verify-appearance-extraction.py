@@ -87,22 +87,46 @@ def verify(root):
     for name, definition in catalog['dimensions'].items():
         if name not in dimensions or dimensions[name].text != definition['value']:
             problems.append(f'{name}: numeric value or unit changed')
-    runtime_path = root / '.github/appearance/runtime-color-extraction.json'
-    if runtime_path.exists():
-        runtime = json.loads(runtime_path.read_text())
-        for file in runtime['files']:
-            current = (root / file['path']).read_text()
-            for replacement in file['replacements']:
-                current = current.replace(replacement['replacement'], replacement['original'], 1)
-            current = current.replace('\n\nimport org.teslasoft.assistant.ui.style.UiAppearance', '', 1)
-            digest = hashlib.sha256(current.encode()).hexdigest()
-            if digest != file['original_normalized_sha256']:
-                problems.append(file['path'] + ': changes extend beyond the recorded appearance reads')
+    stages = []
+    sources = {}
+    for stage_name in ['runtime-color-extraction.json', 'runtime-size-extraction.json',
+                       'runtime-state-extraction.json', 'runtime-geometry-extraction.json']:
+        path = root / '.github/appearance' / stage_name
+        if not path.exists():
+            continue
+        stage = json.loads(path.read_text())
+        stages.append((stage_name, stage))
+        for file in stage['files']:
+            old = sources.setdefault(file['path'], file['original_normalized_sha256'])
+            if old != file['original_normalized_sha256']:
+                problems.append(file['path'] + ': inconsistent source preservation baseline')
+        for name, value in stage.get('dimensions', {}).items():
+            if name not in dimensions or dimensions[name].text != value:
+                problems.append(f'{name}: code-built dimension changed its number or unit')
         for layer in ['Base.Theme.App', 'ThemeOverlay.Phosphor.Base']:
             items = {item.attrib['name']: item.text for item in styles[layer]}
-            for role, value in runtime['palette_aliases'].items():
+            for role, value in stage.get('palette_aliases', {}).items():
                 if items.get(role) != value:
-                    problems.append(f'{layer}: runtime role {role} changed its original color target')
+                    problems.append(f'{layer}: runtime role {role} changed its original target')
+            definitions = dict(stage.get('numeric_attributes', {}))
+            definitions.update(stage.get('font_attributes', {}))
+            for role, definition in definitions.items():
+                if items.get(role) != definition['value']:
+                    problems.append(f'{layer}: role {role} changed its original value')
+    for path, expected_digest in sources.items():
+        current = (root / path).read_text()
+        for stage_name, stage in reversed(stages):
+            for file in stage['files']:
+                if file['path'] != path:
+                    continue
+                for change in file['replacements']:
+                    current = current.replace(change['replacement'], change['original'], 1)
+                if file.get('added_style_import', stage_name == 'runtime-color-extraction.json'):
+                    current = current.replace('\n\nimport org.teslasoft.assistant.ui.style.UiAppearance', '', 1)
+                if file.get('added_resource_import', False):
+                    current = current.replace('\n\nimport org.teslasoft.assistant.R', '', 1)
+        if hashlib.sha256(current.encode()).hexdigest() != expected_digest:
+            problems.append(path + ': changes extend beyond the recorded appearance expressions')
     return len(baseline), problems
 
 

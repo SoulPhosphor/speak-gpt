@@ -548,7 +548,7 @@ class EditPersonaActivity : SettingsPageActivity() {
             blocked.setTextColor(UiAppearance.color(resources, theme, R.attr.appSubtleTextColor))
             androidx.core.widget.TextViewCompat.setTextAppearance(blocked, R.style.TextAppearance_App_Caption)
             val params = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-            params.topMargin = dpToPx(2)
+            params.topMargin = UiAppearance.pixels(this@EditPersonaActivity.resources, R.dimen.preserved_runtime_edit_persona_activity_spacing_1)
             blocked.layoutParams = params
             container.addView(blocked)
             return
@@ -565,7 +565,7 @@ class EditPersonaActivity : SettingsPageActivity() {
             empty.setTextColor(UiAppearance.color(resources, theme, R.attr.appSubtleTextColor))
             androidx.core.widget.TextViewCompat.setTextAppearance(empty, R.style.TextAppearance_App_Caption)
             val params = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-            params.topMargin = dpToPx(2)
+            params.topMargin = UiAppearance.pixels(this@EditPersonaActivity.resources, R.dimen.preserved_runtime_edit_persona_activity_spacing_2)
             empty.layoutParams = params
             container.addView(empty)
             return
@@ -860,7 +860,7 @@ class EditPersonaActivity : SettingsPageActivity() {
             val navBottom = insets.getInsets(WindowInsets.Type.navigationBars()).bottom
             // Save moved into the header, so the bottom bar is gone; keep the
             // scroll content clear of the nav bar instead.
-            findViewById<ScrollView>(R.id.scroll)?.setPadding(0, 0, 0, dpToPx(12) + navBottom)
+            findViewById<ScrollView>(R.id.scroll)?.setPadding(0, 0, 0, UiAppearance.pixels(this@EditPersonaActivity.resources, R.dimen.preserved_runtime_edit_persona_activity_spacing_3) + navBottom)
         } catch (_: Exception) { /* unused */ }
     }
 

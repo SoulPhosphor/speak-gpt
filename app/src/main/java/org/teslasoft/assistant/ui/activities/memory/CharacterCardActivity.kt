@@ -674,7 +674,7 @@ class CharacterCardActivity : SettingsPageActivity() {
                 0,
                 0,
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom +
-                    (24 * resources.displayMetrics.density).toInt()
+                    (UiAppearance.dimension(resources, R.dimen.preserved_runtime_character_card_activity_dimension_1)).toInt()
             )
         } catch (_: Exception) { /* unused */ }
     }

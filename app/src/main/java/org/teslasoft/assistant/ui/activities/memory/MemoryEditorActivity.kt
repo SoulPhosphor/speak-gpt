@@ -556,7 +556,7 @@ class MemoryEditorActivity : SettingsPageActivity() {
     private fun renderChips() {
         val group = chipsTargets ?: return
         group.removeAllViews()
-        val pad = (10 * resources.displayMetrics.density).toInt()
+        val pad = (UiAppearance.dimension(resources, R.dimen.preserved_runtime_memory_editor_activity_dimension_1)).toInt()
         for ((id, name) in selectedTargets) {
             val box = TextView(this).apply {
                 text = name
@@ -628,7 +628,7 @@ class MemoryEditorActivity : SettingsPageActivity() {
             hint = getString(R.string.mem_edit_new_project_hint)
             setSingleLine()
         }
-        val pad = (20 * resources.displayMetrics.density).toInt()
+        val pad = (UiAppearance.dimension(resources, R.dimen.preserved_runtime_memory_editor_activity_dimension_2)).toInt()
         val container = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.VERTICAL
             setPadding(pad, pad, pad, 0)

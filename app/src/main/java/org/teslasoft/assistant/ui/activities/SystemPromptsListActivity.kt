@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
@@ -218,7 +220,7 @@ class SystemPromptsListActivity : SettingsPageActivity() {
 
             listView?.setPadding(
                 0,
-                pxToDp(8),
+                UiAppearance.pixels(this@SystemPromptsListActivity.resources, R.dimen.preserved_runtime_system_prompts_list_activity_spacing_1),
                 0,
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom
             )

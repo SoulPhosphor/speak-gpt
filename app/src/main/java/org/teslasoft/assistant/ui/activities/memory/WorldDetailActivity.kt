@@ -316,8 +316,8 @@ class WorldDetailActivity : SettingsPageActivity() {
                         setText(groupRes)
                         setTextColor(UiAppearance.color(resources, theme, R.attr.appTitleTextColor))
                         androidx.core.widget.TextViewCompat.setTextAppearance(this, R.style.TextAppearance_App_ListTitle)
-                        setTypeface(typeface, android.graphics.Typeface.BOLD)
-                        setPadding(0, (24 * resources.displayMetrics.density).toInt(), 0, 0)
+                        setTypeface(typeface, UiAppearance.integer(this@WorldDetailActivity, R.attr.appWorldDetailActivityBoldTextStyle))
+                        setPadding(0, (UiAppearance.dimension(resources, R.dimen.preserved_runtime_world_detail_activity_dimension_1)).toInt(), 0, 0)
                     }
                     container.addView(header)
                     for (section in sections) {

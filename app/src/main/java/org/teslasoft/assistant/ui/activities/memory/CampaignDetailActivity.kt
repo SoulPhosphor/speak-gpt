@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities.memory
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import org.teslasoft.assistant.ui.util.ScreenChrome
 
 import android.content.Intent
@@ -660,7 +662,7 @@ class CampaignDetailActivity : SettingsPageActivity() {
             setText(R.string.mem_world_campaign_delete_memories)
             isChecked = false
         }
-        val pad = (20 * resources.displayMetrics.density).toInt()
+        val pad = (UiAppearance.dimension(resources, R.dimen.preserved_runtime_campaign_detail_activity_dimension_1)).toInt()
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad, pad, 0)

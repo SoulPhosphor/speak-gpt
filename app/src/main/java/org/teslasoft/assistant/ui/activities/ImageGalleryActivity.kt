@@ -5,6 +5,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.os.Build
@@ -147,7 +149,7 @@ class ImageGalleryActivity : FragmentActivity(), GeneratedImageGalleryAdapter.Li
                 0, insets.getInsets(WindowInsets.Type.statusBars()).top, 0, 0
             )
             val navBottom = insets.getInsets(WindowInsets.Type.navigationBars()).bottom
-            bottomBar.setPadding(bottomBar.paddingLeft, bottomBar.paddingTop, bottomBar.paddingRight, navBottom + dp(12))
+            bottomBar.setPadding(bottomBar.paddingLeft, bottomBar.paddingTop, bottomBar.paddingRight, navBottom + UiAppearance.pixels(this@ImageGalleryActivity.resources, R.dimen.preserved_runtime_image_gallery_activity_spacing_1))
         }
     }
 

@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.fragments.dialogs
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.app.Dialog
 import android.graphics.Color
 import android.os.Bundle
@@ -47,7 +49,7 @@ class SimpleDialogFragment : DialogFragment() {
         return MaterialContainerTransform().apply {
             drawingViewId = R.id.tile_bg  // The ID of the root view in your activity or fragment
             duration = 300L
-            scrimColor = Color.TRANSPARENT
+            scrimColor = UiAppearance.color(requireContext(), R.attr.appTransparentColor)
             setAllContainerColors(SurfaceColors.SURFACE_3.getColor(requireContext()))
         }
     }
@@ -56,7 +58,7 @@ class SimpleDialogFragment : DialogFragment() {
         super.onStart()
         // Adjust the dialog window to match the material container transform expectations
         dialog?.window?.apply {
-            setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
+            setBackgroundDrawable(UiAppearance.color(requireContext(), R.attr.appTransparentColor).toDrawable())
             // Set the shared element transition name on the dialog's decor view
             decorView.transitionName = "function_tile"
         }

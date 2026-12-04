@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageInfo
@@ -64,8 +66,8 @@ class AboutActivity : SettingsPageActivity() {
     @SuppressLint("SetTextI18n")
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+            statusBarStyle = SystemBarStyle.auto(UiAppearance.color(this@AboutActivity, R.attr.appTransparentColor), UiAppearance.color(this@AboutActivity, R.attr.appTransparentColor)),
+            navigationBarStyle = SystemBarStyle.light(UiAppearance.color(this@AboutActivity, R.attr.appTransparentColor), UiAppearance.color(this@AboutActivity, R.attr.appTransparentColor))
         )
 
         super.onCreate(savedInstanceState)

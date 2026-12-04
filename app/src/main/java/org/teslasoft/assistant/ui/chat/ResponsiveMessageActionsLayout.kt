@@ -6,6 +6,8 @@
 
 package org.teslasoft.assistant.ui.chat
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Context
 import android.util.AttributeSet
 import android.view.View
@@ -28,7 +30,7 @@ class ResponsiveMessageActionsLayout @JvmOverloads constructor(
     private var wrapVersionNavigator = false
     private var primaryRowHeight = 0
     private var versionRowHeight = 0
-    private val rowGap = (2f * resources.displayMetrics.density).toInt()
+    private val rowGap = (UiAppearance.dimension(resources, R.dimen.preserved_runtime_responsive_message_actions_layout_dimension_1)).toInt()
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         var primaryWidth = 0

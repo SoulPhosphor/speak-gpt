@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities.memory
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.os.Build
@@ -715,7 +717,7 @@ class CardEntryEditorActivity : SettingsPageActivity() {
                 0,
                 0,
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom +
-                    (24 * resources.displayMetrics.density).toInt()
+                    (UiAppearance.dimension(resources, R.dimen.preserved_runtime_card_entry_editor_activity_dimension_1)).toInt()
             )
         } catch (_: Exception) { /* unused */ }
     }

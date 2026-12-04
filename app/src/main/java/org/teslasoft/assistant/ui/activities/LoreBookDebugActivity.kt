@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.os.Build
@@ -124,7 +126,7 @@ class LoreBookDebugActivity : SettingsPageActivity() {
             val params = clearButton?.layoutParams as? ConstraintLayout.LayoutParams
             if (params != null) {
                 params.bottomMargin = window.decorView.rootWindowInsets
-                    .getInsets(WindowInsets.Type.navigationBars()).bottom + pxToDp(24)
+                    .getInsets(WindowInsets.Type.navigationBars()).bottom + UiAppearance.pixels(this@LoreBookDebugActivity.resources, R.dimen.preserved_runtime_lore_book_debug_activity_spacing_1)
                 clearButton.layoutParams = params
             }
         } catch (_: Exception) { /* unused */ }

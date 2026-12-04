@@ -7,6 +7,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.os.Build
 import android.os.Bundle
 import android.view.View
@@ -200,7 +202,7 @@ class ChatSettingsActivity : SettingsPageActivity() {
                 0,
                 0,
                 0,
-                insets.getInsets(WindowInsets.Type.navigationBars()).bottom + (24 * density).toInt()
+                insets.getInsets(WindowInsets.Type.navigationBars()).bottom + (UiAppearance.dimension(this@ChatSettingsActivity.resources, R.dimen.preserved_runtime_chat_settings_activity_dimension_1)).toInt()
             )
         } catch (_: Exception) { /* Window insets are not available yet. */ }
     }

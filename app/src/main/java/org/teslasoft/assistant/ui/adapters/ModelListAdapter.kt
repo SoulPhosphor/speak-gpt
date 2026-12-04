@@ -146,7 +146,7 @@ class ModelListAdapter(
         viewHolder.reasoningIndicator.setImageResource(R.drawable.ic_lightbulb)
         viewHolder.reasoningIndicator.imageTintList = ColorStateList.valueOf(tintColor)
         // Quieter and smaller than the favorite action (§7.6).
-        viewHolder.reasoningIndicator.alpha = 0.55f
+        viewHolder.reasoningIndicator.alpha = UiAppearance.opacity(viewHolder.reasoningIndicator.context, R.attr.appPreservedModelListAdapterViewHolderReasoningIndicatorAlphaOpacity0p55)
         viewHolder.reasoningIndicator.scaleX = 0.82f
         viewHolder.reasoningIndicator.scaleY = 0.82f
         // Informational only: never a real button (§7.9). Keep the accessibility

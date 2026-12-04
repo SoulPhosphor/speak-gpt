@@ -7,6 +7,8 @@
 
 package org.teslasoft.assistant.ui.util
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Context
 import android.view.LayoutInflater
 import android.widget.LinearLayout
@@ -85,7 +87,7 @@ object ChatExportDialog {
         dialog.show()
         AppDropdown.sizeToOptions(formatValue, formats.map { it.label }) {
             context.resources.displayMetrics.widthPixels -
-                (context.resources.displayMetrics.density * 64).toInt()
+                (UiAppearance.dimension(context.resources, R.dimen.preserved_runtime_chat_export_dialog_dimension_1)).toInt()
         }
     }
 }

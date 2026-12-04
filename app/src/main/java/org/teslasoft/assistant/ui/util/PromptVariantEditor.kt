@@ -180,7 +180,7 @@ class PromptVariantEditor(
 
         val availWidth = if (container.width > 0) container.width
         else activity.resources.displayMetrics.widthPixels -
-                2 * (24 * activity.resources.displayMetrics.density).toInt()
+                2 * (UiAppearance.dimension(activity.resources, R.dimen.preserved_runtime_prompt_variant_editor_dimension_5)).toInt()
 
         // Pack tabs into rows (zero spacing — adjacent tabs butt up).
         val rows = mutableListOf<List<Int>>()
@@ -222,7 +222,7 @@ class PromptVariantEditor(
                 val tab = tabs[tabIdx]
                 val isActive = tabIdx == activeIndex
                 tab.background = PromptTabBackground(
-                    fillColor = if (isActive) activeFillColor else android.graphics.Color.TRANSPARENT,
+                    fillColor = if (isActive) activeFillColor else UiAppearance.color(activity, R.attr.appTransparentColor),
                     strokeColor = outlineColor,
                     strokeWidthPx = strokeWidthPx,
                     slantWidthPx = slantWidthPx,
@@ -306,7 +306,7 @@ class PromptVariantEditor(
         val input = EditText(activity)
         input.setText(current.name)
         input.setSelection(current.name.length)
-        input.setPadding(dpToPx(24), dpToPx(16), dpToPx(24), dpToPx(8))
+        input.setPadding(UiAppearance.pixels(activity.resources, R.dimen.preserved_runtime_prompt_variant_editor_spacing_1), UiAppearance.pixels(activity.resources, R.dimen.preserved_runtime_prompt_variant_editor_spacing_2), UiAppearance.pixels(activity.resources, R.dimen.preserved_runtime_prompt_variant_editor_spacing_3), UiAppearance.pixels(activity.resources, R.dimen.preserved_runtime_prompt_variant_editor_spacing_4))
 
         val actionsView = activity.layoutInflater.inflate(R.layout.dialog_two_actions_cancel_first, null)
         val wrapper = LinearLayout(activity)

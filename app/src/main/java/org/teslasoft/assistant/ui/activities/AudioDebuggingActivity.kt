@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.os.Build
@@ -146,7 +148,7 @@ class AudioDebuggingActivity : SettingsPageActivity() {
                 0,
                 0,
                 0,
-                window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom + pxToDp(24)
+                window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom + UiAppearance.pixels(this@AudioDebuggingActivity.resources, R.dimen.preserved_runtime_audio_debugging_activity_spacing_1)
             )
         } catch (_: Exception) { /* unused */ }
     }

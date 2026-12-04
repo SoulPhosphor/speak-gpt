@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.annotation.SuppressLint
 import android.os.Build
 import android.os.Bundle
@@ -45,16 +47,16 @@ class DebugMaterial : FragmentActivity() {
         ThemeManager.getThemeManager().applyPalette(this)
         setContentView(R.layout.activity_material)
 
-        sampleData.add(ContextCompat.getColor(this, R.color.tint_cat_music))
-        sampleData.add(ContextCompat.getColor(this, R.color.tint_cat_development))
-        sampleData.add(ContextCompat.getColor(this, R.color.tint_cat_productivity))
-        sampleData.add(ContextCompat.getColor(this, R.color.tint_cat_gaming))
-        sampleData.add(ContextCompat.getColor(this, R.color.tint_green))
-        sampleData.add(ContextCompat.getColor(this, R.color.tint_cat_education))
-        sampleData.add(ContextCompat.getColor(this, R.color.tint_cyan))
-        sampleData.add(ContextCompat.getColor(this, R.color.tint_blue))
-        sampleData.add(ContextCompat.getColor(this, R.color.tint_cat_art))
-        sampleData.add(ContextCompat.getColor(this, R.color.tint_cat_business))
+        sampleData.add(UiAppearance.color(this, R.attr.appCategoryMusicSampleColor))
+        sampleData.add(UiAppearance.color(this, R.attr.appCategoryDevelopmentSampleColor))
+        sampleData.add(UiAppearance.color(this, R.attr.appCategoryProductivitySampleColor))
+        sampleData.add(UiAppearance.color(this, R.attr.appCategoryGamingSampleColor))
+        sampleData.add(UiAppearance.color(this, R.attr.appAvatarGreenBackgroundColor))
+        sampleData.add(UiAppearance.color(this, R.attr.appCategoryEducationSampleColor))
+        sampleData.add(UiAppearance.color(this, R.attr.appAvatarCyanBackgroundColor))
+        sampleData.add(UiAppearance.color(this, R.attr.appAvatarBlueBackgroundColor))
+        sampleData.add(UiAppearance.color(this, R.attr.appCategoryArtSampleColor))
+        sampleData.add(UiAppearance.color(this, R.attr.appCategoryBusinessSampleColor))
 
         carousel = findViewById(R.id.carousel)
         carousel2 = findViewById(R.id.carousel2)

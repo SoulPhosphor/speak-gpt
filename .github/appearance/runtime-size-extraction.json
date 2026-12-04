@@ -1,0 +1,1027 @@
+{
+  "files": [
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/util/ChatExportDialog.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "6690d02d8f4aaf149376adbeb60f57bc5157d94586fe90b7e3f0beb28b57992a",
+      "replacements": [
+        {
+          "original": "context.resources.displayMetrics.density * 64",
+          "replacement": "UiAppearance.dimension(context.resources, R.dimen.preserved_runtime_chat_export_dialog_dimension_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/util/IncludesPopupController.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "b2eea8132d29c7248226eecfe8f9e9671e247e0061fd992bed88cd68ac199241",
+      "replacements": [
+        {
+          "original": "anchor.resources.displayMetrics.density * 8f",
+          "replacement": "UiAppearance.dimension(anchor.resources, R.dimen.preserved_runtime_includes_popup_controller_dimension_2)"
+        },
+        {
+          "original": "dp(anchor, 48)",
+          "replacement": "UiAppearance.pixels(anchor.resources, R.dimen.preserved_runtime_includes_popup_controller_popup_spacing_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/util/PromptVariantEditor.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "2cb20136cefd04b8dedeeecdb2688ef61e5d4842dcc2e30e65320fb1f94581f2",
+      "replacements": [
+        {
+          "original": "24 * activity.resources.displayMetrics.density",
+          "replacement": "UiAppearance.dimension(activity.resources, R.dimen.preserved_runtime_prompt_variant_editor_dimension_5)"
+        },
+        {
+          "original": "dpToPx(24)",
+          "replacement": "UiAppearance.pixels(activity.resources, R.dimen.preserved_runtime_prompt_variant_editor_spacing_1)"
+        },
+        {
+          "original": "dpToPx(16)",
+          "replacement": "UiAppearance.pixels(activity.resources, R.dimen.preserved_runtime_prompt_variant_editor_spacing_2)"
+        },
+        {
+          "original": "dpToPx(24)",
+          "replacement": "UiAppearance.pixels(activity.resources, R.dimen.preserved_runtime_prompt_variant_editor_spacing_3)"
+        },
+        {
+          "original": "dpToPx(8)",
+          "replacement": "UiAppearance.pixels(activity.resources, R.dimen.preserved_runtime_prompt_variant_editor_spacing_4)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/AppearanceActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "06e09450018a4e8ca5f0a2825bc90a41159eb1a0ea44a66156d3d7642b1483fd",
+      "replacements": [
+        {
+          "original": "24 * density",
+          "replacement": "UiAppearance.dimension(this@AppearanceActivity.resources, R.dimen.preserved_runtime_appearance_activity_dimension_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/SettingsActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "31b381de98267a4f9752d8e3af63a603c0a45c639f60251f33353f052289f3c9",
+      "replacements": [
+        {
+          "original": "48 * resources.displayMetrics.density",
+          "replacement": "UiAppearance.dimension(resources, R.dimen.preserved_runtime_settings_activity_dimension_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/LogsActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "420ab54eb20290fbd8859d4e8064bef5015f1ccc54b6f7269e46e9814b65bb85",
+      "replacements": [
+        {
+          "original": "24 * resources.displayMetrics.density",
+          "replacement": "UiAppearance.dimension(resources, R.dimen.preserved_runtime_logs_activity_dimension_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/DefaultImagesActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "e280c0be1c61c5c2a091faa50b7537e79d3cb24b0d20e21898706503bd483e55",
+      "replacements": [
+        {
+          "original": "pxToDp(24)",
+          "replacement": "UiAppearance.pixels(this@DefaultImagesActivity.resources, R.dimen.preserved_runtime_default_images_activity_spacing_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ProfileImagesActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "99b13c99e6825eb91543c592151b38996a6e2341594efcbf4e9049713a6194f8",
+      "replacements": [
+        {
+          "original": "dpToPx(16)",
+          "replacement": "UiAppearance.pixels(this@ProfileImagesActivity.resources, R.dimen.preserved_runtime_profile_images_activity_spacing_1)"
+        },
+        {
+          "original": "dpToPx(12)",
+          "replacement": "UiAppearance.pixels(this@ProfileImagesActivity.resources, R.dimen.preserved_runtime_profile_images_activity_spacing_2)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ProfileImageFramingActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "1f9859121b1a6e0fe75aa095aba8ac87300ca1559e8c2c6705848f4d272a36c0",
+      "replacements": [
+        {
+          "original": "pxToDp(8)",
+          "replacement": "UiAppearance.pixels(this@ProfileImageFramingActivity.resources, R.dimen.preserved_runtime_profile_image_framing_activity_spacing_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ActiveMemoriesActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "68f4193a92dff6fd7dff642979014080b7309fb829bc1569fc89ce1ac3f30050",
+      "replacements": [
+        {
+          "original": "dp(16)",
+          "replacement": "UiAppearance.pixels(this@ActiveMemoriesActivity.resources, R.dimen.preserved_runtime_active_memories_activity_spacing_1)"
+        },
+        {
+          "original": "dp(24)",
+          "replacement": "UiAppearance.pixels(this@ActiveMemoriesActivity.resources, R.dimen.preserved_runtime_active_memories_activity_spacing_2)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/DamagedChatLogActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "a9cc4a1d2e5feeb724cb005778f308571bfd0cd55db1c2e5613f67a9ec86153b",
+      "replacements": [
+        {
+          "original": "24 * density",
+          "replacement": "UiAppearance.dimension(this@DamagedChatLogActivity.resources, R.dimen.preserved_runtime_damaged_chat_log_activity_dimension_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/RecoveryBackupActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "2b926a68564550401429461f7564b39f6f26b839235caf34d22f6927b77d7e41",
+      "replacements": [
+        {
+          "original": "24 * resources.displayMetrics.density",
+          "replacement": "UiAppearance.dimension(resources, R.dimen.preserved_runtime_recovery_backup_activity_dimension_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ImageGalleryActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "0b0ec551f3632f0111bb41f7ef7ecabcd8a789a41b9e03e4c7ba711b7769fca7",
+      "replacements": [
+        {
+          "original": "dp(12)",
+          "replacement": "UiAppearance.pixels(this@ImageGalleryActivity.resources, R.dimen.preserved_runtime_image_gallery_activity_spacing_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ChooseProviderActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "0be33d44958322b06e682738e25e9abc7c404b89f5a5b679a6213d367717fdf6",
+      "replacements": [
+        {
+          "original": "dp(6)",
+          "replacement": "UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_1)"
+        },
+        {
+          "original": "dp(32)",
+          "replacement": "UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_2)"
+        },
+        {
+          "original": "dp(32)",
+          "replacement": "UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_3)"
+        },
+        {
+          "original": "dp(4)",
+          "replacement": "UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_4)"
+        },
+        {
+          "original": "dp(7)",
+          "replacement": "UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_5)"
+        },
+        {
+          "original": "dp(7)",
+          "replacement": "UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_6)"
+        },
+        {
+          "original": "dp(7)",
+          "replacement": "UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_7)"
+        },
+        {
+          "original": "dp(7)",
+          "replacement": "UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_8)"
+        },
+        {
+          "original": "dp(32)",
+          "replacement": "UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_9)"
+        },
+        {
+          "original": "dp(32)",
+          "replacement": "UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_10)"
+        },
+        {
+          "original": "dp(4)",
+          "replacement": "UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_11)"
+        },
+        {
+          "original": "dp(4)",
+          "replacement": "UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_12)"
+        },
+        {
+          "original": "dp(4)",
+          "replacement": "UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_13)"
+        },
+        {
+          "original": "dp(4)",
+          "replacement": "UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_14)"
+        },
+        {
+          "original": "dp(4)",
+          "replacement": "UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_15)"
+        },
+        {
+          "original": "dp(16)",
+          "replacement": "UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_16)"
+        },
+        {
+          "original": "dp(16)",
+          "replacement": "UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_17)"
+        },
+        {
+          "original": "dp(24)",
+          "replacement": "UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_18)"
+        },
+        {
+          "original": "dp(24)",
+          "replacement": "UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_19)"
+        },
+        {
+          "original": "dp(16)",
+          "replacement": "UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_20)"
+        },
+        {
+          "original": "dp(16)",
+          "replacement": "UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_21)"
+        },
+        {
+          "original": "pxToDp(24)",
+          "replacement": "UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_22)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/PersonasListActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "76ee163510519c2a153afaa684b4c561097f533572eb4bdadc677864676771be",
+      "replacements": [
+        {
+          "original": "pxToDp(8)",
+          "replacement": "UiAppearance.pixels(this@PersonasListActivity.resources, R.dimen.preserved_runtime_personas_list_activity_spacing_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ApiEndpointsListActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "2024283289364297449acce59fe50373143b48086653012dfbf6a4d8e637b633",
+      "replacements": [
+        {
+          "original": "pxToDp(8)",
+          "replacement": "UiAppearance.pixels(this@ApiEndpointsListActivity.resources, R.dimen.preserved_runtime_api_endpoints_list_activity_spacing_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ProfileImagePropertiesActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "5d274129f4d03fa575b1badac7110cd1990d2da26d7482a70883008aff5719de",
+      "replacements": [
+        {
+          "original": "pxToDp(24)",
+          "replacement": "UiAppearance.pixels(this@ProfileImagePropertiesActivity.resources, R.dimen.preserved_runtime_profile_image_properties_activity_spacing_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/AiSystemSettingsActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "2f071085d58607e55d378beda0f6fcbaf1a221f71ec246db7fbf30d9364c06d7",
+      "replacements": [
+        {
+          "original": "pxToDp(24)",
+          "replacement": "UiAppearance.pixels(this@AiSystemSettingsActivity.resources, R.dimen.preserved_runtime_ai_system_settings_activity_spacing_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ChatSettingsActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "76c1df71aa2d110016dab90321011895c6999b629638781ae21b5cf6bf4ce4b9",
+      "replacements": [
+        {
+          "original": "24 * density",
+          "replacement": "UiAppearance.dimension(this@ChatSettingsActivity.resources, R.dimen.preserved_runtime_chat_settings_activity_dimension_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ActivationPromptsListActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "9a51aeb429757f4d0029798cddf656224bfdb4df0605cbdd715a292260bc3d2b",
+      "replacements": [
+        {
+          "original": "pxToDp(8)",
+          "replacement": "UiAppearance.pixels(this@ActivationPromptsListActivity.resources, R.dimen.preserved_runtime_activation_prompts_list_activity_spacing_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/EditPersonaActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "30aca12180a087e17587e0bb25341b29990fef74ae48ca4cdd07356565e525d5",
+      "replacements": [
+        {
+          "original": "dpToPx(2)",
+          "replacement": "UiAppearance.pixels(this@EditPersonaActivity.resources, R.dimen.preserved_runtime_edit_persona_activity_spacing_1)"
+        },
+        {
+          "original": "dpToPx(2)",
+          "replacement": "UiAppearance.pixels(this@EditPersonaActivity.resources, R.dimen.preserved_runtime_edit_persona_activity_spacing_2)"
+        },
+        {
+          "original": "dpToPx(12)",
+          "replacement": "UiAppearance.pixels(this@EditPersonaActivity.resources, R.dimen.preserved_runtime_edit_persona_activity_spacing_3)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/SystemPromptsListActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "ed7e9b74f541f3528b5529b29333a6894f663e5f0a0fb62655c1c4eff5a2ef7d",
+      "replacements": [
+        {
+          "original": "pxToDp(8)",
+          "replacement": "UiAppearance.pixels(this@SystemPromptsListActivity.resources, R.dimen.preserved_runtime_system_prompts_list_activity_spacing_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/MemoryManagerActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "e95ae12dd91b1888b1283a25521cce486793bdbf74f4e5f686f5a18d158ad104",
+      "replacements": [
+        {
+          "original": "pxToDp(24)",
+          "replacement": "UiAppearance.pixels(this@MemoryManagerActivity.resources, R.dimen.preserved_runtime_memory_manager_activity_spacing_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/LoreBooksListActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "e986b801b87f764e7bad87afb1ea74d4cd8ad5fa1c6a5f5d869066ccfca95cf1",
+      "replacements": [
+        {
+          "original": "16 * resources.displayMetrics.density",
+          "replacement": "UiAppearance.dimension(resources, R.dimen.preserved_runtime_lore_books_list_activity_dimension_2)"
+        },
+        {
+          "original": "pxToDp(8)",
+          "replacement": "UiAppearance.pixels(this@LoreBooksListActivity.resources, R.dimen.preserved_runtime_lore_books_list_activity_spacing_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ModelCleanupActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "ab96829fb145beade9769905a7d2f84476bcec54b5066c0385168578a363e98c",
+      "replacements": [
+        {
+          "original": "dp(16)",
+          "replacement": "UiAppearance.pixels(this@ModelCleanupActivity.resources, R.dimen.preserved_runtime_model_cleanup_activity_spacing_1)"
+        },
+        {
+          "original": "dp(4)",
+          "replacement": "UiAppearance.pixels(this@ModelCleanupActivity.resources, R.dimen.preserved_runtime_model_cleanup_activity_spacing_2)"
+        },
+        {
+          "original": "dp(12)",
+          "replacement": "UiAppearance.pixels(this@ModelCleanupActivity.resources, R.dimen.preserved_runtime_model_cleanup_activity_spacing_3)"
+        },
+        {
+          "original": "dp(5)",
+          "replacement": "UiAppearance.pixels(this@ModelCleanupActivity.resources, R.dimen.preserved_runtime_model_cleanup_activity_spacing_4)"
+        },
+        {
+          "original": "dp(5)",
+          "replacement": "UiAppearance.pixels(this@ModelCleanupActivity.resources, R.dimen.preserved_runtime_model_cleanup_activity_spacing_5)"
+        },
+        {
+          "original": "dp(24)",
+          "replacement": "UiAppearance.pixels(this@ModelCleanupActivity.resources, R.dimen.preserved_runtime_model_cleanup_activity_spacing_6)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/AudioDebuggingActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "8a40811ab574e50d26e8414350e11262c03469e934a6b5caec65290bd354d0fa",
+      "replacements": [
+        {
+          "original": "pxToDp(24)",
+          "replacement": "UiAppearance.pixels(this@AudioDebuggingActivity.resources, R.dimen.preserved_runtime_audio_debugging_activity_spacing_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/MemoryBackupRestoreActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "714c33f90dfb409afc0109506803a0751d78e5dbe67d4f1b53b7c7fb52a8f154",
+      "replacements": [
+        {
+          "original": "48",
+          "replacement": "UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_padding_3)"
+        },
+        {
+          "original": "12",
+          "replacement": "UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_padding_4)"
+        },
+        {
+          "original": "48",
+          "replacement": "UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_padding_5)"
+        },
+        {
+          "original": "12",
+          "replacement": "UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_padding_6)"
+        },
+        {
+          "original": "48",
+          "replacement": "UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_padding_7)"
+        },
+        {
+          "original": "12",
+          "replacement": "UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_padding_8)"
+        },
+        {
+          "original": "48",
+          "replacement": "UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_padding_9)"
+        },
+        {
+          "original": "12",
+          "replacement": "UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_padding_10)"
+        },
+        {
+          "original": "48",
+          "replacement": "UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_padding_11)"
+        },
+        {
+          "original": "12",
+          "replacement": "UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_padding_12)"
+        },
+        {
+          "original": "48",
+          "replacement": "UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_padding_13)"
+        },
+        {
+          "original": "12",
+          "replacement": "UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_padding_14)"
+        },
+        {
+          "original": "48",
+          "replacement": "UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_padding_15)"
+        },
+        {
+          "original": "12",
+          "replacement": "UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_padding_16)"
+        },
+        {
+          "original": "48",
+          "replacement": "UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_padding_17)"
+        },
+        {
+          "original": "12",
+          "replacement": "UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_padding_18)"
+        },
+        {
+          "original": "20 * resources.displayMetrics.density",
+          "replacement": "UiAppearance.dimension(resources, R.dimen.preserved_runtime_memory_backup_restore_activity_dimension_2)"
+        },
+        {
+          "original": "pxToDp(24)",
+          "replacement": "UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_spacing_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/LoreBookDebugActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "a742ac1ab6725ba91d8552512d59e60eb87cc0c0e8d2a88af4530e46d19e2943",
+      "replacements": [
+        {
+          "original": "pxToDp(24)",
+          "replacement": "UiAppearance.pixels(this@LoreBookDebugActivity.resources, R.dimen.preserved_runtime_lore_book_debug_activity_spacing_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/LoreBookEntriesActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "dea907a6f4592151aa0e164f789be5890dda63ea77dce1b31f65125a227a67bb",
+      "replacements": [
+        {
+          "original": "pxToDp(8)",
+          "replacement": "UiAppearance.pixels(this@LoreBookEntriesActivity.resources, R.dimen.preserved_runtime_lore_book_entries_activity_spacing_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/MemoryControlsActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "4d66eff4ef83ca79e0b29e5f993d567dc578e09e510e94f093e6621b217cde85",
+      "replacements": [
+        {
+          "original": "pxToDp(24)",
+          "replacement": "UiAppearance.pixels(this@MemoryControlsActivity.resources, R.dimen.preserved_runtime_memory_controls_activity_spacing_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/views/FramingView.kt",
+      "added_style_import": true,
+      "added_resource_import": true,
+      "original_normalized_sha256": "3f2e4f54e015133112c8aefd849c01d9a473e4a279f270faa9f8f4598400cda9",
+      "replacements": [
+        {
+          "original": "dp(1f)",
+          "replacement": "UiAppearance.dimension(this@FramingView.resources, R.dimen.preserved_runtime_framing_view_spacing_1)"
+        },
+        {
+          "original": "dp(3f)",
+          "replacement": "UiAppearance.dimension(this@FramingView.resources, R.dimen.preserved_runtime_framing_view_spacing_2)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/views/RotationDialView.kt",
+      "added_style_import": true,
+      "added_resource_import": true,
+      "original_normalized_sha256": "330f175c9df08db18659fb6496c81211a5d22e8cfb0db45d09289ce02edbb482",
+      "replacements": [
+        {
+          "original": "dp(6f)",
+          "replacement": "UiAppearance.dimension(this@RotationDialView.resources, R.dimen.preserved_runtime_rotation_dial_view_spacing_1)"
+        },
+        {
+          "original": "dp(1f)",
+          "replacement": "UiAppearance.dimension(this@RotationDialView.resources, R.dimen.preserved_runtime_rotation_dial_view_spacing_2)"
+        },
+        {
+          "original": "dp(1.5f)",
+          "replacement": "UiAppearance.dimension(this@RotationDialView.resources, R.dimen.preserved_runtime_rotation_dial_view_spacing_3)"
+        },
+        {
+          "original": "dp(2f)",
+          "replacement": "UiAppearance.dimension(this@RotationDialView.resources, R.dimen.preserved_runtime_rotation_dial_view_spacing_4)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/chat/ResponsiveMessageActionsLayout.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "b18b6d799d50aed73f1e0da7f3991b9f4883d4a8fa5e542a493af43f6bdd6092",
+      "replacements": [
+        {
+          "original": "2f * resources.displayMetrics.density",
+          "replacement": "UiAppearance.dimension(resources, R.dimen.preserved_runtime_responsive_message_actions_layout_dimension_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/fragments/tabs/ChatsListFragment.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "ebb097eb7c4a51a5766b1acfaaed394a39985abbe84418f251ee5e6deef8dd2c",
+      "replacements": [
+        {
+          "original": "dpToPx(16)",
+          "replacement": "UiAppearance.pixels(mContext!!.resources, R.dimen.preserved_runtime_chats_list_fragment_spacing_1)"
+        },
+        {
+          "original": "dpToPx(16)",
+          "replacement": "UiAppearance.pixels(mContext!!.resources, R.dimen.preserved_runtime_chats_list_fragment_spacing_2)"
+        },
+        {
+          "original": "dpToPx(-16)",
+          "replacement": "UiAppearance.pixels(mContext!!.resources, R.dimen.preserved_runtime_chats_list_fragment_spacing_3)"
+        },
+        {
+          "original": "dpToPx(128)",
+          "replacement": "UiAppearance.pixels(mContext!!.resources, R.dimen.preserved_runtime_chats_list_fragment_spacing_4)"
+        },
+        {
+          "original": "dpToPx(16)",
+          "replacement": "UiAppearance.pixels(mContext!!.resources, R.dimen.preserved_runtime_chats_list_fragment_spacing_5)"
+        },
+        {
+          "original": "dpToPx(16)",
+          "replacement": "UiAppearance.pixels(mContext!!.resources, R.dimen.preserved_runtime_chats_list_fragment_spacing_6)"
+        },
+        {
+          "original": "dpToPx(16)",
+          "replacement": "UiAppearance.pixels(mContext!!.resources, R.dimen.preserved_runtime_chats_list_fragment_spacing_7)"
+        },
+        {
+          "original": "dpToPx(16)",
+          "replacement": "UiAppearance.pixels(mContext!!.resources, R.dimen.preserved_runtime_chats_list_fragment_spacing_8)"
+        },
+        {
+          "original": "dpToPx(-16)",
+          "replacement": "UiAppearance.pixels(mContext!!.resources, R.dimen.preserved_runtime_chats_list_fragment_spacing_9)"
+        },
+        {
+          "original": "dpToPx(-16)",
+          "replacement": "UiAppearance.pixels(mContext!!.resources, R.dimen.preserved_runtime_chats_list_fragment_spacing_10)"
+        },
+        {
+          "original": "dpToPx(-16)",
+          "replacement": "UiAppearance.pixels(mContext!!.resources, R.dimen.preserved_runtime_chats_list_fragment_spacing_11)"
+        },
+        {
+          "original": "dpToPx(16)",
+          "replacement": "UiAppearance.pixels(mContext!!.resources, R.dimen.preserved_runtime_chats_list_fragment_spacing_12)"
+        },
+        {
+          "original": "dpToPx(16)",
+          "replacement": "UiAppearance.pixels(mContext!!.resources, R.dimen.preserved_runtime_chats_list_fragment_spacing_13)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/fragments/dialogs/QuickSettingsBottomSheetDialogFragment.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "e75075d217cd2337e769a03c168f07067d33a5fb7b2ff21f3e95d38e2e6de5d5",
+      "replacements": [
+        {
+          "original": "24 * density",
+          "replacement": "UiAppearance.dimension(resources, R.dimen.preserved_runtime_quick_settings_bottom_sheet_dialog_fragment_dimension_2)"
+        },
+        {
+          "original": "48 * density",
+          "replacement": "UiAppearance.dimension(resources, R.dimen.preserved_runtime_quick_settings_bottom_sheet_dialog_fragment_dimension_3)"
+        },
+        {
+          "original": "20 * resources.displayMetrics.density",
+          "replacement": "UiAppearance.dimension(resources, R.dimen.preserved_runtime_quick_settings_bottom_sheet_dialog_fragment_dimension_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/fragments/dialogs/ProfileImageDetailBottomSheetDialogFragment.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "11def95e7fcf2e9368847921192aedfccb96a1450713384eca740dd7aeba93b9",
+      "replacements": [
+        {
+          "original": "resources.displayMetrics.density * 4",
+          "replacement": "UiAppearance.dimension(resources, R.dimen.preserved_runtime_profile_image_detail_bottom_sheet_dialog_fragment_dimension_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/memory/CharacterCardActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "5d76c270ab9beb9a3997e8b445c2a9c5eb921658bd0f5142facc1610dbaa2733",
+      "replacements": [
+        {
+          "original": "24 * resources.displayMetrics.density",
+          "replacement": "UiAppearance.dimension(resources, R.dimen.preserved_runtime_character_card_activity_dimension_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/memory/CampaignDetailActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "c1ad6296ea24ce380f04ff8ad875fd7b8abd98ab19386ca7fc2aec7ed3e85c1e",
+      "replacements": [
+        {
+          "original": "20 * resources.displayMetrics.density",
+          "replacement": "UiAppearance.dimension(resources, R.dimen.preserved_runtime_campaign_detail_activity_dimension_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/memory/MemoryScreenActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "3aa5d5028ce050b4cd821d4a147f3d865ec1bee72033e31163dfbdd0f975975a",
+      "replacements": [
+        {
+          "original": "pxToDp(8)",
+          "replacement": "UiAppearance.pixels(this@MemoryScreenActivity.resources, R.dimen.preserved_runtime_memory_screen_activity_spacing_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/memory/RoleplayHubActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "b9e82d45db03f0bc8a6bda94152dd035b3fcaaba902cb610811b3e458592223b",
+      "replacements": [
+        {
+          "original": "pxToDp(24)",
+          "replacement": "UiAppearance.pixels(this@RoleplayHubActivity.resources, R.dimen.preserved_runtime_roleplay_hub_activity_spacing_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/memory/MemoryFilterPanelActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "6c8dc22cab3325c7cfb9a0cd0f2f7bce05db445fd01c8fc8e852dd76b217a27b",
+      "replacements": [
+        {
+          "original": "dp(6)",
+          "replacement": "UiAppearance.pixels(this@MemoryFilterPanelActivity.resources, R.dimen.preserved_runtime_memory_filter_panel_activity_spacing_1)"
+        },
+        {
+          "original": "dp(4)",
+          "replacement": "UiAppearance.pixels(this@MemoryFilterPanelActivity.resources, R.dimen.preserved_runtime_memory_filter_panel_activity_spacing_2)"
+        },
+        {
+          "original": "dp(4)",
+          "replacement": "UiAppearance.pixels(this@MemoryFilterPanelActivity.resources, R.dimen.preserved_runtime_memory_filter_panel_activity_spacing_3)"
+        },
+        {
+          "original": "dp(8)",
+          "replacement": "UiAppearance.pixels(this@MemoryFilterPanelActivity.resources, R.dimen.preserved_runtime_memory_filter_panel_activity_spacing_4)"
+        },
+        {
+          "original": "dp(10)",
+          "replacement": "UiAppearance.pixels(this@MemoryFilterPanelActivity.resources, R.dimen.preserved_runtime_memory_filter_panel_activity_spacing_5)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/memory/MemoryEditorActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "acca102f5a88e1379f0effbe6fc8856b3c75a2d1539602a53fb9c13acdded107",
+      "replacements": [
+        {
+          "original": "10 * resources.displayMetrics.density",
+          "replacement": "UiAppearance.dimension(resources, R.dimen.preserved_runtime_memory_editor_activity_dimension_1)"
+        },
+        {
+          "original": "20 * resources.displayMetrics.density",
+          "replacement": "UiAppearance.dimension(resources, R.dimen.preserved_runtime_memory_editor_activity_dimension_2)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/memory/CompanionDetailActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "cc8d46e11047b7af8e8bfe9642a7cb64c39c20dd4ce2d34bdca6d49141af0cd3",
+      "replacements": [
+        {
+          "original": "pxToDp(24)",
+          "replacement": "UiAppearance.pixels(this@CompanionDetailActivity.resources, R.dimen.preserved_runtime_companion_detail_activity_spacing_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/memory/MemoryPossibleMatchReviewActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "c91a52b719f8f8a56529857a4ea58cd868e49c703cedd7d9c126e4f99ca3e39b",
+      "replacements": [
+        {
+          "original": "dp(20)",
+          "replacement": "UiAppearance.pixels(this@MemoryPossibleMatchReviewActivity.resources, R.dimen.preserved_runtime_memory_possible_match_review_activity_spacing_1)"
+        },
+        {
+          "original": "dp(4)",
+          "replacement": "UiAppearance.pixels(this@MemoryPossibleMatchReviewActivity.resources, R.dimen.preserved_runtime_memory_possible_match_review_activity_spacing_2)"
+        },
+        {
+          "original": "dp(12)",
+          "replacement": "UiAppearance.pixels(this@MemoryPossibleMatchReviewActivity.resources, R.dimen.preserved_runtime_memory_possible_match_review_activity_spacing_3)"
+        },
+        {
+          "original": "dp(20)",
+          "replacement": "UiAppearance.pixels(this@MemoryPossibleMatchReviewActivity.resources, R.dimen.preserved_runtime_memory_possible_match_review_activity_spacing_4)"
+        },
+        {
+          "original": "dp(12)",
+          "replacement": "UiAppearance.pixels(this@MemoryPossibleMatchReviewActivity.resources, R.dimen.preserved_runtime_memory_possible_match_review_activity_spacing_5)"
+        },
+        {
+          "original": "dp(20)",
+          "replacement": "UiAppearance.pixels(this@MemoryPossibleMatchReviewActivity.resources, R.dimen.preserved_runtime_memory_possible_match_review_activity_spacing_6)"
+        },
+        {
+          "original": "dp(4)",
+          "replacement": "UiAppearance.pixels(this@MemoryPossibleMatchReviewActivity.resources, R.dimen.preserved_runtime_memory_possible_match_review_activity_spacing_7)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/memory/WorldDetailActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "1eba53dcc0dc839806f75ef2ae8e65ae63fca196b5a56b7bb0e4623486b00960",
+      "replacements": [
+        {
+          "original": "24 * resources.displayMetrics.density",
+          "replacement": "UiAppearance.dimension(resources, R.dimen.preserved_runtime_world_detail_activity_dimension_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/memory/CardEntryEditorActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "a100ca6b44fc786eb19806380e82d56ebea601aca987088efc351cefc1d34ed0",
+      "replacements": [
+        {
+          "original": "24 * resources.displayMetrics.density",
+          "replacement": "UiAppearance.dimension(resources, R.dimen.preserved_runtime_card_entry_editor_activity_dimension_1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/memory/ModelRuleTagsActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "b0f9090ab9010d07e9f4496145751fbd94dacca20e857ec0958de90458534a67",
+      "replacements": [
+        {
+          "original": "20 * resources.displayMetrics.density",
+          "replacement": "UiAppearance.dimension(resources, R.dimen.preserved_runtime_model_rule_tags_activity_dimension_1)"
+        }
+      ]
+    }
+  ],
+  "dimensions": {
+    "preserved_runtime_chat_export_dialog_dimension_1": "64dp",
+    "preserved_runtime_includes_popup_controller_popup_spacing_1": "48dp",
+    "preserved_runtime_includes_popup_controller_dimension_2": "8dp",
+    "preserved_runtime_prompt_variant_editor_spacing_1": "24dp",
+    "preserved_runtime_prompt_variant_editor_spacing_2": "16dp",
+    "preserved_runtime_prompt_variant_editor_spacing_3": "24dp",
+    "preserved_runtime_prompt_variant_editor_spacing_4": "8dp",
+    "preserved_runtime_prompt_variant_editor_dimension_5": "24dp",
+    "preserved_runtime_appearance_activity_dimension_1": "24dp",
+    "preserved_runtime_settings_activity_dimension_1": "48dp",
+    "preserved_runtime_logs_activity_dimension_1": "24dp",
+    "preserved_runtime_default_images_activity_spacing_1": "24dp",
+    "preserved_runtime_profile_images_activity_spacing_1": "16dp",
+    "preserved_runtime_profile_images_activity_spacing_2": "12dp",
+    "preserved_runtime_profile_image_framing_activity_spacing_1": "8dp",
+    "preserved_runtime_active_memories_activity_spacing_1": "16dp",
+    "preserved_runtime_active_memories_activity_spacing_2": "24dp",
+    "preserved_runtime_damaged_chat_log_activity_dimension_1": "24dp",
+    "preserved_runtime_recovery_backup_activity_dimension_1": "24dp",
+    "preserved_runtime_image_gallery_activity_spacing_1": "12dp",
+    "preserved_runtime_choose_provider_activity_spacing_1": "6dp",
+    "preserved_runtime_choose_provider_activity_spacing_2": "32dp",
+    "preserved_runtime_choose_provider_activity_spacing_3": "32dp",
+    "preserved_runtime_choose_provider_activity_spacing_4": "4dp",
+    "preserved_runtime_choose_provider_activity_spacing_5": "7dp",
+    "preserved_runtime_choose_provider_activity_spacing_6": "7dp",
+    "preserved_runtime_choose_provider_activity_spacing_7": "7dp",
+    "preserved_runtime_choose_provider_activity_spacing_8": "7dp",
+    "preserved_runtime_choose_provider_activity_spacing_9": "32dp",
+    "preserved_runtime_choose_provider_activity_spacing_10": "32dp",
+    "preserved_runtime_choose_provider_activity_spacing_11": "4dp",
+    "preserved_runtime_choose_provider_activity_spacing_12": "4dp",
+    "preserved_runtime_choose_provider_activity_spacing_13": "4dp",
+    "preserved_runtime_choose_provider_activity_spacing_14": "4dp",
+    "preserved_runtime_choose_provider_activity_spacing_15": "4dp",
+    "preserved_runtime_choose_provider_activity_spacing_16": "16dp",
+    "preserved_runtime_choose_provider_activity_spacing_17": "16dp",
+    "preserved_runtime_choose_provider_activity_spacing_18": "24dp",
+    "preserved_runtime_choose_provider_activity_spacing_19": "24dp",
+    "preserved_runtime_choose_provider_activity_spacing_20": "16dp",
+    "preserved_runtime_choose_provider_activity_spacing_21": "16dp",
+    "preserved_runtime_choose_provider_activity_spacing_22": "24dp",
+    "preserved_runtime_personas_list_activity_spacing_1": "8dp",
+    "preserved_runtime_api_endpoints_list_activity_spacing_1": "8dp",
+    "preserved_runtime_profile_image_properties_activity_spacing_1": "24dp",
+    "preserved_runtime_ai_system_settings_activity_spacing_1": "24dp",
+    "preserved_runtime_chat_settings_activity_dimension_1": "24dp",
+    "preserved_runtime_activation_prompts_list_activity_spacing_1": "8dp",
+    "preserved_runtime_edit_persona_activity_spacing_1": "2dp",
+    "preserved_runtime_edit_persona_activity_spacing_2": "2dp",
+    "preserved_runtime_edit_persona_activity_spacing_3": "12dp",
+    "preserved_runtime_system_prompts_list_activity_spacing_1": "8dp",
+    "preserved_runtime_memory_manager_activity_spacing_1": "24dp",
+    "preserved_runtime_lore_books_list_activity_spacing_1": "8dp",
+    "preserved_runtime_lore_books_list_activity_dimension_2": "16dp",
+    "preserved_runtime_model_cleanup_activity_spacing_1": "16dp",
+    "preserved_runtime_model_cleanup_activity_spacing_2": "4dp",
+    "preserved_runtime_model_cleanup_activity_spacing_3": "12dp",
+    "preserved_runtime_model_cleanup_activity_spacing_4": "5dp",
+    "preserved_runtime_model_cleanup_activity_spacing_5": "5dp",
+    "preserved_runtime_model_cleanup_activity_spacing_6": "24dp",
+    "preserved_runtime_audio_debugging_activity_spacing_1": "24dp",
+    "preserved_runtime_memory_backup_restore_activity_spacing_1": "24dp",
+    "preserved_runtime_memory_backup_restore_activity_dimension_2": "20dp",
+    "preserved_runtime_memory_backup_restore_activity_padding_3": "48px",
+    "preserved_runtime_memory_backup_restore_activity_padding_4": "12px",
+    "preserved_runtime_memory_backup_restore_activity_padding_5": "48px",
+    "preserved_runtime_memory_backup_restore_activity_padding_6": "12px",
+    "preserved_runtime_memory_backup_restore_activity_padding_7": "48px",
+    "preserved_runtime_memory_backup_restore_activity_padding_8": "12px",
+    "preserved_runtime_memory_backup_restore_activity_padding_9": "48px",
+    "preserved_runtime_memory_backup_restore_activity_padding_10": "12px",
+    "preserved_runtime_memory_backup_restore_activity_padding_11": "48px",
+    "preserved_runtime_memory_backup_restore_activity_padding_12": "12px",
+    "preserved_runtime_memory_backup_restore_activity_padding_13": "48px",
+    "preserved_runtime_memory_backup_restore_activity_padding_14": "12px",
+    "preserved_runtime_memory_backup_restore_activity_padding_15": "48px",
+    "preserved_runtime_memory_backup_restore_activity_padding_16": "12px",
+    "preserved_runtime_memory_backup_restore_activity_padding_17": "48px",
+    "preserved_runtime_memory_backup_restore_activity_padding_18": "12px",
+    "preserved_runtime_lore_book_debug_activity_spacing_1": "24dp",
+    "preserved_runtime_lore_book_entries_activity_spacing_1": "8dp",
+    "preserved_runtime_memory_controls_activity_spacing_1": "24dp",
+    "preserved_runtime_framing_view_spacing_1": "1dp",
+    "preserved_runtime_framing_view_spacing_2": "3dp",
+    "preserved_runtime_rotation_dial_view_spacing_1": "6dp",
+    "preserved_runtime_rotation_dial_view_spacing_2": "1dp",
+    "preserved_runtime_rotation_dial_view_spacing_3": "1.5dp",
+    "preserved_runtime_rotation_dial_view_spacing_4": "2dp",
+    "preserved_runtime_responsive_message_actions_layout_dimension_1": "2dp",
+    "preserved_runtime_chats_list_fragment_spacing_1": "16dp",
+    "preserved_runtime_chats_list_fragment_spacing_2": "16dp",
+    "preserved_runtime_chats_list_fragment_spacing_3": "-16dp",
+    "preserved_runtime_chats_list_fragment_spacing_4": "128dp",
+    "preserved_runtime_chats_list_fragment_spacing_5": "16dp",
+    "preserved_runtime_chats_list_fragment_spacing_6": "16dp",
+    "preserved_runtime_chats_list_fragment_spacing_7": "16dp",
+    "preserved_runtime_chats_list_fragment_spacing_8": "16dp",
+    "preserved_runtime_chats_list_fragment_spacing_9": "-16dp",
+    "preserved_runtime_chats_list_fragment_spacing_10": "-16dp",
+    "preserved_runtime_chats_list_fragment_spacing_11": "-16dp",
+    "preserved_runtime_chats_list_fragment_spacing_12": "16dp",
+    "preserved_runtime_chats_list_fragment_spacing_13": "16dp",
+    "preserved_runtime_quick_settings_bottom_sheet_dialog_fragment_dimension_1": "20dp",
+    "preserved_runtime_quick_settings_bottom_sheet_dialog_fragment_dimension_2": "24dp",
+    "preserved_runtime_quick_settings_bottom_sheet_dialog_fragment_dimension_3": "48dp",
+    "preserved_runtime_profile_image_detail_bottom_sheet_dialog_fragment_dimension_1": "4dp",
+    "preserved_runtime_character_card_activity_dimension_1": "24dp",
+    "preserved_runtime_campaign_detail_activity_dimension_1": "20dp",
+    "preserved_runtime_memory_screen_activity_spacing_1": "8dp",
+    "preserved_runtime_roleplay_hub_activity_spacing_1": "24dp",
+    "preserved_runtime_memory_filter_panel_activity_spacing_1": "6dp",
+    "preserved_runtime_memory_filter_panel_activity_spacing_2": "4dp",
+    "preserved_runtime_memory_filter_panel_activity_spacing_3": "4dp",
+    "preserved_runtime_memory_filter_panel_activity_spacing_4": "8dp",
+    "preserved_runtime_memory_filter_panel_activity_spacing_5": "10dp",
+    "preserved_runtime_memory_editor_activity_dimension_1": "10dp",
+    "preserved_runtime_memory_editor_activity_dimension_2": "20dp",
+    "preserved_runtime_companion_detail_activity_spacing_1": "24dp",
+    "preserved_runtime_memory_possible_match_review_activity_spacing_1": "20dp",
+    "preserved_runtime_memory_possible_match_review_activity_spacing_2": "4dp",
+    "preserved_runtime_memory_possible_match_review_activity_spacing_3": "12dp",
+    "preserved_runtime_memory_possible_match_review_activity_spacing_4": "20dp",
+    "preserved_runtime_memory_possible_match_review_activity_spacing_5": "12dp",
+    "preserved_runtime_memory_possible_match_review_activity_spacing_6": "20dp",
+    "preserved_runtime_memory_possible_match_review_activity_spacing_7": "4dp",
+    "preserved_runtime_world_detail_activity_dimension_1": "24dp",
+    "preserved_runtime_card_entry_editor_activity_dimension_1": "24dp",
+    "preserved_runtime_model_rule_tags_activity_dimension_1": "20dp"
+  }
+}

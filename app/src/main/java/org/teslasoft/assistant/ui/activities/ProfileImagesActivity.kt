@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -100,8 +102,8 @@ class ProfileImagesActivity : SettingsPageActivity(), ProfileImageDetailBottomSh
         /** Result extra carrying the tapped hash back to a Companion caller. */
         const val EXTRA_RESULT_ASSIGNED_HASH = "result_assigned_hash"
 
-        private const val MIN_TILE_WIDTH_DP = 110
-        private const val HORIZONTAL_ALLOWANCE_DP = 16
+        private val MIN_TILE_WIDTH_DP_DIMEN = R.dimen.profile_images_min_tile_width
+        private val HORIZONTAL_ALLOWANCE_DP_DIMEN = R.dimen.profile_images_horizontal_allowance
     }
 
     private enum class Filter { ALL_IMAGES, IN_USE, UNUSED }
@@ -210,8 +212,8 @@ class ProfileImagesActivity : SettingsPageActivity(), ProfileImageDetailBottomSh
             findViewById<View>(R.id.action_bar)?.setPadding(0, statusTop, 0, 0)
 
             val navBottom = window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom
-            val sidePx = dpToPx(16)
-            val vPx = dpToPx(12)
+            val sidePx = UiAppearance.pixels(this@ProfileImagesActivity.resources, R.dimen.preserved_runtime_profile_images_activity_spacing_1)
+            val vPx = UiAppearance.pixels(this@ProfileImagesActivity.resources, R.dimen.preserved_runtime_profile_images_activity_spacing_2)
             bottomBar?.setPadding(sidePx, vPx, sidePx, vPx + navBottom)
         } catch (_: Exception) { /* unused */ }
     }
@@ -254,8 +256,8 @@ class ProfileImagesActivity : SettingsPageActivity(), ProfileImageDetailBottomSh
      *  normally produce three columns"), based on a minimum useful
      *  thumbnail width rather than a hardcoded column count. */
     private fun computeSpanCount(): Int {
-        val usableWidthDp = resources.configuration.screenWidthDp - HORIZONTAL_ALLOWANCE_DP
-        return (usableWidthDp / MIN_TILE_WIDTH_DP).coerceAtLeast(2)
+        val usableWidthDp = resources.configuration.screenWidthDp - UiAppearance.logicalDimension(resources, HORIZONTAL_ALLOWANCE_DP_DIMEN).toInt()
+        return (usableWidthDp / UiAppearance.logicalDimension(resources, MIN_TILE_WIDTH_DP_DIMEN).toInt()).coerceAtLeast(2)
     }
 
     /** Assignment mode is any launch that carries an [EXTRA_ASSIGN_TARGET]. */

@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
@@ -75,8 +77,8 @@ class SettingsActivity : SettingsPageActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         if (Build.VERSION.SDK_INT >= 30) {
             enableEdgeToEdge(
-                statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
-                navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
+                statusBarStyle = SystemBarStyle.auto(UiAppearance.color(this@SettingsActivity, R.attr.appTransparentColor), UiAppearance.color(this@SettingsActivity, R.attr.appTransparentColor)),
+                navigationBarStyle = SystemBarStyle.auto(UiAppearance.color(this@SettingsActivity, R.attr.appTransparentColor), UiAppearance.color(this@SettingsActivity, R.attr.appTransparentColor))
             )
         }
 
@@ -351,7 +353,7 @@ class SettingsActivity : SettingsPageActivity() {
 
     private fun adjustPaddings() {
         WindowInsetsUtil.adjustPaddings(this, R.id.action_bar, EnumSet.of(WindowInsetsUtil.Companion.Flags.STATUS_BAR, WindowInsetsUtil.Companion.Flags.IGNORE_PADDINGS))
-        WindowInsetsUtil.adjustPaddings(this, R.id.scrollable, EnumSet.of(WindowInsetsUtil.Companion.Flags.NAVIGATION_BAR, WindowInsetsUtil.Companion.Flags.IGNORE_PADDINGS), customPaddingBottom = (48 * resources.displayMetrics.density).roundToInt())
+        WindowInsetsUtil.adjustPaddings(this, R.id.scrollable, EnumSet.of(WindowInsetsUtil.Companion.Flags.NAVIGATION_BAR, WindowInsetsUtil.Companion.Flags.IGNORE_PADDINGS), customPaddingBottom = (UiAppearance.dimension(resources, R.dimen.preserved_runtime_settings_activity_dimension_1)).roundToInt())
     }
 
     private fun finishActivity() = finish()

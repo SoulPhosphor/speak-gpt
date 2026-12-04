@@ -233,7 +233,7 @@ class LoreBooksListActivity : SettingsPageActivity() {
      *  Nothing is written to a real book — only the pending suggestion. */
     private fun showEditSuggestionDialog(position: Int) {
         val s = suggestions.getOrNull(position) ?: return
-        val pad = (16 * resources.displayMetrics.density).toInt()
+        val pad = (UiAppearance.dimension(resources, R.dimen.preserved_runtime_lore_books_list_activity_dimension_2)).toInt()
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad / 2, pad, 0)
@@ -573,7 +573,7 @@ class LoreBooksListActivity : SettingsPageActivity() {
             val list = findViewById<ListView>(R.id.list_view)
             list?.setPadding(
                 0,
-                pxToDp(8),
+                UiAppearance.pixels(this@LoreBooksListActivity.resources, R.dimen.preserved_runtime_lore_books_list_activity_spacing_1),
                 0,
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom
             )

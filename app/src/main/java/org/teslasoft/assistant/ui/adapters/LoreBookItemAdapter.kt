@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.adapters
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Context
 import android.content.res.ColorStateList
 import android.view.LayoutInflater
@@ -82,7 +84,7 @@ class LoreBookItemAdapter(private val dataArray: ArrayList<LoreBookEntry>, priva
 
         // Recycled views must have their look reset every bind. Disabled rows are dimmed.
         ui?.backgroundTintList = ColorStateList.valueOf(SurfaceColors.SURFACE_2.getColor(mContext))
-        ui?.alpha = if (item.enabled) 1.0f else 0.5f
+        ui?.alpha = if (item.enabled) UiAppearance.opacity(mContext, R.attr.appPreservedLoreBookItemAdapterUiAlphaOpacity1p0) else UiAppearance.opacity(mContext, R.attr.appPreservedLoreBookItemAdapterUiAlphaOpacity0p5)
 
         ui?.setOnClickListener {
             listener?.onClick(position)

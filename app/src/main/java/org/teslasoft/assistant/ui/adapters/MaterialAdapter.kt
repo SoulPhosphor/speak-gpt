@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.adapters
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -42,7 +44,7 @@ class MaterialAdapter(private val items: List<Int>) : RecyclerView.Adapter<Mater
 
         fun bind(item: Int) {
             val colorDrawable = item.toDrawable()
-            colorDrawable.alpha = 150
+            colorDrawable.alpha = UiAppearance.integer(itemView.context, R.attr.appPreservedMaterialAdapterColorDrawableAlphaOpacity150)
             background.background = colorDrawable
         }
     }

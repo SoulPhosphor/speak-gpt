@@ -1,5 +1,7 @@
 package org.teslasoft.assistant.ui.drawer
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.res.ColorStateList
 import android.view.View
 import android.widget.ImageView
@@ -47,7 +49,7 @@ class FlatChatIdentityBinder(
             it.setImageDrawable(null)
         }
         title.setTextColor(MaterialColors.getColor(title, com.google.android.material.R.attr.colorOnSurface))
-        title.setTypeface(null, android.graphics.Typeface.NORMAL)
+        title.setTypeface(UiAppearance.font(title.context, R.attr.appDrawerFontFamily), UiAppearance.integer(title.context, R.attr.appDrawerRegularTextStyle))
     }
 
     /**
@@ -104,7 +106,7 @@ class FlatChatIdentityBinder(
         }
         if (current) {
             title.setTextColor(MaterialColors.getColor(title, androidx.appcompat.R.attr.colorPrimary))
-            title.setTypeface(null, android.graphics.Typeface.BOLD)
+            title.setTypeface(UiAppearance.font(title.context, R.attr.appDrawerFontFamily), UiAppearance.integer(title.context, R.attr.appDrawerEmphasisTextStyle))
         }
     }
 

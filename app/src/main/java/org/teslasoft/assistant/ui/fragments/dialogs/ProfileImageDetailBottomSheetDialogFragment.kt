@@ -164,7 +164,7 @@ class ProfileImageDetailBottomSheetDialogFragment : BottomSheetDialogFragment() 
                 row.text = line
                 row.setTextColor(UiAppearance.color(resources, requireContext().theme, R.attr.appTextColor))
                 androidx.core.widget.TextViewCompat.setTextAppearance(row, R.style.TextAppearance_App_BodySmall)
-                val padding = (resources.displayMetrics.density * 4).toInt()
+                val padding = (UiAppearance.dimension(resources, R.dimen.preserved_runtime_profile_image_detail_bottom_sheet_dialog_fragment_dimension_1)).toInt()
                 row.setPadding(0, padding, 0, padding)
                 identityContainer.addView(row)
             }

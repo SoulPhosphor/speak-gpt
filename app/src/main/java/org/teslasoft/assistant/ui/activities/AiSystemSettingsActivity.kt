@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
@@ -200,7 +202,7 @@ class AiSystemSettingsActivity : SettingsPageActivity() {
                 0,
                 0,
                 0,
-                window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom + pxToDp(24)
+                window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom + UiAppearance.pixels(this@AiSystemSettingsActivity.resources, R.dimen.preserved_runtime_ai_system_settings_activity_spacing_1)
             )
         } catch (_: Exception) { /* unused */ }
     }

@@ -424,7 +424,7 @@ class LogsActivity : SettingsPageActivity() {
             val insets = window.decorView.rootWindowInsets
             actionBar?.setPadding(0, insets.getInsets(WindowInsets.Type.statusBars()).top, 0, 0)
             val params = btnClearLog?.layoutParams as? ConstraintLayout.LayoutParams ?: return
-            params.bottomMargin = (24 * resources.displayMetrics.density).toInt() +
+            params.bottomMargin = (UiAppearance.dimension(resources, R.dimen.preserved_runtime_logs_activity_dimension_1)).toInt() +
                 insets.getInsets(WindowInsets.Type.navigationBars()).bottom
             btnClearLog?.layoutParams = params
         } catch (_: Exception) { /* Window insets are not available yet. */ }

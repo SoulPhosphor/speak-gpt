@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Context
 import android.content.res.ColorStateList
 import android.content.Intent
@@ -163,7 +165,7 @@ class ReasoningSettingsActivity : FragmentActivity() {
         if (capability.thinkingChoices().isNotEmpty()) {
             rowThinking?.visibility = View.VISIBLE
             rowThinking?.isEnabled = true
-            rowThinking?.alpha = 1f
+            rowThinking?.alpha = UiAppearance.opacity(this@ReasoningSettingsActivity, R.attr.appPreservedReasoningSettingsActivityRowThinkingAlphaOpacity1)
             refreshThinkingValue()
             rowThinking?.setOnClickListener { showThinkingDropdown() }
         } else if (capability.isReasoningCapable) {
@@ -173,14 +175,14 @@ class ReasoningSettingsActivity : FragmentActivity() {
                 else R.string.reasoning_effort_auto
             )
             rowThinking?.isEnabled = false
-            rowThinking?.alpha = 0.5f
+            rowThinking?.alpha = UiAppearance.opacity(this@ReasoningSettingsActivity, R.attr.appPreservedReasoningSettingsActivityRowThinkingAlphaOpacity0p5)
             rowThinking?.setOnClickListener(null)
         } else {
             // No thinking available: a plain, non-interactive "Unavailable".
             rowThinking?.visibility = View.VISIBLE
             textThinkingValue?.text = getString(R.string.reasoning_effort_unavailable)
             rowThinking?.isEnabled = false
-            rowThinking?.alpha = 0.5f
+            rowThinking?.alpha = UiAppearance.opacity(this@ReasoningSettingsActivity, R.attr.appPreservedReasoningSettingsActivityRowThinkingAlphaOpacity0p5)
             rowThinking?.setOnClickListener(null)
         }
 

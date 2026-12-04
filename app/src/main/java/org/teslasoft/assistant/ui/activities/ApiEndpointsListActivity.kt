@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
@@ -221,7 +223,7 @@ class ApiEndpointsListActivity : SettingsPageActivity() {
             val list = findViewById<ListView>(R.id.list_view)
             list?.setPadding(
                 0,
-                pxToDp(8),
+                UiAppearance.pixels(this@ApiEndpointsListActivity.resources, R.dimen.preserved_runtime_api_endpoints_list_activity_spacing_1),
                 0,
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom
             )

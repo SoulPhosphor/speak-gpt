@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.DialogInterface
 import android.content.Intent
 import android.graphics.Bitmap
@@ -181,7 +183,7 @@ class ProfileImageFramingActivity : SettingsPageActivity() {
             val insets = window.decorView.rootWindowInsets
             val statusBarTop = insets.getInsets(WindowInsets.Type.statusBars()).top
             val navBarBottom = insets.getInsets(WindowInsets.Type.navigationBars()).bottom
-            val extra8dp = pxToDp(8)
+            val extra8dp = UiAppearance.pixels(this@ProfileImageFramingActivity.resources, R.dimen.preserved_runtime_profile_image_framing_activity_spacing_1)
 
             findViewById<LinearLayout>(R.id.framing_top_controls)?.setPadding(
                 extra8dp, statusBarTop + extra8dp, extra8dp, extra8dp

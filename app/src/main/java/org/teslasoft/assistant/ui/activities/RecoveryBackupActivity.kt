@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -814,7 +816,7 @@ class RecoveryBackupActivity : SettingsPageActivity() {
             findViewById<ScrollView>(R.id.scroll)?.setPadding(
                 0, 0, 0,
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom +
-                    (24 * resources.displayMetrics.density).toInt()
+                    (UiAppearance.dimension(resources, R.dimen.preserved_runtime_recovery_backup_activity_dimension_1)).toInt()
             )
         } catch (_: Exception) { /* unused */ }
     }

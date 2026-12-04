@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities.memory
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Intent
 import android.view.Gravity
 import android.view.View
@@ -89,7 +91,7 @@ class ModelRuleTagsActivity : MemoryScreenActivity() {
             setSingleLine(true)
             gravity = Gravity.START
         }
-        val pad = (20 * resources.displayMetrics.density).toInt()
+        val pad = (UiAppearance.dimension(resources, R.dimen.preserved_runtime_model_rule_tags_activity_dimension_1)).toInt()
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad, pad, 0)

@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities.memory
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.os.Build
@@ -307,12 +309,12 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
         val valueView = row.findViewById<TextView>(R.id.value)
 
         val pills = ChipGroup(this).apply {
-            chipSpacingHorizontal = dp(6)
-            chipSpacingVertical = dp(4)
+            chipSpacingHorizontal = UiAppearance.pixels(this@MemoryFilterPanelActivity.resources, R.dimen.preserved_runtime_memory_filter_panel_activity_spacing_1)
+            chipSpacingVertical = UiAppearance.pixels(this@MemoryFilterPanelActivity.resources, R.dimen.preserved_runtime_memory_filter_panel_activity_spacing_2)
             isSingleLine = false
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(4); leftMargin = dp(8) }
+            ).apply { topMargin = UiAppearance.pixels(this@MemoryFilterPanelActivity.resources, R.dimen.preserved_runtime_memory_filter_panel_activity_spacing_3); leftMargin = UiAppearance.pixels(this@MemoryFilterPanelActivity.resources, R.dimen.preserved_runtime_memory_filter_panel_activity_spacing_4) }
         }
 
         fun rebuildPills() {
@@ -322,8 +324,8 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
                 val chip = Chip(this).apply {
                     text = chipLabel
                     isCloseIconVisible = true
-                    setChipBackgroundColorResource(R.color.accent_100)
-                    chipCornerRadius = dp(10).toFloat()
+                    chipBackgroundColor = UiAppearance.colors(context, R.attr.appTagChipBackgroundColor)
+                    chipCornerRadius = UiAppearance.pixels(this@MemoryFilterPanelActivity.resources, R.dimen.preserved_runtime_memory_filter_panel_activity_spacing_5).toFloat()
                     setOnCloseIconClickListener {
                         // Removing a chip returns its option to the dropdown list.
                         selection.remove(key)

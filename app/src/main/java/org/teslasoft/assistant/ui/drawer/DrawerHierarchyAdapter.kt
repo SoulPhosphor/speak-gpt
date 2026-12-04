@@ -1,5 +1,7 @@
 package org.teslasoft.assistant.ui.drawer
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.View
@@ -120,7 +122,7 @@ class DrawerHierarchyAdapter(
             root.isClickable = true
             root.updatePadding(left = baseStart, right = baseStart)
             title.setTextColor(MaterialColors.getColor(title, com.google.android.material.R.attr.colorOnSurface))
-            title.setTypeface(null, android.graphics.Typeface.NORMAL)
+            title.setTypeface(UiAppearance.font(title.context, R.attr.appDrawerFontFamily), UiAppearance.integer(title.context, R.attr.appDrawerRegularTextStyle))
             when (row) {
                 DrawerRow.Gallery -> {
                     title.setText(R.string.image_gallery_title)
@@ -129,12 +131,12 @@ class DrawerHierarchyAdapter(
                 is DrawerRow.FoldersHeader -> {
                     title.setText(R.string.drawer_folders)
                     showChevron(row.expanded)
-                    title.setTypeface(null, android.graphics.Typeface.BOLD)
+                    title.setTypeface(UiAppearance.font(title.context, R.attr.appDrawerFontFamily), UiAppearance.integer(title.context, R.attr.appDrawerEmphasisTextStyle))
                 }
                 is DrawerRow.PinnedHeader -> {
                     title.setText(R.string.drawer_pinned_chats)
                     showChevron(row.expanded)
-                    title.setTypeface(null, android.graphics.Typeface.BOLD)
+                    title.setTypeface(UiAppearance.font(title.context, R.attr.appDrawerFontFamily), UiAppearance.integer(title.context, R.attr.appDrawerEmphasisTextStyle))
                 }
                 is DrawerRow.Folder -> {
                     title.text = row.value.name
@@ -143,7 +145,7 @@ class DrawerHierarchyAdapter(
                 }
                 is DrawerRow.Section -> {
                     title.text = row.title
-                    title.setTypeface(null, android.graphics.Typeface.BOLD)
+                    title.setTypeface(UiAppearance.font(title.context, R.attr.appDrawerFontFamily), UiAppearance.integer(title.context, R.attr.appDrawerEmphasisTextStyle))
                     root.isClickable = false
                     root.isEnabled = false
                 }
