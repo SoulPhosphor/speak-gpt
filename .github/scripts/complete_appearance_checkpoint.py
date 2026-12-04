@@ -28,6 +28,7 @@ for path in sorted((ROOT/'app/src/main').rglob('*.kt')):
     elif re.search(r':\s*(?:BottomSheetDialogFragment|DialogFragment|Fragment)\s*\(',source) or file.endswith(('Fragment','Sheet')):
         context = 'requireContext()'
     elif re.search(r'\bactivity\s*:\s*(?:android\.app\.)?Activity\b',source): context = 'activity'
+    elif file == 'AppDropdown': context = 'context'
     elif file == 'ChatDrawerController': context = 'activity'
     elif file in ('PromptVariantEditor','DedicatedModelRows'): context = 'activity'
     elif re.search(r'\b(?:val|var)\s+context\s*:\s*Context\b',source) or re.search(r'\bcontext\s*:\s*Context', source):
