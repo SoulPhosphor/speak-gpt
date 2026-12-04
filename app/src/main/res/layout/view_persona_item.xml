@@ -21,7 +21,6 @@
      no highlight, no color inversion. "Currently active" is not a concept this
      row shows at all; that lives in Quick Settings and the last-used companion
      logic.
-
      Two tap behaviours, decided by PersonasListActivity's pickMode (owner
      ruling, July 21 2026 - supersedes the July 19 "no select tap" ruling for
      the Quick Settings case only):
@@ -35,18 +34,14 @@
      The whole-row click always lives on the `ui` LinearLayout, so a clickable
      chevron in pick mode simply consumes its own taps while the rest of the
      row still selects. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ViewActivationPromptItemRow_Ui" xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/ui"
-    style="@style/Widget.App.Row.TitleOnly"
-    android:paddingHorizontal="20dp">
-
+    >
     <ImageView
         android:id="@+id/persona_avatar"
         style="@style/Widget.App.Row.ProfileImage"
         android:contentDescription="@string/profile_image_companion_avatar_desc" />
-
     <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
         <TextView
             android:id="@+id/persona_label"
             style="@style/Widget.App.Row.Title"
@@ -54,7 +49,6 @@
             android:lines="1"
             android:text="Persona" />
     </LinearLayout>
-
     <!-- Purely decorative - the whole row above is the tap target (ui's own
          click listener); this never intercepts a tap of its own. -->
     <ImageView

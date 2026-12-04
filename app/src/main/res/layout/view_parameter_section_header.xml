@@ -17,16 +17,12 @@
 **************************************************************************/
 -->
 <merge xmlns:android="http://schemas.android.com/apk/res/android">
-
-    <TextView
+    <TextView style="@style/Widget.App.Preserved.TextView.ViewParameterSectionHeader_ParameterTitle"
         android:id="@+id/parameter_title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center_vertical"
-        android:textColor="?attr/colorPrimary"
-        android:textSize="18sp"
-        android:textStyle="bold" />
-
+         />
     <ImageButton
         android:id="@+id/parameter_info_button"
         style="@style/Widget.App.InfoButton" />

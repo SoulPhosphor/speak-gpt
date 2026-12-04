@@ -21,71 +21,41 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:fillViewport="true">
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
-
-        <TextView
+        <TextView style="@style/Widget.App.Preserved.TextView.FragmentEditApiEndpoint_TextDialogTitle"
             android:id="@+id/text_dialog_title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
             android:text="@string/label_edit_api_endpoint"
-            android:textColor="?attr/appTitleTextColor"
-            android:textSize="24sp"
-            android:textStyle="bold"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
-
-        <com.google.android.material.textfield.TextInputLayout
+        <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.FragmentEditApiEndpoint_TextInputLayout10"
             android:id="@+id/textInputLayout10"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="24dp"
-            android:layout_marginTop="12dp"
-            android:layout_marginEnd="24dp"
-            android:textColorHint="@color/text_hint"
-            app:boxStrokeColor="@drawable/box_stroke_color"
-            app:boxCornerRadiusBottomEnd="16dp"
-            app:boxCornerRadiusBottomStart="16dp"
-            app:boxCornerRadiusTopEnd="16dp"
-            app:boxCornerRadiusTopStart="16dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/text_dialog_title">
-
-            <com.google.android.material.textfield.TextInputEditText
+            <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityActivation_Password"
                 android:id="@+id/field_label"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:hint="@string/api_endpoint_friendly_name"
                 android:singleLine="true"
-                android:textColorHint="@color/text_hint" />
+                 />
         </com.google.android.material.textfield.TextInputLayout>
-
         <!-- Model picker (tap to open dynamic model selector) -->
-        <com.google.android.material.textfield.TextInputLayout
+        <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.FragmentEditApiEndpoint_TextInputLayout10"
             android:id="@+id/textInputLayoutModel"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="24dp"
-            android:layout_marginTop="12dp"
-            android:layout_marginEnd="24dp"
-            android:textColorHint="@color/text_hint"
-            app:boxStrokeColor="@drawable/box_stroke_color"
-            app:boxCornerRadiusBottomEnd="16dp"
-            app:boxCornerRadiusBottomStart="16dp"
-            app:boxCornerRadiusTopEnd="16dp"
-            app:boxCornerRadiusTopStart="16dp"
             app:helperTextEnabled="true"
             app:helperText="@string/api_endpoint_model_help"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/textInputLayout10">
-
-            <com.google.android.material.textfield.TextInputEditText
+            <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityActivation_Password"
                 android:id="@+id/field_model"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -95,31 +65,19 @@
                 android:focusableInTouchMode="false"
                 android:hint="@string/api_endpoint_model"
                 android:singleLine="true"
-                android:textColorHint="@color/text_hint" />
+                 />
         </com.google.android.material.textfield.TextInputLayout>
-
         <!-- Temperature -->
-        <TextView
+        <TextView style="@style/Widget.App.Preserved.TextView.FragmentEditApiEndpoint_LabelTemperature"
             android:id="@+id/label_temperature"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="28dp"
-            android:layout_marginTop="16dp"
-            android:layout_marginEnd="28dp"
             android:text="@string/label_temperature"
-            android:textColor="?attr/appTitleTextColor"
-            android:textSize="14sp"
-            android:textStyle="bold"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/textInputLayoutModel" />
-
-        <com.google.android.material.slider.Slider
+        <com.google.android.material.slider.Slider style="@style/Widget.App.Preserved.Slider.FragmentEditApiEndpoint_SliderTemperature"
             android:id="@+id/slider_temperature"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="20dp"
-            android:layout_marginEnd="20dp"
             android:stepSize="1.0"
             android:valueFrom="0.0"
             android:valueTo="20.0"
@@ -127,29 +85,17 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/label_temperature" />
-
         <!-- Top P -->
-        <TextView
+        <TextView style="@style/Widget.App.Preserved.TextView.FragmentEditApiEndpoint_LabelTopP"
             android:id="@+id/label_top_p"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="28dp"
-            android:layout_marginTop="4dp"
-            android:layout_marginEnd="28dp"
             android:text="@string/label_top_p"
-            android:textColor="?attr/appTitleTextColor"
-            android:textSize="14sp"
-            android:textStyle="bold"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/slider_temperature" />
-
-        <com.google.android.material.slider.Slider
+        <com.google.android.material.slider.Slider style="@style/Widget.App.Preserved.Slider.FragmentEditApiEndpoint_SliderTemperature"
             android:id="@+id/slider_top_p"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="20dp"
-            android:layout_marginEnd="20dp"
             android:stepSize="1.0"
             android:valueFrom="0.0"
             android:valueTo="10.0"
@@ -157,29 +103,17 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/label_top_p" />
-
         <!-- Frequency penalty -->
-        <TextView
+        <TextView style="@style/Widget.App.Preserved.TextView.FragmentEditApiEndpoint_LabelTopP"
             android:id="@+id/label_frequency_penalty"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="28dp"
-            android:layout_marginTop="4dp"
-            android:layout_marginEnd="28dp"
             android:text="@string/label_frequency_penalty"
-            android:textColor="?attr/appTitleTextColor"
-            android:textSize="14sp"
-            android:textStyle="bold"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/slider_top_p" />
-
-        <com.google.android.material.slider.Slider
+        <com.google.android.material.slider.Slider style="@style/Widget.App.Preserved.Slider.FragmentEditApiEndpoint_SliderTemperature"
             android:id="@+id/slider_frequency_penalty"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="20dp"
-            android:layout_marginEnd="20dp"
             android:stepSize="1.0"
             android:valueFrom="-20.0"
             android:valueTo="20.0"
@@ -187,29 +121,17 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/label_frequency_penalty" />
-
         <!-- Presence penalty -->
-        <TextView
+        <TextView style="@style/Widget.App.Preserved.TextView.FragmentEditApiEndpoint_LabelTopP"
             android:id="@+id/label_presence_penalty"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="28dp"
-            android:layout_marginTop="4dp"
-            android:layout_marginEnd="28dp"
             android:text="@string/label_presence_penalty"
-            android:textColor="?attr/appTitleTextColor"
-            android:textSize="14sp"
-            android:textStyle="bold"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/slider_frequency_penalty" />
-
-        <com.google.android.material.slider.Slider
+        <com.google.android.material.slider.Slider style="@style/Widget.App.Preserved.Slider.FragmentEditApiEndpoint_SliderTemperature"
             android:id="@+id/slider_presence_penalty"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="20dp"
-            android:layout_marginEnd="20dp"
             android:stepSize="1.0"
             android:valueFrom="-20.0"
             android:valueTo="20.0"
@@ -217,217 +139,121 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/label_presence_penalty" />
-
         <!-- Max tokens -->
-        <com.google.android.material.textfield.TextInputLayout
+        <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.FragmentEditApiEndpoint_TextInputLayout10"
             android:id="@+id/textInputLayoutMaxTokens"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="24dp"
-            android:layout_marginTop="12dp"
-            android:layout_marginEnd="24dp"
-            android:textColorHint="@color/text_hint"
-            app:boxStrokeColor="@drawable/box_stroke_color"
-            app:boxCornerRadiusBottomEnd="16dp"
-            app:boxCornerRadiusBottomStart="16dp"
-            app:boxCornerRadiusTopEnd="16dp"
-            app:boxCornerRadiusTopStart="16dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/slider_presence_penalty">
-
-            <com.google.android.material.textfield.TextInputEditText
+            <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityActivation_Password"
                 android:id="@+id/field_max_tokens"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:hint="@string/label_max_tokens"
                 android:inputType="number"
                 android:singleLine="true"
-                android:textColorHint="@color/text_hint" />
+                 />
         </com.google.android.material.textfield.TextInputLayout>
-
         <!-- End separator -->
-        <com.google.android.material.textfield.TextInputLayout
+        <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.FragmentEditApiEndpoint_TextInputLayout10"
             android:id="@+id/textInputLayoutContextWindow"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="24dp"
-            android:layout_marginTop="12dp"
-            android:layout_marginEnd="24dp"
-            android:textColorHint="@color/text_hint"
-            app:boxStrokeColor="@drawable/box_stroke_color"
-            app:boxCornerRadiusBottomEnd="16dp"
-            app:boxCornerRadiusBottomStart="16dp"
-            app:boxCornerRadiusTopEnd="16dp"
-            app:boxCornerRadiusTopStart="16dp"
             app:suffixText="@string/unit_tokens"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/textInputLayoutMaxTokens">
-
-            <com.google.android.material.textfield.TextInputEditText
+            <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityActivation_Password"
                 android:id="@+id/field_context_window"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:hint="@string/label_context_window"
                 android:inputType="number"
                 android:singleLine="true"
-                android:textColorHint="@color/text_hint" />
+                 />
         </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.textfield.TextInputLayout
+        <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.FragmentEditApiEndpoint_TextInputLayout10"
             android:id="@+id/textInputLayoutEndSeparator"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="24dp"
-            android:layout_marginTop="12dp"
-            android:layout_marginEnd="24dp"
-            android:textColorHint="@color/text_hint"
-            app:boxStrokeColor="@drawable/box_stroke_color"
-            app:boxCornerRadiusBottomEnd="16dp"
-            app:boxCornerRadiusBottomStart="16dp"
-            app:boxCornerRadiusTopEnd="16dp"
-            app:boxCornerRadiusTopStart="16dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/textInputLayoutContextWindow">
-
-            <com.google.android.material.textfield.TextInputEditText
+            <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityActivation_Password"
                 android:id="@+id/field_end_separator"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:hint="@string/label_end_separator"
                 android:singleLine="true"
-                android:textColorHint="@color/text_hint" />
+                 />
         </com.google.android.material.textfield.TextInputLayout>
-
         <!-- Prefix -->
-        <com.google.android.material.textfield.TextInputLayout
+        <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.FragmentEditApiEndpoint_TextInputLayout10"
             android:id="@+id/textInputLayoutPrefix"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="24dp"
-            android:layout_marginTop="12dp"
-            android:layout_marginEnd="24dp"
-            android:textColorHint="@color/text_hint"
-            app:boxStrokeColor="@drawable/box_stroke_color"
-            app:boxCornerRadiusBottomEnd="16dp"
-            app:boxCornerRadiusBottomStart="16dp"
-            app:boxCornerRadiusTopEnd="16dp"
-            app:boxCornerRadiusTopStart="16dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/textInputLayoutEndSeparator">
-
-            <com.google.android.material.textfield.TextInputEditText
+            <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityActivation_Password"
                 android:id="@+id/field_prefix"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:hint="@string/label_prefix"
                 android:singleLine="true"
-                android:textColorHint="@color/text_hint" />
+                 />
         </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.textfield.TextInputLayout
+        <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.FragmentEditApiEndpoint_TextInputLayout10"
             android:id="@+id/textInputLayout11"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="24dp"
-            android:layout_marginTop="12dp"
-            android:layout_marginEnd="24dp"
-            android:textColorHint="@color/text_hint"
-            app:boxStrokeColor="@drawable/box_stroke_color"
-            app:boxCornerRadiusBottomEnd="16dp"
-            app:boxCornerRadiusBottomStart="16dp"
-            app:boxCornerRadiusTopEnd="16dp"
-            app:boxCornerRadiusTopStart="16dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/textInputLayoutPrefix">
-
-            <com.google.android.material.textfield.TextInputEditText
+            <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityActivation_Password"
                 android:id="@+id/field_host"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:hint="@string/api_endpoint_host"
                 android:singleLine="true"
-                android:textColorHint="@color/text_hint" />
+                 />
         </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.textfield.TextInputLayout
+        <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.FragmentEditApiEndpoint_TextInputLayout10"
             android:id="@+id/textInputLayoutChatEndpoint"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="24dp"
-            android:layout_marginTop="12dp"
-            android:layout_marginEnd="24dp"
-            android:textColorHint="@color/text_hint"
-            app:boxStrokeColor="@drawable/box_stroke_color"
-            app:boxCornerRadiusBottomEnd="16dp"
-            app:boxCornerRadiusBottomStart="16dp"
-            app:boxCornerRadiusTopEnd="16dp"
-            app:boxCornerRadiusTopStart="16dp"
             app:helperTextEnabled="true"
             app:helperText="@string/api_endpoint_chat_endpoint_help"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/textInputLayout11">
-
-            <com.google.android.material.textfield.TextInputEditText
+            <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityActivation_Password"
                 android:id="@+id/field_chat_endpoint"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:hint="@string/api_endpoint_chat_endpoint"
                 android:singleLine="true"
-                android:textColorHint="@color/text_hint" />
+                 />
         </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.textfield.TextInputLayout
+        <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.FragmentEditApiEndpoint_TextInputLayout10"
             android:id="@+id/textInputLayout12"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="24dp"
-            android:layout_marginTop="12dp"
-            android:layout_marginEnd="24dp"
-            android:textColorHint="@color/text_hint"
-            app:boxCornerRadiusBottomEnd="16dp"
-            app:boxCornerRadiusBottomStart="16dp"
-            app:boxCornerRadiusTopEnd="16dp"
-            app:boxCornerRadiusTopStart="16dp"
-            app:boxStrokeColor="@drawable/box_stroke_color"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/textInputLayoutChatEndpoint">
-
-            <com.google.android.material.textfield.TextInputEditText
+            <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.FragmentEditApiEndpoint_FieldApiKey"
                 android:id="@+id/field_api_key"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:hint="@string/api_endpoint_key_unchanged"
                 android:singleLine="true"
-                android:textColorLink="@color/text_hint" />
+                 />
         </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.textfield.TextInputLayout
+        <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.FragmentEditApiEndpoint_TextInputLayout10"
             android:id="@+id/textInputLayoutAuth"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="24dp"
-            android:layout_marginTop="12dp"
-            android:layout_marginEnd="24dp"
-            android:textColorHint="@color/text_hint"
-            app:boxCornerRadiusBottomEnd="16dp"
-            app:boxCornerRadiusBottomStart="16dp"
-            app:boxCornerRadiusTopEnd="16dp"
-            app:boxCornerRadiusTopStart="16dp"
-            app:boxStrokeColor="@drawable/box_stroke_color"
             app:helperTextEnabled="true"
             app:helperText="@string/api_endpoint_auth_help"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/textInputLayout12">
-
-            <com.google.android.material.textfield.TextInputEditText
+            <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityActivation_Password"
                 android:id="@+id/field_auth_type"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -437,23 +263,12 @@
                 android:focusableInTouchMode="false"
                 android:hint="@string/api_endpoint_auth_mode"
                 android:singleLine="true"
-                android:textColorHint="@color/text_hint" />
+                 />
         </com.google.android.material.textfield.TextInputLayout>
-
-        <TextView
+        <TextView style="@style/Widget.App.Preserved.TextView.FragmentEditApiEndpoint_ApiNote"
             android:id="@+id/api_note"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="24dp"
-            android:layout_marginTop="16dp"
-            android:layout_marginEnd="24dp"
-            android:layout_marginBottom="8dp"
-            android:background="@drawable/btn_tip1"
-            android:padding="16dp"
             android:text="@string/api_key_blank_note"
-            android:textColor="@color/success"
-            android:textSize="14sp"
-            android:textStyle="bold"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/textInputLayoutAuth" />

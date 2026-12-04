@@ -21,28 +21,21 @@
      section's entries. Inflated per section by the card screens; entry rows
      (view_memory_row) are added into section_entries. The gap above each
      section is @dimen/card_section_gap — one variable shared by every card. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ViewCardSection_1" xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingTop="@dimen/card_section_gap">
-
-    <LinearLayout
+    >
+    <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_14"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
         android:orientation="horizontal">
-
-        <TextView
+        <TextView style="@style/Widget.App.Preserved.TextView.ViewCardEntry_EntryName"
             android:id="@+id/section_title"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:textColor="?attr/colorPrimary"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
+             />
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_add_entry"
             style="@style/Widget.Material3.Button.TextButton"
@@ -51,7 +44,6 @@
             android:text="@string/card_btn_add_entry"
             app:icon="@drawable/ic_add" />
     </LinearLayout>
-
     <LinearLayout
         android:id="@+id/section_entries"
         android:layout_width="match_parent"

@@ -9,71 +9,50 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">
-
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <androidx.constraintlayout.widget.ConstraintLayout style="@style/Widget.App.Preserved.ConstraintLayout.SheetConversationPreview_2"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingHorizontal="20dp"
-        android:paddingBottom="8dp">
-
-        <TextView
+        >
+        <TextView style="@style/Widget.App.Preserved.TextView.ActivityApiEndpointEditor_72"
             android:id="@+id/preview_title"
-            style="@style/Widget.App.Section.Title"
-            android:layout_width="0dp"
             android:text="@string/conversation_preview_title"
             app:layout_constraintEnd_toStartOf="@+id/btn_close_preview"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
-
-        <ImageButton
+        <ImageButton style="@style/Widget.App.Preserved.ImageButton.SheetConversationPreview_BtnClosePreview"
             android:id="@+id/btn_close_preview"
-            style="@style/Widget.App.QuickTile.EditButton"
-            android:layout_marginTop="8dp"
-            android:layout_marginEnd="0dp"
             android:contentDescription="@string/conversation_preview_close_desc"
             android:src="@drawable/ic_keyboard_double_arrow_down"
             android:tooltipText="@string/conversation_preview_close_desc"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
-
-        <LinearLayout
+        <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.SheetConversationPreview_PreviewStartRow"
             android:id="@+id/preview_start_row"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:gravity="center_vertical"
             android:orientation="horizontal"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/preview_title">
-
             <ImageView
                 style="@style/Widget.App.SummarySection.Flag"
                 android:contentDescription="@null" />
-
-            <LinearLayout
-                android:layout_width="0dp"
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_9"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:orientation="vertical">
-
                 <TextView
                     style="@style/Widget.App.Screen.Intro"
                     android:text="@string/conversation_preview_start" />
-
-                <TextView
+                <TextView style="@style/Widget.App.Preserved.TextView.SheetConversationPreview_PreviewStartTime"
                     android:id="@+id/preview_start_time"
-                    style="@style/Widget.App.Section.Hint"
-                    android:paddingTop="0dp" />
+                     />
             </LinearLayout>
         </LinearLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <androidx.recyclerview.widget.RecyclerView
+    <androidx.recyclerview.widget.RecyclerView style="@style/Widget.App.Preserved.RecyclerView.SheetConversationPreview_PreviewMessages"
         android:id="@+id/preview_messages"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
         android:layout_weight="1"
         android:clipToPadding="false"
-        android:paddingBottom="24dp" />
+         />
 </LinearLayout>

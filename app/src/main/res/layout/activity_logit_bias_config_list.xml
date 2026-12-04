@@ -22,7 +22,6 @@
     android:fitsSystemWindows="true"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
     <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
         android:id="@+id/btn_add"
         style="?attr/extendedFloatingActionButtonPrimaryStyle"
@@ -38,32 +37,24 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:srcCompat="@drawable/ic_add" />
-
-    <ListView
+    <ListView style="@style/Widget.App.Preserved.ListView.ActivityLogitBiasConfigList_ListView"
         android:id="@+id/list_view"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_marginTop="6dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/action_bar" />
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/action_bar"
         style="@style/Widget.App.ActionBar">
-
         <ImageButton
             android:id="@+id/btn_help"
             style="@style/Widget.App.ActionBar.SecondaryButton"
             android:contentDescription="@string/help"
             android:src="@drawable/ic_help"
             app:srcCompat="@drawable/ic_help" />
-
         <ImageButton
             android:id="@+id/btn_back"
             style="@style/Widget.App.ActionBar.BackButton" />
-
         <TextView
             android:id="@+id/activity_title"
             style="@style/Widget.App.ActionBar.Title.NearBack"

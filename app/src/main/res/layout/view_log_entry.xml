@@ -5,21 +5,16 @@
   minute, shown while Show Copy Button on Logs (App Appearance) is on. Built
   by LogsActivity.
 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityMemoryEditor_SectionLinkCard" xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginTop="16dp"
     android:orientation="vertical">
-
     <TextView
         android:id="@+id/log_entry_text"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:textIsSelectable="true" />
-
-    <com.google.android.material.button.MaterialButton
+    <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ViewLogEntry_BtnLogEntryCopy"
         android:id="@+id/btn_log_entry_copy"
-        style="@style/AppButton.Primary.Inline.End"
-        android:layout_marginTop="8dp"
         android:text="@string/btn_copy" />
 </LinearLayout>

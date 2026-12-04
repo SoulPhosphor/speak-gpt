@@ -28,21 +28,17 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/action_bar"
         style="@style/Widget.App.ActionBar">
-
         <ImageButton
             android:id="@+id/btn_back"
             style="@style/Widget.App.ActionBar.BackButton" />
-
         <TextView
             android:id="@+id/activity_title"
             style="@style/Widget.App.ActionBar.Title.NearBack"
             android:text="@string/title_edit_companion"
             app:layout_constraintEnd_toStartOf="@+id/btn_delete" />
-
         <!-- Chains off btn_save (the edge-anchored icon), so it can't share
              Widget.App.ActionBar.SecondaryButton as-is (that style bakes in
              layout_constraintEnd_toEndOf=parent) - same geometry written out
@@ -58,7 +54,6 @@
             android:visibility="gone"
             app:layout_constraintEnd_toStartOf="@+id/btn_save"
             app:srcCompat="@drawable/ic_remove_moderator" />
-
         <ImageButton
             android:id="@+id/btn_save"
             style="@style/Widget.App.ActionBar.SaveButton"
@@ -67,64 +62,43 @@
             android:tooltipText="@string/btn_save"
             app:srcCompat="@drawable/ic_save" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <ScrollView
+    <ScrollView style="@style/Widget.App.Preserved.ScrollView.ActivityActivation_8"
         android:id="@+id/scroll"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
         android:clipToPadding="false"
         android:fillViewport="true"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/action_bar">
-
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
-
             <!-- Tappable companion picture. Shows the assigned image (shaped) or
                  a placeholder glyph; tap opens the gallery to pick another. -->
             <!-- Tappable, but no android:background: the shared ProfileImageBinder
                  resets the ImageView background to null every bind, so a ripple
                  set here would be dead. The picture itself is the affordance. -->
-            <ImageView
+            <ImageView style="@style/Widget.App.Preserved.ImageView.ActivityCharacterCard_ImgCardAvatar"
                 android:id="@+id/img_persona_avatar"
-                android:layout_width="96dp"
-                android:layout_height="96dp"
-                android:layout_marginTop="24dp"
                 android:clickable="true"
                 android:focusable="true"
                 android:contentDescription="@string/edit_companion_image_desc"
-                android:scaleType="centerCrop"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
-
             <!-- Companion name and its inline validation message. -->
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityEditActivationPrompt_LabelFieldPrompt"
                 android:id="@+id/label_field_label"
-                style="@style/Widget.App.Field.Label"
-                android:layout_width="0dp"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="18dp"
-                android:layout_marginEnd="24dp"
                 android:text="@string/persona_friendly_name"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/img_persona_avatar" />
-
-            <com.google.android.material.textfield.TextInputEditText
+            <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityEditActivationPrompt_FieldTitle"
                 android:id="@+id/field_label"
-                style="@style/Widget.App.Field.Box"
-                android:layout_width="0dp"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
                 android:singleLine="true"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/label_field_label" />
-
             <TextView
                 android:id="@+id/text_field_label_error"
                 style="@style/Widget.App.Field.Error.PageInset"
@@ -132,7 +106,6 @@
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/field_label" />
-
             <include
                 android:id="@+id/chat_signature"
                 layout="@layout/view_chat_signature"
@@ -143,30 +116,18 @@
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/text_field_label_error" />
-
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityEditActivationPrompt_LabelFieldPrompt"
                 android:id="@+id/label_field_prompt"
-                style="@style/Widget.App.Field.Label"
-                android:layout_width="0dp"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="18dp"
-                android:layout_marginEnd="24dp"
                 android:text="@string/persona_prompt_hint"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/chat_signature" />
-
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityEditLorebook_HintFieldName"
                 android:id="@+id/hint_field_prompt"
-                style="@style/Widget.App.Field.Hint"
-                android:layout_width="0dp"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
                 android:text="@string/persona_prompt_help"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/label_field_prompt" />
-
             <TextView
                 android:id="@+id/text_field_prompt_error"
                 style="@style/Widget.App.Field.Error.PageInset"
@@ -175,7 +136,6 @@
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/hint_field_prompt" />
-
             <!-- Shared multiple-prompt editor: tab row + editor frame
                  (layout/view_prompt_variant_editor.xml). -->
             <include
@@ -189,30 +149,18 @@
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/text_field_prompt_error" />
-
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityEditActivationPrompt_LabelFieldPrompt"
                 android:id="@+id/label_field_activation_prompt"
-                style="@style/Widget.App.Field.Label"
-                android:layout_width="0dp"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="18dp"
-                android:layout_marginEnd="24dp"
                 android:text="@string/persona_activation_hint"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/prompt_variant_editor" />
-
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityEditLorebook_HintFieldName"
                 android:id="@+id/hint_field_activation_prompt"
-                style="@style/Widget.App.Field.Hint"
-                android:layout_width="0dp"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
                 android:text="@string/persona_activation_help"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/label_field_activation_prompt" />
-
             <!-- Canonical dropdown and the gear for its selected item. -->
             <LinearLayout
                 android:id="@+id/row_activation_prompt"
@@ -220,91 +168,58 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/hint_field_activation_prompt">
-
                 <TextView
                     android:id="@+id/field_activation_prompt"
                     style="@style/Widget.App.Dropdown.CanonicalValue.Fill" />
-
                 <ImageButton
                     android:id="@+id/btn_edit_activation_prompt"
                     style="@style/Widget.App.Row.Cog"
                     android:contentDescription="@string/companion_editor_edit_activation_prompt"
                     android:tooltipText="@string/companion_editor_edit_activation_prompt" />
             </LinearLayout>
-
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityEditActivationPrompt_LabelFieldPrompt"
                 android:id="@+id/label_field_core_lorebook"
-                style="@style/Widget.App.Field.Label"
-                android:layout_width="0dp"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="18dp"
-                android:layout_marginEnd="24dp"
                 android:text="@string/persona_core_lorebook_hint"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/row_activation_prompt" />
-
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityEditLorebook_HintFieldName"
                 android:id="@+id/hint_field_core_lorebook"
-                style="@style/Widget.App.Field.Hint"
-                android:layout_width="0dp"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
                 android:text="@string/persona_core_lorebook_help"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/label_field_core_lorebook" />
-
             <LinearLayout
                 android:id="@+id/row_core_lorebook"
                 style="@style/Widget.App.CompanionEditor.LinkedFieldRow"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/hint_field_core_lorebook">
-
                 <TextView
                     android:id="@+id/field_core_lorebook"
                     style="@style/Widget.App.Dropdown.CanonicalValue.Fill" />
-
                 <ImageButton
                     android:id="@+id/btn_open_core_lorebook"
                     style="@style/Widget.App.Row.Cog"
                     android:contentDescription="@string/companion_editor_open_core_lorebook"
                     android:tooltipText="@string/companion_editor_open_core_lorebook" />
             </LinearLayout>
-
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityEditActivationPrompt_LabelFieldPrompt"
                 android:id="@+id/text_additional_lorebooks"
-                style="@style/Widget.App.Field.Label"
-                android:layout_width="0dp"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="18dp"
-                android:layout_marginEnd="24dp"
                 android:text="@string/persona_additional_lorebooks"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/row_core_lorebook" />
-
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityEditPersona_AdditionalLorebooksList"
                 android:id="@+id/additional_lorebooks_list"
-                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="8dp"
-                android:layout_marginEnd="24dp"
                 android:orientation="vertical"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/text_additional_lorebooks" />
-
-            <com.google.android.material.button.MaterialButton
+            <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityEditPersona_BtnAddLorebooks"
                 android:id="@+id/btn_add_lorebooks"
-                style="@style/AppButton.Primary"
-                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
-                android:layout_marginBottom="@dimen/companion_editor_bottom_gap"
                 android:text="@string/btn_add_lorebooks"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"

@@ -21,21 +21,17 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/action_bar"
         style="@style/Widget.App.ActionBar">
-
         <ImageButton
             android:id="@+id/btn_back"
             style="@style/Widget.App.ActionBar.BackButton" />
-
         <TextView
             android:id="@+id/activity_title"
             style="@style/Widget.App.ActionBar.Title.NearBack"
             android:text="@string/model_rule_edit_title_new"
             app:layout_constraintEnd_toStartOf="@+id/btn_rule_save" />
-
         <ImageButton
             android:id="@+id/btn_rule_save"
             style="@style/Widget.App.ActionBar.SaveButton"
@@ -44,49 +40,36 @@
             android:tooltipText="@string/btn_save"
             app:srcCompat="@drawable/ic_save" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <ScrollView
+    <ScrollView style="@style/Widget.App.Preserved.ScrollView.ActivityModelRuleEditor_Scroll"
         android:id="@+id/scroll"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        style="@style/Widget.App.ModelRuleEditor.Scroll"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/action_bar">
-
         <LinearLayout style="@style/Widget.App.Page.Content">
-
             <TextView
                 style="@style/Widget.App.Field.Label.PageTop"
                 android:text="@string/model_rule_edit_hint_text" />
-
             <androidx.appcompat.widget.AppCompatEditText
                 android:id="@+id/field_rule_text"
                 style="@style/Widget.App.ModelRuleEditor.RuleText"
                 android:inputType="textMultiLine|textCapSentences" />
-
             <TextView
                 android:id="@+id/text_rule_size"
                 style="@style/Widget.App.ModelRuleEditor.Counter" />
-
             <TextView
                 style="@style/Widget.App.Section.Title"
                 android:text="@string/model_rule_edit_label_models" />
-
             <TextView
                 style="@style/Widget.App.Section.Hint"
                 android:text="@string/model_rule_edit_models_hint" />
-
             <LinearLayout
                 android:id="@+id/current_model_section"
                 style="@style/Widget.App.ModelRuleEditor.CurrentModel"
                 android:visibility="gone">
-
                 <TextView
                     style="@style/Widget.App.ModelRuleEditor.CurrentModelLabel"
                     android:text="@string/model_rule_current_chat_model" />
-
                 <LinearLayout style="@style/Widget.App.RemovableList.Row">
                     <LinearLayout style="@style/Widget.App.Row.TextColumn">
                         <TextView
@@ -102,20 +85,16 @@
                         android:text="@string/btn_add" />
                 </LinearLayout>
             </LinearLayout>
-
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_choose_model"
                 style="@style/AppButton.Primary.ModelRuleChoose"
                 android:text="@string/model_rule_choose_ai_model" />
-
             <LinearLayout
                 android:id="@+id/model_rule_targets"
                 style="@style/Widget.App.ModelRuleEditor.TargetList" />
-
             <TextView
                 style="@style/Widget.App.Section.Title"
                 android:text="@string/model_rule_edit_label_tags" />
-
             <LinearLayout style="@style/Widget.App.TagEntry.Row">
                 <FrameLayout style="@style/Widget.App.TagEntry.Frame">
                     <androidx.appcompat.widget.AppCompatAutoCompleteTextView
@@ -131,11 +110,9 @@
                     style="@style/AppButton.Primary.TagEntry"
                     android:text="@string/btn_add" />
             </LinearLayout>
-
             <com.google.android.material.chip.ChipGroup
                 android:id="@+id/chips_tags"
                 style="@style/Widget.App.Chip.Group" />
-
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_rule_accept"
                 style="@style/AppButton.Primary.ModelRuleAccept"

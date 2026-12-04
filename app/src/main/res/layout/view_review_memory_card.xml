@@ -20,129 +20,86 @@
      visual language. The proposed memory uses this with the checkbox hidden;
      each existing possible match uses it with the checkbox (top-left) shown and
      an Info control (top-right). Full memory content is shown. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ViewReviewMemoryCard_1" xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginHorizontal="16dp"
-    android:layout_marginVertical="6dp"
-    android:background="@drawable/btn_accent_tonal_selector_v3"
-    android:backgroundTint="?attr/colorSecondaryContainer"
     android:orientation="vertical"
-    android:paddingHorizontal="14dp"
-    android:paddingVertical="12dp">
-
+    >
     <org.teslasoft.assistant.ui.widgets.MemoryTokenMeter
         android:id="@+id/memory_length_meter"
         style="@style/Widget.App.MemoryTokens" />
-
     <!-- Top row: checkbox (top-left, existing matches only) + info (top-right). -->
-    <LinearLayout
+    <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_14"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
         android:orientation="horizontal">
-
-        <com.google.android.material.checkbox.MaterialCheckBox
+        <com.google.android.material.checkbox.MaterialCheckBox style="@style/Widget.App.Preserved.MaterialCheckBox.ViewReviewMemoryCard_ReviewCheck"
             android:id="@+id/review_check"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:minWidth="0dp"
-            android:minHeight="0dp"
             android:contentDescription="@string/mem_review_match_select"
             android:visibility="gone" />
-
-        <View
-            android:layout_width="0dp"
-            android:layout_height="1dp"
+        <View style="@style/Widget.App.Preserved.View.ViewMemoryPendingCard_6"
             android:layout_weight="1" />
-
-        <ImageButton
+        <ImageButton style="@style/Widget.App.Preserved.ImageButton.ViewMemoryPendingCard_PendingInfo"
             android:id="@+id/review_info"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/mem_info_action"
             android:src="@drawable/ic_info"
             android:tooltipText="@string/mem_info_action"
-            app:tint="?attr/colorPrimary" />
+             />
     </LinearLayout>
-
     <!-- Body: leading scope icon + title / tags / full content. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal">
-
-        <ImageView
+        <ImageView style="@style/Widget.App.Preserved.ImageView.ViewMemoryPendingCard_PendingIcon"
             android:id="@+id/review_icon"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:layout_marginTop="2dp"
-            android:layout_marginEnd="12dp"
             android:contentDescription="@string/mem_row_icon"
             android:src="@drawable/ic_mem_public"
-            app:tint="?attr/colorPrimary" />
-
+             />
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
-
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ViewMemoryPendingCard_PendingTitle"
                 android:id="@+id/review_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="?attr/colorPrimary"
-                android:textSize="17sp"
-                android:textStyle="bold" />
-
-            <TextView
+                 />
+            <TextView style="@style/Widget.App.Preserved.TextView.ViewMemoryPendingCard_PendingTags"
                 android:id="@+id/review_tags"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:textColor="?attr/appSubtleTextColor"
-                android:textSize="11sp"
                 android:visibility="gone" />
-
-            <com.google.android.material.button.MaterialButton
+            <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ViewMemoryPendingCard_PendingImportance"
                 android:id="@+id/review_importance"
-                style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:minHeight="32dp"
                 android:text="@string/mem_importance_value_neutral"
                 android:visibility="gone" />
-
             <!-- Stage 6C: status and how the match was found (matches only). -->
             <TextView
                 android:id="@+id/review_match_detail"
                 style="@style/Widget.App.MemoryMatch.Detail"
                 android:visibility="gone" />
-
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ViewMemoryPendingCard_PendingContent"
                 android:id="@+id/review_content"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:textColor="?attr/appSubtleTextColor"
-                android:textSize="13sp" />
+                 />
         </LinearLayout>
     </LinearLayout>
-
     <!-- Inline edit fields for Save & Edit Old Memory (single selection only).
          Reuses the editor's field style + validation; hidden until Edit is
          chosen. -->
-    <LinearLayout
+    <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ViewReviewMemoryCard_ReviewEditSection"
         android:id="@+id/review_edit_section"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
         android:orientation="vertical"
         android:visibility="gone">
-
         <!-- Titles are retired (§3.1): the inline title editor is hidden and
              never edited. Only the content is editable. -->
         <com.google.android.material.textfield.TextInputLayout
@@ -151,7 +108,6 @@
             android:layout_height="wrap_content"
             android:visibility="gone"
             android:hint="@string/mem_edit_hint_title">
-
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/review_edit_title"
                 android:layout_width="match_parent"
@@ -159,19 +115,16 @@
                 android:inputType="textCapSentences"
                 android:singleLine="true" />
         </com.google.android.material.textfield.TextInputLayout>
-
         <com.google.android.material.textfield.TextInputLayout
             style="?attr/textInputOutlinedDenseStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:hint="@string/mem_edit_hint_content">
-
-            <com.google.android.material.textfield.TextInputEditText
+            <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityCampaignDetail_FieldCampaignQuestAnchor"
                 android:id="@+id/review_edit_content"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="top"
                 android:inputType="textMultiLine|textCapSentences"
                 android:minLines="3" />
         </com.google.android.material.textfield.TextInputLayout>

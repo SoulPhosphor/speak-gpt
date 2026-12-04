@@ -26,24 +26,14 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <androidx.constraintlayout.widget.ConstraintLayout style="@style/Widget.App.Preserved.ConstraintLayout.ActivityAdvancedMemorySettings_ActionBar"
         android:id="@+id/action_bar"
-        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:background="?attr/colorSurfaceContainerHigh"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
-
-        <ImageButton
+        <ImageButton style="@style/Widget.App.Preserved.ImageButton.ActivityAdvancedMemorySettings_BtnBack"
             android:id="@+id/btn_back"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="8dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="8dp"
-            android:background="@drawable/btn_accent_icon_large_100"
             android:contentDescription="@string/go_back"
             android:src="@drawable/ic_back"
             android:tooltipText="@string/go_back"
@@ -51,7 +41,6 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
             app:srcCompat="@drawable/ic_back" />
-
         <TextView
             style="@style/Widget.App.ActionBar.Title.Compact"
             android:id="@+id/activity_title"
@@ -61,333 +50,216 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <ScrollView
+    <ScrollView style="@style/Widget.App.Preserved.ScrollView.ActivityActivation_8"
         android:id="@+id/scroll"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
         android:fillViewport="true"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/action_bar">
-
-        <LinearLayout
+        <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityMemoryAssistant_6"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="20dp">
-
-            <TextView
+            >
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityMemoryAssistant_TextHint"
                 android:id="@+id/text_hint"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/memory_assistant_hint"
-                android:textColor="?attr/appSubtleTextColor"
-                android:textSize="15sp" />
-
-            <TextView
+                 />
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityMemoryAssistant_FactSinceRun"
                 android:id="@+id/fact_since_run"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:textColor="?attr/appTitleTextColor"
-                android:textSize="15sp" />
-
-            <TextView
+                 />
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityMemoryAssistant_FactPending"
                 android:id="@+id/fact_pending"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:textColor="?attr/appTitleTextColor"
-                android:textSize="15sp" />
-
-            <TextView
+                 />
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityMemoryAssistant_FactPending"
                 android:id="@+id/fact_last_run"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:textColor="?attr/appTitleTextColor"
-                android:textSize="15sp"
                 android:visibility="gone" />
-
             <!-- Not-ready state (spec: shown ABOVE the disabled run button). -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityMemoryAssistant_NotReadyContainer"
                 android:id="@+id/not_ready_container"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
                 android:orientation="vertical"
                 android:visibility="gone">
-
-                <TextView
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityMemoryAssistant_NotReadyLabel"
                     android:id="@+id/not_ready_label"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
                     android:text="@string/mem_arch_not_ready_label"
-                    android:textColor="?attr/appTitleTextColor"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-                <TextView
+                     />
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityMemoryAssistant_13"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:gravity="center"
                     android:text="@string/mem_arch_not_ready_msg"
-                    android:textColor="?attr/appSubtleTextColor"
-                    android:textSize="14sp" />
-
-                <com.google.android.material.button.MaterialButton
+                     />
+                <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityMemoryAssistant_BtnSetup"
                     android:id="@+id/btn_setup"
-                    style="@style/AppButton.Primary.Inline"
                     android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="8dp"
                     android:text="@string/mem_arch_btn_setup" />
             </LinearLayout>
-
             <!-- A3 degraded state (§15.2a, wording owner-approved verbatim):
                  shown while ANY database problem exists; the Analyze button
                  below is hard-disabled and these two buttons WORK. -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityMemoryAssistant_NotReadyContainer"
                 android:id="@+id/degraded_container"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
                 android:orientation="vertical"
                 android:visibility="gone">
-
-                <TextView
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityMemoryAssistant_16"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
                     android:text="@string/health_archivist_blocked"
-                    android:textColor="?attr/appTitleTextColor"
-                    android:textSize="14sp" />
-
-                <com.google.android.material.button.MaterialButton
+                     />
+                <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityMemoryAssistant_BtnDegradedRepair"
                     android:id="@+id/btn_degraded_repair"
-                    style="@style/Widget.Material3.Button.TonalButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="8dp"
                     android:text="@string/health_btn_repair" />
-
-                <com.google.android.material.button.MaterialButton
+                <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityMemoryAssistant_BtnDegradedRevert"
                     android:id="@+id/btn_degraded_revert"
-                    style="@style/Widget.Material3.Button.TonalButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="4dp"
                     android:text="@string/health_btn_revert" />
             </LinearLayout>
-
             <!-- Memory Analysis Type (Step 1.7, owner approved): the app's
                  two-column settings row, matching the Memory Engine row, with a
                  top-aligned dropdown choosing Associative Memories (default) or
                  Lorebook Memories. One run creates one kind — no "Both". -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityMemoryAssistant_RowAnalysisType"
                 android:id="@+id/row_analysis_type"
-                style="@style/Widget.App.Row.WithSubtitle"
-                android:layout_marginTop="20dp"
-                android:background="@null"
                 android:clickable="false"
                 android:focusable="false"
-                android:gravity="top">
-
+                >
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/memory_analysis_type_title" />
-
-                    <TextView
-                        style="@style/Widget.App.Row.Subtitle"
-                        android:layout_marginTop="6dp"
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityMemoryAssistant_22"
                         android:text="@string/memory_analysis_type_p1" />
-
-                    <TextView
-                        style="@style/Widget.App.Row.Subtitle"
-                        android:layout_marginTop="10dp"
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityMemoryAssistant_23"
                         android:text="@string/memory_analysis_type_p2" />
-
-                    <TextView
-                        style="@style/Widget.App.Row.Subtitle"
-                        android:layout_marginTop="10dp"
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityMemoryAssistant_23"
                         android:text="@string/memory_analysis_type_p3" />
                 </LinearLayout>
-
                 <TextView
                     android:id="@+id/text_analysis_type_value"
                     style="@style/Widget.App.Dropdown.CanonicalValue"
                     android:layout_width="wrap_content"
                     android:text="@string/memory_analysis_type_associative" />
             </LinearLayout>
-
             <!-- Analyze + Cancel (owner ruling, Aug 1 2026): the primary Analyze
                  button fills the row; a destructive Cancel button sits to its
                  right, shown only while a run is active. Both use the app's
                  shared button styles (this screen's earlier one-off styles were
                  not yet migrated). -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityMemoryAssistant_26"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                android:gravity="center_vertical"
                 android:orientation="horizontal">
-
-                <com.google.android.material.button.MaterialButton
+                <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityMemoryAssistant_BtnAnalyze"
                     android:id="@+id/btn_analyze"
-                    style="@style/AppButton.Primary"
-                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/memory_assistant_btn_idle"
-                    android:textSize="16sp" />
-
-                <com.google.android.material.button.MaterialButton
+                     />
+                <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityMemoryAssistant_BtnCancel"
                     android:id="@+id/btn_cancel"
-                    style="@style/AppButton.Destructive.Inline"
-                    android:layout_marginStart="8dp"
                     android:text="@string/btn_cancel"
-                    android:textSize="16sp"
                     android:visibility="gone" />
             </LinearLayout>
-
             <!-- Live analysis progress (approved pattern,
                  Memory System/plan_one_page.md): an indeterminate spinner and
                  "Analyzing Conversations" show while a run is active; once the
                  run's fixed conversation total is known, a determinate bar and
                  its percent appear beneath. Terminal outcomes use the status
                  block below, never this container. -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityMemoryAssistant_AnalysisProgressContainer"
                 android:id="@+id/analysis_progress_container"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:gravity="center_horizontal"
                 android:orientation="vertical"
                 android:visibility="gone">
-
                 <com.google.android.material.progressindicator.CircularProgressIndicator
                     android:id="@+id/analysis_spinner"
                     style="@style/Widget.Material3.CircularProgressIndicator"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:indeterminate="true" />
-
-                <TextView
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityMemoryAssistant_AnalysisHeading"
                     android:id="@+id/analysis_heading"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:gravity="center"
                     android:text="@string/memory_assistant_analyzing"
-                    android:textColor="?attr/appTitleTextColor"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-                <com.google.android.material.progressindicator.LinearProgressIndicator
+                     />
+                <com.google.android.material.progressindicator.LinearProgressIndicator style="@style/Widget.App.Preserved.LinearProgressIndicator.ActivityMemoryAssistant_AnalysisBar"
                     android:id="@+id/analysis_bar"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
                     android:visibility="gone" />
-
-                <TextView
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityMemoryAssistant_AnalysisPercent"
                     android:id="@+id/analysis_percent"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:gravity="center"
-                    android:textColor="?attr/appSubtleTextColor"
-                    android:textSize="14sp"
                     android:visibility="gone" />
             </LinearLayout>
-
             <!-- Post-run status block (spec: BENEATH the run button): Title
                  Case label (colored by severity, never color alone), the
                  explanation sentence, optional details, and an action button
                  that tells the user what to do next. -->
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityMemoryAssistant_StatusLabel"
                 android:id="@+id/status_label"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:gravity="center"
-                android:textColor="?attr/appTitleTextColor"
-                android:textSize="15sp"
-                android:textStyle="bold"
                 android:visibility="gone" />
-
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityMemoryAssistant_AnalysisPercent"
                 android:id="@+id/text_run_status"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:gravity="center"
-                android:textColor="?attr/appSubtleTextColor"
-                android:textSize="14sp"
                 android:visibility="gone" />
-
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityMemoryAssistant_StatusDetails"
                 android:id="@+id/status_details"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:gravity="center"
-                android:textColor="?attr/appSubtleTextColor"
-                android:textSize="13sp"
                 android:visibility="gone" />
-
-            <com.google.android.material.button.MaterialButton
+            <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityMemoryAssistant_BtnDegradedRepair"
                 android:id="@+id/btn_status_action"
-                style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal"
-                android:layout_marginTop="8dp"
                 android:visibility="gone" />
-
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityMemoryAssistant_LinkViewPending"
                 android:id="@+id/link_view_pending"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:gravity="center"
-                android:padding="8dp"
                 android:text="@string/memory_assistant_view_pending"
-                android:textColor="?attr/colorPrimary"
-                android:textSize="15sp"
-                android:textStyle="bold"
                 android:visibility="gone" />
-
             <!-- Stage 6A scan results: one Widget.App.ResultNotice per
                  conversation, added by the screen. -->
             <LinearLayout
                 android:id="@+id/scan_results_container"
                 style="@style/Widget.App.ResultNotice.Holder"
                 android:visibility="gone" />
-
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityMemoryAssistant_RecentHeader"
                 android:id="@+id/recent_header"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="28dp"
                 android:text="@string/memory_assistant_recent_header"
-                android:textColor="?attr/appTitleTextColor"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <View
+                 />
+            <View style="@style/Widget.App.Preserved.View.ActivityMemoryAssistant_41"
                 android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginTop="8dp"
-                android:background="?attr/colorSurfaceContainerHigh" />
-
+                 />
             <LinearLayout
                 android:id="@+id/runs_container"
                 android:layout_width="match_parent"

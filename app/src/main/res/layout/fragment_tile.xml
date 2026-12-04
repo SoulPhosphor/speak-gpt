@@ -22,32 +22,20 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:transitionName="function_tile">
-
-    <ImageView
+    <ImageView style="@style/Widget.App.Preserved.ImageView.FragmentTile_TileIcon"
         android:id="@+id/tile_icon"
-        android:layout_width="24dp"
-        android:layout_height="24dp"
-        android:layout_marginStart="16dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:srcCompat="@drawable/chatgpt_icon" />
-
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:layout_width="0dp"
+    <androidx.constraintlayout.widget.ConstraintLayout style="@style/Widget.App.Preserved.ConstraintLayout.FragmentTile_3"
         android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:layout_marginTop="16dp"
-        android:layout_marginEnd="8dp"
-        android:layout_marginBottom="16dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@+id/tile_icon"
         app:layout_constraintTop_toTopOf="parent">
-
-        <TextView
+        <TextView style="@style/Widget.App.Preserved.TextView.ActivityCardEntryEditor_LabelEntryKind"
             android:id="@+id/tile_title"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:ellipsize="marquee"
             android:focusable="true"
@@ -57,17 +45,12 @@
             android:scrollHorizontally="true"
             android:singleLine="true"
             android:text="Enable func"
-            android:textColor="?attr/appTitleTextColor"
-            android:textSize="16sp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
-
-        <TextView
+        <TextView style="@style/Widget.App.Preserved.TextView.FragmentTile_TileSubtitle"
             android:id="@+id/tile_subtitle"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
             android:ellipsize="marquee"
             android:focusable="true"
             android:focusableInTouchMode="true"
@@ -76,12 +59,9 @@
             android:scrollHorizontally="true"
             android:singleLine="true"
             android:text="Off"
-            android:textSize="12sp"
-            android:textStyle="bold"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/tile_title" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
 </androidx.constraintlayout.widget.ConstraintLayout>

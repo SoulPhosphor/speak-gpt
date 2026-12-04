@@ -21,21 +21,17 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/action_bar"
         style="@style/Widget.App.ActionBar">
-
         <ImageButton
             android:id="@+id/btn_back"
             style="@style/Widget.App.ActionBar.BackButton" />
-
         <TextView
             android:id="@+id/activity_title"
             style="@style/Widget.App.ActionBar.Title.NearBack"
             android:text="@string/tile_log_cabin_title"
             app:layout_constraintEnd_toStartOf="@+id/btn_export_logs" />
-
         <ImageButton
             android:id="@+id/btn_export_logs"
             style="@style/Widget.App.ActionBar.SecondaryButton"
@@ -43,48 +39,36 @@
             android:tooltipText="@string/export_logs"
             android:src="@drawable/ic_export_notes"
             app:srcCompat="@drawable/ic_export_notes" />
-
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <ScrollView
+    <ScrollView style="@style/Widget.App.Preserved.ScrollView.ActivityActiveMemories_Scroll"
         android:id="@+id/scroll"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
         android:clipToPadding="false"
-        android:paddingBottom="24dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/action_bar">
-
-        <LinearLayout
+        <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAdvancedMemorySettings_6"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="20dp">
-
+            >
             <!-- Logging Preferences: first row (owner instruction); opens the
                  screen that used to be reached from Settings. -->
             <LinearLayout
                 android:id="@+id/row_logging_preferences"
                 style="@style/Widget.App.Row.WithSubtitle">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/tile_alert_debug_menu_title" />
-
                     <TextView
                         style="@style/Widget.App.Row.Subtitle"
                         android:text="@string/tile_alert_debug_menu_subtitle" />
                 </LinearLayout>
-
                 <ImageView
                     style="@style/Widget.App.Row.Chevron"
                     android:contentDescription="@string/tile_alert_debug_menu_title" />
             </LinearLayout>
-
             <!-- ============ Logs ============ -->
             <!-- Plain "label >" rows, not tiles: tapping a row opens that log.
                  Logs are local-only and always available (CLAUDE.md: the Logger
@@ -92,364 +76,231 @@
                  Alerts, Errors & Logs (owner instruction, Aug 16 2026): every
                  log lives in its own screen now, reached from The Log Cabin row
                  in Settings. Rows unchanged from where they lived before. -->
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityLogCabin_13"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="16dp"
                 android:text="@string/alert_debug_section_logs"
-                android:textColor="?attr/colorPrimary"
-                android:textSize="18sp"
-                android:textStyle="bold" />
-
-            <LinearLayout
+                 />
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityLogCabin_RowCrashLog"
                 android:id="@+id/row_crash_log"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true"
-                android:gravity="center_vertical"
-                android:minHeight="56dp"
                 android:orientation="horizontal"
-                android:paddingVertical="12dp">
-
-                <TextView
-                    android:layout_width="0dp"
+                >
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityAudioDebugging_10"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/tile_crash_log_title"
-                    android:textColor="?attr/appTextColor"
-                    android:textSize="16sp" />
-
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_marginStart="12dp"
+                     />
+                <ImageView style="@style/Widget.App.Preserved.ImageView.ActivityAlertDebugMenu_141"
                     android:contentDescription="@string/tile_crash_log_title"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="?attr/appSubtleTextColor" />
+                     />
             </LinearLayout>
-
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityLogCabin_RowEventLog"
                 android:id="@+id/row_event_log"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true"
-                android:gravity="center_vertical"
-                android:minHeight="56dp"
                 android:orientation="horizontal"
-                android:paddingVertical="12dp">
-
-                <TextView
-                    android:layout_width="0dp"
+                >
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityAudioDebugging_10"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/tile_events_log_title"
-                    android:textColor="?attr/appTextColor"
-                    android:textSize="16sp" />
-
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_marginStart="12dp"
+                     />
+                <ImageView style="@style/Widget.App.Preserved.ImageView.ActivityAlertDebugMenu_141"
                     android:contentDescription="@string/tile_events_log_title"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="?attr/appSubtleTextColor" />
+                     />
             </LinearLayout>
-
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityLogCabin_RowEventLog"
                 android:id="@+id/row_memory_log"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true"
-                android:gravity="center_vertical"
-                android:minHeight="56dp"
                 android:orientation="horizontal"
-                android:paddingVertical="12dp">
-
-                <TextView
-                    android:layout_width="0dp"
+                >
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityAudioDebugging_10"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/title_memory_log"
-                    android:textColor="?attr/appTextColor"
-                    android:textSize="16sp" />
-
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_marginStart="12dp"
+                     />
+                <ImageView style="@style/Widget.App.Preserved.ImageView.ActivityAlertDebugMenu_141"
                     android:contentDescription="@string/title_memory_log"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="?attr/appSubtleTextColor" />
+                     />
             </LinearLayout>
-
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityLogCabin_RowEventLog"
                 android:id="@+id/row_whisper_perf_log"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true"
-                android:gravity="center_vertical"
-                android:minHeight="56dp"
                 android:orientation="horizontal"
-                android:paddingVertical="12dp">
-
-                <TextView
-                    android:layout_width="0dp"
+                >
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityAudioDebugging_10"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/title_whisper_perf_log"
-                    android:textColor="?attr/appTextColor"
-                    android:textSize="16sp" />
-
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_marginStart="12dp"
+                     />
+                <ImageView style="@style/Widget.App.Preserved.ImageView.ActivityAlertDebugMenu_141"
                     android:contentDescription="@string/title_whisper_perf_log"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="?attr/appSubtleTextColor" />
+                     />
             </LinearLayout>
-
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityLogCabin_RowEventLog"
                 android:id="@+id/row_memory_usage_log"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true"
-                android:gravity="center_vertical"
-                android:minHeight="56dp"
                 android:orientation="horizontal"
-                android:paddingVertical="12dp">
-
-                <TextView
-                    android:layout_width="0dp"
+                >
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityAudioDebugging_10"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/title_memory_usage_log"
-                    android:textColor="?attr/appTextColor"
-                    android:textSize="16sp" />
-
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_marginStart="12dp"
+                     />
+                <ImageView style="@style/Widget.App.Preserved.ImageView.ActivityAlertDebugMenu_141"
                     android:contentDescription="@string/title_memory_usage_log"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="?attr/appSubtleTextColor" />
+                     />
             </LinearLayout>
-
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityLogCabin_RowEventLog"
                 android:id="@+id/row_provider_fail_log"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true"
-                android:gravity="center_vertical"
-                android:minHeight="56dp"
                 android:orientation="horizontal"
-                android:paddingVertical="12dp">
-
-                <TextView
-                    android:layout_width="0dp"
+                >
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityAudioDebugging_10"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/title_provider_fail_log"
-                    android:textColor="?attr/appTextColor"
-                    android:textSize="16sp" />
-
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_marginStart="12dp"
+                     />
+                <ImageView style="@style/Widget.App.Preserved.ImageView.ActivityAlertDebugMenu_141"
                     android:contentDescription="@string/title_provider_fail_log"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="?attr/appSubtleTextColor" />
+                     />
             </LinearLayout>
-
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityLogCabin_RowEventLog"
                 android:id="@+id/row_response_lifecycle_log"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true"
-                android:gravity="center_vertical"
-                android:minHeight="56dp"
                 android:orientation="horizontal"
-                android:paddingVertical="12dp">
-
-                <TextView
-                    android:layout_width="0dp"
+                >
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityAudioDebugging_10"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/title_response_lifecycle_log"
-                    android:textColor="?attr/appTextColor"
-                    android:textSize="16sp" />
-
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_marginStart="12dp"
+                     />
+                <ImageView style="@style/Widget.App.Preserved.ImageView.ActivityAlertDebugMenu_141"
                     android:contentDescription="@string/title_response_lifecycle_log"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="?attr/appSubtleTextColor" />
+                     />
             </LinearLayout>
-
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityLogCabin_RowEventLog"
                 android:id="@+id/row_image_gen_errors_log"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true"
-                android:gravity="center_vertical"
-                android:minHeight="56dp"
                 android:orientation="horizontal"
-                android:paddingVertical="12dp">
-
-                <TextView
-                    android:layout_width="0dp"
+                >
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityAudioDebugging_10"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/title_image_gen_errors_log"
-                    android:textColor="?attr/appTextColor"
-                    android:textSize="16sp" />
-
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_marginStart="12dp"
+                     />
+                <ImageView style="@style/Widget.App.Preserved.ImageView.ActivityAlertDebugMenu_141"
                     android:contentDescription="@string/title_image_gen_errors_log"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="?attr/appSubtleTextColor" />
+                     />
             </LinearLayout>
-
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityLogCabin_RowEventLog"
                 android:id="@+id/row_image_gen_log"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true"
-                android:gravity="center_vertical"
-                android:minHeight="56dp"
                 android:orientation="horizontal"
-                android:paddingVertical="12dp">
-
-                <TextView
-                    android:layout_width="0dp"
+                >
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityAudioDebugging_10"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/title_image_gen_log"
-                    android:textColor="?attr/appTextColor"
-                    android:textSize="16sp" />
-
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_marginStart="12dp"
+                     />
+                <ImageView style="@style/Widget.App.Preserved.ImageView.ActivityAlertDebugMenu_141"
                     android:contentDescription="@string/title_image_gen_log"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="?attr/appSubtleTextColor" />
+                     />
             </LinearLayout>
-
             <!-- Indexing Log: directly below Image Generation Log (owner, Nov 25 2026). -->
             <LinearLayout
                 android:id="@+id/row_indexing_log"
                 style="@style/Widget.App.Row.TitleOnly">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/title_indexing_log" />
                 </LinearLayout>
-
                 <ImageView
                     style="@style/Widget.App.Row.Chevron"
                     android:contentDescription="@string/title_indexing_log" />
             </LinearLayout>
-
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityLogCabin_RowEventLog"
                 android:id="@+id/row_tts_lifecycle_log"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true"
-                android:gravity="center_vertical"
-                android:minHeight="56dp"
                 android:orientation="horizontal"
-                android:paddingVertical="12dp">
-
-                <TextView
-                    android:layout_width="0dp"
+                >
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityAudioDebugging_10"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/title_tts_lifecycle_log"
-                    android:textColor="?attr/appTextColor"
-                    android:textSize="16sp" />
-
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_marginStart="12dp"
+                     />
+                <ImageView style="@style/Widget.App.Preserved.ImageView.ActivityAlertDebugMenu_141"
                     android:contentDescription="@string/title_tts_lifecycle_log"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="?attr/appSubtleTextColor" />
+                     />
             </LinearLayout>
-
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityLogCabin_RowEventLog"
                 android:id="@+id/row_damaged_chat_files"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true"
-                android:gravity="center_vertical"
-                android:minHeight="56dp"
                 android:orientation="horizontal"
-                android:paddingVertical="12dp">
-
-                <TextView
-                    android:layout_width="0dp"
+                >
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityAudioDebugging_10"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/title_damaged_chat_files"
-                    android:textColor="?attr/appTextColor"
-                    android:textSize="16sp" />
-
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_marginStart="12dp"
+                     />
+                <ImageView style="@style/Widget.App.Preserved.ImageView.ActivityAlertDebugMenu_141"
                     android:contentDescription="@string/title_damaged_chat_files"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="?attr/appSubtleTextColor" />
+                     />
             </LinearLayout>
-
             <!-- System Logs: last row on the screen (owner instruction). -->
             <LinearLayout
                 android:id="@+id/row_system_log"
                 style="@style/Widget.App.Row.TitleOnly">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/system_logs_title" />
                 </LinearLayout>
-
                 <ImageView
                     style="@style/Widget.App.Row.Chevron"
                     android:contentDescription="@string/system_logs_title" />

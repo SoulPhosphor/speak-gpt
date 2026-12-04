@@ -18,13 +18,8 @@
 -->
 <!-- Non-tappable section header inside a memory list — the visible Archive
      section at the bottom of every roleplay card list (spec §5). -->
-<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+<TextView style="@style/Widget.App.Preserved.TextView.ViewMemorySectionHeader_RowHeader" xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/row_header"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingHorizontal="24dp"
-    android:paddingTop="20dp"
-    android:paddingBottom="4dp"
-    android:textColor="?attr/colorPrimary"
-    android:textSize="14sp"
-    android:textStyle="bold" />
+     />

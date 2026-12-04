@@ -6,7 +6,6 @@
         style="@style/Widget.App.QuickSettings.Segment.Top"
         android:clickable="true"
         android:focusable="true">
-
         <TextView
             android:id="@+id/textView71"
             style="@style/Widget.App.QuickTile.Label"
@@ -14,11 +13,8 @@
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
-
-        <TextView
+        <TextView style="@style/Widget.App.Preserved.TextView.ViewModelProviderControls_TextModel"
             android:id="@+id/text_model"
-            style="@style/Widget.App.QuickTile.Value"
-            android:layout_width="0dp"
             android:clickable="false"
             android:focusable="false"
             app:layout_constraintBottom_toBottomOf="parent"
@@ -26,12 +22,10 @@
             app:layout_constraintStart_toEndOf="@+id/textView71"
             app:layout_constraintTop_toTopOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/provider_mode_tile"
         style="@style/Widget.App.QuickSettings.Segment.Middle"
         android:visibility="gone">
-
         <TextView
             android:id="@+id/text_provider_label"
             style="@style/Widget.App.QuickTile.Label"
@@ -39,17 +33,13 @@
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
-
-        <TextView
+        <TextView style="@style/Widget.App.Preserved.TextView.ViewModelProviderControls_TextModel"
             android:id="@+id/dropdown_provider_mode"
-            style="@style/Widget.App.QuickTile.Value"
-            android:layout_width="0dp"
             android:text="@string/choose_provider_routing_automatic"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@+id/btn_edit_provider_routing"
             app:layout_constraintStart_toEndOf="@+id/text_provider_label"
             app:layout_constraintTop_toTopOf="parent" />
-
         <!-- Hidden in Only mode, where the gear sits on the Provider row. -->
         <ImageView
             android:id="@+id/btn_edit_provider_routing"
@@ -59,7 +49,6 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
     <!-- Provider: shown only while Provider Mode is Only. Lists the recent
          Only-mode providers for this model; the gear opens Choose Provider
          and replaces the Provider Mode row's gear while this row shows. -->
@@ -67,7 +56,6 @@
         android:id="@+id/provider_tile"
         style="@style/Widget.App.QuickSettings.Segment.Middle"
         android:visibility="gone">
-
         <TextView
             android:id="@+id/text_provider_title"
             style="@style/Widget.App.QuickTile.Label"
@@ -75,16 +63,12 @@
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
-
-        <TextView
+        <TextView style="@style/Widget.App.Preserved.TextView.ViewModelProviderControls_TextModel"
             android:id="@+id/dropdown_provider"
-            style="@style/Widget.App.QuickTile.Value"
-            android:layout_width="0dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@+id/btn_edit_provider_routing_only"
             app:layout_constraintStart_toEndOf="@+id/text_provider_title"
             app:layout_constraintTop_toTopOf="parent" />
-
         <ImageView
             android:id="@+id/btn_edit_provider_routing_only"
             style="@style/Widget.App.QuickSettings.Gear"
@@ -93,14 +77,12 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/row_reasoning"
         style="@style/Widget.App.QuickSettings.Segment.Middle"
         android:clickable="true"
         android:focusable="true"
         android:visibility="gone">
-
         <TextView
             android:id="@+id/textView_reasoning_title"
             style="@style/Widget.App.QuickTile.Label"
@@ -108,15 +90,11 @@
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
-
-        <TextView
+        <TextView style="@style/Widget.App.Preserved.TextView.ViewModelProviderControls_TextModel"
             android:id="@+id/text_reasoning_effort"
-            style="@style/Widget.App.QuickTile.Value"
-            android:layout_width="0dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toEndOf="@+id/textView_reasoning_title"
             app:layout_constraintTop_toTopOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
 </merge>

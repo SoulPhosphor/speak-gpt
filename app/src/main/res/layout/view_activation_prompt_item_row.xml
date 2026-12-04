@@ -24,13 +24,10 @@
      (choosing an activation prompt for a chat, from Quick Settings) keeps
      the separate "checked tile" layout in view_activation_prompt_item.xml,
      unchanged. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ViewActivationPromptItemRow_Ui" xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/ui"
-    style="@style/Widget.App.Row.TitleOnly"
-    android:paddingHorizontal="20dp">
-
+    >
     <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
         <TextView
             android:id="@+id/activation_label"
             style="@style/Widget.App.Row.Title"
@@ -38,7 +35,6 @@
             android:lines="1"
             android:text="Activation prompt" />
     </LinearLayout>
-
     <ImageView
         android:id="@+id/activation_prompt_chevron"
         style="@style/Widget.App.Row.Chevron"

@@ -26,21 +26,18 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/action_bar"
         style="@style/Widget.App.ActionBar"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
-
         <ImageButton
             android:id="@+id/btn_back"
             style="@style/Widget.App.ActionBar.BackButton"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
-
         <TextView
             android:id="@+id/activity_title"
             style="@style/Widget.App.ActionBar.Title"
@@ -50,30 +47,21 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <ScrollView
+    <ScrollView style="@style/Widget.App.Preserved.ScrollView.ActivityActiveMemories_Scroll"
         android:id="@+id/scroll"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
         android:clipToPadding="false"
-        android:paddingBottom="24dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/action_bar">
-
-        <LinearLayout
+        <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAdvancedMemorySettings_6"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="20dp">
-
+            >
             <!-- No-model state explanation (decision 8, owner-authored). -->
-            <TextView
-                style="@style/Widget.App.Screen.Intro"
-                android:paddingTop="16dp"
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityAiSystemSettings_7"
                 android:text="@string/summarizer_intro" />
-
             <LinearLayout style="@style/Widget.App.Row.Toggle">
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
                     <TextView
@@ -88,86 +76,65 @@
                     style="@style/Widget.App.Row.Switch"
                     android:contentDescription="@string/summarizer_titles_toggle" />
             </LinearLayout>
-
             <!-- ============ Use Summarizer for New Chats ============ -->
             <LinearLayout style="@style/Widget.App.Row.Toggle">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/summarizer_new_chats_toggle" />
-
                     <TextView
                         style="@style/Widget.App.Row.Subtitle"
                         android:text="@string/summarizer_new_chats_toggle_hint" />
                 </LinearLayout>
-
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/switch_summarizer_new_chats"
                     style="@style/Widget.App.Row.Switch" />
             </LinearLayout>
-
             <!-- ============ Always Resummarize Changed Sections ============ -->
             <LinearLayout style="@style/Widget.App.Row.Toggle">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/summarizer_always_resummarize_toggle" />
-
                     <TextView
                         style="@style/Widget.App.Row.Subtitle"
                         android:text="@string/summarizer_always_resummarize_hint" />
                 </LinearLayout>
-
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/switch_summarizer_always_resummarize"
                     style="@style/Widget.App.Row.Switch" />
             </LinearLayout>
-
             <!-- ============ Complete Messages (default for new chats) ============ -->
             <LinearLayout style="@style/Widget.App.Row.Number">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/summarizer_complete_messages" />
-
                     <TextView
                         style="@style/Widget.App.Row.Subtitle"
                         android:text="@string/summarizer_complete_messages_hint" />
                 </LinearLayout>
-
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/field_complete_messages"
                     style="@style/Widget.App.Row.Number.Field"
                     android:ems="4"
                     android:maxLength="4" />
             </LinearLayout>
-
             <!-- ============ Compaction Average Token Amount ============ -->
             <LinearLayout style="@style/Widget.App.Row.Number">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/summarizer_compaction_tokens" />
-
                     <TextView
                         style="@style/Widget.App.Row.Subtitle"
                         android:text="@string/summarizer_compaction_tokens_hint" />
                 </LinearLayout>
-
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/field_compaction_tokens"
                     style="@style/Widget.App.Row.Number.Field"
                     android:ems="6" />
             </LinearLayout>
-
             <!-- ============ Maximum Compaction Token Amount ============ -->
             <LinearLayout style="@style/Widget.App.Row.Number">
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
@@ -185,142 +152,103 @@
                     android:maxLength="10"
                     android:imeOptions="actionDone" />
             </LinearLayout>
-
             <!-- ============ Customize Prompt Summaries ============
                  Opens Summarizer Prompts (owner ruling, Oct 3 2026). -->
             <LinearLayout
                 android:id="@+id/row_summarizer_prompts"
                 style="@style/Widget.App.Row.WithSubtitle">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/summarizer_prompts_row_title" />
-
                     <TextView
                         style="@style/Widget.App.Row.Subtitle"
                         android:text="@string/summarizer_prompts_row_subtitle" />
                 </LinearLayout>
-
                 <ImageView
                     style="@style/Widget.App.Row.Chevron"
                     android:contentDescription="@string/summarizer_prompts_row_title" />
             </LinearLayout>
-
             <!-- ============ Summary Model ============ -->
             <TextView
                 style="@style/Widget.App.Section.Title"
                 android:text="@string/summarizer_section_model" />
-
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivitySummarizerSettings_RowSummarizerEndpoint"
                 android:id="@+id/row_summarizer_endpoint"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingTop="12dp"
-                android:paddingBottom="12dp">
-
+                >
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/summarizer_row_endpoint" />
-
                     <TextView
                         style="@style/Widget.App.Row.Subtitle"
                         android:text="@string/summarizer_row_endpoint_hint" />
                 </LinearLayout>
-
-                <LinearLayout
+                <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityCampaignDetail_16"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:gravity="center_vertical"
                     android:orientation="horizontal">
-
-                    <TextView
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivitySummarizerSettings_TextSummarizerEndpointValue"
                         android:id="@+id/text_summarizer_endpoint_value"
-                        style="@style/Widget.App.Dropdown.CanonicalValue"
-                        android:layout_width="0dp"
                         android:layout_weight="1"
                         android:text="@string/dropdown_select" />
-
-                    <ImageButton
+                    <ImageButton style="@style/Widget.App.Preserved.ImageButton.ActivitySummarizerSettings_BtnEditSummarizerEndpoint"
                         android:id="@+id/btn_edit_summarizer_endpoint"
-                        style="@style/Widget.App.QuickTile.EditButton"
-                        android:layout_marginStart="8dp"
-                        android:layout_marginEnd="0dp"
                         android:contentDescription="@string/summarizer_edit_endpoint_desc"
                         android:src="@drawable/ic_settings"
                         android:tooltipText="@string/summarizer_edit_endpoint_desc" />
                 </LinearLayout>
             </LinearLayout>
-
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivitySummarizerSettings_RowSummarizerEndpoint"
                 android:id="@+id/row_summarizer_model"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingTop="12dp"
-                android:paddingBottom="12dp">
-
+                >
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/summarizer_row_model" />
-
                     <TextView
                         style="@style/Widget.App.Row.Subtitle"
                         android:text="@string/summarizer_row_model_hint" />
                 </LinearLayout>
-
-                <TextView
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivitySummarizerSettings_TextSummarizerModelValue"
                     android:id="@+id/text_summarizer_model_value"
-                    style="@style/Widget.App.Dropdown.CanonicalValue"
                     android:layout_width="match_parent"
-                    android:layout_marginTop="8dp"
                     android:text="@string/dropdown_select" />
-
-                <com.google.android.material.button.MaterialButton
+                <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityMemoryBackupRestore_BtnChangeManualLocation"
                     android:id="@+id/btn_view_all_summarizer_models"
-                    style="@style/AppButton.Primary"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
                     android:text="@string/choose_provider_view_all_models" />
             </LinearLayout>
-
             <LinearLayout
                 android:id="@+id/section_summarizer_routing"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:visibility="gone">
-
                 <TextView
                     style="@style/Widget.App.Section.Title"
                     android:text="@string/summarizer_routing_title" />
-
                 <TextView
                     style="@style/Widget.App.Section.Hint"
                     android:text="@string/summarizer_routing_hint" />
-
-                <TextView
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivitySummarizerSettings_TextSummarizerRoutingValue"
                     android:id="@+id/text_summarizer_routing_value"
-                    style="@style/Widget.App.Dropdown.CanonicalValue"
                     android:layout_width="match_parent"
-                    android:layout_marginTop="12dp"
                     android:text="@string/choose_provider_routing_automatic" />
             </LinearLayout>
-
             <!-- ============ Summarizer parameters ============
                  What Summarizer requests send; like Quick Settings, selecting
                  a model loads its own saved

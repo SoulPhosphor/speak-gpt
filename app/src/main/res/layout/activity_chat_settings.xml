@@ -12,21 +12,18 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/action_bar"
         style="@style/Widget.App.ActionBar"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
-
         <ImageButton
             android:id="@+id/btn_back"
             style="@style/Widget.App.ActionBar.BackButton"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
-
         <TextView
             android:id="@+id/activity_title"
             style="@style/Widget.App.ActionBar.Title"
@@ -36,27 +33,20 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <ScrollView
+    <ScrollView style="@style/Widget.App.Preserved.ScrollView.ActivityActiveMemories_Scroll"
         android:id="@+id/scroll"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
         android:clipToPadding="false"
-        android:paddingBottom="24dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/action_bar">
-
-        <LinearLayout
+        <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAdvancedMemorySettings_6"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="20dp">
-
+            >
             <TextView style="@style/Widget.App.Section.Title"
                 android:text="@string/chat_settings_section_appearance" />
-
             <LinearLayout style="@style/Widget.App.Row.Toggle">
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
                     <TextView style="@style/Widget.App.Row.Title" android:text="@string/appearance_profile_images" />
@@ -66,7 +56,6 @@
                     android:id="@+id/switch_profile_images"
                     style="@style/Widget.App.Row.Switch" />
             </LinearLayout>
-
             <LinearLayout style="@style/Widget.App.Row.Toggle">
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
                     <TextView style="@style/Widget.App.Row.Title" android:text="@string/appearance_names" />
@@ -76,7 +65,6 @@
                     android:id="@+id/switch_names"
                     style="@style/Widget.App.Row.Switch" />
             </LinearLayout>
-
             <LinearLayout style="@style/Widget.App.Row.Toggle">
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
                     <TextView style="@style/Widget.App.Row.Title" android:text="@string/appearance_ai_bubble" />
@@ -86,7 +74,6 @@
                     android:id="@+id/switch_ai_bubble"
                     style="@style/Widget.App.Row.Switch" />
             </LinearLayout>
-
             <LinearLayout style="@style/Widget.App.Row.Toggle">
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
                     <TextView style="@style/Widget.App.Row.Title" android:text="@string/appearance_user_bubble" />
@@ -96,10 +83,8 @@
                     android:id="@+id/switch_user_bubble"
                     style="@style/Widget.App.Row.Switch" />
             </LinearLayout>
-
             <TextView style="@style/Widget.App.Section.Title"
                 android:text="@string/chat_settings_section_information" />
-
             <LinearLayout style="@style/Widget.App.Row.Toggle">
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
                     <TextView style="@style/Widget.App.Row.Title" android:text="@string/appearance_model_names" />
@@ -109,7 +94,6 @@
                     android:id="@+id/switch_model_names"
                     style="@style/Widget.App.Row.Switch" />
             </LinearLayout>
-
             <LinearLayout style="@style/Widget.App.Row.Toggle">
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
                     <TextView style="@style/Widget.App.Row.Title" android:text="@string/appearance_token_usage" />
@@ -119,7 +103,6 @@
                     android:id="@+id/switch_token_usage"
                     style="@style/Widget.App.Row.Switch" />
             </LinearLayout>
-
             <LinearLayout style="@style/Widget.App.Row.Toggle">
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
                     <TextView style="@style/Widget.App.Row.Title" android:text="@string/appearance_user_tokens" />
@@ -129,7 +112,6 @@
                     android:id="@+id/switch_user_tokens"
                     style="@style/Widget.App.Row.Switch" />
             </LinearLayout>
-
             <LinearLayout style="@style/Widget.App.Row.Toggle">
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
                     <TextView
@@ -140,7 +122,6 @@
                     android:id="@+id/switch_show_thinking"
                     style="@style/Widget.App.Row.Switch" />
             </LinearLayout>
-
             <LinearLayout style="@style/Widget.App.Row.Toggle">
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
                     <TextView
@@ -151,7 +132,6 @@
                     android:id="@+id/switch_thinking_indicator"
                     style="@style/Widget.App.Row.Switch" />
             </LinearLayout>
-
             <LinearLayout style="@style/Widget.App.Row.Toggle">
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
                     <TextView
@@ -165,10 +145,8 @@
                     android:id="@+id/switch_show_message_number"
                     style="@style/Widget.App.Row.Switch" />
             </LinearLayout>
-
             <TextView style="@style/Widget.App.Section.Title"
                 android:text="@string/chat_settings_section_interface" />
-
             <LinearLayout style="@style/Widget.App.Row.Toggle">
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
                     <TextView style="@style/Widget.App.Row.Title" android:text="@string/appearance_staggered_responses" />
@@ -178,7 +156,6 @@
                     android:id="@+id/switch_staggered_responses"
                     style="@style/Widget.App.Row.Switch" />
             </LinearLayout>
-
             <LinearLayout style="@style/Widget.App.Row.Toggle">
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
                     <TextView
@@ -189,7 +166,6 @@
                     android:id="@+id/switch_top_positioned_audio_control"
                     style="@style/Widget.App.Row.Switch" />
             </LinearLayout>
-
             <LinearLayout style="@style/Widget.App.Row.Toggle">
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
                     <TextView style="@style/Widget.App.Row.Title" android:text="@string/chat_settings_highlight_full_size_attachments" />
@@ -199,7 +175,6 @@
                     android:id="@+id/switch_highlight_full_size_attachments"
                     style="@style/Widget.App.Row.Switch" />
             </LinearLayout>
-
             <LinearLayout style="@style/Widget.App.Row.Toggle">
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
                     <TextView style="@style/Widget.App.Row.Title" android:text="@string/appearance_hardware_keyboard_shortcuts" />
@@ -209,7 +184,6 @@
                     android:id="@+id/switch_hardware_keyboard_shortcuts"
                     style="@style/Widget.App.Row.Switch" />
             </LinearLayout>
-
             <LinearLayout style="@style/Widget.App.Row.Toggle">
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
                     <TextView
@@ -220,7 +194,6 @@
                     android:id="@+id/switch_scroll_navigation"
                     style="@style/Widget.App.Row.Switch" />
             </LinearLayout>
-
             <!-- Shown only while Show Chat Scrolling Navigation is on. -->
             <RadioGroup
                 android:id="@+id/group_scroll_navigation_side"
@@ -234,18 +207,14 @@
                     style="@style/Widget.App.Row.Radio"
                     android:text="@string/chat_settings_scroll_navigation_right" />
             </RadioGroup>
-
             <TextView style="@style/Widget.App.Section.Title.BeforeField"
                 android:text="@string/chat_behavior_section_identity" />
-
             <TextView
                 style="@style/Widget.App.Field.Label"
                 android:text="@string/chat_behavior_default_username" />
-
             <TextView
                 style="@style/Widget.App.Field.Hint"
                 android:text="@string/chat_behavior_default_username_hint" />
-
             <LinearLayout style="@style/Widget.App.Row.Toggle">
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
                     <TextView style="@style/Widget.App.Row.Title" android:text="@string/chat_behavior_apply_previous_chats" />
@@ -255,13 +224,11 @@
                     android:id="@+id/switch_apply_previous_chats"
                     style="@style/Widget.App.Row.Switch" />
             </LinearLayout>
-
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/field_default_username"
                 style="@style/Widget.App.Field.Box"
                 android:inputType="textPersonName|textCapWords"
                 android:singleLine="true" />
-
             <LinearLayout style="@style/Widget.App.Row.Toggle">
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
                     <TextView
@@ -272,13 +239,10 @@
                     android:id="@+id/switch_roleplay_names_replace_glamour"
                     style="@style/Widget.App.Row.Switch" />
             </LinearLayout>
-
-            <com.google.android.material.button.MaterialButton
+            <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityCampaignDetail_BtnCampaignTeardown"
                 android:id="@+id/rebuild_search_index"
-                style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
                 android:text="@string/search_rebuild" />
         </LinearLayout>
     </ScrollView>

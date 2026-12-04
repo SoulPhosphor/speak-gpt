@@ -19,22 +19,14 @@
 <!-- One Memory Filters dropdown row: the canonical label and control share a
      line, and the control fills the remaining width. The value is the tap
      target and opens the shared border-continuous AppDropdown menu. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ViewMemoryFilterDropdown_1" xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginTop="12dp"
-    android:layout_marginBottom="6dp"
-    android:gravity="center_vertical"
     android:orientation="horizontal">
-
     <TextView
         android:id="@+id/label"
         style="@style/Widget.App.Dropdown.CanonicalLabel" />
-
-    <TextView
+    <TextView style="@style/Widget.App.Preserved.TextView.ActivityProviderFilterPanel_ValueAlphabetical"
         android:id="@+id/value"
-        style="@style/Widget.App.Dropdown.CanonicalValue"
-        android:layout_width="0dp"
-        android:layout_marginStart="12dp"
         android:layout_weight="1" />
 </LinearLayout>

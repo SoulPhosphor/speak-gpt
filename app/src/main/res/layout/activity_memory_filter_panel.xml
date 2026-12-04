@@ -28,61 +28,47 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/action_bar"
         style="@style/Widget.App.ActionBar">
-
         <TextView
             android:id="@+id/activity_title"
             style="@style/Widget.App.ActionBar.Title.LeftAligned"
             android:text="@string/title_memory_filters" />
-
         <ImageButton
             android:id="@+id/btn_close"
             style="@style/Widget.App.ActionBar.CloseButton"
             android:contentDescription="@string/mem_filter_close"
             android:tooltipText="@string/mem_filter_close" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <ScrollView
+    <ScrollView style="@style/Widget.App.Preserved.ScrollView.ActivityActiveMemories_Scroll"
         android:id="@+id/scroll"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
         android:clipToPadding="false"
-        android:paddingBottom="24dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/action_bar">
-
-        <LinearLayout
+        <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityActiveMemories_ActiveMemoriesContent"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="20dp"
-            android:paddingTop="8dp">
-
+            >
             <LinearLayout
                 android:id="@+id/sections"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
-
                 <!-- Filter sections are appended here from
                      MemoryFilterPanelActivity. -->
             </LinearLayout>
-
             <!-- Reset Filters: the shared destructive button, one third of the
                  screen width (set in code) and centered, with its label
                  centered inside it. -->
-            <com.google.android.material.button.MaterialButton
+            <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityMemoryFilterPanel_BtnResetFilters"
                 android:id="@+id/btn_reset_filters"
-                style="@style/AppButton.Destructive"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal"
-                android:layout_marginTop="24dp"
                 android:text="@string/mem_filter_reset_full" />
         </LinearLayout>
     </ScrollView>

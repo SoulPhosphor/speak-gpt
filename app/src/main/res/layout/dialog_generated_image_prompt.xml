@@ -5,79 +5,53 @@
      short reminder the model receives each turn; it starts read-only and only
      becomes editable through Edit, so the user can revise what is sent without
      touching the original prompt. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout style="@style/Widget.App.Preserved.LinearLayout.DialogGeneratedImagePrompt_1" xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingStart="24dp"
-    android:paddingTop="20dp"
-    android:paddingEnd="16dp"
-    android:paddingBottom="16dp">
-
-    <LinearLayout
+    >
+    <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_14"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
         android:orientation="horizontal">
-
-        <TextView
+        <TextView style="@style/Widget.App.Preserved.TextView.DialogGeneratedImagePrompt_PromptDialogTitle"
             android:id="@+id/prompt_dialog_title"
-            style="@style/Widget.App.Row.Title"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/image_gen_prompt_title" />
-
-        <ImageButton
+        <ImageButton style="@style/Widget.App.Preserved.ImageButton.ActivityProfileImageFraming_BtnFlip"
             android:id="@+id/btn_prompt_close"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/btn_close"
             android:src="@drawable/ic_close"
             android:tooltipText="@string/btn_close" />
     </LinearLayout>
-
-    <androidx.core.widget.NestedScrollView
+    <androidx.core.widget.NestedScrollView style="@style/Widget.App.Preserved.NestedScrollView.DialogGeneratedImagePrompt_5"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:maxHeight="380dp"
-        android:paddingEnd="8dp">
-
+        >
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
-
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_10"
                 android:id="@+id/prompt_dialog_text"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="?attr/appTextColor"
                 android:textIsSelectable="true"
-                android:textSize="16sp" />
-
+                 />
             <TextView
                 android:id="@+id/summary_dialog_title"
                 style="@style/Widget.App.Section.Title"
                 android:text="@string/image_gen_summary_title" />
-
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.DialogGeneratedImagePrompt_SummaryDialogText"
                 android:id="@+id/summary_dialog_text"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:textColor="?attr/appTextColor"
                 android:textIsSelectable="true"
-                android:textSize="16sp" />
-
-            <com.google.android.material.textfield.TextInputEditText
+                 />
+            <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.DialogGeneratedImagePrompt_SummaryDialogField"
                 android:id="@+id/summary_dialog_field"
-                style="@style/Widget.App.Field.Box"
-                android:layout_marginTop="4dp"
-                android:gravity="top"
                 android:hint="@string/image_gen_summary_edit_hint"
                 android:inputType="textMultiLine|textCapSentences"
                 android:minLines="3"
@@ -86,29 +60,21 @@
                 android:visibility="gone" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
-
-    <LinearLayout
+    <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.DialogGeneratedImagePrompt_11"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:gravity="end"
         android:orientation="horizontal">
-
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_prompt_summary_cancel"
             style="@style/AppButton.Destructive.Inline"
             android:text="@string/btn_cancel"
             android:visibility="gone" />
-
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_prompt_summary_edit"
             style="@style/AppButton.Primary.Inline"
             android:text="@string/image_gen_summary_edit" />
-
-        <com.google.android.material.button.MaterialButton
+        <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivitySummarizerPrompts_BtnGo"
             android:id="@+id/btn_prompt_summary_save"
-            style="@style/AppButton.Primary.Inline"
-            android:layout_marginStart="8dp"
             android:text="@string/btn_save"
             android:visibility="gone" />
     </LinearLayout>

@@ -27,31 +27,24 @@
      split as the Companion list. Subtitle maxLines is overridden to 3 to match
      the editor's Short Description cap - a genuinely multi-line value, not fake
      spacing. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivitySettings_TileCharacters" xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/ui"
-    style="@style/Widget.App.Row.WithSubtitle"
-    android:paddingHorizontal="20dp">
-
+    >
     <ImageView
         android:id="@+id/persona_avatar"
         style="@style/Widget.App.Row.ProfileImage"
         android:contentDescription="@string/profile_image_default_personal_avatar_desc" />
-
     <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
         <TextView
             android:id="@+id/persona_label"
             style="@style/Widget.App.Row.Title"
             android:ellipsize="end"
             android:lines="1"
             android:text="Persona" />
-
-        <TextView
+        <TextView style="@style/Widget.App.Preserved.TextView.ViewApiEndpointItem_EndpointHost"
             android:id="@+id/persona_subtitle"
-            style="@style/Widget.App.Row.Subtitle"
-            android:layout_marginTop="2dp" />
+             />
     </LinearLayout>
-
     <!-- Purely decorative - the whole row above is the tap target (ui's own
          click listener); this never intercepts a tap of its own. -->
     <ImageView

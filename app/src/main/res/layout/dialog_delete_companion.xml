@@ -16,25 +16,20 @@
 * limitations under the License.
 **************************************************************************/
 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout style="@style/Widget.App.Preserved.LinearLayout.DialogBackupUnlockField_1" xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingHorizontal="24dp"
-    android:paddingTop="8dp">
-
-    <TextView
+    >
+    <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_10"
         android:id="@+id/text_delete_body"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textColor="?attr/appTextColor"
-        android:textSize="16sp" />
-
-    <CheckBox
+         />
+    <CheckBox style="@style/Widget.App.Preserved.CheckBox.DialogDeleteCompanion_CheckDeleteMemories"
         android:id="@+id/check_delete_memories"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
         android:text="@string/mem_comp_delete_also_memories"
-        android:textColor="?attr/appTextColor" />
+         />
 </LinearLayout>

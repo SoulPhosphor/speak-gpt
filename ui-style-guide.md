@@ -2676,3 +2676,1212 @@ style definitions were introduced. Other memory-list layouts are unchanged.
 Parallel-model Allow Image Generation control: `view_parallel_model_image_policy.xml` uses `Widget.App.ParallelModels.AllowImages` (shared Row.Toggle alias), Row.TextColumn/Title/Subtitle/Switch. Prepared, unexposed component only; no setup/settings page or device visual audit is claimed.
 
 Parallel response group controls: `view_parallel_response_controls.xml` uses `Widget.App.ParallelResponse.Controls` / `.Tab`, Row.Subtitle status, subtitle-color primary star, and shared destructive inline stop buttons. The selected answer retains the ordinary text, reasoning, image and action rendering. Source inspection only; instrumentation and device acceptance pending.
+
+
+## Preserved Layout Variants
+
+These variants lift existing layout attributes into the shared stylesheet without changing values. They preserve the original parent style. Identical attribute sets are shared only by the same widget class. Dimension names identify the widget class, property, and exact former value; different properties and different classes stay independent.
+
+This is an extraction checkpoint, not a claim of completed screen conversion. Runtime styling and rendered verification are still required. Do not use these variants to invent new UI; use the semantic component families documented above. A preserved difference remains a variant until an explicit design change authorizes changing it.
+
+`python3 .github/scripts/verify-appearance-extraction.py` expands the lifted attributes and checks them against the pre-extraction layout contract. It also checks that every extracted dimension retains its exact number and unit. This check does not replace emulator screenshots.
+
+### Extracted Styles and Consumers
+
+| Shared Style | Original Parent | Consumers (`layout:id`, or original element index) |
+|---|---|---|
+| `Widget.App.Preserved.ConstraintLayout.ActivityAboutNew_BackgroundDecoration` | Theme/default widget style | `activity_about_new.xml:background_decoration`, `activity_activation.xml:background_decoration`, `activity_purpose.xml:background_decoration`, `activity_terms.xml:background_decoration`, `activity_welcome.xml:background_decoration` |
+| `Widget.App.Preserved.ConstraintLayout.ActivityAboutNew_Tl` | Theme/default widget style | `activity_about_new.xml:tl`, `activity_activation.xml:tl`, `activity_purpose.xml:tl`, `activity_terms.xml:tl`, `activity_welcome.xml:tl` |
+| `Widget.App.Preserved.ConstraintLayout.ActivityAboutNew_Tr` | Theme/default widget style | `activity_about_new.xml:tr`, `activity_activation.xml:tr`, `activity_purpose.xml:tr`, `activity_terms.xml:tr`, `activity_welcome.xml:tr` |
+| `Widget.App.Preserved.BlurView.ActivityAboutNew_ForegroundBlur` | Theme/default widget style | `activity_about_new.xml:foreground_blur`, `activity_activation.xml:foreground_blur`, `activity_purpose.xml:foreground_blur`, `activity_terms.xml:foreground_blur`, `activity_welcome.xml:foreground_blur` |
+| `Widget.App.Preserved.ConstraintLayout.ActivityAboutNew_Scrollable` | Theme/default widget style | `activity_about_new.xml:scrollable`, `activity_activation.xml:9`, `activity_purpose.xml:9`, `activity_settings.xml:scrollable`, `activity_terms.xml:9`, `fragment_edit_bias_config.xml:1`, `fragment_report_content.xml:2` |
+| `Widget.App.Preserved.LinearLayout.ActivityAboutNew_ConstraintLayoutiufthkjbl` | Theme/default widget style | `activity_about_new.xml:constraintLayoutiufthkjbl`, `activity_about_new.xml:constraintLayoutjhsdridrth` |
+| `Widget.App.Preserved.MaterialButton.ActivityAboutNew_BtnGithub` | `Widget.Material3.Button.TonalButton` | `activity_about_new.xml:btn_github`, `activity_about_new.xml:btn_projects`, `activity_about_new.xml:btn_donate`, `activity_about_new.xml:btn_terms`, `activity_about_new.xml:btn_privacy` |
+| `Widget.App.Preserved.LinearLayout.ActivityAboutNew_ConstraintLayout` | Theme/default widget style | `activity_about_new.xml:constraintLayout` |
+| `Widget.App.Preserved.TextView.ActivityAboutNew_AppVer` | Theme/default widget style | `activity_about_new.xml:app_ver` |
+| `Widget.App.Preserved.ImageButton.ActivityAboutNew_BtnBack` | Theme/default widget style | `activity_about_new.xml:btn_back` |
+| `Widget.App.Preserved.ImageView.ActivityAboutNew_AppIcon` | Theme/default widget style | `activity_about_new.xml:app_icon` |
+| `Widget.App.Preserved.TextView.ActivityAboutNew_TextView78` | Theme/default widget style | `activity_about_new.xml:textView78` |
+| `Widget.App.Preserved.ScrollView.ActivityActivation_8` | Theme/default widget style | `activity_activation.xml:8`, `activity_alert_sounds.xml:scroll`, `activity_app_appearance.xml:scroll`, `activity_backup_options.xml:scroll`, `activity_characters.xml:scrollable`, `activity_chat_behaviors.xml:scroll`, `activity_chat_outline.xml:scroll`, `activity_edit_persona.xml:scroll`, `activity_embedding_model.xml:scroll`, `activity_legacy_chat_converter.xml:5`, `activity_lorebook_settings.xml:scroll`, `activity_memory_assistant.xml:scroll`, `activity_memory_backup_restore.xml:scroll`, `activity_memory_browser_settings.xml:scroll`, `activity_memory_context_helper_settings.xml:scroll`, `activity_memory_context_helper_tool_api.xml:scroll`, `activity_memory_handling_preferences.xml:scroll`, `activity_memory_scanner_tool_api.xml:scroll`, `activity_memory_search_test.xml:scroll`, `activity_purpose.xml:8`, `activity_restore_options.xml:scroll`, `activity_terms.xml:8`, `activity_welcome.xml:8` |
+| `Widget.App.Preserved.ImageView.ActivityActivation_Logo` | Theme/default widget style | `activity_activation.xml:logo`, `activity_purpose.xml:logo`, `activity_terms.xml:logo` |
+| `Widget.App.Preserved.TextView.ActivityActivation_TextView` | Theme/default widget style | `activity_activation.xml:textView` |
+| `Widget.App.Preserved.TextView.ActivityActivation_TextView2` | Theme/default widget style | `activity_activation.xml:textView2` |
+| `Widget.App.Preserved.MaterialButton.ActivityActivation_BtnNext` | `Widget.Material3.Button.TonalButton` | `activity_activation.xml:btn_next` |
+| `Widget.App.Preserved.TextView.ActivityActivation_TextView3` | Theme/default widget style | `activity_activation.xml:textView3`, `activity_terms.xml:textView3`, `activity_terms.xml:textView79` |
+| `Widget.App.Preserved.TextInputLayout.ActivityActivation_TextInputLayout` | Theme/default widget style | `activity_activation.xml:textInputLayout`, `activity_activation.xml:textInputLayout7` |
+| `Widget.App.Preserved.TextInputEditText.ActivityActivation_Password` | Theme/default widget style | `activity_activation.xml:password`, `activity_activation.xml:username`, `activity_logit_bias_list.xml:field_token`, `activity_logit_bias_list.xml:field_token_id`, `activity_logit_bias_list.xml:field_logit_bias`, `activity_lorebooks_list.xml:field_search`, `fragment_edit_api_endpoint.xml:field_label`, `fragment_edit_api_endpoint.xml:field_model`, `fragment_edit_api_endpoint.xml:field_max_tokens`, `fragment_edit_api_endpoint.xml:field_context_window`, `fragment_edit_api_endpoint.xml:field_end_separator`, `fragment_edit_api_endpoint.xml:field_prefix`, `fragment_edit_api_endpoint.xml:field_host`, `fragment_edit_api_endpoint.xml:field_chat_endpoint`, `fragment_edit_api_endpoint.xml:field_auth_type`, `fragment_edit_bias_config.xml:field_logit_bias_label`, `fragment_edit_lorebook_entry.xml:field_label`, `fragment_model_selector.xml:field_search_text` |
+| `Widget.App.Preserved.TextView.ActivityActivation_TextView21` | Theme/default widget style | `activity_activation.xml:textView21` |
+| `Widget.App.Preserved.ConstraintLayout.ActivityActivation_DebugFeatures` | Theme/default widget style | `activity_activation.xml:debug_features` |
+| `Widget.App.Preserved.CircularProgressIndicator.ActivityActivation_CircularProgressIndicator` | Theme/default widget style | `activity_activation.xml:circularProgressIndicator` |
+| `Widget.App.Preserved.TextView.ActivityActivation_TextView47` | Theme/default widget style | `activity_activation.xml:textView47` |
+| `Widget.App.Preserved.ListView.ActivityActivationPromptList_ListView` | Theme/default widget style | `activity_activation_prompt_list.xml:list_view`, `activity_api_endpoint_list.xml:list_view`, `activity_lorebook_entries.xml:list_view`, `activity_lorebooks_list.xml:list_view`, `activity_memory_list.xml:list_view`, `activity_memory_list_simple.xml:list_view`, `activity_persona_list.xml:list_view`, `activity_prompt_memory_list.xml:list_view`, `activity_system_prompts_list.xml:list_view` |
+| `Widget.App.Preserved.ScrollView.ActivityActiveMemories_Scroll` | Theme/default widget style | `activity_active_memories.xml:scroll`, `activity_advanced_memory_settings.xml:scroll`, `activity_ai_system_settings.xml:scroll`, `activity_alert_debug_menu.xml:scroll`, `activity_api_endpoint_editor.xml:scroll`, `activity_api_endpoint_editor_new.xml:scroll`, `activity_appearance.xml:scroll`, `activity_audio_debugging.xml:scroll`, `activity_campaign_detail.xml:scroll`, `activity_card_entry_editor.xml:scroll`, `activity_character_card.xml:scroll`, `activity_chat_settings.xml:scroll`, `activity_choose_provider.xml:scroll`, `activity_companion_detail.xml:scroll`, `activity_conversation_summary.xml:scroll`, `activity_damaged_chat_log.xml:scroll`, `activity_default_images.xml:scroll`, `activity_log_cabin.xml:scroll`, `activity_memory_assistant_advanced_settings.xml:scroll`, `activity_memory_controls.xml:scroll`, `activity_memory_editor.xml:scroll`, `activity_memory_filter_panel.xml:scroll`, `activity_memory_manager.xml:scroll`, `activity_memory_possible_match_review.xml:scroll`, `activity_model_cleanup.xml:scroll`, `activity_profile_image_properties.xml:scroll`, `activity_provider_filter_panel.xml:scroll`, `activity_recovery_backup.xml:scroll`, `activity_roleplay_hub.xml:scroll`, `activity_summarizer_prompts.xml:scroll`, `activity_summarizer_settings.xml:scroll`, `activity_world_detail.xml:scroll` |
+| `Widget.App.Preserved.LinearLayout.ActivityActiveMemories_ActiveMemoriesContent` | Theme/default widget style | `activity_active_memories.xml:active_memories_content`, `activity_memory_filter_panel.xml:6` |
+| `Widget.App.Preserved.ConstraintLayout.ActivityAdvancedMemorySettings_ActionBar` | Theme/default widget style | `activity_advanced_memory_settings.xml:action_bar`, `activity_campaign_detail.xml:action_bar`, `activity_card_entry_editor.xml:action_bar`, `activity_character_card.xml:action_bar`, `activity_companion_detail.xml:action_bar`, `activity_lorebook_debug.xml:action_bar`, `activity_memory_assistant.xml:action_bar`, `activity_memory_possible_match_review.xml:action_bar`, `activity_profile_images.xml:action_bar`, `activity_recovery_backup.xml:action_bar`, `activity_world_detail.xml:action_bar` |
+| `Widget.App.Preserved.ImageButton.ActivityAdvancedMemorySettings_BtnBack` | Theme/default widget style | `activity_advanced_memory_settings.xml:btn_back`, `activity_campaign_detail.xml:btn_back`, `activity_card_entry_editor.xml:btn_back`, `activity_character_card.xml:btn_back`, `activity_companion_detail.xml:btn_back`, `activity_lorebook_debug.xml:btn_back`, `activity_memory_assistant.xml:btn_back`, `activity_memory_possible_match_review.xml:btn_back`, `activity_profile_images.xml:btn_back`, `activity_profile_images.xml:btn_cancel_selection`, `activity_recovery_backup.xml:btn_back`, `activity_world_detail.xml:btn_back` |
+| `Widget.App.Preserved.LinearLayout.ActivityAdvancedMemorySettings_6` | Theme/default widget style | `activity_advanced_memory_settings.xml:6`, `activity_ai_system_settings.xml:6`, `activity_alert_debug_menu.xml:6`, `activity_appearance.xml:6`, `activity_audio_debugging.xml:6`, `activity_campaign_detail.xml:7`, `activity_card_entry_editor.xml:6`, `activity_character_card.xml:7`, `activity_chat_settings.xml:6`, `activity_companion_detail.xml:6`, `activity_damaged_chat_log.xml:7`, `activity_default_images.xml:6`, `activity_log_cabin.xml:7`, `activity_memory_assistant_advanced_settings.xml:6`, `activity_memory_controls.xml:6`, `activity_memory_editor.xml:8`, `activity_memory_manager.xml:6`, `activity_model_cleanup.xml:6`, `activity_profile_image_properties.xml:6`, `activity_reasoning_settings.xml:7`, `activity_roleplay_hub.xml:6`, `activity_summarizer_settings.xml:6`, `activity_world_detail.xml:7` |
+| `Widget.App.Preserved.TextView.ActivityAdvancedMemorySettings_7` | Theme/default widget style | `activity_advanced_memory_settings.xml:7`, `activity_alert_debug_menu.xml:7`, `activity_audio_debugging.xml:7` |
+| `Widget.App.Preserved.TextView.ActivityAdvancedMemorySettings_8` | Theme/default widget style | `activity_advanced_memory_settings.xml:8`, `activity_audio_debugging.xml:8`, `activity_campaign_detail.xml:8`, `activity_card_entry_editor.xml:text_entry_section`, `activity_character_card.xml:9`, `activity_companion_detail.xml:12`, `activity_world_detail.xml:8` |
+| `Widget.App.Preserved.TextView.ActivityAdvancedMemorySettings_TextMemoryStatus` | Theme/default widget style | `activity_advanced_memory_settings.xml:text_memory_status` |
+| `Widget.App.Preserved.MaterialButton.ActivityAdvancedMemorySettings_BtnRebuildIndex` | Theme/default widget style | `activity_advanced_memory_settings.xml:btn_rebuild_index`, `activity_companion_detail.xml:btn_approve`, `activity_companion_detail.xml:btn_save` |
+| `Widget.App.Preserved.TextView.ActivityAdvancedMemorySettings_TextIndexStatus` | Theme/default widget style | `activity_advanced_memory_settings.xml:text_index_status`, `activity_companion_detail.xml:16` |
+| `Widget.App.Preserved.TextView.ActivityAiSystemSettings_7` | `Widget.App.Screen.Intro` | `activity_ai_system_settings.xml:7`, `activity_appearance.xml:7`, `activity_legacy_chat_converter.xml:7`, `activity_memory_assistant_advanced_settings.xml:7`, `activity_memory_controls.xml:7`, `activity_model_cleanup.xml:7`, `activity_summarizer_settings.xml:7` |
+| `Widget.App.Preserved.LinearLayout.ActivityAiSystemSettings_RowApiProfiles` | `Widget.App.Row.WithSubtitle` | `activity_ai_system_settings.xml:row_api_profiles` |
+| `Widget.App.Preserved.LinearLayout.ActivityAiSystemSettings_RowModelCleanup` | `Widget.App.Row.WithSubtitle` | `activity_ai_system_settings.xml:row_model_cleanup` |
+| `Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_8` | Theme/default widget style | `activity_alert_debug_menu.xml:8`, `activity_alert_debug_menu.xml:20`, `activity_alert_debug_menu.xml:32`, `activity_alert_debug_menu.xml:44`, `activity_alert_debug_menu.xml:56`, `activity_alert_debug_menu.xml:68`, `activity_alert_debug_menu.xml:73`, `activity_alert_debug_menu.xml:78`, `activity_audio_debugging.xml:24` |
+| `Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_9` | Theme/default widget style | `activity_alert_debug_menu.xml:9`, `activity_alert_debug_menu.xml:21`, `activity_alert_debug_menu.xml:33`, `activity_alert_debug_menu.xml:45`, `activity_alert_debug_menu.xml:57`, `activity_alert_debug_menu.xml:69`, `activity_alert_debug_menu.xml:74`, `activity_alert_debug_menu.xml:79`, `activity_alert_debug_menu.xml:138`, `sheet_conversation_preview.xml:7`, `view_archivist_run_row.xml:2`, `view_assistant_bot_message.xml:42`, `view_assistant_user_message.xml:30`, `view_embedding_model_row.xml:3`, `view_flat_chat_row.xml:5`, `view_quick_settings_memory_block.xml:lorebook_check_list` |
+| `Widget.App.Preserved.TextView.ActivityAlertDebugMenu_10` | Theme/default widget style | `activity_alert_debug_menu.xml:10`, `activity_alert_debug_menu.xml:22`, `activity_alert_debug_menu.xml:34`, `activity_alert_debug_menu.xml:46`, `activity_alert_debug_menu.xml:58`, `activity_alert_debug_menu.xml:70`, `activity_alert_debug_menu.xml:75`, `activity_alert_debug_menu.xml:80`, `activity_alert_debug_menu.xml:139`, `activity_recovery_backup.xml:text_result`, `dialog_delete_companion.xml:text_delete_body`, `dialog_generated_image_prompt.xml:prompt_dialog_text`, `view_embedding_model_row.xml:model_row_title` |
+| `Widget.App.Preserved.TextView.ActivityAlertDebugMenu_11` | Theme/default widget style | `activity_alert_debug_menu.xml:11`, `activity_alert_debug_menu.xml:23`, `activity_alert_debug_menu.xml:35`, `activity_alert_debug_menu.xml:47`, `activity_alert_debug_menu.xml:59`, `activity_alert_debug_menu.xml:71`, `activity_alert_debug_menu.xml:76`, `activity_alert_debug_menu.xml:81`, `activity_alert_debug_menu.xml:140`, `activity_companion_detail.xml:10`, `view_archivist_run_row.xml:run_type`, `view_archivist_run_row.xml:run_result`, `view_embedding_model_row.xml:model_row_subtitle` |
+| `Widget.App.Preserved.MaterialSwitch.ActivityAlertDebugMenu_SwitchMemoryDebug` | Theme/default widget style | `activity_alert_debug_menu.xml:switch_memory_debug`, `activity_alert_debug_menu.xml:switch_whisper_perf`, `activity_alert_debug_menu.xml:switch_memory_usage`, `activity_alert_debug_menu.xml:switch_log_chat_failures`, `activity_alert_debug_menu.xml:switch_response_lifecycle`, `activity_alert_debug_menu.xml:switch_image_gen_errors`, `activity_alert_debug_menu.xml:switch_successful_image_tracking`, `activity_alert_debug_menu.xml:switch_tts_lifecycle`, `activity_audio_debugging.xml:switch_transcription_sound`, `activity_audio_debugging.xml:switch_log_energy`, `activity_audio_debugging.xml:switch_log_webrtc`, `activity_audio_debugging.xml:switch_log_silero`, `activity_audio_debugging.xml:switch_audio_health` |
+| `Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_13` | Theme/default widget style | `activity_alert_debug_menu.xml:13`, `activity_alert_debug_menu.xml:25`, `activity_alert_debug_menu.xml:37`, `activity_alert_debug_menu.xml:49`, `activity_alert_debug_menu.xml:61`, `activity_alert_debug_menu.xml:83`, `activity_alert_debug_menu.xml:90` |
+| `Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_14` | Theme/default widget style | `activity_alert_debug_menu.xml:14`, `activity_alert_debug_menu.xml:26`, `activity_alert_debug_menu.xml:38`, `activity_alert_debug_menu.xml:50`, `activity_alert_debug_menu.xml:62`, `activity_alert_debug_menu.xml:84`, `activity_alert_debug_menu.xml:91`, `activity_memory_editor.xml:38`, `activity_summarizer_prompts.xml:8`, `dialog_add_to_card.xml:2`, `dialog_chat_export.xml:3`, `dialog_generated_image_prompt.xml:2`, `view_card_entry.xml:2`, `view_card_section.xml:2`, `view_embedding_model_row.xml:2`, `view_flat_chat_row.xml:6`, `view_memory_pending_card.xml:3`, `view_review_memory_card.xml:3` |
+| `Widget.App.Preserved.TextView.ActivityAlertDebugMenu_15` | Theme/default widget style | `activity_alert_debug_menu.xml:15`, `activity_alert_debug_menu.xml:18`, `activity_alert_debug_menu.xml:27`, `activity_alert_debug_menu.xml:30`, `activity_alert_debug_menu.xml:39`, `activity_alert_debug_menu.xml:42`, `activity_alert_debug_menu.xml:51`, `activity_alert_debug_menu.xml:54`, `activity_alert_debug_menu.xml:63`, `activity_alert_debug_menu.xml:66`, `activity_alert_debug_menu.xml:85`, `activity_alert_debug_menu.xml:88`, `activity_alert_debug_menu.xml:92`, `activity_alert_debug_menu.xml:95`, `view_quick_settings_lorebook_toggle_row.xml:row_name`, `view_quick_settings_summarizer_block.xml:7` |
+| `Widget.App.Preserved.EditText.ActivityAlertDebugMenu_FieldMemoryMaxLogs` | `Widget.App.Field.NumberBlank` | `activity_alert_debug_menu.xml:field_memory_max_logs`, `activity_alert_debug_menu.xml:field_memory_max_days`, `activity_alert_debug_menu.xml:field_whisper_max_logs`, `activity_alert_debug_menu.xml:field_whisper_max_days`, `activity_alert_debug_menu.xml:field_memusage_max_logs`, `activity_alert_debug_menu.xml:field_memusage_max_days`, `activity_alert_debug_menu.xml:field_provider_fail_max_logs`, `activity_alert_debug_menu.xml:field_provider_fail_max_days`, `activity_alert_debug_menu.xml:field_response_lifecycle_max_logs`, `activity_alert_debug_menu.xml:field_response_lifecycle_max_days`, `activity_alert_debug_menu.xml:field_tts_lifecycle_max_logs`, `activity_alert_debug_menu.xml:field_tts_lifecycle_max_days`, `activity_alert_debug_menu.xml:field_image_gen_max_info`, `activity_alert_debug_menu.xml:field_image_gen_max_days` |
+| `Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_17` | Theme/default widget style | `activity_alert_debug_menu.xml:17`, `activity_alert_debug_menu.xml:29`, `activity_alert_debug_menu.xml:41`, `activity_alert_debug_menu.xml:53`, `activity_alert_debug_menu.xml:65`, `activity_alert_debug_menu.xml:87`, `activity_alert_debug_menu.xml:94` |
+| `Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_RowAudioDebugging` | Theme/default widget style | `activity_alert_debug_menu.xml:row_audio_debugging` |
+| `Widget.App.Preserved.ImageView.ActivityAlertDebugMenu_141` | Theme/default widget style | `activity_alert_debug_menu.xml:141`, `activity_log_cabin.xml:16`, `activity_log_cabin.xml:19`, `activity_log_cabin.xml:22`, `activity_log_cabin.xml:25`, `activity_log_cabin.xml:28`, `activity_log_cabin.xml:31`, `activity_log_cabin.xml:34`, `activity_log_cabin.xml:37`, `activity_log_cabin.xml:40`, `activity_log_cabin.xml:47`, `activity_log_cabin.xml:50` |
+| `Widget.App.Preserved.LinearLayout.ActivityApiEndpointEditor_9` | Theme/default widget style | `activity_api_endpoint_editor.xml:9`, `activity_api_endpoint_editor_new.xml:9` |
+| `Widget.App.Preserved.TextInputEditText.ActivityApiEndpointEditor_FieldLabel` | `Widget.App.Field.Box` | `activity_api_endpoint_editor.xml:field_label`, `activity_api_endpoint_editor.xml:field_model`, `activity_api_endpoint_editor.xml:field_timeout`, `activity_api_endpoint_editor.xml:field_response_time`, `activity_api_endpoint_editor.xml:field_max_tokens`, `activity_api_endpoint_editor.xml:field_end_separator`, `activity_api_endpoint_editor.xml:field_prefix`, `activity_api_endpoint_editor.xml:field_host`, `activity_api_endpoint_editor.xml:field_chat_endpoint`, `activity_api_endpoint_editor.xml:field_speech_endpoint`, `activity_api_endpoint_editor.xml:field_api_key`, `activity_api_endpoint_editor.xml:field_auth_type`, `activity_api_endpoint_editor.xml:field_provider_discovery_path`, `activity_api_endpoint_editor_new.xml:field_label`, `activity_api_endpoint_editor_new.xml:field_host`, `activity_api_endpoint_editor_new.xml:field_chat_endpoint`, `activity_api_endpoint_editor_new.xml:field_speech_endpoint`, `activity_api_endpoint_editor_new.xml:field_api_key`, `activity_api_endpoint_editor_new.xml:field_auth_type`, `activity_api_endpoint_editor_new.xml:field_model`, `activity_api_endpoint_editor_new.xml:field_timeout`, `activity_api_endpoint_editor_new.xml:field_response_time`, `activity_api_endpoint_editor_new.xml:field_max_tokens`, `activity_api_endpoint_editor_new.xml:field_end_separator`, `activity_api_endpoint_editor_new.xml:field_prefix`, `activity_api_endpoint_editor_new.xml:field_provider_discovery_path` |
+| `Widget.App.Preserved.TextView.ActivityApiEndpointEditor_TextFieldLabelError` | Theme/default widget style | `activity_api_endpoint_editor.xml:text_field_label_error`, `activity_api_endpoint_editor.xml:text_field_host_error`, `activity_api_endpoint_editor_new.xml:text_field_label_error`, `activity_api_endpoint_editor_new.xml:text_field_host_error` |
+| `Widget.App.Preserved.LinearLayout.ActivityApiEndpointEditor_13` | Theme/default widget style | `activity_api_endpoint_editor.xml:13`, `activity_api_endpoint_editor.xml:22`, `activity_api_endpoint_editor.xml:25`, `activity_api_endpoint_editor.xml:40`, `activity_api_endpoint_editor.xml:46`, `activity_api_endpoint_editor.xml:49`, `activity_api_endpoint_editor.xml:52`, `activity_api_endpoint_editor.xml:56`, `activity_api_endpoint_editor.xml:60`, `activity_api_endpoint_editor.xml:64`, `activity_api_endpoint_editor_new.xml:13`, `activity_api_endpoint_editor_new.xml:17`, `activity_api_endpoint_editor_new.xml:21`, `activity_api_endpoint_editor_new.xml:25`, `activity_api_endpoint_editor_new.xml:28`, `activity_api_endpoint_editor_new.xml:32`, `activity_api_endpoint_editor_new.xml:41`, `activity_api_endpoint_editor_new.xml:44`, `activity_api_endpoint_editor_new.xml:59`, `activity_api_endpoint_editor_new.xml:65` |
+| `Widget.App.Preserved.LinearLayout.ActivityApiEndpointEditor_RowChooseProvider` | `Widget.App.Row.WithSubtitle` | `activity_api_endpoint_editor.xml:row_choose_provider`, `activity_api_endpoint_editor_new.xml:row_choose_provider` |
+| `Widget.App.Preserved.ParameterSectionHeader.ActivityApiEndpointEditor_HeaderStreaming` | Theme/default widget style | `activity_api_endpoint_editor.xml:header_streaming`, `activity_api_endpoint_editor.xml:32`, `activity_api_endpoint_editor.xml:34`, `activity_api_endpoint_editor.xml:36`, `activity_api_endpoint_editor.xml:38`, `activity_api_endpoint_editor_new.xml:header_streaming`, `activity_api_endpoint_editor_new.xml:51`, `activity_api_endpoint_editor_new.xml:53`, `activity_api_endpoint_editor_new.xml:55`, `activity_api_endpoint_editor_new.xml:57` |
+| `Widget.App.Preserved.LinearLayout.ActivityApiEndpointEditor_RowStreaming` | `Widget.App.CheckOption.Row` | `activity_api_endpoint_editor.xml:row_streaming`, `activity_api_endpoint_editor_new.xml:row_streaming` |
+| `Widget.App.Preserved.TextView.ActivityApiEndpointEditor_43` | `Widget.App.Section.Title` | `activity_api_endpoint_editor.xml:43`, `activity_api_endpoint_editor.xml:81`, `activity_api_endpoint_editor_new.xml:62`, `activity_api_endpoint_editor_new.xml:81`, `activity_choose_provider.xml:9`, `activity_choose_provider.xml:12` |
+| `Widget.App.Preserved.TextView.ActivityApiEndpointEditor_44` | `Widget.App.Section.Hint` | `activity_api_endpoint_editor.xml:44`, `activity_api_endpoint_editor_new.xml:63`, `activity_choose_provider.xml:10` |
+| `Widget.App.Preserved.TextInputEditText.ActivityApiEndpointEditor_FieldContextWindow` | `Widget.App.Field.Box` | `activity_api_endpoint_editor.xml:field_context_window`, `activity_api_endpoint_editor_new.xml:field_context_window` |
+| `Widget.App.Preserved.LinearLayout.ActivityApiEndpointEditor_67` | Theme/default widget style | `activity_api_endpoint_editor.xml:67`, `activity_api_endpoint_editor.xml:82`, `activity_api_endpoint_editor_new.xml:68`, `activity_api_endpoint_editor_new.xml:82` |
+| `Widget.App.Preserved.LinearLayout.ActivityApiEndpointEditor_ImageCapabilityHeader` | Theme/default widget style | `activity_api_endpoint_editor.xml:image_capability_header`, `activity_api_endpoint_editor_new.xml:image_capability_header` |
+| `Widget.App.Preserved.TextView.ActivityApiEndpointEditor_72` | `Widget.App.Section.Title` | `activity_api_endpoint_editor.xml:72`, `activity_api_endpoint_editor_new.xml:72`, `sheet_conversation_preview.xml:preview_title` |
+| `Widget.App.Preserved.ImageView.ActivityApiEndpointEditor_ImageCapabilityChevron` | Theme/default widget style | `activity_api_endpoint_editor.xml:image_capability_chevron`, `activity_api_endpoint_editor_new.xml:image_capability_chevron` |
+| `Widget.App.Preserved.LinearLayout.ActivityApiEndpointEditor_ImageCapabilityBody` | Theme/default widget style | `activity_api_endpoint_editor.xml:image_capability_body`, `activity_api_endpoint_editor_new.xml:image_capability_body`, `activity_choose_provider.xml:section_preferred_order` |
+| `Widget.App.Preserved.TextView.ActivityApiEndpointEditor_ImageCapabilityEmpty` | `Widget.App.Section.Hint` | `activity_api_endpoint_editor.xml:image_capability_empty`, `activity_api_endpoint_editor_new.xml:image_capability_empty` |
+| `Widget.App.Preserved.LinearLayout.ActivityApiEndpointEditor_ImageCapabilityRows` | Theme/default widget style | `activity_api_endpoint_editor.xml:image_capability_rows`, `activity_api_endpoint_editor_new.xml:image_capability_rows`, `activity_memory_possible_match_review.xml:6`, `view_embedding_model_row.xml:1` |
+| `Widget.App.Preserved.MaterialButton.ActivityApiEndpointEditor_BtnClearImageCapability` | `AppButton.Destructive` | `activity_api_endpoint_editor.xml:btn_clear_image_capability`, `activity_api_endpoint_editor_new.xml:btn_clear_image_capability` |
+| `Widget.App.Preserved.MaterialButton.ActivityApiEndpointEditor_BtnClearToolCapability` | `AppButton.Destructive` | `activity_api_endpoint_editor.xml:btn_clear_tool_capability`, `activity_api_endpoint_editor_new.xml:btn_clear_tool_capability` |
+| `Widget.App.Preserved.ImageView.ActivityAppearance_9` | `Widget.App.Row.Icon` | `activity_appearance.xml:9`, `activity_appearance.xml:14`, `activity_appearance.xml:19`, `activity_settings.xml:12`, `activity_settings.xml:18`, `activity_settings.xml:24`, `activity_settings.xml:30`, `activity_settings.xml:36`, `activity_settings.xml:42`, `activity_settings.xml:48`, `activity_settings.xml:54`, `activity_settings.xml:60`, `activity_settings.xml:66`, `activity_settings.xml:74` |
+| `Widget.App.Preserved.LinearLayout.ActivityAudioDebugging_9` | Theme/default widget style | `activity_audio_debugging.xml:9`, `activity_audio_debugging.xml:15` |
+| `Widget.App.Preserved.TextView.ActivityAudioDebugging_10` | Theme/default widget style | `activity_audio_debugging.xml:10`, `activity_audio_debugging.xml:16`, `activity_audio_debugging.xml:19`, `activity_audio_debugging.xml:22`, `activity_audio_debugging.xml:25`, `activity_campaign_detail.xml:20`, `activity_campaign_detail.xml:23`, `activity_campaign_detail.xml:26`, `activity_campaign_detail.xml:29`, `activity_companion_detail.xml:14`, `activity_log_cabin.xml:15`, `activity_log_cabin.xml:18`, `activity_log_cabin.xml:21`, `activity_log_cabin.xml:24`, `activity_log_cabin.xml:27`, `activity_log_cabin.xml:30`, `activity_log_cabin.xml:33`, `activity_log_cabin.xml:36`, `activity_log_cabin.xml:39`, `activity_log_cabin.xml:46`, `activity_log_cabin.xml:49` |
+| `Widget.App.Preserved.TextView.ActivityAudioDebugging_12` | Theme/default widget style | `activity_audio_debugging.xml:12`, `activity_audio_debugging.xml:14`, `activity_audio_debugging.xml:27`, `activity_campaign_detail.xml:text_party_empty`, `activity_card_entry_editor.xml:38` |
+| `Widget.App.Preserved.TextView.ActivityAudioDebugging_13` | Theme/default widget style | `activity_audio_debugging.xml:13`, `activity_campaign_detail.xml:37`, `activity_character_card.xml:41`, `activity_world_detail.xml:23` |
+| `Widget.App.Preserved.LinearLayout.ActivityAudioDebugging_18` | Theme/default widget style | `activity_audio_debugging.xml:18`, `activity_audio_debugging.xml:21` |
+| `Widget.App.Preserved.TextView.ActivityCampaignDetail_9` | Theme/default widget style | `activity_campaign_detail.xml:9`, `activity_campaign_detail.xml:38`, `activity_character_card.xml:10`, `activity_character_card.xml:42`, `activity_world_detail.xml:9`, `activity_world_detail.xml:24` |
+| `Widget.App.Preserved.TextInputEditText.ActivityCampaignDetail_FieldCampaignQuestAnchor` | Theme/default widget style | `activity_campaign_detail.xml:field_campaign_quest_anchor`, `activity_campaign_detail.xml:field_campaign_active_scene`, `activity_card_entry_editor.xml:field_entry_description`, `activity_memory_assistant_advanced_settings.xml:field_extraction_prompt`, `activity_memory_assistant_advanced_settings.xml:field_lorebook_prompt`, `activity_world_detail.xml:field_world_premise_vibe`, `activity_world_detail.xml:field_world_cosmology`, `activity_world_detail.xml:field_world_magic_rules`, `view_review_memory_card.xml:review_edit_content` |
+| `Widget.App.Preserved.LinearLayout.ActivityCampaignDetail_16` | Theme/default widget style | `activity_campaign_detail.xml:16`, `activity_character_card.xml:37`, `activity_memory_backup_restore.xml:companion_backup_progress`, `activity_profile_image_framing.xml:11`, `activity_summarizer_settings.xml:48`, `activity_world_detail.xml:18`, `view_assistant_bot_message.xml:generated_image_loading`, `view_assistant_user_message.xml:generated_image_loading` |
+| `Widget.App.Preserved.TextView.ActivityCampaignDetail_TextCardWarning` | Theme/default widget style | `activity_campaign_detail.xml:text_card_warning`, `activity_character_card.xml:text_card_warning`, `activity_world_detail.xml:text_card_warning` |
+| `Widget.App.Preserved.TextView.ActivityCampaignDetail_TextCardWordCount` | Theme/default widget style | `activity_campaign_detail.xml:text_card_word_count`, `activity_character_card.xml:text_card_word_count`, `activity_world_detail.xml:text_card_word_count` |
+| `Widget.App.Preserved.LinearLayout.ActivityCampaignDetail_RowCampaignStatus` | Theme/default widget style | `activity_campaign_detail.xml:row_campaign_status`, `activity_campaign_detail.xml:row_campaign_world`, `activity_campaign_detail.xml:row_campaign_character`, `activity_campaign_detail.xml:row_campaign_companion` |
+| `Widget.App.Preserved.TextView.ActivityCampaignDetail_TextCampaignStatusValue` | Theme/default widget style | `activity_campaign_detail.xml:text_campaign_status_value`, `activity_campaign_detail.xml:text_campaign_world_value`, `activity_campaign_detail.xml:text_campaign_character_value`, `activity_campaign_detail.xml:text_campaign_companion_value`, `activity_companion_detail.xml:text_participation_value` |
+| `Widget.App.Preserved.TextView.ActivityCampaignDetail_31` | Theme/default widget style | `activity_campaign_detail.xml:31` |
+| `Widget.App.Preserved.MaterialButton.ActivityCampaignDetail_BtnCampaignMemories` | `Widget.Material3.Button.OutlinedButton` | `activity_campaign_detail.xml:btn_campaign_memories` |
+| `Widget.App.Preserved.MaterialButton.ActivityCampaignDetail_BtnCampaignTeardown` | `Widget.Material3.Button.TextButton` | `activity_campaign_detail.xml:btn_campaign_teardown`, `activity_card_entry_editor.xml:btn_entry_delete`, `activity_chat_settings.xml:rebuild_search_index`, `activity_chat_storage_locked.xml:btn_storage_locked_view_log`, `activity_companion_detail.xml:btn_delete`, `activity_world_detail.xml:btn_world_teardown` |
+| `Widget.App.Preserved.TextView.ActivityCampaignDetail_TextSaveFirst` | Theme/default widget style | `activity_campaign_detail.xml:text_save_first`, `activity_character_card.xml:text_save_first`, `activity_recovery_backup.xml:17`, `activity_world_detail.xml:text_save_first` |
+| `Widget.App.Preserved.LinearLayout.ActivityCardEntryEditor_RowEntryKind` | Theme/default widget style | `activity_card_entry_editor.xml:row_entry_kind`, `activity_card_entry_editor.xml:row_entry_parent`, `activity_card_entry_editor.xml:row_entry_world_link`, `activity_character_card.xml:row_card_status`, `activity_memory_editor.xml:21`, `dialog_add_to_card.xml:5` |
+| `Widget.App.Preserved.TextView.ActivityCardEntryEditor_LabelEntryKind` | Theme/default widget style | `activity_card_entry_editor.xml:label_entry_kind`, `activity_card_entry_editor.xml:14`, `activity_card_entry_editor.xml:label_entry_world_link`, `activity_character_card.xml:35`, `fragment_tile.xml:tile_title` |
+| `Widget.App.Preserved.TextView.ActivityCardEntryEditor_37` | Theme/default widget style | `activity_card_entry_editor.xml:37` |
+| `Widget.App.Preserved.LinearLayout.ActivityCardEntryEditor_39` | Theme/default widget style | `activity_card_entry_editor.xml:39` |
+| `Widget.App.Preserved.MaterialButton.ActivityCardEntryEditor_BtnEntryTagAdd` | Theme/default widget style | `activity_card_entry_editor.xml:btn_entry_tag_add` |
+| `Widget.App.Preserved.ChipGroup.ActivityCardEntryEditor_ChipsEntryTags` | Theme/default widget style | `activity_card_entry_editor.xml:chips_entry_tags`, `activity_memory_editor.xml:chips_targets` |
+| `Widget.App.Preserved.MaterialButton.ActivityCardEntryEditor_BtnEntrySave` | Theme/default widget style | `activity_card_entry_editor.xml:btn_entry_save` |
+| `Widget.App.Preserved.MaterialButton.ActivityCardEntryEditor_BtnEntryPromote` | `Widget.Material3.Button.OutlinedButton` | `activity_card_entry_editor.xml:btn_entry_promote`, `activity_memory_editor.xml:btn_mem_accept` |
+| `Widget.App.Preserved.ImageView.ActivityCharacterCard_ImgCardAvatar` | Theme/default widget style | `activity_character_card.xml:img_card_avatar`, `activity_edit_persona.xml:img_persona_avatar`, `activity_edit_user_persona.xml:img_persona_avatar` |
+| `Widget.App.Preserved.TextView.ActivityCharacterCard_11` | `Widget.App.Field.Label` | `activity_character_card.xml:11` |
+| `Widget.App.Preserved.Space.ActivityCharacterCard_14` | Theme/default widget style | `activity_character_card.xml:14`, `activity_character_card.xml:17`, `activity_character_card.xml:20`, `activity_character_card.xml:23`, `activity_character_card.xml:26`, `activity_character_card.xml:29`, `activity_character_card.xml:33` |
+| `Widget.App.Preserved.TextInputEditText.ActivityCharacterCard_FieldCardSpecies` | `Widget.App.Field.Box` | `activity_character_card.xml:field_card_species`, `activity_character_card.xml:field_card_class`, `activity_character_card.xml:field_card_core_personality`, `activity_character_card.xml:field_card_physical_description`, `activity_character_card.xml:field_card_goals_drives`, `activity_character_card.xml:field_card_speech_style` |
+| `Widget.App.Preserved.MaterialButton.ActivityCharacterCard_BtnCardMemories` | `AppButton.Primary.Inline.Centered` | `activity_character_card.xml:btn_card_memories` |
+| `Widget.App.Preserved.LinearLayout.ActivityCharacters_6` | Theme/default widget style | `activity_characters.xml:6`, `activity_legacy_chat_converter.xml:6` |
+| `Widget.App.Preserved.LinearLayout.ActivityCharacters_RowPersonas` | `Widget.App.Row.WithSubtitle` | `activity_characters.xml:row_personas`, `activity_default_images.xml:row_global_default`, `activity_memory_manager.xml:row_memory_browser`, `activity_profile_image_properties.xml:row_profile_images`, `activity_roleplay_hub.xml:row_rp_characters` |
+| `Widget.App.Preserved.LinearLayout.ActivityChatDrawer_2` | Theme/default widget style | `activity_chat_drawer.xml:2` |
+| `Widget.App.Preserved.TextView.ActivityChatDrawer_3` | Theme/default widget style | `activity_chat_drawer.xml:3` |
+| `Widget.App.Preserved.FrameLayout.ActivityChatDrawer_6` | Theme/default widget style | `activity_chat_drawer.xml:6`, `activity_profile_images.xml:19` |
+| `Widget.App.Preserved.RecyclerView.ActivityChatDrawer_DrawerHierarchy` | Theme/default widget style | `activity_chat_drawer.xml:drawer_hierarchy` |
+| `Widget.App.Preserved.LinearLayout.ActivityChatDrawer_11` | Theme/default widget style | `activity_chat_drawer.xml:11` |
+| `Widget.App.Preserved.EditText.ActivityChatOutline_FieldOutlineTags` | `Widget.App.Field.Box` | `activity_chat_outline.xml:field_outline_tags` |
+| `Widget.App.Preserved.LinearLayout.ActivityChatStorageLocked_2` | Theme/default widget style | `activity_chat_storage_locked.xml:2` |
+| `Widget.App.Preserved.TextView.ActivityChatStorageLocked_StorageLockedTitle` | Theme/default widget style | `activity_chat_storage_locked.xml:storage_locked_title` |
+| `Widget.App.Preserved.TextView.ActivityChatStorageLocked_StorageLockedBody` | Theme/default widget style | `activity_chat_storage_locked.xml:storage_locked_body` |
+| `Widget.App.Preserved.MaterialButton.ActivityChatStorageLocked_BtnStorageLockedRetry` | Theme/default widget style | `activity_chat_storage_locked.xml:btn_storage_locked_retry` |
+| `Widget.App.Preserved.TextView.ActivityChooseProvider_8` | `Widget.App.Screen.Intro` | `activity_choose_provider.xml:8` |
+| `Widget.App.Preserved.TextView.ActivityChooseProvider_FieldRoutingType` | `Widget.App.Dropdown.CanonicalValue` | `activity_choose_provider.xml:field_routing_type`, `activity_choose_provider.xml:field_choose_model` |
+| `Widget.App.Preserved.MaterialButton.ActivityChooseProvider_BtnViewAllModels` | `AppButton.Primary` | `activity_choose_provider.xml:btn_view_all_models` |
+| `Widget.App.Preserved.LinearLayout.ActivityChooseProvider_RowAllowFallbacks` | `Widget.App.Row.Toggle` | `activity_choose_provider.xml:row_allow_fallbacks` |
+| `Widget.App.Preserved.LinearLayout.ActivityChooseProvider_BoxPreferredOrder` | Theme/default widget style | `activity_choose_provider.xml:box_preferred_order` |
+| `Widget.App.Preserved.TextView.ActivityChooseProvider_TextPreferredOrder` | Theme/default widget style | `activity_choose_provider.xml:text_preferred_order`, `activity_recovery_backup.xml:23` |
+| `Widget.App.Preserved.MaterialButton.ActivityChooseProvider_BtnProviderFilters` | `AppButton.Primary.Inline` | `activity_choose_provider.xml:btn_provider_filters` |
+| `Widget.App.Preserved.TextView.ActivityChooseProvider_TextProviderWarning` | Theme/default widget style | `activity_choose_provider.xml:text_provider_warning` |
+| `Widget.App.Preserved.TextView.ActivityChooseProvider_TextProviderStatus` | `Widget.App.Section.Hint` | `activity_choose_provider.xml:text_provider_status` |
+| `Widget.App.Preserved.HorizontalScrollView.ActivityChooseProvider_ChartScroll` | Theme/default widget style | `activity_choose_provider.xml:chart_scroll` |
+| `Widget.App.Preserved.TextView.ActivityCompanionDetail_TextCompanionName` | Theme/default widget style | `activity_companion_detail.xml:text_companion_name` |
+| `Widget.App.Preserved.TextView.ActivityCompanionDetail_8` | Theme/default widget style | `activity_companion_detail.xml:8` |
+| `Widget.App.Preserved.LinearLayout.ActivityCompanionDetail_DraftContainer` | Theme/default widget style | `activity_companion_detail.xml:draft_container` |
+| `Widget.App.Preserved.LinearLayout.ActivityCompanionDetail_RowParticipation` | Theme/default widget style | `activity_companion_detail.xml:row_participation` |
+| `Widget.App.Preserved.MaterialButton.ActivityCompanionDetail_BtnMemories` | `Widget.Material3.Button.OutlinedButton` | `activity_companion_detail.xml:btn_memories` |
+| `Widget.App.Preserved.LinearLayout.ActivityConversationSummary_9` | Theme/default widget style | `activity_conversation_summary.xml:9`, `activity_summarizer_prompts.xml:7` |
+| `Widget.App.Preserved.LinearLayout.ActivityConversationSummary_RowCondensedStatus` | Theme/default widget style | `activity_conversation_summary.xml:row_condensed_status` |
+| `Widget.App.Preserved.CircularProgressIndicator.ActivityConversationSummary_SpinnerCondensed` | `Widget.Material3.CircularProgressIndicator.ExtraSmall` | `activity_conversation_summary.xml:spinner_condensed` |
+| `Widget.App.Preserved.TextView.ActivityConversationSummary_TextCondensedStatus` | `Widget.App.Screen.Intro` | `activity_conversation_summary.xml:text_condensed_status` |
+| `Widget.App.Preserved.MaterialButton.ActivityConversationSummary_BtnRevertCondensed` | `AppButton.Destructive.Inline` | `activity_conversation_summary.xml:btn_revert_condensed`, `view_image_progress_card.xml:btn_progress_cancel`, `view_summary_section.xml:summary_section_revert` |
+| `Widget.App.Preserved.ImageButton.ActivityDocumentation_BtnBack` | Theme/default widget style | `activity_documentation.xml:btn_back` |
+| `Widget.App.Preserved.WebView.ActivityDocumentation_Webview` | Theme/default widget style | `activity_documentation.xml:webview` |
+| `Widget.App.Preserved.ScrollView.ActivityEditActivationPrompt_Scroll` | Theme/default widget style | `activity_edit_activation_prompt.xml:scroll`, `activity_edit_lorebook.xml:scroll`, `activity_edit_user_persona.xml:scroll` |
+| `Widget.App.Preserved.TextView.ActivityEditActivationPrompt_LabelFieldTitle` | `Widget.App.Field.Label` | `activity_edit_activation_prompt.xml:label_field_title`, `activity_edit_lorebook.xml:label_field_name`, `activity_system_prompt_editor.xml:label_field_title` |
+| `Widget.App.Preserved.TextInputEditText.ActivityEditActivationPrompt_FieldTitle` | `Widget.App.Field.Box` | `activity_edit_activation_prompt.xml:field_title`, `activity_edit_lorebook.xml:field_name`, `activity_edit_persona.xml:field_label`, `activity_edit_user_persona.xml:field_persona_name`, `activity_edit_user_persona.xml:field_display_name`, `activity_system_prompt_editor.xml:title_input` |
+| `Widget.App.Preserved.TextView.ActivityEditActivationPrompt_TextFieldTitleError` | Theme/default widget style | `activity_edit_activation_prompt.xml:text_field_title_error`, `activity_edit_lorebook.xml:text_field_name_error`, `activity_system_prompt_editor.xml:text_field_title_error` |
+| `Widget.App.Preserved.TextView.ActivityEditActivationPrompt_LabelFieldPrompt` | `Widget.App.Field.Label` | `activity_edit_activation_prompt.xml:label_field_prompt`, `activity_edit_lorebook.xml:label_field_description`, `activity_edit_lorebook.xml:label_field_tag`, `activity_edit_persona.xml:label_field_label`, `activity_edit_persona.xml:label_field_prompt`, `activity_edit_persona.xml:label_field_activation_prompt`, `activity_edit_persona.xml:label_field_core_lorebook`, `activity_edit_persona.xml:text_additional_lorebooks`, `activity_edit_user_persona.xml:label_persona_name`, `activity_edit_user_persona.xml:label_display_name`, `activity_edit_user_persona.xml:label_short_description`, `activity_edit_user_persona.xml:label_presentation`, `activity_system_prompt_editor.xml:label_field_body` |
+| `Widget.App.Preserved.TextInputEditText.ActivityEditActivationPrompt_FieldPrompt` | `Widget.App.Field.Box` | `activity_edit_activation_prompt.xml:field_prompt`, `activity_system_prompt_editor.xml:body_input` |
+| `Widget.App.Preserved.TextView.ActivityEditLorebook_HintFieldName` | `Widget.App.Field.Hint` | `activity_edit_lorebook.xml:hint_field_name`, `activity_edit_lorebook.xml:hint_field_description`, `activity_edit_lorebook.xml:hint_field_tag`, `activity_edit_persona.xml:hint_field_prompt`, `activity_edit_persona.xml:hint_field_activation_prompt`, `activity_edit_persona.xml:hint_field_core_lorebook`, `activity_edit_user_persona.xml:hint_display_name`, `activity_edit_user_persona.xml:hint_short_description`, `activity_edit_user_persona.xml:hint_presentation` |
+| `Widget.App.Preserved.TextInputEditText.ActivityEditLorebook_FieldDescription` | `Widget.App.Field.Box` | `activity_edit_lorebook.xml:field_description`, `activity_edit_user_persona.xml:field_short_description`, `activity_edit_user_persona.xml:field_presentation` |
+| `Widget.App.Preserved.TextInputEditText.ActivityEditLorebook_FieldTag` | `Widget.App.Field.Box` | `activity_edit_lorebook.xml:field_tag` |
+| `Widget.App.Preserved.LinearLayout.ActivityEditPersona_AdditionalLorebooksList` | Theme/default widget style | `activity_edit_persona.xml:additional_lorebooks_list` |
+| `Widget.App.Preserved.MaterialButton.ActivityEditPersona_BtnAddLorebooks` | `AppButton.Primary` | `activity_edit_persona.xml:btn_add_lorebooks` |
+| `Widget.App.Preserved.TextView.ActivityEditUserPersona_TextPersonaNameError` | `Widget.App.Field.Error` | `activity_edit_user_persona.xml:text_persona_name_error` |
+| `Widget.App.Preserved.TextView.ActivityEditUserPersona_TextShortDescriptionWarning` | `Widget.App.Field.Error` | `activity_edit_user_persona.xml:text_short_description_warning` |
+| `Widget.App.Preserved.TextView.ActivityEditUserPersona_TextPresentationCounter` | `Widget.App.Field.Counter` | `activity_edit_user_persona.xml:text_presentation_counter` |
+| `Widget.App.Preserved.TextView.ActivityEditUserPersona_TextPresentationError` | `Widget.App.Field.Error` | `activity_edit_user_persona.xml:text_presentation_error` |
+| `Widget.App.Preserved.TextView.ActivityImageGallery_BtnSelect` | Theme/default widget style | `activity_image_gallery.xml:btn_select` |
+| `Widget.App.Preserved.LinearLayout.ActivityImageGallery_GalleryControls` | Theme/default widget style | `activity_image_gallery.xml:gallery_controls` |
+| `Widget.App.Preserved.TextInputLayout.ActivityImageGallery_SortDropdownLayout` | `Widget.App.Dropdown.GalleryFilter` | `activity_image_gallery.xml:sort_dropdown_layout` |
+| `Widget.App.Preserved.AutoCompleteTextView.ActivityImageGallery_SortDropdown` | Theme/default widget style | `activity_image_gallery.xml:sort_dropdown` |
+| `Widget.App.Preserved.TextInputLayout.ActivityImageGallery_ColumnsDropdownLayout` | `Widget.App.Dropdown.GalleryFilter` | `activity_image_gallery.xml:columns_dropdown_layout` |
+| `Widget.App.Preserved.AutoCompleteTextView.ActivityImageGallery_ColumnsDropdown` | Theme/default widget style | `activity_image_gallery.xml:columns_dropdown`, `activity_profile_images.xml:filter_dropdown` |
+| `Widget.App.Preserved.LinearLayout.ActivityImageGallery_ShowLabelsRow` | Theme/default widget style | `activity_image_gallery.xml:show_labels_row` |
+| `Widget.App.Preserved.TextView.ActivityImageGallery_TextShowLabels` | Theme/default widget style | `activity_image_gallery.xml:text_show_labels`, `activity_profile_images.xml:text_show_labels` |
+| `Widget.App.Preserved.MaterialSwitch.ActivityImageGallery_SwitchShowLabels` | Theme/default widget style | `activity_image_gallery.xml:switch_show_labels`, `activity_profile_images.xml:switch_show_labels` |
+| `Widget.App.Preserved.TextView.ActivityImageGallery_TextInlineStatus` | Theme/default widget style | `activity_image_gallery.xml:text_inline_status` |
+| `Widget.App.Preserved.RecyclerView.ActivityImageGallery_RecyclerGallery` | Theme/default widget style | `activity_image_gallery.xml:recycler_gallery` |
+| `Widget.App.Preserved.TextView.ActivityImageGallery_EmptyState` | Theme/default widget style | `activity_image_gallery.xml:empty_state` |
+| `Widget.App.Preserved.LinearLayout.ActivityImageGallery_BottomBar` | Theme/default widget style | `activity_image_gallery.xml:bottom_bar` |
+| `Widget.App.Preserved.ConstraintLayout.ActivityImageview_1` | Theme/default widget style | `activity_imageview.xml:1` |
+| `Widget.App.Preserved.LinearLayout.ActivityImageview_LayoutLoading` | Theme/default widget style | `activity_imageview.xml:layout_loading` |
+| `Widget.App.Preserved.CircularProgressIndicator.ActivityImageview_ProgressBar2` | `Widget.Material3.CircularProgressIndicator` | `activity_imageview.xml:progressBar2` |
+| `Widget.App.Preserved.ImageView.ActivityImageview_Image` | Theme/default widget style | `activity_imageview.xml:image` |
+| `Widget.App.Preserved.MaterialButton.ActivityLegacyChatConverter_BtnChooseLegacyPackage` | `AppButton.Primary` | `activity_legacy_chat_converter.xml:btn_choose_legacy_package`, `activity_memory_backup_restore.xml:btn_portable_export`, `activity_memory_backup_restore.xml:btn_companion_download`, `activity_recovery_backup.xml:btn_save_key_file`, `activity_recovery_backup.xml:btn_password_save`, `activity_recovery_backup.xml:btn_confirm` |
+| `Widget.App.Preserved.CircularProgressIndicator.ActivityLegacyChatConverter_ConversionProgress` | Theme/default widget style | `activity_legacy_chat_converter.xml:conversion_progress` |
+| `Widget.App.Preserved.TextView.ActivityLegacyChatConverter_TextConversionStatus` | `Widget.App.Section.Hint` | `activity_legacy_chat_converter.xml:text_conversion_status` |
+| `Widget.App.Preserved.TextView.ActivityLogCabin_13` | Theme/default widget style | `activity_log_cabin.xml:13` |
+| `Widget.App.Preserved.LinearLayout.ActivityLogCabin_RowCrashLog` | Theme/default widget style | `activity_log_cabin.xml:row_crash_log` |
+| `Widget.App.Preserved.LinearLayout.ActivityLogCabin_RowEventLog` | Theme/default widget style | `activity_log_cabin.xml:row_event_log`, `activity_log_cabin.xml:row_memory_log`, `activity_log_cabin.xml:row_whisper_perf_log`, `activity_log_cabin.xml:row_memory_usage_log`, `activity_log_cabin.xml:row_provider_fail_log`, `activity_log_cabin.xml:row_response_lifecycle_log`, `activity_log_cabin.xml:row_image_gen_errors_log`, `activity_log_cabin.xml:row_image_gen_log`, `activity_log_cabin.xml:row_tts_lifecycle_log`, `activity_log_cabin.xml:row_damaged_chat_files` |
+| `Widget.App.Preserved.ScrollView.ActivityLogExport_Scroll` | Theme/default widget style | `activity_log_export.xml:scroll`, `activity_model_parameters.xml:scroll`, `activity_reasoning_settings.xml:scroll`, `activity_settings.xml:root` |
+| `Widget.App.Preserved.ListView.ActivityLogitBiasConfigList_ListView` | Theme/default widget style | `activity_logit_bias_config_list.xml:list_view` |
+| `Widget.App.Preserved.ListView.ActivityLogitBiasList_ListView` | Theme/default widget style | `activity_logit_bias_list.xml:list_view` |
+| `Widget.App.Preserved.ConstraintLayout.ActivityLogitBiasList_ConstraintLayout14` | Theme/default widget style | `activity_logit_bias_list.xml:constraintLayout14` |
+| `Widget.App.Preserved.LinearLayout.ActivityLogitBiasList_LinearLayout24` | Theme/default widget style | `activity_logit_bias_list.xml:linearLayout24` |
+| `Widget.App.Preserved.TextInputLayout.ActivityLogitBiasList_9` | Theme/default widget style | `activity_logit_bias_list.xml:9` |
+| `Widget.App.Preserved.TextInputLayout.ActivityLogitBiasList_11` | Theme/default widget style | `activity_logit_bias_list.xml:11` |
+| `Widget.App.Preserved.MaterialButton.ActivityLogitBiasList_BtnAddPair` | `Widget.Material3.Button.TonalButton` | `activity_logit_bias_list.xml:btn_add_pair` |
+| `Widget.App.Preserved.TextInputLayout.ActivityLogitBiasList_TextInputLayout13` | Theme/default widget style | `activity_logit_bias_list.xml:textInputLayout13` |
+| `Widget.App.Preserved.CircularProgressIndicator.ActivityLogitBiasList_LogitBiasLoading` | `Widget.Material3.CircularProgressIndicator` | `activity_logit_bias_list.xml:logit_bias_loading` |
+| `Widget.App.Preserved.MaterialButton.ActivityLogs_BtnClearLog` | `AppButton.Destructive` | `activity_logs.xml:btn_clear_log` |
+| `Widget.App.Preserved.MaterialButton.ActivityLogs_BtnCopyLog` | `AppButton.Primary` | `activity_logs.xml:btn_copy_log` |
+| `Widget.App.Preserved.ScrollView.ActivityLogs_14` | Theme/default widget style | `activity_logs.xml:14` |
+| `Widget.App.Preserved.LinearLayout.ActivityLogs_RowNewestFirst` | `Widget.App.Row.Toggle` | `activity_logs.xml:row_newest_first` |
+| `Widget.App.Preserved.LinearLayout.ActivityLogs_LogEntries` | Theme/default widget style | `activity_logs.xml:log_entries` |
+| `Widget.App.Preserved.ScrollView.ActivityLorebookDebug_Scroll` | Theme/default widget style | `activity_lorebook_debug.xml:scroll` |
+| `Widget.App.Preserved.TextView.ActivityLorebookDebug_DebugText` | Theme/default widget style | `activity_lorebook_debug.xml:debug_text` |
+| `Widget.App.Preserved.MaterialButton.ActivityLorebookDebug_BtnClear` | Theme/default widget style | `activity_lorebook_debug.xml:btn_clear` |
+| `Widget.App.Preserved.TextView.ActivityLorebookEntries_BookDescription` | Theme/default widget style | `activity_lorebook_entries.xml:book_description` |
+| `Widget.App.Preserved.LinearLayout.ActivityLorebooksList_ModeToggleContainer` | Theme/default widget style | `activity_lorebooks_list.xml:mode_toggle_container` |
+| `Widget.App.Preserved.TextView.ActivityLorebooksList_BtnModeLorebooks` | Theme/default widget style | `activity_lorebooks_list.xml:btn_mode_lorebooks`, `activity_lorebooks_list.xml:btn_mode_pending` |
+| `Widget.App.Preserved.TextView.ActivityLorebooksList_9` | Theme/default widget style | `activity_lorebooks_list.xml:9` |
+| `Widget.App.Preserved.LinearLayout.ActivityLorebooksList_FilterBar` | Theme/default widget style | `activity_lorebooks_list.xml:filter_bar` |
+| `Widget.App.Preserved.TextInputLayout.ActivityLorebooksList_TextInputLayoutSearch` | Theme/default widget style | `activity_lorebooks_list.xml:textInputLayoutSearch` |
+| `Widget.App.Preserved.MaterialButton.ActivityLorebooksList_BtnFilterTag` | `Widget.Material3.Button.TonalButton` | `activity_lorebooks_list.xml:btn_filter_tag` |
+| `Widget.App.Preserved.LinearLayout.ActivityMemoryAssistant_6` | Theme/default widget style | `activity_memory_assistant.xml:6` |
+| `Widget.App.Preserved.TextView.ActivityMemoryAssistant_TextHint` | Theme/default widget style | `activity_memory_assistant.xml:text_hint` |
+| `Widget.App.Preserved.TextView.ActivityMemoryAssistant_FactSinceRun` | Theme/default widget style | `activity_memory_assistant.xml:fact_since_run` |
+| `Widget.App.Preserved.TextView.ActivityMemoryAssistant_FactPending` | Theme/default widget style | `activity_memory_assistant.xml:fact_pending`, `activity_memory_assistant.xml:fact_last_run` |
+| `Widget.App.Preserved.LinearLayout.ActivityMemoryAssistant_NotReadyContainer` | Theme/default widget style | `activity_memory_assistant.xml:not_ready_container`, `activity_memory_assistant.xml:degraded_container` |
+| `Widget.App.Preserved.TextView.ActivityMemoryAssistant_NotReadyLabel` | Theme/default widget style | `activity_memory_assistant.xml:not_ready_label` |
+| `Widget.App.Preserved.TextView.ActivityMemoryAssistant_13` | Theme/default widget style | `activity_memory_assistant.xml:13` |
+| `Widget.App.Preserved.MaterialButton.ActivityMemoryAssistant_BtnSetup` | `AppButton.Primary.Inline` | `activity_memory_assistant.xml:btn_setup` |
+| `Widget.App.Preserved.TextView.ActivityMemoryAssistant_16` | Theme/default widget style | `activity_memory_assistant.xml:16` |
+| `Widget.App.Preserved.MaterialButton.ActivityMemoryAssistant_BtnDegradedRepair` | `Widget.Material3.Button.TonalButton` | `activity_memory_assistant.xml:btn_degraded_repair`, `activity_memory_assistant.xml:btn_status_action` |
+| `Widget.App.Preserved.MaterialButton.ActivityMemoryAssistant_BtnDegradedRevert` | `Widget.Material3.Button.TonalButton` | `activity_memory_assistant.xml:btn_degraded_revert` |
+| `Widget.App.Preserved.LinearLayout.ActivityMemoryAssistant_RowAnalysisType` | `Widget.App.Row.WithSubtitle` | `activity_memory_assistant.xml:row_analysis_type` |
+| `Widget.App.Preserved.TextView.ActivityMemoryAssistant_22` | `Widget.App.Row.Subtitle` | `activity_memory_assistant.xml:22` |
+| `Widget.App.Preserved.TextView.ActivityMemoryAssistant_23` | `Widget.App.Row.Subtitle` | `activity_memory_assistant.xml:23`, `activity_memory_assistant.xml:24` |
+| `Widget.App.Preserved.LinearLayout.ActivityMemoryAssistant_26` | Theme/default widget style | `activity_memory_assistant.xml:26` |
+| `Widget.App.Preserved.MaterialButton.ActivityMemoryAssistant_BtnAnalyze` | `AppButton.Primary` | `activity_memory_assistant.xml:btn_analyze` |
+| `Widget.App.Preserved.MaterialButton.ActivityMemoryAssistant_BtnCancel` | `AppButton.Destructive.Inline` | `activity_memory_assistant.xml:btn_cancel` |
+| `Widget.App.Preserved.LinearLayout.ActivityMemoryAssistant_AnalysisProgressContainer` | Theme/default widget style | `activity_memory_assistant.xml:analysis_progress_container` |
+| `Widget.App.Preserved.TextView.ActivityMemoryAssistant_AnalysisHeading` | Theme/default widget style | `activity_memory_assistant.xml:analysis_heading` |
+| `Widget.App.Preserved.LinearProgressIndicator.ActivityMemoryAssistant_AnalysisBar` | Theme/default widget style | `activity_memory_assistant.xml:analysis_bar` |
+| `Widget.App.Preserved.TextView.ActivityMemoryAssistant_AnalysisPercent` | Theme/default widget style | `activity_memory_assistant.xml:analysis_percent`, `activity_memory_assistant.xml:text_run_status` |
+| `Widget.App.Preserved.TextView.ActivityMemoryAssistant_StatusLabel` | Theme/default widget style | `activity_memory_assistant.xml:status_label` |
+| `Widget.App.Preserved.TextView.ActivityMemoryAssistant_StatusDetails` | Theme/default widget style | `activity_memory_assistant.xml:status_details` |
+| `Widget.App.Preserved.TextView.ActivityMemoryAssistant_LinkViewPending` | Theme/default widget style | `activity_memory_assistant.xml:link_view_pending` |
+| `Widget.App.Preserved.TextView.ActivityMemoryAssistant_RecentHeader` | Theme/default widget style | `activity_memory_assistant.xml:recent_header` |
+| `Widget.App.Preserved.View.ActivityMemoryAssistant_41` | Theme/default widget style | `activity_memory_assistant.xml:41` |
+| `Widget.App.Preserved.TextInputEditText.ActivityMemoryAssistantAdvancedSettings_FieldMaxSuggestions` | `Widget.App.Field.NumberBlank` | `activity_memory_assistant_advanced_settings.xml:field_max_suggestions` |
+| `Widget.App.Preserved.LinearLayout.ActivityMemoryAssistantAdvancedSettings_RowMinImportance` | `Widget.App.Row.WithSubtitle` | `activity_memory_assistant_advanced_settings.xml:row_min_importance`, `activity_memory_controls.xml:row_memory_engine` |
+| `Widget.App.Preserved.MaterialButton.ActivityMemoryAssistantAdvancedSettings_BtnResetPrompt` | `Widget.Material3.Button.TextButton` | `activity_memory_assistant_advanced_settings.xml:btn_reset_prompt`, `activity_memory_assistant_advanced_settings.xml:btn_reset_lorebook_prompt` |
+| `Widget.App.Preserved.TextView.ActivityMemoryAssistantAdvancedSettings_44` | `Widget.App.Section.Title` | `activity_memory_assistant_advanced_settings.xml:44` |
+| `Widget.App.Preserved.MaterialButton.ActivityMemoryAssistantAdvancedSettings_BtnSave` | Theme/default widget style | `activity_memory_assistant_advanced_settings.xml:btn_save`, `activity_memory_editor.xml:btn_mem_save` |
+| `Widget.App.Preserved.TextView.ActivityMemoryBackupRestore_TextManualLocation` | Theme/default widget style | `activity_memory_backup_restore.xml:text_manual_location` |
+| `Widget.App.Preserved.MaterialButton.ActivityMemoryBackupRestore_BtnChangeManualLocation` | `AppButton.Primary` | `activity_memory_backup_restore.xml:btn_change_manual_location`, `activity_memory_backup_restore.xml:btn_create_backup`, `activity_memory_backup_restore.xml:btn_portable_import`, `activity_memory_backup_restore.xml:btn_companion_upload`, `activity_model_cleanup.xml:btn_check_models`, `activity_recovery_backup.xml:btn_copy_code`, `activity_recovery_backup.xml:btn_add_password`, `activity_recovery_backup.xml:btn_password_cancel`, `activity_summarizer_settings.xml:btn_view_all_summarizer_models` |
+| `Widget.App.Preserved.CircularProgressIndicator.ActivityMemoryBackupRestore_CompanionBackupSpinner` | Theme/default widget style | `activity_memory_backup_restore.xml:companion_backup_spinner` |
+| `Widget.App.Preserved.TextView.ActivityMemoryBackupRestore_CompanionBackupProgressText` | Theme/default widget style | `activity_memory_backup_restore.xml:companion_backup_progress_text` |
+| `Widget.App.Preserved.MaterialButton.ActivityMemoryBackupRestore_BtnMemoryReset` | `AppButton.Destructive` | `activity_memory_backup_restore.xml:btn_memory_reset` |
+| `Widget.App.Preserved.TextView.ActivityMemoryControls_TextMemoryEngineValue` | `Widget.App.Dropdown.CanonicalValue` | `activity_memory_controls.xml:text_memory_engine_value` |
+| `Widget.App.Preserved.TextView.ActivityMemoryControls_TextEngineNeedsModel` | `Widget.App.Section.Hint` | `activity_memory_controls.xml:text_engine_needs_model` |
+| `Widget.App.Preserved.TextView.ActivityMemoryEditor_TextTargetsHeading` | Theme/default widget style | `activity_memory_editor.xml:text_targets_heading`, `activity_memory_editor.xml:39`, `activity_memory_editor.xml:42`, `dialog_add_to_card.xml:3`, `dialog_add_to_card.xml:6`, `view_archivist_run_row.xml:run_date`, `view_lore_suggestion.xml:suggestion_content` |
+| `Widget.App.Preserved.TextView.ActivityMemoryEditor_DropdownTargets` | Theme/default widget style | `activity_memory_editor.xml:dropdown_targets`, `activity_memory_editor.xml:dropdown_link_card`, `activity_memory_editor.xml:dropdown_link_section`, `dialog_add_to_card.xml:dropdown_card`, `dialog_add_to_card.xml:dropdown_section` |
+| `Widget.App.Preserved.TextView.ActivityMemoryEditor_TextNeedsTarget` | Theme/default widget style | `activity_memory_editor.xml:text_needs_target`, `bottom_sheet_profile_image_detail.xml:text_detail_usage_header` |
+| `Widget.App.Preserved.LinearLayout.ActivityMemoryEditor_SectionLinkCard` | Theme/default widget style | `activity_memory_editor.xml:section_link_card`, `view_log_entry.xml:1` |
+| `Widget.App.Preserved.LinearLayout.ActivityMemoryEditor_41` | Theme/default widget style | `activity_memory_editor.xml:41` |
+| `Widget.App.Preserved.MaterialButton.ActivityMemoryFilterPanel_BtnResetFilters` | `AppButton.Destructive` | `activity_memory_filter_panel.xml:btn_reset_filters`, `activity_provider_filter_panel.xml:btn_reset_filters` |
+| `Widget.App.Preserved.TextInputLayout.ActivityMemoryList_SearchBar` | Theme/default widget style | `activity_memory_list.xml:search_bar` |
+| `Widget.App.Preserved.TextInputEditText.ActivityMemoryList_FieldSearch` | Theme/default widget style | `activity_memory_list.xml:field_search`, `activity_memory_list_simple.xml:field_search` |
+| `Widget.App.Preserved.HorizontalScrollView.ActivityMemoryList_FilterBar` | Theme/default widget style | `activity_memory_list.xml:filter_bar` |
+| `Widget.App.Preserved.MaterialButton.ActivityMemoryList_PendingBanner` | `Widget.Material3.Button.TonalButton` | `activity_memory_list.xml:pending_banner` |
+| `Widget.App.Preserved.TextView.ActivityMemoryList_EmptyView` | Theme/default widget style | `activity_memory_list.xml:empty_view`, `activity_memory_list_simple.xml:empty_view`, `activity_prompt_memory_list.xml:empty_view` |
+| `Widget.App.Preserved.TextInputLayout.ActivityMemoryListSimple_SearchBar` | Theme/default widget style | `activity_memory_list_simple.xml:search_bar` |
+| `Widget.App.Preserved.LinearLayout.ActivityMemoryPossibleMatchReview_ReviewResolution` | Theme/default widget style | `activity_memory_possible_match_review.xml:review_resolution` |
+| `Widget.App.Preserved.TextView.ActivityMemoryPossibleMatchReview_ReviewSelectHint` | Theme/default widget style | `activity_memory_possible_match_review.xml:review_select_hint` |
+| `Widget.App.Preserved.MaterialButton.ActivityMemoryPossibleMatchReview_BtnReviewSupersede` | `AppButton.Primary` | `activity_memory_possible_match_review.xml:btn_review_supersede`, `dialog_chat_restore_conflict.xml:chat_restore_use_incoming`, `dialog_chat_restore_conflict.xml:chat_restore_keep_both_action` |
+| `Widget.App.Preserved.MaterialButton.ActivityMemoryPossibleMatchReview_BtnReviewReplace` | `AppButton.Destructive` | `activity_memory_possible_match_review.xml:btn_review_replace` |
+| `Widget.App.Preserved.TextView.ActivityModelCleanup_TextUncheckedEndpoints` | `Widget.App.Section.Hint` | `activity_model_cleanup.xml:text_unchecked_endpoints` |
+| `Widget.App.Preserved.TextView.ActivityModelCleanup_TextReportGenerated` | `Widget.App.Section.Hint` | `activity_model_cleanup.xml:text_report_generated` |
+| `Widget.App.Preserved.LoadingIndicator.ActivityModelCleanup_ModelCleanupProgress` | `Widget.Material3.LoadingIndicator` | `activity_model_cleanup.xml:model_cleanup_progress` |
+| `Widget.App.Preserved.ScrollView.ActivityModelRuleEditor_Scroll` | `Widget.App.ModelRuleEditor.Scroll` | `activity_model_rule_editor.xml:scroll` |
+| `Widget.App.Preserved.FrameLayout.ActivityProfileImageFraming_FramingRoot` | Theme/default widget style | `activity_profile_image_framing.xml:framing_root` |
+| `Widget.App.Preserved.LinearLayout.ActivityProfileImageFraming_FramingTopControls` | Theme/default widget style | `activity_profile_image_framing.xml:framing_top_controls`, `view_includes_popup.xml:2` |
+| `Widget.App.Preserved.ImageButton.ActivityProfileImageFraming_BtnFlip` | Theme/default widget style | `activity_profile_image_framing.xml:btn_flip`, `activity_profile_image_framing.xml:btn_cancel`, `activity_profile_image_framing.xml:btn_done`, `dialog_generated_image_prompt.xml:btn_prompt_close`, `view_assistant_bot_message.xml:btn_image_download`, `view_assistant_bot_message.xml:btn_image_share`, `view_assistant_bot_message.xml:btn_image_copy`, `view_assistant_user_message.xml:btn_image_download`, `view_assistant_user_message.xml:btn_image_share`, `view_assistant_user_message.xml:btn_image_copy` |
+| `Widget.App.Preserved.ImageButton.ActivityProfileImageFraming_BtnRotate` | Theme/default widget style | `activity_profile_image_framing.xml:btn_rotate` |
+| `Widget.App.Preserved.Slider.ActivityProfileImageFraming_FramingZoomSlider` | Theme/default widget style | `activity_profile_image_framing.xml:framing_zoom_slider` |
+| `Widget.App.Preserved.LinearLayout.ActivityProfileImageFraming_FramingBottom` | Theme/default widget style | `activity_profile_image_framing.xml:framing_bottom` |
+| `Widget.App.Preserved.TextView.ActivityProfileImageFraming_FineRotationReadout` | Theme/default widget style | `activity_profile_image_framing.xml:fine_rotation_readout` |
+| `Widget.App.Preserved.RotationDialView.ActivityProfileImageFraming_RotationDial` | Theme/default widget style | `activity_profile_image_framing.xml:rotation_dial` |
+| `Widget.App.Preserved.TextView.ActivityProfileImageFraming_13` | Theme/default widget style | `activity_profile_image_framing.xml:13` |
+| `Widget.App.Preserved.TextView.ActivityProfileImages_TextSelectionCount` | `Widget.App.HeaderTitle.Selection` | `activity_profile_images.xml:text_selection_count` |
+| `Widget.App.Preserved.TextView.ActivityProfileImages_BtnSelect` | Theme/default widget style | `activity_profile_images.xml:btn_select` |
+| `Widget.App.Preserved.FrameLayout.ActivityProfileImages_SelectAllContainer` | Theme/default widget style | `activity_profile_images.xml:select_all_container` |
+| `Widget.App.Preserved.TextView.ActivityProfileImages_TextSelectAllShown` | Theme/default widget style | `activity_profile_images.xml:text_select_all_shown` |
+| `Widget.App.Preserved.ImageButton.ActivityProfileImages_BtnSelectAllOverflow` | Theme/default widget style | `activity_profile_images.xml:btn_select_all_overflow` |
+| `Widget.App.Preserved.LinearLayout.ActivityProfileImages_LabelsFilterRow` | Theme/default widget style | `activity_profile_images.xml:labels_filter_row` |
+| `Widget.App.Preserved.TextInputLayout.ActivityProfileImages_FilterDropdownLayout` | `Widget.App.Dropdown.GalleryFilter` | `activity_profile_images.xml:filter_dropdown_layout` |
+| `Widget.App.Preserved.View.ActivityProfileImages_14` | Theme/default widget style | `activity_profile_images.xml:14` |
+| `Widget.App.Preserved.LinearLayout.ActivityProfileImages_ContentFrame` | Theme/default widget style | `activity_profile_images.xml:content_frame` |
+| `Widget.App.Preserved.TextView.ActivityProfileImages_TextInlineStatus` | Theme/default widget style | `activity_profile_images.xml:text_inline_status` |
+| `Widget.App.Preserved.RecyclerView.ActivityProfileImages_RecyclerGallery` | Theme/default widget style | `activity_profile_images.xml:recycler_gallery` |
+| `Widget.App.Preserved.LinearLayout.ActivityProfileImages_EmptyState` | Theme/default widget style | `activity_profile_images.xml:empty_state` |
+| `Widget.App.Preserved.TextView.ActivityProfileImages_TextEmptyTitle` | Theme/default widget style | `activity_profile_images.xml:text_empty_title` |
+| `Widget.App.Preserved.TextView.ActivityProfileImages_TextEmptyBody` | Theme/default widget style | `activity_profile_images.xml:text_empty_body` |
+| `Widget.App.Preserved.LinearLayout.ActivityProfileImages_BottomBar` | Theme/default widget style | `activity_profile_images.xml:bottom_bar` |
+| `Widget.App.Preserved.LinearLayout.ActivityProviderFilterPanel_6` | Theme/default widget style | `activity_provider_filter_panel.xml:6`, `dialog_add_to_card.xml:1` |
+| `Widget.App.Preserved.LinearLayout.ActivityProviderFilterPanel_7` | Theme/default widget style | `activity_provider_filter_panel.xml:7`, `activity_provider_filter_panel.xml:10`, `activity_provider_filter_panel.xml:13`, `activity_provider_filter_panel.xml:16`, `activity_provider_filter_panel.xml:19`, `activity_provider_filter_panel.xml:22`, `activity_provider_filter_panel.xml:25` |
+| `Widget.App.Preserved.TextView.ActivityProviderFilterPanel_ValueAlphabetical` | `Widget.App.Dropdown.CanonicalValue` | `activity_provider_filter_panel.xml:value_alphabetical`, `activity_provider_filter_panel.xml:value_input_price`, `activity_provider_filter_panel.xml:value_output_price`, `activity_provider_filter_panel.xml:value_quantization`, `activity_provider_filter_panel.xml:value_latency`, `activity_provider_filter_panel.xml:value_throughput`, `activity_provider_filter_panel.xml:value_uptime`, `activity_summarizer_prompts.xml:text_prompt_kind`, `view_memory_filter_dropdown.xml:value` |
+| `Widget.App.Preserved.LinearLayout.ActivityProviderFilterPanel_RowToolSupport` | `Widget.App.CheckOption.Row` | `activity_provider_filter_panel.xml:row_tool_support` |
+| `Widget.App.Preserved.TextView.ActivityPurpose_TextView` | Theme/default widget style | `activity_purpose.xml:textView`, `activity_terms.xml:textView` |
+| `Widget.App.Preserved.TextView.ActivityPurpose_TextView2` | Theme/default widget style | `activity_purpose.xml:textView2`, `activity_terms.xml:textView2` |
+| `Widget.App.Preserved.MaterialButton.ActivityPurpose_BtnNext` | `Widget.Material3.Button.TonalButton` | `activity_purpose.xml:btn_next` |
+| `Widget.App.Preserved.TextView.ActivityPurpose_TextView4` | Theme/default widget style | `activity_purpose.xml:textView4` |
+| `Widget.App.Preserved.LinearLayout.ActivityReasoningSettings_RowThinking` | `Widget.App.Row.Toggle` | `activity_reasoning_settings.xml:row_thinking` |
+| `Widget.App.Preserved.TextView.ActivityReasoningSettings_TextThinkingValue` | Theme/default widget style | `activity_reasoning_settings.xml:text_thinking_value` |
+| `Widget.App.Preserved.LinearLayout.ActivityRecoveryBackup_6` | Theme/default widget style | `activity_recovery_backup.xml:6` |
+| `Widget.App.Preserved.LinearLayout.ActivityRecoveryBackup_BtnChoiceProtected` | Theme/default widget style | `activity_recovery_backup.xml:btn_choice_protected` |
+| `Widget.App.Preserved.TextView.ActivityRecoveryBackup_9` | Theme/default widget style | `activity_recovery_backup.xml:9`, `activity_recovery_backup.xml:12` |
+| `Widget.App.Preserved.TextView.ActivityRecoveryBackup_10` | Theme/default widget style | `activity_recovery_backup.xml:10`, `activity_recovery_backup.xml:13` |
+| `Widget.App.Preserved.LinearLayout.ActivityRecoveryBackup_BtnChoiceUnencrypted` | Theme/default widget style | `activity_recovery_backup.xml:btn_choice_unencrypted` |
+| `Widget.App.Preserved.TextView.ActivityRecoveryBackup_15` | Theme/default widget style | `activity_recovery_backup.xml:15` |
+| `Widget.App.Preserved.TextView.ActivityRecoveryBackup_TextRecoveryCode` | Theme/default widget style | `activity_recovery_backup.xml:text_recovery_code` |
+| `Widget.App.Preserved.MaterialButton.ActivityRecoveryBackup_BtnSetupContinue` | `AppButton.Primary` | `activity_recovery_backup.xml:btn_setup_continue`, `activity_recovery_backup.xml:btn_result_done` |
+| `Widget.App.Preserved.EditText.ActivityRecoveryBackup_EditPassword` | Theme/default widget style | `activity_recovery_backup.xml:edit_password` |
+| `Widget.App.Preserved.EditText.ActivityRecoveryBackup_EditPasswordConfirm` | Theme/default widget style | `activity_recovery_backup.xml:edit_password_confirm` |
+| `Widget.App.Preserved.TextView.ActivityRecoveryBackup_TextPasswordError` | Theme/default widget style | `activity_recovery_backup.xml:text_password_error`, `activity_recovery_backup.xml:text_confirm_error` |
+| `Widget.App.Preserved.TextView.ActivityRecoveryBackup_30` | Theme/default widget style | `activity_recovery_backup.xml:30` |
+| `Widget.App.Preserved.EditText.ActivityRecoveryBackup_EditConfirmCode` | Theme/default widget style | `activity_recovery_backup.xml:edit_confirm_code` |
+| `Widget.App.Preserved.TextView.ActivityRecoveryBackup_TextResultDetail` | Theme/default widget style | `activity_recovery_backup.xml:text_result_detail` |
+| `Widget.App.Preserved.TextView.ActivityRoleplayHub_7` | `Widget.App.Screen.Intro` | `activity_roleplay_hub.xml:7` |
+| `Widget.App.Preserved.ConstraintLayout.ActivitySearch_1` | Theme/default widget style | `activity_search.xml:1` |
+| `Widget.App.Preserved.TextView.ActivitySearch_SearchStatus` | `Widget.App.Search.Status` | `activity_search.xml:search_status` |
+| `Widget.App.Preserved.RecyclerView.ActivitySearch_SearchResults` | Theme/default widget style | `activity_search.xml:search_results` |
+| `Widget.App.Preserved.LinearLayout.ActivitySettings_ExpandableWindow` | Theme/default widget style | `activity_settings.xml:expandable_window` |
+| `Widget.App.Preserved.LinearLayout.ActivitySettings_ThreadLoading` | Theme/default widget style | `activity_settings.xml:thread_loading` |
+| `Widget.App.Preserved.LoadingIndicator.ActivitySettings_ProgressBar4` | `Widget.Material3.LoadingIndicator` | `activity_settings.xml:progressBar4` |
+| `Widget.App.Preserved.ConstraintLayout.ActivitySettings_ConstraintLayout8` | Theme/default widget style | `activity_settings.xml:constraintLayout8` |
+| `Widget.App.Preserved.LinearLayout.ActivitySettings_TileCharacters` | `Widget.App.Row.WithSubtitle` | `activity_settings.xml:tile_characters`, `activity_settings.xml:tile_ai_system_settings`, `activity_settings.xml:tile_memory_system`, `activity_settings.xml:tile_roleplay`, `activity_settings.xml:tile_profile_image_properties`, `activity_settings.xml:tile_images`, `activity_settings.xml:tile_voice_settings`, `activity_settings.xml:tile_appearance`, `activity_settings.xml:tile_backup_restore`, `activity_settings.xml:tile_about_app`, `activity_settings.xml:tile_log_cabin`, `view_api_endpoint_item.xml:ui`, `view_user_persona_row.xml:ui` |
+| `Widget.App.Preserved.ConstraintLayout.ActivitySettings_ConstraintLayout16` | Theme/default widget style | `activity_settings.xml:constraintLayout16` |
+| `Widget.App.Preserved.ConstraintLayout.ActivitySettings_TileDocumentation` | Theme/default widget style | `activity_settings.xml:tile_documentation` |
+| `Widget.App.Preserved.MaterialButton.ActivitySummarizerPrompts_BtnGo` | `AppButton.Primary.Inline` | `activity_summarizer_prompts.xml:btn_go`, `dialog_generated_image_prompt.xml:btn_prompt_summary_save`, `view_image_confirmation_card.xml:btn_confirmation_view_prompt` |
+| `Widget.App.Preserved.LinearLayout.ActivitySummarizerSettings_RowSummarizerEndpoint` | Theme/default widget style | `activity_summarizer_settings.xml:row_summarizer_endpoint`, `activity_summarizer_settings.xml:row_summarizer_model` |
+| `Widget.App.Preserved.TextView.ActivitySummarizerSettings_TextSummarizerEndpointValue` | `Widget.App.Dropdown.CanonicalValue` | `activity_summarizer_settings.xml:text_summarizer_endpoint_value` |
+| `Widget.App.Preserved.ImageButton.ActivitySummarizerSettings_BtnEditSummarizerEndpoint` | `Widget.App.QuickTile.EditButton` | `activity_summarizer_settings.xml:btn_edit_summarizer_endpoint` |
+| `Widget.App.Preserved.TextView.ActivitySummarizerSettings_TextSummarizerModelValue` | `Widget.App.Dropdown.CanonicalValue` | `activity_summarizer_settings.xml:text_summarizer_model_value` |
+| `Widget.App.Preserved.TextView.ActivitySummarizerSettings_TextSummarizerRoutingValue` | `Widget.App.Dropdown.CanonicalValue` | `activity_summarizer_settings.xml:text_summarizer_routing_value` |
+| `Widget.App.Preserved.ScrollView.ActivitySystemPromptEditor_Scroll` | Theme/default widget style | `activity_system_prompt_editor.xml:scroll` |
+| `Widget.App.Preserved.TextView.ActivitySystemPromptsList_EmptyView` | Theme/default widget style | `activity_system_prompts_list.xml:empty_view` |
+| `Widget.App.Preserved.MaterialButton.ActivityTerms_BtnNext` | `Widget.Material3.Button.TonalButton` | `activity_terms.xml:btn_next` |
+| `Widget.App.Preserved.MaterialButton.ActivityTerms_BtnViewPrivacy` | `Widget.Material3.Button.TextButton` | `activity_terms.xml:btn_view_privacy` |
+| `Widget.App.Preserved.TextView.ActivityTerms_TextView4` | Theme/default widget style | `activity_terms.xml:textView4` |
+| `Widget.App.Preserved.LinearLayout.ActivityWelcome_Logo` | Theme/default widget style | `activity_welcome.xml:logo` |
+| `Widget.App.Preserved.TextView.ActivityWelcome_TextView` | Theme/default widget style | `activity_welcome.xml:textView` |
+| `Widget.App.Preserved.TextView.ActivityWelcome_TextView2` | Theme/default widget style | `activity_welcome.xml:textView2` |
+| `Widget.App.Preserved.MaterialButton.ActivityWelcome_BtnNext` | `Widget.Material3.Button.TonalButton` | `activity_welcome.xml:btn_next` |
+| `Widget.App.Preserved.MaterialButton.ActivityWorldDetail_BtnWorldMemories` | `Widget.Material3.Button.OutlinedButton` | `activity_world_detail.xml:btn_world_memories` |
+| `Widget.App.Preserved.LinearLayout.BottomSheetProfileImageDetail_2` | Theme/default widget style | `bottom_sheet_profile_image_detail.xml:2` |
+| `Widget.App.Preserved.BottomSheetDragHandleView.BottomSheetProfileImageDetail_DragHandle` | Theme/default widget style | `bottom_sheet_profile_image_detail.xml:drag_handle` |
+| `Widget.App.Preserved.FrameLayout.BottomSheetProfileImageDetail_4` | Theme/default widget style | `bottom_sheet_profile_image_detail.xml:4` |
+| `Widget.App.Preserved.ImageView.BottomSheetProfileImageDetail_ImgDetailPreview` | Theme/default widget style | `bottom_sheet_profile_image_detail.xml:img_detail_preview` |
+| `Widget.App.Preserved.ImageView.BottomSheetProfileImageDetail_ImgDetailMissingIcon` | Theme/default widget style | `bottom_sheet_profile_image_detail.xml:img_detail_missing_icon` |
+| `Widget.App.Preserved.TextView.BottomSheetProfileImageDetail_TextDetailStatus` | Theme/default widget style | `bottom_sheet_profile_image_detail.xml:text_detail_status` |
+| `Widget.App.Preserved.TextView.BottomSheetProfileImageDetail_TextDetailDateAdded` | Theme/default widget style | `bottom_sheet_profile_image_detail.xml:text_detail_date_added` |
+| `Widget.App.Preserved.TextView.BottomSheetProfileImageDetail_TextDetailUsageTotal` | Theme/default widget style | `bottom_sheet_profile_image_detail.xml:text_detail_usage_total` |
+| `Widget.App.Preserved.LinearLayout.BottomSheetProfileImageDetail_ContainerDetailIdentityList` | Theme/default widget style | `bottom_sheet_profile_image_detail.xml:container_detail_identity_list` |
+| `Widget.App.Preserved.MaterialButton.BottomSheetProfileImageDetail_BtnDetailDeletePermanently` | `AppButton.Destructive` | `bottom_sheet_profile_image_detail.xml:btn_detail_delete_permanently` |
+| `Widget.App.Preserved.ConstraintLayout.DebugActivityAssistantFsOverlay_2` | Theme/default widget style | `debug_activity_assistant_fs_overlay.xml:2` |
+| `Widget.App.Preserved.ConstraintLayout.DebugActivityAssistantFsOverlay_3` | Theme/default widget style | `debug_activity_assistant_fs_overlay.xml:3` |
+| `Widget.App.Preserved.ConstraintLayout.DebugActivityAssistantFsOverlay_4` | Theme/default widget style | `debug_activity_assistant_fs_overlay.xml:4` |
+| `Widget.App.Preserved.LinearLayout.DialogBackupUnlockField_1` | Theme/default widget style | `dialog_backup_unlock_field.xml:1`, `dialog_change_username.xml:1`, `dialog_chat_export.xml:2`, `dialog_delete_companion.xml:1` |
+| `Widget.App.Preserved.TextView.DialogChatExport_4` | `Widget.App.Dropdown.CanonicalLabel` | `dialog_chat_export.xml:4` |
+| `Widget.App.Preserved.LinearLayout.DialogChatExport_ChatExportRowIncludeThinking` | `Widget.App.Row.Toggle` | `dialog_chat_export.xml:chat_export_row_include_thinking` |
+| `Widget.App.Preserved.LinearLayout.DialogChatExport_ChatExportRowIncludeCompanionTokens` | `Widget.App.Row.Toggle` | `dialog_chat_export.xml:chat_export_row_include_companion_tokens` |
+| `Widget.App.Preserved.LinearLayout.DialogChatRestoreConflict_2` | Theme/default widget style | `dialog_chat_restore_conflict.xml:2` |
+| `Widget.App.Preserved.MaterialButton.DialogChatRestoreConflict_ChatRestorePreviewCurrent` | `AppButton.Secondary` | `dialog_chat_restore_conflict.xml:chat_restore_preview_current`, `dialog_chat_restore_conflict.xml:chat_restore_preview_incoming`, `dialog_chat_restore_conflict.xml:chat_restore_cancel` |
+| `Widget.App.Preserved.TextView.DialogChatRestoreConflict_7` | `Widget.App.Row.Title` | `dialog_chat_restore_conflict.xml:7` |
+| `Widget.App.Preserved.MaterialButton.DialogChatRestoreConflict_ChatRestoreKeepCurrent` | `AppButton.Primary` | `dialog_chat_restore_conflict.xml:chat_restore_keep_current` |
+| `Widget.App.Preserved.LinearLayout.DialogDefaultShape_ContainerShapeOptions` | Theme/default widget style | `dialog_default_shape.xml:container_shape_options` |
+| `Widget.App.Preserved.CheckBox.DialogDeleteCompanion_CheckDeleteMemories` | Theme/default widget style | `dialog_delete_companion.xml:check_delete_memories` |
+| `Widget.App.Preserved.ConstraintLayout.DialogEditChatTitle_1` | Theme/default widget style | `dialog_edit_chat_title.xml:1`, `dialog_include_edit.xml:1` |
+| `Widget.App.Preserved.TextInputEditText.DialogEditChatTitle_ChatTitleEditText` | `Widget.App.Field.Box` | `dialog_edit_chat_title.xml:chat_title_edit_text` |
+| `Widget.App.Preserved.TextInputLayout.DialogFineRotation_FineRotationInputLayout` | `Widget.Material3.TextInputLayout.OutlinedBox` | `dialog_fine_rotation.xml:fine_rotation_input_layout` |
+| `Widget.App.Preserved.LinearLayout.DialogGeneratedImagePrompt_1` | Theme/default widget style | `dialog_generated_image_prompt.xml:1` |
+| `Widget.App.Preserved.TextView.DialogGeneratedImagePrompt_PromptDialogTitle` | `Widget.App.Row.Title` | `dialog_generated_image_prompt.xml:prompt_dialog_title` |
+| `Widget.App.Preserved.NestedScrollView.DialogGeneratedImagePrompt_5` | Theme/default widget style | `dialog_generated_image_prompt.xml:5` |
+| `Widget.App.Preserved.TextView.DialogGeneratedImagePrompt_SummaryDialogText` | Theme/default widget style | `dialog_generated_image_prompt.xml:summary_dialog_text` |
+| `Widget.App.Preserved.TextInputEditText.DialogGeneratedImagePrompt_SummaryDialogField` | `Widget.App.Field.Box` | `dialog_generated_image_prompt.xml:summary_dialog_field` |
+| `Widget.App.Preserved.LinearLayout.DialogGeneratedImagePrompt_11` | Theme/default widget style | `dialog_generated_image_prompt.xml:11` |
+| `Widget.App.Preserved.TextView.DialogIncludeCondenseHint_2` | Theme/default widget style | `dialog_include_condense_hint.xml:2`, `dialog_include_reduce_hint.xml:2` |
+| `Widget.App.Preserved.MaterialCheckBox.DialogIncludeCondenseHint_IncludeCondenseNeverShow` | Theme/default widget style | `dialog_include_condense_hint.xml:include_condense_never_show`, `dialog_include_reduce_hint.xml:include_reduce_never_show` |
+| `Widget.App.Preserved.LinearLayout.DialogIncludeCondenseProgress_1` | Theme/default widget style | `dialog_include_condense_progress.xml:1` |
+| `Widget.App.Preserved.CircularProgressIndicator.DialogIncludeCondenseProgress_IncludeCondenseProgress` | Theme/default widget style | `dialog_include_condense_progress.xml:include_condense_progress` |
+| `Widget.App.Preserved.TextView.DialogIncludeCondenseProgress_IncludeCondenseStatus` | Theme/default widget style | `dialog_include_condense_progress.xml:include_condense_status` |
+| `Widget.App.Preserved.TextView.DialogIncludeCondenseProgress_IncludeFailureDetail` | `Widget.App.FailureDetail` | `dialog_include_condense_progress.xml:include_failure_detail` |
+| `Widget.App.Preserved.TextInputEditText.DialogIncludeEdit_IncludeEditText` | `Widget.App.Field.Box` | `dialog_include_edit.xml:include_edit_text` |
+| `Widget.App.Preserved.TextView.DialogLogExport_2` | `Widget.App.Screen.Intro` | `dialog_log_export.xml:2` |
+| `Widget.App.Preserved.RadioGroup.DialogLogExport_LogExportFormat` | Theme/default widget style | `dialog_log_export.xml:log_export_format` |
+| `Widget.App.Preserved.LinearLayout.DialogMessageDeleteActions_1` | Theme/default widget style | `dialog_message_delete_actions.xml:1` |
+| `Widget.App.Preserved.MaterialButton.DialogMessageDeleteActions_MessageDeleteCancel` | `AppButton.Destructive` | `dialog_message_delete_actions.xml:message_delete_cancel` |
+| `Widget.App.Preserved.MaterialButton.DialogMessageDeleteActions_MessageDeleteKeep` | `AppButton.Primary` | `dialog_message_delete_actions.xml:message_delete_keep`, `dialog_message_delete_actions.xml:message_delete_all` |
+| `Widget.App.Preserved.ConstraintLayout.DialogSingleAction_1` | Theme/default widget style | `dialog_single_action.xml:1`, `dialog_two_actions.xml:1`, `dialog_two_actions_cancel_first.xml:1` |
+| `Widget.App.Preserved.MaterialButton.DialogTwoActions_BtnDialogPrimaryAction` | `AppButton.Primary.DialogAction` | `dialog_two_actions.xml:btn_dialog_primary_action` |
+| `Widget.App.Preserved.MaterialButton.DialogTwoActionsCancelFirst_BtnDialogDestructiveAction` | `AppButton.Destructive.DialogAction` | `dialog_two_actions_cancel_first.xml:btn_dialog_destructive_action` |
+| `Widget.App.Preserved.LinearLayout.DialogTwoActionsEnd_1` | Theme/default widget style | `dialog_two_actions_end.xml:1` |
+| `Widget.App.Preserved.MaterialButton.DialogTwoActionsEnd_BtnDialogEndCancel` | `AppButton.Destructive.Inline` | `dialog_two_actions_end.xml:btn_dialog_end_cancel` |
+| `Widget.App.Preserved.TextView.FragmentActivationPrompt_TextView6` | Theme/default widget style | `fragment_activation_prompt.xml:textView6`, `fragment_add_chat.xml:dialog_title`, `fragment_message_edit.xml:textView6`, `fragment_system.xml:textView6` |
+| `Widget.App.Preserved.TextInputLayout.FragmentActivationPrompt_PromptInputLayout` | Theme/default widget style | `fragment_activation_prompt.xml:prompt_input_layout`, `fragment_message_edit.xml:prompt_input_layout`, `fragment_system.xml:prompt_input_layout` |
+| `Widget.App.Preserved.TextInputEditText.FragmentActivationPrompt_PromptInput` | Theme/default widget style | `fragment_activation_prompt.xml:prompt_input`, `fragment_edit_lorebook_entry.xml:field_content`, `fragment_edit_lorebook_entry.xml:field_triggers`, `fragment_edit_lorebook_entry.xml:field_source`, `fragment_message_edit.xml:prompt_input`, `fragment_system.xml:prompt_input` |
+| `Widget.App.Preserved.TextView.FragmentActivationPrompt_PromptDesc` | Theme/default widget style | `fragment_activation_prompt.xml:prompt_desc`, `fragment_system.xml:prompt_desc` |
+| `Widget.App.Preserved.LinearLayout.FragmentAddChat_NameFieldsGroup` | Theme/default widget style | `fragment_add_chat.xml:name_fields_group` |
+| `Widget.App.Preserved.TextInputLayout.FragmentAddChat_4` | Theme/default widget style | `fragment_add_chat.xml:4` |
+| `Widget.App.Preserved.TextInputEditText.FragmentAddChat_FieldName` | Theme/default widget style | `fragment_add_chat.xml:field_name` |
+| `Widget.App.Preserved.CheckBox.FragmentAddChat_AutoName` | Theme/default widget style | `fragment_add_chat.xml:auto_name` |
+| `Widget.App.Preserved.TextView.FragmentChatsList_ActivityChatsTitle` | Theme/default widget style | `fragment_chats_list.xml:activity_chats_title`, `fragment_playground.xml:textView27` |
+| `Widget.App.Preserved.RecyclerView.FragmentChatsList_Chats` | Theme/default widget style | `fragment_chats_list.xml:chats` |
+| `Widget.App.Preserved.ImageButton.FragmentChatsList_BtnSettings` | Theme/default widget style | `fragment_chats_list.xml:btn_settings_`, `fragment_playground.xml:btn_settings` |
+| `Widget.App.Preserved.ConstraintLayout.FragmentChatsList_BgSearch` | Theme/default widget style | `fragment_chats_list.xml:bg_search` |
+| `Widget.App.Preserved.EditText.FragmentChatsList_FieldSearch` | Theme/default widget style | `fragment_chats_list.xml:field_search` |
+| `Widget.App.Preserved.ImageButton.FragmentChatsList_BtnSearch` | Theme/default widget style | `fragment_chats_list.xml:btn_search`, `view_model.xml:btn_action` |
+| `Widget.App.Preserved.ConstraintLayout.FragmentChatsList_BulkActionsContainer` | Theme/default widget style | `fragment_chats_list.xml:bulk_actions_container` |
+| `Widget.App.Preserved.ImageButton.FragmentChatsList_BtnBulkSelectAll` | Theme/default widget style | `fragment_chats_list.xml:btn_bulk_select_all` |
+| `Widget.App.Preserved.ImageButton.FragmentChatsList_BtnBulkDeselectAll` | Theme/default widget style | `fragment_chats_list.xml:btn_bulk_deselect_all` |
+| `Widget.App.Preserved.ImageButton.FragmentChatsList_BtnBulkEdit` | Theme/default widget style | `fragment_chats_list.xml:btn_bulk_edit` |
+| `Widget.App.Preserved.ImageButton.FragmentChatsList_BtnBulkDelete` | Theme/default widget style | `fragment_chats_list.xml:btn_bulk_delete` |
+| `Widget.App.Preserved.TextView.FragmentEditApiEndpoint_TextDialogTitle` | Theme/default widget style | `fragment_edit_api_endpoint.xml:text_dialog_title`, `fragment_edit_bias_config.xml:text_dialog_title`, `fragment_edit_lorebook_entry.xml:text_dialog_title` |
+| `Widget.App.Preserved.TextInputLayout.FragmentEditApiEndpoint_TextInputLayout10` | Theme/default widget style | `fragment_edit_api_endpoint.xml:textInputLayout10`, `fragment_edit_api_endpoint.xml:textInputLayoutModel`, `fragment_edit_api_endpoint.xml:textInputLayoutMaxTokens`, `fragment_edit_api_endpoint.xml:textInputLayoutContextWindow`, `fragment_edit_api_endpoint.xml:textInputLayoutEndSeparator`, `fragment_edit_api_endpoint.xml:textInputLayoutPrefix`, `fragment_edit_api_endpoint.xml:textInputLayout11`, `fragment_edit_api_endpoint.xml:textInputLayoutChatEndpoint`, `fragment_edit_api_endpoint.xml:textInputLayout12`, `fragment_edit_api_endpoint.xml:textInputLayoutAuth`, `fragment_edit_bias_config.xml:3`, `fragment_edit_lorebook_entry.xml:textInputLayoutLabel`, `fragment_edit_lorebook_entry.xml:textInputLayoutContent`, `fragment_edit_lorebook_entry.xml:textInputLayoutTriggers`, `fragment_edit_lorebook_entry.xml:textInputLayoutSource`, `fragment_model_selector.xml:field_search` |
+| `Widget.App.Preserved.TextView.FragmentEditApiEndpoint_LabelTemperature` | Theme/default widget style | `fragment_edit_api_endpoint.xml:label_temperature` |
+| `Widget.App.Preserved.Slider.FragmentEditApiEndpoint_SliderTemperature` | Theme/default widget style | `fragment_edit_api_endpoint.xml:slider_temperature`, `fragment_edit_api_endpoint.xml:slider_top_p`, `fragment_edit_api_endpoint.xml:slider_frequency_penalty`, `fragment_edit_api_endpoint.xml:slider_presence_penalty` |
+| `Widget.App.Preserved.TextView.FragmentEditApiEndpoint_LabelTopP` | Theme/default widget style | `fragment_edit_api_endpoint.xml:label_top_p`, `fragment_edit_api_endpoint.xml:label_frequency_penalty`, `fragment_edit_api_endpoint.xml:label_presence_penalty` |
+| `Widget.App.Preserved.TextInputEditText.FragmentEditApiEndpoint_FieldApiKey` | Theme/default widget style | `fragment_edit_api_endpoint.xml:field_api_key` |
+| `Widget.App.Preserved.TextView.FragmentEditApiEndpoint_ApiNote` | Theme/default widget style | `fragment_edit_api_endpoint.xml:api_note` |
+| `Widget.App.Preserved.CheckBox.FragmentEditLorebookEntry_FieldEnabled` | Theme/default widget style | `fragment_edit_lorebook_entry.xml:field_enabled` |
+| `Widget.App.Preserved.MaterialButton.FragmentModelSelector_BtnUseCurrentModel` | `AppButton.Primary` | `fragment_model_selector.xml:btn_use_current_model` |
+| `Widget.App.Preserved.ListView.FragmentModelSelector_VoicesList` | Theme/default widget style | `fragment_model_selector.xml:voices_list` |
+| `Widget.App.Preserved.LoadingIndicator.FragmentModelSelector_ProgressBar` | `Widget.Material3.LoadingIndicator` | `fragment_model_selector.xml:progressBar` |
+| `Widget.App.Preserved.MaterialButton.FragmentModelSelector_BtnViewAll` | `AppButton.Primary` | `fragment_model_selector.xml:btn_view_all` |
+| `Widget.App.Preserved.ImageButton.FragmentPlayground_BtnReportPlaygroundAbuse` | Theme/default widget style | `fragment_playground.xml:btn_report_playground_abuse` |
+| `Widget.App.Preserved.LinearLayout.FragmentPlayground_5` | Theme/default widget style | `fragment_playground.xml:5` |
+| `Widget.App.Preserved.ConstraintLayout.FragmentPlayground_6` | Theme/default widget style | `fragment_playground.xml:6` |
+| `Widget.App.Preserved.EditText.FragmentPlayground_EditTextIn` | Theme/default widget style | `fragment_playground.xml:editTextIn`, `fragment_playground.xml:editTextOut` |
+| `Widget.App.Preserved.ImageButton.FragmentPlayground_ClearIn` | Theme/default widget style | `fragment_playground.xml:clear_in`, `fragment_playground.xml:clear_out` |
+| `Widget.App.Preserved.LoadingIndicator.FragmentPlayground_RunLoader` | `Widget.Material3.LoadingIndicator` | `fragment_playground.xml:run_loader` |
+| `Widget.App.Preserved.ConstraintLayout.FragmentPlayground_LayoutBottom` | Theme/default widget style | `fragment_playground.xml:layout_bottom` |
+| `Widget.App.Preserved.TextView.FragmentReportContent_TextView13` | Theme/default widget style | `fragment_report_content.xml:textView13` |
+| `Widget.App.Preserved.TextView.FragmentReportContent_TextView16` | Theme/default widget style | `fragment_report_content.xml:textView16`, `fragment_report_content.xml:textView17`, `fragment_report_content.xml:textView49` |
+| `Widget.App.Preserved.RadioGroup.FragmentReportContent_RadioGroup3` | Theme/default widget style | `fragment_report_content.xml:radioGroup3`, `fragment_report_content.xml:radioGroup4` |
+| `Widget.App.Preserved.RadioButton.FragmentReportContent_OptionMessageOnly` | Theme/default widget style | `fragment_report_content.xml:option_message_only`, `fragment_report_content.xml:option_entire_chat`, `fragment_report_content.xml:option_openai`, `fragment_report_content.xml:option_export`, `fragment_report_content.xml:option_share` |
+| `Widget.App.Preserved.TextInputLayout.FragmentReportContent_TextInputLayout2` | Theme/default widget style | `fragment_report_content.xml:textInputLayout2` |
+| `Widget.App.Preserved.TextInputEditText.FragmentReportContent_FieldAdditionalInfo` | Theme/default widget style | `fragment_report_content.xml:field_additional_info` |
+| `Widget.App.Preserved.TextView.FragmentReportContent_TextView28` | Theme/default widget style | `fragment_report_content.xml:textView28` |
+| `Widget.App.Preserved.MaterialButton.FragmentReportContent_BtnSend` | `Widget.Material3.Button` | `fragment_report_content.xml:btn_send` |
+| `Widget.App.Preserved.MaterialButton.FragmentReportContent_BtnCancel` | `Widget.Material3.Button` | `fragment_report_content.xml:btn_cancel` |
+| `Widget.App.Preserved.TextView.FragmentReportContent_TextView45` | Theme/default widget style | `fragment_report_content.xml:textView45` |
+| `Widget.App.Preserved.MaterialButton.FragmentReportContent_OpenrouterDiscord` | `Widget.Material3.Button` | `fragment_report_content.xml:openrouter_discord`, `fragment_report_content.xml:groq_discord` |
+| `Widget.App.Preserved.TextView.FragmentReportContent_TextView48` | Theme/default widget style | `fragment_report_content.xml:textView48` |
+| `Widget.App.Preserved.MaterialButton.FragmentReportContent_GroqConsole` | `Widget.Material3.Button` | `fragment_report_content.xml:groq_console` |
+| `Widget.App.Preserved.ScrollView.FragmentSelectLanguage_3` | Theme/default widget style | `fragment_select_language.xml:3` |
+| `Widget.App.Preserved.RadioGroup.FragmentSelectLanguage_5` | Theme/default widget style | `fragment_select_language.xml:5` |
+| `Widget.App.Preserved.ImageView.FragmentTile_TileIcon` | Theme/default widget style | `fragment_tile.xml:tile_icon` |
+| `Widget.App.Preserved.ConstraintLayout.FragmentTile_3` | Theme/default widget style | `fragment_tile.xml:3` |
+| `Widget.App.Preserved.TextView.FragmentTile_TileSubtitle` | Theme/default widget style | `fragment_tile.xml:tile_subtitle` |
+| `Widget.App.Preserved.MaskableFrameLayout.MaterialItem_CarouselItemContainer` | Theme/default widget style | `material_item.xml:carousel_item_container` |
+| `Widget.App.Preserved.LinearLayout.MaterialItem_CarouselItemBackground` | Theme/default widget style | `material_item.xml:carousel_item_background` |
+| `Widget.App.Preserved.ImageView.MaterialItem_Image` | Theme/default widget style | `material_item.xml:image` |
+| `Widget.App.Preserved.ConstraintLayout.SheetConversationPreview_2` | Theme/default widget style | `sheet_conversation_preview.xml:2` |
+| `Widget.App.Preserved.ImageButton.SheetConversationPreview_BtnClosePreview` | `Widget.App.QuickTile.EditButton` | `sheet_conversation_preview.xml:btn_close_preview` |
+| `Widget.App.Preserved.LinearLayout.SheetConversationPreview_PreviewStartRow` | Theme/default widget style | `sheet_conversation_preview.xml:preview_start_row` |
+| `Widget.App.Preserved.TextView.SheetConversationPreview_PreviewStartTime` | `Widget.App.Section.Hint` | `sheet_conversation_preview.xml:preview_start_time`, `view_conversation_preview_marker.xml:3` |
+| `Widget.App.Preserved.RecyclerView.SheetConversationPreview_PreviewMessages` | Theme/default widget style | `sheet_conversation_preview.xml:preview_messages` |
+| `Widget.App.Preserved.ConstraintLayout.ViewActivationPromptItem_Ui` | Theme/default widget style | `view_activation_prompt_item.xml:ui`, `view_lorebook_book.xml:ui`, `view_lorebook_item.xml:ui`, `view_memory_row.xml:ui` |
+| `Widget.App.Preserved.TextView.ViewActivationPromptItem_ActivationLabel` | Theme/default widget style | `view_activation_prompt_item.xml:activation_label`, `view_lorebook_book.xml:book_name`, `view_lorebook_item.xml:memory_label` |
+| `Widget.App.Preserved.TextView.ViewActivationPromptItem_ActivationPrompt` | Theme/default widget style | `view_activation_prompt_item.xml:activation_prompt` |
+| `Widget.App.Preserved.ImageButton.ViewActivationPromptItem_BtnEditActivationPrompt` | Theme/default widget style | `view_activation_prompt_item.xml:btn_edit_activation_prompt` |
+| `Widget.App.Preserved.LinearLayout.ViewActivationPromptItemRow_Ui` | `Widget.App.Row.TitleOnly` | `view_activation_prompt_item_row.xml:ui`, `view_persona_item.xml:ui`, `view_roleplay_character_row.xml:ui`, `view_system_prompt_item_row.xml:ui` |
+| `Widget.App.Preserved.TextView.ViewApiEndpointItem_EndpointHost` | `Widget.App.Row.Subtitle` | `view_api_endpoint_item.xml:endpoint_host`, `view_user_persona_row.xml:persona_subtitle` |
+| `Widget.App.Preserved.LinearLayout.ViewArchivistRunRow_1` | Theme/default widget style | `view_archivist_run_row.xml:1` |
+| `Widget.App.Preserved.TextView.ViewArchivistRunRow_RunStatus` | Theme/default widget style | `view_archivist_run_row.xml:run_status` |
+| `Widget.App.Preserved.TextView.ViewArchivistRunRow_RunBadge` | Theme/default widget style | `view_archivist_run_row.xml:run_badge` |
+| `Widget.App.Preserved.MaterialButton.ViewArchivistRunRow_BtnRerun` | `Widget.Material3.Button.TonalButton` | `view_archivist_run_row.xml:btn_rerun` |
+| `Widget.App.Preserved.ConstraintLayout.ViewAssistantBotMessage_Ui` | Theme/default widget style | `view_assistant_bot_message.xml:ui`, `view_assistant_user_message.xml:ui` |
+| `Widget.App.Preserved.LinearLayout.ViewAssistantBotMessage_LinearLayout3` | Theme/default widget style | `view_assistant_bot_message.xml:linearLayout3` |
+| `Widget.App.Preserved.ConstraintLayout.ViewAssistantBotMessage_BubbleBg` | Theme/default widget style | `view_assistant_bot_message.xml:bubble_bg` |
+| `Widget.App.Preserved.TextView.ViewAssistantBotMessage_BubbleName` | Theme/default widget style | `view_assistant_bot_message.xml:bubble_name` |
+| `Widget.App.Preserved.MessageMetadataView.ViewAssistantBotMessage_MessageMeta` | Theme/default widget style | `view_assistant_bot_message.xml:message_meta` |
+| `Widget.App.Preserved.PortraitAwareMessageTextView.ViewAssistantBotMessage_Message` | Theme/default widget style | `view_assistant_bot_message.xml:message` |
+| `Widget.App.Preserved.LinearLayout.ViewAssistantBotMessage_ImageFrame` | Theme/default widget style | `view_assistant_bot_message.xml:image_frame` |
+| `Widget.App.Preserved.ImageView.ViewAssistantBotMessage_GeneratedImage` | Theme/default widget style | `view_assistant_bot_message.xml:generated_image` |
+| `Widget.App.Preserved.CircularProgressIndicator.ViewAssistantBotMessage_16` | Theme/default widget style | `view_assistant_bot_message.xml:16`, `view_assistant_user_message.xml:11` |
+| `Widget.App.Preserved.TextView.ViewAssistantBotMessage_17` | Theme/default widget style | `view_assistant_bot_message.xml:17`, `view_assistant_user_message.xml:12` |
+| `Widget.App.Preserved.TextView.ViewAssistantBotMessage_GeneratedImageError` | Theme/default widget style | `view_assistant_bot_message.xml:generated_image_error`, `view_assistant_user_message.xml:generated_image_error` |
+| `Widget.App.Preserved.LinearLayout.ViewAssistantBotMessage_GeneratedImageActions` | Theme/default widget style | `view_assistant_bot_message.xml:generated_image_actions`, `view_assistant_user_message.xml:generated_image_actions` |
+| `Widget.App.Preserved.Space.ViewAssistantBotMessage_21` | Theme/default widget style | `view_assistant_bot_message.xml:21`, `view_assistant_user_message.xml:16` |
+| `Widget.App.Preserved.TextView.ViewAssistantBotMessage_StatusMarker` | `Widget.App.FailureDetail` | `view_assistant_bot_message.xml:status_marker` |
+| `Widget.App.Preserved.ResponsiveMessageActionsLayout.ViewAssistantBotMessage_AssistantActionRow` | Theme/default widget style | `view_assistant_bot_message.xml:assistant_action_row` |
+| `Widget.App.Preserved.ImageButton.ViewAssistantBotMessage_BtnActiveMemories` | Theme/default widget style | `view_assistant_bot_message.xml:btn_active_memories`, `view_assistant_bot_message.xml:btn_details`, `view_assistant_bot_message.xml:btn_summary_bookmark`, `view_assistant_bot_message.xml:btn_speak`, `view_assistant_bot_message.xml:btn_share`, `view_assistant_bot_message.xml:btn_retry`, `view_assistant_bot_message.xml:btn_copy`, `view_assistant_bot_message.xml:btn_edit`, `view_assistant_bot_message.xml:btn_more`, `view_assistant_user_message.xml:btn_details`, `view_assistant_user_message.xml:btn_speak` |
+| `Widget.App.Preserved.ImageView.ViewAssistantBotMessage_ReasoningIndicator` | Theme/default widget style | `view_assistant_bot_message.xml:reasoning_indicator` |
+| `Widget.App.Preserved.LinearLayout.ViewAssistantBotMessage_VersionNav` | Theme/default widget style | `view_assistant_bot_message.xml:version_nav`, `view_assistant_user_message.xml:include_bookmarks` |
+| `Widget.App.Preserved.TextView.ViewAssistantBotMessage_VersionCount` | `Widget.App.ResponseVersion.Count` | `view_assistant_bot_message.xml:version_count` |
+| `Widget.App.Preserved.ImageButton.ViewAssistantBotMessage_BtnVersionPromote` | `Widget.App.ResponseVersion.Chevron` | `view_assistant_bot_message.xml:btn_version_promote` |
+| `Widget.App.Preserved.TextView.ViewAssistantBotMessage_Username` | `Widget.App.Bookmark.SpeakerMarker` | `view_assistant_bot_message.xml:username` |
+| `Widget.App.Preserved.ImageButton.ViewAssistantBotMessage_BtnSpeakTop` | Theme/default widget style | `view_assistant_bot_message.xml:btn_speak_top` |
+| `Widget.App.Preserved.ImageView.ViewAssistantBotMessage_Icon` | Theme/default widget style | `view_assistant_bot_message.xml:icon` |
+| `Widget.App.Preserved.LinearLayout.ViewAssistantUserMessage_LinearLayout3` | Theme/default widget style | `view_assistant_user_message.xml:linearLayout3` |
+| `Widget.App.Preserved.ConstraintLayout.ViewAssistantUserMessage_BubbleBg` | Theme/default widget style | `view_assistant_user_message.xml:bubble_bg` |
+| `Widget.App.Preserved.ImageView.ViewAssistantUserMessage_CondensedBookmark` | Theme/default widget style | `view_assistant_user_message.xml:condensed_bookmark` |
+| `Widget.App.Preserved.ImageView.ViewAssistantUserMessage_ArtifactBookmark` | Theme/default widget style | `view_assistant_user_message.xml:artifact_bookmark` |
+| `Widget.App.Preserved.PortraitAwareMessageTextView.ViewAssistantUserMessage_Message` | Theme/default widget style | `view_assistant_user_message.xml:message` |
+| `Widget.App.Preserved.LinearLayout.ViewAssistantUserMessage_ImageFrame` | Theme/default widget style | `view_assistant_user_message.xml:image_frame` |
+| `Widget.App.Preserved.ImageView.ViewAssistantUserMessage_GeneratedImage` | Theme/default widget style | `view_assistant_user_message.xml:generated_image` |
+| `Widget.App.Preserved.LinearLayout.ViewAssistantUserMessage_MessageActionsRow` | Theme/default widget style | `view_assistant_user_message.xml:message_actions_row` |
+| `Widget.App.Preserved.ImageButton.ViewAssistantUserMessage_BtnPersistentIncludes` | Theme/default widget style | `view_assistant_user_message.xml:btn_persistent_includes`, `view_assistant_user_message.xml:btn_share`, `view_assistant_user_message.xml:btn_retry` |
+| `Widget.App.Preserved.ImageButton.ViewAssistantUserMessage_BtnCopy` | Theme/default widget style | `view_assistant_user_message.xml:btn_copy` |
+| `Widget.App.Preserved.ImageButton.ViewAssistantUserMessage_BtnEdit` | Theme/default widget style | `view_assistant_user_message.xml:btn_edit` |
+| `Widget.App.Preserved.TextView.ViewAssistantUserMessage_Username` | `Widget.App.Bookmark.SpeakerMarker` | `view_assistant_user_message.xml:username` |
+| `Widget.App.Preserved.ImageView.ViewAssistantUserMessage_Icon` | Theme/default widget style | `view_assistant_user_message.xml:icon` |
+| `Widget.App.Preserved.LinearLayout.ViewCardEntry_EntryRoot` | Theme/default widget style | `view_card_entry.xml:entry_root` |
+| `Widget.App.Preserved.TextView.ViewCardEntry_EntryName` | Theme/default widget style | `view_card_entry.xml:entry_name`, `view_card_section.xml:section_title` |
+| `Widget.App.Preserved.TextView.ViewCardEntry_EntryBadge` | Theme/default widget style | `view_card_entry.xml:entry_badge` |
+| `Widget.App.Preserved.TextView.ViewCardEntry_EntryDesc` | Theme/default widget style | `view_card_entry.xml:entry_desc` |
+| `Widget.App.Preserved.ChipGroup.ViewCardEntry_EntryTags` | Theme/default widget style | `view_card_entry.xml:entry_tags` |
+| `Widget.App.Preserved.LinearLayout.ViewCardSection_1` | Theme/default widget style | `view_card_section.xml:1` |
+| `Widget.App.Preserved.MaterialCardView.ViewChatName_Root` | Theme/default widget style | `view_chat_name.xml:root` |
+| `Widget.App.Preserved.ImageView.ViewChatName_ChatIcon` | Theme/default widget style | `view_chat_name.xml:chat_icon` |
+| `Widget.App.Preserved.TextView.ViewChatName_TextModel` | Theme/default widget style | `view_chat_name.xml:textModel`, `view_chat_name_min.xml:textModel` |
+| `Widget.App.Preserved.LinearLayout.ViewChatName_LinearLayout27` | Theme/default widget style | `view_chat_name.xml:linearLayout27` |
+| `Widget.App.Preserved.TextView.ViewChatName_Name` | Theme/default widget style | `view_chat_name.xml:name`, `view_chat_name_min.xml:name` |
+| `Widget.App.Preserved.TextView.ViewChatName_ChatFirstMessage` | Theme/default widget style | `view_chat_name.xml:chat_first_message`, `view_chat_name_min.xml:chat_first_message` |
+| `Widget.App.Preserved.TextView.ViewChatName_ModelName` | Theme/default widget style | `view_chat_name.xml:model_name` |
+| `Widget.App.Preserved.TextView.ViewChatName_MemoryMarker` | Theme/default widget style | `view_chat_name.xml:memory_marker`, `view_chat_name_min.xml:memory_marker` |
+| `Widget.App.Preserved.ImageView.ViewChatName_PinMarker` | Theme/default widget style | `view_chat_name.xml:pin_marker`, `view_chat_name_min.xml:pin_marker` |
+| `Widget.App.Preserved.MaterialCardView.ViewChatNameMin_Root` | Theme/default widget style | `view_chat_name_min.xml:root` |
+| `Widget.App.Preserved.ImageView.ViewChatNameMin_ChatIcon` | Theme/default widget style | `view_chat_name_min.xml:chat_icon` |
+| `Widget.App.Preserved.LinearLayout.ViewChatNameMin_LinearLayout27` | Theme/default widget style | `view_chat_name_min.xml:linearLayout27` |
+| `Widget.App.Preserved.TextView.ViewChatNameMin_ModelName` | Theme/default widget style | `view_chat_name_min.xml:model_name` |
+| `Widget.App.Preserved.TextView.ViewChatSelectionBar_ChatSelectionCount` | `Widget.App.Chat.SelectionBar.Count` | `view_chat_selection_bar.xml:chat_selection_count` |
+| `Widget.App.Preserved.TextView.ViewChatSelectionBar_ChatSelectionHint` | `Widget.App.Chat.SelectionBar.Hint` | `view_chat_selection_bar.xml:chat_selection_hint` |
+| `Widget.App.Preserved.LinearLayout.ViewConversationPreviewMarker_1` | Theme/default widget style | `view_conversation_preview_marker.xml:1` |
+| `Widget.App.Preserved.LinearLayout.ViewConversationPreviewMessage_1` | Theme/default widget style | `view_conversation_preview_message.xml:1` |
+| `Widget.App.Preserved.TextView.ViewConversationPreviewMessage_PreviewText` | `Widget.App.Screen.Intro` | `view_conversation_preview_message.xml:preview_text` |
+| `Widget.App.Preserved.LinearLayout.ViewDamagedChatDetection_1` | Theme/default widget style | `view_damaged_chat_detection.xml:1` |
+| `Widget.App.Preserved.LinearLayout.ViewDamagedChatEntry_1` | Theme/default widget style | `view_damaged_chat_entry.xml:1` |
+| `Widget.App.Preserved.LinearLayout.ViewDialogHintToggle_1` | `Widget.App.CheckOption.Row` | `view_dialog_hint_toggle.xml:1` |
+| `Widget.App.Preserved.TextView.ViewDialogHintToggle_TextHintToggle` | `Widget.App.CheckOption.Label` | `view_dialog_hint_toggle.xml:text_hint_toggle` |
+| `Widget.App.Preserved.MaterialCheckBox.ViewDialogResummarizeSection_CheckResummarizeRemember` | `Widget.App.CheckOption.CheckBox` | `view_dialog_resummarize_section.xml:check_resummarize_remember` |
+| `Widget.App.Preserved.LinearProgressIndicator.ViewEmbeddingModelRow_ModelRowProgress` | Theme/default widget style | `view_embedding_model_row.xml:model_row_progress` |
+| `Widget.App.Preserved.TextView.ViewEmbeddingModelRow_ModelRowProgressLabel` | Theme/default widget style | `view_embedding_model_row.xml:model_row_progress_label` |
+| `Widget.App.Preserved.TextView.ViewExperimentalPrimaryModel_ExperimentalModelRemove` | `Widget.App.QuickSettings.Segment.Bottom` | `view_experimental_primary_model.xml:experimental_model_remove` |
+| `Widget.App.Preserved.FrameLayout.ViewFlatChatRow_FlatChatImageFrame` | Theme/default widget style | `view_flat_chat_row.xml:flat_chat_image_frame` |
+| `Widget.App.Preserved.ImageView.ViewFlatChatRow_FlatChatImage` | Theme/default widget style | `view_flat_chat_row.xml:flat_chat_image`, `view_profile_image_tile.xml:img_thumbnail` |
+| `Widget.App.Preserved.ImageView.ViewFlatChatRow_FlatChatBookmarkOverlay` | Theme/default widget style | `view_flat_chat_row.xml:flat_chat_bookmark_overlay`, `view_profile_image_tile.xml:badge_icon` |
+| `Widget.App.Preserved.ImageView.ViewFlatChatRow_FlatChatLeadingIcon` | Theme/default widget style | `view_flat_chat_row.xml:flat_chat_leading_icon` |
+| `Widget.App.Preserved.TextView.ViewFlatChatRow_FlatChatTitle` | `Widget.App.FlatChatRow.Title` | `view_flat_chat_row.xml:flat_chat_title` |
+| `Widget.App.Preserved.ImageView.ViewFlatChatRow_FlatChatChevron` | Theme/default widget style | `view_flat_chat_row.xml:flat_chat_chevron` |
+| `Widget.App.Preserved.LinearLayout.ViewGeneratedImageGalleryTile_1` | Theme/default widget style | `view_generated_image_gallery_tile.xml:1` |
+| `Widget.App.Preserved.LinearLayout.ViewGeneratedImageGalleryTile_LabelBlock` | Theme/default widget style | `view_generated_image_gallery_tile.xml:label_block` |
+| `Widget.App.Preserved.TextView.ViewGeneratedImageGalleryTile_TextChatName` | Theme/default widget style | `view_generated_image_gallery_tile.xml:text_chat_name` |
+| `Widget.App.Preserved.TextView.ViewGeneratedImageGalleryTile_TextCreatedDate` | Theme/default widget style | `view_generated_image_gallery_tile.xml:text_created_date` |
+| `Widget.App.Preserved.ImageView.ViewGeneratedImageGalleryTile_ImgThumbnail` | Theme/default widget style | `view_generated_image_gallery_tile.xml:img_thumbnail` |
+| `Widget.App.Preserved.FrameLayout.ViewGeneratedImageGalleryTile_BadgeContainer` | Theme/default widget style | `view_generated_image_gallery_tile.xml:badge_container` |
+| `Widget.App.Preserved.ImageView.ViewGeneratedImageGalleryTile_BadgeIcon` | Theme/default widget style | `view_generated_image_gallery_tile.xml:badge_icon` |
+| `Widget.App.Preserved.LinearLayout.ViewImageConfirmationCard_1` | Theme/default widget style | `view_image_confirmation_card.xml:1`, `view_image_progress_card.xml:1` |
+| `Widget.App.Preserved.LinearLayout.ViewImageConfirmationCard_2` | Theme/default widget style | `view_image_confirmation_card.xml:2`, `view_image_progress_card.xml:2` |
+| `Widget.App.Preserved.TextView.ViewImageConfirmationCard_ConfirmationPrompt` | `Widget.App.Row.Subtitle` | `view_image_confirmation_card.xml:confirmation_prompt` |
+| `Widget.App.Preserved.LinearLayout.ViewImageConfirmationCard_5` | Theme/default widget style | `view_image_confirmation_card.xml:5` |
+| `Widget.App.Preserved.MaterialButton.ViewImageConfirmationCard_BtnConfirmationCancel` | `AppButton.Destructive.Inline` | `view_image_confirmation_card.xml:btn_confirmation_cancel` |
+| `Widget.App.Preserved.LinearLayout.ViewImageSettingBoolean_2` | `Widget.App.ImageGeneration.Options` | `view_image_setting_boolean.xml:2`, `view_image_setting_dropdown.xml:2`, `view_image_setting_status.xml:2` |
+| `Widget.App.Preserved.TextView.ViewImageSettingBoolean_ImageSettingLabel` | `Widget.App.ImageGeneration.Label` | `view_image_setting_boolean.xml:image_setting_label` |
+| `Widget.App.Preserved.TextView.ViewImageSettingStatus_ImageSettingValue` | `Widget.App.Row.Subtitle` | `view_image_setting_status.xml:image_setting_value` |
+| `Widget.App.Preserved.LinearLayout.ViewIncludeCollapsed_IncludeCollapsedRow` | `Widget.App.Include.Row` | `view_include_collapsed.xml:include_collapsed_row` |
+| `Widget.App.Preserved.TextView.ViewIncludeCollapsed_IncludeCollapsedText` | `Widget.App.Include.Name` | `view_include_collapsed.xml:include_collapsed_text` |
+| `Widget.App.Preserved.ImageView.ViewIncludeCollapsed_IncludeCollapsedChevron` | `Widget.App.Include.Icon` | `view_include_collapsed.xml:include_collapsed_chevron` |
+| `Widget.App.Preserved.ImageView.ViewIncludeRow_IncludeIcon` | `Widget.App.Include.Icon` | `view_include_row.xml:include_icon` |
+| `Widget.App.Preserved.LinearLayout.ViewIncludeSummary_IncludeSummaryHeader` | Theme/default widget style | `view_include_summary.xml:include_summary_header` |
+| `Widget.App.Preserved.TextView.ViewIncludeSummary_IncludeSummaryLabel` | Theme/default widget style | `view_include_summary.xml:include_summary_label` |
+| `Widget.App.Preserved.ImageView.ViewIncludeSummary_IncludeSummaryChevron` | Theme/default widget style | `view_include_summary.xml:include_summary_chevron` |
+| `Widget.App.Preserved.LinearLayout.ViewIncludeSummary_IncludeSummaryList` | Theme/default widget style | `view_include_summary.xml:include_summary_list` |
+| `Widget.App.Preserved.TextView.ViewIncludeSummaryItem_SummaryItemName` | `Widget.App.Include.Name` | `view_include_summary_item.xml:summary_item_name` |
+| `Widget.App.Preserved.TextView.ViewIncludeSummaryItem_SummaryItemFormat` | `Widget.App.Include.Weight` | `view_include_summary_item.xml:summary_item_format`, `view_include_summary_item.xml:summary_item_weight` |
+| `Widget.App.Preserved.MaterialCardView.ViewIncludesPopup_1` | Theme/default widget style | `view_includes_popup.xml:1` |
+| `Widget.App.Preserved.TextView.ViewIncludesPopup_IncludesPopupTitle` | Theme/default widget style | `view_includes_popup.xml:includes_popup_title` |
+| `Widget.App.Preserved.LinearLayout.ViewIncludesPopupItem_IncludesPopupItemRow` | Theme/default widget style | `view_includes_popup_item.xml:includes_popup_item_row` |
+| `Widget.App.Preserved.ImageView.ViewIncludesPopupItem_IncludesPopupItemIcon` | Theme/default widget style | `view_includes_popup_item.xml:includes_popup_item_icon` |
+| `Widget.App.Preserved.TextView.ViewIncludesPopupItem_IncludesPopupItemName` | Theme/default widget style | `view_includes_popup_item.xml:includes_popup_item_name` |
+| `Widget.App.Preserved.TextView.ViewIncludesPopupItem_IncludesPopupItemWeight` | Theme/default widget style | `view_includes_popup_item.xml:includes_popup_item_weight` |
+| `Widget.App.Preserved.ImageButton.ViewIncludesPopupItem_IncludesPopupItemAction` | Theme/default widget style | `view_includes_popup_item.xml:includes_popup_item_action` |
+| `Widget.App.Preserved.TextView.ViewIncludesPopupItem_IncludesPopupItemNotice` | Theme/default widget style | `view_includes_popup_item.xml:includes_popup_item_notice` |
+| `Widget.App.Preserved.MaterialButton.ViewLogEntry_BtnLogEntryCopy` | `AppButton.Primary.Inline.End` | `view_log_entry.xml:btn_log_entry_copy` |
+| `Widget.App.Preserved.ConstraintLayout.ViewLogitBiasConfigItem_Ui` | Theme/default widget style | `view_logit_bias_config_item.xml:ui` |
+| `Widget.App.Preserved.TextView.ViewLogitBiasConfigItem_ConfigLabel` | Theme/default widget style | `view_logit_bias_config_item.xml:config_label` |
+| `Widget.App.Preserved.TextView.ViewLogitBiasConfigItem_TokensCount` | Theme/default widget style | `view_logit_bias_config_item.xml:tokens_count`, `view_logit_bias_item.xml:text_logit_bias` |
+| `Widget.App.Preserved.MaterialButton.ViewLogitBiasConfigItem_BtnEditBiases` | `Widget.Material3.Button.TextButton` | `view_logit_bias_config_item.xml:btn_edit_biases` |
+| `Widget.App.Preserved.ConstraintLayout.ViewLogitBiasItem_Ui` | Theme/default widget style | `view_logit_bias_item.xml:ui` |
+| `Widget.App.Preserved.TextView.ViewLogitBiasItem_TextToken` | Theme/default widget style | `view_logit_bias_item.xml:text_token` |
+| `Widget.App.Preserved.ImageButton.ViewLogitBiasItem_BtnDeleteLogitBias` | Theme/default widget style | `view_logit_bias_item.xml:btn_delete_logit_bias` |
+| `Widget.App.Preserved.LinearLayout.ViewLoreSuggestion_Ui` | Theme/default widget style | `view_lore_suggestion.xml:ui` |
+| `Widget.App.Preserved.TextView.ViewLoreSuggestion_SuggestionTriggers` | Theme/default widget style | `view_lore_suggestion.xml:suggestion_triggers` |
+| `Widget.App.Preserved.TextView.ViewLoreSuggestion_SuggestionAssign` | `Widget.App.Dropdown.Value` | `view_lore_suggestion.xml:suggestion_assign` |
+| `Widget.App.Preserved.LinearLayout.ViewLoreSuggestion_5` | Theme/default widget style | `view_lore_suggestion.xml:5` |
+| `Widget.App.Preserved.MaterialButton.ViewLoreSuggestion_BtnApprove` | `Widget.Material3.Button.TonalButton` | `view_lore_suggestion.xml:btn_approve` |
+| `Widget.App.Preserved.MaterialCheckBox.ViewLorebookBook_CheckPick` | Theme/default widget style | `view_lorebook_book.xml:check_pick` |
+| `Widget.App.Preserved.TextView.ViewLorebookBook_BookCount` | Theme/default widget style | `view_lorebook_book.xml:book_count`, `view_lorebook_item.xml:memory_content` |
+| `Widget.App.Preserved.TextView.ViewLorebookBook_BookDescription` | Theme/default widget style | `view_lorebook_book.xml:book_description` |
+| `Widget.App.Preserved.ImageButton.ViewLorebookBook_BtnEditBook` | Theme/default widget style | `view_lorebook_book.xml:btn_edit_book`, `view_lorebook_item.xml:btn_edit_memory` |
+| `Widget.App.Preserved.TextView.ViewLorebookCheckRow_RowName` | Theme/default widget style | `view_lorebook_check_row.xml:row_name` |
+| `Widget.App.Preserved.TextView.ViewLorebookCheckRow_RowDescription` | Theme/default widget style | `view_lorebook_check_row.xml:row_description` |
+| `Widget.App.Preserved.ImageButton.ViewLorebookCheckRow_RowBtnEdit` | Theme/default widget style | `view_lorebook_check_row.xml:row_btn_edit` |
+| `Widget.App.Preserved.TextView.ViewLorebookItem_MemoryTriggers` | Theme/default widget style | `view_lorebook_item.xml:memory_triggers` |
+| `Widget.App.Preserved.LinearLayout.ViewMemoryFilterDropdown_1` | Theme/default widget style | `view_memory_filter_dropdown.xml:1` |
+| `Widget.App.Preserved.LinearLayout.ViewMemoryPendingCard_Ui` | `Widget.App.MemoryBrowser.Card` | `view_memory_pending_card.xml:ui` |
+| `Widget.App.Preserved.ImageView.ViewMemoryPendingCard_PendingCaution` | Theme/default widget style | `view_memory_pending_card.xml:pending_caution` |
+| `Widget.App.Preserved.View.ViewMemoryPendingCard_6` | Theme/default widget style | `view_memory_pending_card.xml:6`, `view_review_memory_card.xml:5` |
+| `Widget.App.Preserved.ImageButton.ViewMemoryPendingCard_PendingInfo` | Theme/default widget style | `view_memory_pending_card.xml:pending_info`, `view_review_memory_card.xml:review_info` |
+| `Widget.App.Preserved.ImageView.ViewMemoryPendingCard_PendingIcon` | Theme/default widget style | `view_memory_pending_card.xml:pending_icon`, `view_review_memory_card.xml:review_icon` |
+| `Widget.App.Preserved.TextView.ViewMemoryPendingCard_PendingTitle` | Theme/default widget style | `view_memory_pending_card.xml:pending_title`, `view_review_memory_card.xml:review_title` |
+| `Widget.App.Preserved.TextView.ViewMemoryPendingCard_PendingTags` | Theme/default widget style | `view_memory_pending_card.xml:pending_tags`, `view_review_memory_card.xml:review_tags` |
+| `Widget.App.Preserved.MaterialButton.ViewMemoryPendingCard_PendingImportance` | `Widget.Material3.Button.TextButton` | `view_memory_pending_card.xml:pending_importance`, `view_review_memory_card.xml:review_importance` |
+| `Widget.App.Preserved.TextView.ViewMemoryPendingCard_PendingContent` | Theme/default widget style | `view_memory_pending_card.xml:pending_content`, `view_review_memory_card.xml:review_content` |
+| `Widget.App.Preserved.LinearLayout.ViewMemoryPendingCard_PendingActions` | Theme/default widget style | `view_memory_pending_card.xml:pending_actions` |
+| `Widget.App.Preserved.ImageButton.ViewMemoryPendingCard_PendingDiscard` | Theme/default widget style | `view_memory_pending_card.xml:pending_discard` |
+| `Widget.App.Preserved.ImageButton.ViewMemoryPendingCard_PendingSave` | Theme/default widget style | `view_memory_pending_card.xml:pending_save` |
+| `Widget.App.Preserved.ImageView.ViewMemoryRow_RowIcon` | Theme/default widget style | `view_memory_row.xml:row_icon` |
+| `Widget.App.Preserved.TextView.ViewMemoryRow_RowTitle` | Theme/default widget style | `view_memory_row.xml:row_title` |
+| `Widget.App.Preserved.TextView.ViewMemoryRow_RowBadge` | Theme/default widget style | `view_memory_row.xml:row_badge` |
+| `Widget.App.Preserved.TextView.ViewMemoryRow_RowTags` | Theme/default widget style | `view_memory_row.xml:row_tags` |
+| `Widget.App.Preserved.TextView.ViewMemoryRow_RowSubtitle` | Theme/default widget style | `view_memory_row.xml:row_subtitle` |
+| `Widget.App.Preserved.TextView.ViewMemoryRow_RowNote` | Theme/default widget style | `view_memory_row.xml:row_note` |
+| `Widget.App.Preserved.LinearLayout.ViewMemoryRow_RowPendingActions` | Theme/default widget style | `view_memory_row.xml:row_pending_actions` |
+| `Widget.App.Preserved.TextView.ViewMemoryRow_ActionAccept` | Theme/default widget style | `view_memory_row.xml:action_accept`, `view_memory_row.xml:action_delete`, `view_memory_row.xml:action_edit` |
+| `Widget.App.Preserved.TextView.ViewMemoryRow_ActionAddCard` | Theme/default widget style | `view_memory_row.xml:action_add_card` |
+| `Widget.App.Preserved.ImageButton.ViewMemoryRow_BtnRowAction` | Theme/default widget style | `view_memory_row.xml:btn_row_action` |
+| `Widget.App.Preserved.TextView.ViewMemorySectionHeader_RowHeader` | Theme/default widget style | `view_memory_section_header.xml:row_header` |
+| `Widget.App.Preserved.ConstraintLayout.ViewModel_1` | Theme/default widget style | `view_model.xml:1` |
+| `Widget.App.Preserved.ConstraintLayout.ViewModel_VoiceBg` | Theme/default widget style | `view_model.xml:voice_bg` |
+| `Widget.App.Preserved.ImageView.ViewModel_ModelUnavailableWarning` | Theme/default widget style | `view_model.xml:model_unavailable_warning` |
+| `Widget.App.Preserved.TextView.ViewModel_VoiceName` | Theme/default widget style | `view_model.xml:voice_name` |
+| `Widget.App.Preserved.ImageButton.ViewModel_BtnReasoningSettings` | Theme/default widget style | `view_model.xml:btn_reasoning_settings`, `view_model.xml:btn_parameters` |
+| `Widget.App.Preserved.ImageButton.ViewModel_BtnRoutingSettings` | Theme/default widget style | `view_model.xml:btn_routing_settings` |
+| `Widget.App.Preserved.TextView.ViewModelProviderControls_TextModel` | `Widget.App.QuickTile.Value` | `view_model_provider_controls.xml:text_model`, `view_model_provider_controls.xml:dropdown_provider_mode`, `view_model_provider_controls.xml:dropdown_provider`, `view_model_provider_controls.xml:text_reasoning_effort`, `view_quick_settings_character_block.xml:text_persona`, `view_quick_settings_character_block.xml:text_glamour`, `view_quick_settings_character_block.xml:text_activation`, `view_quick_settings_character_block.xml:text_system_prompt`, `view_quick_settings_provider_block.xml:text_host`, `view_quick_settings_roleplay_block.xml:text_chat_world`, `view_quick_settings_roleplay_block.xml:text_chat_campaign`, `view_quick_settings_roleplay_block.xml:text_chat_roleplay_character`, `view_quick_settings_roleplay_block.xml:text_chat_project`, `view_quick_settings_summarizer_block.xml:text_summary_prompt`, `view_quick_settings_summarizer_block.xml:text_compaction_prompt`, `view_quick_settings_summarizer_block.xml:text_image_prompt` |
+| `Widget.App.Preserved.LinearLayout.ViewParallelResponseControls_ParallelResponseTabs` | Theme/default widget style | `view_parallel_response_controls.xml:parallel_response_tabs` |
+| `Widget.App.Preserved.View.ViewParallelResponseControls_ParallelResponseIndicator` | Theme/default widget style | `view_parallel_response_controls.xml:parallel_response_indicator` |
+| `Widget.App.Preserved.TextView.ViewParameterSectionHeader_ParameterTitle` | Theme/default widget style | `view_parameter_section_header.xml:parameter_title` |
+| `Widget.App.Preserved.SquareFrameLayout.ViewProfileImageTile_TileRoot` | Theme/default widget style | `view_profile_image_tile.xml:tile_root` |
+| `Widget.App.Preserved.ImageView.ViewProfileImageTile_ImgMissingIcon` | Theme/default widget style | `view_profile_image_tile.xml:img_missing_icon` |
+| `Widget.App.Preserved.TextView.ViewProfileImageTile_TextStatusLabel` | Theme/default widget style | `view_profile_image_tile.xml:text_status_label` |
+| `Widget.App.Preserved.FrameLayout.ViewProfileImageTile_BadgeContainer` | Theme/default widget style | `view_profile_image_tile.xml:badge_container` |
+| `Widget.App.Preserved.View.ViewProfileImageTile_BadgeBackground` | Theme/default widget style | `view_profile_image_tile.xml:badge_background`, `view_profile_image_tile.xml:9`, `view_shape_option.xml:5` |
+| `Widget.App.Preserved.FrameLayout.ViewProfileImageTile_BadgeDefaultContainer` | Theme/default widget style | `view_profile_image_tile.xml:badge_default_container` |
+| `Widget.App.Preserved.ImageView.ViewProfileImageTile_10` | Theme/default widget style | `view_profile_image_tile.xml:10`, `view_shape_option.xml:6` |
+| `Widget.App.Preserved.ConstraintLayout.ViewPromptVariantEditor_PromptEditorFrame` | Theme/default widget style | `view_prompt_variant_editor.xml:prompt_editor_frame` |
+| `Widget.App.Preserved.TextView.ViewPromptVariantEditor_PromptTabName` | Theme/default widget style | `view_prompt_variant_editor.xml:prompt_tab_name` |
+| `Widget.App.Preserved.ImageButton.ViewPromptVariantEditor_BtnAddPrompt` | Theme/default widget style | `view_prompt_variant_editor.xml:btn_add_prompt` |
+| `Widget.App.Preserved.TextInputEditText.ViewPromptVariantEditor_FieldPrompt` | Theme/default widget style | `view_prompt_variant_editor.xml:field_prompt` |
+| `Widget.App.Preserved.ParameterSectionHeader.ViewQuickSettingsLogitSeedBlock_HeaderLogitBias` | Theme/default widget style | `view_quick_settings_logit_seed_block.xml:header_logit_bias`, `view_quick_settings_logit_seed_block.xml:header_seed`, `view_quick_settings_model_settings_block.xml:header_streaming` |
+| `Widget.App.Preserved.ParameterSectionHeader.ViewQuickSettingsModelSettingsBlock_HeaderTemperature` | Theme/default widget style | `view_quick_settings_model_settings_block.xml:header_temperature`, `view_quick_settings_model_settings_block.xml:header_top_p`, `view_quick_settings_model_settings_block.xml:header_frequency_penalty`, `view_quick_settings_model_settings_block.xml:header_presence_penalty` |
+| `Widget.App.Preserved.SamplingParameterControl.ViewQuickSettingsModelSettingsBlock_TemperatureSlider` | `Widget.App.SamplingSlider.Container` | `view_quick_settings_model_settings_block.xml:temperature_slider`, `view_quick_settings_model_settings_block.xml:top_p_slider`, `view_quick_settings_model_settings_block.xml:frequency_penalty_slider`, `view_quick_settings_model_settings_block.xml:presence_penalty_slider` |
+| `Widget.App.Preserved.LinearLayout.ViewQuickSettingsSummarizerBlock_RowUseSummarizer` | Theme/default widget style | `view_quick_settings_summarizer_block.xml:row_use_summarizer` |
+| `Widget.App.Preserved.ParameterSectionHeader.ViewQuickSettingsSummarizerBlock_4` | Theme/default widget style | `view_quick_settings_summarizer_block.xml:4` |
+| `Widget.App.Preserved.LinearLayout.ViewQuickSettingsSummarizerBlock_RowSummarizerWindow` | Theme/default widget style | `view_quick_settings_summarizer_block.xml:row_summarizer_window` |
+| `Widget.App.Preserved.TextInputEditText.ViewQuickSettingsSummarizerBlock_FieldSummarizerWindow` | `Widget.App.Field.NumberBlank` | `view_quick_settings_summarizer_block.xml:field_summarizer_window` |
+| `Widget.App.Preserved.LinearLayout.ViewRegenerateUnavailablePopup_1` | Theme/default widget style | `view_regenerate_unavailable_popup.xml:1` |
+| `Widget.App.Preserved.TextView.ViewRegenerateUnavailablePopup_2` | Theme/default widget style | `view_regenerate_unavailable_popup.xml:2` |
+| `Widget.App.Preserved.TextView.ViewRegenerateUnavailablePopup_RegenerateUnavailableBody` | Theme/default widget style | `view_regenerate_unavailable_popup.xml:regenerate_unavailable_body` |
+| `Widget.App.Preserved.LinearLayout.ViewReviewMemoryCard_1` | Theme/default widget style | `view_review_memory_card.xml:1` |
+| `Widget.App.Preserved.MaterialCheckBox.ViewReviewMemoryCard_ReviewCheck` | Theme/default widget style | `view_review_memory_card.xml:review_check` |
+| `Widget.App.Preserved.LinearLayout.ViewReviewMemoryCard_ReviewEditSection` | Theme/default widget style | `view_review_memory_card.xml:review_edit_section` |
+| `Widget.App.Preserved.ImageView.ViewRoleplayCharacterRow_PersonaMenu` | Theme/default widget style | `view_roleplay_character_row.xml:persona_menu` |
+| `Widget.App.Preserved.LinearLayout.ViewSearchControls_SearchControls` | `Widget.App.Page.Content` | `view_search_controls.xml:search_controls` |
+| `Widget.App.Preserved.ConstraintLayout.ViewSearchControls_BgSearch` | Theme/default widget style | `view_search_controls.xml:bg_search` |
+| `Widget.App.Preserved.EditText.ViewSearchControls_FieldSearch` | Theme/default widget style | `view_search_controls.xml:field_search` |
+| `Widget.App.Preserved.ImageButton.ViewSearchControls_BtnSearch` | Theme/default widget style | `view_search_controls.xml:btn_search` |
+| `Widget.App.Preserved.LinearLayout.ViewShapeOption_OptionRoot` | Theme/default widget style | `view_shape_option.xml:option_root` |
+| `Widget.App.Preserved.FrameLayout.ViewShapeOption_2` | Theme/default widget style | `view_shape_option.xml:2` |
+| `Widget.App.Preserved.FrameLayout.ViewShapeOption_OptionBadge` | Theme/default widget style | `view_shape_option.xml:option_badge` |
+| `Widget.App.Preserved.TextView.ViewShapeOption_OptionLabel` | Theme/default widget style | `view_shape_option.xml:option_label` |
+| `Widget.App.Preserved.TextView.ViewSummarizerErrorEntry_SummarizerErrorEntryText` | `Widget.App.Section.Hint` | `view_summarizer_error_entry.xml:summarizer_error_entry_text` |
+| `Widget.App.Preserved.LinearLayout.ViewSummarySection_1` | Theme/default widget style | `view_summary_section.xml:1` |
+| `Widget.App.Preserved.LinearLayout.ViewSummarySection_2` | Theme/default widget style | `view_summary_section.xml:2` |
+| `Widget.App.Preserved.MaterialButton.ViewSummarySection_SummarySectionRewrite` | `AppButton.Primary.Inline` | `view_summary_section.xml:summary_section_rewrite` |
+| `Widget.App.Preserved.TextInputEditText.ViewSummarySection_SummarySectionText` | `Widget.App.Field.Box` | `view_summary_section.xml:summary_section_text` |
+| `Widget.App.Preserved.ConstraintLayout.ViewSystemPromptItem_Ui` | Theme/default widget style | `view_system_prompt_item.xml:ui` |
+| `Widget.App.Preserved.TextView.ViewSystemPromptItem_SystemPromptTitle` | Theme/default widget style | `view_system_prompt_item.xml:system_prompt_title` |
+
+### Extracted Named Dimensions
+
+| Named Value | Unchanged Number and Unit |
+|---|---|
+| `preserved_androidx_constraintlayout_widget_constraint_layout_elevation_6dp` | `6dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_0dp` | `0dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_1000dp` | `1000dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_56dp` | `56dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_64dp` | `64dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_bottom_0dp` | `0dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_bottom_16dp` | `16dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_bottom_minus_200dp` | `-200dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_end_16dp` | `16dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_end_24dp` | `24dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_end_8dp` | `8dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_end_minus_275dp` | `-275dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_horizontal_12dp` | `12dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_horizontal_16dp` | `16dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_horizontal_24dp` | `24dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_start_16dp` | `16dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_start_24dp` | `24dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_start_8dp` | `8dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_start_minus_275dp` | `-275dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_top_16dp` | `16dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_top_24dp` | `24dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_top_8dp` | `8dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_top_minus_200dp` | `-200dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_vertical_6dp` | `6dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_vertical_8dp` | `8dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_layout_width_0dp` | `0dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_layout_width_300dp` | `300dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_layout_width_64dp` | `64dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_min_height_56dp` | `56dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_padding_0dp` | `0dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_padding_bottom_16dp` | `16dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_padding_bottom_24dp` | `24dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_padding_bottom_8dp` | `8dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_padding_horizontal_20dp` | `20dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_padding_horizontal_24dp` | `24dp` |
+| `preserved_androidx_constraintlayout_widget_constraint_layout_padding_top_8dp` | `8dp` |
+| `preserved_androidx_core_widget_nested_scroll_view_layout_margin_top_8dp` | `8dp` |
+| `preserved_androidx_core_widget_nested_scroll_view_max_height_380dp` | `380dp` |
+| `preserved_androidx_core_widget_nested_scroll_view_padding_end_8dp` | `8dp` |
+| `preserved_androidx_recyclerview_widget_recycler_view_layout_height_0dp` | `0dp` |
+| `preserved_androidx_recyclerview_widget_recycler_view_layout_margin_top_minus_24dp` | `-24dp` |
+| `preserved_androidx_recyclerview_widget_recycler_view_layout_width_0dp` | `0dp` |
+| `preserved_androidx_recyclerview_widget_recycler_view_padding_4dp` | `4dp` |
+| `preserved_androidx_recyclerview_widget_recycler_view_padding_bottom_16dp` | `16dp` |
+| `preserved_androidx_recyclerview_widget_recycler_view_padding_bottom_20dp` | `20dp` |
+| `preserved_androidx_recyclerview_widget_recycler_view_padding_bottom_24dp` | `24dp` |
+| `preserved_androidx_recyclerview_widget_recycler_view_padding_bottom_4dp` | `4dp` |
+| `preserved_androidx_recyclerview_widget_recycler_view_padding_horizontal_8dp` | `8dp` |
+| `preserved_androidx_recyclerview_widget_recycler_view_padding_top_40dp` | `40dp` |
+| `preserved_androidx_recyclerview_widget_recycler_view_padding_top_4dp` | `4dp` |
+| `preserved_androidx_recyclerview_widget_recycler_view_padding_top_8dp` | `8dp` |
+| `preserved_check_box_layout_margin_bottom_24dp` | `24dp` |
+| `preserved_check_box_layout_margin_end_24dp` | `24dp` |
+| `preserved_check_box_layout_margin_start_24dp` | `24dp` |
+| `preserved_check_box_layout_margin_top_16dp` | `16dp` |
+| `preserved_check_box_layout_margin_top_8dp` | `8dp` |
+| `preserved_check_box_layout_width_0dp` | `0dp` |
+| `preserved_check_box_padding_vertical_16dp` | `16dp` |
+| `preserved_com_google_android_material_button_material_button_icon_padding_12dp` | `12dp` |
+| `preserved_com_google_android_material_button_material_button_layout_margin_bottom_20dp` | `20dp` |
+| `preserved_com_google_android_material_button_material_button_layout_margin_bottom_24dp` | `24dp` |
+| `preserved_com_google_android_material_button_material_button_layout_margin_bottom_8dp` | `8dp` |
+| `preserved_com_google_android_material_button_material_button_layout_margin_end_12dp` | `12dp` |
+| `preserved_com_google_android_material_button_material_button_layout_margin_end_24dp` | `24dp` |
+| `preserved_com_google_android_material_button_material_button_layout_margin_end_4dp` | `4dp` |
+| `preserved_com_google_android_material_button_material_button_layout_margin_end_6dp` | `6dp` |
+| `preserved_com_google_android_material_button_material_button_layout_margin_horizontal_16dp` | `16dp` |
+| `preserved_com_google_android_material_button_material_button_layout_margin_horizontal_8dp` | `8dp` |
+| `preserved_com_google_android_material_button_material_button_layout_margin_start_14dp` | `14dp` |
+| `preserved_com_google_android_material_button_material_button_layout_margin_start_24dp` | `24dp` |
+| `preserved_com_google_android_material_button_material_button_layout_margin_start_4dp` | `4dp` |
+| `preserved_com_google_android_material_button_material_button_layout_margin_start_6dp` | `6dp` |
+| `preserved_com_google_android_material_button_material_button_layout_margin_start_8dp` | `8dp` |
+| `preserved_com_google_android_material_button_material_button_layout_margin_top_12dp` | `12dp` |
+| `preserved_com_google_android_material_button_material_button_layout_margin_top_16dp` | `16dp` |
+| `preserved_com_google_android_material_button_material_button_layout_margin_top_18dp` | `18dp` |
+| `preserved_com_google_android_material_button_material_button_layout_margin_top_20dp` | `20dp` |
+| `preserved_com_google_android_material_button_material_button_layout_margin_top_24dp` | `24dp` |
+| `preserved_com_google_android_material_button_material_button_layout_margin_top_2dp` | `2dp` |
+| `preserved_com_google_android_material_button_material_button_layout_margin_top_32dp` | `32dp` |
+| `preserved_com_google_android_material_button_material_button_layout_margin_top_36dp` | `36dp` |
+| `preserved_com_google_android_material_button_material_button_layout_margin_top_48dp` | `48dp` |
+| `preserved_com_google_android_material_button_material_button_layout_margin_top_4dp` | `4dp` |
+| `preserved_com_google_android_material_button_material_button_layout_margin_top_6dp` | `6dp` |
+| `preserved_com_google_android_material_button_material_button_layout_margin_top_8dp` | `8dp` |
+| `preserved_com_google_android_material_button_material_button_layout_width_0dp` | `0dp` |
+| `preserved_com_google_android_material_button_material_button_max_width_160dp` | `160dp` |
+| `preserved_com_google_android_material_button_material_button_min_height_32dp` | `32dp` |
+| `preserved_com_google_android_material_button_material_button_min_width_0dp` | `0dp` |
+| `preserved_com_google_android_material_button_material_button_padding_horizontal_20dp` | `20dp` |
+| `preserved_com_google_android_material_button_material_button_padding_horizontal_24dp` | `24dp` |
+| `preserved_com_google_android_material_button_material_button_padding_horizontal_48dp` | `48dp` |
+| `preserved_com_google_android_material_button_material_button_padding_vertical_10dp` | `10dp` |
+| `preserved_com_google_android_material_button_material_button_padding_vertical_12dp` | `12dp` |
+| `preserved_com_google_android_material_button_material_button_padding_vertical_16dp` | `16dp` |
+| `preserved_com_google_android_material_button_material_button_padding_vertical_8dp` | `8dp` |
+| `preserved_com_google_android_material_button_material_button_text_size_13sp` | `13sp` |
+| `preserved_com_google_android_material_button_material_button_text_size_16sp` | `16sp` |
+| `preserved_com_google_android_material_card_material_card_view_card_corner_radius_16dp` | `16dp` |
+| `preserved_com_google_android_material_card_material_card_view_card_corner_radius_24dp` | `24dp` |
+| `preserved_com_google_android_material_card_material_card_view_card_elevation_3dp` | `3dp` |
+| `preserved_com_google_android_material_card_material_card_view_card_elevation_8dp` | `8dp` |
+| `preserved_com_google_android_material_card_material_card_view_layout_margin_bottom_1dp` | `1dp` |
+| `preserved_com_google_android_material_card_material_card_view_layout_margin_end_24dp` | `24dp` |
+| `preserved_com_google_android_material_card_material_card_view_layout_margin_start_24dp` | `24dp` |
+| `preserved_com_google_android_material_card_material_card_view_layout_margin_top_1dp` | `1dp` |
+| `preserved_com_google_android_material_card_material_card_view_min_width_300dp` | `300dp` |
+| `preserved_com_google_android_material_card_material_card_view_stroke_width_0dp` | `0dp` |
+| `preserved_com_google_android_material_carousel_maskable_frame_layout_layout_margin_end_8dp` | `8dp` |
+| `preserved_com_google_android_material_carousel_maskable_frame_layout_layout_margin_start_8dp` | `8dp` |
+| `preserved_com_google_android_material_carousel_maskable_frame_layout_layout_width_250dp` | `250dp` |
+| `preserved_com_google_android_material_checkbox_material_check_box_layout_margin_bottom_12dp` | `12dp` |
+| `preserved_com_google_android_material_checkbox_material_check_box_layout_margin_bottom_16dp` | `16dp` |
+| `preserved_com_google_android_material_checkbox_material_check_box_layout_margin_horizontal_24dp` | `24dp` |
+| `preserved_com_google_android_material_checkbox_material_check_box_layout_margin_start_8dp` | `8dp` |
+| `preserved_com_google_android_material_checkbox_material_check_box_min_height_0dp` | `0dp` |
+| `preserved_com_google_android_material_checkbox_material_check_box_min_width_0dp` | `0dp` |
+| `preserved_com_google_android_material_chip_chip_group_chip_spacing_horizontal_20dp` | `20dp` |
+| `preserved_com_google_android_material_chip_chip_group_chip_spacing_vertical_6dp` | `6dp` |
+| `preserved_com_google_android_material_chip_chip_group_layout_margin_top_6dp` | `6dp` |
+| `preserved_com_google_android_material_chip_chip_group_layout_margin_top_8dp` | `8dp` |
+| `preserved_com_google_android_material_loadingindicator_loading_indicator_elevation_1dp` | `1dp` |
+| `preserved_com_google_android_material_loadingindicator_loading_indicator_indicator_size_56dp` | `56dp` |
+| `preserved_com_google_android_material_loadingindicator_loading_indicator_indicator_size_72dp` | `72dp` |
+| `preserved_com_google_android_material_loadingindicator_loading_indicator_layout_height_40dp` | `40dp` |
+| `preserved_com_google_android_material_loadingindicator_loading_indicator_layout_margin_64dp` | `64dp` |
+| `preserved_com_google_android_material_loadingindicator_loading_indicator_layout_margin_bottom_16dp` | `16dp` |
+| `preserved_com_google_android_material_loadingindicator_loading_indicator_layout_margin_end_16dp` | `16dp` |
+| `preserved_com_google_android_material_loadingindicator_loading_indicator_layout_margin_top_8dp` | `8dp` |
+| `preserved_com_google_android_material_loadingindicator_loading_indicator_layout_width_40dp` | `40dp` |
+| `preserved_com_google_android_material_materialswitch_material_switch_layout_margin_start_12dp` | `12dp` |
+| `preserved_com_google_android_material_materialswitch_material_switch_layout_margin_start_4dp` | `4dp` |
+| `preserved_com_google_android_material_progressindicator_circular_progress_indicator_indicator_size_40dp` | `40dp` |
+| `preserved_com_google_android_material_progressindicator_circular_progress_indicator_indicator_size_72dp` | `72dp` |
+| `preserved_com_google_android_material_progressindicator_circular_progress_indicator_layout_height_18dp` | `18dp` |
+| `preserved_com_google_android_material_progressindicator_circular_progress_indicator_layout_height_24dp` | `24dp` |
+| `preserved_com_google_android_material_progressindicator_circular_progress_indicator_layout_height_40dp` | `40dp` |
+| `preserved_com_google_android_material_progressindicator_circular_progress_indicator_layout_height_48dp` | `48dp` |
+| `preserved_com_google_android_material_progressindicator_circular_progress_indicator_layout_margin_end_8dp` | `8dp` |
+| `preserved_com_google_android_material_progressindicator_circular_progress_indicator_layout_margin_top_16dp` | `16dp` |
+| `preserved_com_google_android_material_progressindicator_circular_progress_indicator_layout_margin_top_32dp` | `32dp` |
+| `preserved_com_google_android_material_progressindicator_circular_progress_indicator_layout_width_18dp` | `18dp` |
+| `preserved_com_google_android_material_progressindicator_circular_progress_indicator_layout_width_24dp` | `24dp` |
+| `preserved_com_google_android_material_progressindicator_circular_progress_indicator_layout_width_40dp` | `40dp` |
+| `preserved_com_google_android_material_progressindicator_circular_progress_indicator_layout_width_48dp` | `48dp` |
+| `preserved_com_google_android_material_progressindicator_circular_progress_indicator_padding_36dp` | `36dp` |
+| `preserved_com_google_android_material_progressindicator_circular_progress_indicator_track_corner_radius_8dp` | `8dp` |
+| `preserved_com_google_android_material_progressindicator_circular_progress_indicator_track_thickness_8dp` | `8dp` |
+| `preserved_com_google_android_material_progressindicator_linear_progress_indicator_layout_margin_top_10dp` | `10dp` |
+| `preserved_com_google_android_material_progressindicator_linear_progress_indicator_layout_margin_top_4dp` | `4dp` |
+| `preserved_com_google_android_material_slider_slider_layout_margin_end_20dp` | `20dp` |
+| `preserved_com_google_android_material_slider_slider_layout_margin_start_20dp` | `20dp` |
+| `preserved_com_google_android_material_slider_slider_layout_margin_top_4dp` | `4dp` |
+| `preserved_com_google_android_material_slider_slider_layout_width_0dp` | `0dp` |
+| `preserved_com_google_android_material_textfield_text_input_edit_text_layout_margin_bottom_24dp` | `24dp` |
+| `preserved_com_google_android_material_textfield_text_input_edit_text_layout_margin_end_24dp` | `24dp` |
+| `preserved_com_google_android_material_textfield_text_input_edit_text_layout_margin_start_12dp` | `12dp` |
+| `preserved_com_google_android_material_textfield_text_input_edit_text_layout_margin_start_24dp` | `24dp` |
+| `preserved_com_google_android_material_textfield_text_input_edit_text_layout_margin_top_12dp` | `12dp` |
+| `preserved_com_google_android_material_textfield_text_input_edit_text_layout_margin_top_4dp` | `4dp` |
+| `preserved_com_google_android_material_textfield_text_input_edit_text_layout_margin_top_8dp` | `8dp` |
+| `preserved_com_google_android_material_textfield_text_input_edit_text_layout_width_0dp` | `0dp` |
+| `preserved_com_google_android_material_textfield_text_input_edit_text_max_height_260dp` | `260dp` |
+| `preserved_com_google_android_material_textfield_text_input_edit_text_padding_12dp` | `12dp` |
+| `preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_bottom_end_16dp` | `16dp` |
+| `preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_bottom_end_24dp` | `24dp` |
+| `preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_bottom_start_16dp` | `16dp` |
+| `preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_bottom_start_24dp` | `24dp` |
+| `preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_top_end_16dp` | `16dp` |
+| `preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_top_end_24dp` | `24dp` |
+| `preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_top_start_16dp` | `16dp` |
+| `preserved_com_google_android_material_textfield_text_input_layout_box_corner_radius_top_start_24dp` | `24dp` |
+| `preserved_com_google_android_material_textfield_text_input_layout_layout_margin_end_16dp` | `16dp` |
+| `preserved_com_google_android_material_textfield_text_input_layout_layout_margin_end_24dp` | `24dp` |
+| `preserved_com_google_android_material_textfield_text_input_layout_layout_margin_end_8dp` | `8dp` |
+| `preserved_com_google_android_material_textfield_text_input_layout_layout_margin_start_16dp` | `16dp` |
+| `preserved_com_google_android_material_textfield_text_input_layout_layout_margin_start_24dp` | `24dp` |
+| `preserved_com_google_android_material_textfield_text_input_layout_layout_margin_start_8dp` | `8dp` |
+| `preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp` | `12dp` |
+| `preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_16dp` | `16dp` |
+| `preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_20dp` | `20dp` |
+| `preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_8dp` | `8dp` |
+| `preserved_com_google_android_material_textfield_text_input_layout_layout_width_0dp` | `0dp` |
+| `preserved_com_google_android_material_textfield_text_input_layout_layout_width_130dp` | `130dp` |
+| `preserved_com_google_android_material_textfield_text_input_layout_layout_width_84dp` | `84dp` |
+| `preserved_edit_text_layout_height_0dp` | `0dp` |
+| `preserved_edit_text_layout_margin_end_36dp` | `36dp` |
+| `preserved_edit_text_layout_margin_end_4dp` | `4dp` |
+| `preserved_edit_text_layout_margin_start_12dp` | `12dp` |
+| `preserved_edit_text_layout_margin_top_16dp` | `16dp` |
+| `preserved_edit_text_layout_margin_top_8dp` | `8dp` |
+| `preserved_edit_text_layout_width_0dp` | `0dp` |
+| `preserved_edit_text_padding_24dp` | `24dp` |
+| `preserved_edit_text_padding_end_16dp` | `16dp` |
+| `preserved_edit_text_padding_end_8dp` | `8dp` |
+| `preserved_edit_text_padding_horizontal_16dp` | `16dp` |
+| `preserved_edit_text_padding_start_16dp` | `16dp` |
+| `preserved_frame_layout_layout_height_0dp` | `0dp` |
+| `preserved_frame_layout_layout_height_200dp` | `200dp` |
+| `preserved_frame_layout_layout_height_22dp` | `22dp` |
+| `preserved_frame_layout_layout_height_26dp` | `26dp` |
+| `preserved_frame_layout_layout_height_32dp` | `32dp` |
+| `preserved_frame_layout_layout_height_48dp` | `48dp` |
+| `preserved_frame_layout_layout_height_64dp` | `64dp` |
+| `preserved_frame_layout_layout_margin_4dp` | `4dp` |
+| `preserved_frame_layout_layout_margin_6dp` | `6dp` |
+| `preserved_frame_layout_layout_margin_end_12dp` | `12dp` |
+| `preserved_frame_layout_layout_margin_end_4dp` | `4dp` |
+| `preserved_frame_layout_layout_width_200dp` | `200dp` |
+| `preserved_frame_layout_layout_width_22dp` | `22dp` |
+| `preserved_frame_layout_layout_width_26dp` | `26dp` |
+| `preserved_frame_layout_layout_width_32dp` | `32dp` |
+| `preserved_frame_layout_layout_width_48dp` | `48dp` |
+| `preserved_frame_layout_layout_width_64dp` | `64dp` |
+| `preserved_horizontal_scroll_view_layout_margin_bottom_16dp` | `16dp` |
+| `preserved_horizontal_scroll_view_layout_margin_top_12dp` | `12dp` |
+| `preserved_horizontal_scroll_view_layout_margin_top_6dp` | `6dp` |
+| `preserved_horizontal_scroll_view_layout_width_0dp` | `0dp` |
+| `preserved_horizontal_scroll_view_padding_end_24dp` | `24dp` |
+| `preserved_horizontal_scroll_view_padding_horizontal_16dp` | `16dp` |
+| `preserved_horizontal_scroll_view_padding_start_24dp` | `24dp` |
+| `preserved_image_button_layout_height_32dp` | `32dp` |
+| `preserved_image_button_layout_height_36dp` | `36dp` |
+| `preserved_image_button_layout_height_40dp` | `40dp` |
+| `preserved_image_button_layout_height_42dp` | `42dp` |
+| `preserved_image_button_layout_height_44dp` | `44dp` |
+| `preserved_image_button_layout_height_48dp` | `48dp` |
+| `preserved_image_button_layout_height_56dp` | `56dp` |
+| `preserved_image_button_layout_margin_bottom_10dp` | `10dp` |
+| `preserved_image_button_layout_margin_bottom_4dp` | `4dp` |
+| `preserved_image_button_layout_margin_bottom_8dp` | `8dp` |
+| `preserved_image_button_layout_margin_end_0dp` | `0dp` |
+| `preserved_image_button_layout_margin_end_12dp` | `12dp` |
+| `preserved_image_button_layout_margin_end_16dp` | `16dp` |
+| `preserved_image_button_layout_margin_end_24dp` | `24dp` |
+| `preserved_image_button_layout_margin_end_4dp` | `4dp` |
+| `preserved_image_button_layout_margin_end_8dp` | `8dp` |
+| `preserved_image_button_layout_margin_left_8dp` | `8dp` |
+| `preserved_image_button_layout_margin_start_16dp` | `16dp` |
+| `preserved_image_button_layout_margin_start_24dp` | `24dp` |
+| `preserved_image_button_layout_margin_start_2dp` | `2dp` |
+| `preserved_image_button_layout_margin_start_4dp` | `4dp` |
+| `preserved_image_button_layout_margin_start_8dp` | `8dp` |
+| `preserved_image_button_layout_margin_top_10dp` | `10dp` |
+| `preserved_image_button_layout_margin_top_16dp` | `16dp` |
+| `preserved_image_button_layout_margin_top_2dp` | `2dp` |
+| `preserved_image_button_layout_margin_top_4dp` | `4dp` |
+| `preserved_image_button_layout_margin_top_8dp` | `8dp` |
+| `preserved_image_button_layout_width_32dp` | `32dp` |
+| `preserved_image_button_layout_width_36dp` | `36dp` |
+| `preserved_image_button_layout_width_40dp` | `40dp` |
+| `preserved_image_button_layout_width_42dp` | `42dp` |
+| `preserved_image_button_layout_width_44dp` | `44dp` |
+| `preserved_image_button_layout_width_48dp` | `48dp` |
+| `preserved_image_button_layout_width_56dp` | `56dp` |
+| `preserved_image_button_padding_12dp` | `12dp` |
+| `preserved_image_button_padding_8dp` | `8dp` |
+| `preserved_image_view_layout_height_0dp` | `0dp` |
+| `preserved_image_view_layout_height_14dp` | `14dp` |
+| `preserved_image_view_layout_height_150dp` | `150dp` |
+| `preserved_image_view_layout_height_16dp` | `16dp` |
+| `preserved_image_view_layout_height_18dp` | `18dp` |
+| `preserved_image_view_layout_height_20dp` | `20dp` |
+| `preserved_image_view_layout_height_240dp` | `240dp` |
+| `preserved_image_view_layout_height_24dp` | `24dp` |
+| `preserved_image_view_layout_height_32dp` | `32dp` |
+| `preserved_image_view_layout_height_36dp` | `36dp` |
+| `preserved_image_view_layout_height_48dp` | `48dp` |
+| `preserved_image_view_layout_height_54dp` | `54dp` |
+| `preserved_image_view_layout_height_60dp` | `60dp` |
+| `preserved_image_view_layout_height_64dp` | `64dp` |
+| `preserved_image_view_layout_height_96dp` | `96dp` |
+| `preserved_image_view_layout_margin_bottom_12dp` | `12dp` |
+| `preserved_image_view_layout_margin_end_12dp` | `12dp` |
+| `preserved_image_view_layout_margin_end_6dp` | `6dp` |
+| `preserved_image_view_layout_margin_end_8dp` | `8dp` |
+| `preserved_image_view_layout_margin_left_8dp` | `8dp` |
+| `preserved_image_view_layout_margin_start_12dp` | `12dp` |
+| `preserved_image_view_layout_margin_start_14dp` | `14dp` |
+| `preserved_image_view_layout_margin_start_16dp` | `16dp` |
+| `preserved_image_view_layout_margin_start_4dp` | `4dp` |
+| `preserved_image_view_layout_margin_start_8dp` | `8dp` |
+| `preserved_image_view_layout_margin_top_12dp` | `12dp` |
+| `preserved_image_view_layout_margin_top_24dp` | `24dp` |
+| `preserved_image_view_layout_margin_top_2dp` | `2dp` |
+| `preserved_image_view_layout_margin_top_36dp` | `36dp` |
+| `preserved_image_view_layout_margin_top_48dp` | `48dp` |
+| `preserved_image_view_layout_margin_top_8dp` | `8dp` |
+| `preserved_image_view_layout_width_0dp` | `0dp` |
+| `preserved_image_view_layout_width_14dp` | `14dp` |
+| `preserved_image_view_layout_width_150dp` | `150dp` |
+| `preserved_image_view_layout_width_16dp` | `16dp` |
+| `preserved_image_view_layout_width_18dp` | `18dp` |
+| `preserved_image_view_layout_width_20dp` | `20dp` |
+| `preserved_image_view_layout_width_240dp` | `240dp` |
+| `preserved_image_view_layout_width_24dp` | `24dp` |
+| `preserved_image_view_layout_width_32dp` | `32dp` |
+| `preserved_image_view_layout_width_36dp` | `36dp` |
+| `preserved_image_view_layout_width_48dp` | `48dp` |
+| `preserved_image_view_layout_width_52dp` | `52dp` |
+| `preserved_image_view_layout_width_60dp` | `60dp` |
+| `preserved_image_view_layout_width_64dp` | `64dp` |
+| `preserved_image_view_layout_width_96dp` | `96dp` |
+| `preserved_image_view_padding_12dp` | `12dp` |
+| `preserved_image_view_padding_4dp` | `4dp` |
+| `preserved_image_view_padding_64dp` | `64dp` |
+| `preserved_image_view_padding_6dp` | `6dp` |
+| `preserved_linear_layout_elevation_10dp` | `10dp` |
+| `preserved_linear_layout_layout_height_0dp` | `0dp` |
+| `preserved_linear_layout_layout_height_160dp` | `160dp` |
+| `preserved_linear_layout_layout_height_64dp` | `64dp` |
+| `preserved_linear_layout_layout_margin_4dp` | `4dp` |
+| `preserved_linear_layout_layout_margin_bottom_10dp` | `10dp` |
+| `preserved_linear_layout_layout_margin_bottom_12dp` | `12dp` |
+| `preserved_linear_layout_layout_margin_bottom_6dp` | `6dp` |
+| `preserved_linear_layout_layout_margin_bottom_8dp` | `8dp` |
+| `preserved_linear_layout_layout_margin_end_12dp` | `12dp` |
+| `preserved_linear_layout_layout_margin_end_14dp` | `14dp` |
+| `preserved_linear_layout_layout_margin_end_16dp` | `16dp` |
+| `preserved_linear_layout_layout_margin_end_24dp` | `24dp` |
+| `preserved_linear_layout_layout_margin_end_8dp` | `8dp` |
+| `preserved_linear_layout_layout_margin_horizontal_16dp` | `16dp` |
+| `preserved_linear_layout_layout_margin_horizontal_24dp` | `24dp` |
+| `preserved_linear_layout_layout_margin_start_12dp` | `12dp` |
+| `preserved_linear_layout_layout_margin_start_16dp` | `16dp` |
+| `preserved_linear_layout_layout_margin_start_24dp` | `24dp` |
+| `preserved_linear_layout_layout_margin_start_4dp` | `4dp` |
+| `preserved_linear_layout_layout_margin_top_10dp` | `10dp` |
+| `preserved_linear_layout_layout_margin_top_120dp` | `120dp` |
+| `preserved_linear_layout_layout_margin_top_12dp` | `12dp` |
+| `preserved_linear_layout_layout_margin_top_14dp` | `14dp` |
+| `preserved_linear_layout_layout_margin_top_16dp` | `16dp` |
+| `preserved_linear_layout_layout_margin_top_18dp` | `18dp` |
+| `preserved_linear_layout_layout_margin_top_20dp` | `20dp` |
+| `preserved_linear_layout_layout_margin_top_24dp` | `24dp` |
+| `preserved_linear_layout_layout_margin_top_28dp` | `28dp` |
+| `preserved_linear_layout_layout_margin_top_32dp` | `32dp` |
+| `preserved_linear_layout_layout_margin_top_4dp` | `4dp` |
+| `preserved_linear_layout_layout_margin_top_8dp` | `8dp` |
+| `preserved_linear_layout_layout_margin_vertical_6dp` | `6dp` |
+| `preserved_linear_layout_layout_margin_vertical_8dp` | `8dp` |
+| `preserved_linear_layout_layout_width_0dp` | `0dp` |
+| `preserved_linear_layout_layout_width_160dp` | `160dp` |
+| `preserved_linear_layout_layout_width_300dp` | `300dp` |
+| `preserved_linear_layout_min_height_32dp` | `32dp` |
+| `preserved_linear_layout_min_height_44dp` | `44dp` |
+| `preserved_linear_layout_min_height_56dp` | `56dp` |
+| `preserved_linear_layout_padding_12dp` | `12dp` |
+| `preserved_linear_layout_padding_16dp` | `16dp` |
+| `preserved_linear_layout_padding_18dp` | `18dp` |
+| `preserved_linear_layout_padding_20dp` | `20dp` |
+| `preserved_linear_layout_padding_32dp` | `32dp` |
+| `preserved_linear_layout_padding_4dp` | `4dp` |
+| `preserved_linear_layout_padding_8dp` | `8dp` |
+| `preserved_linear_layout_padding_bottom_0dp` | `0dp` |
+| `preserved_linear_layout_padding_bottom_10dp` | `10dp` |
+| `preserved_linear_layout_padding_bottom_12dp` | `12dp` |
+| `preserved_linear_layout_padding_bottom_16dp` | `16dp` |
+| `preserved_linear_layout_padding_bottom_24dp` | `24dp` |
+| `preserved_linear_layout_padding_bottom_4dp` | `4dp` |
+| `preserved_linear_layout_padding_bottom_8dp` | `8dp` |
+| `preserved_linear_layout_padding_end_0dp` | `0dp` |
+| `preserved_linear_layout_padding_end_16dp` | `16dp` |
+| `preserved_linear_layout_padding_end_20dp` | `20dp` |
+| `preserved_linear_layout_padding_end_24dp` | `24dp` |
+| `preserved_linear_layout_padding_end_32dp` | `32dp` |
+| `preserved_linear_layout_padding_end_8dp` | `8dp` |
+| `preserved_linear_layout_padding_horizontal_12dp` | `12dp` |
+| `preserved_linear_layout_padding_horizontal_14dp` | `14dp` |
+| `preserved_linear_layout_padding_horizontal_16dp` | `16dp` |
+| `preserved_linear_layout_padding_horizontal_20dp` | `20dp` |
+| `preserved_linear_layout_padding_horizontal_24dp` | `24dp` |
+| `preserved_linear_layout_padding_horizontal_32dp` | `32dp` |
+| `preserved_linear_layout_padding_horizontal_4dp` | `4dp` |
+| `preserved_linear_layout_padding_horizontal_8dp` | `8dp` |
+| `preserved_linear_layout_padding_start_12dp` | `12dp` |
+| `preserved_linear_layout_padding_start_20dp` | `20dp` |
+| `preserved_linear_layout_padding_start_24dp` | `24dp` |
+| `preserved_linear_layout_padding_start_4dp` | `4dp` |
+| `preserved_linear_layout_padding_start_8dp` | `8dp` |
+| `preserved_linear_layout_padding_top_10dp` | `10dp` |
+| `preserved_linear_layout_padding_top_12dp` | `12dp` |
+| `preserved_linear_layout_padding_top_16dp` | `16dp` |
+| `preserved_linear_layout_padding_top_20dp` | `20dp` |
+| `preserved_linear_layout_padding_top_48dp` | `48dp` |
+| `preserved_linear_layout_padding_top_8dp` | `8dp` |
+| `preserved_linear_layout_padding_vertical_10dp` | `10dp` |
+| `preserved_linear_layout_padding_vertical_12dp` | `12dp` |
+| `preserved_linear_layout_padding_vertical_16dp` | `16dp` |
+| `preserved_linear_layout_padding_vertical_6dp` | `6dp` |
+| `preserved_linear_layout_padding_vertical_8dp` | `8dp` |
+| `preserved_list_view_elevation_1dp` | `1dp` |
+| `preserved_list_view_layout_height_0dp` | `0dp` |
+| `preserved_list_view_layout_margin_top_12dp` | `12dp` |
+| `preserved_list_view_layout_margin_top_6dp` | `6dp` |
+| `preserved_list_view_layout_margin_top_8dp` | `8dp` |
+| `preserved_list_view_layout_width_0dp` | `0dp` |
+| `preserved_list_view_padding_bottom_24dp` | `24dp` |
+| `preserved_list_view_padding_vertical_8dp` | `8dp` |
+| `preserved_org_teslasoft_assistant_ui_chat_message_metadata_view_layout_margin_bottom_6dp` | `6dp` |
+| `preserved_org_teslasoft_assistant_ui_chat_message_metadata_view_layout_width_0dp` | `0dp` |
+| `preserved_org_teslasoft_assistant_ui_chat_portrait_aware_message_text_view_min_width_50dp` | `50dp` |
+| `preserved_org_teslasoft_assistant_ui_chat_portrait_aware_message_text_view_text_size_16sp` | `16sp` |
+| `preserved_org_teslasoft_assistant_ui_chat_responsive_message_actions_layout_layout_margin_bottom_8dp` | `8dp` |
+| `preserved_org_teslasoft_assistant_ui_chat_responsive_message_actions_layout_layout_margin_end_8dp` | `8dp` |
+| `preserved_org_teslasoft_assistant_ui_chat_responsive_message_actions_layout_layout_margin_top_8dp` | `8dp` |
+| `preserved_org_teslasoft_assistant_ui_views_rotation_dial_view_layout_height_64dp` | `64dp` |
+| `preserved_org_teslasoft_assistant_ui_views_rotation_dial_view_layout_margin_top_4dp` | `4dp` |
+| `preserved_org_teslasoft_assistant_ui_views_square_frame_layout_layout_margin_4dp` | `4dp` |
+| `preserved_org_teslasoft_assistant_ui_widgets_parameter_section_header_layout_margin_end_16dp` | `16dp` |
+| `preserved_org_teslasoft_assistant_ui_widgets_parameter_section_header_layout_margin_end_8dp` | `8dp` |
+| `preserved_org_teslasoft_assistant_ui_widgets_parameter_section_header_layout_margin_start_16dp` | `16dp` |
+| `preserved_org_teslasoft_assistant_ui_widgets_parameter_section_header_layout_margin_start_24dp` | `24dp` |
+| `preserved_org_teslasoft_assistant_ui_widgets_parameter_section_header_layout_width_0dp` | `0dp` |
+| `preserved_org_teslasoft_assistant_ui_widgets_parameter_section_header_padding_top_24dp` | `24dp` |
+| `preserved_org_teslasoft_assistant_ui_widgets_sampling_parameter_control_layout_width_0dp` | `0dp` |
+| `preserved_radio_button_padding_vertical_16dp` | `16dp` |
+| `preserved_radio_group_layout_margin_end_24dp` | `24dp` |
+| `preserved_radio_group_layout_margin_start_24dp` | `24dp` |
+| `preserved_radio_group_layout_margin_top_16dp` | `16dp` |
+| `preserved_radio_group_layout_width_0dp` | `0dp` |
+| `preserved_radio_group_padding_bottom_84dp` | `84dp` |
+| `preserved_radio_group_padding_end_24dp` | `24dp` |
+| `preserved_radio_group_padding_horizontal_20dp` | `20dp` |
+| `preserved_radio_group_padding_start_24dp` | `24dp` |
+| `preserved_scroll_view_layout_height_0dp` | `0dp` |
+| `preserved_scroll_view_layout_margin_bottom_16dp` | `16dp` |
+| `preserved_scroll_view_layout_margin_top_16dp` | `16dp` |
+| `preserved_scroll_view_layout_margin_top_24dp` | `24dp` |
+| `preserved_scroll_view_layout_width_0dp` | `0dp` |
+| `preserved_scroll_view_padding_16dp` | `16dp` |
+| `preserved_scroll_view_padding_bottom_24dp` | `24dp` |
+| `preserved_space_layout_height_12dp` | `12dp` |
+| `preserved_space_layout_height_1dp` | `1dp` |
+| `preserved_space_layout_width_0dp` | `0dp` |
+| `preserved_text_view_layout_gone_margin_start_16dp` | `16dp` |
+| `preserved_text_view_layout_height_48dp` | `48dp` |
+| `preserved_text_view_layout_margin_4dp` | `4dp` |
+| `preserved_text_view_layout_margin_bottom_12dp` | `12dp` |
+| `preserved_text_view_layout_margin_bottom_16dp` | `16dp` |
+| `preserved_text_view_layout_margin_bottom_24dp` | `24dp` |
+| `preserved_text_view_layout_margin_bottom_6dp` | `6dp` |
+| `preserved_text_view_layout_margin_bottom_8dp` | `8dp` |
+| `preserved_text_view_layout_margin_end_12dp` | `12dp` |
+| `preserved_text_view_layout_margin_end_16dp` | `16dp` |
+| `preserved_text_view_layout_margin_end_24dp` | `24dp` |
+| `preserved_text_view_layout_margin_end_28dp` | `28dp` |
+| `preserved_text_view_layout_margin_end_32dp` | `32dp` |
+| `preserved_text_view_layout_margin_end_4dp` | `4dp` |
+| `preserved_text_view_layout_margin_end_8dp` | `8dp` |
+| `preserved_text_view_layout_margin_horizontal_24dp` | `24dp` |
+| `preserved_text_view_layout_margin_horizontal_32dp` | `32dp` |
+| `preserved_text_view_layout_margin_start_0dp` | `0dp` |
+| `preserved_text_view_layout_margin_start_12dp` | `12dp` |
+| `preserved_text_view_layout_margin_start_16dp` | `16dp` |
+| `preserved_text_view_layout_margin_start_24dp` | `24dp` |
+| `preserved_text_view_layout_margin_start_28dp` | `28dp` |
+| `preserved_text_view_layout_margin_start_32dp` | `32dp` |
+| `preserved_text_view_layout_margin_start_4dp` | `4dp` |
+| `preserved_text_view_layout_margin_start_8dp` | `8dp` |
+| `preserved_text_view_layout_margin_top_10dp` | `10dp` |
+| `preserved_text_view_layout_margin_top_12dp` | `12dp` |
+| `preserved_text_view_layout_margin_top_14dp` | `14dp` |
+| `preserved_text_view_layout_margin_top_16dp` | `16dp` |
+| `preserved_text_view_layout_margin_top_18dp` | `18dp` |
+| `preserved_text_view_layout_margin_top_20dp` | `20dp` |
+| `preserved_text_view_layout_margin_top_24dp` | `24dp` |
+| `preserved_text_view_layout_margin_top_28dp` | `28dp` |
+| `preserved_text_view_layout_margin_top_2dp` | `2dp` |
+| `preserved_text_view_layout_margin_top_36dp` | `36dp` |
+| `preserved_text_view_layout_margin_top_4dp` | `4dp` |
+| `preserved_text_view_layout_margin_top_6dp` | `6dp` |
+| `preserved_text_view_layout_margin_top_8dp` | `8dp` |
+| `preserved_text_view_layout_width_0dp` | `0dp` |
+| `preserved_text_view_layout_width_220dp` | `220dp` |
+| `preserved_text_view_max_width_140dp` | `140dp` |
+| `preserved_text_view_min_height_48dp` | `48dp` |
+| `preserved_text_view_min_width_48dp` | `48dp` |
+| `preserved_text_view_min_width_72dp` | `72dp` |
+| `preserved_text_view_padding_10dp` | `10dp` |
+| `preserved_text_view_padding_12dp` | `12dp` |
+| `preserved_text_view_padding_16dp` | `16dp` |
+| `preserved_text_view_padding_32dp` | `32dp` |
+| `preserved_text_view_padding_4dp` | `4dp` |
+| `preserved_text_view_padding_8dp` | `8dp` |
+| `preserved_text_view_padding_bottom_2dp` | `2dp` |
+| `preserved_text_view_padding_bottom_4dp` | `4dp` |
+| `preserved_text_view_padding_bottom_6dp` | `6dp` |
+| `preserved_text_view_padding_bottom_8dp` | `8dp` |
+| `preserved_text_view_padding_end_12dp` | `12dp` |
+| `preserved_text_view_padding_end_18dp` | `18dp` |
+| `preserved_text_view_padding_end_8dp` | `8dp` |
+| `preserved_text_view_padding_horizontal_10dp` | `10dp` |
+| `preserved_text_view_padding_horizontal_16dp` | `16dp` |
+| `preserved_text_view_padding_horizontal_24dp` | `24dp` |
+| `preserved_text_view_padding_horizontal_6dp` | `6dp` |
+| `preserved_text_view_padding_horizontal_8dp` | `8dp` |
+| `preserved_text_view_padding_start_12dp` | `12dp` |
+| `preserved_text_view_padding_start_36dp` | `36dp` |
+| `preserved_text_view_padding_start_8dp` | `8dp` |
+| `preserved_text_view_padding_top_0dp` | `0dp` |
+| `preserved_text_view_padding_top_10dp` | `10dp` |
+| `preserved_text_view_padding_top_12dp` | `12dp` |
+| `preserved_text_view_padding_top_16dp` | `16dp` |
+| `preserved_text_view_padding_top_20dp` | `20dp` |
+| `preserved_text_view_padding_top_24dp` | `24dp` |
+| `preserved_text_view_padding_top_28dp` | `28dp` |
+| `preserved_text_view_padding_top_2dp` | `2dp` |
+| `preserved_text_view_padding_top_48dp` | `48dp` |
+| `preserved_text_view_padding_top_4dp` | `4dp` |
+| `preserved_text_view_padding_top_6dp` | `6dp` |
+| `preserved_text_view_padding_top_8dp` | `8dp` |
+| `preserved_text_view_padding_vertical_10dp` | `10dp` |
+| `preserved_text_view_padding_vertical_2dp` | `2dp` |
+| `preserved_text_view_padding_vertical_4dp` | `4dp` |
+| `preserved_text_view_padding_vertical_6dp` | `6dp` |
+| `preserved_text_view_padding_vertical_8dp` | `8dp` |
+| `preserved_text_view_text_size_11sp` | `11sp` |
+| `preserved_text_view_text_size_12sp` | `12sp` |
+| `preserved_text_view_text_size_13sp` | `13sp` |
+| `preserved_text_view_text_size_14sp` | `14sp` |
+| `preserved_text_view_text_size_15sp` | `15sp` |
+| `preserved_text_view_text_size_16sp` | `16sp` |
+| `preserved_text_view_text_size_17sp` | `17sp` |
+| `preserved_text_view_text_size_18sp` | `18sp` |
+| `preserved_text_view_text_size_21sp` | `21sp` |
+| `preserved_text_view_text_size_22sp` | `22sp` |
+| `preserved_text_view_text_size_24sp` | `24sp` |
+| `preserved_text_view_text_size_28sp` | `28sp` |
+| `preserved_view_layout_height_0dp` | `0dp` |
+| `preserved_view_layout_height_1dp` | `1dp` |
+| `preserved_view_layout_margin_top_8dp` | `8dp` |
+| `preserved_view_layout_width_0dp` | `0dp` |
+| `preserved_web_view_layout_height_0dp` | `0dp` |
+| `preserved_web_view_layout_margin_top_16dp` | `16dp` |
+| `preserved_web_view_layout_width_0dp` | `0dp` |

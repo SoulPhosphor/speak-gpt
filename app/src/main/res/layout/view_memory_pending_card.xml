@@ -24,39 +24,28 @@
      While the match check is running only the small spinner shows (top-left);
      the action row stays empty so a suggestion is never presented as
      conflict-free before its comparison finishes. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ViewMemoryPendingCard_Ui" xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/ui"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginHorizontal="16dp"
-    android:layout_marginVertical="8dp"
-    style="@style/Widget.App.MemoryBrowser.Card"
     android:orientation="vertical"
-    android:paddingHorizontal="14dp"
-    android:paddingVertical="12dp">
-
+    >
     <org.teslasoft.assistant.ui.widgets.MemoryTokenMeter
         android:id="@+id/memory_length_meter"
         style="@style/Widget.App.MemoryTokens" />
-
         <!-- Top row: caution (top-left, only when matches exist) / spinner while
              checking; info (top-right, same position on every card). -->
-        <LinearLayout
+        <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_14"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
             android:orientation="horizontal">
-
-            <ImageView
+            <ImageView style="@style/Widget.App.Preserved.ImageView.ViewMemoryPendingCard_PendingCaution"
                 android:id="@+id/pending_caution"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
                 android:contentDescription="@string/mem_pending_caution_desc"
                 android:src="@drawable/ic_report"
                 android:visibility="gone"
-                app:tint="?attr/colorError" />
-
+                 />
             <ProgressBar
                 android:id="@+id/pending_loading"
                 style="?android:attr/progressBarStyleSmall"
@@ -64,23 +53,15 @@
                 android:layout_height="22dp"
                 android:contentDescription="@string/mem_pending_checking"
                 android:visibility="gone" />
-
-            <View
-                android:layout_width="0dp"
-                android:layout_height="1dp"
+            <View style="@style/Widget.App.Preserved.View.ViewMemoryPendingCard_6"
                 android:layout_weight="1" />
-
-            <ImageButton
+            <ImageButton style="@style/Widget.App.Preserved.ImageButton.ViewMemoryPendingCard_PendingInfo"
                 android:id="@+id/pending_info"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/mem_info_action"
                 android:src="@drawable/ic_info"
                 android:tooltipText="@string/mem_info_action"
-                app:tint="?attr/colorPrimary" />
+                 />
         </LinearLayout>
-
         <!-- Body: the complete proposed memory in the normal card field order
              (leading scope icon, title, tags, content). No action icon is ever
              placed beside or inside the memory text. -->
@@ -88,76 +69,50 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal">
-
-            <ImageView
+            <ImageView style="@style/Widget.App.Preserved.ImageView.ViewMemoryPendingCard_PendingIcon"
                 android:id="@+id/pending_icon"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:layout_marginTop="2dp"
-                android:layout_marginEnd="12dp"
                 android:contentDescription="@string/mem_row_icon"
                 android:src="@drawable/ic_mem_public"
-                app:tint="?attr/colorPrimary" />
-
+                 />
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
-
-                <TextView
+                <TextView style="@style/Widget.App.Preserved.TextView.ViewMemoryPendingCard_PendingTitle"
                     android:id="@+id/pending_title"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textColor="?attr/colorPrimary"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
-
-                <TextView
+                     />
+                <TextView style="@style/Widget.App.Preserved.TextView.ViewMemoryPendingCard_PendingTags"
                     android:id="@+id/pending_tags"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:textColor="?attr/appSubtleTextColor"
-                    android:textSize="11sp"
                     android:visibility="gone" />
-
-                <com.google.android.material.button.MaterialButton
+                <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ViewMemoryPendingCard_PendingImportance"
                     android:id="@+id/pending_importance"
-                    style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:minHeight="32dp"
                     android:text="@string/mem_importance_value_neutral"
                     android:visibility="gone" />
-
-                <TextView
+                <TextView style="@style/Widget.App.Preserved.TextView.ViewMemoryPendingCard_PendingContent"
                     android:id="@+id/pending_content"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:textColor="?attr/appSubtleTextColor"
-                    android:textSize="13sp" />
-
+                     />
                 <TextView
                     android:id="@+id/pending_vibe"
                     android:visibility="gone"
                     style="@style/Widget.App.MemoryBrowser.Vibe" />
             </LinearLayout>
         </LinearLayout>
-
         <include layout="@layout/view_pending_related_match" />
-
         <!-- Bottom action row, aligned bottom-right. Ordinary: discard X then
              save. Conflict: Review only. Failed check: Retry. -->
-        <LinearLayout
+        <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ViewMemoryPendingCard_PendingActions"
             android:id="@+id/pending_actions"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:gravity="end|center_vertical"
             android:orientation="horizontal">
-
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/pending_retry"
                 style="@style/Widget.Material3.Button.TextButton"
@@ -165,30 +120,20 @@
                 android:layout_height="wrap_content"
                 android:text="@string/mem_pending_retry"
                 android:visibility="gone" />
-
-            <ImageButton
+            <ImageButton style="@style/Widget.App.Preserved.ImageButton.ViewMemoryPendingCard_PendingDiscard"
                 android:id="@+id/pending_discard"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:layout_marginEnd="4dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/mem_pending_discard"
                 android:src="@drawable/ic_close"
                 android:tooltipText="@string/mem_pending_discard"
                 android:visibility="gone"
-                app:tint="?attr/colorPrimary" />
-
-            <ImageButton
+                 />
+            <ImageButton style="@style/Widget.App.Preserved.ImageButton.ViewMemoryPendingCard_PendingSave"
                 android:id="@+id/pending_save"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/mem_pending_save"
                 android:src="@drawable/ic_save"
                 android:tooltipText="@string/mem_pending_save"
                 android:visibility="gone"
-                app:tint="?attr/colorPrimary" />
-
+                 />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/pending_review"
                 style="@style/Widget.Material3.Button.TonalButton"

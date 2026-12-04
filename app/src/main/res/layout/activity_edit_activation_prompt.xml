@@ -27,21 +27,17 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/action_bar"
         style="@style/Widget.App.ActionBar">
-
         <ImageButton
             android:id="@+id/btn_back"
             style="@style/Widget.App.ActionBar.BackButton" />
-
         <TextView
             android:id="@+id/activity_title"
             style="@style/Widget.App.ActionBar.Title.NearBack"
             android:text="@string/label_edit_activation_prompt"
             app:layout_constraintEnd_toStartOf="@+id/btn_delete" />
-
         <!-- Same chained-icon shape as Edit Companion's header (no shared
              style yet covers a second trailing icon - see SecondaryButton's
              doc comment in values/themes.xml). Hidden for a brand-new
@@ -55,7 +51,6 @@
             android:visibility="gone"
             app:layout_constraintEnd_toStartOf="@+id/btn_save"
             app:srcCompat="@drawable/ic_delete" />
-
         <ImageButton
             android:id="@+id/btn_save"
             style="@style/Widget.App.ActionBar.SaveButton"
@@ -64,86 +59,49 @@
             android:tooltipText="@string/btn_save"
             app:srcCompat="@drawable/ic_save" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <ScrollView
+    <ScrollView style="@style/Widget.App.Preserved.ScrollView.ActivityEditActivationPrompt_Scroll"
         android:id="@+id/scroll"
-        android:paddingBottom="@dimen/page_scroll_end_gap_compact"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
         android:clipToPadding="false"
         android:fillViewport="true"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/action_bar">
-
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
-
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityEditActivationPrompt_LabelFieldTitle"
                 android:id="@+id/label_field_title"
-                style="@style/Widget.App.Field.Label"
-                android:layout_width="0dp"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="24dp"
-                android:layout_marginEnd="24dp"
                 android:text="@string/activation_prompt_friendly_name"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
-
-            <com.google.android.material.textfield.TextInputEditText
+            <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityEditActivationPrompt_FieldTitle"
                 android:id="@+id/field_title"
-                style="@style/Widget.App.Field.Box"
-                android:layout_width="0dp"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
                 android:singleLine="true"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/label_field_title" />
-
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityEditActivationPrompt_TextFieldTitleError"
                 android:id="@+id/text_field_title_error"
-                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="4dp"
-                android:layout_marginEnd="24dp"
-                android:textColor="?attr/colorError"
-                android:textSize="13sp"
                 android:visibility="gone"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/field_title" />
-
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityEditActivationPrompt_LabelFieldPrompt"
                 android:id="@+id/label_field_prompt"
-                style="@style/Widget.App.Field.Label"
-                android:layout_width="0dp"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="18dp"
-                android:layout_marginEnd="24dp"
                 android:text="@string/activation_prompt_hint"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/text_field_title_error" />
-
-            <com.google.android.material.textfield.TextInputEditText
+            <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityEditActivationPrompt_FieldPrompt"
                 android:id="@+id/field_prompt"
-                style="@style/Widget.App.Field.Box"
-                android:layout_width="0dp"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
-                android:layout_marginBottom="24dp"
-                android:gravity="top|start"
                 android:inputType="textMultiLine|textCapSentences"
                 android:minLines="5"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/label_field_prompt" />
-
         </androidx.constraintlayout.widget.ConstraintLayout>
     </ScrollView>
 </androidx.constraintlayout.widget.ConstraintLayout>

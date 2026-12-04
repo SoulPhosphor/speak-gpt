@@ -21,201 +21,143 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/action_bar"
         style="@style/Widget.App.ActionBar">
-
         <ImageButton
             android:id="@+id/btn_back"
             style="@style/Widget.App.ActionBar.BackButton" />
-
         <TextView
             android:id="@+id/activity_title"
             style="@style/Widget.App.ActionBar.Title"
             android:text="@string/title_audio_debugging" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <ScrollView
+    <ScrollView style="@style/Widget.App.Preserved.ScrollView.ActivityActiveMemories_Scroll"
         android:id="@+id/scroll"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
         android:clipToPadding="false"
-        android:paddingBottom="24dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/action_bar">
-
-        <LinearLayout
+        <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAdvancedMemorySettings_6"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="20dp">
-
-            <TextView
+            >
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityAdvancedMemorySettings_7"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="16dp"
                 android:text="@string/audio_debugging_intro"
-                android:textColor="?attr/appSubtleTextColor"
-                android:textSize="14sp" />
-
+                 />
             <!-- ============ Sounds ============ -->
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityAdvancedMemorySettings_8"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="24dp"
                 android:text="@string/audio_debugging_section_sounds"
-                android:textColor="?attr/colorPrimary"
-                android:textSize="18sp"
-                android:textStyle="bold" />
-
-            <LinearLayout
+                 />
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAudioDebugging_9"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingTop="16dp">
-
-                <TextView
-                    android:layout_width="0dp"
+                >
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityAudioDebugging_10"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/tile_transcription_sound_title"
-                    android:textColor="?attr/appTextColor"
-                    android:textSize="16sp" />
-
-                <com.google.android.material.materialswitch.MaterialSwitch
+                     />
+                <com.google.android.material.materialswitch.MaterialSwitch style="@style/Widget.App.Preserved.MaterialSwitch.ActivityAlertDebugMenu_SwitchMemoryDebug"
                     android:id="@+id/switch_transcription_sound"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp" />
+                     />
             </LinearLayout>
-
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityAudioDebugging_12"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="4dp"
                 android:text="@string/tile_transcription_sound_desc"
-                android:textColor="?attr/appSubtleTextColor"
-                android:textSize="13sp" />
-
+                 />
             <!-- ============ Voice Diagnostics ============ -->
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityAudioDebugging_13"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="28dp"
                 android:text="@string/adv_section_diag"
-                android:textColor="?attr/colorPrimary"
-                android:textSize="18sp"
-                android:textStyle="bold" />
-
-            <TextView
+                 />
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityAudioDebugging_12"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="4dp"
                 android:text="@string/adv_section_diag_caption"
-                android:textColor="?attr/appSubtleTextColor"
-                android:textSize="13sp" />
-
-            <LinearLayout
+                 />
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAudioDebugging_9"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingTop="16dp">
-
-                <TextView
-                    android:layout_width="0dp"
+                >
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityAudioDebugging_10"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/tile_vad_log_energy_title"
-                    android:textColor="?attr/appTextColor"
-                    android:textSize="16sp" />
-
-                <com.google.android.material.materialswitch.MaterialSwitch
+                     />
+                <com.google.android.material.materialswitch.MaterialSwitch style="@style/Widget.App.Preserved.MaterialSwitch.ActivityAlertDebugMenu_SwitchMemoryDebug"
                     android:id="@+id/switch_log_energy"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp" />
+                     />
             </LinearLayout>
-
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAudioDebugging_18"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingTop="12dp">
-
-                <TextView
-                    android:layout_width="0dp"
+                >
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityAudioDebugging_10"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/tile_vad_log_webrtc_title"
-                    android:textColor="?attr/appTextColor"
-                    android:textSize="16sp" />
-
-                <com.google.android.material.materialswitch.MaterialSwitch
+                     />
+                <com.google.android.material.materialswitch.MaterialSwitch style="@style/Widget.App.Preserved.MaterialSwitch.ActivityAlertDebugMenu_SwitchMemoryDebug"
                     android:id="@+id/switch_log_webrtc"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp" />
+                     />
             </LinearLayout>
-
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAudioDebugging_18"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingTop="12dp">
-
-                <TextView
-                    android:layout_width="0dp"
+                >
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityAudioDebugging_10"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/tile_vad_log_silero_title"
-                    android:textColor="?attr/appTextColor"
-                    android:textSize="16sp" />
-
-                <com.google.android.material.materialswitch.MaterialSwitch
+                     />
+                <com.google.android.material.materialswitch.MaterialSwitch style="@style/Widget.App.Preserved.MaterialSwitch.ActivityAlertDebugMenu_SwitchMemoryDebug"
                     android:id="@+id/switch_log_silero"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp" />
+                     />
             </LinearLayout>
-
             <!-- Audio Health: microphone input-health stats, separate from the
                  VAD logging toggles above. -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_8"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingTop="20dp">
-
-                <TextView
-                    android:layout_width="0dp"
+                >
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityAudioDebugging_10"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/audio_health_title"
-                    android:textColor="?attr/appTextColor"
-                    android:textSize="16sp" />
-
-                <com.google.android.material.materialswitch.MaterialSwitch
+                     />
+                <com.google.android.material.materialswitch.MaterialSwitch style="@style/Widget.App.Preserved.MaterialSwitch.ActivityAlertDebugMenu_SwitchMemoryDebug"
                     android:id="@+id/switch_audio_health"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp" />
+                     />
             </LinearLayout>
-
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityAudioDebugging_12"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="4dp"
                 android:text="@string/audio_health_desc"
-                android:textColor="?attr/appSubtleTextColor"
-                android:textSize="13sp" />
+                 />
         </LinearLayout>
     </ScrollView>
 </androidx.constraintlayout.widget.ConstraintLayout>

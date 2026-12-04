@@ -21,7 +21,6 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
     <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
         android:id="@+id/btn_add"
         style="?attr/extendedFloatingActionButtonPrimaryStyle"
@@ -37,21 +36,17 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:srcCompat="@drawable/ic_add" />
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/action_bar"
         style="@style/Widget.App.ActionBar">
-
         <ImageButton
             android:id="@+id/btn_back"
             style="@style/Widget.App.ActionBar.BackButton" />
-
         <TextView
             android:id="@+id/activity_title"
             style="@style/Widget.App.ActionBar.Title.NearBack"
             android:text="@string/title_edit_lorebook"
             app:layout_constraintEnd_toStartOf="@+id/btn_edit_book" />
-
         <!-- Chains off btn_debug (the edge-anchored icon), so it can't share
              Widget.App.ActionBar.SecondaryButton as-is (that style bakes in
              layout_constraintEnd_toEndOf=parent) - same geometry written out
@@ -65,7 +60,6 @@
             android:tooltipText="@string/label_edit_lorebook"
             app:layout_constraintEnd_toStartOf="@+id/btn_debug"
             app:srcCompat="@drawable/ic_settings" />
-
         <ImageButton
             android:id="@+id/btn_debug"
             style="@style/Widget.App.ActionBar.SecondaryButton"
@@ -74,25 +68,15 @@
             android:tooltipText="@string/btn_lorebook_debug"
             app:srcCompat="@drawable/ic_storage" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <TextView
+    <TextView style="@style/Widget.App.Preserved.TextView.ActivityLorebookEntries_BookDescription"
         android:id="@+id/book_description"
-        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:paddingHorizontal="24dp"
-        android:paddingTop="8dp"
-        android:textColor="?attr/appSubtleTextColor"
-        android:textSize="14sp"
         android:visibility="gone"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/action_bar" />
-
-    <ListView
+    <ListView style="@style/Widget.App.Preserved.ListView.ActivityActivationPromptList_ListView"
         android:id="@+id/list_view"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:paddingVertical="8dp"
         android:clipToPadding="false"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"

@@ -20,10 +20,9 @@
      single-choice dialog or bottom sheet. Each choice includes a small
      visual preview") - set as a MaterialAlertDialogBuilder custom view.
      The three options are inflated from view_shape_option.xml in code. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout style="@style/Widget.App.Preserved.LinearLayout.DialogDefaultShape_ContainerShapeOptions" xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/container_shape_options"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
-    android:paddingHorizontal="8dp"
-    android:paddingVertical="8dp" />
+     />

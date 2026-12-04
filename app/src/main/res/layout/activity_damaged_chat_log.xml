@@ -7,21 +7,17 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/action_bar"
         style="@style/Widget.App.ActionBar">
-
         <ImageButton
             android:id="@+id/btn_back"
             style="@style/Widget.App.ActionBar.BackButton" />
-
         <TextView
             android:id="@+id/activity_title"
             style="@style/Widget.App.ActionBar.Title.NearBack"
             android:text="@string/damaged_chat_logs_title"
             app:layout_constraintEnd_toStartOf="@+id/btn_export_logs" />
-
         <ImageButton
             android:id="@+id/btn_export_logs"
             style="@style/Widget.App.ActionBar.SecondaryButton"
@@ -29,43 +25,33 @@
             android:tooltipText="@string/export_logs"
             android:src="@drawable/ic_export_notes"
             app:srcCompat="@drawable/ic_export_notes" />
-
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <ScrollView
+    <ScrollView style="@style/Widget.App.Preserved.ScrollView.ActivityActiveMemories_Scroll"
         android:id="@+id/scroll"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
         android:clipToPadding="false"
-        android:paddingBottom="24dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/action_bar">
-
-        <LinearLayout
+        <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAdvancedMemorySettings_6"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="20dp">
-
+            >
             <TextView
                 style="@style/Widget.App.Section.Title"
                 android:text="@string/damaged_chat_section_detected" />
-
             <LinearLayout
                 android:id="@+id/damaged_chat_detections"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical" />
-
             <!-- Try Repair works on every damaged chat at once. -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_damaged_try_repair"
                 style="@style/AppButton.Primary.Inline.Centered"
                 android:text="@string/damaged_try_repair"
                 android:visibility="gone" />
-
             <!-- Chats whose direct repair was tried and failed. -->
             <LinearLayout
                 android:id="@+id/damaged_irreparable_section"
@@ -73,27 +59,22 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:visibility="gone">
-
                 <TextView
                     style="@style/Widget.App.Section.Title"
                     android:text="@string/damaged_irreparable_section" />
-
                 <TextView
                     style="@style/Widget.App.Section.Hint"
                     android:text="@string/damaged_repair_from_backup_hint" />
-
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_damaged_replace_from_backup"
                     style="@style/AppButton.Primary.Inline.Centered"
                     android:text="@string/damaged_replace_from_backup" />
-
                 <LinearLayout
                     android:id="@+id/damaged_irreparable_detections"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical" />
             </LinearLayout>
-
             <!-- Resolved incidents: chats a verified repair fixed, kept as
                  repair history (Stage 6A). -->
             <LinearLayout
@@ -102,11 +83,9 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:visibility="gone">
-
                 <TextView
                     style="@style/Widget.App.Section.Title"
                     android:text="@string/damaged_repaired_section" />
-
                 <LinearLayout
                     android:id="@+id/damaged_repaired_detections"
                     android:layout_width="match_parent"

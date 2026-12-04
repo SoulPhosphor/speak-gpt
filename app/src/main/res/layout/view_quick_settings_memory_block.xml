@@ -1,18 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <merge xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/row_chat_memory"
         style="@style/Widget.App.QuickSettings.Segment.Top">
-
         <TextView
             style="@style/Widget.App.QuickTile.Label"
             android:text="@string/label_chat_memory_enabled"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
-
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/switch_chat_memory"
             style="@style/Widget.App.QuickSettings.Switch"
@@ -20,11 +17,9 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/row_chat_lorebooks"
         style="@style/Widget.App.QuickSettings.Segment.Middle">
-
         <TextView
             android:id="@+id/label_chat_lorebooks"
             style="@style/Widget.App.QuickTile.Label"
@@ -32,23 +27,19 @@
             app:layout_constraintBottom_toBottomOf="@+id/switch_chat_lorebooks"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="@+id/switch_chat_lorebooks" />
-
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/switch_chat_lorebooks"
             style="@style/Widget.App.QuickSettings.Switch"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
-
-        <LinearLayout
+        <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_9"
             android:id="@+id/lorebook_check_list"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:visibility="gone"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/switch_chat_lorebooks" />
-
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_add_lorebook"
             style="@style/Widget.App.QuickSettings.AddLorebook"
@@ -60,18 +51,15 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/lorebook_check_list" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/row_chat_model_rules"
         style="@style/Widget.App.QuickSettings.Segment.Middle">
-
         <TextView
             style="@style/Widget.App.QuickTile.Label"
             android:text="@string/label_chat_model_rules"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
-
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/switch_chat_model_rules"
             style="@style/Widget.App.QuickSettings.Switch"
@@ -79,18 +67,15 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/row_chat_excluded"
         style="@style/Widget.App.QuickSettings.Segment.Bottom">
-
         <TextView
             style="@style/Widget.App.QuickTile.Label"
             android:text="@string/label_chat_memory_excluded"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
-
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/switch_chat_excluded"
             style="@style/Widget.App.QuickSettings.Switch"

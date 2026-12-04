@@ -16,47 +16,30 @@
 * limitations under the License.
 **************************************************************************/
 -->
-<androidx.constraintlayout.widget.ConstraintLayout
+<androidx.constraintlayout.widget.ConstraintLayout style="@style/Widget.App.Preserved.ConstraintLayout.ActivityAboutNew_Scrollable"
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingBottom="24dp">
-
-    <TextView
+    >
+    <TextView style="@style/Widget.App.Preserved.TextView.FragmentEditApiEndpoint_TextDialogTitle"
         android:id="@+id/text_dialog_title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
         android:text="@string/label_edit_logit_bias_config"
-        android:textColor="?attr/appTitleTextColor"
-        android:textSize="24sp"
-        android:textStyle="bold"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
-
-    <com.google.android.material.textfield.TextInputLayout
-        android:layout_width="0dp"
+    <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.FragmentEditApiEndpoint_TextInputLayout10"
         android:layout_height="wrap_content"
-        android:layout_marginStart="24dp"
-        android:layout_marginTop="12dp"
-        android:layout_marginEnd="24dp"
-        android:textColorHint="@color/text_hint"
-        app:boxStrokeColor="@drawable/box_stroke_color"
-        app:boxCornerRadiusBottomEnd="16dp"
-        app:boxCornerRadiusBottomStart="16dp"
-        app:boxCornerRadiusTopEnd="16dp"
-        app:boxCornerRadiusTopStart="16dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/text_dialog_title">
-
-        <com.google.android.material.textfield.TextInputEditText
+        <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityActivation_Password"
             android:id="@+id/field_logit_bias_label"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="@string/hint_logit_bias_config_name"
-            android:textColorHint="@color/text_hint" />
+             />
     </com.google.android.material.textfield.TextInputLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

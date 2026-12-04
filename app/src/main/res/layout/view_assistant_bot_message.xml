@@ -16,51 +16,37 @@
 * limitations under the License.
 **************************************************************************/
 -->
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout style="@style/Widget.App.Preserved.ConstraintLayout.ViewAssistantBotMessage_Ui" xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/ui"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:clipToPadding="false"
-    android:paddingTop="@dimen/chat_message_leading_spacing"
-    android:paddingBottom="@dimen/chat_message_unit_spacing">
-
-    <LinearLayout
+    >
+    <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ViewAssistantBotMessage_LinearLayout3"
         android:id="@+id/linearLayout3"
-        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/chat_message_speaker_inset"
-        android:layout_marginEnd="@dimen/chat_message_ai_right_inset"
         android:orientation="horizontal"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
-
-        <androidx.constraintlayout.widget.ConstraintLayout
+        <androidx.constraintlayout.widget.ConstraintLayout style="@style/Widget.App.Preserved.ConstraintLayout.ViewAssistantBotMessage_BubbleBg"
             android:id="@+id/bubble_bg"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/chat_portrait_vertical_offset"
-            android:layout_marginBottom="0dp"
-            android:background="@drawable/bubble_in"
-            android:padding="@dimen/chat_message_content_padding">
-
+            >
             <!-- Speaker name shown INSIDE the bubble for the no-portrait cases,
                  so it stays attached when the bubble is centered for an image
                  (owner ask, Aug 15 2026). GONE when a portrait is shown (the
                  row-level @id/username sits beside the portrait instead). -->
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ViewAssistantBotMessage_BubbleName"
                 android:id="@+id/bubble_name"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/chat_name_body_gap"
-                android:textColor="?attr/colorPrimary"
-                android:textSize="21sp"
                 android:visibility="gone"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
-
             <!-- Compact per-message metadata (chat-redesign-plan.md §4.3): the
                  producing model and/or visible-text token estimate, each gated by its
                  own Appearance toggle and shown only when that turn actually
@@ -72,19 +58,13 @@
                 android:layout_width="0dp" android:layout_height="wrap_content"
                 app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/bubble_name" />
-
-            <org.teslasoft.assistant.ui.chat.MessageMetadataView
+            <org.teslasoft.assistant.ui.chat.MessageMetadataView style="@style/Widget.App.Preserved.MessageMetadataView.ViewAssistantBotMessage_MessageMeta"
                 android:id="@+id/message_meta"
-                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="6dp"
-                android:textColor="?attr/colorPrimary"
-                android:textSize="@dimen/chat_message_metadata_text_size"
                 android:visibility="gone"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/parallel_response_controls" />
-
             <!-- Provider-supplied reasoning disclosure (chat-redesign-plan.md
                  §7.1): sits between the identity/metadata line and the final
                  answer. Collapsed by default; the chevron points right when
@@ -98,16 +78,13 @@
                 android:visibility="gone"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/message_meta">
-
                 <LinearLayout
                     style="@style/Widget.App.Chat.Thinking.Header"
                     android:id="@+id/reasoning_header">
-
                     <TextView
                         style="@style/Widget.App.Chat.Thinking.Label"
                         android:id="@+id/reasoning_label"
                         android:text="@string/reasoning_thinking_label" />
-
                     <!-- Outline chevron, not a filled arrow: pointing up while
                          collapsed and down while expanded (owner spec, Aug 23
                          2026). ChatAdapter selects the explicit state drawable
@@ -121,7 +98,6 @@
                         android:contentDescription="@string/reasoning_thinking_label"
                         app:srcCompat="@drawable/ic_chevron_down" />
                 </LinearLayout>
-
                 <org.teslasoft.assistant.ui.chat.PortraitAwareMessageTextView
                     style="@style/Widget.App.Chat.Thinking.Body"
                     android:id="@+id/reasoning_text"
@@ -129,227 +105,146 @@
                     android:textIsSelectable="true"
                     android:visibility="gone" />
             </LinearLayout>
-
-            <org.teslasoft.assistant.ui.chat.PortraitAwareMessageTextView
+            <org.teslasoft.assistant.ui.chat.PortraitAwareMessageTextView style="@style/Widget.App.Preserved.PortraitAwareMessageTextView.ViewAssistantBotMessage_Message"
                 android:id="@+id/message"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:minWidth="50dp"
                 android:tag="ai"
-                android:textColor="?attr/colorPrimary"
                 android:textIsSelectable="true"
-                android:textSize="16sp"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/reasoning_container" />
-
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ViewAssistantBotMessage_ImageFrame"
                 android:id="@+id/image_frame"
-                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:gravity="center"
                 android:orientation="vertical"
                 android:visibility="visible"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/message">
-
-                <ImageView
+                <ImageView style="@style/Widget.App.Preserved.ImageView.ViewAssistantBotMessage_GeneratedImage"
                     android:id="@+id/generated_image"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:adjustViewBounds="true"
                     android:contentDescription="@null"
                     android:descendantFocusability="blocksDescendants"
-                    android:scaleType="fitCenter"
                     app:srcCompat="@drawable/assistant" />
-
-                <LinearLayout
+                <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityCampaignDetail_16"
                     android:id="@+id/generated_image_loading"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:visibility="gone">
-
-                    <com.google.android.material.progressindicator.CircularProgressIndicator
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
+                    <com.google.android.material.progressindicator.CircularProgressIndicator style="@style/Widget.App.Preserved.CircularProgressIndicator.ViewAssistantBotMessage_16"
                         android:indeterminate="true" />
-
-                    <TextView
+                    <TextView style="@style/Widget.App.Preserved.TextView.ViewAssistantBotMessage_17"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
                         android:text="@string/image_gen_loading_result"
-                        android:textColor="?attr/appTextColor" />
+                         />
                 </LinearLayout>
-
-                <TextView
+                <TextView style="@style/Widget.App.Preserved.TextView.ViewAssistantBotMessage_GeneratedImageError"
                     android:id="@+id/generated_image_error"
-                    android:layout_width="220dp"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
                     android:text="@string/image_gen_load_failed"
-                    android:textColor="?attr/appTextColor"
                     android:visibility="gone" />
-
-                <LinearLayout
+                <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ViewAssistantBotMessage_GeneratedImageActions"
                     android:id="@+id/generated_image_actions"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingTop="8dp">
-
+                    >
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_image_prompt"
                         style="@style/AppButton.Primary.Inline"
                         android:text="@string/image_gen_prompt_action"
                         android:visibility="gone" />
-
-                    <Space
-                        android:layout_width="0dp"
-                        android:layout_height="1dp"
+                    <Space style="@style/Widget.App.Preserved.Space.ViewAssistantBotMessage_21"
                         android:layout_weight="1" />
-
-                    <ImageButton
+                    <ImageButton style="@style/Widget.App.Preserved.ImageButton.ActivityProfileImageFraming_BtnFlip"
                         android:id="@+id/btn_image_download"
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/image_gen_save_action"
                         android:src="@drawable/ic_download"
                         android:tooltipText="@string/image_gen_save_action"
                         android:visibility="gone" />
-
                     <!-- For a generated image the Share and Copy actions sit on
                          this same row as Prompt and Download, instead of on the
                          separate action bar below (owner ask, Aug 14 2026). The
                          action-bar Share/Copy are hidden for images; these
                          delegate to them so the behavior is identical. -->
-                    <ImageButton
+                    <ImageButton style="@style/Widget.App.Preserved.ImageButton.ActivityProfileImageFraming_BtnFlip"
                         android:id="@+id/btn_image_share"
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="Share message"
                         android:src="@drawable/ic_share"
                         android:tooltipText="Share message"
                         android:visibility="gone" />
-
-                    <ImageButton
+                    <ImageButton style="@style/Widget.App.Preserved.ImageButton.ActivityProfileImageFraming_BtnFlip"
                         android:id="@+id/btn_image_copy"
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/btn_copy"
                         android:src="@drawable/ic_copy"
                         android:tooltipText="@string/btn_copy"
                         android:visibility="gone" />
                 </LinearLayout>
             </LinearLayout>
-
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ViewAssistantBotMessage_StatusMarker"
                 android:id="@+id/status_marker"
-                style="@style/Widget.App.FailureDetail"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:layout_marginEnd="12dp"
-                android:paddingTop="2dp"
-                android:paddingBottom="2dp"
                 android:visibility="gone"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/image_frame" />
-
-            <org.teslasoft.assistant.ui.chat.ResponsiveMessageActionsLayout
+            <org.teslasoft.assistant.ui.chat.ResponsiveMessageActionsLayout style="@style/Widget.App.Preserved.ResponsiveMessageActionsLayout.ViewAssistantBotMessage_AssistantActionRow"
                 android:id="@+id/assistant_action_row"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:layout_marginEnd="8dp"
-                android:layout_marginBottom="8dp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/status_marker">
-
                 <!-- Conditional per-response context action. It stays at the
                      far left because its presence varies by response. -->
-                <ImageButton
+                <ImageButton style="@style/Widget.App.Preserved.ImageButton.ViewAssistantBotMessage_BtnActiveMemories"
                     android:id="@+id/btn_active_memories"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:layout_marginLeft="8dp"
-                    android:background="@color/transparent"
                     android:contentDescription="@string/active_memories_title"
                     android:descendantFocusability="blocksDescendants"
                     android:src="@drawable/ic_assistant_navigation"
                     android:tooltipText="@string/active_memories_title"
                     android:visibility="gone"
                     app:srcCompat="@drawable/ic_assistant_navigation" />
-
-                <ImageButton
+                <ImageButton style="@style/Widget.App.Preserved.ImageButton.ViewAssistantBotMessage_BtnActiveMemories"
                     android:id="@+id/btn_details"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:layout_marginLeft="8dp"
-                    android:background="@color/transparent"
                     android:contentDescription="@string/message_details_action"
                     android:descendantFocusability="blocksDescendants"
                     android:src="@drawable/ic_info"
                     android:tooltipText="@string/message_details_action"
                     app:srcCompat="@drawable/ic_info" />
-
                 <!-- Summarizer Bookmark (owner-approved design, Oct 4 2026):
                      directly right of the info button, only on the reply that
                      begins a summary section. Opens that section. -->
-                <ImageButton
+                <ImageButton style="@style/Widget.App.Preserved.ImageButton.ViewAssistantBotMessage_BtnActiveMemories"
                     android:id="@+id/btn_summary_bookmark"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:layout_marginLeft="8dp"
-                    android:background="@color/transparent"
                     android:contentDescription="@string/summary_section_open_desc"
                     android:descendantFocusability="blocksDescendants"
                     android:src="@drawable/ic_bookmark_flag"
                     android:tooltipText="@string/summary_section_open_desc"
                     android:visibility="gone"
                     app:srcCompat="@drawable/ic_bookmark_flag" />
-
                 <!-- Per-message reasoning indicator (owner design, Aug 2026):
                      informational only, sits directly right of the info button.
                      Icon, description, and visibility are set per message in
                      ChatAdapter; GONE by default so a non-reasoning reply shows
                      nothing here. -->
-                <ImageView
+                <ImageView style="@style/Widget.App.Preserved.ImageView.ViewAssistantBotMessage_ReasoningIndicator"
                     android:id="@+id/reasoning_indicator"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:layout_marginLeft="8dp"
-                    android:background="@color/transparent"
                     android:contentDescription="@string/reasoning_indicator_automatic_desc"
-                    android:scaleType="center"
                     android:visibility="gone" />
-
-                <ImageButton
+                <ImageButton style="@style/Widget.App.Preserved.ImageButton.ViewAssistantBotMessage_BtnActiveMemories"
                     android:id="@+id/btn_speak"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:layout_marginLeft="8dp"
-                    android:background="@color/transparent"
                     android:contentDescription="@string/btn_msg_speak"
                     android:descendantFocusability="blocksDescendants"
                     android:src="@drawable/ic_volume_up"
                     android:tooltipText="@string/btn_msg_speak"
                     app:srcCompat="@drawable/ic_volume_up" />
-
-                <ImageButton
+                <ImageButton style="@style/Widget.App.Preserved.ImageButton.ViewAssistantBotMessage_BtnActiveMemories"
                     android:id="@+id/btn_share"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:layout_marginLeft="8dp"
-                    android:background="@color/transparent"
                     android:contentDescription="Share message"
                     android:descendantFocusability="blocksDescendants"
                     android:src="@drawable/ic_share"
@@ -358,70 +253,46 @@
                     app:layout_constraintEnd_toStartOf="@+id/btn_retry"
                     app:layout_constraintTop_toTopOf="@+id/username"
                     app:srcCompat="@drawable/ic_share" />
-
-                <ImageButton
+                <ImageButton style="@style/Widget.App.Preserved.ImageButton.ViewAssistantBotMessage_BtnActiveMemories"
                     android:id="@+id/btn_retry"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:layout_marginLeft="8dp"
-                    android:background="@color/transparent"
                     android:contentDescription="@string/btn_msg_retry"
                     android:descendantFocusability="blocksDescendants"
                     android:src="@drawable/ic_retry"
                     android:tooltipText="@string/btn_msg_retry"
                     app:srcCompat="@drawable/ic_retry" />
-
-                <ImageButton
+                <ImageButton style="@style/Widget.App.Preserved.ImageButton.ViewAssistantBotMessage_BtnActiveMemories"
                     android:id="@+id/btn_copy"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:layout_marginLeft="8dp"
-                    android:background="@color/transparent"
                     android:contentDescription="@string/btn_copy"
                     android:descendantFocusability="blocksDescendants"
                     android:tooltipText="@string/btn_copy"
                     app:srcCompat="@drawable/ic_copy" />
-
-                <ImageButton
+                <ImageButton style="@style/Widget.App.Preserved.ImageButton.ViewAssistantBotMessage_BtnActiveMemories"
                     android:id="@+id/btn_edit"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:layout_marginLeft="8dp"
-                    android:background="@color/transparent"
                     android:contentDescription="@string/btn_msg_edit"
                     android:descendantFocusability="blocksDescendants"
                     android:src="@drawable/ic_edit"
                     android:tooltipText="@string/btn_msg_edit"
                     android:visibility="gone"
                     app:srcCompat="@drawable/ic_edit" />
-
-                <ImageButton
+                <ImageButton style="@style/Widget.App.Preserved.ImageButton.ViewAssistantBotMessage_BtnActiveMemories"
                     android:id="@+id/btn_more"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:layout_marginLeft="8dp"
-                    android:background="@color/transparent"
                     android:contentDescription="@string/message_more_actions"
                     android:descendantFocusability="blocksDescendants"
                     android:src="@drawable/ic_more_vert"
                     android:tooltipText="@string/message_more_actions"
                     app:srcCompat="@drawable/ic_more_vert" />
-
                 <!-- Regenerated-response pager (owner spec, Aug 16 2026), far
                      right of the assistant action bar. GONE until a turn has
                      two or more stored versions; ChatAdapter fills the count,
                      hides the end-stop chevron, and makes the count tappable at
                      four-plus versions. Chevron/count colors are set in code to
                      the bubble foreground so they follow the theme. -->
-                <LinearLayout
+                <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ViewAssistantBotMessage_VersionNav"
                     android:id="@+id/version_nav"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
-                    android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:visibility="gone">
-
                     <ImageButton
                         android:id="@+id/btn_version_prev"
                         style="@style/Widget.App.ResponseVersion.Chevron"
@@ -429,12 +300,9 @@
                         android:src="@drawable/ic_chevron_left"
                         android:tooltipText="@string/version_nav_prev"
                         app:srcCompat="@drawable/ic_chevron_left" />
-
-                    <TextView
+                    <TextView style="@style/Widget.App.Preserved.TextView.ViewAssistantBotMessage_VersionCount"
                         android:id="@+id/version_count"
-                        style="@style/Widget.App.ResponseVersion.Count"
-                        android:background="?attr/selectableItemBackgroundBorderless" />
-
+                         />
                     <ImageButton
                         android:id="@+id/btn_version_next"
                         style="@style/Widget.App.ResponseVersion.Chevron"
@@ -442,39 +310,31 @@
                         android:src="@drawable/ic_chevron_right"
                         android:tooltipText="@string/version_nav_next"
                         app:srcCompat="@drawable/ic_chevron_right" />
-
                     <!-- Promote control: check_circle (placeholder) on the
                          canonical version, resume on a non-canonical one.
                          ChatAdapter swaps the icon and wires the tap. -->
-                    <ImageButton
+                    <ImageButton style="@style/Widget.App.Preserved.ImageButton.ViewAssistantBotMessage_BtnVersionPromote"
                         android:id="@+id/btn_version_promote"
-                        style="@style/Widget.App.ResponseVersion.Chevron"
-                        android:layout_marginStart="2dp"
                         android:contentDescription="@string/version_current_desc"
                         android:src="@drawable/ic_check_circle"
                         app:srcCompat="@drawable/ic_check_circle" />
                 </LinearLayout>
             </org.teslasoft.assistant.ui.chat.ResponsiveMessageActionsLayout>
-
         </androidx.constraintlayout.widget.ConstraintLayout>
     </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="0dp"
+    <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_9"
         android:layout_height="wrap_content"
         android:orientation="vertical"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/linearLayout3">
-
         <TextView
             android:id="@+id/summary_marker"
             style="@style/Widget.App.Chat.SummaryMarker"
             android:layout_width="match_parent"
             android:text="@string/summarizer_boundary_marker"
             android:visibility="gone" />
-
         <TextView
             android:id="@+id/compaction_marker"
             style="@style/Widget.App.Chat.CompactionMarker"
@@ -482,29 +342,18 @@
             android:text="@string/manual_compaction_marker"
             android:visibility="gone" />
     </LinearLayout>
-
-    <TextView
+    <TextView style="@style/Widget.App.Preserved.TextView.ViewAssistantBotMessage_Username"
         android:id="@+id/username"
-        style="@style/Widget.App.Bookmark.SpeakerMarker"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/chat_name_portrait_edge_inset"
-        android:layout_marginTop="@dimen/chat_name_portrait_top"
         android:text="@string/chat_role_assistant"
-        android:textColor="?attr/colorPrimary"
-        android:textSize="21sp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
-
     <!-- Optional read-aloud placement. The original @id/btn_speak remains in
          the action row and is used unchanged when the Chat Settings toggle is
          off; this control is shown instead when the toggle is on. -->
-    <ImageButton
+    <ImageButton style="@style/Widget.App.Preserved.ImageButton.ViewAssistantBotMessage_BtnSpeakTop"
         android:id="@+id/btn_speak_top"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
-        android:layout_marginStart="4dp"
-        android:background="@color/transparent"
         android:contentDescription="@string/btn_msg_speak"
         android:descendantFocusability="blocksDescendants"
         android:src="@drawable/ic_volume_up"
@@ -514,21 +363,15 @@
         app:layout_constraintStart_toEndOf="@+id/username"
         app:layout_constraintTop_toTopOf="@+id/username"
         app:srcCompat="@drawable/ic_volume_up" />
-
     <!-- Declared last so the 96dp portrait stays above the overlapping bubble,
          matching the tuner's portrait z-index. -->
-    <ImageView
+    <ImageView style="@style/Widget.App.Preserved.ImageView.ViewAssistantBotMessage_Icon"
         android:id="@+id/icon"
         android:layout_width="@dimen/chat_portrait_size"
         android:layout_height="@dimen/chat_portrait_size"
-        android:layout_marginStart="@dimen/chat_portrait_edge_inset"
-        android:layout_marginTop="@dimen/chat_portrait_top_offset"
-        android:background="@drawable/btn_accent_tonal"
         android:clickable="false"
         android:contentDescription="@null"
-        android:padding="6dp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:srcCompat="@drawable/ic_launcher_foreground" />
-
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -20,55 +20,39 @@
      visual preview (profile-images-plan.md: "Each choice includes a small
      visual preview"). One shared item layout, inflated once per shape and
      bound in code - not three hand-copied blocks. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ViewShapeOption_OptionRoot" xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/option_root"
-    android:layout_width="0dp"
     android:layout_height="wrap_content"
     android:layout_weight="1"
-    android:background="?attr/selectableItemBackground"
     android:clickable="true"
     android:focusable="true"
-    android:gravity="center"
     android:orientation="vertical"
-    android:paddingVertical="8dp">
-
-    <FrameLayout
-        android:layout_width="64dp"
-        android:layout_height="64dp">
-
+    >
+    <FrameLayout style="@style/Widget.App.Preserved.FrameLayout.ViewShapeOption_2"
+        >
         <ImageView
             android:id="@+id/option_preview"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:contentDescription="@null" />
-
-        <FrameLayout
+        <FrameLayout style="@style/Widget.App.Preserved.FrameLayout.ViewShapeOption_OptionBadge"
             android:id="@+id/option_badge"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
             android:layout_gravity="top|end"
             android:visibility="gone">
-
-            <View
+            <View style="@style/Widget.App.Preserved.View.ViewProfileImageTile_BadgeBackground"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:background="@drawable/bg_gallery_selected_badge" />
-
-            <ImageView
-                android:layout_width="14dp"
-                android:layout_height="14dp"
+                 />
+            <ImageView style="@style/Widget.App.Preserved.ImageView.ViewProfileImageTile_10"
                 android:layout_gravity="center"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_done"
-                android:tint="@android:color/white" />
+                 />
         </FrameLayout>
     </FrameLayout>
-
-    <TextView
+    <TextView style="@style/Widget.App.Preserved.TextView.ViewShapeOption_OptionLabel"
         android:id="@+id/option_label"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:textColor="?attr/appTextColor"
-        android:textSize="13sp" />
+         />
 </LinearLayout>

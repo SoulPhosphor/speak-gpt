@@ -9,12 +9,9 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical">
-
-    <TextView
+    <TextView style="@style/Widget.App.Preserved.TextView.ViewSummarizerErrorEntry_SummarizerErrorEntryText"
         android:id="@+id/summarizer_error_entry_text"
-        style="@style/Widget.App.Section.Hint"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingTop="16dp"
         android:textIsSelectable="true" />
 </LinearLayout>

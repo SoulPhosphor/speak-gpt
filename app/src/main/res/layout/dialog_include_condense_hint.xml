@@ -4,26 +4,16 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical">
-
-    <TextView
+    <TextView style="@style/Widget.App.Preserved.TextView.DialogIncludeCondenseHint_2"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingHorizontal="24dp"
-        android:paddingTop="8dp"
-        android:paddingBottom="8dp"
         android:text="@string/include_condense_hint"
-        android:textColor="?attr/appTextColor"
-        android:textSize="16sp" />
-
+         />
     <include layout="@layout/dialog_two_actions_cancel_first" />
-
-    <com.google.android.material.checkbox.MaterialCheckBox
+    <com.google.android.material.checkbox.MaterialCheckBox style="@style/Widget.App.Preserved.MaterialCheckBox.DialogIncludeCondenseHint_IncludeCondenseNeverShow"
         android:id="@+id/include_condense_never_show"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="24dp"
-        android:layout_marginBottom="16dp"
         android:text="@string/include_condense_never_show"
-        android:textColor="?attr/appTextColor" />
-
+         />
 </LinearLayout>
