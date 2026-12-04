@@ -395,7 +395,7 @@ system. Every piece of UI this plan creates must respect it — no exceptions
 for speed.
 
 Before building any UI in this plan, read `ui-style-guide.md` (including the
-Label Capitalization rule) and `ui-style-adoption.md`, and inspect the
+Label Capitalization rule) and `ui-style-guide.md` (screen coverage section), and inspect the
 target screens.
 
 Every new surface — the Image Generation screen, the confirmation card, the
@@ -416,7 +416,7 @@ AMOLED and palette/theme work is paused (owner ruling, July 26 2026): do not
 add or extend AMOLED-specific styling on any of this plan's new screens, and
 do not break the AMOLED code already in place.
 
-Record each new screen's status in `ui-style-adoption.md` in the same change
+Record each new screen's status in `ui-style-guide.md` (screen coverage section) in the same change
 that introduces it.
 
 ## 6. Tool Contract
@@ -1017,7 +1017,7 @@ The work is complete only when all of the following are true:
 31. Every new UI surface uses the approved shared styles and layouts from
     `ui-style-guide.md`, hardcodes no visual properties, remains
     theme-compatible, adds no AMOLED-specific styling, and is recorded in
-    `ui-style-adoption.md` in the same change.
+    `ui-style-guide.md` (screen coverage section) in the same change.
 
 ## 18. Required Test Matrix
 

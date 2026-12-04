@@ -4,7 +4,7 @@
 
 **Authority:** This file is the current product/UI authority for the drawer, folder organization, new-chat Chat/Playground mode selector, full-text Search, and related chat-list interactions. It supersedes conflicting drawer-specific details in `ui-redesign-plan.md` Section 5 and its Phase 3 summary, including the older no-header drawer, inline drawer search, hamburger control, last-chat startup, partial-width drawer assumptions, fixed-bottom Playground row, the earlier three-row New Chat/Search top block, and the legacy title-only arbitrary-substring Search behavior.
 
-The general repository safety, theme, voice, lifecycle, accessibility, and shared-style rules in `ui-redesign-plan.md`, `ui-style-guide.md`, `ui-style-adoption.md`, `image-gallery-spec.md`, and `CLAUDE.md` still apply. When this specification and `image-gallery-spec.md` overlap on image-safe chat/folder deletion, the image-safety rules remain binding.
+The general repository safety, theme, voice, lifecycle, accessibility, and shared-style rules in `ui-redesign-plan.md`, `ui-style-guide.md`, `image-gallery-spec.md`, and `CLAUDE.md` still apply. When this specification and `image-gallery-spec.md` overlap on image-safe chat/folder deletion, the image-safety rules remain binding.
 
 Unless the owner explicitly specifies otherwise, icons referenced by this drawer/search design come from **Google Icons / Material Symbols**. Visible control/action names and accessibility names use Title Caps according to `ui-style-guide.md`.
 

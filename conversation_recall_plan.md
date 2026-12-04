@@ -3454,7 +3454,7 @@ no word-limit warnings are built.
   A proposal's parts must not be cut off by Maximum Suggestions.
   Do not alter the lorebook analysis mode or stored memories.
 - **Read:** `ui-style-guide.md` (fields, counters, progress bars and dialogs),
-  `ui-style-adoption.md`, the affected editor/reader layouts and code,
+  `ui-style-guide.md` (screen coverage section), the affected editor/reader layouts and code,
   `RetrievalDocument.kt`, `HfTokenizer.kt`, `EmbeddingModels.kt`,
   `OnnxEmbeddingModel.kt`, and the Memory Assistant's `archivist/` path.
 - **Verify and report:** live updates to text and tags; metadata, prefixes and
@@ -3667,7 +3667,7 @@ questions for each situation.
 - **Prerequisites:** Steps 9 and 10. **Stop for owner decisions G20, G28, and G31 before building their wording or behavior.**
 - **Change:** Only the Conversation Index settings and messages in G.16a and G.13a/G.13b: setting/status, database-integrity line, deletion confirmation, and approved error/no-model explanations. Use shared styles. G27 is decided: automatic repairs do not interrupt the user; deduplicate notices for the same ongoing condition.
 - **Preserve:** All other RAG Active Memory Settings behavior. Index Conversations starts **off** and cannot turn on without an installed embedding model.
-- **Verify:** Enabling starts indexing while the app is open; deletion removes derived index data and turns indexing off; approved errors explain causes and next actions. Update `ui-style-adoption.md` with the UI change.
+- **Verify:** Enabling starts indexing while the app is open; deletion removes derived index data and turns indexing off; approved errors explain causes and next actions. Update `ui-style-guide.md` (screen coverage section) with the UI change.
 
 - **Goal:** the Conversation Index section of G.16a, the conversation
   index's line on the Check Database Integrity button (G.13a), and the
@@ -3677,11 +3677,11 @@ questions for each situation.
   G27 is decided: automatic repairs do not interrupt the user.
 - **Read:** G.16a; G.13a; G.13b; `ui-style-guide.md` in full for the parts
   used (toggle rows, section headings, destructive buttons, two-action
-  dialogs); `ui-style-adoption.md`.
+  dialogs); `ui-style-guide.md` (screen coverage section).
 - **Build:** exactly what G.16a lists for RAG Active Memory Settings, with
   the approved wording; the notification classification in G.13a; and
   one-notice-per-ongoing-condition deduplication. Every visible value comes from a shared style; a
-  missing style is created and added to the guide. `ui-style-adoption.md`
+  missing style is created and added to the guide. `ui-style-guide.md` (screen coverage section)
   is updated.
 - **Must not change:** any other part of RAG Active Memory Settings.
 - **With no embedding model:** the setting cannot be turned on, and the
@@ -3709,7 +3709,7 @@ changing that design. This review does not authorize a replacement.
 - **Goal:** the chat header icon and the progress pop-up of G.16a, with
   pause and resume.
 - **Read:** G.16a; `ui-style-guide.md` in full for the parts used
-  (Progress pop-up, header action icons); `ui-style-adoption.md`.
+  (Progress pop-up, header action icons); `ui-style-guide.md` (screen coverage section).
 - **Build:** the icon and pop-up in their own files, with only the small
   hookup the chat header needs.
 - **Must not change:** any other part of the chat header.

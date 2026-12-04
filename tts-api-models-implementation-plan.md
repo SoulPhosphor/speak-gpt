@@ -12,7 +12,7 @@ Baseline: `main` at `f2bdf0047c0751e14d91a12179ee5ad921f804be`, inspected on 202
 
 ### Implementation note
 
-Before coding an authorized phase, read this note, the assigned phase and its reference sections, `CLAUDE.md`, `ui-style-guide.md`, relevant `ui-style-adoption.md` entries, and any implementation status record. Check the current branch, working tree, and prerequisite code; preserve intervening work and use the owner-designated branch. Continue an existing designated feature branch without creating an extra branch. Then proceed directly into code work. Reading is not a phase, deliverable, or reason to stop. Do not require loading the entire plan each session: a fresh instance can use the assigned phase, referenced contracts, and repository handoff without earlier conversation.
+Before coding an authorized phase, read this note, the assigned phase and its reference sections, `CLAUDE.md`, `ui-style-guide.md`, relevant `ui-style-guide.md` (screen coverage section) entries, and any implementation status record. Check the current branch, working tree, and prerequisite code; preserve intervening work and use the owner-designated branch. Continue an existing designated feature branch without creating an extra branch. Then proceed directly into code work. Reading is not a phase, deliverable, or reason to stop. Do not require loading the entire plan each session: a fresh instance can use the assigned phase, referenced contracts, and repository handoff without earlier conversation.
 
 **Cross-phase identity and voice-storage contract:** renaming changes only a chat's title; its existing stored ID never changes. The selected/default TTS voice, previous-selection history and last-known-good record are global to the app, never keyed by chat ID or chosen from the open conversation. These rules supersede earlier per-chat voice-storage assumptions. Remaining work, including Phase 6 cleanup, must use the global selection/recovery interfaces described in Sections 7.1 and 7.7. No chat-ID migration, legacy chat/voice data cleanup or broader backup refactor is authorized by these corrections; Phase 6 retains its separately specified saved-TTS-entry removal scope. Companion-specific voices remain future work.
 
@@ -805,7 +805,7 @@ Apply these requirements to the relevant code changes in each phase and to the c
 6. A live Only-routing verification must establish the actual responding provider or demonstrate that a forbidden route is not used. A successful audio response by itself is insufficient.
 7. Preferred fallback behavior needs an appropriate controlled test; a model with only one provider cannot prove multi-provider fallback.
 8. Live API calls may incur charges. Use owner-authorized test credentials and bounded test inputs; no paid calls were authorized or made during this planning task.
-9. Update `ui-style-adoption.md` only for the surfaces actually audited/converted. Do not claim untouched local components are fully standardized.
+9. Update `ui-style-guide.md` (screen coverage section) only for the surfaces actually audited/converted. Do not claim untouched local components are fully standardized.
 10. Report completed phases, any concrete implementation blockers, test results, live service verification, and device review separately. Publishing this plan does not authorize a future application-code merge; obtain that authorization for the implementation branch.
 
 ### 9.2 Regression scenarios

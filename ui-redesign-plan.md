@@ -25,9 +25,9 @@ that may be useful for a future palette. Do not restore the old
 light/dark/mono choices or require separate variants of each new palette.
 
 The current work standardizes existing styles and their application.
-`ui-theme-readiness-audit.md` records the source inventory, verified changes,
+`ui-style-guide.md` (foundation verification section) records the source inventory, verified changes,
 and remaining gaps; `ui-style-guide.md` defines the shared component families,
-and `ui-style-adoption.md` tracks screen coverage. A new color-management
+and `ui-style-guide.md` (screen coverage section) tracks screen coverage. A new color-management
 screen is separate future work. The old HTML palette designer is reference
 material, not a required workflow or the design for that screen.
 
@@ -337,7 +337,7 @@ and large-font checks must cover wrapping, clipping and reachable actions.
      selected/drawer-selected theme role. A blank startup chat has no saved
      chat row to highlight until it becomes one under the app's existing chat
      behavior.
-   - Follow `ui-style-guide.md` / `ui-style-adoption.md` for shared typography,
+   - Follow `ui-style-guide.md` for shared typography,
      colors, and theme readiness. Do not copy the old unconverted chat-list
      row styling wholesale.
 4. **Divider**, then static nav rows: **Characters** (→ `CharactersActivity`
@@ -596,7 +596,7 @@ flag being toggled.
 - **Appearance foundation:** one shared static dark base, named typography
   resources, theme-aware shared text, independent input/message zones, and
   dormant legacy mode data. Current coverage and checks are recorded in
-  `ui-theme-readiness-audit.md`.
+  `ui-style-guide.md` (foundation verification section).
 - **Shared-style conversion:** ongoing. Use the existing component families
   and verify actual screen/adaptor/dialog/custom-view coverage before
   promoting a screen's status. Earlier migration-complete claims do not

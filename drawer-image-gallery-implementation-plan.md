@@ -21,7 +21,7 @@ Every phase below is intended to be one independently reviewable coding session/
 | New conversations | Phase 5 added `ConversationMode`, `PendingConversationState`, and `NewConversationCoordinator`; a blank provisional conversation becomes discoverable only after its first committed user action. New Chat in the drawer must reuse that exact path. |
 | Generated images/gallery | Phases 1 and 4 added the SQLCipher `GeneratedImageCatalogStore`, stable image UUID/asset resolution, safe backfill/reconciliation, `ImageGalleryActivity`, `GeneratedImageGalleryAdapter`, selection/lock/delete flows, and viewer/save/avatar integration. Phase 6 only wires the destination. |
 | Deletion | Phase 3 added `ChatDeletionCoordinator`, `ChatDeletionJournal`, policy models, and `ChatDeletionRequestCoordinator`; reachable legacy paths route through the image-safe coordinator. Folder deletion in Phase 6 must submit one stable aggregate target to it. |
-| Shared UI | Phase 4 added the reusable `CompactActionPopup` and shared three-action dialog treatment. Phase 6 reuses them, adds the shared folder name-entry treatment, and records all new drawer/Search styles in `ui-style-guide.md` and `ui-style-adoption.md`. Do not extend the parked AMOLED work. |
+| Shared UI | Phase 4 added the reusable `CompactActionPopup` and shared three-action dialog treatment. Phase 6 reuses them, adds the shared folder name-entry treatment, and records all new drawer/Search styles in `ui-style-guide.md`. Do not extend the parked AMOLED work. |
 | Verification | `.github/workflows/android-checks.yml` runs `./gradlew --no-daemon test`, `assembleDebug`, and `assembleDebugAndroidTest`. Instrumentation execution requires an arm64 device; CI compiles those tests but does not run them. |
 
 ## Merge order
@@ -188,14 +188,14 @@ Replace every currently reachable chat deletion path with one catalog-backed dec
 - Phase 1 `GeneratedImageCatalogStore` plus a narrow explicit asset-deletion operation
 - `ChatActivity.kt`, `ChatsListFragment.kt`, `ChatListAdapter.kt`, `EditChatTitleDialog.kt`, and any other current delete callers found by audit
 - `ImageGenerationSettingsActivity.kt` and `activity_image_generation_settings.xml`
-- New shared three-action dialog layout/style, strings, `ui-style-guide.md`, and `ui-style-adoption.md`
+- New shared three-action dialog layout/style, strings, `ui-style-guide.md`, and `ui-style-guide.md` (screen coverage section)
 
 ### Implementation instructions
 
 1. Add the exact app-wide setting at the bottom of Image Generation settings using the existing shared toggle-row pattern. Default it safely for old installs and new installs. Its value changes the confirmation choices only; no low-level observer may auto-delete images when the toggle flips.
 2. Separate pure policy from UI and storage. `ChatDeletionPolicy` should accept a stable target set, setting value, and catalog-derived ownership/lock counts and return the required dialog variant and allowed decisions. `ChatDeletionCoordinator` should perform authoritative preflight, request the UI decision, and execute it. `ChatPreferences` and catalog/file stores remain deterministic and show no dialogs.
 3. Query owned images by `originChatId` from the catalog. Do not scan chat messages to infer ownership and do not include images merely referenced by the target chats. Unknown-origin legacy records are never claimed for destructive `Delete All`.
-4. Extend the shared dialog system with a readable adaptive/stacked three-action variant that preserves the specification's exact cancel-first action order. Update `ChatDeleteDialog` to render ordinary, keep-images, and three-choice states from the policy. Document the shared variant in `ui-style-guide.md` and its consumers in `ui-style-adoption.md`.
+4. Extend the shared dialog system with a readable adaptive/stacked three-action variant that preserves the specification's exact cancel-first action order. Update `ChatDeleteDialog` to render ordinary, keep-images, and three-choice states from the policy. Document the shared variant in `ui-style-guide.md` and its consumers in `ui-style-guide.md` (screen coverage section).
 5. Implement single-chat, multi-chat, and folder deletion targets. Resolve every confirmation, including the folder's initial warning and any aggregate image choice, before writing a deletion journal or changing metadata. Re-read target membership and image lock state immediately before commit.
 6. For a folder target, use Phase 2's single metadata commit to remove the validated folder record and all current member chat-list rows together. For any target, write a recoverable journal first, remove the visible chat-list rows (and folder when applicable) synchronously, then perform per-chat encrypted history/settings/summarizer/Includes cleanup and the chosen image cleanup off the UI thread. A cleanup failure keeps the journal and logs/surfaces failure; it must not recreate a partially removed visible hierarchy. Extra retained bytes are the safe failure mode.
 7. For `Delete Chat Only` or the setting-Off path, leave catalog records/assets intact and retain their last-known origin chat names. For `Delete All`, call an explicit catalog deletion operation that re-reads each row and Lock flag under the catalog transaction, deletes only unlocked records owned by the target IDs, and never calls or weakens `deleteIfUnreferenced`. Mark the deleted `imageId` non-active/tombstoned before or as part of the journaled operation so its historical messages resolve to the placeholder. Remove physical bytes only when no other active catalog identity shares that legacy/reference-counted file. If a file delete fails, keep/reconcile the operation and report incomplete cleanup without exposing a phantom active gallery item. If bytes disappear before row cleanup finishes, the Phase 1 resolver/placeholder and journal recovery keep the app coherent.
@@ -251,7 +251,7 @@ Build the complete generated-image gallery on the catalog and deletion primitive
 - `ImageBrowserActivity.kt` / `activity_imageview.xml`
 - `ProfileImageFramingActivity.kt`, `ProfileImageStore.kt`, and framing-session utilities
 - New shared `CompactActionPopup`/theme overlay
-- `ui-style-guide.md` and `ui-style-adoption.md`
+- `ui-style-guide.md`
 
 ### Implementation instructions
 
@@ -313,7 +313,7 @@ Introduce one reusable pending/new-conversation lifecycle that defaults to Chat,
 - `ChatActivity.kt` and `activity_chat.xml`
 - `PlaygroundFragment.kt` plus an extracted reusable request/controller/state component
 - New shared segmented-selector view/style/resources
-- `ui-style-guide.md` and `ui-style-adoption.md`
+- `ui-style-guide.md`
 - Existing new-chat/provider/send-ordering tests plus new lifecycle tests
 
 ### Implementation instructions
@@ -386,7 +386,7 @@ Build the complete drawer over the live `ChatActivity` and ship the owner-approv
 - A unique background worker or equivalent process-resilient single-flight rebuild coordinator
 - `ChatSettingsActivity.kt` / `activity_chat_settings.xml` for the companion-image toggle
 - Shared folder name-entry dialog layout/controller, folder chooser, Search checkbox/result/status styles, strings, icons, and theme attributes
-- `AndroidManifest.xml`, `ui-style-guide.md`, and `ui-style-adoption.md`
+- `AndroidManifest.xml`, `ui-style-guide.md`, and `ui-style-guide.md` (screen coverage section)
 - Focused JVM/Robolectric tests plus arm64 SQLCipher/FTS instrumentation tests
 
 ### Implementation instructions
@@ -526,7 +526,7 @@ Activate the new navigation as the ordinary app experience, retire the old lower
 - `ChatsListFragment`, `PlaygroundFragment`, and legacy resources only where navigation wiring can now be removed safely
 - Startup hooks for generated catalog backfill, chat-deletion recovery, pending-conversation recovery, folder metadata health, and Search dirty/rebuild recovery
 - Cross-feature unit, Robolectric, instrumentation, source-contract, and performance tests
-- `ui-style-adoption.md` completion entries
+- `ui-style-guide.md` (screen coverage section) completion entries
 
 ### Implementation instructions
 
@@ -536,7 +536,7 @@ Activate the new navigation as the ordinary app experience, retire the old lower
 4. Establish deterministic Back/task behavior across drawer, selection/bulk modes, viewer, Search, Settings, saved chats, and the blank startup chat. Drawer closes first. Do not accidentally reveal the retired `MainActivity` tab host beneath `ChatActivity`.
 5. Run all idempotent recovery in a safe order before enabling destructive actions: storage outage reconciliation; generated catalog/open/backfill; deletion journals; pending first-commit journal; folder/navigation health; then Search dirty-journal replay or rebuild scheduling. Search remains derived and must not delay safe chat recovery or turn an unavailable history into an empty indexed chat.
 6. Test and tune scale paths with realistic large datasets. Drawer reads the complete lightweight navigation index, ordinary Search queries read the complete active encrypted FTS generation, Gallery reads only its catalog, adapters decode thumbnails only, and optional memory/companion work remains cancellable/stable-ID keyed. Add instrumentation/counters or source contracts rather than relying only on visual impressions.
-7. Complete accessibility, localization, theme, and state-restoration review against every numbered acceptance item in both specifications. Verify Title Caps and exact owner-approved strings directly from the spec files. Update `ui-style-adoption.md` for the new shared compact popup, name-entry dialog, three-action dialog, segmented selector, drawer, Search, Gallery, and flat rows.
+7. Complete accessibility, localization, theme, and state-restoration review against every numbered acceptance item in both specifications. Verify Title Caps and exact owner-approved strings directly from the spec files. Update `ui-style-guide.md` (screen coverage section) for the new shared compact popup, name-entry dialog, three-action dialog, segmented selector, drawer, Search, Gallery, and flat rows.
 8. Preserve compatibility fallbacks: missing chat mode means Chat; missing folder assignment means unfiled; missing expansion/settings keys use specification defaults; legacy generated-image ownership remains conservative; last-known gallery labels survive origin deletion; old copied references never gain ownership; legacy Search hits use verified ordinal/fingerprint fallback without rewriting source histories. Do not add an eager destructive migration or delete legacy metadata merely because the new path is active.
 
 ### Explicit non-goals
@@ -1422,7 +1422,7 @@ Phase 11 review findings, excluding review item 12. Apply these corrections on
    uses neutral introductory wording that covers identity conflicts, longer chat
    histories, protected images, and other disclosed restore decisions without
    falsely describing all retained items as conflicts.
-10. Update `ui-style-adoption.md` with the current Backup & Restore screen and
+10. Update `ui-style-guide.md` (screen coverage section) with the current Backup & Restore screen and
     `RestoreCategoryView`. Disabled appearance must come from shared/theme-aware
     state styling, not a hardcoded Kotlin alpha.
 11. Remove the inert duplicated Automatic Backups, old restore-type, and old
