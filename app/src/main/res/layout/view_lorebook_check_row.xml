@@ -21,52 +21,33 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
-
     <com.google.android.material.checkbox.MaterialCheckBox
         android:id="@+id/row_check"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
-
-    <TextView
+    <TextView style="@style/Widget.App.Preserved.TextView.ViewLorebookCheckRow_RowName"
         android:id="@+id/row_name"
-        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="4dp"
-        android:layout_marginEnd="8dp"
         android:ellipsize="end"
         android:lines="1"
-        android:textColor="?attr/colorPrimary"
-        android:textSize="15sp"
-        android:textStyle="bold"
         app:layout_constraintBottom_toBottomOf="@+id/row_check"
         app:layout_constraintEnd_toStartOf="@+id/row_btn_edit"
         app:layout_constraintStart_toEndOf="@+id/row_check"
         app:layout_constraintTop_toTopOf="@+id/row_check" />
-
-    <TextView
+    <TextView style="@style/Widget.App.Preserved.TextView.ViewLorebookCheckRow_RowDescription"
         android:id="@+id/row_description"
-        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="8dp"
-        android:layout_marginBottom="6dp"
         android:ellipsize="end"
         android:maxLines="2"
-        android:textColor="?attr/appSubtleTextColor"
-        android:textSize="13sp"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toStartOf="@+id/row_btn_edit"
         app:layout_constraintStart_toStartOf="@+id/row_name"
         app:layout_constraintTop_toBottomOf="@+id/row_check" />
-
-    <ImageButton
+    <ImageButton style="@style/Widget.App.Preserved.ImageButton.ViewLorebookCheckRow_RowBtnEdit"
         android:id="@+id/row_btn_edit"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:layout_marginEnd="8dp"
-        android:background="@drawable/btn_accent_tonal_selector_v7"
         android:contentDescription="@string/label_edit_lorebook"
         android:src="@drawable/ic_settings"
         android:tooltipText="@string/label_edit_lorebook"

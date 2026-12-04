@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.util
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
@@ -134,7 +136,7 @@ class PromptVariantEditor(
         val dot = android.text.SpannableString("●  $name")
         dot.setSpan(
             android.text.style.ForegroundColorSpan(
-                ResourcesCompat.getColor(activity.resources, R.color.light_green, activity.theme)
+                UiAppearance.color(activity.resources, activity.theme, R.attr.appDefaultPromptMarkerColor)
             ),
             0, 1, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
         )
@@ -178,7 +180,7 @@ class PromptVariantEditor(
 
         val availWidth = if (container.width > 0) container.width
         else activity.resources.displayMetrics.widthPixels -
-                2 * (24 * activity.resources.displayMetrics.density).toInt()
+                2 * (UiAppearance.dimension(activity.resources, R.dimen.preserved_runtime_prompt_variant_editor_dimension_5)).toInt()
 
         // Pack tabs into rows (zero spacing — adjacent tabs butt up).
         val rows = mutableListOf<List<Int>>()
@@ -209,7 +211,7 @@ class PromptVariantEditor(
         for ((rowPos, row) in reordered.withIndex()) {
             val isBottomRow = rowPos == reordered.size - 1
             val rowLayout = LinearLayout(activity).apply {
-                orientation = LinearLayout.HORIZONTAL
+                orientation = UiAppearance.integer(activity, R.attr.appPromptVariantEditorPreservedAppearance1)
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
@@ -220,7 +222,7 @@ class PromptVariantEditor(
                 val tab = tabs[tabIdx]
                 val isActive = tabIdx == activeIndex
                 tab.background = PromptTabBackground(
-                    fillColor = if (isActive) activeFillColor else android.graphics.Color.TRANSPARENT,
+                    fillColor = if (isActive) activeFillColor else UiAppearance.color(activity, R.attr.appTransparentColor),
                     strokeColor = outlineColor,
                     strokeWidthPx = strokeWidthPx,
                     slantWidthPx = slantWidthPx,
@@ -304,11 +306,11 @@ class PromptVariantEditor(
         val input = EditText(activity)
         input.setText(current.name)
         input.setSelection(current.name.length)
-        input.setPadding(dpToPx(24), dpToPx(16), dpToPx(24), dpToPx(8))
+        input.setPadding(UiAppearance.pixels(activity.resources, R.dimen.preserved_runtime_prompt_variant_editor_spacing_1), UiAppearance.pixels(activity.resources, R.dimen.preserved_runtime_prompt_variant_editor_spacing_2), UiAppearance.pixels(activity.resources, R.dimen.preserved_runtime_prompt_variant_editor_spacing_3), UiAppearance.pixels(activity.resources, R.dimen.preserved_runtime_prompt_variant_editor_spacing_4))
 
         val actionsView = activity.layoutInflater.inflate(R.layout.dialog_two_actions_cancel_first, null)
         val wrapper = LinearLayout(activity)
-        wrapper.orientation = LinearLayout.VERTICAL
+        wrapper.orientation = UiAppearance.integer(activity, R.attr.appPromptVariantEditorPreservedAppearance2)
         wrapper.addView(input)
         wrapper.addView(actionsView)
 

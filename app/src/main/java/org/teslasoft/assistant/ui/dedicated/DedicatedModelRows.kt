@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.dedicated
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.app.Activity
 import android.content.Intent
 import android.view.View
@@ -96,18 +98,18 @@ class DedicatedModelRows(
         val endpoint = endpointProfiles().firstOrNull { it.id == endpointId }
         endpointValue.text = endpoint?.label ?: activity.getString(R.string.dropdown_select)
         endpointGear.isEnabled = endpoint != null
-        endpointGear.alpha = if (endpoint != null) 1f else disabledAlpha
+        endpointGear.alpha = if (endpoint != null) UiAppearance.opacity(activity, R.attr.appPreservedDedicatedModelRowsEndpointGearAlphaOpacity1) else disabledAlpha
 
         val model = routing.modelId(activity)
         modelValue.text = model.ifEmpty { activity.getString(R.string.dropdown_select) }
         viewAll.isEnabled = endpoint != null
-        viewAll.alpha = if (endpoint != null) 1f else disabledAlpha
+        viewAll.alpha = if (endpoint != null) UiAppearance.opacity(activity, R.attr.appPreservedDedicatedModelRowsViewAllAlphaOpacity1) else disabledAlpha
 
         val supportsRouting = endpoint?.isOpenRouterRouting() == true
         routingSection.visibility = if (supportsRouting) View.VISIBLE else View.GONE
         val routingEnabled = supportsRouting && model.isNotBlank()
         routingValue.isEnabled = routingEnabled
-        routingValue.alpha = if (routingEnabled) 1f else disabledAlpha
+        routingValue.alpha = if (routingEnabled) UiAppearance.opacity(activity, R.attr.appPreservedDedicatedModelRowsRoutingValueAlphaOpacity1) else disabledAlpha
         val type = if (routingEnabled) currentRoutingType(endpointId, model) else FavoriteModelObject.ROUTING_AUTOMATIC
         routingValue.text = routingLabel(type)
     }

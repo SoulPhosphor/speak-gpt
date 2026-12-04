@@ -20,68 +20,47 @@
      Shows the proposed entry text and its trigger keywords (no separate
      title), an Assign Lorebook dropdown, and Edit / Approve / Delete. Nothing
      is written to a real Lorebook until the user approves this suggestion. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ViewLoreSuggestion_Ui" xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/ui"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginHorizontal="16dp"
-    android:layout_marginVertical="8dp"
-    android:background="@drawable/btn_accent_tonal_selector_v3"
-    android:backgroundTint="?attr/colorSecondaryContainer"
     android:orientation="vertical"
-    android:padding="16dp">
-
-    <TextView
+    >
+    <TextView style="@style/Widget.App.Preserved.TextView.ActivityMemoryEditor_TextTargetsHeading"
         android:id="@+id/suggestion_content"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textColor="?attr/appTitleTextColor"
-        android:textSize="15sp" />
-
-    <TextView
+         />
+    <TextView style="@style/Widget.App.Preserved.TextView.ViewLoreSuggestion_SuggestionTriggers"
         android:id="@+id/suggestion_triggers"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:textColor="?attr/colorPrimary"
-        android:textSize="12sp"
-        android:textStyle="bold" />
-
-    <TextView
+         />
+    <TextView style="@style/Widget.App.Preserved.TextView.ViewLoreSuggestion_SuggestionAssign"
         android:id="@+id/suggestion_assign"
-        style="@style/Widget.App.Dropdown.Value"
         android:layout_width="match_parent"
-        android:layout_marginTop="10dp"
         android:text="@string/lore_suggestion_assign" />
-
-    <LinearLayout
+    <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ViewLoreSuggestion_5"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:gravity="end"
         android:orientation="horizontal">
-
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_edit"
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/lore_suggestion_edit" />
-
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_delete"
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/lore_suggestion_delete" />
-
-        <com.google.android.material.button.MaterialButton
+        <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ViewLoreSuggestion_BtnApprove"
             android:id="@+id/btn_approve"
-            style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
             android:text="@string/lore_suggestion_approve" />
     </LinearLayout>
 </LinearLayout>

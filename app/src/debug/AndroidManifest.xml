@@ -11,5 +11,8 @@
         <activity
             android:name="org.teslasoft.assistant.ui.widgets.MemoryTokenMeterTestActivity"
             android:exported="false" />
+        <activity
+            android:name="org.teslasoft.assistant.ui.style.AppearanceSnapshotActivity"
+            android:exported="false" />
     </application>
 </manifest>

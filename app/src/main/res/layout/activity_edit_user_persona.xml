@@ -29,21 +29,17 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/action_bar"
         style="@style/Widget.App.ActionBar">
-
         <ImageButton
             android:id="@+id/btn_back"
             style="@style/Widget.App.ActionBar.BackButton" />
-
         <TextView
             android:id="@+id/activity_title"
             style="@style/Widget.App.ActionBar.Title.NearBack"
             android:text="@string/title_mem_pers_edit"
             app:layout_constraintEnd_toStartOf="@+id/btn_delete" />
-
         <!-- Same geometry as Edit Companion's btn_delete (chains off btn_save,
              so it can't use Widget.App.ActionBar.SecondaryButton as-is - see
              that style's own doc comment). Hidden for a brand-new persona. -->
@@ -56,7 +52,6 @@
             android:visibility="gone"
             app:layout_constraintEnd_toStartOf="@+id/btn_save"
             app:srcCompat="@drawable/ic_remove_moderator" />
-
         <ImageButton
             android:id="@+id/btn_save"
             style="@style/Widget.App.ActionBar.SaveButton"
@@ -65,23 +60,17 @@
             android:tooltipText="@string/btn_save"
             app:srcCompat="@drawable/ic_save" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <ScrollView
+    <ScrollView style="@style/Widget.App.Preserved.ScrollView.ActivityEditActivationPrompt_Scroll"
         android:id="@+id/scroll"
-        android:paddingBottom="@dimen/page_scroll_end_gap_compact"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
         android:clipToPadding="false"
         android:fillViewport="true"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/action_bar">
-
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
-
             <!-- Tappable persona picture - identical geometry to Edit Companion's
                  (activity_edit_persona.xml): 96dp, 24dp down from the top, then
                  the first field 18dp below it. The picture itself is the control
@@ -89,107 +78,66 @@
                  ProfileImageBinder resets the ImageView background every bind, so
                  a ripple set here would be dead. Its content description is set
                  in code (name-based, owner-approved a11y scheme). -->
-            <ImageView
+            <ImageView style="@style/Widget.App.Preserved.ImageView.ActivityCharacterCard_ImgCardAvatar"
                 android:id="@+id/img_persona_avatar"
-                android:layout_width="96dp"
-                android:layout_height="96dp"
-                android:layout_marginTop="24dp"
                 android:clickable="true"
                 android:focusable="true"
-                android:scaleType="centerCrop"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
-
             <!-- Persona name. No hint line - matches Companion Name's
                  pre-conversion look (no hint was ever approved for it either). -->
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityEditActivationPrompt_LabelFieldPrompt"
                 android:id="@+id/label_persona_name"
-                style="@style/Widget.App.Field.Label"
-                android:layout_width="0dp"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="18dp"
-                android:layout_marginEnd="24dp"
                 android:text="@string/mem_pers_field_name_label"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/img_persona_avatar" />
-
-            <com.google.android.material.textfield.TextInputEditText
+            <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityEditActivationPrompt_FieldTitle"
                 android:id="@+id/field_persona_name"
-                style="@style/Widget.App.Field.Box"
-                android:layout_width="0dp"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
                 android:inputType="textCapWords"
                 android:singleLine="true"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/label_persona_name" />
-
             <!-- Persistent inline error (house rule: field errors set on the
                  input itself, never a toast) - shown by save() when empty. -->
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityEditUserPersona_TextPersonaNameError"
                 android:id="@+id/text_persona_name_error"
-                style="@style/Widget.App.Field.Error"
-                android:layout_width="0dp"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
                 android:visibility="gone"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/field_persona_name" />
-
             <!-- Display Name (user_personas.display_name, v32): the user's
                  chat name while this Glamour is active; blank falls back to
                  the Glamour Name. -->
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityEditActivationPrompt_LabelFieldPrompt"
                 android:id="@+id/label_display_name"
-                style="@style/Widget.App.Field.Label"
-                android:layout_width="0dp"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="18dp"
-                android:layout_marginEnd="24dp"
                 android:text="@string/mem_pers_field_display_name"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/text_persona_name_error" />
-
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityEditLorebook_HintFieldName"
                 android:id="@+id/hint_display_name"
-                style="@style/Widget.App.Field.Hint"
-                android:layout_width="0dp"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
                 android:text="@string/mem_pers_field_display_name_hint"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/label_display_name" />
-
-            <com.google.android.material.textfield.TextInputEditText
+            <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityEditActivationPrompt_FieldTitle"
                 android:id="@+id/field_display_name"
-                style="@style/Widget.App.Field.Box"
-                android:layout_width="0dp"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
                 android:inputType="textPersonName|textCapWords"
                 android:singleLine="true"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/hint_display_name" />
-
             <!-- Chat Signature Style: the Display Name as chat styles it. -->
-            <include
+            <include style="@style/Widget.App.Preserved.include.ActivityEditUserPersona_ChatSignature"
                 android:id="@+id/chat_signature"
                 layout="@layout/view_chat_signature"
-                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/signature_host_inset"
-                android:layout_marginEnd="@dimen/signature_host_inset"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/field_display_name" />
-
             <!-- Short Description: shown under the persona's name on the My
                  Personas list row (view_memory_row.xml row_subtitle, capped
                  at 3 lines/ellipsis - it had no character maximum to reuse,
@@ -197,120 +145,70 @@
                  out live from the box's own text layout in
                  EditUserPersonaActivity rather than a guessed character
                  count). Not yet wired to storage - visual only for now. -->
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityEditActivationPrompt_LabelFieldPrompt"
                 android:id="@+id/label_short_description"
-                style="@style/Widget.App.Field.Label"
-                android:layout_width="0dp"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="18dp"
-                android:layout_marginEnd="24dp"
                 android:text="@string/mem_pers_field_short_description"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/chat_signature" />
-
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityEditLorebook_HintFieldName"
                 android:id="@+id/hint_short_description"
-                style="@style/Widget.App.Field.Hint"
-                android:layout_width="0dp"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
                 android:text="@string/mem_pers_field_short_description_hint"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/label_short_description" />
-
-            <com.google.android.material.textfield.TextInputEditText
+            <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityEditLorebook_FieldDescription"
                 android:id="@+id/field_short_description"
-                style="@style/Widget.App.Field.Box"
-                android:layout_width="0dp"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
-                android:gravity="top|start"
                 android:inputType="textMultiLine|textCapSentences"
                 android:minLines="2"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/hint_short_description" />
-
             <!-- No character count here (owner ruling). Shown only past the
                  3-line mark, in the spot the old counter used, with the
                  removal instruction. Never blocks typing, only Save - see
                  the snackbar in EditUserPersonaActivity.save(). -->
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityEditUserPersona_TextShortDescriptionWarning"
                 android:id="@+id/text_short_description_warning"
-                style="@style/Widget.App.Field.Error"
-                android:layout_width="0dp"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
-                android:gravity="end"
                 android:visibility="gone"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/field_short_description" />
-
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityEditActivationPrompt_LabelFieldPrompt"
                 android:id="@+id/label_presentation"
-                style="@style/Widget.App.Field.Label"
-                android:layout_width="0dp"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="18dp"
-                android:layout_marginEnd="24dp"
                 android:text="@string/mem_pers_field_presentation"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/text_short_description_warning" />
-
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityEditLorebook_HintFieldName"
                 android:id="@+id/hint_presentation"
-                style="@style/Widget.App.Field.Hint"
-                android:layout_width="0dp"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
                 android:text="@string/mem_pers_field_presentation_hint"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/label_presentation" />
-
             <!-- Full screen affords more room than the old pop-up's 3-line
                  minimum - bumped to 8 (also more than Edit Companion's own
                  5-line Prompt field, since this screen has no lorebook
                  section competing for space below it). -->
-            <com.google.android.material.textfield.TextInputEditText
+            <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityEditLorebook_FieldDescription"
                 android:id="@+id/field_presentation"
-                style="@style/Widget.App.Field.Box"
-                android:layout_width="0dp"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
-                android:gravity="top|start"
                 android:inputType="textMultiLine|textCapSentences"
                 android:minLines="8"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/hint_presentation" />
-
             <!-- Plain live character count, right-aligned under the box. -->
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityEditUserPersona_TextPresentationCounter"
                 android:id="@+id/text_presentation_counter"
-                style="@style/Widget.App.Field.Counter"
-                android:layout_width="0dp"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/field_presentation" />
-
             <!-- The true last element carries the bottom-of-parent anchor so
                  the 24dp trailing gap is correct whether or not this error is
                  showing - matches the pattern checkbox_autoload_lorebooks uses
                  in activity_edit_persona.xml. -->
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityEditUserPersona_TextPresentationError"
                 android:id="@+id/text_presentation_error"
-                style="@style/Widget.App.Field.Error"
-                android:layout_width="0dp"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
-                android:layout_marginBottom="24dp"
                 android:visibility="gone"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"

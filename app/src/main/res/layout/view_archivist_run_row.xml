@@ -21,66 +21,45 @@
      RIGHT, "a nice organized chart". run_status carries the row's status
      label (Completed / Run Fully Failed / …) and run_badge the optional
      "Some Memories Deleted Later" secondary badge. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ViewArchivistRunRow_1" xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingTop="10dp"
-    android:paddingBottom="10dp">
-
-    <LinearLayout
-        android:layout_width="0dp"
+    >
+    <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_9"
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:orientation="vertical">
-
-        <TextView
+        <TextView style="@style/Widget.App.Preserved.TextView.ActivityMemoryEditor_TextTargetsHeading"
             android:id="@+id/run_date"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="?attr/appTitleTextColor"
-            android:textSize="15sp" />
-
-        <TextView
+             />
+        <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_11"
             android:id="@+id/run_type"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="?attr/appSubtleTextColor"
-            android:textSize="13sp" />
-
-        <TextView
+             />
+        <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_11"
             android:id="@+id/run_result"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="?attr/appSubtleTextColor"
-            android:textSize="13sp" />
-
-        <TextView
+             />
+        <TextView style="@style/Widget.App.Preserved.TextView.ViewArchivistRunRow_RunStatus"
             android:id="@+id/run_status"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="?attr/appSubtleTextColor"
-            android:textSize="13sp"
-            android:textStyle="bold" />
-
-        <TextView
+             />
+        <TextView style="@style/Widget.App.Preserved.TextView.ViewArchivistRunRow_RunBadge"
             android:id="@+id/run_badge"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="?attr/appSubtleTextColor"
-            android:textSize="12sp"
-            android:textStyle="bold"
             android:visibility="gone" />
     </LinearLayout>
-
-    <com.google.android.material.button.MaterialButton
+    <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ViewArchivistRunRow_BtnRerun"
         android:id="@+id/btn_rerun"
-        style="@style/Widget.Material3.Button.TonalButton"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="14dp"
-        android:minWidth="0dp"
         android:text="@string/memory_assistant_rerun"
-        android:textSize="13sp" />
+         />
 </LinearLayout>

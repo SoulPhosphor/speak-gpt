@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.util
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.view.Gravity
@@ -53,8 +55,8 @@ object IncludesPopupController {
     private const val MENU_EDIT = 1
     private const val MENU_REMOVE = 2
     private const val MENU_CONDENSE = 3
-    private const val MAX_POPUP_HEIGHT_DP = 400
-    private const val POPUP_SIDE_MARGIN_DP = 16
+    private val MAX_POPUP_HEIGHT_DP_DIMEN = R.dimen.includes_popup_max_height
+    private val POPUP_SIDE_MARGIN_DP_DIMEN = R.dimen.includes_popup_side_margin
 
     fun show(
         anchor: View,
@@ -128,16 +130,16 @@ object IncludesPopupController {
             true
         )
         popup.isOutsideTouchable = true
-        popup.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-        popup.elevation = anchor.resources.displayMetrics.density * 8f
+        popup.setBackgroundDrawable(ColorDrawable(UiAppearance.color(anchor.context, R.attr.appTransparentColor)))
+        popup.elevation = UiAppearance.dimension(anchor.resources, R.dimen.preserved_runtime_includes_popup_controller_dimension_2)
 
         val widthSpec = View.MeasureSpec.makeMeasureSpec(popupWidth, View.MeasureSpec.EXACTLY)
         val heightSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
         content.measure(widthSpec, heightSpec)
-        val maxHeight = dp(anchor, MAX_POPUP_HEIGHT_DP)
+        val maxHeight = UiAppearance.pixels(anchor.resources, MAX_POPUP_HEIGHT_DP_DIMEN)
         if (content.measuredHeight > maxHeight) {
             scroll.layoutParams = scroll.layoutParams.apply {
-                height = maxHeight - dp(anchor, 48)
+                height = maxHeight - UiAppearance.pixels(anchor.resources, R.dimen.preserved_runtime_includes_popup_controller_popup_spacing_1)
             }
             content.measure(widthSpec, heightSpec)
         }
@@ -263,7 +265,7 @@ object IncludesPopupController {
 
     /** Widest the popup may be: the screen less one side margin per edge. */
     private fun popupWidth(anchor: View): Int =
-        anchor.resources.displayMetrics.widthPixels - (dp(anchor, POPUP_SIDE_MARGIN_DP) * 2)
+        anchor.resources.displayMetrics.widthPixels - (UiAppearance.pixels(anchor.resources, POPUP_SIDE_MARGIN_DP_DIMEN) * 2)
 
     private fun dp(view: View, value: Int): Int =
         (value * view.resources.displayMetrics.density).toInt()

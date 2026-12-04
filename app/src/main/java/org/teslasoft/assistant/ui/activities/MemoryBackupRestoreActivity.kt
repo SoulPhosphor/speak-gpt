@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
@@ -1053,7 +1055,7 @@ open class MemoryBackupRestoreActivity : SettingsPageActivity() {
             hint = getString(R.string.restore_recovery_code_hint)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             setSingleLine(false)
-            setPadding(48, 12, 48, 12)
+            setPadding(UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_padding_3), UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_padding_4), UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_padding_5), UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_padding_6))
         }
         MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
             .setTitle(R.string.restore_recovery_code_title)
@@ -1079,7 +1081,7 @@ open class MemoryBackupRestoreActivity : SettingsPageActivity() {
             hint = getString(R.string.portable_password_hint)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             setSingleLine(true)
-            setPadding(48, 12, 48, 12)
+            setPadding(UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_padding_7), UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_padding_8), UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_padding_9), UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_padding_10))
         }
         MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
             .setTitle(R.string.portable_password_title)
@@ -1301,7 +1303,7 @@ open class MemoryBackupRestoreActivity : SettingsPageActivity() {
             setText(getString(R.string.portable_folder_restored_name, collision.backupFolder.name))
             inputType = InputType.TYPE_CLASS_TEXT
             setSingleLine(true)
-            setPadding(48, 12, 48, 12)
+            setPadding(UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_padding_11), UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_padding_12), UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_padding_13), UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_padding_14))
         }
         val dialog = MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
             .setTitle(R.string.portable_folder_name_title)
@@ -1732,7 +1734,7 @@ open class MemoryBackupRestoreActivity : SettingsPageActivity() {
             hint = getString(R.string.restore_recovery_code_hint)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             setSingleLine(false)
-            setPadding(48, 12, 48, 12)
+            setPadding(UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_padding_15), UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_padding_16), UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_padding_17), UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_padding_18))
         }
         MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
             .setTitle(R.string.restore_recovery_code_title)
@@ -3178,10 +3180,10 @@ open class MemoryBackupRestoreActivity : SettingsPageActivity() {
             setText(R.string.mem_reset_backup)
             isChecked = true
         }
-        val pad = (20 * resources.displayMetrics.density).toInt()
+        val pad = (UiAppearance.dimension(resources, R.dimen.preserved_runtime_memory_backup_restore_activity_dimension_2)).toInt()
         val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(pad, pad, pad, 0)
+            orientation = UiAppearance.integer(this@MemoryBackupRestoreActivity, R.attr.appMemoryBackupRestoreActivityPreservedAppearance8)
+            setPadding(pad, pad, pad, UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_appearance_1))
             addView(backupBox)
         }
         MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
@@ -3272,17 +3274,17 @@ open class MemoryBackupRestoreActivity : SettingsPageActivity() {
         if (Build.VERSION.SDK_INT < 35) return
         try {
             actionBar?.setPadding(
-                0,
+                UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_appearance_2),
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.statusBars()).top,
-                0,
-                0
+                UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_appearance_3),
+                UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_appearance_4)
             )
             val scroll = findViewById<ScrollView>(R.id.scroll)
             scroll?.setPadding(
-                0,
-                0,
-                0,
-                window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom + pxToDp(24)
+                UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_appearance_5),
+                UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_appearance_6),
+                UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_appearance_7),
+                window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom + UiAppearance.pixels(this@MemoryBackupRestoreActivity.resources, R.dimen.preserved_runtime_memory_backup_restore_activity_spacing_1)
             )
         } catch (_: Exception) { /* unused */ }
     }

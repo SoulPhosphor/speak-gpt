@@ -22,60 +22,45 @@
     android:transitionName="expand_persona_list"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
-    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton style="@style/Widget.App.Preserved.ExtendedFloatingActionButton.ActivityPersonaList_BtnAdd"
         android:id="@+id/btn_add"
-        style="?attr/extendedFloatingActionButtonPrimaryStyle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="24dp"
-        android:layout_marginBottom="24dp"
         android:clickable="true"
         android:text="@string/btn_new_persona"
         android:tooltipText="@string/btn_new_persona"
-        app:elevation="6dp"
         app:icon="@drawable/ic_add"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:srcCompat="@drawable/ic_add" />
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/action_bar"
         style="@style/Widget.App.ActionBar">
-
         <ImageButton
             android:id="@+id/btn_back"
             style="@style/Widget.App.ActionBar.BackButton" />
-
         <ImageButton
             android:id="@+id/btn_search_toggle"
             style="@style/Widget.App.ActionBar.SecondaryButton"
             android:src="@drawable/ic_search"
             android:contentDescription="@string/search_title"
             android:tooltipText="@string/search_title" />
-
         <TextView
             android:id="@+id/activity_title"
             style="@style/Widget.App.ActionBar.Title.NearBack"
             app:layout_constraintEnd_toStartOf="@id/btn_search_toggle"
             android:text="@string/title_personas" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <include
+    <include style="@style/Widget.App.Preserved.include.ActivityPersonaList_SearchControls"
         android:id="@+id/search_controls"
         layout="@layout/view_search_controls"
-        android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:visibility="gone"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toBottomOf="@id/action_bar" />
-
-    <ListView
+    <ListView style="@style/Widget.App.Preserved.ListView.ActivityActivationPromptList_ListView"
         android:id="@+id/list_view"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:paddingVertical="8dp"
         android:clipToPadding="false"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"

@@ -29,21 +29,17 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/action_bar"
         style="@style/Widget.App.ActionBar">
-
         <ImageButton
             android:id="@+id/btn_back"
             style="@style/Widget.App.ActionBar.BackButton" />
-
         <TextView
             android:id="@+id/activity_title"
             style="@style/Widget.App.ActionBar.Title.NearBack"
             android:text="@string/endpoint_choose_provider_title"
             app:layout_constraintEnd_toStartOf="@+id/btn_save" />
-
         <ImageButton
             android:id="@+id/btn_save"
             style="@style/Widget.App.ActionBar.SaveButton"
@@ -52,146 +48,92 @@
             android:tooltipText="@string/btn_save"
             app:srcCompat="@drawable/ic_save" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <ScrollView
+    <ScrollView style="@style/Widget.App.Preserved.ScrollView.ActivityActiveMemories_Scroll"
         android:id="@+id/scroll"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
         android:clipToPadding="false"
         android:fillViewport="true"
-        android:paddingBottom="24dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/action_bar">
-
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
-
             <!-- Top explanation for the whole screen. -->
-            <TextView
-                style="@style/Widget.App.Screen.Intro"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="24dp"
-                android:layout_marginEnd="24dp"
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityChooseProvider_8"
                 android:text="@string/choose_provider_intro" />
-
             <!-- Preferred routing type: section title, the three-paragraph
                  explanation, then the tappable chooser box (defaults to
                  Automatic). -->
-            <TextView
-                style="@style/Widget.App.Section.Title"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityApiEndpointEditor_43"
                 android:text="@string/choose_provider_routing_title" />
-
-            <TextView
-                style="@style/Widget.App.Section.Hint"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityApiEndpointEditor_44"
                 android:text="@string/choose_provider_routing_subtext" />
-
             <!-- Approved full-width stacked-field dropdown. -->
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityChooseProvider_FieldRoutingType"
                 android:id="@+id/field_routing_type"
-                style="@style/Widget.App.Dropdown.CanonicalValue"
                 android:layout_width="match_parent"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="12dp"
-                android:layout_marginEnd="24dp" />
-
+                 />
             <!-- Choose Model: section title, the favorites chooser box, then the
                  View All Models button that opens the full model picker. The
                  model chosen here is the same model the editor's Model box sets. -->
-            <TextView
-                style="@style/Widget.App.Section.Title"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityApiEndpointEditor_43"
                 android:text="@string/choose_provider_choose_model_title" />
-
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityChooseProvider_FieldRoutingType"
                 android:id="@+id/field_choose_model"
-                style="@style/Widget.App.Dropdown.CanonicalValue"
                 android:layout_width="match_parent"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="12dp"
-                android:layout_marginEnd="24dp" />
-
-            <com.google.android.material.button.MaterialButton
+                 />
+            <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityChooseProvider_BtnViewAllModels"
                 android:id="@+id/btn_view_all_models"
-                style="@style/AppButton.Primary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="12dp"
-                android:layout_marginEnd="24dp"
                 android:text="@string/choose_provider_view_all_models" />
-
             <!-- Preferred mode only: whether the API may fall back to other
                  providers when the preferred ones fail. Default on. -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityChooseProvider_RowAllowFallbacks"
                 android:id="@+id/row_allow_fallbacks"
-                style="@style/Widget.App.Row.Toggle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="16dp"
-                android:layout_marginEnd="24dp"
                 android:visibility="gone">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/provider_allow_fallbacks" />
                 </LinearLayout>
-
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/switch_allow_fallbacks"
                     style="@style/Widget.App.Row.Switch"
                     android:checked="true" />
             </LinearLayout>
-
             <!-- Preferred mode only: the ordered provider list. Filled by the
                  checkboxes in the chart's first column; grows with content.
                  Each line carries up/down arrows so the priority can be
                  rearranged directly without unchecking providers. -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityApiEndpointEditor_ImageCapabilityBody"
                 android:id="@+id/section_preferred_order"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
                 android:orientation="vertical"
                 android:visibility="gone">
-
                 <TextView
                     style="@style/Widget.App.Section.Title"
                     android:text="@string/provider_preferred_order_title" />
-
                 <TextView
                     style="@style/Widget.App.Section.Hint"
                     android:text="@string/provider_preferred_order_subtext" />
-
-                <LinearLayout
+                <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityChooseProvider_BoxPreferredOrder"
                     android:id="@+id/box_preferred_order"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:background="@drawable/bg_field_box"
                     android:orientation="vertical"
-                    android:padding="12dp">
-
-                    <TextView
+                    >
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityChooseProvider_TextPreferredOrder"
                         android:id="@+id/text_preferred_order"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/provider_preferred_order_placeholder"
-                        android:textColor="?attr/appSubtleTextColor"
-                        android:textSize="14sp" />
-
+                         />
                     <LinearLayout
                         android:id="@+id/rows_preferred_order"
                         android:layout_width="match_parent"
@@ -199,64 +141,41 @@
                         android:orientation="vertical" />
                 </LinearLayout>
             </LinearLayout>
-
             <!-- Provider discovery area. Populated when a model is chosen;
                  hidden until then. The Filters button opens the pull-out
                  panel (ProviderFilterPanelActivity); the chart is a
                  horizontally scrollable table built from Widget.App.Chart.*
                  styles in ChooseProviderActivity. -->
-            <com.google.android.material.button.MaterialButton
+            <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityChooseProvider_BtnProviderFilters"
                 android:id="@+id/btn_provider_filters"
-                style="@style/AppButton.Primary.Inline"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="18dp"
                 android:text="@string/provider_filters_button"
                 android:visibility="gone" />
-
             <!-- Shown when a provider referenced by the model's saved routing
                  settings is absent from a successfully fetched provider list.
                  Same inline-warning pattern as the editor's field warnings. -->
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityChooseProvider_TextProviderWarning"
                 android:id="@+id/text_provider_warning"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="8dp"
-                android:layout_marginEnd="24dp"
                 android:text="@string/provider_unavailable_warning"
-                android:textColor="?attr/colorError"
-                android:textSize="13sp"
                 android:visibility="gone" />
-
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityChooseProvider_TextProviderStatus"
                 android:id="@+id/text_provider_status"
-                style="@style/Widget.App.Section.Hint"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="12dp"
-                android:layout_marginEnd="24dp"
                 android:visibility="gone" />
-
-            <HorizontalScrollView
+            <HorizontalScrollView style="@style/Widget.App.Preserved.HorizontalScrollView.ActivityChooseProvider_ChartScroll"
                 android:id="@+id/chart_scroll"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:layout_marginBottom="16dp"
-                android:paddingStart="24dp"
-                android:paddingEnd="24dp"
                 android:clipToPadding="false"
                 android:scrollbars="none"
                 android:visibility="gone">
-
                 <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
-
                     <LinearLayout
                         android:id="@+id/chart_header"
                         style="@style/Widget.App.Chart.Row" />
-
                     <LinearLayout
                         android:id="@+id/chart_rows"
                         android:layout_width="wrap_content"

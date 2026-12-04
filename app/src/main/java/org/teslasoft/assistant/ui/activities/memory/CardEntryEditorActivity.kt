@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities.memory
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.os.Build
@@ -705,17 +707,17 @@ class CardEntryEditorActivity : SettingsPageActivity() {
         if (Build.VERSION.SDK_INT < 35) return
         try {
             actionBar?.setPadding(
-                0,
+                UiAppearance.pixels(this@CardEntryEditorActivity.resources, R.dimen.preserved_runtime_card_entry_editor_activity_appearance_1),
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.statusBars()).top,
-                0,
-                0
+                UiAppearance.pixels(this@CardEntryEditorActivity.resources, R.dimen.preserved_runtime_card_entry_editor_activity_appearance_2),
+                UiAppearance.pixels(this@CardEntryEditorActivity.resources, R.dimen.preserved_runtime_card_entry_editor_activity_appearance_3)
             )
             findViewById<ScrollView>(R.id.scroll)?.setPadding(
-                0,
-                0,
-                0,
+                UiAppearance.pixels(this@CardEntryEditorActivity.resources, R.dimen.preserved_runtime_card_entry_editor_activity_appearance_4),
+                UiAppearance.pixels(this@CardEntryEditorActivity.resources, R.dimen.preserved_runtime_card_entry_editor_activity_appearance_5),
+                UiAppearance.pixels(this@CardEntryEditorActivity.resources, R.dimen.preserved_runtime_card_entry_editor_activity_appearance_6),
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom +
-                    (24 * resources.displayMetrics.density).toInt()
+                    (UiAppearance.dimension(resources, R.dimen.preserved_runtime_card_entry_editor_activity_dimension_1)).toInt()
             )
         } catch (_: Exception) { /* unused */ }
     }

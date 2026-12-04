@@ -23,103 +23,66 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
-
-    <LinearLayout
+    <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.BottomSheetProfileImageDetail_2"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingHorizontal="24dp"
-        android:paddingBottom="24dp">
-
-        <com.google.android.material.bottomsheet.BottomSheetDragHandleView
+        >
+        <com.google.android.material.bottomsheet.BottomSheetDragHandleView style="@style/Widget.App.Preserved.BottomSheetDragHandleView.BottomSheetProfileImageDetail_DragHandle"
             android:id="@+id/drag_handle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:tint="?attr/appRowSubtitleColor" />
-
-        <FrameLayout
-            android:layout_width="200dp"
-            android:layout_height="200dp"
+             />
+        <FrameLayout style="@style/Widget.App.Preserved.FrameLayout.BottomSheetProfileImageDetail_4"
             android:layout_gravity="center_horizontal">
-
-            <ImageView
+            <ImageView style="@style/Widget.App.Preserved.ImageView.BottomSheetProfileImageDetail_ImgDetailPreview"
                 android:id="@+id/img_detail_preview"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:background="@drawable/bg_gallery_tile_placeholder"
                 android:contentDescription="@null"
-                android:scaleType="centerCrop" />
-
-            <ImageView
+                 />
+            <ImageView style="@style/Widget.App.Preserved.ImageView.BottomSheetProfileImageDetail_ImgDetailMissingIcon"
                 android:id="@+id/img_detail_missing_icon"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:contentDescription="@null"
-                android:padding="64dp"
                 android:src="@drawable/ic_image_missing"
-                android:tint="?attr/colorOnSurfaceVariant"
                 android:visibility="gone" />
         </FrameLayout>
-
-        <TextView
+        <TextView style="@style/Widget.App.Preserved.TextView.BottomSheetProfileImageDetail_TextDetailStatus"
             android:id="@+id/text_detail_status"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:gravity="center_horizontal"
-            android:textColor="?attr/colorError"
-            android:textSize="14sp"
-            android:textStyle="bold"
             android:visibility="gone"
             tools:text="Missing" />
-
-        <TextView
+        <TextView style="@style/Widget.App.Preserved.TextView.BottomSheetProfileImageDetail_TextDetailDateAdded"
             android:id="@+id/text_detail_date_added"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:gravity="center_horizontal"
-            android:textColor="?attr/appSubtleTextColor"
-            android:textSize="13sp"
             tools:text="Date Added: July 5, 2026" />
-
         <!-- In-use branch: usage total + View Usage identity list. -->
-        <TextView
+        <TextView style="@style/Widget.App.Preserved.TextView.BottomSheetProfileImageDetail_TextDetailUsageTotal"
             android:id="@+id/text_detail_usage_total"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:textColor="?attr/appTextColor"
-            android:textSize="15sp"
-            android:textStyle="bold"
             android:visibility="gone"
             tools:text="Used by 3 profiles" />
-
-        <TextView
+        <TextView style="@style/Widget.App.Preserved.TextView.ActivityMemoryEditor_TextNeedsTarget"
             android:id="@+id/text_detail_usage_header"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
             android:text="@string/profile_image_view_usage"
-            android:textColor="?attr/colorPrimary"
-            android:textSize="14sp"
-            android:textStyle="bold"
             android:visibility="gone" />
-
-        <LinearLayout
+        <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.BottomSheetProfileImageDetail_ContainerDetailIdentityList"
             android:id="@+id/container_detail_identity_list"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
             android:orientation="vertical" />
-
         <!-- Unused branch: permanent deletion. -->
-        <com.google.android.material.button.MaterialButton
+        <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.BottomSheetProfileImageDetail_BtnDetailDeletePermanently"
             android:id="@+id/btn_detail_delete_permanently"
-            style="@style/AppButton.Destructive"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
             android:text="@string/profile_image_delete_permanently"
             android:visibility="gone" />
     </LinearLayout>

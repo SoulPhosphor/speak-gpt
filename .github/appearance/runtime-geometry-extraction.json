@@ -1,0 +1,359 @@
+{
+  "files": [
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/util/IncludesPopupController.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "b2eea8132d29c7248226eecfe8f9e9671e247e0061fd992bed88cd68ac199241",
+      "replacements": [
+        {
+          "original": "private const val MAX_POPUP_HEIGHT_DP = 400",
+          "replacement": "private val MAX_POPUP_HEIGHT_DP_DIMEN = R.dimen.includes_popup_max_height"
+        },
+        {
+          "original": "private const val POPUP_SIDE_MARGIN_DP = 16",
+          "replacement": "private val POPUP_SIDE_MARGIN_DP_DIMEN = R.dimen.includes_popup_side_margin"
+        },
+        {
+          "original": "dp(anchor, MAX_POPUP_HEIGHT_DP)",
+          "replacement": "UiAppearance.pixels(anchor.resources, MAX_POPUP_HEIGHT_DP_DIMEN)"
+        },
+        {
+          "original": "dp(anchor, POPUP_SIDE_MARGIN_DP)",
+          "replacement": "UiAppearance.pixels(anchor.resources, POPUP_SIDE_MARGIN_DP_DIMEN)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/adapters/SearchResultAdapter.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "6400279c5700504f92f41f22e21d268294ba09bcdf2b98060b205e243987c0ea",
+      "replacements": [
+        {
+          "original": "Typeface.BOLD",
+          "replacement": "UiAppearance.integer(activity, R.attr.appSearchResultAdapterBoldTextStyle)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/drawer/FlatChatIdentityBinder.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "4c85d82914abb6d7970b493a9abe037946d17e6924d764f1a5bf4cf796bf8ae8",
+      "replacements": [
+        {
+          "original": "title.setTypeface(null, android.graphics.Typeface.NORMAL)",
+          "replacement": "title.setTypeface(UiAppearance.font(title.context, R.attr.appDrawerFontFamily), UiAppearance.integer(title.context, R.attr.appDrawerRegularTextStyle))"
+        },
+        {
+          "original": "title.setTypeface(null, android.graphics.Typeface.BOLD)",
+          "replacement": "title.setTypeface(UiAppearance.font(title.context, R.attr.appDrawerFontFamily), UiAppearance.integer(title.context, R.attr.appDrawerEmphasisTextStyle))"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/drawer/DrawerHierarchyAdapter.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "c7d0d2298fc8563d5cc88de761c04c0f63775d489318e340125c6277e549fd98",
+      "replacements": [
+        {
+          "original": "title.setTypeface(null, android.graphics.Typeface.NORMAL)",
+          "replacement": "title.setTypeface(UiAppearance.font(title.context, R.attr.appDrawerFontFamily), UiAppearance.integer(title.context, R.attr.appDrawerRegularTextStyle))"
+        },
+        {
+          "original": "title.setTypeface(null, android.graphics.Typeface.BOLD)",
+          "replacement": "title.setTypeface(UiAppearance.font(title.context, R.attr.appDrawerFontFamily), UiAppearance.integer(title.context, R.attr.appDrawerEmphasisTextStyle))"
+        },
+        {
+          "original": "title.setTypeface(null, android.graphics.Typeface.BOLD)",
+          "replacement": "title.setTypeface(UiAppearance.font(title.context, R.attr.appDrawerFontFamily), UiAppearance.integer(title.context, R.attr.appDrawerEmphasisTextStyle))"
+        },
+        {
+          "original": "title.setTypeface(null, android.graphics.Typeface.BOLD)",
+          "replacement": "title.setTypeface(UiAppearance.font(title.context, R.attr.appDrawerFontFamily), UiAppearance.integer(title.context, R.attr.appDrawerEmphasisTextStyle))"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ProfileImagesActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "99b13c99e6825eb91543c592151b38996a6e2341594efcbf4e9049713a6194f8",
+      "replacements": [
+        {
+          "original": "private const val MIN_TILE_WIDTH_DP = 110",
+          "replacement": "private val MIN_TILE_WIDTH_DP_DIMEN = R.dimen.profile_images_min_tile_width"
+        },
+        {
+          "original": "private const val HORIZONTAL_ALLOWANCE_DP = 16",
+          "replacement": "private val HORIZONTAL_ALLOWANCE_DP_DIMEN = R.dimen.profile_images_horizontal_allowance"
+        },
+        {
+          "original": "screenWidthDp - HORIZONTAL_ALLOWANCE_DP",
+          "replacement": "screenWidthDp - UiAppearance.logicalDimension(resources, HORIZONTAL_ALLOWANCE_DP_DIMEN).toInt()"
+        },
+        {
+          "original": "usableWidthDp / MIN_TILE_WIDTH_DP",
+          "replacement": "usableWidthDp / UiAppearance.logicalDimension(resources, MIN_TILE_WIDTH_DP_DIMEN).toInt()"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ActiveMemoriesActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "68f4193a92dff6fd7dff642979014080b7309fb829bc1569fc89ce1ac3f30050",
+      "replacements": [
+        {
+          "original": "Typeface.BOLD",
+          "replacement": "UiAppearance.integer(this@ActiveMemoriesActivity, R.attr.appActiveMemoriesActivityBoldTextStyle)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ChooseProviderActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "0be33d44958322b06e682738e25e9abc7c404b89f5a5b679a6213d367717fdf6",
+      "replacements": [
+        {
+          "original": "120",
+          "replacement": "R.dimen.provider_chart_column_provider_width"
+        },
+        {
+          "original": "56",
+          "replacement": "R.dimen.provider_chart_column_quant_width"
+        },
+        {
+          "original": "84",
+          "replacement": "R.dimen.provider_chart_column_price_width"
+        },
+        {
+          "original": "60",
+          "replacement": "R.dimen.provider_chart_column_cache_width"
+        },
+        {
+          "original": "64",
+          "replacement": "R.dimen.provider_chart_column_latency_width"
+        },
+        {
+          "original": "60",
+          "replacement": "R.dimen.provider_chart_column_uptime_width"
+        },
+        {
+          "original": "48",
+          "replacement": "R.dimen.provider_chart_column_tools_width"
+        },
+        {
+          "original": "44",
+          "replacement": "R.dimen.provider_chart_column_zdr_width"
+        },
+        {
+          "original": "64",
+          "replacement": "R.dimen.provider_chart_column_caching_width"
+        },
+        {
+          "original": "52",
+          "replacement": "R.dimen.provider_chart_column_ignore_width"
+        },
+        {
+          "original": "private const val LEAD_CONTROL_WIDTH_DP = 40",
+          "replacement": "private val LEAD_CONTROL_WIDTH_DIMEN = R.dimen.provider_chart_lead_control_width"
+        },
+        {
+          "original": "dp(widthDp)",
+          "replacement": "UiAppearance.pixels(resources, widthDp)"
+        },
+        {
+          "original": "dp(CHART_COLUMNS[index].second)",
+          "replacement": "UiAppearance.pixels(resources, CHART_COLUMNS[index].second)"
+        },
+        {
+          "original": "dp(CHART_COLUMNS.first().second)",
+          "replacement": "UiAppearance.pixels(resources, CHART_COLUMNS.first().second)"
+        },
+        {
+          "original": "CHART_COLUMNS.subList(1, CHART_COLUMNS.size - 1).sumOf { it.second }",
+          "replacement": "CHART_COLUMNS.subList(1, CHART_COLUMNS.size - 1).sumOf { UiAppearance.logicalDimension(resources, it.second).toInt() }"
+        },
+        {
+          "original": "R.dimen.provider_chart_menu_width), 1",
+          "replacement": "R.dimen.provider_chart_menu_width), UiAppearance.pixels(resources, R.dimen.provider_chart_spacer_height)"
+        },
+        {
+          "original": "dp(LEAD_CONTROL_WIDTH_DP)",
+          "replacement": "UiAppearance.pixels(resources, LEAD_CONTROL_WIDTH_DIMEN)"
+        },
+        {
+          "original": "1",
+          "replacement": "UiAppearance.pixels(resources, R.dimen.provider_chart_spacer_height)"
+        },
+        {
+          "original": "dp(LEAD_CONTROL_WIDTH_DP)",
+          "replacement": "UiAppearance.pixels(resources, LEAD_CONTROL_WIDTH_DIMEN)"
+        },
+        {
+          "original": "dp(CHART_COLUMNS.last().second)",
+          "replacement": "UiAppearance.pixels(resources, CHART_COLUMNS.last().second)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/views/RotationDialView.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "330f175c9df08db18659fb6496c81211a5d22e8cfb0db45d09289ce02edbb482",
+      "replacements": [
+        {
+          "original": "h * 0.5f",
+          "replacement": "h * UiAppearance.opacity(context, R.attr.appRotationMajorTickHeight)"
+        },
+        {
+          "original": "h * 0.3f",
+          "replacement": "h * UiAppearance.opacity(context, R.attr.appRotationMinorTickHeight)"
+        },
+        {
+          "original": "h * 0.15f",
+          "replacement": "h * UiAppearance.opacity(context, R.attr.appRotationPointerTop)"
+        },
+        {
+          "original": "h * 0.85f",
+          "replacement": "h * UiAppearance.opacity(context, R.attr.appRotationPointerBottom)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/widgets/AppDropdown.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "d24edce4655e56b6dc1717a4da453fb2c50bb028fa5b7acfbc53c38c12897a4a",
+      "replacements": [
+        {
+          "original": "Typeface.NORMAL",
+          "replacement": "UiAppearance.integer(context, R.attr.appAppDropdownNormalTextStyle)"
+        },
+        {
+          "original": "Typeface.BOLD",
+          "replacement": "UiAppearance.integer(context, R.attr.appAppDropdownBoldTextStyle)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/widgets/DialogActionRow.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "5062d44c5d08442d2d7786c43f0515eac812c4642d3dfcd455d61018191128de",
+      "replacements": [
+        {
+          "original": "TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, STEP_SP, resources.displayMetrics)",
+          "replacement": "UiAppearance.dimension(resources, STEP_DIMEN)"
+        },
+        {
+          "original": "const val STEP_SP = 0.5f",
+          "replacement": "val STEP_DIMEN = R.dimen.dialog_action_text_shrink_step"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/memory/MemoryPossibleMatchReviewActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "c91a52b719f8f8a56529857a4ea58cd868e49c703cedd7d9c126e4f99ca3e39b",
+      "replacements": [
+        {
+          "original": "android.graphics.Typeface.BOLD",
+          "replacement": "UiAppearance.integer(this@MemoryPossibleMatchReviewActivity, R.attr.appMemoryPossibleMatchReviewActivityBoldTextStyle)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/memory/WorldDetailActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "1eba53dcc0dc839806f75ef2ae8e65ae63fca196b5a56b7bb0e4623486b00960",
+      "replacements": [
+        {
+          "original": "android.graphics.Typeface.BOLD",
+          "replacement": "UiAppearance.integer(this@WorldDetailActivity, R.attr.appWorldDetailActivityBoldTextStyle)"
+        }
+      ]
+    }
+  ],
+  "dimensions": {
+    "includes_popup_max_height": "400dp",
+    "includes_popup_side_margin": "16dp",
+    "profile_images_min_tile_width": "110dp",
+    "profile_images_horizontal_allowance": "16dp",
+    "provider_chart_column_provider_width": "120dp",
+    "provider_chart_column_quant_width": "56dp",
+    "provider_chart_column_price_width": "84dp",
+    "provider_chart_column_cache_width": "60dp",
+    "provider_chart_column_latency_width": "64dp",
+    "provider_chart_column_uptime_width": "60dp",
+    "provider_chart_column_tools_width": "48dp",
+    "provider_chart_column_zdr_width": "44dp",
+    "provider_chart_column_caching_width": "64dp",
+    "provider_chart_column_ignore_width": "52dp",
+    "provider_chart_lead_control_width": "40dp",
+    "provider_chart_spacer_height": "1px",
+    "dialog_action_text_shrink_step": "0.5sp"
+  },
+  "numeric_attributes": {
+    "appSearchResultAdapterBoldTextStyle": {
+      "kind": "integer",
+      "value": "1"
+    },
+    "appDrawerRegularTextStyle": {
+      "kind": "integer",
+      "value": "0"
+    },
+    "appDrawerEmphasisTextStyle": {
+      "kind": "integer",
+      "value": "1"
+    },
+    "appActiveMemoriesActivityBoldTextStyle": {
+      "kind": "integer",
+      "value": "1"
+    },
+    "appRotationMajorTickHeight": {
+      "kind": "float",
+      "value": "0.5"
+    },
+    "appRotationMinorTickHeight": {
+      "kind": "float",
+      "value": "0.3"
+    },
+    "appRotationPointerTop": {
+      "kind": "float",
+      "value": "0.15"
+    },
+    "appRotationPointerBottom": {
+      "kind": "float",
+      "value": "0.85"
+    },
+    "appAppDropdownNormalTextStyle": {
+      "kind": "integer",
+      "value": "0"
+    },
+    "appAppDropdownBoldTextStyle": {
+      "kind": "integer",
+      "value": "1"
+    },
+    "appMemoryPossibleMatchReviewActivityBoldTextStyle": {
+      "kind": "integer",
+      "value": "1"
+    },
+    "appWorldDetailActivityBoldTextStyle": {
+      "kind": "integer",
+      "value": "1"
+    }
+  },
+  "font_attributes": {
+    "appDrawerFontFamily": {
+      "kind": "reference|string",
+      "value": "system-default"
+    }
+  }
+}

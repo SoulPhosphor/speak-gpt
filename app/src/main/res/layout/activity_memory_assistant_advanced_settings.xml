@@ -24,21 +24,18 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/action_bar"
         style="@style/Widget.App.ActionBar"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
-
         <ImageButton
             android:id="@+id/btn_back"
             style="@style/Widget.App.ActionBar.BackButton"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
-
         <!-- This screen's title text is longer than any other simple header's,
              long enough to run under the back button when centered edge-to-edge
              like the shared style normally does. Reserves a margin on both
@@ -54,57 +51,40 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <ScrollView
+    <ScrollView style="@style/Widget.App.Preserved.ScrollView.ActivityActiveMemories_Scroll"
         android:id="@+id/scroll"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
         android:clipToPadding="false"
-        android:paddingBottom="24dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/action_bar">
-
-        <LinearLayout
+        <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAdvancedMemorySettings_6"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="20dp">
-
-            <TextView
-                style="@style/Widget.App.Screen.Intro"
-                android:paddingTop="16dp"
+            >
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityAiSystemSettings_7"
                 android:text="@string/memory_assistant_adv_intro" />
-
             <!-- ============ Maximum Suggestions Per Conversation ============ -->
             <LinearLayout style="@style/Widget.App.Row.Toggle">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/memory_controls_max_suggestions" />
-
                     <TextView
                         style="@style/Widget.App.Row.Subtitle"
                         android:text="@string/memory_controls_max_suggestions_hint" />
                 </LinearLayout>
-
                 <com.google.android.material.materialswitch.MaterialSwitch
                     style="@style/Widget.App.Row.Switch"
                     android:id="@+id/switch_max_suggestions" />
             </LinearLayout>
-
-            <com.google.android.material.textfield.TextInputEditText
+            <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityMemoryAssistantAdvancedSettings_FieldMaxSuggestions"
                 android:id="@+id/field_max_suggestions"
-                style="@style/Widget.App.Field.NumberBlank"
-                android:layout_marginTop="8dp"
                 android:ems="4"
                 android:maxLength="4"
                 android:singleLine="true"
                 android:visibility="gone" />
-
             <LinearLayout style="@style/Widget.App.Row.Number">
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
                     <TextView style="@style/Widget.App.Row.Title"
@@ -118,7 +98,6 @@
                     android:ems="6"
                     android:maxLength="10" />
             </LinearLayout>
-
             <LinearLayout style="@style/Widget.App.Row.Number">
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
                     <TextView style="@style/Widget.App.Row.Title"
@@ -132,7 +111,6 @@
                     android:ems="6"
                     android:maxLength="10" />
             </LinearLayout>
-
             <LinearLayout style="@style/Widget.App.Row.Number">
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
                     <TextView style="@style/Widget.App.Row.Title"
@@ -146,7 +124,6 @@
                     android:ems="6"
                     android:maxLength="10" />
             </LinearLayout>
-
             <LinearLayout style="@style/Widget.App.Row.Number">
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
                     <TextView style="@style/Widget.App.Row.Title"
@@ -160,107 +137,78 @@
                     android:ems="6"
                     android:maxLength="10" />
             </LinearLayout>
-
             <!-- ============ Minimum Importance ============ -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityMemoryAssistantAdvancedSettings_RowMinImportance"
                 android:id="@+id/row_min_importance"
-                style="@style/Widget.App.Row.WithSubtitle"
-                android:background="@null"
                 android:clickable="false"
                 android:focusable="false">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/memory_assistant_adv_min_importance" />
-
                     <TextView
                         style="@style/Widget.App.Row.Subtitle"
                         android:text="@string/memory_assistant_adv_min_importance_hint" />
                 </LinearLayout>
-
                 <TextView
                     android:id="@+id/text_min_importance_value"
                     style="@style/Widget.App.Dropdown.CanonicalValue"
                     android:layout_width="wrap_content" />
             </LinearLayout>
-
             <!-- ============ Associative Memory Prompt ============ -->
             <TextView
                 style="@style/Widget.App.Section.Title"
                 android:text="@string/memory_assistant_adv_associative_prompt" />
-
             <TextView
                 style="@style/Widget.App.Section.Hint"
                 android:text="@string/memory_assistant_adv_extraction_prompt_hint" />
-
-            <com.google.android.material.textfield.TextInputLayout
-                style="?attr/textInputOutlinedDenseStyle"
+            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityMemoryAssistantAdvancedSettings_41"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp">
-
-                <com.google.android.material.textfield.TextInputEditText
+                >
+                <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityCampaignDetail_FieldCampaignQuestAnchor"
                     android:id="@+id/field_extraction_prompt"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="top"
                     android:inputType="textMultiLine|textCapSentences"
                     android:minLines="8"
                     android:overScrollMode="always"
                     android:scrollbars="vertical" />
             </com.google.android.material.textfield.TextInputLayout>
-
-            <com.google.android.material.button.MaterialButton
+            <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityMemoryAssistantAdvancedSettings_BtnResetPrompt"
                 android:id="@+id/btn_reset_prompt"
-                style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
                 android:text="@string/memory_assistant_adv_reset_prompt" />
-
             <!-- ============ Lorebook Memory Prompt ============ -->
-            <TextView
-                style="@style/Widget.App.Section.Title"
-                android:layout_marginTop="20dp"
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityMemoryAssistantAdvancedSettings_44"
                 android:text="@string/memory_assistant_adv_lorebook_prompt" />
-
             <TextView
                 style="@style/Widget.App.Section.Hint"
                 android:text="@string/memory_assistant_adv_extraction_prompt_hint" />
-
-            <com.google.android.material.textfield.TextInputLayout
-                style="?attr/textInputOutlinedDenseStyle"
+            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityMemoryAssistantAdvancedSettings_46"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp">
-
-                <com.google.android.material.textfield.TextInputEditText
+                >
+                <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityCampaignDetail_FieldCampaignQuestAnchor"
                     android:id="@+id/field_lorebook_prompt"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="top"
                     android:inputType="textMultiLine|textCapSentences"
                     android:minLines="8"
                     android:overScrollMode="always"
                     android:scrollbars="vertical" />
             </com.google.android.material.textfield.TextInputLayout>
-
-            <com.google.android.material.button.MaterialButton
+            <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityMemoryAssistantAdvancedSettings_BtnResetPrompt"
                 android:id="@+id/btn_reset_lorebook_prompt"
-                style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
                 android:text="@string/memory_assistant_adv_reset_prompt" />
-
             <!-- ============ Save ============ -->
-            <com.google.android.material.button.MaterialButton
+            <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityMemoryAssistantAdvancedSettings_BtnSave"
                 android:id="@+id/btn_save"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
                 android:text="@string/btn_save" />
         </LinearLayout>
     </ScrollView>

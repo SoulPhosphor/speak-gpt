@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.adapters
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Context
 import android.content.res.ColorStateList
 import android.view.LayoutInflater
@@ -116,14 +118,14 @@ class FavoriteModelListAdapter(
         if (preferences.getModel() == modelId) {
             viewHolder.voiceBg.background = ContextCompat.getDrawable(context, R.drawable.bg_model_row_selected)
 
-            rowTextColor = ContextCompat.getColor(context, R.color.accent_250)
+            rowTextColor = UiAppearance.color(context, R.attr.appModelSelectedTextColor)
             viewHolder.textView.setTextColor(rowTextColor)
 
             viewHolder.modelAction.setImageResource(R.drawable.ic_close_item_inv)
         } else {
             viewHolder.voiceBg.background = ContextCompat.getDrawable(context, R.drawable.bg_model_row)
 
-            rowTextColor = ContextCompat.getColor(context, R.color.text)
+            rowTextColor = UiAppearance.color(context, R.attr.appTextColor)
             viewHolder.textView.setTextColor(rowTextColor)
 
             viewHolder.modelAction.setImageResource(R.drawable.ic_close_item)
@@ -232,9 +234,9 @@ class FavoriteModelListAdapter(
         viewHolder.reasoningSettings.imageTintList = ColorStateList.valueOf(tintColor)
         viewHolder.reasoningSettings.visibility = View.VISIBLE
         if (capability.hasConfigurableSetting) {
-            viewHolder.reasoningSettings.alpha = 1f
-            viewHolder.reasoningSettings.scaleX = 1f
-            viewHolder.reasoningSettings.scaleY = 1f
+            viewHolder.reasoningSettings.alpha = UiAppearance.opacity(viewHolder.reasoningSettings.context, R.attr.appPreservedFavoriteModelListAdapterViewHolderReasoningSettingsAlphaOpacity1)
+            viewHolder.reasoningSettings.scaleX = UiAppearance.opacity(context, R.attr.appFavoriteModelListAdapterPreservedAppearance1)
+            viewHolder.reasoningSettings.scaleY = UiAppearance.opacity(context, R.attr.appFavoriteModelListAdapterPreservedAppearance2)
             viewHolder.reasoningSettings.isClickable = true
             viewHolder.reasoningSettings.isFocusable = true
             viewHolder.reasoningSettings.tooltipText = context.getString(R.string.reasoning_settings_bulb_desc)
@@ -247,9 +249,9 @@ class FavoriteModelListAdapter(
         } else {
             // A fixed reasoning model keeps the bulb's identity meaning but has
             // no empty settings screen to open.
-            viewHolder.reasoningSettings.alpha = 0.55f
-            viewHolder.reasoningSettings.scaleX = 0.82f
-            viewHolder.reasoningSettings.scaleY = 0.82f
+            viewHolder.reasoningSettings.alpha = UiAppearance.opacity(viewHolder.reasoningSettings.context, R.attr.appPreservedFavoriteModelListAdapterViewHolderReasoningSettingsAlphaOpacity0p55)
+            viewHolder.reasoningSettings.scaleX = UiAppearance.opacity(context, R.attr.appFavoriteModelListAdapterPreservedAppearance3)
+            viewHolder.reasoningSettings.scaleY = UiAppearance.opacity(context, R.attr.appFavoriteModelListAdapterPreservedAppearance4)
             viewHolder.reasoningSettings.isClickable = false
             viewHolder.reasoningSettings.isFocusable = false
             viewHolder.reasoningSettings.tooltipText = null

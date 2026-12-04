@@ -76,4 +76,155 @@
     <attr name="appAssistantMessageBackgroundColor" format="color" />
     <attr name="appAssistantMessageTextColor" format="color" />
     <attr name="appFontFamily" format="reference|string" />
+
+    <!-- Palette roles for the remaining pre-existing layout colors. -->
+    <attr name="appBackdropColor" format="color|reference" />
+    <attr name="appFieldAccentTextColor" format="color|reference" />
+    <attr name="appErrorIndicatorColor" format="color|reference" />
+    <attr name="appDecorativePanelBackgroundColor" format="color|reference" />
+    <attr name="appDecorativeWashStartColor" format="color|reference" />
+    <attr name="appDecorativeWashEndColor" format="color|reference" />
+    <attr name="appTextMarkerColor" format="color|reference" />
+    <attr name="appMemorySearchHintColor" format="color|reference" />
+    <attr name="appDecorativeTextColor" format="color|reference" />
+    <attr name="appDecorativeSecondaryTextColor" format="color|reference" />
+    <attr name="appSuccessTextColor" format="color|reference" />
+    <attr name="appPlainFieldTextColor" format="color|reference" />
+    <attr name="appMaterialFieldTextColor" format="color|reference" />
+    <attr name="appDecorativeTintColor" format="color|reference" />
+    <attr name="appWarningBackgroundColor" format="color|reference" />
+
+    <!-- Runtime state colors, retaining their exact original defaults. -->
+    <attr name="appModelSelectedTextColor" format="color|reference" />
+    <attr name="appAccentForegroundColor" format="color|reference" />
+    <attr name="appSwipeDeleteBackgroundColor" format="color|reference" />
+    <attr name="appSwipeDeleteActiveBackgroundColor" format="color|reference" />
+    <attr name="appDisabledIconColor" format="color|reference" />
+    <attr name="appDefaultPromptMarkerColor" format="color|reference" />
+    <attr name="appLogErrorHighlightColor" format="color|reference" />
+    <attr name="appSwipePinBackgroundColor" format="color|reference" />
+    <attr name="appSwipePinActiveBackgroundColor" format="color|reference" />
+    <attr name="appSelectedTileSubtitleColor" format="color|reference" />
+    <attr name="appSelectedTileTitleColor" format="color|reference" />
+    <attr name="appTransparentColor" format="color|reference" />
+    <attr name="appWindowBackgroundColor" format="color|reference" />
+
+    <!-- Existing runtime appearance roles. -->
+    <attr name="appSelectedChatBackgroundColor" format="color|reference" />
+    <attr name="appAvatarEpicBackgroundColor" format="color|reference" />
+    <attr name="appAvatarEpicForegroundColor" format="color|reference" />
+    <attr name="appAvatarRedBackgroundColor" format="color|reference" />
+    <attr name="appAvatarRedForegroundColor" format="color|reference" />
+    <attr name="appAvatarYellowBackgroundColor" format="color|reference" />
+    <attr name="appAvatarYellowForegroundColor" format="color|reference" />
+    <attr name="appAvatarPurpleBackgroundColor" format="color|reference" />
+    <attr name="appAvatarPurpleForegroundColor" format="color|reference" />
+    <attr name="appAvatarGreenBackgroundColor" format="color|reference" />
+    <attr name="appAvatarGreenForegroundColor" format="color|reference" />
+    <attr name="appAvatarOrangeBackgroundColor" format="color|reference" />
+    <attr name="appAvatarOrangeForegroundColor" format="color|reference" />
+    <attr name="appAvatarBlueBackgroundColor" format="color|reference" />
+    <attr name="appAvatarBlueForegroundColor" format="color|reference" />
+    <attr name="appAvatarCyanBackgroundColor" format="color|reference" />
+    <attr name="appAvatarCyanForegroundColor" format="color|reference" />
+    <attr name="appCategoryMusicSampleColor" format="color|reference" />
+    <attr name="appCategoryDevelopmentSampleColor" format="color|reference" />
+    <attr name="appCategoryProductivitySampleColor" format="color|reference" />
+    <attr name="appCategoryGamingSampleColor" format="color|reference" />
+    <attr name="appCategoryEducationSampleColor" format="color|reference" />
+    <attr name="appCategoryArtSampleColor" format="color|reference" />
+    <attr name="appCategoryBusinessSampleColor" format="color|reference" />
+    <attr name="appCropGuideColor" format="color|reference" />
+    <attr name="appCardWordCountAlertColor" format="color|reference" />
+    <attr name="appTagChipBackgroundColor" format="color|reference" />
+    <attr name="appGalleryBadgeIconColor" format="color|reference" />
+    <attr name="appPreservedFavoriteModelListAdapterViewHolderReasoningSettingsAlphaOpacity1" format="float" />
+    <attr name="appPreservedFavoriteModelListAdapterViewHolderReasoningSettingsAlphaOpacity0p55" format="float" />
+    <attr name="appPreservedChatListAdapterItemViewAlphaOpacity1" format="float" />
+    <attr name="appPreservedLoreBookItemAdapterUiAlphaOpacity1p0" format="float" />
+    <attr name="appPreservedLoreBookItemAdapterUiAlphaOpacity0p5" format="float" />
+    <attr name="appPreservedModelListAdapterViewHolderReasoningIndicatorAlphaOpacity0p55" format="float" />
+    <attr name="appPreservedMaterialAdapterColorDrawableAlphaOpacity150" format="integer" />
+    <attr name="appPreservedChooseProviderActivityAlphaOpacity0p3" format="float" />
+    <attr name="appPreservedReasoningSettingsActivityRowThinkingAlphaOpacity1" format="float" />
+    <attr name="appPreservedReasoningSettingsActivityRowThinkingAlphaOpacity0p5" format="float" />
+    <attr name="appPreservedRotationDialViewAlphaOpacity160" format="integer" />
+    <attr name="appPreservedDedicatedModelRowsEndpointGearAlphaOpacity1" format="float" />
+    <attr name="appPreservedDedicatedModelRowsViewAllAlphaOpacity1" format="float" />
+    <attr name="appPreservedDedicatedModelRowsRoutingValueAlphaOpacity1" format="float" />
+    <attr name="appPreservedAppDropdownTextViewAlphaOpacity1" format="float" />
+    <attr name="appPreservedAppDropdownTextViewAlphaOpacity0p38" format="float" />
+    <attr name="appPreservedQuickSettingsBottomSheetDialogFragmentRowAlphaOpacity1" format="float" />
+    <attr name="appPreservedQuickSettingsBottomSheetDialogFragmentRowAlphaOpacity0p5" format="float" />
+    <attr name="appPreservedExperimentalModelBlockAlphaOpacity1" format="float" />
+    <attr name="appPreservedExperimentalModelBlockAlphaOpacity0p5" format="float" />
+    <attr name="appPreservedGeneratedImageGalleryAdapterItemViewAlphaOpacity1" format="float" />
+    <attr name="appPreservedGeneratedImageGalleryAdapterItemViewAlphaOpacity0p6" format="float" />
+    <attr name="appPreservedProfileImageGalleryAdapterRootAlphaOpacity0p6" format="float" />
+    <attr name="appPreservedProfileImageGalleryAdapterRootAlphaOpacity1" format="float" />
+
+    <!-- Existing runtime appearance roles. -->
+    <attr name="appSearchResultAdapterBoldTextStyle" format="integer" />
+    <attr name="appDrawerRegularTextStyle" format="integer" />
+    <attr name="appDrawerEmphasisTextStyle" format="integer" />
+    <attr name="appActiveMemoriesActivityBoldTextStyle" format="integer" />
+    <attr name="appRotationMajorTickHeight" format="float" />
+    <attr name="appRotationMinorTickHeight" format="float" />
+    <attr name="appRotationPointerTop" format="float" />
+    <attr name="appRotationPointerBottom" format="float" />
+    <attr name="appAppDropdownNormalTextStyle" format="integer" />
+    <attr name="appAppDropdownBoldTextStyle" format="integer" />
+    <attr name="appMemoryPossibleMatchReviewActivityBoldTextStyle" format="integer" />
+    <attr name="appWorldDetailActivityBoldTextStyle" format="integer" />
+    <attr name="appDrawerFontFamily" format="reference|string" />
+
+    <!-- Existing runtime appearance roles. -->
+    <attr name="appCropScrimColor" format="color|reference" />
+    <attr name="appApiEndpointEditorActivityPreservedAppearance2" format="float" />
+    <attr name="appApiEndpointEditorActivityPreservedAppearance3" format="float" />
+    <attr name="appApiEndpointEditorActivityPreservedAppearance4" format="float" />
+    <attr name="appApiEndpointEditorActivityPreservedAppearance5" format="integer" />
+    <attr name="appApiEndpointEditorActivityPreservedAppearance6" format="integer" />
+    <attr name="appChooseProviderActivityPreservedAppearance2" format="float" />
+    <attr name="appChooseProviderActivityPreservedAppearance9" format="float" />
+    <attr name="appChooseProviderActivityPreservedAppearance10" format="float" />
+    <attr name="appChooseProviderActivityPreservedAppearance11" format="integer" />
+    <attr name="appChooseProviderActivityPreservedAppearance12" format="integer" />
+    <attr name="appChooseProviderActivityPreservedAppearance13" format="integer" />
+    <attr name="appChooseProviderActivityPreservedAppearance14" format="integer" />
+    <attr name="appChooseProviderActivityPreservedAppearance15" format="integer" />
+    <attr name="appChooseProviderActivityPreservedAppearance16" format="integer" />
+    <attr name="appLoreBooksListActivityPreservedAppearance9" format="integer" />
+    <attr name="appMemoryBackupRestoreActivityPreservedAppearance8" format="integer" />
+    <attr name="appCampaignDetailActivityPreservedAppearance2" format="integer" />
+    <attr name="appMemoryFilterPanelActivityPreservedAppearance4" format="integer" />
+    <attr name="appModelRuleTagsActivityPreservedAppearance2" format="integer" />
+    <attr name="appModelRuleTagsActivityPreservedAppearance3" format="integer" />
+    <attr name="appFavoriteModelListAdapterPreservedAppearance1" format="float" />
+    <attr name="appFavoriteModelListAdapterPreservedAppearance2" format="float" />
+    <attr name="appFavoriteModelListAdapterPreservedAppearance3" format="float" />
+    <attr name="appFavoriteModelListAdapterPreservedAppearance4" format="float" />
+    <attr name="appModelListAdapterPreservedAppearance1" format="float" />
+    <attr name="appModelListAdapterPreservedAppearance2" format="float" />
+    <attr name="appConversationModeSelectorPreservedAppearance5" format="integer" />
+    <attr name="appConversationModeSelectorPreservedAppearance6" format="integer" />
+    <attr name="appConversationModeSelectorPreservedAppearance7" format="integer" />
+    <attr name="appConversationModeSelectorPreservedAppearance8" format="integer" />
+    <attr name="appConversationModeSelectorPreservedAppearance9" format="integer" />
+    <attr name="appConversationIndexingIconPreservedAppearance1" format="float" />
+    <attr name="appConversationPreviewSheetPreservedAppearance1" format="float" />
+    <attr name="appQuickSettingsBottomSheetDialogFragmentPreservedAppearance3" format="integer" />
+    <attr name="appQuickSettingsBottomSheetDialogFragmentPreservedAppearance4" format="integer" />
+    <attr name="appChatsListFragmentPreservedAppearance1" format="integer" />
+    <attr name="appChangeUsernameDialogPreservedAppearance1" format="integer" />
+    <attr name="appChatExportDialogPreservedAppearance1" format="integer" />
+    <attr name="appEditChatTitleDialogPreservedAppearance1" format="integer" />
+    <attr name="appHintConfirmDialogPreservedAppearance1" format="integer" />
+    <attr name="appIncludeEditDialogPreservedAppearance1" format="integer" />
+    <attr name="appPromptVariantEditorPreservedAppearance1" format="integer" />
+    <attr name="appPromptVariantEditorPreservedAppearance2" format="integer" />
+    <attr name="appCropWindowFraction" format="float" />
+    <attr name="appCropCornerGuideFraction" format="float" />
+    <attr name="appParameterSectionHeaderPreservedAppearance1" format="integer" />
+    <attr name="appMemoryFilterPanelWidthDivisor" format="integer" />
 </resources>

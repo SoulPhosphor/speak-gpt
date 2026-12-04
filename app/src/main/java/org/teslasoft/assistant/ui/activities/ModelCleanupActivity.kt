@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.os.Build
 import android.os.Bundle
 import android.view.View
@@ -350,12 +352,12 @@ class ModelCleanupActivity : SettingsPageActivity() {
             .forEach { (endpointId, models) ->
                 parent.addView(TextView(this, null, 0, R.style.Widget_App_Row_Title).apply {
                     text = displayLabel(endpointId, data)
-                    setPadding(0, dp(16), 0, dp(4))
+                    setPadding(UiAppearance.pixels(this@ModelCleanupActivity.resources, R.dimen.preserved_runtime_model_cleanup_activity_appearance_1), UiAppearance.pixels(this@ModelCleanupActivity.resources, R.dimen.preserved_runtime_model_cleanup_activity_spacing_1), UiAppearance.pixels(this@ModelCleanupActivity.resources, R.dimen.preserved_runtime_model_cleanup_activity_appearance_2), UiAppearance.pixels(this@ModelCleanupActivity.resources, R.dimen.preserved_runtime_model_cleanup_activity_spacing_2))
                 })
                 models.sortedBy { it.modelId.lowercase(Locale.getDefault()) }.forEach { target ->
                     parent.addView(TextView(this, null, 0, R.style.Widget_App_Row_Subtitle).apply {
                         text = target.modelId
-                        setPadding(dp(12), dp(5), 0, dp(5))
+                        setPadding(UiAppearance.pixels(this@ModelCleanupActivity.resources, R.dimen.preserved_runtime_model_cleanup_activity_spacing_3), UiAppearance.pixels(this@ModelCleanupActivity.resources, R.dimen.preserved_runtime_model_cleanup_activity_spacing_4), UiAppearance.pixels(this@ModelCleanupActivity.resources, R.dimen.preserved_runtime_model_cleanup_activity_appearance_3), UiAppearance.pixels(this@ModelCleanupActivity.resources, R.dimen.preserved_runtime_model_cleanup_activity_spacing_5))
                     })
                 }
             }
@@ -551,16 +553,16 @@ class ModelCleanupActivity : SettingsPageActivity() {
         if (Build.VERSION.SDK_INT < 35) return
         try {
             actionBar?.setPadding(
-                0,
+                UiAppearance.pixels(this@ModelCleanupActivity.resources, R.dimen.preserved_runtime_model_cleanup_activity_appearance_4),
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.statusBars()).top,
-                0,
-                0
+                UiAppearance.pixels(this@ModelCleanupActivity.resources, R.dimen.preserved_runtime_model_cleanup_activity_appearance_5),
+                UiAppearance.pixels(this@ModelCleanupActivity.resources, R.dimen.preserved_runtime_model_cleanup_activity_appearance_6)
             )
             findViewById<ScrollView>(R.id.scroll)?.setPadding(
-                0,
-                0,
-                0,
-                window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom + dp(24)
+                UiAppearance.pixels(this@ModelCleanupActivity.resources, R.dimen.preserved_runtime_model_cleanup_activity_appearance_7),
+                UiAppearance.pixels(this@ModelCleanupActivity.resources, R.dimen.preserved_runtime_model_cleanup_activity_appearance_8),
+                UiAppearance.pixels(this@ModelCleanupActivity.resources, R.dimen.preserved_runtime_model_cleanup_activity_appearance_9),
+                window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom + UiAppearance.pixels(this@ModelCleanupActivity.resources, R.dimen.preserved_runtime_model_cleanup_activity_spacing_6)
             )
         } catch (_: Exception) { }
     }

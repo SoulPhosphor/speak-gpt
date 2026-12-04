@@ -16,6 +16,10 @@
 
 package org.teslasoft.assistant.ui.views
 
+import org.teslasoft.assistant.R
+
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -56,16 +60,16 @@ class FramingView @JvmOverloads constructor(
     private var cropSize = 0f
 
     private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
-    private val scrimPaint = Paint().apply { color = 0x99000000.toInt() }
+    private val scrimPaint = Paint().apply { color = UiAppearance.color(context, R.attr.appCropScrimColor) }
     private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        color = Color.WHITE
-        strokeWidth = dp(1f)
+        color = UiAppearance.color(this@FramingView.context, R.attr.appCropGuideColor)
+        strokeWidth = UiAppearance.dimension(this@FramingView.resources, R.dimen.preserved_runtime_framing_view_spacing_1)
     }
     private val guidePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        color = Color.WHITE
-        strokeWidth = dp(3f)
+        color = UiAppearance.color(this@FramingView.context, R.attr.appCropGuideColor)
+        strokeWidth = UiAppearance.dimension(this@FramingView.resources, R.dimen.preserved_runtime_framing_view_spacing_2)
     }
     private val drawMatrix = Matrix()
 
@@ -154,7 +158,7 @@ class FramingView @JvmOverloads constructor(
         if (cropSize <= 0f) return null
         val out = Bitmap.createBitmap(outputSize, outputSize, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
-        canvas.drawColor(Color.BLACK)
+        canvas.drawColor(UiAppearance.imageExportMatte(this@FramingView.resources))
         val m = Matrix()
         m.setValues(ProfileImageTransform.outputMatrixValues(params, bmp.width, bmp.height, cropSize, outputSize))
         canvas.drawBitmap(bmp, m, bitmapPaint)
@@ -163,7 +167,7 @@ class FramingView @JvmOverloads constructor(
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        cropSize = min(w, h) * 0.82f
+        cropSize = min(w, h) * UiAppearance.opacity(context, R.attr.appCropWindowFraction)
         val cx = w / 2f
         val cy = h / 2f
         val half = cropSize / 2f
@@ -242,7 +246,7 @@ class FramingView @JvmOverloads constructor(
     }
 
     private fun drawCornerGuides(canvas: Canvas) {
-        val len = cropSize * 0.12f
+        val len = cropSize * UiAppearance.opacity(context, R.attr.appCropCornerGuideFraction)
         val l = cropRect.left
         val t = cropRect.top
         val r = cropRect.right

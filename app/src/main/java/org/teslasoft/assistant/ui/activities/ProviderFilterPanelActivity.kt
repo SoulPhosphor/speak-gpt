@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.os.Build
@@ -241,10 +243,10 @@ class ProviderFilterPanelActivity : SettingsPageActivity() {
         if (Build.VERSION.SDK_INT < 35) return
         try {
             actionBar?.setPadding(
-                0,
+                UiAppearance.pixels(this@ProviderFilterPanelActivity.resources, R.dimen.preserved_runtime_provider_filter_panel_activity_appearance_1),
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.statusBars()).top,
-                0,
-                0
+                UiAppearance.pixels(this@ProviderFilterPanelActivity.resources, R.dimen.preserved_runtime_provider_filter_panel_activity_appearance_2),
+                UiAppearance.pixels(this@ProviderFilterPanelActivity.resources, R.dimen.preserved_runtime_provider_filter_panel_activity_appearance_3)
             )
         } catch (_: Exception) { /* unused */ }
     }

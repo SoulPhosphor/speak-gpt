@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.widgets
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Context
 import android.util.AttributeSet
 import android.view.Gravity
@@ -48,7 +50,7 @@ class ParameterSectionHeader @JvmOverloads constructor(
 
     init {
         orientation = HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
+        gravity = UiAppearance.integer(context, R.attr.appParameterSectionHeaderPreservedAppearance1)
         LayoutInflater.from(context).inflate(R.layout.view_parameter_section_header, this, true)
         titleView = findViewById(R.id.parameter_title)
         infoButton = findViewById(R.id.parameter_info_button)

@@ -22,31 +22,23 @@
     android:fitsSystemWindows="true"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
-    <ListView
+    <ListView style="@style/Widget.App.Preserved.ListView.ActivityLogitBiasList_ListView"
         android:id="@+id/list_view"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_marginTop="8dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/constraintLayout14" />
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/action_bar"
         style="@style/Widget.App.ActionBar">
-
         <ImageButton
             android:id="@+id/btn_back"
             style="@style/Widget.App.ActionBar.BackButton" />
-
         <TextView
             android:id="@+id/activity_title"
             style="@style/Widget.App.ActionBar.Title.NearBack"
             android:text="@string/title_logit_bias_editor"
             app:layout_constraintEnd_toStartOf="@+id/btn_help" />
-
         <ImageButton
             android:id="@+id/btn_help"
             style="@style/Widget.App.ActionBar.SecondaryButton"
@@ -54,130 +46,72 @@
             android:src="@drawable/ic_help"
             app:srcCompat="@drawable/ic_help" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <androidx.constraintlayout.widget.ConstraintLayout style="@style/Widget.App.Preserved.ConstraintLayout.ActivityLogitBiasList_ConstraintLayout14"
         android:id="@+id/constraintLayout14"
-        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:background="@drawable/bt_top"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/action_bar">
-
-        <LinearLayout
+        <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityLogitBiasList_LinearLayout24"
             android:id="@+id/linearLayout24"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="24dp"
-            android:layout_marginTop="16dp"
-            android:layout_marginEnd="24dp"
             android:orientation="horizontal"
             android:weightSum="2"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent">
-
-            <com.google.android.material.textfield.TextInputLayout
-                android:layout_width="0dp"
+            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityLogitBiasList_9"
                 android:layout_height="match_parent"
-                android:layout_marginEnd="8dp"
                 android:layout_weight="1"
-                android:textColorHint="@color/text_hint"
-                app:boxStrokeColor="@drawable/box_stroke_color"
-                app:boxCornerRadiusBottomEnd="16dp"
-                app:boxCornerRadiusBottomStart="16dp"
-                app:boxCornerRadiusTopEnd="16dp"
-                app:boxCornerRadiusTopStart="16dp">
-
-                <com.google.android.material.textfield.TextInputEditText
+                >
+                <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityActivation_Password"
                     android:id="@+id/field_token"
-                    android:textColorHint="@color/text_hint"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:hint="@string/field_token_word"
                     android:singleLine="true" />
             </com.google.android.material.textfield.TextInputLayout>
-
-            <com.google.android.material.textfield.TextInputLayout
-                android:layout_width="0dp"
+            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityLogitBiasList_11"
                 android:layout_height="match_parent"
-                android:layout_marginStart="8dp"
                 android:layout_weight="1"
-                android:textColorHint="@color/text_hint"
-                app:boxStrokeColor="@drawable/box_stroke_color"
-                app:boxCornerRadiusBottomEnd="16dp"
-                app:boxCornerRadiusBottomStart="16dp"
-                app:boxCornerRadiusTopEnd="16dp"
-                app:boxCornerRadiusTopStart="16dp">
-
-                <com.google.android.material.textfield.TextInputEditText
+                >
+                <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityActivation_Password"
                     android:id="@+id/field_token_id"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:hint="@string/field_token_id"
-                    android:textColorHint="@color/text_hint"
                     android:inputType="number|numberSigned"
                     android:singleLine="true" />
-
             </com.google.android.material.textfield.TextInputLayout>
         </LinearLayout>
-
-        <com.google.android.material.button.MaterialButton
+        <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityLogitBiasList_BtnAddPair"
             android:id="@+id/btn_add_pair"
-            style="@style/Widget.Material3.Button.TonalButton"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="24dp"
-            android:layout_marginTop="16dp"
-            android:layout_marginEnd="24dp"
-            android:layout_marginBottom="20dp"
-            android:paddingHorizontal="24dp"
-            android:paddingVertical="16dp"
             android:text="@string/btn_add"
-            app:backgroundTint="?attr/colorSecondaryContainer"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/textInputLayout13" />
-
-        <com.google.android.material.textfield.TextInputLayout
+        <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityLogitBiasList_TextInputLayout13"
             android:id="@+id/textInputLayout13"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="24dp"
-            android:layout_marginTop="16dp"
-            android:layout_marginEnd="24dp"
-            android:textColorHint="@color/text_hint"
-            app:boxStrokeColor="@drawable/box_stroke_color"
-            app:boxCornerRadiusBottomEnd="16dp"
-            app:boxCornerRadiusBottomStart="16dp"
-            app:boxCornerRadiusTopEnd="16dp"
-            app:boxCornerRadiusTopStart="16dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/linearLayout24">
-
-            <com.google.android.material.textfield.TextInputEditText
+            <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityActivation_Password"
                 android:id="@+id/field_logit_bias"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColorHint="@color/text_hint"
                 android:hint="@string/field_logit_bias_with_desc"
                 android:inputType="number|numberSigned"
                 android:singleLine="true" />
         </com.google.android.material.textfield.TextInputLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <com.google.android.material.progressindicator.CircularProgressIndicator
+    <com.google.android.material.progressindicator.CircularProgressIndicator style="@style/Widget.App.Preserved.CircularProgressIndicator.ActivityLogitBiasList_LogitBiasLoading"
         android:id="@+id/logit_bias_loading"
         android:indeterminate="true"
-        style="@style/Widget.Material3.CircularProgressIndicator"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="32dp"
-        app:indicatorSize="72dp"
-        app:trackThickness="8dp"
-        app:trackCornerRadius="8dp"
         app:indeterminateAnimationTypeCircular="advance"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"

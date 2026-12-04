@@ -21,24 +21,14 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <androidx.constraintlayout.widget.ConstraintLayout style="@style/Widget.App.Preserved.ConstraintLayout.ActivityAdvancedMemorySettings_ActionBar"
         android:id="@+id/action_bar"
-        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:background="?attr/colorSurfaceContainerHigh"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
-
-        <ImageButton
+        <ImageButton style="@style/Widget.App.Preserved.ImageButton.ActivityAdvancedMemorySettings_BtnBack"
             android:id="@+id/btn_back"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="8dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="8dp"
-            android:background="@drawable/btn_accent_icon_large_100"
             android:contentDescription="@string/go_back"
             android:src="@drawable/ic_back"
             android:tooltipText="@string/go_back"
@@ -46,7 +36,6 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
             app:srcCompat="@drawable/ic_back" />
-
         <TextView
             style="@style/Widget.App.ActionBar.Title.Compact"
             android:id="@+id/activity_title"
@@ -56,137 +45,95 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <ScrollView
+    <ScrollView style="@style/Widget.App.Preserved.ScrollView.ActivityActiveMemories_Scroll"
         android:id="@+id/scroll"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
         android:clipToPadding="false"
-        android:paddingBottom="24dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/action_bar">
-
-        <LinearLayout
+        <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAdvancedMemorySettings_6"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="20dp">
-
+            >
             <!-- Identity (read-only; name is owned by the persona) -->
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityCompanionDetail_TextCompanionName"
                 android:id="@+id/text_companion_name"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="16dp"
-                android:textColor="?attr/colorPrimary"
-                android:textSize="22sp"
-                android:textStyle="bold" />
-
-            <TextView
+                 />
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityCompanionDetail_8"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="6dp"
                 android:text="@string/mem_comp_identity_hint"
-                android:textColor="?attr/appSubtleTextColor"
-                android:textSize="13sp" />
-
+                 />
             <!-- ============ Draft / approve ============ -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityCompanionDetail_DraftContainer"
                 android:id="@+id/draft_container"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingTop="16dp"
                 android:visibility="gone">
-
-                <TextView
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_11"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/mem_comp_draft_notice"
-                    android:textColor="?attr/appSubtleTextColor"
-                    android:textSize="13sp" />
-
-                <com.google.android.material.button.MaterialButton
+                     />
+                <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityAdvancedMemorySettings_BtnRebuildIndex"
                     android:id="@+id/btn_approve"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
                     android:text="@string/mem_comp_approve" />
             </LinearLayout>
-
             <!-- ============ Memory participation ============ -->
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityAdvancedMemorySettings_8"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="24dp"
                 android:text="@string/mem_comp_participation_section"
-                android:textColor="?attr/colorPrimary"
-                android:textSize="18sp"
-                android:textStyle="bold" />
-
-            <LinearLayout
+                 />
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityCompanionDetail_RowParticipation"
                 android:id="@+id/row_participation"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true"
-                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingTop="12dp">
-
-                <TextView
-                    android:layout_width="0dp"
+                >
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityAudioDebugging_10"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/mem_comp_participation_section"
-                    android:textColor="?attr/appTextColor"
-                    android:textSize="16sp" />
-
-                <TextView
+                     />
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityCampaignDetail_TextCampaignStatusValue"
                     android:id="@+id/text_participation_value"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:textColor="?attr/appSubtleTextColor"
-                    android:textSize="14sp" />
+                     />
             </LinearLayout>
-
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityAdvancedMemorySettings_TextIndexStatus"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="8dp"
                 android:text="@string/mem_comp_participation_hint"
-                android:textColor="?attr/appSubtleTextColor"
-                android:textSize="13sp" />
-
+                 />
             <!-- ============ Memories (into the central browser, this companion) ============ -->
-            <com.google.android.material.button.MaterialButton
+            <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityCompanionDetail_BtnMemories"
                 android:id="@+id/btn_memories"
-                style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
                 app:icon="@drawable/ic_storage"
                 android:text="@string/title_memories" />
-
             <!-- ============ Save ============ -->
-            <com.google.android.material.button.MaterialButton
+            <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityAdvancedMemorySettings_BtnRebuildIndex"
                 android:id="@+id/btn_save"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
                 android:text="@string/mem_comp_save" />
-
             <!-- ============ Delete ============ -->
-            <com.google.android.material.button.MaterialButton
+            <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityCampaignDetail_BtnCampaignTeardown"
                 android:id="@+id/btn_delete"
-                style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
                 android:text="@string/mem_comp_delete" />
         </LinearLayout>
     </ScrollView>

@@ -3,64 +3,39 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical">
-
-    <LinearLayout
+    <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ViewIncludesPopupItem_IncludesPopupItemRow"
         android:id="@+id/includes_popup_item_row"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:minHeight="44dp"
         android:orientation="horizontal"
-        android:paddingStart="4dp"
-        android:paddingEnd="0dp">
-
-        <ImageView
+        >
+        <ImageView style="@style/Widget.App.Preserved.ImageView.ViewIncludesPopupItem_IncludesPopupItemIcon"
             android:id="@+id/includes_popup_item_icon"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:layout_marginEnd="8dp"
             android:contentDescription="@string/include_icon_desc"
             android:src="@drawable/ic_file"
-            android:tint="?attr/colorPrimary" />
-
-        <TextView
+             />
+        <TextView style="@style/Widget.App.Preserved.TextView.ViewIncludesPopupItem_IncludesPopupItemName"
             android:id="@+id/includes_popup_item_name"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:ellipsize="middle"
             android:maxLines="1"
-            android:textColor="?attr/appTextColor"
-            android:textSize="14sp" />
-
-        <TextView
+             />
+        <TextView style="@style/Widget.App.Preserved.TextView.ViewIncludesPopupItem_IncludesPopupItemWeight"
             android:id="@+id/includes_popup_item_weight"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
             android:maxLines="1"
-            android:textColor="?attr/appSubtleTextColor"
-            android:textSize="11sp" />
-
-        <ImageButton
+             />
+        <ImageButton style="@style/Widget.App.Preserved.ImageButton.ViewIncludesPopupItem_IncludesPopupItemAction"
             android:id="@+id/includes_popup_item_action"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/include_popup_action_desc"
-            android:padding="8dp"
             android:src="@drawable/ic_more_vert"
-            android:tint="?attr/colorPrimary" />
+             />
     </LinearLayout>
-
-    <TextView
+    <TextView style="@style/Widget.App.Preserved.TextView.ViewIncludesPopupItem_IncludesPopupItemNotice"
         android:id="@+id/includes_popup_item_notice"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingStart="36dp"
-        android:paddingEnd="12dp"
-        android:paddingBottom="6dp"
-        android:textColor="?attr/appSubtleTextColor"
-        android:textSize="13sp"
         android:visibility="gone" />
 </LinearLayout>

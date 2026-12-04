@@ -293,3 +293,13 @@ dependencies {
     // In-process fake AI server for live-recall request tests (same Ktor line as the app).
     androidTestImplementation 'io.ktor:ktor-client-mock:2.3.12'
 }
+
+
+// Every APK build checks production UI source before resource compilation.
+def verifyUiStyles = tasks.register('verifyUiStyles', Exec) {
+    workingDir rootProject.projectDir
+    commandLine 'python3', '.github/scripts/check-ui-styles.py'
+}
+tasks.matching { it.name == 'preBuild' }.configureEach {
+    dependsOn verifyUiStyles
+}

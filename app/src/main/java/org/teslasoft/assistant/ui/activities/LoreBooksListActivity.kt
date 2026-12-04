@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
@@ -231,10 +233,10 @@ class LoreBooksListActivity : SettingsPageActivity() {
      *  Nothing is written to a real book — only the pending suggestion. */
     private fun showEditSuggestionDialog(position: Int) {
         val s = suggestions.getOrNull(position) ?: return
-        val pad = (16 * resources.displayMetrics.density).toInt()
+        val pad = (UiAppearance.dimension(resources, R.dimen.preserved_runtime_lore_books_list_activity_dimension_2)).toInt()
         val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(pad, pad / 2, pad, 0)
+            orientation = UiAppearance.integer(this@LoreBooksListActivity, R.attr.appLoreBooksListActivityPreservedAppearance9)
+            setPadding(pad, pad / 2, pad, UiAppearance.pixels(this@LoreBooksListActivity.resources, R.dimen.preserved_runtime_lore_books_list_activity_appearance_1))
         }
         val contentField = EditText(this).apply {
             setText(s.content)
@@ -438,7 +440,7 @@ class LoreBooksListActivity : SettingsPageActivity() {
         val selected = MaterialColors.getColor(
             btnModeLorebooks ?: return, androidx.appcompat.R.attr.colorPrimary
         )
-        val unselected = ResourcesCompat.getColor(resources, R.color.text_subtitle, theme)
+        val unselected = UiAppearance.color(resources, theme, R.attr.appSubtleTextColor)
         btnModeLorebooks?.setTextColor(if (pending) unselected else selected)
         btnModePending?.setTextColor(if (pending) selected else unselected)
     }
@@ -562,17 +564,17 @@ class LoreBooksListActivity : SettingsPageActivity() {
         try {
             val actionBar = findViewById<ConstraintLayout>(R.id.action_bar)
             actionBar?.setPadding(
-                0,
+                UiAppearance.pixels(this@LoreBooksListActivity.resources, R.dimen.preserved_runtime_lore_books_list_activity_appearance_2),
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.statusBars()).top,
-                0,
-                0
+                UiAppearance.pixels(this@LoreBooksListActivity.resources, R.dimen.preserved_runtime_lore_books_list_activity_appearance_3),
+                UiAppearance.pixels(this@LoreBooksListActivity.resources, R.dimen.preserved_runtime_lore_books_list_activity_appearance_4)
             )
 
             val list = findViewById<ListView>(R.id.list_view)
             list?.setPadding(
-                0,
-                pxToDp(8),
-                0,
+                UiAppearance.pixels(this@LoreBooksListActivity.resources, R.dimen.preserved_runtime_lore_books_list_activity_appearance_5),
+                UiAppearance.pixels(this@LoreBooksListActivity.resources, R.dimen.preserved_runtime_lore_books_list_activity_spacing_1),
+                UiAppearance.pixels(this@LoreBooksListActivity.resources, R.dimen.preserved_runtime_lore_books_list_activity_appearance_6),
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom
             )
 
@@ -581,7 +583,7 @@ class LoreBooksListActivity : SettingsPageActivity() {
                 ConstraintLayout.LayoutParams.WRAP_CONTENT,
                 ConstraintLayout.LayoutParams.WRAP_CONTENT
             )
-            params.setMargins(0, 0, extendedFab!!.marginRight, window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom + extendedFab!!.marginBottom)
+            params.setMargins(UiAppearance.pixels(this@LoreBooksListActivity.resources, R.dimen.preserved_runtime_lore_books_list_activity_appearance_7), UiAppearance.pixels(this@LoreBooksListActivity.resources, R.dimen.preserved_runtime_lore_books_list_activity_appearance_8), extendedFab!!.marginRight, window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom + extendedFab!!.marginBottom)
             params.bottomToBottom = ConstraintLayout.LayoutParams.PARENT_ID
             params.endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
             extendedFab.layoutParams = params

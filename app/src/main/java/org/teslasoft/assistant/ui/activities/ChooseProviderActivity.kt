@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import org.teslasoft.assistant.ui.chat.setup.ParallelPickerRouting
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -143,18 +145,18 @@ class ChooseProviderActivity : SettingsPageActivity() {
         /** Chart columns: header label + fixed cell width (dp). One place so
          *  the header and every row stay aligned. */
         private val CHART_COLUMNS = listOf(
-            R.string.provider_col_provider to 120,
-            R.string.provider_col_quant to 56,
-            R.string.provider_col_price to 84,
-            R.string.provider_col_cache to 60,
-            R.string.provider_col_latency to 64,
-            R.string.provider_col_uptime to 60,
-            R.string.provider_col_tools to 48,
-            R.string.provider_col_zdr to 44,
-            R.string.provider_col_caching to 64,
-            R.string.provider_col_ignore to 52
+            R.string.provider_col_provider to R.dimen.provider_chart_column_provider_width,
+            R.string.provider_col_quant to R.dimen.provider_chart_column_quant_width,
+            R.string.provider_col_price to R.dimen.provider_chart_column_price_width,
+            R.string.provider_col_cache to R.dimen.provider_chart_column_cache_width,
+            R.string.provider_col_latency to R.dimen.provider_chart_column_latency_width,
+            R.string.provider_col_uptime to R.dimen.provider_chart_column_uptime_width,
+            R.string.provider_col_tools to R.dimen.provider_chart_column_tools_width,
+            R.string.provider_col_zdr to R.dimen.provider_chart_column_zdr_width,
+            R.string.provider_col_caching to R.dimen.provider_chart_column_caching_width,
+            R.string.provider_col_ignore to R.dimen.provider_chart_column_ignore_width
         )
-        private const val LEAD_CONTROL_WIDTH_DP = 40
+        private val LEAD_CONTROL_WIDTH_DIMEN = R.dimen.provider_chart_lead_control_width
     }
 
     private var preferences: Preferences? = null
@@ -508,11 +510,11 @@ class ChooseProviderActivity : SettingsPageActivity() {
             val name = displayNames[slug] ?: slug
             val unavailable = isUnavailable(slug)
             val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
+                orientation = UiAppearance.integer(this@ChooseProviderActivity, R.attr.appChooseProviderActivityPreservedAppearance11)
+                gravity = UiAppearance.integer(this@ChooseProviderActivity, R.attr.appChooseProviderActivityPreservedAppearance12)
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { if (index > 0) topMargin = dp(6) }
+                ).apply { if (index > 0) topMargin = UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_1) }
             }
             val label = TextView(this).apply {
                 text = if (unavailable) {
@@ -524,7 +526,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
                 setTextColor(
                     resolveAttrColor(if (unavailable) R.attr.appSubtleTextColor else R.attr.appTextColor)
                 )
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                layoutParams = LinearLayout.LayoutParams(UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_appearance_1), LinearLayout.LayoutParams.WRAP_CONTENT, UiAppearance.opacity(this@ChooseProviderActivity, R.attr.appChooseProviderActivityPreservedAppearance2))
             }
             row.addView(label)
             row.addView(orderArrow(name, up = true, enabled = index > 0) { moveInOrder(index, index - 1) })
@@ -538,8 +540,8 @@ class ChooseProviderActivity : SettingsPageActivity() {
      *  Removal also updates the chart (checkbox state / Unavailable rows). */
     private fun orderRemove(name: String, index: Int): View {
         return ImageView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(32), dp(32)).apply { marginStart = dp(4) }
-            setPadding(dp(7), dp(7), dp(7), dp(7))
+            layoutParams = LinearLayout.LayoutParams(UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_2), UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_3)).apply { marginStart = UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_4) }
+            setPadding(UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_5), UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_6), UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_7), UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_8))
             setImageDrawable(ContextCompat.getDrawable(this@ChooseProviderActivity, R.drawable.ic_close))
             contentDescription = getString(R.string.provider_remove_desc, name)
             val outValue = TypedValue()
@@ -561,10 +563,10 @@ class ChooseProviderActivity : SettingsPageActivity() {
      *  up; dimmed and inert at the list's ends. */
     private fun orderArrow(name: String, up: Boolean, enabled: Boolean, onClick: () -> Unit): View {
         return ImageView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(32), dp(32)).apply { marginStart = dp(4) }
-            setPadding(dp(4), dp(4), dp(4), dp(4))
+            layoutParams = LinearLayout.LayoutParams(UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_9), UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_10)).apply { marginStart = UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_11) }
+            setPadding(UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_12), UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_13), UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_14), UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_15))
             setImageDrawable(ContextCompat.getDrawable(this@ChooseProviderActivity, R.drawable.ic_chevron_down))
-            rotation = if (up) 180f else 0f
+            rotation = if (up) UiAppearance.opacity(this@ChooseProviderActivity, R.attr.appChooseProviderActivityPreservedAppearance9) else UiAppearance.opacity(this@ChooseProviderActivity, R.attr.appChooseProviderActivityPreservedAppearance10)
             contentDescription = getString(
                 if (up) R.string.provider_move_up_desc else R.string.provider_move_down_desc, name
             )
@@ -576,7 +578,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
                 isFocusable = true
                 setOnClickListener { onClick() }
             } else {
-                alpha = 0.3f
+                alpha = UiAppearance.opacity(this@ChooseProviderActivity, R.attr.appPreservedChooseProviderActivityAlphaOpacity0p3)
             }
         }
     }
@@ -814,18 +816,18 @@ class ChooseProviderActivity : SettingsPageActivity() {
         for ((labelRes, widthDp) in CHART_COLUMNS) {
             val cell = TextView(this, null, 0, R.style.Widget_App_Chart_HeaderCell)
             cell.text = getString(labelRes)
-            cell.layoutParams = LinearLayout.LayoutParams(dp(widthDp), LinearLayout.LayoutParams.WRAP_CONTENT)
+            cell.layoutParams = LinearLayout.LayoutParams(UiAppearance.pixels(resources, widthDp), LinearLayout.LayoutParams.WRAP_CONTENT)
             header.addView(cell)
         }
     }
 
     private fun buildChartRow(endpoint: ProviderEndpointInfo): View {
         val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            orientation = UiAppearance.integer(this@ChooseProviderActivity, R.attr.appChooseProviderActivityPreservedAppearance13)
+            gravity = UiAppearance.integer(this@ChooseProviderActivity, R.attr.appChooseProviderActivityPreservedAppearance14)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(16) } // the owner's empty line between providers
+            ).apply { topMargin = UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_16) } // the owner's empty line between providers
         }
 
         if (hasLeadColumn()) row.addView(buildLeadControl(endpoint.slug))
@@ -847,7 +849,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
             val cell = TextView(this, null, 0, cellStyle)
             cell.text = value
             cell.layoutParams = LinearLayout.LayoutParams(
-                dp(CHART_COLUMNS[index].second), LinearLayout.LayoutParams.WRAP_CONTENT
+                UiAppearance.pixels(resources, CHART_COLUMNS[index].second), LinearLayout.LayoutParams.WRAP_CONTENT
             )
             row.addView(cell)
         }
@@ -864,11 +866,11 @@ class ChooseProviderActivity : SettingsPageActivity() {
      */
     private fun buildUnavailableRow(slug: String): View {
         val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            orientation = UiAppearance.integer(this@ChooseProviderActivity, R.attr.appChooseProviderActivityPreservedAppearance15)
+            gravity = UiAppearance.integer(this@ChooseProviderActivity, R.attr.appChooseProviderActivityPreservedAppearance16)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(16) }
+            ).apply { topMargin = UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_17) }
         }
         if (hasLeadColumn()) row.addView(buildLeadControl(slug, available = false))
         val name = displayNames[slug] ?: slug
@@ -877,7 +879,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
         val nameCell = TextView(this, null, 0, cellStyle(slug))
         nameCell.text = name
         nameCell.layoutParams = LinearLayout.LayoutParams(
-            dp(CHART_COLUMNS.first().second), LinearLayout.LayoutParams.WRAP_CONTENT
+            UiAppearance.pixels(resources, CHART_COLUMNS.first().second), LinearLayout.LayoutParams.WRAP_CONTENT
         )
         row.addView(nameCell)
 
@@ -885,7 +887,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
         val wideCell = TextView(this, null, 0, cellStyle(slug))
         wideCell.text = getString(R.string.provider_unavailable)
         wideCell.layoutParams = LinearLayout.LayoutParams(
-            dp(CHART_COLUMNS.subList(1, CHART_COLUMNS.size - 1).sumOf { it.second }),
+            dp(CHART_COLUMNS.subList(1, CHART_COLUMNS.size - 1).sumOf { UiAppearance.logicalDimension(resources, it.second).toInt() }),
             LinearLayout.LayoutParams.WRAP_CONTENT
         )
         row.addView(wideCell)
@@ -915,7 +917,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
 
     private fun menuSpacerCell(): View = View(this).apply {
         layoutParams = LinearLayout.LayoutParams(
-            resources.getDimensionPixelSize(R.dimen.provider_chart_menu_width), 1
+            resources.getDimensionPixelSize(R.dimen.provider_chart_menu_width), UiAppearance.pixels(resources, R.dimen.provider_chart_spacer_height)
         )
     }
 
@@ -958,13 +960,13 @@ class ChooseProviderActivity : SettingsPageActivity() {
     }
 
     private fun spacerCell(): View = View(this).apply {
-        layoutParams = LinearLayout.LayoutParams(dp(LEAD_CONTROL_WIDTH_DP), 1)
+        layoutParams = LinearLayout.LayoutParams(UiAppearance.pixels(resources, LEAD_CONTROL_WIDTH_DIMEN), UiAppearance.pixels(resources, R.dimen.provider_chart_spacer_height))
     }
 
     /** Only mode: radio (single choice). Preferred mode: checkbox that appends
      *  to / removes from the ordered list. */
     private fun buildLeadControl(slug: String, available: Boolean = true): View {
-        val params = LinearLayout.LayoutParams(dp(LEAD_CONTROL_WIDTH_DP), LinearLayout.LayoutParams.WRAP_CONTENT)
+        val params = LinearLayout.LayoutParams(UiAppearance.pixels(resources, LEAD_CONTROL_WIDTH_DIMEN), LinearLayout.LayoutParams.WRAP_CONTENT)
         return if (selectedRoutingType == FavoriteModelObject.ROUTING_ONLY) {
             MaterialRadioButton(this).apply {
                 layoutParams = params
@@ -997,15 +999,15 @@ class ChooseProviderActivity : SettingsPageActivity() {
     private fun buildIgnoreControl(slug: String, providerName: String): View {
         val container = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(
-                dp(CHART_COLUMNS.last().second), LinearLayout.LayoutParams.WRAP_CONTENT
+                UiAppearance.pixels(resources, CHART_COLUMNS.last().second), LinearLayout.LayoutParams.WRAP_CONTENT
             )
         }
         val square = FrameLayout(this).apply {
-            layoutParams = FrameLayout.LayoutParams(dp(24), dp(24), Gravity.START or Gravity.CENTER_VERTICAL)
+            layoutParams = FrameLayout.LayoutParams(UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_18), UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_19), Gravity.START or Gravity.CENTER_VERTICAL)
             contentDescription = getString(R.string.provider_ignore_desc, providerName)
         }
         val x = ImageView(this).apply {
-            layoutParams = FrameLayout.LayoutParams(dp(16), dp(16), Gravity.CENTER)
+            layoutParams = FrameLayout.LayoutParams(UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_20), UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_21), Gravity.CENTER)
             setImageDrawable(ContextCompat.getDrawable(this@ChooseProviderActivity, R.drawable.ic_ignore_x))
         }
         square.addView(x)
@@ -1242,17 +1244,17 @@ class ChooseProviderActivity : SettingsPageActivity() {
         if (Build.VERSION.SDK_INT < 35) return
         try {
             actionBar?.setPadding(
-                0,
+                UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_appearance_3),
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.statusBars()).top,
-                0,
-                0
+                UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_appearance_4),
+                UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_appearance_5)
             )
             val scroll = findViewById<ScrollView>(R.id.scroll)
             scroll?.setPadding(
-                0,
-                0,
-                0,
-                window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom + pxToDp(24)
+                UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_appearance_6),
+                UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_appearance_7),
+                UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_appearance_8),
+                window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom + UiAppearance.pixels(this@ChooseProviderActivity.resources, R.dimen.preserved_runtime_choose_provider_activity_spacing_22)
             )
         } catch (_: Exception) { /* unused */ }
     }

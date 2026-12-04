@@ -16,6 +16,10 @@
 
 package org.teslasoft.assistant.ui.views
 
+import org.teslasoft.assistant.R
+
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -44,20 +48,20 @@ class RotationDialView @JvmOverloads constructor(
     private var lastX = 0f
 
     /** view px travelled per degree of change while dragging. */
-    private val pxPerDegree: Float get() = dp(6f)
+    private val pxPerDegree: Float get() = UiAppearance.dimension(this@RotationDialView.resources, R.dimen.preserved_runtime_rotation_dial_view_spacing_1)
 
     private val tickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
-        strokeWidth = dp(1f)
-        alpha = 160
+        color = UiAppearance.color(this@RotationDialView.context, R.attr.appCropGuideColor)
+        strokeWidth = UiAppearance.dimension(this@RotationDialView.resources, R.dimen.preserved_runtime_rotation_dial_view_spacing_2)
+        alpha = UiAppearance.integer(this@RotationDialView.context, R.attr.appPreservedRotationDialViewAlphaOpacity160)
     }
     private val majorTickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
-        strokeWidth = dp(1.5f)
+        color = UiAppearance.color(this@RotationDialView.context, R.attr.appCropGuideColor)
+        strokeWidth = UiAppearance.dimension(this@RotationDialView.resources, R.dimen.preserved_runtime_rotation_dial_view_spacing_3)
     }
     private val centerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
-        strokeWidth = dp(2f)
+        color = UiAppearance.color(this@RotationDialView.context, R.attr.appCropGuideColor)
+        strokeWidth = UiAppearance.dimension(this@RotationDialView.resources, R.dimen.preserved_runtime_rotation_dial_view_spacing_4)
     }
 
     /** Notified on every drag change with the clamped angle. */
@@ -83,7 +87,7 @@ class RotationDialView @JvmOverloads constructor(
             val x = centerX + (deg - angle) * pxPerDegree
             if (x >= 0f && x <= width) {
                 val major = deg % 15 == 0
-                val tickHeight = if (major) h * 0.5f else h * 0.3f
+                val tickHeight = if (major) h * UiAppearance.opacity(context, R.attr.appRotationMajorTickHeight) else h * UiAppearance.opacity(context, R.attr.appRotationMinorTickHeight)
                 val paint = if (major) majorTickPaint else tickPaint
                 canvas.drawLine(x, (h - tickHeight) / 2f, x, (h + tickHeight) / 2f, paint)
             }
@@ -91,7 +95,7 @@ class RotationDialView @JvmOverloads constructor(
         }
 
         // Fixed centre pointer marking the selected angle.
-        canvas.drawLine(centerX, h * 0.15f, centerX, h * 0.85f, centerPaint)
+        canvas.drawLine(centerX, h * UiAppearance.opacity(context, R.attr.appRotationPointerTop), centerX, h * UiAppearance.opacity(context, R.attr.appRotationPointerBottom), centerPaint)
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {

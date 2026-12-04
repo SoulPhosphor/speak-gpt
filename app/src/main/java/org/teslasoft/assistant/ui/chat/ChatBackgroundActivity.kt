@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.chat
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -144,7 +146,7 @@ class ChatBackgroundActivity(
             true
         ).apply {
             // The popover draws its own surface; the window itself is clear.
-            setBackgroundDrawable(ContextCompat.getDrawable(activity, android.R.color.transparent))
+            setBackgroundDrawable(android.graphics.drawable.ColorDrawable(UiAppearance.color(activity, R.attr.appTransparentColor)))
             isOutsideTouchable = true
             setOnDismissListener {
                 if (popover === this) {

@@ -6,26 +6,17 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">
-
     <!-- Fixed top: app name, then Search, then the closing double-chevron.
          Search sits immediately to the left of the chevron (owner ruling,
          Sep 2 2026); it no longer occupies a row of its own. -->
-    <LinearLayout
+    <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityChatDrawer_2"
         android:layout_width="match_parent"
-        android:layout_height="64dp"
-        android:gravity="center_vertical"
-        android:paddingStart="20dp"
-        android:paddingEnd="8dp">
-
-        <TextView
-            android:layout_width="0dp"
+        >
+        <TextView style="@style/Widget.App.Preserved.TextView.ActivityChatDrawer_3"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/drawer_brand"
-            android:textColor="?attr/appTitleTextColor"
-            android:textSize="22sp"
-            android:textStyle="bold" />
-
+             />
         <ImageButton
             android:id="@+id/drawer_search"
             style="@style/Widget.App.ActionBar.BackButton"
@@ -33,7 +24,6 @@
             android:src="@drawable/ic_search"
             android:tooltipText="@string/search_title"
             app:srcCompat="@drawable/ic_search" />
-
         <ImageButton
             android:id="@+id/drawer_close"
             style="@style/Widget.App.ActionBar.BackButton"
@@ -42,20 +32,15 @@
             android:tooltipText="@string/drawer_close"
             app:srcCompat="@drawable/ic_drawer_close" />
     </LinearLayout>
-
-    <FrameLayout
+    <FrameLayout style="@style/Widget.App.Preserved.FrameLayout.ActivityChatDrawer_6"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
         android:layout_weight="1">
-
-        <androidx.recyclerview.widget.RecyclerView
+        <androidx.recyclerview.widget.RecyclerView style="@style/Widget.App.Preserved.RecyclerView.ActivityChatDrawer_DrawerHierarchy"
             android:id="@+id/drawer_hierarchy"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:paddingTop="4dp"
-            android:paddingBottom="4dp" />
-
+             />
         <!-- Only used with Lock Folder Location. It grows to show every
              expanded folder's chats; the heading stays visible, and the
              contents scroll only when they are taller than the list area. -->
@@ -66,35 +51,28 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:visibility="gone">
-
             <FrameLayout
                 android:id="@+id/drawer_folders_heading"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
-
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/drawer_folder_contents"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
         </LinearLayout>
     </FrameLayout>
-
     <!-- Fixed bottom: Settings, New Folder, New Chat, in that order. -->
-    <LinearLayout
+    <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityChatDrawer_11"
         android:layout_width="match_parent"
-        android:layout_height="64dp"
         android:orientation="horizontal">
-
         <TextView
             android:id="@+id/drawer_settings"
             style="@style/Widget.App.DrawerBottomAction"
             android:text="@string/btn_settings" />
-
         <TextView
             android:id="@+id/drawer_new_folder"
             style="@style/Widget.App.DrawerBottomAction"
             android:text="@string/drawer_new_folder" />
-
         <TextView
             android:id="@+id/drawer_new_chat"
             style="@style/Widget.App.DrawerBottomAction"

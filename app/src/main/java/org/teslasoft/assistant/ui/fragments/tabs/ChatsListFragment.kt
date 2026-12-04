@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.fragments.tabs
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import org.teslasoft.assistant.preferences.damaged.DamagedChatOperation
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -346,29 +348,29 @@ class ChatsListFragment : Fragment(), ChatListAdapter.OnInteractionListener {
             val position = viewHolder.bindingAdapterPosition
 
             val iconDLeft = if(chats[position]["pinned"] == "false") {
-                if (maxX(dX.toInt() / 5) == dpToPx(16)) {
+                if (maxX(dX.toInt() / 5) == UiAppearance.pixels(mContext!!.resources, R.dimen.preserved_runtime_chats_list_fragment_spacing_1)) {
                     ResourcesCompat.getDrawable(mContext?.resources ?: return, R.drawable.ic_pin_action_active, mContext?.theme)!!
                 } else {
                     ResourcesCompat.getDrawable(mContext?.resources ?: return, R.drawable.ic_pin_action, mContext?.theme)!!
                 }
             } else {
-                if (maxX(dX.toInt() / 5) == dpToPx(16)) {
+                if (maxX(dX.toInt() / 5) == UiAppearance.pixels(mContext!!.resources, R.dimen.preserved_runtime_chats_list_fragment_spacing_2)) {
                     ResourcesCompat.getDrawable(mContext?.resources ?: return, R.drawable.ic_unpin_action_active, mContext?.theme)!!
                 } else {
                     ResourcesCompat.getDrawable(mContext?.resources ?: return, R.drawable.ic_unpin_action, mContext?.theme)!!
                 }
             }
 
-            val iconDRight = if (maxX(dX.toInt() / 5) == dpToPx(-16)) {
+            val iconDRight = if (maxX(dX.toInt() / 5) == UiAppearance.pixels(mContext!!.resources, R.dimen.preserved_runtime_chats_list_fragment_spacing_3)) {
                 ResourcesCompat.getDrawable(mContext?.resources ?: return, R.drawable.ic_delete_action_active, mContext?.theme)!!
             } else {
                 ResourcesCompat.getDrawable(mContext?.resources ?: return, R.drawable.ic_delete_action, mContext?.theme)!!
             }
             val itemView = viewHolder.itemView
             val background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                setColor(ResourcesCompat.getColor(mContext?.resources ?: return, R.color.transparent, mContext?.theme))
-                cornerRadius = dpToPx(128).toFloat()
+                shape = UiAppearance.integer(requireContext(), R.attr.appChatsListFragmentPreservedAppearance1)
+                setColor(UiAppearance.color(mContext?.resources ?: return, mContext?.theme, R.attr.appTransparentColor))
+                cornerRadius = UiAppearance.pixels(mContext!!.resources, R.dimen.preserved_runtime_chats_list_fragment_spacing_4).toFloat()
             }
 
             if (dX > 0) {
@@ -376,15 +378,15 @@ class ChatsListFragment : Fragment(), ChatListAdapter.OnInteractionListener {
                 val iconMargin = (itemView.height - iconDLeft.intrinsicHeight) / 2
                 val iconTop = itemView.top + (itemView.height - iconDLeft.intrinsicHeight) / 2
                 val iconBottom = iconTop + iconDLeft.intrinsicHeight
-                val iconLeft = itemView.left + iconMargin + dpToPx(16)
+                val iconLeft = itemView.left + iconMargin + UiAppearance.pixels(mContext!!.resources, R.dimen.preserved_runtime_chats_list_fragment_spacing_5)
                 val iconRight = iconLeft + iconDLeft.intrinsicWidth
                 iconDLeft.setBounds(iconLeft, iconTop, iconRight, iconBottom)
                 iconDLeft.alpha = maxAlpha(abs(dX.toInt()))
-                background.setColor(ResourcesCompat.getColor(mContext?.resources?: return, R.color.pin_tint, mContext?.theme))
+                background.setColor(UiAppearance.color(mContext?.resources?: return, mContext?.theme, R.attr.appSwipePinBackgroundColor))
                 background.alpha = maxAlpha(abs(dX.toInt()))
 
-                if (maxX(dX.toInt() / 5) == dpToPx(16)) {
-                    background.setColor(ResourcesCompat.getColor(mContext?.resources?: return, R.color.pin_tint_active, mContext?.theme))
+                if (maxX(dX.toInt() / 5) == UiAppearance.pixels(mContext!!.resources, R.dimen.preserved_runtime_chats_list_fragment_spacing_6)) {
+                    background.setColor(UiAppearance.color(mContext?.resources?: return, mContext?.theme, R.attr.appSwipePinActiveBackgroundColor))
                 }
 
                 background.setBounds(iconLeft - maxX(dX.toInt() / 5), iconTop - maxX(dX.toInt() / 5), iconRight + maxX(dX.toInt() / 5), iconBottom + maxX(dX.toInt() / 5))
@@ -395,15 +397,15 @@ class ChatsListFragment : Fragment(), ChatListAdapter.OnInteractionListener {
                 val iconMargin = (itemView.height - iconDRight.intrinsicHeight) / 2
                 val iconTop = itemView.top + (itemView.height - iconDRight.intrinsicHeight) / 2
                 val iconBottom = iconTop + iconDRight.intrinsicHeight
-                val iconLeft = itemView.right - iconMargin - iconDRight.intrinsicWidth - dpToPx(16)
-                val iconRight = itemView.right - iconMargin - dpToPx(16)
+                val iconLeft = itemView.right - iconMargin - iconDRight.intrinsicWidth - UiAppearance.pixels(mContext!!.resources, R.dimen.preserved_runtime_chats_list_fragment_spacing_7)
+                val iconRight = itemView.right - iconMargin - UiAppearance.pixels(mContext!!.resources, R.dimen.preserved_runtime_chats_list_fragment_spacing_8)
                 iconDRight.setBounds(iconLeft, iconTop, iconRight, iconBottom)
                 iconDRight.alpha = maxAlpha(abs(dX.toInt()))
-                background.setColor(ResourcesCompat.getColor(mContext?.resources?: return, R.color.delete_tint, mContext?.theme))
+                background.setColor(UiAppearance.color(mContext?.resources?: return, mContext?.theme, R.attr.appSwipeDeleteBackgroundColor))
                 background.alpha = maxAlpha(abs(dX.toInt()))
 
-                if (maxX(dX.toInt() / 5) == dpToPx(-16)) {
-                    background.setColor(ResourcesCompat.getColor(mContext?.resources?: return, R.color.delete_tint_active, mContext?.theme))
+                if (maxX(dX.toInt() / 5) == UiAppearance.pixels(mContext!!.resources, R.dimen.preserved_runtime_chats_list_fragment_spacing_9)) {
+                    background.setColor(UiAppearance.color(mContext?.resources?: return, mContext?.theme, R.attr.appSwipeDeleteActiveBackgroundColor))
                 }
 
                 background.setBounds(iconLeft + maxX(dX.toInt() / 5), iconTop + maxX(dX.toInt() / 5), iconRight - maxX(dX.toInt() / 5), iconBottom - maxX(dX.toInt() / 5))
@@ -420,9 +422,9 @@ class ChatsListFragment : Fragment(), ChatListAdapter.OnInteractionListener {
     }
 
     private fun maxX(x: Int) : Int {
-        if (x < dpToPx(-16)) return dpToPx(-16)
-        else if (x < dpToPx(16)) return x
-        return dpToPx(16)
+        if (x < UiAppearance.pixels(mContext!!.resources, R.dimen.preserved_runtime_chats_list_fragment_spacing_10)) return UiAppearance.pixels(mContext!!.resources, R.dimen.preserved_runtime_chats_list_fragment_spacing_11)
+        else if (x < UiAppearance.pixels(mContext!!.resources, R.dimen.preserved_runtime_chats_list_fragment_spacing_12)) return x
+        return UiAppearance.pixels(mContext!!.resources, R.dimen.preserved_runtime_chats_list_fragment_spacing_13)
     }
 
     private fun maxAlpha(x: Int) : Int {

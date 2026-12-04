@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Context
 import android.content.res.ColorStateList
 import android.content.Intent
@@ -163,7 +165,7 @@ class ReasoningSettingsActivity : FragmentActivity() {
         if (capability.thinkingChoices().isNotEmpty()) {
             rowThinking?.visibility = View.VISIBLE
             rowThinking?.isEnabled = true
-            rowThinking?.alpha = 1f
+            rowThinking?.alpha = UiAppearance.opacity(this@ReasoningSettingsActivity, R.attr.appPreservedReasoningSettingsActivityRowThinkingAlphaOpacity1)
             refreshThinkingValue()
             rowThinking?.setOnClickListener { showThinkingDropdown() }
         } else if (capability.isReasoningCapable) {
@@ -173,14 +175,14 @@ class ReasoningSettingsActivity : FragmentActivity() {
                 else R.string.reasoning_effort_auto
             )
             rowThinking?.isEnabled = false
-            rowThinking?.alpha = 0.5f
+            rowThinking?.alpha = UiAppearance.opacity(this@ReasoningSettingsActivity, R.attr.appPreservedReasoningSettingsActivityRowThinkingAlphaOpacity0p5)
             rowThinking?.setOnClickListener(null)
         } else {
             // No thinking available: a plain, non-interactive "Unavailable".
             rowThinking?.visibility = View.VISIBLE
             textThinkingValue?.text = getString(R.string.reasoning_effort_unavailable)
             rowThinking?.isEnabled = false
-            rowThinking?.alpha = 0.5f
+            rowThinking?.alpha = UiAppearance.opacity(this@ReasoningSettingsActivity, R.attr.appPreservedReasoningSettingsActivityRowThinkingAlphaOpacity0p5)
             rowThinking?.setOnClickListener(null)
         }
 
@@ -270,9 +272,9 @@ class ReasoningSettingsActivity : FragmentActivity() {
         if (Build.VERSION.SDK_INT < 35) return
         try {
             val insets = window.decorView.rootWindowInsets ?: return
-            actionBar?.setPadding(0, insets.getInsets(WindowInsets.Type.statusBars()).top, 0, 0)
+            actionBar?.setPadding(UiAppearance.pixels(this@ReasoningSettingsActivity.resources, R.dimen.preserved_runtime_reasoning_settings_activity_appearance_1), insets.getInsets(WindowInsets.Type.statusBars()).top, UiAppearance.pixels(this@ReasoningSettingsActivity.resources, R.dimen.preserved_runtime_reasoning_settings_activity_appearance_2), UiAppearance.pixels(this@ReasoningSettingsActivity.resources, R.dimen.preserved_runtime_reasoning_settings_activity_appearance_3))
             val navBottom = insets.getInsets(WindowInsets.Type.navigationBars()).bottom
-            findViewById<ScrollView>(R.id.scroll)?.setPadding(0, 0, 0, navBottom)
+            findViewById<ScrollView>(R.id.scroll)?.setPadding(UiAppearance.pixels(this@ReasoningSettingsActivity.resources, R.dimen.preserved_runtime_reasoning_settings_activity_appearance_4), UiAppearance.pixels(this@ReasoningSettingsActivity.resources, R.dimen.preserved_runtime_reasoning_settings_activity_appearance_5), UiAppearance.pixels(this@ReasoningSettingsActivity.resources, R.dimen.preserved_runtime_reasoning_settings_activity_appearance_6), navBottom)
         } catch (_: Exception) { /* best-effort inset padding */ }
     }
 }

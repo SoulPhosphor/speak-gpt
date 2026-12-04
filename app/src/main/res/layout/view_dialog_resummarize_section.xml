@@ -6,15 +6,10 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical">
-
     <include layout="@layout/dialog_two_actions_cancel_first" />
-
-    <com.google.android.material.checkbox.MaterialCheckBox
+    <com.google.android.material.checkbox.MaterialCheckBox style="@style/Widget.App.Preserved.MaterialCheckBox.ViewDialogResummarizeSection_CheckResummarizeRemember"
         android:id="@+id/check_resummarize_remember"
-        style="@style/Widget.App.CheckOption.CheckBox"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="24dp"
-        android:layout_marginBottom="12dp"
         android:text="@string/summary_section_resummarize_remember" />
 </LinearLayout>

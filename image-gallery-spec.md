@@ -4,7 +4,7 @@
 
 **Scope:** Generated-image gallery, image persistence/deletion behavior, image-safe chat deletion, and the related drawer/chat actions. This specification extends `drawer-design-spec.md` and `image-generation-rebuild-plan.md` for these areas. It does **not** redesign image generation providers, prompt generation, Playground semantics, Companions, or unrelated chat behavior.
 
-The repository safety, shared-style, theme, lifecycle, and accessibility rules in `CLAUDE.md`, `ui-style-guide.md`, `ui-style-adoption.md`, `drawer-design-spec.md`, and `image-generation-rebuild-plan.md` still apply.
+The repository safety, shared-style, theme, lifecycle, and accessibility rules in `CLAUDE.md`, `ui-style-guide.md`, `drawer-design-spec.md`, and `image-generation-rebuild-plan.md` still apply.
 
 Unless the owner explicitly says otherwise, icons named in this specification come from **Google Icons / Material Symbols**. New labels and control/accessibility names use Title Caps according to `ui-style-guide.md`.
 

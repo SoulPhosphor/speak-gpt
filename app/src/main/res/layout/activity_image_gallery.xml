@@ -5,15 +5,12 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/action_bar"
         style="@style/Widget.App.ActionBar">
-
         <ImageButton
             android:id="@+id/btn_back"
             style="@style/Widget.App.ActionBar.BackButton" />
-
         <ImageButton
             android:id="@+id/btn_cancel_selection"
             style="@style/Widget.App.ActionBar.BackButton"
@@ -21,12 +18,10 @@
             android:src="@drawable/ic_close"
             android:visibility="gone"
             app:srcCompat="@drawable/ic_close" />
-
         <TextView
             android:id="@+id/activity_title"
             style="@style/Widget.App.ActionBar.Title.BeforeAction"
             android:text="@string/image_gallery_title" app:layout_constraintEnd_toStartOf="@id/btn_select" />
-
         <TextView
             style="@style/Widget.App.HeaderTitle.Selection"
             android:id="@+id/text_selection_count"
@@ -36,150 +31,97 @@
             app:layout_constraintStart_toEndOf="@id/btn_cancel_selection"
             app:layout_constraintTop_toTopOf="parent"
             tools:text="2 Selected" />
-
-        <TextView
+        <TextView style="@style/Widget.App.Preserved.TextView.ActivityImageGallery_BtnSelect"
             android:id="@+id/btn_select"
             android:layout_width="wrap_content"
-            android:layout_height="48dp"
-            android:layout_marginEnd="12dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:gravity="center"
-            android:minWidth="48dp"
-            android:padding="8dp"
             android:text="@string/image_gallery_select"
-            android:textColor="?attr/colorPrimary"
-            android:textStyle="bold"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <LinearLayout
+    <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityImageGallery_GalleryControls"
         android:id="@+id/gallery_controls"
-        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="12dp"
-        android:paddingTop="8dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/action_bar">
-
-        <com.google.android.material.textfield.TextInputLayout
+        <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityImageGallery_SortDropdownLayout"
             android:id="@+id/sort_dropdown_layout"
-            style="@style/Widget.App.Dropdown.GalleryFilter"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:hint="@string/image_gallery_sort">
-
-            <AutoCompleteTextView
+            <AutoCompleteTextView style="@style/Widget.App.Preserved.AutoCompleteTextView.ActivityImageGallery_SortDropdown"
                 android:id="@+id/sort_dropdown"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="none"
-                android:textColor="@color/dropdown_text" />
+                 />
         </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.textfield.TextInputLayout
+        <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityImageGallery_ColumnsDropdownLayout"
             android:id="@+id/columns_dropdown_layout"
-            style="@style/Widget.App.Dropdown.GalleryFilter"
-            android:layout_width="84dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
             android:hint="@string/image_gallery_columns">
-
-            <AutoCompleteTextView
+            <AutoCompleteTextView style="@style/Widget.App.Preserved.AutoCompleteTextView.ActivityImageGallery_ColumnsDropdown"
                 android:id="@+id/columns_dropdown"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center"
                 android:inputType="none"
-                android:textColor="@color/dropdown_text" />
+                 />
         </com.google.android.material.textfield.TextInputLayout>
     </LinearLayout>
-
-    <LinearLayout
+    <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityImageGallery_ShowLabelsRow"
         android:id="@+id/show_labels_row"
-        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:gravity="end|center_vertical"
-        android:paddingHorizontal="12dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/gallery_controls">
-
-        <TextView
+        <TextView style="@style/Widget.App.Preserved.TextView.ActivityImageGallery_TextShowLabels"
             android:id="@+id/text_show_labels"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="?attr/selectableItemBackground"
             android:clickable="true"
             android:focusable="true"
-            android:padding="4dp"
             android:text="@string/image_gallery_show_labels"
-            android:textColor="?attr/appTextColor"
-            android:textSize="14sp" />
-
-        <com.google.android.material.materialswitch.MaterialSwitch
+             />
+        <com.google.android.material.materialswitch.MaterialSwitch style="@style/Widget.App.Preserved.MaterialSwitch.ActivityImageGallery_SwitchShowLabels"
             android:id="@+id/switch_show_labels"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
             android:checked="true"
             android:contentDescription="@string/image_gallery_show_labels" />
     </LinearLayout>
-
-    <TextView
+    <TextView style="@style/Widget.App.Preserved.TextView.ActivityImageGallery_TextInlineStatus"
         android:id="@+id/text_inline_status"
-        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:background="?attr/colorSurfaceContainerHigh"
-        android:padding="12dp"
-        android:textColor="?attr/appTextColor"
         android:visibility="gone"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/show_labels_row" />
-
-    <androidx.recyclerview.widget.RecyclerView
+    <androidx.recyclerview.widget.RecyclerView style="@style/Widget.App.Preserved.RecyclerView.ActivityImageGallery_RecyclerGallery"
         android:id="@+id/recycler_gallery"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
         android:clipToPadding="false"
-        android:padding="4dp"
         app:layout_constraintBottom_toTopOf="@id/bottom_bar"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/text_inline_status" />
-
-    <TextView
+    <TextView style="@style/Widget.App.Preserved.TextView.ActivityImageGallery_EmptyState"
         android:id="@+id/empty_state"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:gravity="center"
-        android:padding="32dp"
         android:text="@string/image_gallery_empty"
-        android:textColor="?attr/appSubtleTextColor"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/show_labels_row" />
-
-    <LinearLayout
+    <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityImageGallery_BottomBar"
         android:id="@+id/bottom_bar"
-        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:background="?attr/colorSurfaceContainerHigh"
-        android:gravity="center"
-        android:padding="12dp"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
-
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_delete_selected"
             style="@style/AppButton.Destructive"

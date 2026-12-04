@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.adapters.profileimages
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Context
 import android.content.res.ColorStateList
 import android.view.LayoutInflater
@@ -190,15 +192,15 @@ class ProfileImageGalleryAdapter(
                 badgeContainer.visibility = View.VISIBLE
                 badgeBackground.setBackgroundResource(R.drawable.bg_gallery_selected_badge)
                 badgeIcon.setImageResource(R.drawable.ic_done)
-                ImageViewCompat.setImageTintList(badgeIcon, ColorStateList.valueOf(android.graphics.Color.WHITE))
+                ImageViewCompat.setImageTintList(badgeIcon, ColorStateList.valueOf(UiAppearance.color(root.context, R.attr.appGalleryBadgeIconColor)))
             } else if (locked) {
                 badgeContainer.visibility = View.VISIBLE
                 badgeBackground.setBackgroundResource(R.drawable.bg_gallery_locked_badge)
                 badgeIcon.setImageResource(R.drawable.ic_lock)
-                ImageViewCompat.setImageTintList(badgeIcon, ColorStateList.valueOf(android.graphics.Color.WHITE))
+                ImageViewCompat.setImageTintList(badgeIcon, ColorStateList.valueOf(UiAppearance.color(root.context, R.attr.appGalleryBadgeIconColor)))
             }
 
-            root.alpha = if (selectionMode && !selectable) 0.6f else 1f
+            root.alpha = if (selectionMode && !selectable) UiAppearance.opacity(root.context, R.attr.appPreservedProfileImageGalleryAdapterRootAlphaOpacity0p6) else UiAppearance.opacity(root.context, R.attr.appPreservedProfileImageGalleryAdapterRootAlphaOpacity1)
             root.isEnabled = !selectionMode || selectable
 
             root.contentDescription = buildContentDescription(tile, missing, corrupted, isSelected, selectionMode)

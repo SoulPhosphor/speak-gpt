@@ -25,7 +25,6 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical">
-
     <!-- Wrapping tab row for prompt variants + add button.
          A vertical LinearLayout whose children are horizontal rows
          built in code. The row containing the active tab is placed
@@ -35,43 +34,27 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical" />
-
     <!-- Prompt editor frame: tab name + three-dot menu + text field -->
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <androidx.constraintlayout.widget.ConstraintLayout style="@style/Widget.App.Preserved.ConstraintLayout.ViewPromptVariantEditor_PromptEditorFrame"
         android:id="@+id/prompt_editor_frame"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_prompt_editor"
-        android:padding="0dp">
-
-        <TextView
+        >
+        <TextView style="@style/Widget.App.Preserved.TextView.ViewPromptVariantEditor_PromptTabName"
             android:id="@+id/prompt_tab_name"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:paddingStart="12dp"
-            android:paddingTop="10dp"
-            android:paddingEnd="8dp"
-            android:textColor="?attr/appSubtleTextColor"
-            android:textSize="13sp"
             android:maxLines="1"
             android:ellipsize="end"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toStartOf="@+id/btn_add_prompt"
             app:layout_constraintTop_toTopOf="parent" />
-
-        <ImageButton
+        <ImageButton style="@style/Widget.App.Preserved.ImageButton.ViewPromptVariantEditor_BtnAddPrompt"
             android:id="@+id/btn_add_prompt"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:layout_marginTop="2dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/btn_add_prompt"
             android:src="@drawable/ic_add"
-            android:scaleType="centerInside"
             app:layout_constraintEnd_toStartOf="@+id/btn_prompt_menu"
             app:layout_constraintTop_toTopOf="parent"
-            app:tint="?attr/appSubtleTextColor" />
-
+             />
         <ImageButton
             android:id="@+id/btn_prompt_menu"
             style="@style/Widget.App.PromptEditor.Menu"
@@ -79,14 +62,9 @@
             android:src="@drawable/ic_more_vert"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
-
-        <com.google.android.material.textfield.TextInputEditText
+        <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ViewPromptVariantEditor_FieldPrompt"
             android:id="@+id/field_prompt"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:background="@android:color/transparent"
-            android:padding="12dp"
-            android:gravity="top|start"
             android:inputType="textMultiLine|textCapSentences"
             android:minLines="8"
             android:maxLines="25"
@@ -95,6 +73,5 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/prompt_tab_name" />
-
     </androidx.constraintlayout.widget.ConstraintLayout>
 </LinearLayout>

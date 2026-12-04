@@ -26,21 +26,18 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/action_bar"
         style="@style/Widget.App.ActionBar"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
-
         <ImageButton
             android:id="@+id/btn_back"
             style="@style/Widget.App.ActionBar.BackButton"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
-
         <TextView
             android:id="@+id/activity_title"
             style="@style/Widget.App.ActionBar.Title"
@@ -50,121 +47,88 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <ScrollView
+    <ScrollView style="@style/Widget.App.Preserved.ScrollView.ActivityActiveMemories_Scroll"
         android:id="@+id/scroll"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
         android:clipToPadding="false"
-        android:paddingBottom="24dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/action_bar">
-
-        <LinearLayout
+        <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAdvancedMemorySettings_6"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="20dp">
-
-            <TextView
-                style="@style/Widget.App.Screen.Intro"
-                android:paddingTop="16dp"
+            >
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityAiSystemSettings_7"
                 android:text="@string/memory_controls_intro" />
-
             <!-- ============ Memory Defaults ============ -->
             <TextView
                 style="@style/Widget.App.Section.Title"
                 android:text="@string/memory_controls_section_defaults" />
-
             <LinearLayout style="@style/Widget.App.Row.Toggle">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/memory_controls_use_in_new_chats" />
-
                     <TextView
                         style="@style/Widget.App.Row.Subtitle"
                         android:text="@string/memory_controls_use_in_new_chats_hint" />
                 </LinearLayout>
-
                 <com.google.android.material.materialswitch.MaterialSwitch
                     style="@style/Widget.App.Row.Switch"
                     android:id="@+id/switch_default_memory" />
             </LinearLayout>
-
             <LinearLayout style="@style/Widget.App.Row.Toggle">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/memory_controls_companion_roleplay" />
-
                     <TextView
                         style="@style/Widget.App.Row.Subtitle"
                         android:text="@string/memory_controls_companion_roleplay_hint" />
                 </LinearLayout>
-
                 <com.google.android.material.materialswitch.MaterialSwitch
                     style="@style/Widget.App.Row.Switch"
                     android:id="@+id/switch_companion_in_roleplay" />
             </LinearLayout>
-
             <LinearLayout style="@style/Widget.App.Row.Toggle">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/memory_controls_importance_ratings" />
-
                     <TextView
                         style="@style/Widget.App.Row.Subtitle"
                         android:text="@string/memory_controls_importance_ratings_hint" />
                 </LinearLayout>
-
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/switch_use_importance_ratings"
                     style="@style/Widget.App.Row.Switch" />
             </LinearLayout>
-
             <!-- Lorebook entry limit while memory is on (owner request,
                  Stage 2); replaces Lorebook Settings' limit only when on AND
                  a valid number is entered (LorebookLimits). -->
             <LinearLayout style="@style/Widget.App.Row.Toggle">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/memory_controls_rag_lorebook_limit" />
-
                     <TextView
                         style="@style/Widget.App.Row.Subtitle"
                         android:text="@string/memory_controls_rag_lorebook_limit_hint" />
                 </LinearLayout>
-
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/switch_rag_lorebook_limit"
                     style="@style/Widget.App.Row.Switch" />
             </LinearLayout>
-
             <LinearLayout
                 android:id="@+id/row_rag_lorebook_max_entries"
                 style="@style/Widget.App.Row.Number"
                 android:visibility="gone">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/memory_controls_rag_lorebook_max_entries" />
                 </LinearLayout>
-
                 <EditText
                     android:id="@+id/field_rag_lorebook_max_entries"
                     style="@style/Widget.App.Row.Number.Field"
@@ -173,52 +137,35 @@
                     android:importantForAutofill="no"
                     android:maxLength="2" />
             </LinearLayout>
-
             <!-- ============ Memory Engine ============ -->
             <TextView
                 style="@style/Widget.App.Section.Title"
                 android:text="@string/memory_controls_section_engine" />
-
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityMemoryAssistantAdvancedSettings_RowMinImportance"
                 android:id="@+id/row_memory_engine"
-                style="@style/Widget.App.Row.WithSubtitle"
-                android:background="@null"
                 android:clickable="false"
                 android:focusable="false">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/memory_controls_row_engine" />
-
                     <TextView
                         style="@style/Widget.App.Row.Subtitle"
                         android:text="@string/memory_controls_row_engine_hint" />
                 </LinearLayout>
-
-                <TextView
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityMemoryControls_TextMemoryEngineValue"
                     android:id="@+id/text_memory_engine_value"
-                    style="@style/Widget.App.Dropdown.CanonicalValue"
                     android:layout_width="wrap_content"
-                    android:layout_marginStart="12dp"
                     android:text="@string/memory_controls_engine_lorebooks" />
             </LinearLayout>
-
             <!-- Setup guidance (owner wording + placement, July 9 2026):
                  INLINE and persistent under the Memory Engine control —
                  never a toast. Shown when Full is refused for lack of an
                  embedding model; stays visible until the screen is left. -->
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityMemoryControls_TextEngineNeedsModel"
                 android:id="@+id/text_engine_needs_model"
-                style="@style/Widget.App.Section.Hint"
                 android:text="@string/memory_engine_needs_embedding"
-                android:textColor="?attr/colorPrimary"
-                android:textSize="14sp"
-                android:textStyle="bold"
                 android:visibility="gone" />
-
-
             <TextView style="@style/Widget.App.Section.Title" android:text="@string/conversation_recall_title" />
             <LinearLayout style="@style/Widget.App.Row.Toggle">
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
@@ -228,7 +175,6 @@
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/switch_conversation_recall" style="@style/Widget.App.Row.Switch" />
             </LinearLayout>
-
             <LinearLayout android:id="@+id/row_recall_maximum_exchanges" style="@style/Widget.App.Row.Number">
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
                     <TextView style="@style/Widget.App.Row.Title" android:text="@string/recall_maximum_exchanges" />
@@ -238,7 +184,6 @@
                     android:contentDescription="@string/recall_maximum_exchanges" android:ems="2"
                     android:importantForAutofill="no" android:maxLength="2" />
             </LinearLayout>
-
             <LinearLayout android:id="@+id/row_recall_characters" style="@style/Widget.App.Row.Number">
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
                     <TextView style="@style/Widget.App.Row.Title" android:text="@string/recall_characters" />
@@ -248,36 +193,28 @@
                     android:contentDescription="@string/recall_characters" android:ems="5"
                     android:importantForAutofill="no" android:maxLength="5" />
             </LinearLayout>
-
             <TextView android:id="@+id/text_index_required_for_rag" style="@style/Widget.App.Section.Hint"
                 android:text="@string/conversation_index_required_for_rag" android:visibility="gone" />
-
             <!-- Conversation Index (G.16a, Step 11): between Memory Engine and
                  the test row at the bottom (owner placement, Nov 24 2026). -->
             <include layout="@layout/view_conversation_index_section" />
-
             <!-- Memory Search Test (owner placement, Nov 16 2026): last on this
                  screen; moved here from what is now Memory Repair Settings. -->
             <LinearLayout
                 android:id="@+id/row_memory_search_test"
                 style="@style/Widget.App.Row.WithSubtitle">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/title_memory_search_test" />
-
                     <TextView
                         style="@style/Widget.App.Row.Subtitle"
                         android:text="@string/memory_search_test_row_subtitle" />
                 </LinearLayout>
-
                 <ImageView
                     style="@style/Widget.App.Row.Chevron"
                     android:contentDescription="@string/title_memory_search_test" />
             </LinearLayout>
-
             <!-- The Backups section and the destructive Reset section were moved
                  out of this screen into their own "Memory Backup & Restore" row
                  on the Memory Manager hub (owner request, July 18 2026). See

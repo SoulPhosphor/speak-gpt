@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities.memory
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Context
 import android.text.Editable
 import android.text.TextWatcher
@@ -67,8 +69,8 @@ object CardZoneUi {
         val res = context.resources
         countView?.text = res.getQuantityString(R.plurals.card_word_count, words, words)
         countView?.setTextColor(
-            if (words >= ALERT_WORDS) ResourcesCompat.getColor(res, R.color.card_count_alert, null)
-            else ResourcesCompat.getColor(res, R.color.text_subtitle, null)
+            if (words >= ALERT_WORDS) UiAppearance.color(context, R.attr.appCardWordCountAlertColor)
+            else UiAppearance.color(context, R.attr.appSubtleTextColor)
         )
         when {
             words >= ALERT_WORDS -> {

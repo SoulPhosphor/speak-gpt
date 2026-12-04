@@ -29,41 +29,31 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/action_bar"
         style="@style/Widget.App.ActionBar">
-
         <TextView
             android:id="@+id/activity_title"
             style="@style/Widget.App.ActionBar.Title.LeftAligned"
             android:text="@string/provider_filters_title" />
-
         <ImageButton
             android:id="@+id/btn_close"
             style="@style/Widget.App.ActionBar.CloseButton"
             android:contentDescription="@string/provider_filters_close"
             android:tooltipText="@string/provider_filters_close" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <ScrollView
+    <ScrollView style="@style/Widget.App.Preserved.ScrollView.ActivityActiveMemories_Scroll"
         android:id="@+id/scroll"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
         android:clipToPadding="false"
-        android:paddingBottom="24dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/action_bar">
-
-        <LinearLayout
+        <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityProviderFilterPanel_6"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="24dp"
-            android:paddingTop="12dp">
-
+            >
             <!-- Sort/filter dropdowns, in the owner's order. Each row is the
                  canonical labeled dropdown composition (matching
                  view_memory_filter_dropdown.xml): the CanonicalLabel and the
@@ -74,193 +64,132 @@
                  disables that one sort without touching the others.
                  Alphabetical offers only A to Z (the chart default and
                  tie-breaker) / Z to A. -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityProviderFilterPanel_7"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingVertical="6dp">
-
+                >
                 <TextView
                     style="@style/Widget.App.Dropdown.CanonicalLabel"
                     android:text="@string/provider_filter_alphabetical" />
-
-                <TextView
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityProviderFilterPanel_ValueAlphabetical"
                     android:id="@+id/value_alphabetical"
-                    style="@style/Widget.App.Dropdown.CanonicalValue"
-                    android:layout_width="0dp"
-                    android:layout_marginStart="12dp"
                     android:layout_weight="1" />
             </LinearLayout>
-
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityProviderFilterPanel_7"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingVertical="6dp">
-
+                >
                 <TextView
                     style="@style/Widget.App.Dropdown.CanonicalLabel"
                     android:text="@string/provider_filter_input_price" />
-
-                <TextView
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityProviderFilterPanel_ValueAlphabetical"
                     android:id="@+id/value_input_price"
-                    style="@style/Widget.App.Dropdown.CanonicalValue"
-                    android:layout_width="0dp"
-                    android:layout_marginStart="12dp"
                     android:layout_weight="1" />
             </LinearLayout>
-
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityProviderFilterPanel_7"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingVertical="6dp">
-
+                >
                 <TextView
                     style="@style/Widget.App.Dropdown.CanonicalLabel"
                     android:text="@string/provider_filter_output_price" />
-
-                <TextView
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityProviderFilterPanel_ValueAlphabetical"
                     android:id="@+id/value_output_price"
-                    style="@style/Widget.App.Dropdown.CanonicalValue"
-                    android:layout_width="0dp"
-                    android:layout_marginStart="12dp"
                     android:layout_weight="1" />
             </LinearLayout>
-
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityProviderFilterPanel_7"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingVertical="6dp">
-
+                >
                 <TextView
                     style="@style/Widget.App.Dropdown.CanonicalLabel"
                     android:text="@string/provider_filter_quantization" />
-
-                <TextView
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityProviderFilterPanel_ValueAlphabetical"
                     android:id="@+id/value_quantization"
-                    style="@style/Widget.App.Dropdown.CanonicalValue"
-                    android:layout_width="0dp"
-                    android:layout_marginStart="12dp"
                     android:layout_weight="1" />
             </LinearLayout>
-
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityProviderFilterPanel_7"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingVertical="6dp">
-
+                >
                 <TextView
                     style="@style/Widget.App.Dropdown.CanonicalLabel"
                     android:text="@string/provider_filter_latency" />
-
-                <TextView
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityProviderFilterPanel_ValueAlphabetical"
                     android:id="@+id/value_latency"
-                    style="@style/Widget.App.Dropdown.CanonicalValue"
-                    android:layout_width="0dp"
-                    android:layout_marginStart="12dp"
                     android:layout_weight="1" />
             </LinearLayout>
-
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityProviderFilterPanel_7"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingVertical="6dp">
-
+                >
                 <TextView
                     style="@style/Widget.App.Dropdown.CanonicalLabel"
                     android:text="@string/provider_filter_throughput" />
-
-                <TextView
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityProviderFilterPanel_ValueAlphabetical"
                     android:id="@+id/value_throughput"
-                    style="@style/Widget.App.Dropdown.CanonicalValue"
-                    android:layout_width="0dp"
-                    android:layout_marginStart="12dp"
                     android:layout_weight="1" />
             </LinearLayout>
-
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityProviderFilterPanel_7"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingVertical="6dp">
-
+                >
                 <TextView
                     style="@style/Widget.App.Dropdown.CanonicalLabel"
                     android:text="@string/provider_filter_uptime" />
-
-                <TextView
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityProviderFilterPanel_ValueAlphabetical"
                     android:id="@+id/value_uptime"
-                    style="@style/Widget.App.Dropdown.CanonicalValue"
-                    android:layout_width="0dp"
-                    android:layout_marginStart="12dp"
                     android:layout_weight="1" />
             </LinearLayout>
-
             <!-- Capability checkboxes: whole line toggles the box, but the rows
                  deliberately have NO background — normal options, not tiles. -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityProviderFilterPanel_RowToolSupport"
                 android:id="@+id/row_tool_support"
-                style="@style/Widget.App.CheckOption.Row"
-                android:layout_marginTop="12dp">
-
+                >
                 <com.google.android.material.checkbox.MaterialCheckBox
                     android:id="@+id/check_tool_support"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:clickable="false" />
-
                 <TextView
                     style="@style/Widget.App.CheckOption.Label"
                     android:text="@string/provider_filter_tool_support" />
             </LinearLayout>
-
             <LinearLayout
                 android:id="@+id/row_implicit_caching"
                 style="@style/Widget.App.CheckOption.Row">
-
                 <com.google.android.material.checkbox.MaterialCheckBox
                     android:id="@+id/check_implicit_caching"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:clickable="false" />
-
                 <TextView
                     style="@style/Widget.App.CheckOption.Label"
                     android:text="@string/provider_filter_implicit_caching" />
             </LinearLayout>
-
             <LinearLayout
                 android:id="@+id/row_zdr"
                 style="@style/Widget.App.CheckOption.Row">
-
                 <com.google.android.material.checkbox.MaterialCheckBox
                     android:id="@+id/check_zdr"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:clickable="false" />
-
                 <TextView
                     style="@style/Widget.App.CheckOption.Label"
                     android:text="@string/provider_filter_zdr" />
             </LinearLayout>
-
-            <com.google.android.material.button.MaterialButton
+            <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityMemoryFilterPanel_BtnResetFilters"
                 android:id="@+id/btn_reset_filters"
-                style="@style/AppButton.Destructive"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
                 android:text="@string/provider_filter_reset" />
         </LinearLayout>
     </ScrollView>

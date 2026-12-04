@@ -24,144 +24,107 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/action_bar"
         style="@style/Widget.App.ActionBar">
-
         <ImageButton
             android:id="@+id/btn_back"
             style="@style/Widget.App.ActionBar.BackButton" />
-
         <TextView
             android:id="@+id/activity_title"
             style="@style/Widget.App.ActionBar.Title"
             android:text="@string/title_roleplay" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <ScrollView
+    <ScrollView style="@style/Widget.App.Preserved.ScrollView.ActivityActiveMemories_Scroll"
         android:id="@+id/scroll"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
         android:clipToPadding="false"
-        android:paddingBottom="24dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/action_bar">
-
-        <LinearLayout
+        <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAdvancedMemorySettings_6"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="20dp">
-
-            <TextView
-                style="@style/Widget.App.Screen.Intro"
-                android:layout_marginTop="16dp"
+            >
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityRoleplayHub_7"
                 android:text="@string/roleplay_hub_memory_notice" />
-
             <!-- Roleplay Characters -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityCharacters_RowPersonas"
                 android:id="@+id/row_rp_characters"
-                style="@style/Widget.App.Row.WithSubtitle"
-                android:layout_marginTop="16dp">
-
+                >
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/mem_pers_title_roleplay_characters" />
-
                     <TextView
                         style="@style/Widget.App.Row.Subtitle"
                         android:text="@string/mm_roleplay_desc" />
                 </LinearLayout>
-
                 <ImageView
                     style="@style/Widget.App.Row.Chevron"
                     android:contentDescription="@string/mem_pers_title_roleplay_characters" />
             </LinearLayout>
-
             <!-- Worlds -->
             <LinearLayout
                 android:id="@+id/row_worlds"
                 style="@style/Widget.App.Row.WithSubtitle">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/mem_world_title" />
-
                     <TextView
                         style="@style/Widget.App.Row.Subtitle"
                         android:text="@string/mm_worlds_desc" />
                 </LinearLayout>
-
                 <ImageView
                     style="@style/Widget.App.Row.Chevron"
                     android:contentDescription="@string/mem_world_title" />
             </LinearLayout>
-
             <!-- Party Members -->
             <LinearLayout
                 android:id="@+id/row_party_members"
                 style="@style/Widget.App.Row.WithSubtitle">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/mem_party_title" />
-
                     <TextView
                         style="@style/Widget.App.Row.Subtitle"
                         android:text="@string/mm_party_desc" />
                 </LinearLayout>
-
                 <ImageView
                     style="@style/Widget.App.Row.Chevron"
                     android:contentDescription="@string/mem_party_title" />
             </LinearLayout>
-
             <!-- Campaigns -->
             <LinearLayout
                 android:id="@+id/row_campaigns"
                 style="@style/Widget.App.Row.WithSubtitle">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/mem_world_campaigns_title" />
-
                     <TextView
                         style="@style/Widget.App.Row.Subtitle"
                         android:text="@string/mm_campaigns_desc" />
                 </LinearLayout>
-
                 <ImageView
                     style="@style/Widget.App.Row.Chevron"
                     android:contentDescription="@string/mem_world_campaigns_title" />
             </LinearLayout>
-
             <!-- Tags -->
             <LinearLayout
                 android:id="@+id/row_tags"
                 style="@style/Widget.App.Row.WithSubtitle">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/rp_tags_title" />
-
                     <TextView
                         style="@style/Widget.App.Row.Subtitle"
                         android:text="@string/mm_rp_tags_desc" />
                 </LinearLayout>
-
                 <ImageView
                     style="@style/Widget.App.Row.Chevron"
                     android:contentDescription="@string/rp_tags_title" />

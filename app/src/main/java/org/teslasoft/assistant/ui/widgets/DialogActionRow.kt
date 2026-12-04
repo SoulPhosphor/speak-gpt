@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.widgets
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Context
 import android.util.AttributeSet
 import android.util.TypedValue
@@ -43,7 +45,7 @@ class DialogActionRow @JvmOverloads constructor(
 
     private val minimumTextSize = resources.getDimension(R.dimen.dialog_action_min_text_size)
     private val gap = resources.getDimension(R.dimen.dialog_action_gap)
-    private val step = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, STEP_SP, resources.displayMetrics)
+    private val step = UiAppearance.dimension(resources, STEP_DIMEN)
 
     /** Each button's own text size from its style, before any shrinking. */
     private val normalSizes = HashMap<Button, Float>()
@@ -86,6 +88,6 @@ class DialogActionRow @JvmOverloads constructor(
 
     private companion object {
         /** How much the text shrinks per try. */
-        const val STEP_SP = 0.5f
+        val STEP_DIMEN = R.dimen.dialog_action_text_shrink_step
     }
 }

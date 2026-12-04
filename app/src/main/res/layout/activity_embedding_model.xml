@@ -25,42 +25,32 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/action_bar"
         style="@style/Widget.App.ActionBar">
-
         <ImageButton
             android:id="@+id/btn_back"
             style="@style/Widget.App.ActionBar.BackButton" />
-
         <TextView
             android:id="@+id/activity_title"
             style="@style/Widget.App.ActionBar.Title"
             android:text="@string/title_embedding_model" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <ScrollView
+    <ScrollView style="@style/Widget.App.Preserved.ScrollView.ActivityActivation_8"
         android:id="@+id/scroll"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/action_bar">
-
         <LinearLayout style="@style/Widget.App.Page.Content">
-
             <TextView
                 style="@style/Widget.App.Screen.Intro"
                 android:text="@string/memory_librarian_hint" />
-
             <!-- One row per model, each with its Download / Delete / Cancel
                  button, added from code. -->
             <LinearLayout
                 android:id="@+id/embedding_models"
                 style="@style/Widget.App.ModelDownloadList" />
-
             <!-- Shown only while no embedding model is installed. -->
             <TextView
                 android:id="@+id/text_no_model"

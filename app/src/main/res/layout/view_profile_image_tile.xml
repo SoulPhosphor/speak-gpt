@@ -21,95 +21,65 @@
      every tile - do not fork a second tile layout per state; every state
      (normal, Unused, Missing, In Use/locked in Selection Mode, Selected) is
      the same view with pieces shown or hidden. -->
-<org.teslasoft.assistant.ui.views.SquareFrameLayout
+<org.teslasoft.assistant.ui.views.SquareFrameLayout style="@style/Widget.App.Preserved.SquareFrameLayout.ViewProfileImageTile_TileRoot"
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/tile_root"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_margin="4dp"
-    android:background="@drawable/bg_gallery_tile_placeholder"
     android:clickable="true"
     android:focusable="true"
-    android:foreground="?attr/selectableItemBackground">
-
-    <ImageView
+    >
+    <ImageView style="@style/Widget.App.Preserved.ImageView.ViewFlatChatRow_FlatChatImage"
         android:id="@+id/img_thumbnail"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:contentDescription="@null"
-        android:scaleType="centerCrop" />
-
-    <ImageView
+         />
+    <ImageView style="@style/Widget.App.Preserved.ImageView.ViewProfileImageTile_ImgMissingIcon"
         android:id="@+id/img_missing_icon"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
         android:layout_gravity="center"
         android:contentDescription="@null"
         android:src="@drawable/ic_image_missing"
-        android:tint="?attr/colorOnSurfaceVariant"
         android:visibility="gone" />
-
-    <TextView
+    <TextView style="@style/Widget.App.Preserved.TextView.ViewProfileImageTile_TextStatusLabel"
         android:id="@+id/text_status_label"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|start"
-        android:layout_margin="4dp"
-        android:background="@drawable/bg_gallery_tile_label"
-        android:paddingHorizontal="6dp"
-        android:paddingVertical="2dp"
-        android:textColor="@android:color/white"
-        android:textSize="11sp"
         android:visibility="gone"
         tools:text="Unused" />
-
-    <FrameLayout
+    <FrameLayout style="@style/Widget.App.Preserved.FrameLayout.ViewProfileImageTile_BadgeContainer"
         android:id="@+id/badge_container"
-        android:layout_width="26dp"
-        android:layout_height="26dp"
         android:layout_gravity="top|end"
-        android:layout_margin="4dp"
         android:visibility="gone">
-
-        <View
+        <View style="@style/Widget.App.Preserved.View.ViewProfileImageTile_BadgeBackground"
             android:id="@+id/badge_background"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="@drawable/bg_gallery_selected_badge" />
-
-        <ImageView
+             />
+        <ImageView style="@style/Widget.App.Preserved.ImageView.ViewFlatChatRow_FlatChatBookmarkOverlay"
             android:id="@+id/badge_icon"
-            android:layout_width="16dp"
-            android:layout_height="16dp"
             android:layout_gravity="center"
             android:contentDescription="@null" />
     </FrameLayout>
-
     <!-- Default Avatar / Default Personal Avatar checkmark (owner ruling,
          July 19 2026): shown only when this gallery is browsing for one of
          those, on whichever tile is currently assigned. Always visible
          regardless of Show Labels - opposite bottom corner from
          text_status_label so the two never overlap. -->
-    <FrameLayout
+    <FrameLayout style="@style/Widget.App.Preserved.FrameLayout.ViewProfileImageTile_BadgeDefaultContainer"
         android:id="@+id/badge_default_container"
-        android:layout_width="22dp"
-        android:layout_height="22dp"
         android:layout_gravity="bottom|end"
-        android:layout_margin="4dp"
         android:visibility="gone">
-
-        <View
+        <View style="@style/Widget.App.Preserved.View.ViewProfileImageTile_BadgeBackground"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="@drawable/bg_gallery_selected_badge" />
-
-        <ImageView
-            android:layout_width="14dp"
-            android:layout_height="14dp"
+             />
+        <ImageView style="@style/Widget.App.Preserved.ImageView.ViewProfileImageTile_10"
             android:layout_gravity="center"
             android:contentDescription="@null"
             android:src="@drawable/ic_done"
-            android:tint="@android:color/white" />
+             />
     </FrameLayout>
 </org.teslasoft.assistant.ui.views.SquareFrameLayout>

@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
@@ -739,7 +741,7 @@ class MemoryAssistantActivity : SettingsPageActivity() {
     }
 
     private fun neutralLabelColor(): Int =
-        ResourcesCompat.getColor(resources, R.color.text_title, theme)
+        UiAppearance.color(resources, theme, R.attr.appTitleTextColor)
 
     /** Full failure: [category] is the run's already-chosen dominant reason. If
      *  it is one of the three rejection subtypes but the run's failed
@@ -1249,10 +1251,10 @@ class MemoryAssistantActivity : SettingsPageActivity() {
         if (Build.VERSION.SDK_INT < 35) return
         try {
             actionBar?.setPadding(
-                0,
+                UiAppearance.pixels(this@MemoryAssistantActivity.resources, R.dimen.preserved_runtime_memory_assistant_activity_appearance_1),
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.statusBars()).top,
-                0,
-                0
+                UiAppearance.pixels(this@MemoryAssistantActivity.resources, R.dimen.preserved_runtime_memory_assistant_activity_appearance_2),
+                UiAppearance.pixels(this@MemoryAssistantActivity.resources, R.dimen.preserved_runtime_memory_assistant_activity_appearance_3)
             )
         } catch (_: Exception) { /* unused */ }
     }

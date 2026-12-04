@@ -23,13 +23,10 @@
      view_system_prompt_item.xml, unchanged — that highlight-on-select
      scheme is shared with the Personas and Activation Prompts pickers and
      is not part of this row-style conversion. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ViewActivationPromptItemRow_Ui" xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/ui"
-    style="@style/Widget.App.Row.TitleOnly"
-    android:paddingHorizontal="20dp">
-
+    >
     <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
         <TextView
             android:id="@+id/system_prompt_title"
             style="@style/Widget.App.Row.Title"
@@ -37,7 +34,6 @@
             android:lines="1"
             android:text="System prompt" />
     </LinearLayout>
-
     <ImageView
         android:id="@+id/system_prompt_chevron"
         style="@style/Widget.App.Row.Chevron"

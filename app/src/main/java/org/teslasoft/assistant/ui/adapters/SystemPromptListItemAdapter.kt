@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.adapters
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Context
 import android.content.res.ColorStateList
 import android.view.LayoutInflater
@@ -84,11 +86,11 @@ class SystemPromptListItemAdapter(
             if (isSelected) {
                 ui?.backgroundTintList = null
                 ui?.background = ContextCompat.getDrawable(mContext, R.drawable.tile_active)
-                title?.setTextColor(mContext.getColor(R.color.text_title_inv))
+                title?.setTextColor(UiAppearance.color(mContext, R.attr.appSelectedTileTitleColor))
             } else {
                 ui?.background = ContextCompat.getDrawable(mContext, R.drawable.btn_accent_tonal_selector_v3)
                 ui?.backgroundTintList = ColorStateList.valueOf(SurfaceColors.SURFACE_2.getColor(mContext))
-                title?.setTextColor(mContext.getColor(R.color.accent_900))
+                title?.setTextColor(UiAppearance.color(mContext, R.attr.appAccentForegroundColor))
             }
         } else {
             mView.findViewById<View>(R.id.system_prompt_chevron)?.contentDescription = item.title

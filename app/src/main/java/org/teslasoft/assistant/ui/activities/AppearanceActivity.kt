@@ -7,6 +7,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -73,13 +75,13 @@ class AppearanceActivity : SettingsPageActivity() {
         if (Build.VERSION.SDK_INT < 35) return
         try {
             val insets = window.decorView.rootWindowInsets
-            actionBar?.setPadding(0, insets.getInsets(WindowInsets.Type.statusBars()).top, 0, 0)
+            actionBar?.setPadding(UiAppearance.pixels(this@AppearanceActivity.resources, R.dimen.preserved_runtime_appearance_activity_appearance_1), insets.getInsets(WindowInsets.Type.statusBars()).top, UiAppearance.pixels(this@AppearanceActivity.resources, R.dimen.preserved_runtime_appearance_activity_appearance_2), UiAppearance.pixels(this@AppearanceActivity.resources, R.dimen.preserved_runtime_appearance_activity_appearance_3))
             val density = resources.displayMetrics.density
             findViewById<ScrollView>(R.id.scroll)?.setPadding(
-                0,
-                0,
-                0,
-                insets.getInsets(WindowInsets.Type.navigationBars()).bottom + (24 * density).toInt()
+                UiAppearance.pixels(this@AppearanceActivity.resources, R.dimen.preserved_runtime_appearance_activity_appearance_4),
+                UiAppearance.pixels(this@AppearanceActivity.resources, R.dimen.preserved_runtime_appearance_activity_appearance_5),
+                UiAppearance.pixels(this@AppearanceActivity.resources, R.dimen.preserved_runtime_appearance_activity_appearance_6),
+                insets.getInsets(WindowInsets.Type.navigationBars()).bottom + (UiAppearance.dimension(this@AppearanceActivity.resources, R.dimen.preserved_runtime_appearance_activity_dimension_1)).toInt()
             )
         } catch (_: Exception) { /* Window insets are not available yet. */ }
     }

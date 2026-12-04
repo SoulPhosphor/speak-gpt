@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.adapters
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Context
 import android.content.res.ColorStateList
 import android.view.LayoutInflater
@@ -90,7 +92,7 @@ class PersonaListItemAdapter(private val dataArray: ArrayList<HashMap<String, St
             val shape = GlobalPreferences.getPreferences(mContext).getProfileImageShape()
             ProfileImageBinder.bind(mContext, avatar, avatarFile, shape) { iv ->
                 iv.setImageResource(R.drawable.ic_photo)
-                iv.imageTintList = ColorStateList.valueOf(mContext.getColor(R.color.accent_900))
+                iv.imageTintList = ColorStateList.valueOf(UiAppearance.color(mContext, R.attr.appAccentForegroundColor))
             }
         }
 

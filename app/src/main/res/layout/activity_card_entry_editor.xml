@@ -26,24 +26,14 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <androidx.constraintlayout.widget.ConstraintLayout style="@style/Widget.App.Preserved.ConstraintLayout.ActivityAdvancedMemorySettings_ActionBar"
         android:id="@+id/action_bar"
-        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:background="?attr/colorSurfaceContainerHigh"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
-
-        <ImageButton
+        <ImageButton style="@style/Widget.App.Preserved.ImageButton.ActivityAdvancedMemorySettings_BtnBack"
             android:id="@+id/btn_back"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="8dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="8dp"
-            android:background="@drawable/btn_accent_icon_large_100"
             android:contentDescription="@string/go_back"
             android:src="@drawable/ic_back"
             android:tooltipText="@string/go_back"
@@ -51,7 +41,6 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
             app:srcCompat="@drawable/ic_back" />
-
         <TextView
             style="@style/Widget.App.ActionBar.Title.Compact"
             android:id="@+id/activity_title"
@@ -61,41 +50,28 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <ScrollView
+    <ScrollView style="@style/Widget.App.Preserved.ScrollView.ActivityActiveMemories_Scroll"
         android:id="@+id/scroll"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
         android:clipToPadding="false"
-        android:paddingBottom="24dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/action_bar">
-
-        <LinearLayout
+        <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAdvancedMemorySettings_6"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="20dp">
-
-            <TextView
+            >
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityAdvancedMemorySettings_8"
                 android:id="@+id/text_entry_section"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="24dp"
-                android:textColor="?attr/colorPrimary"
-                android:textSize="18sp"
-                android:textStyle="bold" />
-
-            <com.google.android.material.textfield.TextInputLayout
+                 />
+            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryName"
                 android:id="@+id/layout_entry_name"
-                style="?attr/textInputOutlinedDenseStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:hint="@string/entry_hint_name">
-
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/field_entry_name"
                     android:layout_width="match_parent"
@@ -103,25 +79,18 @@
                     android:inputType="textCapSentences"
                     android:singleLine="true" />
             </com.google.android.material.textfield.TextInputLayout>
-
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityCardEntryEditor_RowEntryKind"
                 android:id="@+id/row_entry_kind"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:visibility="gone">
-
-                <TextView
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityCardEntryEditor_LabelEntryKind"
                     android:id="@+id/label_entry_kind"
-                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/entry_label_type"
-                    android:textColor="?attr/appTitleTextColor"
-                    android:textSize="16sp" />
-
+                     />
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_entry_kind"
                     style="@style/Widget.Material3.Button.OutlinedButton"
@@ -129,26 +98,19 @@
                     android:layout_height="wrap_content"
                     android:text="@string/entry_kind_other" />
             </LinearLayout>
-
             <!-- Geography parent (spec §6c): Settlements need a Region,
                  Points of Interest a Settlement or Region. -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityCardEntryEditor_RowEntryKind"
                 android:id="@+id/row_entry_parent"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:visibility="gone">
-
-                <TextView
-                    android:layout_width="0dp"
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityCardEntryEditor_LabelEntryKind"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/entry_label_parent"
-                    android:textColor="?attr/appTitleTextColor"
-                    android:textSize="16sp" />
-
+                     />
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_entry_parent"
                     style="@style/Widget.Material3.Button.OutlinedButton"
@@ -156,16 +118,12 @@
                     android:layout_height="wrap_content"
                     android:text="@string/mem_world_campaign_none" />
             </LinearLayout>
-
-            <com.google.android.material.textfield.TextInputLayout
+            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryQuantity"
                 android:id="@+id/layout_entry_quantity"
-                style="?attr/textInputOutlinedDenseStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:hint="@string/entry_hint_quantity"
                 android:visibility="gone">
-
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/field_entry_quantity"
                     android:layout_width="match_parent"
@@ -173,29 +131,22 @@
                     android:inputType="number"
                     android:singleLine="true" />
             </com.google.android.material.textfield.TextInputLayout>
-
             <!-- Campaign overlay link (spec §6d): a Campaign Cast entry can
                  overlay a world NPC; a Campaign Location a world place. The
                  world card keeps the timeless definition, this entry holds
                  what THIS story did to it. -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityCardEntryEditor_RowEntryKind"
                 android:id="@+id/row_entry_world_link"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:visibility="gone">
-
-                <TextView
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityCardEntryEditor_LabelEntryKind"
                     android:id="@+id/label_entry_world_link"
-                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/entry_label_world_npc"
-                    android:textColor="?attr/appTitleTextColor"
-                    android:textSize="16sp" />
-
+                     />
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_entry_world_link"
                     style="@style/Widget.Material3.Button.OutlinedButton"
@@ -203,180 +154,129 @@
                     android:layout_height="wrap_content"
                     android:text="@string/mem_world_campaign_none" />
             </LinearLayout>
-
             <!-- Campaign Cast fields (spec §6d). -->
-            <com.google.android.material.textfield.TextInputLayout
+            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryIdentity"
                 android:id="@+id/layout_entry_identity"
-                style="?attr/textInputOutlinedDenseStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:hint="@string/entry_hint_identity"
                 android:visibility="gone">
-
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/field_entry_identity"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:inputType="textMultiLine|textCapSentences" />
             </com.google.android.material.textfield.TextInputLayout>
-
-            <com.google.android.material.textfield.TextInputLayout
+            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryDisposition"
                 android:id="@+id/layout_entry_disposition"
-                style="?attr/textInputOutlinedDenseStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:hint="@string/entry_hint_disposition"
                 android:visibility="gone">
-
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/field_entry_disposition"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:inputType="textMultiLine|textCapSentences" />
             </com.google.android.material.textfield.TextInputLayout>
-
-            <com.google.android.material.textfield.TextInputLayout
+            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryCastStatus"
                 android:id="@+id/layout_entry_cast_status"
-                style="?attr/textInputOutlinedDenseStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:hint="@string/entry_hint_cast_status"
                 android:visibility="gone">
-
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/field_entry_cast_status"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:inputType="textMultiLine|textCapSentences" />
             </com.google.android.material.textfield.TextInputLayout>
-
             <!-- Campaign Locations fields (spec §6d). -->
-            <com.google.android.material.textfield.TextInputLayout
+            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryCondition"
                 android:id="@+id/layout_entry_condition"
-                style="?attr/textInputOutlinedDenseStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:hint="@string/entry_hint_condition"
                 android:visibility="gone">
-
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/field_entry_condition"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:inputType="textMultiLine|textCapSentences" />
             </com.google.android.material.textfield.TextInputLayout>
-
-            <com.google.android.material.textfield.TextInputLayout
+            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryChanges"
                 android:id="@+id/layout_entry_changes"
-                style="?attr/textInputOutlinedDenseStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:hint="@string/entry_hint_changes"
                 android:visibility="gone">
-
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/field_entry_changes"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:inputType="textMultiLine|textCapSentences" />
             </com.google.android.material.textfield.TextInputLayout>
-
-            <com.google.android.material.textfield.TextInputLayout
+            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryDescription"
                 android:id="@+id/layout_entry_description"
-                style="?attr/textInputOutlinedDenseStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:hint="@string/entry_hint_description_optional">
-
-                <com.google.android.material.textfield.TextInputEditText
+                <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityCampaignDetail_FieldCampaignQuestAnchor"
                     android:id="@+id/field_entry_description"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="top"
                     android:inputType="textMultiLine|textCapSentences"
                     android:minLines="3" />
             </com.google.android.material.textfield.TextInputLayout>
-
             <!-- Reliquary fields (spec §6d): plot items — owned gear lives on
                  character/NPC cards; the Reliquary owns narrative weight. -->
-            <com.google.android.material.textfield.TextInputLayout
+            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryHolder"
                 android:id="@+id/layout_entry_holder"
-                style="?attr/textInputOutlinedDenseStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:hint="@string/entry_hint_holder"
                 android:visibility="gone">
-
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/field_entry_holder"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:inputType="textMultiLine|textCapSentences" />
             </com.google.android.material.textfield.TextInputLayout>
-
-            <com.google.android.material.textfield.TextInputLayout
+            <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntrySignificance"
                 android:id="@+id/layout_entry_significance"
-                style="?attr/textInputOutlinedDenseStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:hint="@string/entry_hint_significance"
                 android:visibility="gone">
-
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/field_entry_significance"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:inputType="textMultiLine|textCapSentences" />
             </com.google.android.material.textfield.TextInputLayout>
-
             <!-- Add Tags (owner redesign, July 2026): a header + explainer, an
                  input box with an "Add" button on the same row, and the chosen
                  tags rendered as removable chips underneath. Same tag behaviour
                  as before (CardTagChips) — only the layout changed. -->
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityCardEntryEditor_37"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="16dp"
                 android:text="@string/card_tags_add_header"
-                android:textColor="?attr/colorPrimary"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <TextView
+                 />
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityAudioDebugging_12"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="4dp"
                 android:text="@string/card_tags_add_desc"
-                android:textColor="?attr/appSubtleTextColor"
-                android:textSize="13sp" />
-
-            <LinearLayout
+                 />
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityCardEntryEditor_39"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:baselineAligned="false"
-                android:gravity="center_vertical"
                 android:orientation="horizontal">
-
-                <com.google.android.material.textfield.TextInputLayout
+                <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.ActivityCardEntryEditor_LayoutEntryTagInput"
                     android:id="@+id/layout_entry_tag_input"
-                    style="?attr/textInputOutlinedDenseStyle"
-                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    app:boxCornerRadiusBottomEnd="4dp"
-                    app:boxCornerRadiusBottomStart="4dp"
-                    app:boxCornerRadiusTopEnd="4dp"
-                    app:boxCornerRadiusTopStart="4dp">
-
+                    >
                     <AutoCompleteTextView
                         android:id="@+id/field_entry_tag_input"
                         android:layout_width="match_parent"
@@ -385,46 +285,35 @@
                         android:inputType="text"
                         android:singleLine="true" />
                 </com.google.android.material.textfield.TextInputLayout>
-
-                <com.google.android.material.button.MaterialButton
+                <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityCardEntryEditor_BtnEntryTagAdd"
                     android:id="@+id/btn_entry_tag_add"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
                     android:text="@string/btn_add" />
             </LinearLayout>
-
-            <com.google.android.material.chip.ChipGroup
+            <com.google.android.material.chip.ChipGroup style="@style/Widget.App.Preserved.ChipGroup.ActivityCardEntryEditor_ChipsEntryTags"
                 android:id="@+id/chips_entry_tags"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp" />
-
-            <com.google.android.material.button.MaterialButton
+                 />
+            <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityCardEntryEditor_BtnEntrySave"
                 android:id="@+id/btn_entry_save"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
                 android:text="@string/btn_save" />
-
             <!-- Notable-NPC promotion (spec §6c/§8a): the button disappears
                  once promoted — the party-member card becomes the source of
                  truth and this entry stays lightweight lore pointing at it. -->
-            <com.google.android.material.button.MaterialButton
+            <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityCardEntryEditor_BtnEntryPromote"
                 android:id="@+id/btn_entry_promote"
-                style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
                 android:text="@string/entry_btn_promote"
                 android:visibility="gone" />
-
-            <com.google.android.material.button.MaterialButton
+            <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityCampaignDetail_BtnCampaignTeardown"
                 android:id="@+id/btn_entry_delete"
-                style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
                 android:text="@string/action_delete"
                 android:visibility="gone" />
         </LinearLayout>

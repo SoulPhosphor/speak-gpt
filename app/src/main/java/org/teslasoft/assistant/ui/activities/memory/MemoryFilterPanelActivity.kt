@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities.memory
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.os.Build
@@ -97,7 +99,7 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
         // Reset Filters: shared destructive button, one third of the screen
         // width (its label centers inside it on its own).
         findViewById<MaterialButton>(R.id.btn_reset_filters)?.apply {
-            layoutParams = layoutParams.apply { width = resources.displayMetrics.widthPixels / 3 }
+            layoutParams = layoutParams.apply { width = resources.displayMetrics.widthPixels / UiAppearance.integer(this@MemoryFilterPanelActivity, R.attr.appMemoryFilterPanelWidthDivisor) }
             setOnClickListener {
                 MemoryBrowserFilterState.reset()
                 buildSections()
@@ -152,10 +154,10 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
         if (Build.VERSION.SDK_INT < 35) return
         try {
             actionBar?.setPadding(
-                0,
+                UiAppearance.pixels(this@MemoryFilterPanelActivity.resources, R.dimen.preserved_runtime_memory_filter_panel_activity_appearance_1),
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.statusBars()).top,
-                0,
-                0
+                UiAppearance.pixels(this@MemoryFilterPanelActivity.resources, R.dimen.preserved_runtime_memory_filter_panel_activity_appearance_2),
+                UiAppearance.pixels(this@MemoryFilterPanelActivity.resources, R.dimen.preserved_runtime_memory_filter_panel_activity_appearance_3)
             )
         } catch (_: Exception) { /* unused */ }
     }
@@ -293,7 +295,7 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
         selection: MutableSet<String>
     ) {
         val section = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+            orientation = UiAppearance.integer(this@MemoryFilterPanelActivity, R.attr.appMemoryFilterPanelActivityPreservedAppearance4)
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             )
@@ -307,12 +309,12 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
         val valueView = row.findViewById<TextView>(R.id.value)
 
         val pills = ChipGroup(this).apply {
-            chipSpacingHorizontal = dp(6)
-            chipSpacingVertical = dp(4)
+            chipSpacingHorizontal = UiAppearance.pixels(this@MemoryFilterPanelActivity.resources, R.dimen.preserved_runtime_memory_filter_panel_activity_spacing_1)
+            chipSpacingVertical = UiAppearance.pixels(this@MemoryFilterPanelActivity.resources, R.dimen.preserved_runtime_memory_filter_panel_activity_spacing_2)
             isSingleLine = false
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(4); leftMargin = dp(8) }
+            ).apply { topMargin = UiAppearance.pixels(this@MemoryFilterPanelActivity.resources, R.dimen.preserved_runtime_memory_filter_panel_activity_spacing_3); leftMargin = UiAppearance.pixels(this@MemoryFilterPanelActivity.resources, R.dimen.preserved_runtime_memory_filter_panel_activity_spacing_4) }
         }
 
         fun rebuildPills() {
@@ -322,8 +324,8 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
                 val chip = Chip(this).apply {
                     text = chipLabel
                     isCloseIconVisible = true
-                    setChipBackgroundColorResource(R.color.accent_100)
-                    chipCornerRadius = dp(10).toFloat()
+                    chipBackgroundColor = UiAppearance.colors(context, R.attr.appTagChipBackgroundColor)
+                    chipCornerRadius = UiAppearance.pixels(this@MemoryFilterPanelActivity.resources, R.dimen.preserved_runtime_memory_filter_panel_activity_spacing_5).toFloat()
                     setOnCloseIconClickListener {
                         // Removing a chip returns its option to the dropdown list.
                         selection.remove(key)

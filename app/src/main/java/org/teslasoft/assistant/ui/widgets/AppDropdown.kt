@@ -7,6 +7,8 @@
 
 package org.teslasoft.assistant.ui.widgets
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
@@ -97,10 +99,10 @@ object AppDropdown {
                     // Set every time: recycled rows keep the previous option's font.
                     textView.typeface = optionTypeface(menuOptions[position].first) ?: Typeface.DEFAULT
                 } else {
-                    textView.setTypeface(textView.typeface, Typeface.NORMAL)
+                    textView.setTypeface(textView.typeface, UiAppearance.integer(context, R.attr.appAppDropdownNormalTextStyle))
                 }
                 textView.isEnabled = isEnabled(position)
-                textView.alpha = if (textView.isEnabled) 1f else 0.38f
+                textView.alpha = if (textView.isEnabled) UiAppearance.opacity(context, R.attr.appPreservedAppDropdownTextViewAlphaOpacity1) else UiAppearance.opacity(context, R.attr.appPreservedAppDropdownTextViewAlphaOpacity0p38)
                 return textView
             }
         }
@@ -110,7 +112,7 @@ object AppDropdown {
             anchor.background = AppCompatResources.getDrawable(context, R.drawable.bg_dropdown_open_anchor)
         }
         if (selectedIndex in labels.indices) {
-            anchor.setTypeface(closedTypeface, Typeface.BOLD)
+            anchor.setTypeface(closedTypeface, UiAppearance.integer(context, R.attr.appAppDropdownBoldTextStyle))
         }
         popup.anchorView = anchor
         popup.isModal = true
@@ -136,9 +138,9 @@ object AppDropdown {
         // option has a static background. The owner explicitly wants no touch,
         // pressed, or selection flash at all.
         popup.listView?.apply {
-            selector = ColorDrawable(Color.TRANSPARENT)
+            selector = ColorDrawable(UiAppearance.color(context, R.attr.appTransparentColor))
             divider = null
-            dividerHeight = 0
+            dividerHeight = UiAppearance.pixels(context.resources, R.dimen.preserved_runtime_app_dropdown_appearance_1)
         }
     }
 }

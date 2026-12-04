@@ -1,5 +1,7 @@
 package org.teslasoft.assistant.ui.chat.setup
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.view.View
 import android.widget.TextView
 import androidx.core.view.isVisible
@@ -102,7 +104,7 @@ internal object ExperimentalModelBlock {
         root.findViewById<View>(R.id.row_reasoning).apply {
             isVisible = true
             isEnabled = choices.isNotEmpty()
-            alpha = if (isEnabled) 1f else 0.5f
+            alpha = if (isEnabled) UiAppearance.opacity(context, R.attr.appPreservedExperimentalModelBlockAlphaOpacity1) else UiAppearance.opacity(context, R.attr.appPreservedExperimentalModelBlockAlphaOpacity0p5)
             setOnClickListener(showThinking)
         }
         thinking.isEnabled = choices.isNotEmpty()

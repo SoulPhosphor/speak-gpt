@@ -21,137 +21,99 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/action_bar"
         style="@style/Widget.App.ActionBar">
-
         <ImageButton
             android:id="@+id/btn_back"
             style="@style/Widget.App.ActionBar.BackButton" />
-
         <TextView
             android:id="@+id/activity_title"
             style="@style/Widget.App.ActionBar.Title"
             android:text="@string/title_alert_debug_menu" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <ScrollView
+    <ScrollView style="@style/Widget.App.Preserved.ScrollView.ActivityActiveMemories_Scroll"
         android:id="@+id/scroll"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
         android:clipToPadding="false"
-        android:paddingBottom="24dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/action_bar">
-
-        <LinearLayout
+        <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAdvancedMemorySettings_6"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="20dp">
-
-            <TextView
+            >
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityAdvancedMemorySettings_7"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="16dp"
                 android:text="@string/alert_debug_intro"
-                android:textColor="?attr/appSubtleTextColor"
-                android:textSize="14sp" />
-
-            <LinearLayout
+                 />
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_8"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingTop="20dp">
-
-                <LinearLayout
-                    android:layout_width="0dp"
+                >
+                <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_9"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical">
-
-                    <TextView
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_10"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/memory_debug_logging_title"
-                        android:textColor="?attr/appTextColor"
-                        android:textSize="16sp" />
-
-                    <TextView
+                         />
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_11"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/memory_debug_logging_desc"
-                        android:textColor="?attr/appSubtleTextColor"
-                        android:textSize="13sp" />
+                         />
                 </LinearLayout>
-
-                <com.google.android.material.materialswitch.MaterialSwitch
+                <com.google.android.material.materialswitch.MaterialSwitch style="@style/Widget.App.Preserved.MaterialSwitch.ActivityAlertDebugMenu_SwitchMemoryDebug"
                     android:id="@+id/switch_memory_debug"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp" />
+                     />
             </LinearLayout>
-
             <!-- Retention for the Memory Diagnostics log (owner spec, July 23
                  2026): saved as typed; a value over the ceiling is clamped and
                  a single-button dialog explains why. -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_13"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingStart="4dp"
-                android:paddingTop="12dp">
-
-                <LinearLayout
+                >
+                <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_14"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
                     android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="0dp"
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_15"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:labelFor="@+id/field_memory_max_logs"
                         android:text="@string/label_max_logs_saved"
-                        android:textColor="?attr/appTextColor"
-                        android:textSize="15sp" />
-
-                    <EditText
+                         />
+                    <EditText style="@style/Widget.App.Preserved.EditText.ActivityAlertDebugMenu_FieldMemoryMaxLogs"
                         android:id="@+id/field_memory_max_logs"
-                        style="@style/Widget.App.Field.NumberBlank"
-                        android:layout_marginStart="12dp"
                         android:contentDescription="@string/label_max_logs_saved"
                         android:ems="4"
                         android:imeOptions="actionDone"
                         android:maxLength="4"
                         android:maxLines="1" />
                 </LinearLayout>
-
-                <LinearLayout
+                <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_17"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingTop="10dp">
-
-                    <TextView
-                        android:layout_width="0dp"
+                    >
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_15"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:labelFor="@+id/field_memory_max_days"
                         android:text="@string/label_max_days_saved"
-                        android:textColor="?attr/appTextColor"
-                        android:textSize="15sp" />
-
-                    <EditText
+                         />
+                    <EditText style="@style/Widget.App.Preserved.EditText.ActivityAlertDebugMenu_FieldMemoryMaxLogs"
                         android:id="@+id/field_memory_max_days"
-                        style="@style/Widget.App.Field.NumberBlank"
-                        android:layout_marginStart="12dp"
                         android:contentDescription="@string/label_max_days_saved"
                         android:ems="3"
                         android:imeOptions="actionDone"
@@ -159,99 +121,72 @@
                         android:maxLines="1" />
                 </LinearLayout>
             </LinearLayout>
-
             <!-- Performance diagnostics: two opt-in toggles, both off by default,
                  both writing to the dedicated Performance Log (row below). -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_8"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingTop="20dp">
-
-                <LinearLayout
-                    android:layout_width="0dp"
+                >
+                <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_9"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical">
-
-                    <TextView
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_10"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/whisper_perf_logging_title"
-                        android:textColor="?attr/appTextColor"
-                        android:textSize="16sp" />
-
-                    <TextView
+                         />
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_11"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/whisper_perf_logging_desc"
-                        android:textColor="?attr/appSubtleTextColor"
-                        android:textSize="13sp" />
+                         />
                 </LinearLayout>
-
-                <com.google.android.material.materialswitch.MaterialSwitch
+                <com.google.android.material.materialswitch.MaterialSwitch style="@style/Widget.App.Preserved.MaterialSwitch.ActivityAlertDebugMenu_SwitchMemoryDebug"
                     android:id="@+id/switch_whisper_perf"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp" />
+                     />
             </LinearLayout>
-
             <!-- Retention for the Whisper Performance log (its own channel since
                  the July 23 2026 split). -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_13"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingStart="4dp"
-                android:paddingTop="12dp">
-
-                <LinearLayout
+                >
+                <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_14"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
                     android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="0dp"
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_15"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:labelFor="@+id/field_whisper_max_logs"
                         android:text="@string/label_max_logs_saved"
-                        android:textColor="?attr/appTextColor"
-                        android:textSize="15sp" />
-
-                    <EditText
+                         />
+                    <EditText style="@style/Widget.App.Preserved.EditText.ActivityAlertDebugMenu_FieldMemoryMaxLogs"
                         android:id="@+id/field_whisper_max_logs"
-                        style="@style/Widget.App.Field.NumberBlank"
-                        android:layout_marginStart="12dp"
                         android:contentDescription="@string/label_max_logs_saved"
                         android:ems="4"
                         android:imeOptions="actionDone"
                         android:maxLength="4"
                         android:maxLines="1" />
                 </LinearLayout>
-
-                <LinearLayout
+                <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_17"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingTop="10dp">
-
-                    <TextView
-                        android:layout_width="0dp"
+                    >
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_15"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:labelFor="@+id/field_whisper_max_days"
                         android:text="@string/label_max_days_saved"
-                        android:textColor="?attr/appTextColor"
-                        android:textSize="15sp" />
-
-                    <EditText
+                         />
+                    <EditText style="@style/Widget.App.Preserved.EditText.ActivityAlertDebugMenu_FieldMemoryMaxLogs"
                         android:id="@+id/field_whisper_max_days"
-                        style="@style/Widget.App.Field.NumberBlank"
-                        android:layout_marginStart="12dp"
                         android:contentDescription="@string/label_max_days_saved"
                         android:ems="3"
                         android:imeOptions="actionDone"
@@ -259,97 +194,70 @@
                         android:maxLines="1" />
                 </LinearLayout>
             </LinearLayout>
-
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_8"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingTop="20dp">
-
-                <LinearLayout
-                    android:layout_width="0dp"
+                >
+                <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_9"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical">
-
-                    <TextView
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_10"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/memory_usage_logging_title"
-                        android:textColor="?attr/appTextColor"
-                        android:textSize="16sp" />
-
-                    <TextView
+                         />
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_11"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/memory_usage_logging_desc"
-                        android:textColor="?attr/appSubtleTextColor"
-                        android:textSize="13sp" />
+                         />
                 </LinearLayout>
-
-                <com.google.android.material.materialswitch.MaterialSwitch
+                <com.google.android.material.materialswitch.MaterialSwitch style="@style/Widget.App.Preserved.MaterialSwitch.ActivityAlertDebugMenu_SwitchMemoryDebug"
                     android:id="@+id/switch_memory_usage"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp" />
+                     />
             </LinearLayout>
-
             <!-- Retention for the Memory Usage log (its own channel since the
                  July 23 2026 split). -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_13"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingStart="4dp"
-                android:paddingTop="12dp">
-
-                <LinearLayout
+                >
+                <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_14"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
                     android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="0dp"
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_15"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:labelFor="@+id/field_memusage_max_logs"
                         android:text="@string/label_max_logs_saved"
-                        android:textColor="?attr/appTextColor"
-                        android:textSize="15sp" />
-
-                    <EditText
+                         />
+                    <EditText style="@style/Widget.App.Preserved.EditText.ActivityAlertDebugMenu_FieldMemoryMaxLogs"
                         android:id="@+id/field_memusage_max_logs"
-                        style="@style/Widget.App.Field.NumberBlank"
-                        android:layout_marginStart="12dp"
                         android:contentDescription="@string/label_max_logs_saved"
                         android:ems="4"
                         android:imeOptions="actionDone"
                         android:maxLength="4"
                         android:maxLines="1" />
                 </LinearLayout>
-
-                <LinearLayout
+                <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_17"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingTop="10dp">
-
-                    <TextView
-                        android:layout_width="0dp"
+                    >
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_15"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:labelFor="@+id/field_memusage_max_days"
                         android:text="@string/label_max_days_saved"
-                        android:textColor="?attr/appTextColor"
-                        android:textSize="15sp" />
-
-                    <EditText
+                         />
+                    <EditText style="@style/Widget.App.Preserved.EditText.ActivityAlertDebugMenu_FieldMemoryMaxLogs"
                         android:id="@+id/field_memusage_max_days"
-                        style="@style/Widget.App.Field.NumberBlank"
-                        android:layout_marginStart="12dp"
                         android:contentDescription="@string/label_max_days_saved"
                         android:ems="3"
                         android:imeOptions="actionDone"
@@ -357,100 +265,73 @@
                         android:maxLines="1" />
                 </LinearLayout>
             </LinearLayout>
-
             <!-- ============ Provider Failure Log (owner ruling, July 31 2026) ============
                  Records the raw provider name and server error of failed
                  replies so a consistently bad provider can be spotted. Off by
                  default; the in-chat failure display is always on regardless. -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_8"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingTop="20dp">
-
-                <LinearLayout
-                    android:layout_width="0dp"
+                >
+                <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_9"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical">
-
-                    <TextView
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_10"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/tile_log_chat_failures_title"
-                        android:textColor="?attr/appTextColor"
-                        android:textSize="16sp" />
-
-                    <TextView
+                         />
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_11"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/tile_log_chat_failures_desc"
-                        android:textColor="?attr/appSubtleTextColor"
-                        android:textSize="13sp" />
+                         />
                 </LinearLayout>
-
-                <com.google.android.material.materialswitch.MaterialSwitch
+                <com.google.android.material.materialswitch.MaterialSwitch style="@style/Widget.App.Preserved.MaterialSwitch.ActivityAlertDebugMenu_SwitchMemoryDebug"
                     android:id="@+id/switch_log_chat_failures"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp" />
+                     />
             </LinearLayout>
-
             <!-- Retention for the Provider Failure Log. -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_13"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingStart="4dp"
-                android:paddingTop="12dp">
-
-                <LinearLayout
+                >
+                <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_14"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
                     android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="0dp"
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_15"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:labelFor="@+id/field_provider_fail_max_logs"
                         android:text="@string/label_max_logs_saved"
-                        android:textColor="?attr/appTextColor"
-                        android:textSize="15sp" />
-
-                    <EditText
+                         />
+                    <EditText style="@style/Widget.App.Preserved.EditText.ActivityAlertDebugMenu_FieldMemoryMaxLogs"
                         android:id="@+id/field_provider_fail_max_logs"
-                        style="@style/Widget.App.Field.NumberBlank"
-                        android:layout_marginStart="12dp"
                         android:contentDescription="@string/label_max_logs_saved"
                         android:ems="4"
                         android:imeOptions="actionDone"
                         android:maxLength="4"
                         android:maxLines="1" />
                 </LinearLayout>
-
-                <LinearLayout
+                <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_17"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingTop="10dp">
-
-                    <TextView
-                        android:layout_width="0dp"
+                    >
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_15"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:labelFor="@+id/field_provider_fail_max_days"
                         android:text="@string/label_max_days_saved"
-                        android:textColor="?attr/appTextColor"
-                        android:textSize="15sp" />
-
-                    <EditText
+                         />
+                    <EditText style="@style/Widget.App.Preserved.EditText.ActivityAlertDebugMenu_FieldMemoryMaxLogs"
                         android:id="@+id/field_provider_fail_max_days"
-                        style="@style/Widget.App.Field.NumberBlank"
-                        android:layout_marginStart="12dp"
                         android:contentDescription="@string/label_max_days_saved"
                         android:ems="3"
                         android:imeOptions="actionDone"
@@ -458,101 +339,74 @@
                         android:maxLines="1" />
                 </LinearLayout>
             </LinearLayout>
-
             <!-- ============ Response Lifecycle Log ============
                  Temporary, opt-in record of how each user-visible reply ended
                  (completion status, token usage, request limits, termination).
                  Off by default; logs both completed and cut-off streams so they
                  can be compared. Same toggle/retention composition as above. -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_8"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingTop="20dp">
-
-                <LinearLayout
-                    android:layout_width="0dp"
+                >
+                <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_9"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical">
-
-                    <TextView
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_10"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/tile_response_lifecycle_title"
-                        android:textColor="?attr/appTextColor"
-                        android:textSize="16sp" />
-
-                    <TextView
+                         />
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_11"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/tile_response_lifecycle_desc"
-                        android:textColor="?attr/appSubtleTextColor"
-                        android:textSize="13sp" />
+                         />
                 </LinearLayout>
-
-                <com.google.android.material.materialswitch.MaterialSwitch
+                <com.google.android.material.materialswitch.MaterialSwitch style="@style/Widget.App.Preserved.MaterialSwitch.ActivityAlertDebugMenu_SwitchMemoryDebug"
                     android:id="@+id/switch_response_lifecycle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp" />
+                     />
             </LinearLayout>
-
             <!-- Retention for the Response Lifecycle Log. -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_13"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingStart="4dp"
-                android:paddingTop="12dp">
-
-                <LinearLayout
+                >
+                <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_14"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
                     android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="0dp"
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_15"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:labelFor="@+id/field_response_lifecycle_max_logs"
                         android:text="@string/label_max_logs_saved"
-                        android:textColor="?attr/appTextColor"
-                        android:textSize="15sp" />
-
-                    <EditText
+                         />
+                    <EditText style="@style/Widget.App.Preserved.EditText.ActivityAlertDebugMenu_FieldMemoryMaxLogs"
                         android:id="@+id/field_response_lifecycle_max_logs"
-                        style="@style/Widget.App.Field.NumberBlank"
-                        android:layout_marginStart="12dp"
                         android:contentDescription="@string/label_max_logs_saved"
                         android:ems="4"
                         android:imeOptions="actionDone"
                         android:maxLength="4"
                         android:maxLines="1" />
                 </LinearLayout>
-
-                <LinearLayout
+                <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_17"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingTop="10dp">
-
-                    <TextView
-                        android:layout_width="0dp"
+                    >
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_15"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:labelFor="@+id/field_response_lifecycle_max_days"
                         android:text="@string/label_max_days_saved"
-                        android:textColor="?attr/appTextColor"
-                        android:textSize="15sp" />
-
-                    <EditText
+                         />
+                    <EditText style="@style/Widget.App.Preserved.EditText.ActivityAlertDebugMenu_FieldMemoryMaxLogs"
                         android:id="@+id/field_response_lifecycle_max_days"
-                        style="@style/Widget.App.Field.NumberBlank"
-                        android:layout_marginStart="12dp"
                         android:contentDescription="@string/label_max_days_saved"
                         android:ems="3"
                         android:imeOptions="actionDone"
@@ -560,177 +414,132 @@
                         android:maxLines="1" />
                 </LinearLayout>
             </LinearLayout>
-
             <!-- ============ Image generation logs (plan §13) ============
                  Recording is off until enabled; actionable errors reach chat
                  either way. Successful Image Tracking has its own retention
                  pair, where zero means unlimited (only here). Rows mirror
                  this page's established toggle/retention composition. -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_8"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingTop="20dp">
-
-                <LinearLayout
-                    android:layout_width="0dp"
+                >
+                <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_9"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical">
-
-                    <TextView
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_10"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/image_gen_error_logging_title"
-                        android:textColor="?attr/appTextColor"
-                        android:textSize="16sp" />
-
-                    <TextView
+                         />
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_11"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/image_gen_error_logging_desc"
-                        android:textColor="?attr/appSubtleTextColor"
-                        android:textSize="13sp" />
+                         />
                 </LinearLayout>
-
-                <com.google.android.material.materialswitch.MaterialSwitch
+                <com.google.android.material.materialswitch.MaterialSwitch style="@style/Widget.App.Preserved.MaterialSwitch.ActivityAlertDebugMenu_SwitchMemoryDebug"
                     android:id="@+id/switch_image_gen_errors"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp" />
+                     />
             </LinearLayout>
-
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_8"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingTop="20dp">
-
-                <LinearLayout
-                    android:layout_width="0dp"
+                >
+                <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_9"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical">
-
-                    <TextView
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_10"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/successful_image_tracking_title"
-                        android:textColor="?attr/appTextColor"
-                        android:textSize="16sp" />
-
-                    <TextView
+                         />
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_11"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/successful_image_tracking_desc"
-                        android:textColor="?attr/appSubtleTextColor"
-                        android:textSize="13sp" />
+                         />
                 </LinearLayout>
-
-                <com.google.android.material.materialswitch.MaterialSwitch
+                <com.google.android.material.materialswitch.MaterialSwitch style="@style/Widget.App.Preserved.MaterialSwitch.ActivityAlertDebugMenu_SwitchMemoryDebug"
                     android:id="@+id/switch_successful_image_tracking"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp" />
+                     />
             </LinearLayout>
-
             <!-- ============ Text to Speech lifecycle logging ============
                  Diagnoses a completed reply that was never read aloud (owner
                  instruction, Aug 16 2026): logs the TTS lifecycle (requested /
                  onStart / onDone / onError / skipped) for every turn where
                  readback is expected. Same toggle/retention composition as
                  the other logs above. -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_8"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingTop="20dp">
-
-                <LinearLayout
-                    android:layout_width="0dp"
+                >
+                <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_9"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical">
-
-                    <TextView
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_10"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/tts_lifecycle_logging_title"
-                        android:textColor="?attr/appTextColor"
-                        android:textSize="16sp" />
-
-                    <TextView
+                         />
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_11"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/tts_lifecycle_logging_desc"
-                        android:textColor="?attr/appSubtleTextColor"
-                        android:textSize="13sp" />
+                         />
                 </LinearLayout>
-
-                <com.google.android.material.materialswitch.MaterialSwitch
+                <com.google.android.material.materialswitch.MaterialSwitch style="@style/Widget.App.Preserved.MaterialSwitch.ActivityAlertDebugMenu_SwitchMemoryDebug"
                     android:id="@+id/switch_tts_lifecycle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp" />
+                     />
             </LinearLayout>
-
             <!-- Retention for the Text to Speech Log. -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_13"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingStart="4dp"
-                android:paddingTop="12dp">
-
-                <LinearLayout
+                >
+                <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_14"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
                     android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="0dp"
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_15"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:labelFor="@+id/field_tts_lifecycle_max_logs"
                         android:text="@string/label_max_logs_saved"
-                        android:textColor="?attr/appTextColor"
-                        android:textSize="15sp" />
-
-                    <EditText
+                         />
+                    <EditText style="@style/Widget.App.Preserved.EditText.ActivityAlertDebugMenu_FieldMemoryMaxLogs"
                         android:id="@+id/field_tts_lifecycle_max_logs"
-                        style="@style/Widget.App.Field.NumberBlank"
-                        android:layout_marginStart="12dp"
                         android:contentDescription="@string/label_max_logs_saved"
                         android:ems="4"
                         android:imeOptions="actionDone"
                         android:maxLength="4"
                         android:maxLines="1" />
                 </LinearLayout>
-
-                <LinearLayout
+                <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_17"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingTop="10dp">
-
-                    <TextView
-                        android:layout_width="0dp"
+                    >
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_15"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:labelFor="@+id/field_tts_lifecycle_max_days"
                         android:text="@string/label_max_days_saved"
-                        android:textColor="?attr/appTextColor"
-                        android:textSize="15sp" />
-
-                    <EditText
+                         />
+                    <EditText style="@style/Widget.App.Preserved.EditText.ActivityAlertDebugMenu_FieldMemoryMaxLogs"
                         android:id="@+id/field_tts_lifecycle_max_days"
-                        style="@style/Widget.App.Field.NumberBlank"
-                        android:layout_marginStart="12dp"
                         android:contentDescription="@string/label_max_days_saved"
                         android:ems="3"
                         android:imeOptions="actionDone"
@@ -738,63 +547,45 @@
                         android:maxLines="1" />
                 </LinearLayout>
             </LinearLayout>
-
             <!-- Retention for the Image Generation Log. Same fields and limit
                  dialogs as the log retention pairs above, with one difference
                  (plan §13): ZERO means unlimited — never on the error logs. -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_13"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingStart="4dp"
-                android:paddingTop="12dp">
-
-                <LinearLayout
+                >
+                <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_14"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
                     android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="0dp"
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_15"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:labelFor="@+id/field_image_gen_max_info"
                         android:text="@string/label_max_image_info_saved"
-                        android:textColor="?attr/appTextColor"
-                        android:textSize="15sp" />
-
-                    <EditText
+                         />
+                    <EditText style="@style/Widget.App.Preserved.EditText.ActivityAlertDebugMenu_FieldMemoryMaxLogs"
                         android:id="@+id/field_image_gen_max_info"
-                        style="@style/Widget.App.Field.NumberBlank"
-                        android:layout_marginStart="12dp"
                         android:contentDescription="@string/label_max_image_info_saved"
                         android:ems="4"
                         android:imeOptions="actionDone"
                         android:maxLength="4"
                         android:maxLines="1" />
                 </LinearLayout>
-
-                <LinearLayout
+                <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_17"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingTop="10dp">
-
-                    <TextView
-                        android:layout_width="0dp"
+                    >
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_15"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:labelFor="@+id/field_image_gen_max_days"
                         android:text="@string/label_max_days_saved"
-                        android:textColor="?attr/appTextColor"
-                        android:textSize="15sp" />
-
-                    <EditText
+                         />
+                    <EditText style="@style/Widget.App.Preserved.EditText.ActivityAlertDebugMenu_FieldMemoryMaxLogs"
                         android:id="@+id/field_image_gen_max_days"
-                        style="@style/Widget.App.Field.NumberBlank"
-                        android:layout_marginStart="12dp"
                         android:contentDescription="@string/label_max_days_saved"
                         android:ems="3"
                         android:imeOptions="actionDone"
@@ -802,58 +593,45 @@
                         android:maxLines="1" />
                 </LinearLayout>
             </LinearLayout>
-
             <!-- ============ Keyboard Chat Interaction Debugging ============
                  Writes each chat keyboard/composer resize to the Error Log with
                  its anchor drift (owner request, Oct 31 2026). Title only, by
                  owner instruction: no subtitle. -->
             <LinearLayout style="@style/Widget.App.Row.Toggle">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/keyboard_chat_interaction_debugging_title" />
                 </LinearLayout>
-
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/switch_keyboard_chat_debugging"
                     style="@style/Widget.App.Row.Switch"
                     android:contentDescription="@string/keyboard_chat_interaction_debugging_title" />
             </LinearLayout>
-
             <!-- ============ System Logs ============
                  Application-wide process lifecycle log (owner instruction):
                  off by default, with its own retention. -->
             <LinearLayout style="@style/Widget.App.Row.Toggle">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/system_logs_title" />
-
                     <TextView
                         style="@style/Widget.App.Row.Subtitle"
                         android:text="@string/system_logs_desc" />
                 </LinearLayout>
-
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/switch_system_logging"
                     style="@style/Widget.App.Row.Switch"
                     android:contentDescription="@string/system_logs_title" />
             </LinearLayout>
-
             <LinearLayout style="@style/Widget.App.Row.Number">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:labelFor="@+id/field_system_log_max_logs"
                         android:text="@string/label_max_logs_saved" />
                 </LinearLayout>
-
                 <EditText
                     android:id="@+id/field_system_log_max_logs"
                     style="@style/Widget.App.Row.Number.Field"
@@ -862,17 +640,13 @@
                     android:imeOptions="actionDone"
                     android:maxLength="4" />
             </LinearLayout>
-
             <LinearLayout style="@style/Widget.App.Row.Number">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:labelFor="@+id/field_system_log_max_days"
                         android:text="@string/label_max_days_saved" />
                 </LinearLayout>
-
                 <EditText
                     android:id="@+id/field_system_log_max_days"
                     style="@style/Widget.App.Row.Number.Field"
@@ -881,7 +655,6 @@
                     android:imeOptions="actionDone"
                     android:maxLength="2" />
             </LinearLayout>
-
             <!-- ============ Conversation indexing logs ============
                  Owner, 2026-11-25: failures always reach the Error Log; these
                  switches control extra error detail and the Indexing Log. -->
@@ -967,47 +740,33 @@
                  Debugging screen (reached from Voice & Speech). This row is a
                  jump straight there, so a user who lands here looking for VAD
                  logging finds it without having to know it lives under Voice. -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_RowAudioDebugging"
                 android:id="@+id/row_audio_debugging"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="28dp"
-                android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true"
-                android:gravity="center_vertical"
-                android:minHeight="56dp"
                 android:orientation="horizontal"
-                android:paddingVertical="12dp">
-
-                <LinearLayout
-                    android:layout_width="0dp"
+                >
+                <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_9"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical">
-
-                    <TextView
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_10"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/row_audio_debugging_title"
-                        android:textColor="?attr/appTextColor"
-                        android:textSize="16sp" />
-
-                    <TextView
+                         />
+                    <TextView style="@style/Widget.App.Preserved.TextView.ActivityAlertDebugMenu_11"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/row_audio_debugging_subtitle"
-                        android:textColor="?attr/appSubtleTextColor"
-                        android:textSize="13sp" />
+                         />
                 </LinearLayout>
-
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_marginStart="12dp"
+                <ImageView style="@style/Widget.App.Preserved.ImageView.ActivityAlertDebugMenu_141"
                     android:contentDescription="@string/row_audio_debugging_title"
                     android:src="@drawable/ic_chevron_right"
-                    android:tint="?attr/appSubtleTextColor" />
+                     />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>

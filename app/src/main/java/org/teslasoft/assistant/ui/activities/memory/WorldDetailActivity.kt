@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities.memory
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import org.teslasoft.assistant.ui.util.ScreenChrome
 
 import android.content.Intent
@@ -312,10 +314,10 @@ class WorldDetailActivity : SettingsPageActivity() {
                     // Group headers are visual organization only (spec §6c).
                     val header = TextView(this).apply {
                         setText(groupRes)
-                        setTextColor(ResourcesCompat.getColor(resources, R.color.text_title, theme))
+                        setTextColor(UiAppearance.color(resources, theme, R.attr.appTitleTextColor))
                         androidx.core.widget.TextViewCompat.setTextAppearance(this, R.style.TextAppearance_App_ListTitle)
-                        setTypeface(typeface, android.graphics.Typeface.BOLD)
-                        setPadding(0, (24 * resources.displayMetrics.density).toInt(), 0, 0)
+                        setTypeface(typeface, UiAppearance.integer(this@WorldDetailActivity, R.attr.appWorldDetailActivityBoldTextStyle))
+                        setPadding(UiAppearance.pixels(this@WorldDetailActivity.resources, R.dimen.preserved_runtime_world_detail_activity_appearance_1), (UiAppearance.dimension(resources, R.dimen.preserved_runtime_world_detail_activity_dimension_1)).toInt(), UiAppearance.pixels(this@WorldDetailActivity.resources, R.dimen.preserved_runtime_world_detail_activity_appearance_2), UiAppearance.pixels(this@WorldDetailActivity.resources, R.dimen.preserved_runtime_world_detail_activity_appearance_3))
                     }
                     container.addView(header)
                     for (section in sections) {

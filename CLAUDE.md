@@ -178,7 +178,7 @@ Once a question is asked, do not silently act on an assumed answer. If no decisi
 
 Before editing a UI screen:
 1. Read the applicable sections of `ui-style-guide.md` and its shared style definitions.
-2. Read `ui-style-adoption.md` for that screen's verified adoption and legacy status.
+2. Read `ui-style-guide.md` (screen coverage section) for that screen's verified adoption and legacy status.
 3. Inspect the screen's current XML/code and the shared components it actually uses.
 
 **Use approved shared styles as the source of visual properties.** Layouts describe structure, relationships, IDs, and content references. Colors, sizes, spacing, typography, shapes, alignment, and other appearance belong in shared styles, dimensions, and theme resources, not repeated XML attributes or Kotlin literals. Never copy a screen, layout, code, values, or an approach from an existing file as a shortcut or precedent unless the owner explicitly directs that specific copying. Reusing approved shared components and styles through their intended interfaces is different from copying an implementation. The style guide, not another screen, defines appearance. If the guide lacks a needed reusable style, create an appropriate shared style and add it to the guide without asking about an already settled visual convention; seek approval first if the new appearance changes another screen's approved experience.
@@ -187,7 +187,7 @@ Reuse established style families for headers, rows, buttons, fields, dialogs, ic
 
 When changing a shared component, identify which screens use it, whether it shares appearance, structure, behavior, or data, and the visible effect on each. Obtain approval for changes that affect other screens. If asked to use a screen as a reference, provide a component map covering its header, title, actions, images, fields, labels, hints, validation, counters, rows, selectors, switches, buttons, dialogs, loading states, and spacing where applicable. For each, show the approved shared style, what the reference and target actually use, the intended change, and any intentional difference. Do not clone the entire screen or use an unaudited/partial/legacy screen as the design authority.
 
-A screen is only "Shared" or fully converted when its repeated visual components use the approved design system. Update `ui-style-adoption.md` whenever approved conversion status changes; never claim a visual audit or device check that was not done.
+A screen is only "Shared" or fully converted when its repeated visual components use the approved design system. Update `ui-style-guide.md` (screen coverage section) whenever approved conversion status changes; never claim a visual audit or device check that was not done.
 
 The owner does not want AMOLED features. The existing AMOLED code stays in place only so it can be reused later if theming needs it: do not remove, update, expand, or reactivate it, and do not propose AMOLED work. Palette/theme redesign work is paused until the owner reauthorizes it. New UI should remain compatible with shared theme colors and future palette changes.
 
@@ -281,7 +281,7 @@ This file is the navigation point, not an encyclopedia. Locate any additional sp
 | --- | --- |
 | All memory work: saved memories, Memory Browser, Memory Assistant, context assistance, conversation indexing and recall | `conversation_recall_plan.md`, the single authoritative memory development plan: read Part M (build order, status, decisions), G.19, the **assigned** stage or work order, its referenced design sections, and the current source files. Only explicitly approved choices are binding; do not build withdrawn or later-stage proposals. |
 | Background design for saved-memory search and later saved-memory features | `Memory System/dynamic_memory_plan.md`: reference only (design and D-decisions); Part M of the memory development plan sets order and status |
-| UI and theme-ready styles | `ui-style-guide.md` and `ui-style-adoption.md` |
+| UI and theme-ready styles | `ui-style-guide.md` |
 | UI redesign | `ui-redesign-plan.md` |
 | Document attachments | `document-includes-plan.md` |
 | Local speech and remaining voice work | `whisper-memory-and-voice-handoff-2026-11-28.md`; `legacy/whisper-local-plan.md` is historical reference only |

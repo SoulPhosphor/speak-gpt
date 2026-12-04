@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities.memory
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import org.teslasoft.assistant.ui.util.ParameterInfoDialog
 import org.teslasoft.assistant.ui.util.SaveIconFlash
 import org.teslasoft.assistant.ui.widgets.AppDropdown
@@ -554,12 +556,12 @@ class MemoryEditorActivity : SettingsPageActivity() {
     private fun renderChips() {
         val group = chipsTargets ?: return
         group.removeAllViews()
-        val pad = (10 * resources.displayMetrics.density).toInt()
+        val pad = (UiAppearance.dimension(resources, R.dimen.preserved_runtime_memory_editor_activity_dimension_1)).toInt()
         for ((id, name) in selectedTargets) {
             val box = TextView(this).apply {
                 text = name
                 androidx.core.widget.TextViewCompat.setTextAppearance(this, R.style.TextAppearance_App_BodyMedium)
-                setTextColor(ResourcesCompat.getColor(resources, R.color.text_title, theme))
+                setTextColor(UiAppearance.color(resources, theme, R.attr.appTitleTextColor))
                 background = ResourcesCompat.getDrawable(resources, R.drawable.bg_dropdown_box, theme)
                 setPadding(pad, pad, pad, pad)
                 setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_close, 0)
@@ -626,10 +628,10 @@ class MemoryEditorActivity : SettingsPageActivity() {
             hint = getString(R.string.mem_edit_new_project_hint)
             setSingleLine()
         }
-        val pad = (20 * resources.displayMetrics.density).toInt()
+        val pad = (UiAppearance.dimension(resources, R.dimen.preserved_runtime_memory_editor_activity_dimension_2)).toInt()
         val container = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.VERTICAL
-            setPadding(pad, pad, pad, 0)
+            setPadding(pad, pad, pad, UiAppearance.pixels(this@MemoryEditorActivity.resources, R.dimen.preserved_runtime_memory_editor_activity_appearance_1))
             addView(input)
         }
         MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)

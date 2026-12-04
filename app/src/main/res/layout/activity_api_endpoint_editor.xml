@@ -21,17 +21,14 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/action_bar"
         style="@style/Widget.App.ActionBar">
-
         <!-- Upper-left double chevron = back / cancel. Backing out with unsaved
              edits triggers the discard-changes dialog (see the activity). -->
         <ImageButton
             android:id="@+id/btn_back"
             style="@style/Widget.App.ActionBar.BackButton" />
-
         <!-- Title shows the profile's own name ("<label> API Endpoint"), set in
              ApiEndpointEditorActivity.loadValues() so it can preserve whatever
              capitalization the user gave the label. -->
@@ -39,7 +36,6 @@
             android:id="@+id/activity_title"
             style="@style/Widget.App.ActionBar.Title.NearBack"
             app:layout_constraintEnd_toStartOf="@+id/btn_delete" />
-
         <!-- Same chained-icon shape as Edit Companion/Edit Persona's header
              (activity_edit_persona.xml/activity_edit_user_persona.xml): no
              shared style yet covers a second trailing icon, so this repeats
@@ -55,7 +51,6 @@
             android:visibility="gone"
             app:layout_constraintEnd_toStartOf="@+id/btn_save"
             app:srcCompat="@drawable/ic_delete" />
-
         <ImageButton
             android:id="@+id/btn_save"
             style="@style/Widget.App.ActionBar.SaveButton"
@@ -64,287 +59,203 @@
             android:tooltipText="@string/btn_save"
             app:srcCompat="@drawable/ic_save" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <ScrollView
+    <ScrollView style="@style/Widget.App.Preserved.ScrollView.ActivityActiveMemories_Scroll"
         android:id="@+id/scroll"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
         android:clipToPadding="false"
         android:fillViewport="true"
-        android:paddingBottom="24dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/action_bar">
-
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
-
             <!-- Profile name. Empty on a new endpoint: the field name shows as
                  placeholder inside the box, and the top-left title appears only
                  once the box has text (see initFloatingLabels in the activity). -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityApiEndpointEditor_9"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="24dp"
-                android:layout_marginEnd="24dp"
                 android:orientation="vertical">
-
                 <TextView
                     android:id="@+id/label_label"
                     style="@style/Widget.App.Field.Label"
                     android:text="@string/api_endpoint_friendly_name"
                     android:visibility="gone" />
-
-                <com.google.android.material.textfield.TextInputEditText
+                <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityApiEndpointEditor_FieldLabel"
                     android:id="@+id/field_label"
-                    style="@style/Widget.App.Field.Box"
                     android:hint="@string/api_endpoint_friendly_name"
                     android:singleLine="true"
-                    android:textColorHint="?attr/appSubtleTextColor" />
-
-                <TextView
+                     />
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityApiEndpointEditor_TextFieldLabelError"
                     android:id="@+id/text_field_label_error"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:textColor="?attr/colorError"
-                    android:textSize="13sp"
                     android:visibility="gone" />
             </LinearLayout>
-
             <!-- Model. Tap to open the model selector (focusable=false so a tap
                  is a click, not the keyboard). Empty on a new endpoint (no gpt-4o
                  pre-load); a model must be chosen before saving. The guidance
                  line stays visible whether or not the top title is showing. -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityApiEndpointEditor_13"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="18dp"
-                android:layout_marginEnd="24dp"
                 android:orientation="vertical">
-
                 <TextView
                     android:id="@+id/label_model"
                     style="@style/Widget.App.Field.Label"
                     android:text="@string/api_endpoint_model"
                     android:visibility="gone" />
-
                 <TextView
                     style="@style/Widget.App.Field.Hint"
                     android:text="@string/api_endpoint_model_help" />
-
-                <com.google.android.material.textfield.TextInputEditText
+                <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityApiEndpointEditor_FieldLabel"
                     android:id="@+id/field_model"
-                    style="@style/Widget.App.Field.Box"
                     android:clickable="true"
                     android:cursorVisible="false"
                     android:focusable="false"
                     android:focusableInTouchMode="false"
                     android:hint="@string/api_endpoint_model"
                     android:singleLine="true"
-                    android:textColorHint="?attr/appSubtleTextColor" />
+                     />
             </LinearLayout>
-
             <!-- Choose Provider (OpenRouter only). Opens ChooseProviderActivity
                  (routing type, model, provider chart). Shown only while the Base
                  URL is an OpenRouter endpoint — ApiEndpointEditorActivity
                  toggles it live from the host field. -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityApiEndpointEditor_RowChooseProvider"
                 android:id="@+id/row_choose_provider"
-                style="@style/Widget.App.Row.WithSubtitle"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="18dp"
-                android:layout_marginEnd="24dp"
                 android:visibility="gone">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/endpoint_choose_provider_title" />
-
                     <TextView
                         style="@style/Widget.App.Row.Subtitle"
                         android:text="@string/endpoint_choose_provider_subtitle" />
                 </LinearLayout>
-
                 <ImageView
                     style="@style/Widget.App.Row.Chevron"
                     android:contentDescription="@string/endpoint_choose_provider_title" />
             </LinearLayout>
-
             <!-- Connection timeout in seconds. Consumed by ChatActivity.initAI()
                  as the per-endpoint CONNECT timeout; clamped to 5..300 on save. -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityApiEndpointEditor_13"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="18dp"
-                android:layout_marginEnd="24dp"
                 android:orientation="vertical">
-
                 <TextView
                     android:id="@+id/label_timeout"
                     style="@style/Widget.App.Field.Label"
                     android:text="@string/api_endpoint_connection_timeout"
                     android:visibility="gone" />
-
-                <com.google.android.material.textfield.TextInputEditText
+                <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityApiEndpointEditor_FieldLabel"
                     android:id="@+id/field_timeout"
-                    style="@style/Widget.App.Field.Box"
                     android:hint="@string/api_endpoint_connection_timeout"
                     android:inputType="number"
                     android:singleLine="true"
-                    android:textColorHint="?attr/appSubtleTextColor" />
+                     />
             </LinearLayout>
-
             <!-- Response time in seconds. Consumed by ChatActivity.initAI() as
                  the per-endpoint SOCKET (response) timeout; floored at 45 on
                  save, no maximum. -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityApiEndpointEditor_13"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="18dp"
-                android:layout_marginEnd="24dp"
                 android:orientation="vertical">
-
                 <TextView
                     android:id="@+id/label_response_time"
                     style="@style/Widget.App.Field.Label"
                     android:text="@string/api_endpoint_response_time"
                     android:visibility="gone" />
-
-                <com.google.android.material.textfield.TextInputEditText
+                <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityApiEndpointEditor_FieldLabel"
                     android:id="@+id/field_response_time"
-                    style="@style/Widget.App.Field.Box"
                     android:hint="@string/api_endpoint_response_time"
                     android:inputType="number"
                     android:singleLine="true"
-                    android:textColorHint="?attr/appSubtleTextColor" />
+                     />
             </LinearLayout>
-
             <!-- Streaming is a general default for new chats, not an endpoint
                  profile field. Keep the explanation before the plain checkbox
                  option row and use the shared CheckOption family. -->
-            <org.teslasoft.assistant.ui.widgets.ParameterSectionHeader
+            <org.teslasoft.assistant.ui.widgets.ParameterSectionHeader style="@style/Widget.App.Preserved.ParameterSectionHeader.ActivityApiEndpointEditor_HeaderStreaming"
                 android:id="@+id/header_streaming"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="16dp"
-                android:paddingTop="24dp"
                 app:parameterTitle="@string/streaming_title"
                 app:parameterInfo="@string/streaming_description" />
-
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityApiEndpointEditor_RowStreaming"
                 android:id="@+id/row_streaming"
-                style="@style/Widget.App.CheckOption.Row"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp">
-
+                >
                 <com.google.android.material.checkbox.MaterialCheckBox
                     android:id="@+id/check_streaming"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:clickable="false" />
-
                 <TextView
                     style="@style/Widget.App.CheckOption.Label"
                     android:text="@string/streaming_title" />
             </LinearLayout>
-
             <!-- Temperature: shared Widget.App.Section.Title/.Hint (see
                  values/themes.xml + ui-style-guide.md), title then explanation
                  before the control, per the section-ordering rule. -->
-            <org.teslasoft.assistant.ui.widgets.ParameterSectionHeader
+            <org.teslasoft.assistant.ui.widgets.ParameterSectionHeader style="@style/Widget.App.Preserved.ParameterSectionHeader.ActivityApiEndpointEditor_HeaderStreaming"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="16dp"
-                android:paddingTop="24dp"
                 app:parameterTitle="@string/sampling_label_temperature"
                 app:parameterInfo="@string/sampling_hint_temperature" />
-
             <org.teslasoft.assistant.ui.widgets.SamplingParameterControl
                 android:id="@+id/slider_temperature"
                 style="@style/Widget.App.SamplingSlider.Container"
                 android:contentDescription="@string/set_temperature" />
-
             <!-- Top P -->
-            <org.teslasoft.assistant.ui.widgets.ParameterSectionHeader
+            <org.teslasoft.assistant.ui.widgets.ParameterSectionHeader style="@style/Widget.App.Preserved.ParameterSectionHeader.ActivityApiEndpointEditor_HeaderStreaming"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="16dp"
-                android:paddingTop="24dp"
                 app:parameterTitle="@string/sampling_label_top_p"
                 app:parameterInfo="@string/sampling_hint_top_p" />
-
             <org.teslasoft.assistant.ui.widgets.SamplingParameterControl
                 android:id="@+id/slider_top_p"
                 style="@style/Widget.App.SamplingSlider.Container"
                 android:contentDescription="@string/set_top_p" />
-
             <!-- Frequency Penalty -->
-            <org.teslasoft.assistant.ui.widgets.ParameterSectionHeader
+            <org.teslasoft.assistant.ui.widgets.ParameterSectionHeader style="@style/Widget.App.Preserved.ParameterSectionHeader.ActivityApiEndpointEditor_HeaderStreaming"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="16dp"
-                android:paddingTop="24dp"
                 app:parameterTitle="@string/sampling_label_frequency_penalty"
                 app:parameterInfo="@string/sampling_hint_frequency_penalty" />
-
             <org.teslasoft.assistant.ui.widgets.SamplingParameterControl
                 android:id="@+id/slider_frequency_penalty"
                 style="@style/Widget.App.SamplingSlider.Container"
                 android:contentDescription="@string/set_frequency_penalty" />
-
             <!-- Presence Penalty -->
-            <org.teslasoft.assistant.ui.widgets.ParameterSectionHeader
+            <org.teslasoft.assistant.ui.widgets.ParameterSectionHeader style="@style/Widget.App.Preserved.ParameterSectionHeader.ActivityApiEndpointEditor_HeaderStreaming"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="16dp"
-                android:paddingTop="24dp"
                 app:parameterTitle="@string/sampling_label_presence_penalty"
                 app:parameterInfo="@string/sampling_hint_presence_penalty" />
-
             <org.teslasoft.assistant.ui.widgets.SamplingParameterControl
                 android:id="@+id/slider_presence_penalty"
                 style="@style/Widget.App.SamplingSlider.Container"
                 android:contentDescription="@string/set_presence_penalty" />
-
             <!-- Maximum response tokens. Pre-filled with the profile's value. -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityApiEndpointEditor_13"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="18dp"
-                android:layout_marginEnd="24dp"
                 android:orientation="vertical">
-
                 <TextView
                     android:id="@+id/label_max_tokens"
                     style="@style/Widget.App.Field.Label"
                     android:text="@string/label_max_tokens"
                     android:visibility="gone" />
-
-                <com.google.android.material.textfield.TextInputEditText
+                <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityApiEndpointEditor_FieldLabel"
                     android:id="@+id/field_max_tokens"
-                    style="@style/Widget.App.Field.Box"
                     android:hint="@string/label_max_tokens"
                     android:inputType="number"
                     android:singleLine="true"
-                    android:textColorHint="?attr/appSubtleTextColor" />
+                     />
             </LinearLayout>
-
             <!-- Optional capacity for this exact endpoint profile and model id.
                  Title + hint: shared Widget.App.Section.Title/.Hint, same
                  pattern as the sampling-parameter sections above (owner
@@ -352,307 +263,207 @@
                  are separate from label_context_window (the field's own
                  floating hint), which stays untouched since it's also used by
                  the legacy in-chat "Edit API Endpoint" dialog. -->
-            <TextView
-                style="@style/Widget.App.Section.Title"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityApiEndpointEditor_43"
                 android:text="@string/title_context_window" />
-
-            <TextView
-                style="@style/Widget.App.Section.Hint"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityApiEndpointEditor_44"
                 android:text="@string/hint_context_window" />
-
             <!-- Optional capacity for this exact endpoint profile and model id.
                  The Context Window section title above is this field's heading,
                  so the box carries no separate top title — it shows the field
                  name as placeholder until a value is entered. -->
-            <com.google.android.material.textfield.TextInputEditText
+            <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityApiEndpointEditor_FieldContextWindow"
                 android:id="@+id/field_context_window"
-                style="@style/Widget.App.Field.Box"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="12dp"
-                android:layout_marginEnd="24dp"
                 android:hint="@string/label_context_window"
                 android:inputType="number"
                 android:singleLine="true"
-                android:textColorHint="?attr/appSubtleTextColor" />
-
+                 />
             <!-- End separator -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityApiEndpointEditor_13"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="18dp"
-                android:layout_marginEnd="24dp"
                 android:orientation="vertical">
-
                 <TextView
                     android:id="@+id/label_end_separator"
                     style="@style/Widget.App.Field.Label"
                     android:text="@string/label_end_separator"
                     android:visibility="gone" />
-
-                <com.google.android.material.textfield.TextInputEditText
+                <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityApiEndpointEditor_FieldLabel"
                     android:id="@+id/field_end_separator"
-                    style="@style/Widget.App.Field.Box"
                     android:hint="@string/label_end_separator"
                     android:singleLine="true"
-                    android:textColorHint="?attr/appSubtleTextColor" />
+                     />
             </LinearLayout>
-
             <!-- Prefix -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityApiEndpointEditor_13"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="18dp"
-                android:layout_marginEnd="24dp"
                 android:orientation="vertical">
-
                 <TextView
                     android:id="@+id/label_prefix"
                     style="@style/Widget.App.Field.Label"
                     android:text="@string/label_prefix"
                     android:visibility="gone" />
-
-                <com.google.android.material.textfield.TextInputEditText
+                <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityApiEndpointEditor_FieldLabel"
                     android:id="@+id/field_prefix"
-                    style="@style/Widget.App.Field.Box"
                     android:hint="@string/label_prefix"
                     android:singleLine="true"
-                    android:textColorHint="?attr/appSubtleTextColor" />
+                     />
             </LinearLayout>
-
             <!-- Base URL. The plain-http security warning and the empty /
                  invalid-URL save errors show inline beneath the box. -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityApiEndpointEditor_13"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="18dp"
-                android:layout_marginEnd="24dp"
                 android:orientation="vertical">
-
                 <TextView
                     android:id="@+id/label_host"
                     style="@style/Widget.App.Field.Label"
                     android:text="@string/api_endpoint_host_full"
                     android:visibility="gone" />
-
-                <com.google.android.material.textfield.TextInputEditText
+                <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityApiEndpointEditor_FieldLabel"
                     android:id="@+id/field_host"
-                    style="@style/Widget.App.Field.Box"
                     android:hint="@string/api_endpoint_host_full"
                     android:singleLine="true"
-                    android:textColorHint="?attr/appSubtleTextColor" />
-
-                <TextView
+                     />
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityApiEndpointEditor_TextFieldLabelError"
                     android:id="@+id/text_field_host_error"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:textColor="?attr/colorError"
-                    android:textSize="13sp"
                     android:visibility="gone" />
             </LinearLayout>
-
             <!-- Chat completions endpoint. Pre-filled with /chat/completions. -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityApiEndpointEditor_13"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="18dp"
-                android:layout_marginEnd="24dp"
                 android:orientation="vertical">
-
                 <TextView
                     android:id="@+id/label_chat_endpoint"
                     style="@style/Widget.App.Field.Label"
                     android:text="@string/api_endpoint_chat_endpoint"
                     android:visibility="gone" />
-
                 <TextView
                     style="@style/Widget.App.Field.Hint"
                     android:text="@string/api_endpoint_chat_endpoint_help" />
-
-                <com.google.android.material.textfield.TextInputEditText
+                <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityApiEndpointEditor_FieldLabel"
                     android:id="@+id/field_chat_endpoint"
-                    style="@style/Widget.App.Field.Box"
                     android:hint="@string/api_endpoint_chat_endpoint"
                     android:singleLine="true"
-                    android:textColorHint="?attr/appSubtleTextColor" />
+                     />
             </LinearLayout>
-
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityApiEndpointEditor_13"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="18dp"
-                android:layout_marginEnd="24dp"
                 android:orientation="vertical">
-
                 <TextView
                     android:id="@+id/label_speech_endpoint"
                     style="@style/Widget.App.Field.Label"
                     android:text="@string/api_endpoint_speech_endpoint"
                     android:visibility="gone" />
-
                 <TextView
                     style="@style/Widget.App.Field.Hint"
                     android:text="@string/api_endpoint_speech_endpoint_help" />
-
-                <com.google.android.material.textfield.TextInputEditText
+                <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityApiEndpointEditor_FieldLabel"
                     android:id="@+id/field_speech_endpoint"
-                    style="@style/Widget.App.Field.Box"
                     android:hint="@string/api_endpoint_speech_endpoint"
                     android:singleLine="true"
-                    android:textColorHint="?attr/appSubtleTextColor" />
+                     />
             </LinearLayout>
-
             <!-- API key. Shows a star mask when a key is stored; tapping in
                  clears it to a blank cursor. -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityApiEndpointEditor_13"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="18dp"
-                android:layout_marginEnd="24dp"
                 android:orientation="vertical">
-
                 <TextView
                     android:id="@+id/label_api_key"
                     style="@style/Widget.App.Field.Label"
                     android:text="@string/api_endpoint_key_unchanged"
                     android:visibility="gone" />
-
-                <com.google.android.material.textfield.TextInputEditText
+                <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityApiEndpointEditor_FieldLabel"
                     android:id="@+id/field_api_key"
-                    style="@style/Widget.App.Field.Box"
                     android:hint="@string/api_endpoint_key_unchanged"
                     android:singleLine="true"
-                    android:textColorHint="?attr/appSubtleTextColor" />
+                     />
             </LinearLayout>
-
             <!-- Auth mode. Tap to choose (focusable=false). Pre-filled with the
                  Bearer default, so its title shows from the start. -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityApiEndpointEditor_67"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="18dp"
-                android:layout_marginEnd="24dp"
-                android:layout_marginBottom="8dp"
                 android:orientation="vertical">
-
                 <TextView
                     android:id="@+id/label_auth"
                     style="@style/Widget.App.Field.Label"
                     android:text="@string/api_endpoint_auth_mode"
                     android:visibility="gone" />
-
                 <TextView
                     style="@style/Widget.App.Field.Hint"
                     android:text="@string/api_endpoint_auth_help" />
-
-                <com.google.android.material.textfield.TextInputEditText
+                <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityApiEndpointEditor_FieldLabel"
                     android:id="@+id/field_auth_type"
-                    style="@style/Widget.App.Field.Box"
                     android:clickable="true"
                     android:cursorVisible="false"
                     android:focusable="false"
                     android:focusableInTouchMode="false"
                     android:hint="@string/api_endpoint_auth_mode"
                     android:singleLine="true"
-                    android:textColorHint="?attr/appSubtleTextColor" />
+                     />
             </LinearLayout>
-
             <!-- Image capability by model — collapsible section.
                  Collapsed by default; chevron rotates 0°/180° on toggle. -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityApiEndpointEditor_ImageCapabilityHeader"
                 android:id="@+id/image_capability_header"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
-                android:background="?attr/selectableItemBackground"
                 android:clickable="true"
                 android:focusable="true"
-                android:gravity="center_vertical"
                 android:orientation="horizontal">
-
-                <TextView
-                    style="@style/Widget.App.Section.Title"
-                    android:layout_width="0dp"
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityApiEndpointEditor_72"
                     android:layout_weight="1"
                     android:text="@string/image_capability_section_title" />
-
-                <ImageView
+                <ImageView style="@style/Widget.App.Preserved.ImageView.ActivityApiEndpointEditor_ImageCapabilityChevron_Appearance"
                     android:id="@+id/image_capability_chevron"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:layout_marginStart="8dp"
                     android:contentDescription="@string/include_expand_desc"
-                    android:rotation="0"
-                    android:src="@drawable/ic_chevron_down"
-                    android:tint="?attr/colorPrimary" />
-            </LinearLayout>
 
-            <LinearLayout
+                    android:src="@drawable/ic_chevron_down"
+                     />
+            </LinearLayout>
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityApiEndpointEditor_ImageCapabilityBody"
                 android:id="@+id/image_capability_body"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
                 android:orientation="vertical"
                 android:visibility="gone">
-
                 <TextView
                     style="@style/Widget.App.Section.Hint"
                     android:text="@string/image_capability_section_desc" />
-
-                <TextView
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityApiEndpointEditor_ImageCapabilityEmpty"
                     android:id="@+id/image_capability_empty"
-                    style="@style/Widget.App.Section.Hint"
-                    android:paddingTop="12dp"
                     android:text="@string/image_capability_empty"
                     android:visibility="gone" />
-
-                <LinearLayout
+                <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityApiEndpointEditor_ImageCapabilityRows"
                     android:id="@+id/image_capability_rows"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:paddingTop="8dp" />
-
-                <com.google.android.material.button.MaterialButton
+                     />
+                <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityApiEndpointEditor_BtnClearImageCapability"
                     android:id="@+id/btn_clear_image_capability"
-                    style="@style/AppButton.Destructive"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:layout_marginBottom="8dp"
                     android:text="@string/image_capability_clear_action"
                     android:visibility="gone" />
             </LinearLayout>
-
             <!-- Learned tool capability reset
                  (image-generation-rebuild-plan.md §8): visible only once
                  something has been learned, so a provider upgrade is never
                  treated as permanent. -->
-            <com.google.android.material.button.MaterialButton
+            <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityApiEndpointEditor_BtnClearToolCapability"
                 android:id="@+id/btn_clear_tool_capability"
-                style="@style/AppButton.Destructive"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="12dp"
-                android:layout_marginEnd="24dp"
-                android:layout_marginBottom="8dp"
                 android:text="@string/tool_capability_clear_action"
                 android:visibility="gone" />
-
             <!-- Advanced Options (OpenRouter only). The whole block is shown only
                  while the Base URL is an OpenRouter endpoint —
                  ApiEndpointEditorActivity toggles it live from the host field.
@@ -666,36 +477,23 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:visibility="gone">
-
-                <TextView
-                    style="@style/Widget.App.Section.Title"
-                    android:layout_marginStart="24dp"
-                    android:layout_marginEnd="24dp"
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityApiEndpointEditor_43"
                     android:text="@string/endpoint_advanced_options_title" />
-
-                <LinearLayout
+                <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityApiEndpointEditor_67"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="24dp"
-                    android:layout_marginTop="18dp"
-                    android:layout_marginEnd="24dp"
-                    android:layout_marginBottom="8dp"
                     android:orientation="vertical">
-
                     <TextView
                         style="@style/Widget.App.Field.Label"
                         android:text="@string/endpoint_provider_discovery_path_title" />
-
                     <TextView
                         style="@style/Widget.App.Field.Hint"
                         android:text="@string/endpoint_provider_discovery_path_subtitle" />
-
-                    <com.google.android.material.textfield.TextInputEditText
+                    <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityApiEndpointEditor_FieldLabel"
                         android:id="@+id/field_provider_discovery_path"
-                        style="@style/Widget.App.Field.Box"
                         android:hint="@string/endpoint_provider_discovery_path_hint_openrouter"
                         android:singleLine="true"
-                        android:textColorHint="?attr/appSubtleTextColor" />
+                         />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>

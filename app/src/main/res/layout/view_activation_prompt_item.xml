@@ -21,60 +21,35 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
-
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <androidx.constraintlayout.widget.ConstraintLayout style="@style/Widget.App.Preserved.ConstraintLayout.ViewActivationPromptItem_Ui"
         android:id="@+id/ui"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginVertical="8dp"
-        android:background="@drawable/btn_accent_tonal_selector_v3"
-        android:backgroundTint="?attr/colorSecondaryContainer"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
-
-        <TextView
+        <TextView style="@style/Widget.App.Preserved.TextView.ViewActivationPromptItem_ActivationLabel"
             android:id="@+id/activation_label"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginTop="12dp"
-            android:layout_marginEnd="8dp"
             android:ellipsize="end"
             android:lines="1"
             android:text="Activation prompt"
-            android:textColor="?attr/colorPrimary"
-            android:textSize="18sp"
-            android:textStyle="bold"
             app:layout_constraintEnd_toStartOf="@+id/btn_edit_activation_prompt"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
-
-        <TextView
+        <TextView style="@style/Widget.App.Preserved.TextView.ViewActivationPromptItem_ActivationPrompt"
             android:id="@+id/activation_prompt"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginEnd="8dp"
-            android:layout_marginBottom="12dp"
             android:ellipsize="end"
             android:maxLines="2"
             android:text="Prompt preview"
-            android:textColor="?attr/appSubtleTextColor"
-            android:textSize="14sp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@+id/btn_edit_activation_prompt"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/activation_label" />
-
-        <ImageButton
+        <ImageButton style="@style/Widget.App.Preserved.ImageButton.ViewActivationPromptItem_BtnEditActivationPrompt"
             android:id="@+id/btn_edit_activation_prompt"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
-            android:layout_marginEnd="12dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/btn_edit_activation_prompt"
             android:src="@drawable/ic_chevron_right"
             android:tooltipText="@string/btn_edit_activation_prompt"
@@ -82,6 +57,5 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent"
             app:srcCompat="@drawable/ic_chevron_right" />
-
     </androidx.constraintlayout.widget.ConstraintLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

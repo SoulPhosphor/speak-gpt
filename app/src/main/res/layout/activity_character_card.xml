@@ -25,24 +25,14 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <androidx.constraintlayout.widget.ConstraintLayout style="@style/Widget.App.Preserved.ConstraintLayout.ActivityAdvancedMemorySettings_ActionBar"
         android:id="@+id/action_bar"
-        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:background="?attr/colorSurfaceContainerHigh"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
-
-        <ImageButton
+        <ImageButton style="@style/Widget.App.Preserved.ImageButton.ActivityAdvancedMemorySettings_BtnBack"
             android:id="@+id/btn_back"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginStart="8dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="8dp"
-            android:background="@drawable/btn_accent_icon_large_100"
             android:contentDescription="@string/go_back"
             android:src="@drawable/ic_back"
             android:tooltipText="@string/go_back"
@@ -50,7 +40,6 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
             app:srcCompat="@drawable/ic_back" />
-
         <TextView
             style="@style/Widget.App.ActionBar.Title.Compact"
             android:id="@+id/activity_title"
@@ -59,7 +48,6 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
-
         <ImageButton
             android:id="@+id/btn_card_save"
             style="@style/Widget.App.ActionBar.SaveButton"
@@ -68,69 +56,48 @@
             android:tooltipText="@string/btn_save"
             app:srcCompat="@drawable/ic_save" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <ScrollView
+    <ScrollView style="@style/Widget.App.Preserved.ScrollView.ActivityActiveMemories_Scroll"
         android:id="@+id/scroll"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
         android:clipToPadding="false"
-        android:paddingBottom="24dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/action_bar">
-
-        <LinearLayout
+        <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAdvancedMemorySettings_6"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="20dp">
-
+            >
             <!-- User-side Roleplay Character picture. CharacterCardActivity
                  hides this completely for party members. The picture itself
                  is the picker control, matching Companion and My Persona. -->
-            <ImageView
+            <ImageView style="@style/Widget.App.Preserved.ImageView.ActivityCharacterCard_ImgCardAvatar"
                 android:id="@+id/img_card_avatar"
-                android:layout_width="96dp"
-                android:layout_height="96dp"
                 android:layout_gravity="center_horizontal"
-                android:layout_marginTop="24dp"
                 android:clickable="true"
                 android:focusable="true"
-                android:scaleType="centerCrop" />
-
+                 />
             <!-- Zone 1 — always visibly labeled (spec §1/§8a). Each field is a
                  label on its own line, the box immediately under it, then one
                  empty half-line before the next field (owner ruling, July 10
                  2026). No floating-hint boxes. -->
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityAdvancedMemorySettings_8"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="24dp"
                 android:text="@string/card_zone1_title"
-                android:textColor="?attr/colorPrimary"
-                android:textSize="18sp"
-                android:textStyle="bold" />
-
-            <TextView
+                 />
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityCampaignDetail_9"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="2dp"
                 android:text="@string/card_zone1_subtext"
-                android:textColor="?attr/appSubtleTextColor"
-                android:textSize="13sp" />
-
-            <TextView
-                style="@style/Widget.App.Field.Label"
-                android:layout_marginTop="16dp"
+                 />
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityCharacterCard_11"
                 android:text="@string/mem_pers_field_name" />
-
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/field_card_name"
                 style="@style/Widget.App.Field.Box"
                 android:inputType="textCapSentences"
                 android:singleLine="true" />
-
             <!-- Chat Signature Style: the character's name as chat styles it.
                  CharacterCardActivity hides it for party members. -->
             <include
@@ -138,84 +105,57 @@
                 layout="@layout/view_chat_signature"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
-
-            <Space
+            <Space style="@style/Widget.App.Preserved.Space.ActivityCharacterCard_14"
                 android:layout_width="match_parent"
-                android:layout_height="12dp" />
-
+                 />
             <TextView
                 style="@style/Widget.App.Field.Label"
                 android:text="@string/card_field_species" />
-
-            <com.google.android.material.textfield.TextInputEditText
+            <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityCharacterCard_FieldCardSpecies"
                 android:id="@+id/field_card_species"
-                style="@style/Widget.App.Field.Box"
-                android:gravity="top"
                 android:inputType="textMultiLine|textCapSentences" />
-
-            <Space
+            <Space style="@style/Widget.App.Preserved.Space.ActivityCharacterCard_14"
                 android:layout_width="match_parent"
-                android:layout_height="12dp" />
-
+                 />
             <TextView
                 style="@style/Widget.App.Field.Label"
                 android:text="@string/card_field_class" />
-
-            <com.google.android.material.textfield.TextInputEditText
+            <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityCharacterCard_FieldCardSpecies"
                 android:id="@+id/field_card_class"
-                style="@style/Widget.App.Field.Box"
-                android:gravity="top"
                 android:inputType="textMultiLine|textCapSentences" />
-
-            <Space
+            <Space style="@style/Widget.App.Preserved.Space.ActivityCharacterCard_14"
                 android:layout_width="match_parent"
-                android:layout_height="12dp" />
-
+                 />
             <TextView
                 style="@style/Widget.App.Field.Label"
                 android:text="@string/card_field_core_personality" />
-
-            <com.google.android.material.textfield.TextInputEditText
+            <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityCharacterCard_FieldCardSpecies"
                 android:id="@+id/field_card_core_personality"
-                style="@style/Widget.App.Field.Box"
-                android:gravity="top"
                 android:inputType="textMultiLine|textCapSentences"
                 android:minLines="2" />
-
-            <Space
+            <Space style="@style/Widget.App.Preserved.Space.ActivityCharacterCard_14"
                 android:layout_width="match_parent"
-                android:layout_height="12dp" />
-
+                 />
             <TextView
                 style="@style/Widget.App.Field.Label"
                 android:text="@string/card_field_physical_description" />
-
-            <com.google.android.material.textfield.TextInputEditText
+            <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityCharacterCard_FieldCardSpecies"
                 android:id="@+id/field_card_physical_description"
-                style="@style/Widget.App.Field.Box"
-                android:gravity="top"
                 android:inputType="textMultiLine|textCapSentences"
                 android:minLines="2" />
-
-            <Space
+            <Space style="@style/Widget.App.Preserved.Space.ActivityCharacterCard_14"
                 android:layout_width="match_parent"
-                android:layout_height="12dp" />
-
+                 />
             <TextView
                 style="@style/Widget.App.Field.Label"
                 android:text="@string/card_field_goals_drives" />
-
-            <com.google.android.material.textfield.TextInputEditText
+            <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityCharacterCard_FieldCardSpecies"
                 android:id="@+id/field_card_goals_drives"
-                style="@style/Widget.App.Field.Box"
-                android:gravity="top"
                 android:inputType="textMultiLine|textCapSentences"
                 android:minLines="2" />
-
-            <Space
+            <Space style="@style/Widget.App.Preserved.Space.ActivityCharacterCard_14"
                 android:layout_width="match_parent"
-                android:layout_height="12dp" />
-
+                 />
             <!-- NPC-only Zone 1 field (spec §6b); GONE for the user card. The
                  container carries the id the activity toggles. -->
             <LinearLayout
@@ -224,39 +164,27 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:visibility="gone">
-
                 <TextView
                     style="@style/Widget.App.Field.Label"
                     android:text="@string/card_field_speech_style" />
-
-                <com.google.android.material.textfield.TextInputEditText
+                <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.ActivityCharacterCard_FieldCardSpecies"
                     android:id="@+id/field_card_speech_style"
-                    style="@style/Widget.App.Field.Box"
-                    android:gravity="top"
                     android:inputType="textMultiLine|textCapSentences" />
-
-                <Space
+                <Space style="@style/Widget.App.Preserved.Space.ActivityCharacterCard_14"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp" />
+                     />
             </LinearLayout>
-
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityCardEntryEditor_RowEntryKind"
                 android:id="@+id/row_card_status"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:visibility="gone">
-
-                <TextView
-                    android:layout_width="0dp"
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityCardEntryEditor_LabelEntryKind"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/card_field_status"
-                    android:textColor="?attr/appTitleTextColor"
-                    android:textSize="16sp" />
-
+                     />
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_card_status"
                     style="@style/Widget.Material3.Button.OutlinedButton"
@@ -264,74 +192,47 @@
                     android:layout_height="wrap_content"
                     android:text="@string/card_status_alive" />
             </LinearLayout>
-
             <!-- Word count under the Zone 1 box, right-aligned; warning to its
                  left. 300 words: warning appears. 500: count turns red on its
                  neutral pill (spec §8a). -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityCampaignDetail_16"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:gravity="center_vertical"
                 android:orientation="horizontal">
-
-                <TextView
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityCampaignDetail_TextCardWarning"
                     android:id="@+id/text_card_warning"
-                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:textColor="?attr/appSubtleTextColor"
-                    android:textSize="13sp"
                     android:visibility="invisible" />
-
-                <TextView
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityCampaignDetail_TextCardWordCount"
                     android:id="@+id/text_card_word_count"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_card_count"
-                    android:paddingHorizontal="10dp"
-                    android:paddingVertical="4dp"
-                    android:textColor="?attr/appSubtleTextColor"
-                    android:textSize="13sp" />
+                     />
             </LinearLayout>
-
             <!-- One browser, many doors (§8): the RP character's memories.
                  GONE for party members — NPCs aren't a memory scope. -->
-            <com.google.android.material.button.MaterialButton
+            <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityCharacterCard_BtnCardMemories"
                 android:id="@+id/btn_card_memories"
-                style="@style/AppButton.Primary.Inline.Centered"
-                android:layout_marginTop="16dp"
                 android:visibility="gone"
                 android:text="@string/title_memories" />
-
             <!-- Zone 2 -->
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityAudioDebugging_13"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="28dp"
                 android:text="@string/card_zone2_title"
-                android:textColor="?attr/colorPrimary"
-                android:textSize="18sp"
-                android:textStyle="bold" />
-
-            <TextView
+                 />
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityCampaignDetail_9"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="2dp"
                 android:text="@string/card_zone2_subtext"
-                android:textColor="?attr/appSubtleTextColor"
-                android:textSize="13sp" />
-
-            <TextView
+                 />
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityCampaignDetail_TextSaveFirst"
                 android:id="@+id/text_save_first"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="12dp"
                 android:text="@string/card_save_first"
-                android:textColor="?attr/appSubtleTextColor"
-                android:textSize="14sp"
                 android:visibility="gone" />
-
             <LinearLayout
                 android:id="@+id/sections_container"
                 android:layout_width="match_parent"

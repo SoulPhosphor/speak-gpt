@@ -1,69 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ViewGeneratedImageGalleryTile_1" xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_margin="4dp"
-    android:background="?attr/selectableItemBackground"
     android:clickable="true"
     android:focusable="true"
     android:orientation="vertical">
-
-    <LinearLayout
+    <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ViewGeneratedImageGalleryTile_LabelBlock"
         android:id="@+id/label_block"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingHorizontal="4dp"
-        android:paddingBottom="4dp">
-
-        <TextView
+        >
+        <TextView style="@style/Widget.App.Preserved.TextView.ViewGeneratedImageGalleryTile_TextChatName"
             android:id="@+id/text_chat_name"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="?attr/appTextColor"
-            android:textSize="13sp" />
-
-        <TextView
+             />
+        <TextView style="@style/Widget.App.Preserved.TextView.ViewGeneratedImageGalleryTile_TextCreatedDate"
             android:id="@+id/text_created_date"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:maxLines="1"
-            android:textColor="?attr/appSubtleTextColor"
-            android:textSize="11sp" />
+             />
     </LinearLayout>
-
     <org.teslasoft.assistant.ui.views.SquareFrameLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
-
-        <ImageView
+        <ImageView style="@style/Widget.App.Preserved.ImageView.ViewGeneratedImageGalleryTile_ImgThumbnail"
             android:id="@+id/img_thumbnail"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:adjustViewBounds="true"
             android:contentDescription="@null"
-            android:scaleType="centerCrop" />
-
-        <FrameLayout
+             />
+        <FrameLayout style="@style/Widget.App.Preserved.FrameLayout.ViewGeneratedImageGalleryTile_BadgeContainer"
             android:id="@+id/badge_container"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
             android:layout_gravity="top|end"
-            android:layout_margin="6dp"
             android:visibility="gone">
-
             <View
                 android:id="@+id/badge_background"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent" />
-
-            <ImageView
+            <ImageView style="@style/Widget.App.Preserved.ImageView.ViewGeneratedImageGalleryTile_BadgeIcon"
                 android:id="@+id/badge_icon"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
                 android:layout_gravity="center"
                 android:contentDescription="@null" />
         </FrameLayout>

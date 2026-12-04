@@ -1,0 +1,502 @@
+{
+  "files": [
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/util/PromptVariantEditor.kt",
+      "replacements": [
+        {
+          "original": "ResourcesCompat.getColor(activity.resources, R.color.light_green, activity.theme)",
+          "replacement": "UiAppearance.color(activity.resources, activity.theme, R.attr.appDefaultPromptMarkerColor)",
+          "color": "light_green",
+          "role": "appDefaultPromptMarkerColor"
+        }
+      ],
+      "original_normalized_sha256": "2cb20136cefd04b8dedeeecdb2688ef61e5d4842dcc2e30e65320fb1f94581f2"
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/fragments/TileFragment.kt",
+      "replacements": [
+        {
+          "original": "ContextCompat.getColorStateList(requireActivity(), R.color.window_background)",
+          "replacement": "UiAppearance.colors(requireActivity(), R.attr.appWindowBackgroundColor)",
+          "color": "window_background",
+          "role": "appWindowBackgroundColor"
+        },
+        {
+          "original": "requireActivity().getColor(R.color.text_title_inv)",
+          "replacement": "UiAppearance.color(requireActivity(), R.attr.appSelectedTileTitleColor)",
+          "color": "text_title_inv",
+          "role": "appSelectedTileTitleColor"
+        },
+        {
+          "original": "requireActivity().getColor(R.color.text_subtitle_inv)",
+          "replacement": "UiAppearance.color(requireActivity(), R.attr.appSelectedTileSubtitleColor)",
+          "color": "text_subtitle_inv",
+          "role": "appSelectedTileSubtitleColor"
+        },
+        {
+          "original": "ContextCompat.getColorStateList(requireActivity(), R.color.accent_900)",
+          "replacement": "UiAppearance.colors(requireActivity(), R.attr.appAccentForegroundColor)",
+          "color": "accent_900",
+          "role": "appAccentForegroundColor"
+        },
+        {
+          "original": "requireActivity().getColor(R.color.text_title)",
+          "replacement": "UiAppearance.color(requireActivity(), R.attr.appTitleTextColor)",
+          "color": "text_title",
+          "role": "appTitleTextColor"
+        },
+        {
+          "original": "requireActivity().getColor(R.color.text_subtitle)",
+          "replacement": "UiAppearance.color(requireActivity(), R.attr.appSubtleTextColor)",
+          "color": "text_subtitle",
+          "role": "appSubtleTextColor"
+        },
+        {
+          "original": "ContextCompat.getColorStateList(requireActivity(), R.color.disabled_icon)",
+          "replacement": "UiAppearance.colors(requireActivity(), R.attr.appDisabledIconColor)",
+          "color": "disabled_icon",
+          "role": "appDisabledIconColor"
+        },
+        {
+          "original": "ContextCompat.getColorStateList(requireActivity(), R.color.window_background)",
+          "replacement": "UiAppearance.colors(requireActivity(), R.attr.appWindowBackgroundColor)",
+          "color": "window_background",
+          "role": "appWindowBackgroundColor"
+        },
+        {
+          "original": "requireActivity().getColor(R.color.text_title_inv)",
+          "replacement": "UiAppearance.color(requireActivity(), R.attr.appSelectedTileTitleColor)",
+          "color": "text_title_inv",
+          "role": "appSelectedTileTitleColor"
+        },
+        {
+          "original": "requireActivity().getColor(R.color.text_subtitle_inv)",
+          "replacement": "UiAppearance.color(requireActivity(), R.attr.appSelectedTileSubtitleColor)",
+          "color": "text_subtitle_inv",
+          "role": "appSelectedTileSubtitleColor"
+        },
+        {
+          "original": "ContextCompat.getColorStateList(requireActivity(), R.color.accent_900)",
+          "replacement": "UiAppearance.colors(requireActivity(), R.attr.appAccentForegroundColor)",
+          "color": "accent_900",
+          "role": "appAccentForegroundColor"
+        },
+        {
+          "original": "requireActivity().getColor(R.color.text_title)",
+          "replacement": "UiAppearance.color(requireActivity(), R.attr.appTitleTextColor)",
+          "color": "text_title",
+          "role": "appTitleTextColor"
+        },
+        {
+          "original": "requireActivity().getColor(R.color.text_subtitle)",
+          "replacement": "UiAppearance.color(requireActivity(), R.attr.appSubtleTextColor)",
+          "color": "text_subtitle",
+          "role": "appSubtleTextColor"
+        },
+        {
+          "original": "ContextCompat.getColorStateList(requireActivity(), R.color.window_background)",
+          "replacement": "UiAppearance.colors(requireActivity(), R.attr.appWindowBackgroundColor)",
+          "color": "window_background",
+          "role": "appWindowBackgroundColor"
+        },
+        {
+          "original": "requireActivity().getColor(R.color.text_title_inv)",
+          "replacement": "UiAppearance.color(requireActivity(), R.attr.appSelectedTileTitleColor)",
+          "color": "text_title_inv",
+          "role": "appSelectedTileTitleColor"
+        },
+        {
+          "original": "requireActivity().getColor(R.color.text_subtitle_inv)",
+          "replacement": "UiAppearance.color(requireActivity(), R.attr.appSelectedTileSubtitleColor)",
+          "color": "text_subtitle_inv",
+          "role": "appSelectedTileSubtitleColor"
+        },
+        {
+          "original": "ContextCompat.getColorStateList(requireActivity(), R.color.accent_900)",
+          "replacement": "UiAppearance.colors(requireActivity(), R.attr.appAccentForegroundColor)",
+          "color": "accent_900",
+          "role": "appAccentForegroundColor"
+        },
+        {
+          "original": "requireActivity().getColor(R.color.text_title)",
+          "replacement": "UiAppearance.color(requireActivity(), R.attr.appTitleTextColor)",
+          "color": "text_title",
+          "role": "appTitleTextColor"
+        },
+        {
+          "original": "requireActivity().getColor(R.color.text_subtitle)",
+          "replacement": "UiAppearance.color(requireActivity(), R.attr.appSubtleTextColor)",
+          "color": "text_subtitle",
+          "role": "appSubtleTextColor"
+        },
+        {
+          "original": "ContextCompat.getColorStateList(requireActivity(), R.color.disabled_icon)",
+          "replacement": "UiAppearance.colors(requireActivity(), R.attr.appDisabledIconColor)",
+          "color": "disabled_icon",
+          "role": "appDisabledIconColor"
+        },
+        {
+          "original": "ContextCompat.getColorStateList(requireActivity(), R.color.accent_900)",
+          "replacement": "UiAppearance.colors(requireActivity(), R.attr.appAccentForegroundColor)",
+          "color": "accent_900",
+          "role": "appAccentForegroundColor"
+        },
+        {
+          "original": "requireActivity().getColor(R.color.text_title)",
+          "replacement": "UiAppearance.color(requireActivity(), R.attr.appTitleTextColor)",
+          "color": "text_title",
+          "role": "appTitleTextColor"
+        },
+        {
+          "original": "requireActivity().getColor(R.color.text_subtitle)",
+          "replacement": "UiAppearance.color(requireActivity(), R.attr.appSubtleTextColor)",
+          "color": "text_subtitle",
+          "role": "appSubtleTextColor"
+        },
+        {
+          "original": "ContextCompat.getColorStateList(requireActivity(), R.color.window_background)",
+          "replacement": "UiAppearance.colors(requireActivity(), R.attr.appWindowBackgroundColor)",
+          "color": "window_background",
+          "role": "appWindowBackgroundColor"
+        },
+        {
+          "original": "requireActivity().getColor(R.color.text_title_inv)",
+          "replacement": "UiAppearance.color(requireActivity(), R.attr.appSelectedTileTitleColor)",
+          "color": "text_title_inv",
+          "role": "appSelectedTileTitleColor"
+        },
+        {
+          "original": "requireActivity().getColor(R.color.text_subtitle_inv)",
+          "replacement": "UiAppearance.color(requireActivity(), R.attr.appSelectedTileSubtitleColor)",
+          "color": "text_subtitle_inv",
+          "role": "appSelectedTileSubtitleColor"
+        }
+      ],
+      "original_normalized_sha256": "c355fb6e03d997e377e75bc33c8f2f60814e78407a9016cac624a52afa42844c"
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/EditPersonaActivity.kt",
+      "replacements": [
+        {
+          "original": "ContextCompat.getColor(iv.context, R.color.accent_900)",
+          "replacement": "UiAppearance.color(iv.context, R.attr.appAccentForegroundColor)",
+          "color": "accent_900",
+          "role": "appAccentForegroundColor"
+        },
+        {
+          "original": "resources.getColor(R.color.text_subtitle, theme)",
+          "replacement": "UiAppearance.color(resources, theme, R.attr.appSubtleTextColor)",
+          "color": "text_subtitle",
+          "role": "appSubtleTextColor"
+        },
+        {
+          "original": "resources.getColor(R.color.text_subtitle, theme)",
+          "replacement": "UiAppearance.color(resources, theme, R.attr.appSubtleTextColor)",
+          "color": "text_subtitle",
+          "role": "appSubtleTextColor"
+        }
+      ],
+      "original_normalized_sha256": "30aca12180a087e17587e0bb25341b29990fef74ae48ca4cdd07356565e525d5"
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/LoreBooksListActivity.kt",
+      "replacements": [
+        {
+          "original": "ResourcesCompat.getColor(resources, R.color.text_subtitle, theme)",
+          "replacement": "UiAppearance.color(resources, theme, R.attr.appSubtleTextColor)",
+          "color": "text_subtitle",
+          "role": "appSubtleTextColor"
+        }
+      ],
+      "original_normalized_sha256": "e986b801b87f764e7bad87afb1ea74d4cd8ad5fa1c6a5f5d869066ccfca95cf1"
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/MemoryAssistantActivity.kt",
+      "replacements": [
+        {
+          "original": "ResourcesCompat.getColor(resources, R.color.text_title, theme)",
+          "replacement": "UiAppearance.color(resources, theme, R.attr.appTitleTextColor)",
+          "color": "text_title",
+          "role": "appTitleTextColor"
+        }
+      ],
+      "original_normalized_sha256": "d7c7b7cb1c87e8aff2b06b7470257263f5b3d8e9be0051f125fd07cfbd4305c8"
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/LogsActivity.kt",
+      "replacements": [
+        {
+          "original": "androidx.core.content.res.ResourcesCompat.getColor(resources, R.color.light_red, theme)",
+          "replacement": "UiAppearance.color(resources, theme, R.attr.appLogErrorHighlightColor)",
+          "color": "light_red",
+          "role": "appLogErrorHighlightColor"
+        },
+        {
+          "original": "androidx.core.content.res.ResourcesCompat.getColor(resources, R.color.light_red, theme)",
+          "replacement": "UiAppearance.color(resources, theme, R.attr.appLogErrorHighlightColor)",
+          "color": "light_red",
+          "role": "appLogErrorHighlightColor"
+        }
+      ],
+      "original_normalized_sha256": "420ab54eb20290fbd8859d4e8064bef5015f1ccc54b6f7269e46e9814b65bb85"
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/adapters/PersonaListItemAdapter.kt",
+      "replacements": [
+        {
+          "original": "mContext.getColor(R.color.accent_900)",
+          "replacement": "UiAppearance.color(mContext, R.attr.appAccentForegroundColor)",
+          "color": "accent_900",
+          "role": "appAccentForegroundColor"
+        }
+      ],
+      "original_normalized_sha256": "e550c294fff011a8f93fbc2e7a21c47fdee6ce80b1f4930f4204e7f6978c0c5b"
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/adapters/ActivationPromptListItemAdapter.kt",
+      "replacements": [
+        {
+          "original": "mContext.getColor(R.color.text_title_inv)",
+          "replacement": "UiAppearance.color(mContext, R.attr.appSelectedTileTitleColor)",
+          "color": "text_title_inv",
+          "role": "appSelectedTileTitleColor"
+        },
+        {
+          "original": "mContext.getColor(R.color.text_subtitle_inv)",
+          "replacement": "UiAppearance.color(mContext, R.attr.appSelectedTileSubtitleColor)",
+          "color": "text_subtitle_inv",
+          "role": "appSelectedTileSubtitleColor"
+        },
+        {
+          "original": "mContext.getColor(R.color.window_background)",
+          "replacement": "UiAppearance.color(mContext, R.attr.appWindowBackgroundColor)",
+          "color": "window_background",
+          "role": "appWindowBackgroundColor"
+        },
+        {
+          "original": "mContext.getColor(R.color.accent_900)",
+          "replacement": "UiAppearance.color(mContext, R.attr.appAccentForegroundColor)",
+          "color": "accent_900",
+          "role": "appAccentForegroundColor"
+        },
+        {
+          "original": "mContext.getColor(R.color.text_subtitle)",
+          "replacement": "UiAppearance.color(mContext, R.attr.appSubtleTextColor)",
+          "color": "text_subtitle",
+          "role": "appSubtleTextColor"
+        },
+        {
+          "original": "mContext.getColor(R.color.accent_900)",
+          "replacement": "UiAppearance.color(mContext, R.attr.appAccentForegroundColor)",
+          "color": "accent_900",
+          "role": "appAccentForegroundColor"
+        }
+      ],
+      "original_normalized_sha256": "dbdd9c79dbb397900a275670bd5b8dc8e5c8a6bf99f8c1a4fe685c8ed7400a9f"
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/adapters/SystemPromptListItemAdapter.kt",
+      "replacements": [
+        {
+          "original": "mContext.getColor(R.color.text_title_inv)",
+          "replacement": "UiAppearance.color(mContext, R.attr.appSelectedTileTitleColor)",
+          "color": "text_title_inv",
+          "role": "appSelectedTileTitleColor"
+        },
+        {
+          "original": "mContext.getColor(R.color.accent_900)",
+          "replacement": "UiAppearance.color(mContext, R.attr.appAccentForegroundColor)",
+          "color": "accent_900",
+          "role": "appAccentForegroundColor"
+        }
+      ],
+      "original_normalized_sha256": "82953ae47d75a81f28ba04c8f09d3c1242a79f0384e8a67e492b5fe481fd3406"
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/adapters/ChatListAdapter.kt",
+      "replacements": [
+        {
+          "original": "ContextCompat.getColor(mContext.requireActivity(), R.color.accent_900)",
+          "replacement": "UiAppearance.color(mContext.requireActivity(), R.attr.appAccentForegroundColor)",
+          "color": "accent_900",
+          "role": "appAccentForegroundColor"
+        }
+      ],
+      "original_normalized_sha256": "3d2a92599bd390108a062a4797323c584b706568597403e9de973b20c08d6d66"
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/adapters/FavoriteModelListAdapter.kt",
+      "replacements": [
+        {
+          "original": "ContextCompat.getColor(context, R.color.accent_250)",
+          "replacement": "UiAppearance.color(context, R.attr.appModelSelectedTextColor)",
+          "color": "accent_250",
+          "role": "appModelSelectedTextColor"
+        },
+        {
+          "original": "ContextCompat.getColor(context, R.color.text)",
+          "replacement": "UiAppearance.color(context, R.attr.appTextColor)",
+          "color": "text",
+          "role": "appTextColor"
+        }
+      ],
+      "original_normalized_sha256": "bc1f4091e97b542e21071d8acdb7abda408e55332102a8d0635ca7d1e2e36951"
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/adapters/ModelListAdapter.kt",
+      "replacements": [
+        {
+          "original": "ContextCompat.getColor(context, R.color.accent_250)",
+          "replacement": "UiAppearance.color(context, R.attr.appModelSelectedTextColor)",
+          "color": "accent_250",
+          "role": "appModelSelectedTextColor"
+        },
+        {
+          "original": "ContextCompat.getColor(context, R.color.text)",
+          "replacement": "UiAppearance.color(context, R.attr.appTextColor)",
+          "color": "text",
+          "role": "appTextColor"
+        }
+      ],
+      "original_normalized_sha256": "fc2a73d3a43867a38d5ec967433b39add497540a314e0c42f520b884656c3dc6"
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/fragments/dialogs/ProfileImageDetailBottomSheetDialogFragment.kt",
+      "replacements": [
+        {
+          "original": "resources.getColor(R.color.text, requireContext().theme)",
+          "replacement": "UiAppearance.color(resources, requireContext().theme, R.attr.appTextColor)",
+          "color": "text",
+          "role": "appTextColor"
+        }
+      ],
+      "original_normalized_sha256": "11def95e7fcf2e9368847921192aedfccb96a1450713384eca740dd7aeba93b9"
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/fragments/tabs/ChatsListFragment.kt",
+      "replacements": [
+        {
+          "original": "ResourcesCompat.getColor(mContext?.resources ?: return, R.color.transparent, mContext?.theme)",
+          "replacement": "UiAppearance.color(mContext?.resources ?: return, mContext?.theme, R.attr.appTransparentColor)",
+          "color": "transparent",
+          "role": "appTransparentColor"
+        },
+        {
+          "original": "ResourcesCompat.getColor(mContext?.resources?: return, R.color.pin_tint, mContext?.theme)",
+          "replacement": "UiAppearance.color(mContext?.resources?: return, mContext?.theme, R.attr.appSwipePinBackgroundColor)",
+          "color": "pin_tint",
+          "role": "appSwipePinBackgroundColor"
+        },
+        {
+          "original": "ResourcesCompat.getColor(mContext?.resources?: return, R.color.pin_tint_active, mContext?.theme)",
+          "replacement": "UiAppearance.color(mContext?.resources?: return, mContext?.theme, R.attr.appSwipePinActiveBackgroundColor)",
+          "color": "pin_tint_active",
+          "role": "appSwipePinActiveBackgroundColor"
+        },
+        {
+          "original": "ResourcesCompat.getColor(mContext?.resources?: return, R.color.delete_tint, mContext?.theme)",
+          "replacement": "UiAppearance.color(mContext?.resources?: return, mContext?.theme, R.attr.appSwipeDeleteBackgroundColor)",
+          "color": "delete_tint",
+          "role": "appSwipeDeleteBackgroundColor"
+        },
+        {
+          "original": "ResourcesCompat.getColor(mContext?.resources?: return, R.color.delete_tint_active, mContext?.theme)",
+          "replacement": "UiAppearance.color(mContext?.resources?: return, mContext?.theme, R.attr.appSwipeDeleteActiveBackgroundColor)",
+          "color": "delete_tint_active",
+          "role": "appSwipeDeleteActiveBackgroundColor"
+        }
+      ],
+      "original_normalized_sha256": "ebb097eb7c4a51a5766b1acfaaed394a39985abbe84418f251ee5e6deef8dd2c"
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/memory/EditUserPersonaActivity.kt",
+      "replacements": [
+        {
+          "original": "ContextCompat.getColor(iv.context, R.color.accent_900)",
+          "replacement": "UiAppearance.color(iv.context, R.attr.appAccentForegroundColor)",
+          "color": "accent_900",
+          "role": "appAccentForegroundColor"
+        }
+      ],
+      "original_normalized_sha256": "8cf7a6a385efcd61b538970a0fbc997c4a488db507aee42bde31c38e161f17a3"
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/memory/MemoryPossibleMatchReviewActivity.kt",
+      "replacements": [
+        {
+          "original": "ResourcesCompat.getColor(resources, R.color.text_subtitle, theme)",
+          "replacement": "UiAppearance.color(resources, theme, R.attr.appSubtleTextColor)",
+          "color": "text_subtitle",
+          "role": "appSubtleTextColor"
+        }
+      ],
+      "original_normalized_sha256": "c91a52b719f8f8a56529857a4ea58cd868e49c703cedd7d9c126e4f99ca3e39b"
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/memory/MemoryEditorActivity.kt",
+      "replacements": [
+        {
+          "original": "ResourcesCompat.getColor(resources, R.color.text_title, theme)",
+          "replacement": "UiAppearance.color(resources, theme, R.attr.appTitleTextColor)",
+          "color": "text_title",
+          "role": "appTitleTextColor"
+        }
+      ],
+      "original_normalized_sha256": "acca102f5a88e1379f0effbe6fc8856b3c75a2d1539602a53fb9c13acdded107"
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/memory/WorldDetailActivity.kt",
+      "replacements": [
+        {
+          "original": "ResourcesCompat.getColor(resources, R.color.text_title, theme)",
+          "replacement": "UiAppearance.color(resources, theme, R.attr.appTitleTextColor)",
+          "color": "text_title",
+          "role": "appTitleTextColor"
+        }
+      ],
+      "original_normalized_sha256": "1eba53dcc0dc839806f75ef2ae8e65ae63fca196b5a56b7bb0e4623486b00960"
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/memory/CharacterCardActivity.kt",
+      "replacements": [
+        {
+          "original": "ContextCompat.getColor(iv.context, R.color.accent_900)",
+          "replacement": "UiAppearance.color(iv.context, R.attr.appAccentForegroundColor)",
+          "color": "accent_900",
+          "role": "appAccentForegroundColor"
+        }
+      ],
+      "original_normalized_sha256": "5d76c270ab9beb9a3997e8b445c2a9c5eb921658bd0f5142facc1610dbaa2733"
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/adapters/memory/ProfileImageRowAdapter.kt",
+      "replacements": [
+        {
+          "original": "ContextCompat.getColor(iv.context, R.color.accent_900)",
+          "replacement": "UiAppearance.color(iv.context, R.attr.appAccentForegroundColor)",
+          "color": "accent_900",
+          "role": "appAccentForegroundColor"
+        }
+      ],
+      "original_normalized_sha256": "4cf7d7fe9be9ca5374da3894ac9068252e228398d9fa73a4da5fb7bc81ba7f0e"
+    }
+  ],
+  "palette_aliases": {
+    "appDefaultPromptMarkerColor": "@color/light_green",
+    "appAccentForegroundColor": "@color/accent_900",
+    "appSwipePinActiveBackgroundColor": "@color/pin_tint_active",
+    "appTextColor": "@color/text",
+    "appSwipePinBackgroundColor": "@color/pin_tint",
+    "appSelectedTileTitleColor": "@color/text_title_inv",
+    "appTransparentColor": "@color/transparent",
+    "appDisabledIconColor": "@color/disabled_icon",
+    "appLogErrorHighlightColor": "@color/light_red",
+    "appModelSelectedTextColor": "@color/accent_250",
+    "appSubtleTextColor": "@color/text_subtitle",
+    "appSelectedTileSubtitleColor": "@color/text_subtitle_inv",
+    "appTitleTextColor": "@color/text_title",
+    "appSwipeDeleteActiveBackgroundColor": "@color/delete_tint_active",
+    "appSwipeDeleteBackgroundColor": "@color/delete_tint",
+    "appWindowBackgroundColor": "@color/window_background"
+  }
+}

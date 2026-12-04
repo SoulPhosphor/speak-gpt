@@ -1,22 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- One read-only message in the conversation preview. Tapping it goes to
      that exact message in the chat. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ViewConversationPreviewMessage_1" xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?attr/selectableItemBackground"
     android:clickable="true"
     android:focusable="true"
     android:orientation="vertical"
-    android:paddingHorizontal="20dp"
-    android:paddingVertical="10dp">
-
+    >
     <TextView
         android:id="@+id/preview_speaker"
         style="@style/Widget.App.Field.Label" />
-
-    <TextView
+    <TextView style="@style/Widget.App.Preserved.TextView.ViewConversationPreviewMessage_PreviewText"
         android:id="@+id/preview_text"
-        style="@style/Widget.App.Screen.Intro"
-        android:paddingTop="4dp" />
+         />
 </LinearLayout>

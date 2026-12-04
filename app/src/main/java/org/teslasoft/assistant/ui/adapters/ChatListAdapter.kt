@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.adapters
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import org.teslasoft.assistant.preferences.damaged.DamagedChatOperation
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -450,7 +452,7 @@ class ChatListAdapter(
             initModelName(model)
 
             if (bulkActionMode && (projection["selected"] ?: "false") == "true") {
-                updateCard(root, icon, pinMarker, R.color.accent_300, R.color.accent_900, chatMessage, true)
+                updateCard(root, icon, pinMarker, R.attr.appSelectedChatBackgroundColor, R.attr.appAccentForegroundColor, chatMessage, true)
             } else {
                 reloadCards(chatMessage)
             }
@@ -489,7 +491,7 @@ class ChatListAdapter(
                 animation.startOffset = 50
                 itemView.startAnimation(animation)
             } else {
-                itemView.alpha = 1f
+                itemView.alpha = UiAppearance.opacity(itemView.context, R.attr.appPreservedChatListAdapterItemViewAlphaOpacity1)
             }
         }
 
@@ -551,7 +553,7 @@ class ChatListAdapter(
             } else {
                 setBulkActionMode(true)
                 projection["selected"] = "true"
-                updateCard(root, icon, pinMarker, R.color.accent_300, R.color.accent_900, chatMessage, true)
+                updateCard(root, icon, pinMarker, R.attr.appSelectedChatBackgroundColor, R.attr.appAccentForegroundColor, chatMessage, true)
             }
 
             listener?.onBulkSelectionChanged(position, (projection["selected"] ?: "false") == "true")
@@ -579,40 +581,40 @@ class ChatListAdapter(
         private fun reloadCards(chatMessage: HashMap<String, String>) {
             when (textModel.text) {
                 "O1", "O3" -> {
-                    updateCard(root, icon, pinMarker, R.color.tint_epic, R.color.gpt_icon_epic, chatMessage, false)
+                    updateCard(root, icon, pinMarker, R.attr.appAvatarEpicBackgroundColor, R.attr.appAvatarEpicForegroundColor, chatMessage, false)
                 }
 
                 "GPT 4", "GEMINI" -> {
-                    updateCard(root, icon, pinMarker, R.color.tint_red, R.color.gpt_icon_red, chatMessage, false)
+                    updateCard(root, icon, pinMarker, R.attr.appAvatarRedBackgroundColor, R.attr.appAvatarRedForegroundColor, chatMessage, false)
                 }
 
                 "GPT 3.5 Turbo", "GEMMA" -> {
-                    updateCard(root, icon, pinMarker, R.color.tint_yellow, R.color.gpt_icon_yellow, chatMessage, false)
+                    updateCard(root, icon, pinMarker, R.attr.appAvatarYellowBackgroundColor, R.attr.appAvatarYellowForegroundColor, chatMessage, false)
                 }
 
                 "PERPLEXITY" -> {
-                    updateCard(root, icon, pinMarker, R.color.tint_purple, R.color.gpt_icon_purple, chatMessage, false)
+                    updateCard(root, icon, pinMarker, R.attr.appAvatarPurpleBackgroundColor, R.attr.appAvatarPurpleForegroundColor, chatMessage, false)
                 }
 
                 "GPT 4 Turbo", "CLAUDE" -> {
-                    updateCard(root, icon, pinMarker, R.color.tint_green, R.color.gpt_icon_green, chatMessage, false)
+                    updateCard(root, icon, pinMarker, R.attr.appAvatarGreenBackgroundColor, R.attr.appAvatarGreenForegroundColor, chatMessage, false)
                 }
 
                 "MISTRAL", "META" -> {
-                    updateCard(root, icon, pinMarker, R.color.tint_orange, R.color.gpt_icon_orange, chatMessage, false)
+                    updateCard(root, icon, pinMarker, R.attr.appAvatarOrangeBackgroundColor, R.attr.appAvatarOrangeForegroundColor, chatMessage, false)
                 }
 
                 "CUSTOM" -> {
-                    updateCard(root, icon, pinMarker, R.color.tint_blue, R.color.gpt_icon_blue, chatMessage, false)
+                    updateCard(root, icon, pinMarker, R.attr.appAvatarBlueBackgroundColor, R.attr.appAvatarBlueForegroundColor, chatMessage, false)
                 }
 
                 "GPT 4o", "DEEPSEEK" -> {
-                    updateCard(root, icon, pinMarker, R.color.tint_cyan, R.color.gpt_icon_cyan, chatMessage, false)
+                    updateCard(root, icon, pinMarker, R.attr.appAvatarCyanBackgroundColor, R.attr.appAvatarCyanForegroundColor, chatMessage, false)
                 }
 
                 else -> {
                     icon.setImageResource(R.drawable.chatgpt_icon)
-                    DrawableCompat.setTint(icon.getDrawable(), ContextCompat.getColor(mContext.requireActivity(), R.color.accent_900))
+                    DrawableCompat.setTint(icon.getDrawable(), UiAppearance.color(mContext.requireActivity(), R.attr.appAccentForegroundColor))
                     // This branch does not route through updateCard(), so apply
                     // the Companion override here too.
                     applyCompanionOverride()
@@ -658,18 +660,18 @@ class ChatListAdapter(
 
         private fun updateCard(selector: MaterialCardView, icon: ImageView, pin: ImageView, tintColor: Int, iconColor: Int, chatMessage: HashMap<String, String>, isSelected: Boolean) {
             if (isSelected) {
-                selector.backgroundTintList = ColorStateList.valueOf(mContext.requireActivity().getColor(R.color.accent_300) + 0x99000000.toInt()) // Kotlin programming language bug (actually integer can handle values from -0x80000000 to 0x7FFFFFFF)
+                selector.backgroundTintList = ColorStateList.valueOf(UiAppearance.color(mContext.requireActivity(), R.attr.appSelectedChatBackgroundColor) + 0x99000000.toInt()) // Kotlin programming language bug (actually integer can handle values from -0x80000000 to 0x7FFFFFFF)
             } else {
-                selector.backgroundTintList = ColorStateList.valueOf(mContext.requireActivity().getColor(tintColor) - 0x11000000)
+                selector.backgroundTintList = ColorStateList.valueOf(UiAppearance.color(mContext.requireActivity(), tintColor) - 0x11000000)
             }
 
             icon.background = getAccentDrawable(
-                ContextCompat.getDrawable(mContext.requireActivity(), getResourceFromModelName())!!, mContext.requireActivity().getColor(tintColor))
+                ContextCompat.getDrawable(mContext.requireActivity(), getResourceFromModelName())!!, UiAppearance.color(mContext.requireActivity(), tintColor))
 
-            DrawableCompat.setTint(pin.getDrawable(), ContextCompat.getColor(mContext.requireActivity(), iconColor))
+            DrawableCompat.setTint(pin.getDrawable(), UiAppearance.color(mContext.requireActivity(), iconColor))
 
             if (preferences?.getAvatarTypeByChatId(ChatPreferences.storedChatId(chatMessage), mContext.requireActivity()) == "builtin") {
-                DrawableCompat.setTint(icon.getDrawable(), ContextCompat.getColor(mContext.requireActivity(), iconColor))
+                DrawableCompat.setTint(icon.getDrawable(), UiAppearance.color(mContext.requireActivity(), iconColor))
             }
 
             applyCompanionOverride()

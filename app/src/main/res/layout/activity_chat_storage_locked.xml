@@ -14,51 +14,38 @@
   ~ See the License for the specific language governing permissions and
   ~ limitations under the License.
   -->
-
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true">
-
-    <LinearLayout
+    <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityChatStorageLocked_2"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:gravity="center"
-        android:padding="32dp">
-
-        <TextView
+        >
+        <TextView style="@style/Widget.App.Preserved.TextView.ActivityChatStorageLocked_StorageLockedTitle"
             android:id="@+id/storage_locked_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/chat_storage_locked_title"
             android:textAppearance="?attr/textAppearanceHeadlineSmall"
-            android:textColor="?attr/colorOnSurface"
-            android:gravity="center" />
-
-        <TextView
+             />
+        <TextView style="@style/Widget.App.Preserved.TextView.ActivityChatStorageLocked_StorageLockedBody"
             android:id="@+id/storage_locked_body"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
             android:text="@string/chat_storage_locked_body"
             android:textAppearance="?attr/textAppearanceBodyLarge"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:gravity="center" />
-
-        <com.google.android.material.button.MaterialButton
+             />
+        <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityChatStorageLocked_BtnStorageLockedRetry"
             android:id="@+id/btn_storage_locked_retry"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
             android:text="@string/chat_storage_locked_retry" />
-
-        <com.google.android.material.button.MaterialButton
+        <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityCampaignDetail_BtnCampaignTeardown"
             android:id="@+id/btn_storage_locked_view_log"
-            style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
             android:text="@string/chat_storage_locked_view_log" />
     </LinearLayout>
 </ScrollView>

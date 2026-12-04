@@ -5,6 +5,8 @@
 
 package org.teslasoft.assistant.ui.adapters.generatedimages
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.View
@@ -91,7 +93,7 @@ class GeneratedImageGalleryAdapter(
             date.text = ""
             badge.visibility = View.GONE
             badgeIcon.setImageDrawable(null)
-            itemView.alpha = 1f
+            itemView.alpha = UiAppearance.opacity(itemView.context, R.attr.appPreservedGeneratedImageGalleryAdapterItemViewAlphaOpacity1)
             itemView.isEnabled = true
             itemView.isSelected = false
             itemView.contentDescription = null
@@ -118,12 +120,12 @@ class GeneratedImageGalleryAdapter(
                 badgeIcon.setImageResource(if (selected) R.drawable.ic_done else R.drawable.ic_lock)
                 ImageViewCompat.setImageTintList(
                     badgeIcon,
-                    ColorStateList.valueOf(android.graphics.Color.WHITE)
+                    ColorStateList.valueOf(UiAppearance.color(itemView.context, R.attr.appGalleryBadgeIconColor))
                 )
             }
 
             val selectable = selectionMode && !record.locked
-            itemView.alpha = if (selectionMode && !selectable) 0.6f else 1f
+            itemView.alpha = if (selectionMode && !selectable) UiAppearance.opacity(itemView.context, R.attr.appPreservedGeneratedImageGalleryAdapterItemViewAlphaOpacity0p6) else UiAppearance.opacity(itemView.context, R.attr.appPreservedGeneratedImageGalleryAdapterItemViewAlphaOpacity1)
             itemView.isEnabled = !selectionMode || selectable
             itemView.isSelected = selected
             val context = itemView.context

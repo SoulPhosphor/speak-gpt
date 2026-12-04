@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -378,7 +380,7 @@ class ChatOutlineActivity : FragmentActivity() {
             )
             tab.text = outlines[index].name
             tab.background = PromptTabBackground(
-                if (shown) surface else Color.TRANSPARENT,
+                if (shown) surface else UiAppearance.color(this@ChatOutlineActivity, R.attr.appTransparentColor),
                 outlineColor,
                 strokeWidth,
                 slant

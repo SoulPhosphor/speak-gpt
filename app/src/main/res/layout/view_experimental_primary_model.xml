@@ -15,11 +15,9 @@
                 android:contentDescription="@string/experimental_make_primary" />
         </LinearLayout>
     </LinearLayout>
-    <TextView android:id="@+id/experimental_model_remove"
-        style="@style/Widget.App.QuickSettings.Segment.Bottom"
+    <TextView style="@style/Widget.App.Preserved.TextView.ViewExperimentalPrimaryModel_ExperimentalModelRemove" android:id="@+id/experimental_model_remove"
         android:textAppearance="@style/TextAppearance.Material3.BodyLarge"
-        android:textColor="?attr/colorPrimary"
         android:text="@string/experimental_remove_model"
-        android:gravity="center" android:clickable="true" android:focusable="true"
-        android:minHeight="@dimen/parallel_response_tab_touch_target" />
+         android:clickable="true" android:focusable="true"
+         />
 </LinearLayout>

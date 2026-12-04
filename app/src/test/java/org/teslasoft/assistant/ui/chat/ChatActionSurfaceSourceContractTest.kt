@@ -7,7 +7,7 @@
 
 package org.teslasoft.assistant.ui.chat
 
-import org.teslasoft.assistant.testing.readChatSource
+import org.teslasoft.assistant.testing.readStyledLayoutSource
 
 import java.io.File
 import org.junit.Assert.assertTrue
@@ -317,7 +317,7 @@ class ChatActionSurfaceSourceContractTest {
             File(System.getProperty("user.dir"), "src/$relative"),
             File(System.getProperty("user.dir"), "app/src/$relative")
         )
-        return candidates.firstOrNull(File::isFile)?.readChatSource()
+        return candidates.firstOrNull(File::isFile)?.readStyledLayoutSource()
             ?: error("Could not locate $relative")
     }
 }

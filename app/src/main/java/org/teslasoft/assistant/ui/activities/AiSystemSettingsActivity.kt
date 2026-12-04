@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
@@ -190,17 +192,17 @@ class AiSystemSettingsActivity : SettingsPageActivity() {
         if (Build.VERSION.SDK_INT < 35) return
         try {
             actionBar?.setPadding(
-                0,
+                UiAppearance.pixels(this@AiSystemSettingsActivity.resources, R.dimen.preserved_runtime_ai_system_settings_activity_appearance_1),
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.statusBars()).top,
-                0,
-                0
+                UiAppearance.pixels(this@AiSystemSettingsActivity.resources, R.dimen.preserved_runtime_ai_system_settings_activity_appearance_2),
+                UiAppearance.pixels(this@AiSystemSettingsActivity.resources, R.dimen.preserved_runtime_ai_system_settings_activity_appearance_3)
             )
             val scroll = findViewById<ScrollView>(R.id.scroll)
             scroll?.setPadding(
-                0,
-                0,
-                0,
-                window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom + pxToDp(24)
+                UiAppearance.pixels(this@AiSystemSettingsActivity.resources, R.dimen.preserved_runtime_ai_system_settings_activity_appearance_4),
+                UiAppearance.pixels(this@AiSystemSettingsActivity.resources, R.dimen.preserved_runtime_ai_system_settings_activity_appearance_5),
+                UiAppearance.pixels(this@AiSystemSettingsActivity.resources, R.dimen.preserved_runtime_ai_system_settings_activity_appearance_6),
+                window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom + UiAppearance.pixels(this@AiSystemSettingsActivity.resources, R.dimen.preserved_runtime_ai_system_settings_activity_spacing_1)
             )
         } catch (_: Exception) { /* unused */ }
     }

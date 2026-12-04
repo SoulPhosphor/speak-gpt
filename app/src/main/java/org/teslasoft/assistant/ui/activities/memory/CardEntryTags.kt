@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities.memory
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
@@ -49,15 +51,15 @@ object CardEntryTags {
 
         val accent = MaterialColors.getColor(group, androidx.appcompat.R.attr.colorPrimary)
         val dm = group.resources.displayMetrics
-        val corner = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 4f, dm)
-        val strokeW = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 1f, dm)
+        val corner = UiAppearance.dimension(group.resources, R.dimen.preserved_tag_chip_corner_radius)
+        val strokeW = UiAppearance.dimension(group.resources, R.dimen.preserved_tag_chip_stroke_width)
 
         for (tag in tags) {
             val chip = Chip(activity).apply {
                 text = tag.name
                 setTextColor(accent)
                 androidx.core.widget.TextViewCompat.setTextAppearance(this, R.style.TextAppearance_App_Body)
-                chipBackgroundColor = ColorStateList.valueOf(Color.TRANSPARENT)
+                chipBackgroundColor = ColorStateList.valueOf(UiAppearance.color(activity, R.attr.appTransparentColor))
                 chipStrokeColor = ColorStateList.valueOf(accent)
                 chipStrokeWidth = strokeW
                 chipCornerRadius = corner

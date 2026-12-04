@@ -21,89 +21,54 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
-
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <androidx.constraintlayout.widget.ConstraintLayout style="@style/Widget.App.Preserved.ConstraintLayout.ViewActivationPromptItem_Ui"
         android:id="@+id/ui"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginVertical="8dp"
-        android:background="@drawable/btn_accent_tonal_selector_v3"
-        android:backgroundTint="?attr/colorSecondaryContainer"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
-
-        <com.google.android.material.checkbox.MaterialCheckBox
+        <com.google.android.material.checkbox.MaterialCheckBox style="@style/Widget.App.Preserved.MaterialCheckBox.ViewLorebookBook_CheckPick"
             android:id="@+id/check_pick"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
             android:clickable="false"
             android:focusable="false"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
-
-        <TextView
+        <TextView style="@style/Widget.App.Preserved.TextView.ViewActivationPromptItem_ActivationLabel"
             android:id="@+id/book_name"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginTop="12dp"
-            android:layout_marginEnd="8dp"
             android:ellipsize="end"
             android:lines="1"
             android:text="@string/label_lorebook"
-            android:textColor="?attr/colorPrimary"
-            android:textSize="18sp"
-            android:textStyle="bold"
             app:layout_constraintEnd_toStartOf="@+id/btn_edit_book"
             app:layout_constraintStart_toEndOf="@+id/check_pick"
             app:layout_constraintTop_toTopOf="parent" />
-
-        <TextView
+        <TextView style="@style/Widget.App.Preserved.TextView.ViewLorebookBook_BookCount"
             android:id="@+id/book_count"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginEnd="8dp"
-            android:layout_marginTop="2dp"
             android:ellipsize="end"
             android:maxLines="2"
             android:text="@string/lorebook_memory_count_zero"
-            android:textColor="?attr/appSubtleTextColor"
-            android:textSize="14sp"
             app:layout_constraintEnd_toStartOf="@+id/btn_edit_book"
             app:layout_constraintStart_toStartOf="@+id/book_name"
             app:layout_constraintTop_toBottomOf="@+id/book_name" />
-
-        <TextView
+        <TextView style="@style/Widget.App.Preserved.TextView.ViewLorebookBook_BookDescription"
             android:id="@+id/book_description"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginEnd="8dp"
-            android:layout_marginTop="2dp"
-            android:layout_marginBottom="12dp"
             android:ellipsize="end"
             android:maxLines="2"
-            android:textColor="?attr/appSubtleTextColor"
-            android:textSize="13sp"
             android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@+id/btn_edit_book"
             app:layout_constraintStart_toStartOf="@+id/book_name"
             app:layout_constraintTop_toBottomOf="@+id/book_count" />
-
-        <ImageButton
+        <ImageButton style="@style/Widget.App.Preserved.ImageButton.ViewLorebookBook_BtnEditBook"
             android:id="@+id/btn_edit_book"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
-            android:layout_marginEnd="12dp"
-            android:background="@drawable/btn_accent_tonal_selector_v7"
             android:contentDescription="@string/label_edit_lorebook"
             android:src="@drawable/ic_settings"
             android:tooltipText="@string/label_edit_lorebook"
@@ -111,6 +76,5 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent"
             app:srcCompat="@drawable/ic_settings" />
-
     </androidx.constraintlayout.widget.ConstraintLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

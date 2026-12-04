@@ -7,6 +7,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.os.Build
@@ -194,7 +196,7 @@ class ActiveMemoriesActivity : FragmentActivity() {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
-                bottomMargin = if (index < references.lastIndex) dp(16) else 0
+                bottomMargin = if (index < references.lastIndex) UiAppearance.pixels(this@ActiveMemoriesActivity.resources, R.dimen.preserved_runtime_active_memories_activity_spacing_1) else 0
             })
         }
     }
@@ -232,7 +234,7 @@ class ActiveMemoriesActivity : FragmentActivity() {
     private fun labeledText(label: String, body: String): CharSequence {
         val prefix = "$label:"
         return SpannableString("$prefix $body").apply {
-            setSpan(StyleSpan(Typeface.BOLD), 0, prefix.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(StyleSpan(UiAppearance.integer(this@ActiveMemoriesActivity, R.attr.appActiveMemoriesActivityBoldTextStyle)), 0, prefix.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
     }
 
@@ -252,12 +254,12 @@ class ActiveMemoriesActivity : FragmentActivity() {
         if (Build.VERSION.SDK_INT < 35) return
         try {
             val insets = window.decorView.rootWindowInsets
-            actionBar.setPadding(0, insets.getInsets(WindowInsets.Type.statusBars()).top, 0, 0)
+            actionBar.setPadding(UiAppearance.pixels(this@ActiveMemoriesActivity.resources, R.dimen.preserved_runtime_active_memories_activity_appearance_1), insets.getInsets(WindowInsets.Type.statusBars()).top, UiAppearance.pixels(this@ActiveMemoriesActivity.resources, R.dimen.preserved_runtime_active_memories_activity_appearance_2), UiAppearance.pixels(this@ActiveMemoriesActivity.resources, R.dimen.preserved_runtime_active_memories_activity_appearance_3))
             scroll.setPadding(
-                0,
-                0,
-                0,
-                insets.getInsets(WindowInsets.Type.navigationBars()).bottom + dp(24)
+                UiAppearance.pixels(this@ActiveMemoriesActivity.resources, R.dimen.preserved_runtime_active_memories_activity_appearance_4),
+                UiAppearance.pixels(this@ActiveMemoriesActivity.resources, R.dimen.preserved_runtime_active_memories_activity_appearance_5),
+                UiAppearance.pixels(this@ActiveMemoriesActivity.resources, R.dimen.preserved_runtime_active_memories_activity_appearance_6),
+                insets.getInsets(WindowInsets.Type.navigationBars()).bottom + UiAppearance.pixels(this@ActiveMemoriesActivity.resources, R.dimen.preserved_runtime_active_memories_activity_spacing_2)
             )
         } catch (_: Exception) { /* Window insets are not available yet. */ }
     }

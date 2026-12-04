@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities.memory
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import org.teslasoft.assistant.ui.util.ScreenChrome
 
 import androidx.activity.addCallback
@@ -328,9 +330,9 @@ class MemoryPossibleMatchReviewActivity : SettingsPageActivity() {
     private fun addIntro(parent: LinearLayout) {
         val tv = TextView(this).apply {
             text = getString(R.string.mem_review_intro)
-            setTextColor(ResourcesCompat.getColor(resources, R.color.text_subtitle, theme))
+            setTextColor(UiAppearance.color(resources, theme, R.attr.appSubtleTextColor))
             androidx.core.widget.TextViewCompat.setTextAppearance(this, R.style.TextAppearance_App_BodySmall)
-            val h = dp(20); setPadding(h, dp(4), h, dp(12))
+            val h = UiAppearance.pixels(this@MemoryPossibleMatchReviewActivity.resources, R.dimen.preserved_runtime_memory_possible_match_review_activity_spacing_1); setPadding(h, UiAppearance.pixels(this@MemoryPossibleMatchReviewActivity.resources, R.dimen.preserved_runtime_memory_possible_match_review_activity_spacing_2), h, UiAppearance.pixels(this@MemoryPossibleMatchReviewActivity.resources, R.dimen.preserved_runtime_memory_possible_match_review_activity_spacing_3))
         }
         parent.addView(tv)
     }
@@ -340,8 +342,8 @@ class MemoryPossibleMatchReviewActivity : SettingsPageActivity() {
             this.text = text
             setTextColor(com.google.android.material.color.MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary))
             androidx.core.widget.TextViewCompat.setTextAppearance(this, R.style.TextAppearance_App_BodyMedium)
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setPadding(dp(20), dp(12), dp(20), dp(4))
+            setTypeface(typeface, UiAppearance.integer(this@MemoryPossibleMatchReviewActivity, R.attr.appMemoryPossibleMatchReviewActivityBoldTextStyle))
+            setPadding(UiAppearance.pixels(this@MemoryPossibleMatchReviewActivity.resources, R.dimen.preserved_runtime_memory_possible_match_review_activity_spacing_4), UiAppearance.pixels(this@MemoryPossibleMatchReviewActivity.resources, R.dimen.preserved_runtime_memory_possible_match_review_activity_spacing_5), UiAppearance.pixels(this@MemoryPossibleMatchReviewActivity.resources, R.dimen.preserved_runtime_memory_possible_match_review_activity_spacing_6), UiAppearance.pixels(this@MemoryPossibleMatchReviewActivity.resources, R.dimen.preserved_runtime_memory_possible_match_review_activity_spacing_7))
         }
         parent.addView(tv)
         return tv

@@ -1,5 +1,7 @@
 package org.teslasoft.assistant.ui.adapters
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.graphics.Typeface
 import android.text.Spannable
 import android.text.SpannableString
@@ -122,7 +124,7 @@ class SearchResultAdapter(
                 val end = (range.last + 1).coerceIn(start, text.length)
                 if (start < end) {
                     value.setSpan(BackgroundColorSpan(color), start, end, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-                    value.setSpan(StyleSpan(Typeface.BOLD), start, end, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    value.setSpan(StyleSpan(UiAppearance.integer(activity, R.attr.appSearchResultAdapterBoldTextStyle)), start, end, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
             }
             return value

@@ -7,6 +7,8 @@
 
 package org.teslasoft.assistant.ui.util
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Context
 import android.view.LayoutInflater
 import android.widget.LinearLayout
@@ -34,7 +36,7 @@ object ChangeUsernameDialog {
         save.setText(R.string.btn_save)
 
         val container = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
+            orientation = UiAppearance.integer(context, R.attr.appChangeUsernameDialogPreservedAppearance1)
             addView(body)
             addView(actions)
         }

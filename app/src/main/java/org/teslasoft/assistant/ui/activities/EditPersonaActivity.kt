@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -403,7 +405,7 @@ class EditPersonaActivity : SettingsPageActivity() {
             // accent_900 is the app's established glyph tint - a plain color
             // resource, avoiding the material colorPrimary code-side resolution
             // failure this project has hit in CI before.
-            iv.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(iv.context, R.color.accent_900))
+            iv.imageTintList = ColorStateList.valueOf(UiAppearance.color(iv.context, R.attr.appAccentForegroundColor))
         }
     }
 
@@ -543,10 +545,10 @@ class EditPersonaActivity : SettingsPageActivity() {
             // crash) — the persona's linked-book ids stay untouched.
             val blocked = TextView(this)
             blocked.text = getString(R.string.health_screen_blocked_lorebook)
-            blocked.setTextColor(resources.getColor(R.color.text_subtitle, theme))
+            blocked.setTextColor(UiAppearance.color(resources, theme, R.attr.appSubtleTextColor))
             androidx.core.widget.TextViewCompat.setTextAppearance(blocked, R.style.TextAppearance_App_Caption)
             val params = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-            params.topMargin = dpToPx(2)
+            params.topMargin = UiAppearance.pixels(this@EditPersonaActivity.resources, R.dimen.preserved_runtime_edit_persona_activity_spacing_1)
             blocked.layoutParams = params
             container.addView(blocked)
             return
@@ -560,10 +562,10 @@ class EditPersonaActivity : SettingsPageActivity() {
             // XML (owner ruling, July 20 2026 - style only, wording unchanged).
             val empty = TextView(this)
             empty.text = getString(R.string.persona_no_additional_lorebooks)
-            empty.setTextColor(resources.getColor(R.color.text_subtitle, theme))
+            empty.setTextColor(UiAppearance.color(resources, theme, R.attr.appSubtleTextColor))
             androidx.core.widget.TextViewCompat.setTextAppearance(empty, R.style.TextAppearance_App_Caption)
             val params = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-            params.topMargin = dpToPx(2)
+            params.topMargin = UiAppearance.pixels(this@EditPersonaActivity.resources, R.dimen.preserved_runtime_edit_persona_activity_spacing_2)
             empty.layoutParams = params
             container.addView(empty)
             return
@@ -854,11 +856,11 @@ class EditPersonaActivity : SettingsPageActivity() {
         if (Build.VERSION.SDK_INT < 35) return
         try {
             val insets = window.decorView.rootWindowInsets
-            actionBar?.setPadding(0, insets.getInsets(WindowInsets.Type.statusBars()).top, 0, 0)
+            actionBar?.setPadding(UiAppearance.pixels(this@EditPersonaActivity.resources, R.dimen.preserved_runtime_edit_persona_activity_appearance_1), insets.getInsets(WindowInsets.Type.statusBars()).top, UiAppearance.pixels(this@EditPersonaActivity.resources, R.dimen.preserved_runtime_edit_persona_activity_appearance_2), UiAppearance.pixels(this@EditPersonaActivity.resources, R.dimen.preserved_runtime_edit_persona_activity_appearance_3))
             val navBottom = insets.getInsets(WindowInsets.Type.navigationBars()).bottom
             // Save moved into the header, so the bottom bar is gone; keep the
             // scroll content clear of the nav bar instead.
-            findViewById<ScrollView>(R.id.scroll)?.setPadding(0, 0, 0, dpToPx(12) + navBottom)
+            findViewById<ScrollView>(R.id.scroll)?.setPadding(UiAppearance.pixels(this@EditPersonaActivity.resources, R.dimen.preserved_runtime_edit_persona_activity_appearance_4), UiAppearance.pixels(this@EditPersonaActivity.resources, R.dimen.preserved_runtime_edit_persona_activity_appearance_5), UiAppearance.pixels(this@EditPersonaActivity.resources, R.dimen.preserved_runtime_edit_persona_activity_appearance_6), UiAppearance.pixels(this@EditPersonaActivity.resources, R.dimen.preserved_runtime_edit_persona_activity_spacing_3) + navBottom)
         } catch (_: Exception) { /* unused */ }
     }
 

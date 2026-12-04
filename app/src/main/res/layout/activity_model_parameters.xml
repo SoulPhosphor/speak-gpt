@@ -21,21 +21,17 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/action_bar"
         style="@style/Widget.App.ActionBar">
-
         <ImageButton
             android:id="@+id/btn_back"
             style="@style/Widget.App.ActionBar.BackButton" />
-
         <TextView
             android:id="@+id/activity_title"
             style="@style/Widget.App.ActionBar.Title.NearBack"
             android:text="@string/model_parameters_title"
             app:layout_constraintEnd_toStartOf="@+id/btn_restore_defaults" />
-
         <ImageButton
             android:id="@+id/btn_restore_defaults"
             style="@style/Widget.App.ActionBar.ChainedButton.Plain"
@@ -43,7 +39,6 @@
             android:src="@drawable/ic_reset_settings"
             android:tooltipText="@string/model_parameters_restore_desc"
             app:layout_constraintEnd_toStartOf="@+id/btn_save" />
-
         <ImageButton
             android:id="@+id/btn_save"
             style="@style/Widget.App.ActionBar.SaveButton"
@@ -52,78 +47,62 @@
             android:tooltipText="@string/btn_save"
             app:srcCompat="@drawable/ic_save" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <ScrollView
+    <ScrollView style="@style/Widget.App.Preserved.ScrollView.ActivityLogExport_Scroll"
         android:id="@+id/scroll"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/action_bar">
-
         <LinearLayout style="@style/Widget.App.Page.Content">
-
             <!-- The model these parameters belong to. -->
             <TextView
                 android:id="@+id/text_model"
                 style="@style/Widget.App.ModelParameters.ModelName" />
-
             <!-- Plain parameter list (Widget.App.PlainParameter.*): each
                  title and its control on the screen background. -->
             <org.teslasoft.assistant.ui.widgets.ParameterSectionHeader
                 style="@style/Widget.App.PlainParameter.Header"
                 app:parameterTitle="@string/streaming_title"
                 app:parameterInfo="@string/streaming_description" />
-
             <LinearLayout
                 android:id="@+id/row_streaming"
                 style="@style/Widget.App.PlainParameter.CheckRow">
-
                 <com.google.android.material.checkbox.MaterialCheckBox
                     android:id="@+id/check_streaming"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:clickable="false" />
-
                 <TextView
                     style="@style/Widget.App.CheckOption.Label"
                     android:text="@string/streaming_title" />
             </LinearLayout>
-
             <org.teslasoft.assistant.ui.widgets.ParameterSectionHeader
                 style="@style/Widget.App.PlainParameter.Header"
                 app:parameterTitle="@string/sampling_label_temperature"
                 app:parameterInfo="@string/sampling_hint_temperature" />
-
             <org.teslasoft.assistant.ui.widgets.SamplingParameterControl
                 android:id="@+id/temperature_slider"
                 style="@style/Widget.App.SamplingSlider.Container"
                 android:contentDescription="@string/set_temperature" />
-
             <org.teslasoft.assistant.ui.widgets.ParameterSectionHeader
                 style="@style/Widget.App.PlainParameter.Header"
                 app:parameterTitle="@string/sampling_label_top_p"
                 app:parameterInfo="@string/sampling_hint_top_p" />
-
             <org.teslasoft.assistant.ui.widgets.SamplingParameterControl
                 android:id="@+id/top_p_slider"
                 style="@style/Widget.App.SamplingSlider.Container"
                 android:contentDescription="@string/set_top_p" />
-
             <org.teslasoft.assistant.ui.widgets.ParameterSectionHeader
                 style="@style/Widget.App.PlainParameter.Header"
                 app:parameterTitle="@string/sampling_label_frequency_penalty"
                 app:parameterInfo="@string/sampling_hint_frequency_penalty" />
-
             <org.teslasoft.assistant.ui.widgets.SamplingParameterControl
                 android:id="@+id/frequency_penalty_slider"
                 style="@style/Widget.App.SamplingSlider.Container"
                 android:contentDescription="@string/set_frequency_penalty" />
-
             <org.teslasoft.assistant.ui.widgets.ParameterSectionHeader
                 style="@style/Widget.App.PlainParameter.Header"
                 app:parameterTitle="@string/sampling_label_presence_penalty"
                 app:parameterInfo="@string/sampling_hint_presence_penalty" />
-
             <org.teslasoft.assistant.ui.widgets.SamplingParameterControl
                 android:id="@+id/presence_penalty_slider"
                 style="@style/Widget.App.SamplingSlider.Container"

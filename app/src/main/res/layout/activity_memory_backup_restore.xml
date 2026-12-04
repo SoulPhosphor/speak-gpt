@@ -26,15 +26,12 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/action_bar"
         style="@style/Widget.App.ActionBar">
-
         <ImageButton
             android:id="@+id/btn_back"
             style="@style/Widget.App.ActionBar.BackButton" />
-
         <TextView
             android:id="@+id/activity_title"
             style="@style/Widget.App.ActionBar.Title"
@@ -44,19 +41,14 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <ScrollView
+    <ScrollView style="@style/Widget.App.Preserved.ScrollView.ActivityActivation_8"
         android:id="@+id/scroll"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
         android:clipToPadding="false"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/action_bar">
-
         <LinearLayout style="@style/Widget.App.Page.Content">
-
             <!-- ============ 1. Backup Status ============ -->
             <!-- Moved above Database Health (owner ruling, July 24 2026): this
                  is the one section that's always current on open, so the data
@@ -65,9 +57,7 @@
             <TextView
                 style="@style/Widget.App.Section.Title"
                 android:text="@string/backup_status_section" />
-
             <TextView android:id="@+id/text_status_memory" style="@style/Widget.App.Section.Hint" />
-
             <!-- Per-database recovery actions (owner ruling, July 24 2026):
                  shown ONLY when this database is actually corrupted
                  (DatabaseHealthState.isDegraded), directly under its failed
@@ -83,34 +73,28 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:visibility="gone">
-
                 <LinearLayout
                     android:id="@+id/health_buttons_memory"
                     style="@style/Widget.App.Page.ControlRow">
-
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_health_repair_memory"
                         style="@style/AppButton.Primary.Inline"
                         android:text="@string/health_btn_repair" />
-
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_health_revert_memory"
                         style="@style/AppButton.Primary.Inline.Trailing"
                         android:text="@string/restore_database" />
                 </LinearLayout>
-
                 <LinearLayout
                     android:id="@+id/health_progress_memory"
                     style="@style/Widget.App.Page.ControlRow"
                     android:visibility="gone">
-
                     <com.google.android.material.progressindicator.CircularProgressIndicator
                         android:id="@+id/health_spinner_memory"
                         style="@style/Widget.Material3.CircularProgressIndicator.ExtraSmall"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:indeterminate="true" />
-
                     <LinearLayout style="@style/Widget.App.Row.TextColumn">
                         <TextView
                             android:id="@+id/health_progress_text_memory"
@@ -118,43 +102,35 @@
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
-
             <TextView android:id="@+id/text_status_lorebooks" style="@style/Widget.App.Section.Hint" />
-
             <LinearLayout
                 android:id="@+id/health_actions_lorebook"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:visibility="gone">
-
                 <LinearLayout
                     android:id="@+id/health_buttons_lorebook"
                     style="@style/Widget.App.Page.ControlRow">
-
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_health_repair_lorebook"
                         style="@style/AppButton.Primary.Inline"
                         android:text="@string/health_btn_repair" />
-
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_health_revert_lorebook"
                         style="@style/AppButton.Primary.Inline.Trailing"
                         android:text="@string/restore_database" />
                 </LinearLayout>
-
                 <LinearLayout
                     android:id="@+id/health_progress_lorebook"
                     style="@style/Widget.App.Page.ControlRow"
                     android:visibility="gone">
-
                     <com.google.android.material.progressindicator.CircularProgressIndicator
                         android:id="@+id/health_spinner_lorebook"
                         style="@style/Widget.Material3.CircularProgressIndicator.ExtraSmall"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:indeterminate="true" />
-
                     <LinearLayout style="@style/Widget.App.Row.TextColumn">
                         <TextView
                             android:id="@+id/health_progress_text_lorebook"
@@ -162,49 +138,39 @@
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
-
             <TextView android:id="@+id/text_status_chats" style="@style/Widget.App.Section.Hint" />
-
             <!-- Chats deliberately get NO recovery buttons here: chats are not
                  a database and never enter the repair/revert flow (the Round-4
                  chat-storage lock system owns that case). -->
-
             <TextView android:id="@+id/text_status_userimage" style="@style/Widget.App.Section.Hint" />
-
             <LinearLayout
                 android:id="@+id/health_actions_userimage"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:visibility="gone">
-
                 <LinearLayout
                     android:id="@+id/health_buttons_userimage"
                     style="@style/Widget.App.Page.ControlRow">
-
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_health_repair_userimage"
                         style="@style/AppButton.Primary.Inline"
                         android:text="@string/health_btn_repair" />
-
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_health_revert_userimage"
                         style="@style/AppButton.Primary.Inline.Trailing"
                         android:text="@string/restore_database" />
                 </LinearLayout>
-
                 <LinearLayout
                     android:id="@+id/health_progress_userimage"
                     style="@style/Widget.App.Page.ControlRow"
                     android:visibility="gone">
-
                     <com.google.android.material.progressindicator.CircularProgressIndicator
                         android:id="@+id/health_spinner_userimage"
                         style="@style/Widget.Material3.CircularProgressIndicator.ExtraSmall"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:indeterminate="true" />
-
                     <LinearLayout style="@style/Widget.App.Row.TextColumn">
                         <TextView
                             android:id="@+id/health_progress_text_userimage"
@@ -212,7 +178,6 @@
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
-
             <TextView style="@style/Widget.App.Section.Title"
                 android:text="@string/backup_readable_history_title" />
             <LinearLayout android:id="@+id/readable_backup_history_rows"
@@ -224,7 +189,6 @@
             <TextView android:id="@+id/text_database_test_memory" style="@style/Widget.App.Section.Hint" />
             <TextView android:id="@+id/text_database_test_lorebook" style="@style/Widget.App.Section.Hint" />
             <TextView android:id="@+id/text_database_test_userimage" style="@style/Widget.App.Section.Hint" />
-
             <!-- ============ 2. Database Health ============ -->
             <!-- Section heading + hint styles: Widget.App.Section.Title/.Hint
                  (see values/themes.xml + ui-style-guide.md). The hint always
@@ -234,16 +198,13 @@
                 style="@style/Widget.App.Section.Title"
                 android:text="@string/backup_db_health_section" />
             <TextView android:id="@+id/text_databases_last_checked" style="@style/Widget.App.Section.Hint" />
-
             <TextView
                 style="@style/Widget.App.Section.Hint"
                 android:text="@string/backup_check_integrity_hint" />
-
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_check_integrity"
                 style="@style/AppButton.Primary.Inline.Centered"
                 android:text="@string/backup_check_integrity" />
-
             <!-- §15.9 verbatim in-progress line: visible only while the check
                  runs, then replaced by the per-database result lines below. -->
             <TextView
@@ -251,33 +212,27 @@
                 style="@style/Widget.App.Section.Hint"
                 android:text="@string/health_check_progress"
                 android:visibility="gone" />
-
             <TextView
                 android:id="@+id/text_result_memory"
                 style="@style/Widget.App.Section.Hint"
                 android:visibility="gone" />
-
             <TextView
                 android:id="@+id/text_result_lorebook"
                 style="@style/Widget.App.Section.Hint"
                 android:visibility="gone" />
-
             <TextView
                 android:id="@+id/text_result_userimage"
                 style="@style/Widget.App.Section.Hint"
                 android:visibility="gone" />
-
             <!-- The conversation index's line (G.13a, Step 11). -->
             <TextView
                 android:id="@+id/text_result_conversation_index"
                 style="@style/Widget.App.Section.Hint"
                 android:visibility="gone" />
-
             <!-- ============ 3. Backup ============ -->
             <TextView
                 style="@style/Widget.App.Section.Title"
                 android:text="@string/backup_section_title" />
-
             <LinearLayout
                 android:id="@+id/row_backup_options"
                 style="@style/Widget.App.Row.TitleOnly">
@@ -288,48 +243,35 @@
                 </LinearLayout>
                 <ImageView style="@style/Widget.App.Row.Chevron" />
             </LinearLayout>
-
             <LinearLayout android:id="@+id/row_restore_options" style="@style/Widget.App.Row.TitleOnly">
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
                     <TextView style="@style/Widget.App.Row.Title" android:text="@string/restore_options_title" />
                 </LinearLayout>
                 <ImageView style="@style/Widget.App.Row.Chevron" />
             </LinearLayout>
-
-            <TextView
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityMemoryBackupRestore_TextManualLocation"
                 android:id="@+id/text_manual_location"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="16dp"
-                android:textColor="?attr/appTextColor"
                 android:textIsSelectable="true"
-                android:textSize="15sp"
                 android:visibility="gone" />
-
-            <com.google.android.material.button.MaterialButton
+            <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityMemoryBackupRestore_BtnChangeManualLocation"
                 android:id="@+id/btn_change_manual_location"
-                style="@style/AppButton.Primary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:text="@string/backup_change_location"
                 android:visibility="gone" />
-
-            <com.google.android.material.button.MaterialButton
+            <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityMemoryBackupRestore_BtnChangeManualLocation"
                 android:id="@+id/btn_create_backup"
-                style="@style/AppButton.Primary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:text="@string/backup_create"
                 android:visibility="gone" />
-
             <!-- ============ 5. Portable Data Copy ============ -->
             <TextView
                 style="@style/Widget.App.Section.Title"
                 android:text="@string/backup_portable_section"
                 android:visibility="gone" />
-
             <!-- Two explanatory paragraphs, both directly under the title and
                  before either button (owner correction, July 22 2026): the
                  privacy warning used to sit below the buttons and the status
@@ -338,30 +280,22 @@
                 style="@style/Widget.App.Section.Hint"
                 android:text="@string/backup_portable_desc"
                 android:visibility="gone" />
-
             <TextView
                 style="@style/Widget.App.Section.Hint"
                 android:text="@string/backup_portable_warning"
                 android:visibility="gone" />
-
-            <com.google.android.material.button.MaterialButton
+            <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityLegacyChatConverter_BtnChooseLegacyPackage"
                 android:id="@+id/btn_portable_export"
-                style="@style/AppButton.Primary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
                 android:text="@string/backup_portable_export"
                 android:visibility="gone" />
-
-            <com.google.android.material.button.MaterialButton
+            <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityMemoryBackupRestore_BtnChangeManualLocation"
                 android:id="@+id/btn_portable_import"
-                style="@style/AppButton.Primary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:text="@string/backup_portable_import"
                 android:visibility="gone" />
-
             <!-- Temporary legacy conversion entry point. The conversion runs
                  on its own screen and is removed from every build after the
                  migration is complete. -->
@@ -370,14 +304,12 @@
                 style="@style/AppButton.Primary.Inline.Centered"
                 android:text="@string/legacy_convert_action"
                 android:visibility="gone" />
-
             <!-- Persistent inline status for export/import results (replaces
                  the removed toasts). Stays until replaced. -->
             <TextView
                 android:id="@+id/text_portable_status"
                 style="@style/Widget.App.Section.Hint"
                 android:visibility="gone" />
-
             <!-- ============ 6. Companion & Roleplay Backup ============ -->
             <!-- Disaster recovery for companion and roleplay configuration
                  (companion-roleplay-backup-plan.md). One backup category, no
@@ -388,80 +320,58 @@
                 style="@style/Widget.App.Section.Title"
                 android:text="@string/companion_backup_section"
                 android:visibility="gone" />
-
             <TextView
                 style="@style/Widget.App.Section.Hint"
                 android:text="@string/companion_backup_desc"
                 android:visibility="gone" />
-
-            <com.google.android.material.button.MaterialButton
+            <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityLegacyChatConverter_BtnChooseLegacyPackage"
                 android:id="@+id/btn_companion_download"
-                style="@style/AppButton.Primary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
                 android:text="@string/companion_backup_download"
                 android:visibility="gone" />
-
-            <com.google.android.material.button.MaterialButton
+            <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityMemoryBackupRestore_BtnChangeManualLocation"
                 android:id="@+id/btn_companion_upload"
-                style="@style/AppButton.Primary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:text="@string/companion_backup_upload"
                 android:visibility="gone" />
-
             <!-- Rotating progress + label while working ("Backing up…" /
                  "Restoring…"), same pattern as the database-restore row. -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityCampaignDetail_16"
                 android:id="@+id/companion_backup_progress"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:visibility="gone">
-
-                <com.google.android.material.progressindicator.CircularProgressIndicator
+                <com.google.android.material.progressindicator.CircularProgressIndicator style="@style/Widget.App.Preserved.CircularProgressIndicator.ActivityMemoryBackupRestore_CompanionBackupSpinner"
                     android:id="@+id/companion_backup_spinner"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
                     android:indeterminate="true" />
-
-                <TextView
+                <TextView style="@style/Widget.App.Preserved.TextView.ActivityMemoryBackupRestore_CompanionBackupProgressText"
                     android:id="@+id/companion_backup_progress_text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:textColor="?attr/appTextColor"
-                    android:textSize="14sp" />
+                     />
             </LinearLayout>
-
             <!-- Persistent inline result (saved-to / restored) — stays until
                  replaced. Never a toast. -->
             <TextView
                 android:id="@+id/text_companion_backup_status"
                 style="@style/Widget.App.Section.Hint"
                 android:visibility="gone" />
-
             <!-- ============ 8. Reset (destructive; bottom, unchanged) ============ -->
             <TextView
                 style="@style/Widget.App.Section.Title"
                 android:text="@string/memory_controls_section_reset"
                 android:visibility="gone" />
-
             <TextView
                 style="@style/Widget.App.Section.Hint"
                 android:text="@string/memory_controls_reset_hint"
                 android:visibility="gone" />
-
-            <com.google.android.material.button.MaterialButton
+            <com.google.android.material.button.MaterialButton style="@style/Widget.App.Preserved.MaterialButton.ActivityMemoryBackupRestore_BtnMemoryReset"
                 android:id="@+id/btn_memory_reset"
-                style="@style/AppButton.Destructive"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
                 android:text="@string/memory_controls_reset"
                 android:visibility="gone" />
         </LinearLayout>

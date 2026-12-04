@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.fragments
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.drawable.Drawable
@@ -116,25 +118,25 @@ class TileFragment : Fragment() {
                 tileBg?.isClickable = true
                 tileBg?.isEnabled = true
                 if (isChecked) {
-                    tileIcon?.imageTintList = ContextCompat.getColorStateList(requireActivity(), R.color.window_background)
-                    tileTitle?.setTextColor(requireActivity().getColor(R.color.text_title_inv))
-                    tileSubtitle?.setTextColor(requireActivity().getColor(R.color.text_subtitle_inv))
+                    tileIcon?.imageTintList = UiAppearance.colors(requireActivity(), R.attr.appWindowBackgroundColor)
+                    tileTitle?.setTextColor(UiAppearance.color(requireActivity(), R.attr.appSelectedTileTitleColor))
+                    tileSubtitle?.setTextColor(UiAppearance.color(requireActivity(), R.attr.appSelectedTileSubtitleColor))
                     tileBg?.background = getEnabledDrawable(ContextCompat.getDrawable(requireActivity(), R.drawable.tile_settings_active)!!)
                 } else {
                     if (isDarkThemeEnabled() && preferences?.getAmoledPitchBlack() == true){
                         tileIcon?.imageTintList = ContextCompat.getColorStateList(requireActivity(), R.color.accent_600)
                     } else {
-                        tileIcon?.imageTintList = ContextCompat.getColorStateList(requireActivity(), R.color.accent_900)
+                        tileIcon?.imageTintList = UiAppearance.colors(requireActivity(), R.attr.appAccentForegroundColor)
                     }
-                    tileTitle?.setTextColor(requireActivity().getColor(R.color.text_title))
-                    tileSubtitle?.setTextColor(requireActivity().getColor(R.color.text_subtitle))
+                    tileTitle?.setTextColor(UiAppearance.color(requireActivity(), R.attr.appTitleTextColor))
+                    tileSubtitle?.setTextColor(UiAppearance.color(requireActivity(), R.attr.appSubtleTextColor))
                     tileBg?.background = getDisabledDrawable(ContextCompat.getDrawable(requireActivity(), R.drawable.tile_settings_inactive)!!)
                 }
             } else {
                 tileBg?.isClickable = false
                 tileBg?.isEnabled = false
                 tileBg?.background = getDisDrawable(ContextCompat.getDrawable(requireActivity(), R.drawable.tile_disabled)!!)
-                tileIcon?.imageTintList = ContextCompat.getColorStateList(requireActivity(), R.color.disabled_icon)
+                tileIcon?.imageTintList = UiAppearance.colors(requireActivity(), R.attr.appDisabledIconColor)
             }
         }
     }
@@ -159,9 +161,9 @@ class TileFragment : Fragment() {
 
             if (isChecked) {
                 tileIcon?.imageTintList =
-                    ContextCompat.getColorStateList(requireActivity(), R.color.window_background)
-                tileTitle?.setTextColor(requireActivity().getColor(R.color.text_title_inv))
-                tileSubtitle?.setTextColor(requireActivity().getColor(R.color.text_subtitle_inv))
+                    UiAppearance.colors(requireActivity(), R.attr.appWindowBackgroundColor)
+                tileTitle?.setTextColor(UiAppearance.color(requireActivity(), R.attr.appSelectedTileTitleColor))
+                tileSubtitle?.setTextColor(UiAppearance.color(requireActivity(), R.attr.appSelectedTileSubtitleColor))
                 tileBg?.background = getEnabledDrawable(
                     ContextCompat.getDrawable(
                         requireActivity(),
@@ -176,10 +178,10 @@ class TileFragment : Fragment() {
                         ContextCompat.getColorStateList(requireActivity(), R.color.accent_600)
                 } else {
                     tileIcon?.imageTintList =
-                        ContextCompat.getColorStateList(requireActivity(), R.color.accent_900)
+                        UiAppearance.colors(requireActivity(), R.attr.appAccentForegroundColor)
                 }
-                tileTitle?.setTextColor(requireActivity().getColor(R.color.text_title))
-                tileSubtitle?.setTextColor(requireActivity().getColor(R.color.text_subtitle))
+                tileTitle?.setTextColor(UiAppearance.color(requireActivity(), R.attr.appTitleTextColor))
+                tileSubtitle?.setTextColor(UiAppearance.color(requireActivity(), R.attr.appSubtleTextColor))
                 tileBg?.background = getDisabledDrawable(
                     ContextCompat.getDrawable(
                         requireActivity(),
@@ -265,18 +267,18 @@ class TileFragment : Fragment() {
         tileBg?.tooltipText = tileText
 
         if (checked) {
-            tileIcon?.imageTintList = ContextCompat.getColorStateList(requireActivity(), R.color.window_background)
-            tileTitle?.setTextColor(requireActivity().getColor(R.color.text_title_inv))
-            tileSubtitle?.setTextColor(requireActivity().getColor(R.color.text_subtitle_inv))
+            tileIcon?.imageTintList = UiAppearance.colors(requireActivity(), R.attr.appWindowBackgroundColor)
+            tileTitle?.setTextColor(UiAppearance.color(requireActivity(), R.attr.appSelectedTileTitleColor))
+            tileSubtitle?.setTextColor(UiAppearance.color(requireActivity(), R.attr.appSelectedTileSubtitleColor))
             tileBg?.background = getEnabledDrawable(ContextCompat.getDrawable(requireActivity(), R.drawable.tile_settings_active)!!)
         } else {
             if (isDarkThemeEnabled() && preferences?.getAmoledPitchBlack() == true){
                 tileIcon?.imageTintList = ContextCompat.getColorStateList(requireActivity(), R.color.accent_600)
             } else {
-                tileIcon?.imageTintList = ContextCompat.getColorStateList(requireActivity(), R.color.accent_900)
+                tileIcon?.imageTintList = UiAppearance.colors(requireActivity(), R.attr.appAccentForegroundColor)
             }
-            tileTitle?.setTextColor(requireActivity().getColor(R.color.text_title))
-            tileSubtitle?.setTextColor(requireActivity().getColor(R.color.text_subtitle))
+            tileTitle?.setTextColor(UiAppearance.color(requireActivity(), R.attr.appTitleTextColor))
+            tileSubtitle?.setTextColor(UiAppearance.color(requireActivity(), R.attr.appSubtleTextColor))
             tileBg?.background = getDisabledDrawable(ContextCompat.getDrawable(requireActivity(), R.drawable.tile_settings_inactive)!!)
         }
 
@@ -284,7 +286,7 @@ class TileFragment : Fragment() {
             tileBg?.isClickable = false
             tileBg?.isEnabled = false
             tileBg?.background = getDisDrawable(ContextCompat.getDrawable(requireActivity(), R.drawable.tile_disabled)!!)
-            tileIcon?.imageTintList = ContextCompat.getColorStateList(requireActivity(), R.color.disabled_icon)
+            tileIcon?.imageTintList = UiAppearance.colors(requireActivity(), R.attr.appDisabledIconColor)
         }
 
         tileBg?.setOnLongClickListener {
@@ -305,10 +307,10 @@ class TileFragment : Fragment() {
                         if (isDarkThemeEnabled() && preferences?.getAmoledPitchBlack() == true){
                             tileIcon?.imageTintList = ContextCompat.getColorStateList(requireActivity(), R.color.accent_600)
                         } else {
-                            tileIcon?.imageTintList = ContextCompat.getColorStateList(requireActivity(), R.color.accent_900)
+                            tileIcon?.imageTintList = UiAppearance.colors(requireActivity(), R.attr.appAccentForegroundColor)
                         }
-                        tileTitle?.setTextColor(requireActivity().getColor(R.color.text_title))
-                        tileSubtitle?.setTextColor(requireActivity().getColor(R.color.text_subtitle))
+                        tileTitle?.setTextColor(UiAppearance.color(requireActivity(), R.attr.appTitleTextColor))
+                        tileSubtitle?.setTextColor(UiAppearance.color(requireActivity(), R.attr.appSubtleTextColor))
                         tileBg?.animation = fadeOut
                         tileTitle?.text = disabledText ?: enabledText
                         tileSubtitle?.text = disabledDesc ?: enabledDesc
@@ -328,9 +330,9 @@ class TileFragment : Fragment() {
                     } else {
                         val fadeOut: Animation = AnimationUtils.loadAnimation(requireActivity(), R.anim.fade_out_btn)
                         val fadeIn: Animation = AnimationUtils.loadAnimation(requireActivity(), R.anim.fade_in_btn)
-                        tileIcon?.imageTintList = ContextCompat.getColorStateList(requireActivity(), R.color.window_background)
-                        tileTitle?.setTextColor(requireActivity().getColor(R.color.text_title_inv))
-                        tileSubtitle?.setTextColor(requireActivity().getColor(R.color.text_subtitle_inv))
+                        tileIcon?.imageTintList = UiAppearance.colors(requireActivity(), R.attr.appWindowBackgroundColor)
+                        tileTitle?.setTextColor(UiAppearance.color(requireActivity(), R.attr.appSelectedTileTitleColor))
+                        tileSubtitle?.setTextColor(UiAppearance.color(requireActivity(), R.attr.appSelectedTileSubtitleColor))
                         tileBg?.animation = fadeOut
                         tileTitle?.text = enabledText
                         tileSubtitle?.text = enabledDesc

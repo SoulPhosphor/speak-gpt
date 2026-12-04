@@ -23,21 +23,18 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/action_bar"
         style="@style/Widget.App.ActionBar"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
-
         <ImageButton
             android:id="@+id/btn_back"
             style="@style/Widget.App.ActionBar.BackButton"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
-
         <TextView
             android:id="@+id/activity_title"
             style="@style/Widget.App.ActionBar.Title"
@@ -47,27 +44,19 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <ScrollView
+    <ScrollView style="@style/Widget.App.Preserved.ScrollView.ActivityActivation_8"
         android:id="@+id/scroll"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/action_bar">
-
         <LinearLayout style="@style/Widget.App.Page.Content">
-
             <LinearLayout style="@style/Widget.App.Row.Number">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/lorebook_settings_max_entries" />
                 </LinearLayout>
-
                 <EditText
                     android:id="@+id/field_lorebook_max_entries"
                     style="@style/Widget.App.Row.Number.Field"
@@ -76,37 +65,28 @@
                     android:importantForAutofill="no"
                     android:maxLength="2" />
             </LinearLayout>
-
             <LinearLayout style="@style/Widget.App.Row.Toggle">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/lorebook_settings_limit_characters" />
-
                     <TextView
                         style="@style/Widget.App.Row.Subtitle"
                         android:text="@string/lorebook_settings_limit_characters_hint" />
                 </LinearLayout>
-
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/switch_lorebook_limit_characters"
                     style="@style/Widget.App.Row.Switch" />
             </LinearLayout>
-
             <LinearLayout
                 android:id="@+id/row_lorebook_max_characters"
                 style="@style/Widget.App.Row.Number"
                 android:visibility="gone">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/lorebook_settings_max_characters" />
                 </LinearLayout>
-
                 <EditText
                     android:id="@+id/field_lorebook_max_characters"
                     style="@style/Widget.App.Row.Number.Field"

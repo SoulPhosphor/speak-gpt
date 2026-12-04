@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities.memory
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.os.Build
@@ -541,15 +543,15 @@ abstract class MemoryScreenActivity : SettingsPageActivity(), MemoryRowAdapter.O
         if (Build.VERSION.SDK_INT < 35) return
         try {
             actionBar?.setPadding(
-                0,
+                UiAppearance.pixels(this@MemoryScreenActivity.resources, R.dimen.preserved_runtime_memory_screen_activity_appearance_1),
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.statusBars()).top,
-                0,
-                0
+                UiAppearance.pixels(this@MemoryScreenActivity.resources, R.dimen.preserved_runtime_memory_screen_activity_appearance_2),
+                UiAppearance.pixels(this@MemoryScreenActivity.resources, R.dimen.preserved_runtime_memory_screen_activity_appearance_3)
             )
             listView?.setPadding(
-                0,
-                pxToDp(8),
-                0,
+                UiAppearance.pixels(this@MemoryScreenActivity.resources, R.dimen.preserved_runtime_memory_screen_activity_appearance_4),
+                UiAppearance.pixels(this@MemoryScreenActivity.resources, R.dimen.preserved_runtime_memory_screen_activity_spacing_1),
+                UiAppearance.pixels(this@MemoryScreenActivity.resources, R.dimen.preserved_runtime_memory_screen_activity_appearance_5),
                 window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.navigationBars()).bottom
             )
         } catch (_: Exception) { /* unused */ }

@@ -21,135 +21,102 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/action_bar"
         style="@style/Widget.App.ActionBar">
-
         <ImageButton
             android:id="@+id/btn_back"
             style="@style/Widget.App.ActionBar.BackButton" />
-
         <TextView
             android:id="@+id/activity_title"
             style="@style/Widget.App.ActionBar.Title"
             android:text="@string/title_ai_system_settings" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <ScrollView
+    <ScrollView style="@style/Widget.App.Preserved.ScrollView.ActivityActiveMemories_Scroll"
         android:id="@+id/scroll"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
         android:clipToPadding="false"
-        android:paddingBottom="24dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/action_bar">
-
-        <LinearLayout
+        <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAdvancedMemorySettings_6"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="20dp">
-
+            >
             <!-- Owner-approved mindfulness hint (§11 Revision 6): covers both the
                  system prompt and the model rules, which both ride every turn. -->
-            <TextView
-                style="@style/Widget.App.Screen.Intro"
-                android:paddingTop="16dp"
+            <TextView style="@style/Widget.App.Preserved.TextView.ActivityAiSystemSettings_7"
                 android:text="@string/ai_system_settings_hint" />
-
             <!-- API chat endpoint profiles: moved here off the main Settings
                  screen (July 2026). Opens the profiles list; the subtitle shows
                  the profile currently in use. -->
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAiSystemSettings_RowApiProfiles"
                 android:id="@+id/row_api_profiles"
-                style="@style/Widget.App.Row.WithSubtitle"
-                android:layout_marginTop="24dp">
-
+                >
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/title_api_endpoint_profiles" />
-
                     <TextView
                         android:id="@+id/text_api_profiles_subtitle"
                         style="@style/Widget.App.Row.Subtitle" />
                 </LinearLayout>
-
                 <ImageView
                     style="@style/Widget.App.Row.Chevron"
                     android:contentDescription="@string/title_api_endpoint_profiles" />
             </LinearLayout>
-
             <!-- Memory Scanner Tool API (owner design, Nov 16 2026): the Memory
                  Scanner's model and parameters. Title only, no subtext. -->
             <LinearLayout
                 android:id="@+id/row_memory_scanner_tool_api"
                 style="@style/Widget.App.Row.TitleOnly">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/title_memory_scanner_tool_api" />
                 </LinearLayout>
-
                 <ImageView
                     style="@style/Widget.App.Row.Chevron"
                     android:contentDescription="@string/title_memory_scanner_tool_api" />
             </LinearLayout>
-
             <!-- Memory Context Helper Tool API (conversation_recall_plan.md M.4):
                  the API context helper's own model and parameters, beside
                  Memory Scanner Tool API. Title only, no subtext. -->
             <LinearLayout
                 android:id="@+id/row_memory_context_helper_tool_api"
                 style="@style/Widget.App.Row.TitleOnly">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/title_memory_context_helper_tool_api" />
                 </LinearLayout>
-
                 <ImageView
                     style="@style/Widget.App.Row.Chevron"
                     android:contentDescription="@string/title_memory_context_helper_tool_api" />
             </LinearLayout>
-
             <!-- Embedding Model (owner design, Nov 16 2026): download and remove
                  the on-device embedding models. Title only, no subtext. -->
             <LinearLayout
                 android:id="@+id/row_embedding_model"
                 style="@style/Widget.App.Row.TitleOnly">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/title_embedding_model" />
                 </LinearLayout>
-
                 <ImageView
                     style="@style/Widget.App.Row.Chevron"
                     android:contentDescription="@string/title_embedding_model" />
             </LinearLayout>
-
             <!-- Model Specific Rules: opens the rules browser (Stage 4 slice 4). -->
             <LinearLayout
                 android:id="@+id/row_model_rules"
                 style="@style/Widget.App.Row.WithSubtitle">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/row_model_rules_title" />
-
                     <!-- This description is long; the shared subtitle style's
                          single-line ellipsis would cut it off, so it keeps its
                          own unbounded wrapping instead of the style's default. -->
@@ -157,22 +124,17 @@
                         style="@style/Widget.App.Row.Subtitle"
                         android:text="@string/row_model_rules_subtitle" />
                 </LinearLayout>
-
                 <ImageView
                     style="@style/Widget.App.Row.Chevron"
                     android:contentDescription="@string/row_model_rules_title" />
             </LinearLayout>
-
             <!-- Global default for whether matching model rules apply. Per-chat
                  override lives in Quick Settings ("Apply Model Rules"). -->
             <LinearLayout style="@style/Widget.App.Row.Toggle">
-
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/label_auto_apply_model_rules_title" />
-
                     <!-- This description is long; the shared subtitle style's
                          single-line ellipsis would cut it off, so it keeps its
                          own unbounded wrapping instead of the style's default. -->
@@ -180,28 +142,21 @@
                         style="@style/Widget.App.Row.Subtitle"
                         android:text="@string/label_auto_apply_model_rules_desc" />
                 </LinearLayout>
-
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/switch_auto_apply_model_rules"
                     style="@style/Widget.App.Row.Switch" />
             </LinearLayout>
-
-            <LinearLayout
+            <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAiSystemSettings_RowModelCleanup"
                 android:id="@+id/row_model_cleanup"
-                style="@style/Widget.App.Row.WithSubtitle"
-                android:layout_marginTop="8dp">
-
+                >
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
                     <TextView
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/model_cleanup_title" />
-
                     <TextView
                         style="@style/Widget.App.Row.Subtitle"
                         android:text="@string/model_cleanup_settings_subtitle" />
                 </LinearLayout>
-
                 <ImageView
                     style="@style/Widget.App.Row.Chevron"
                     android:contentDescription="@string/model_cleanup_title" />

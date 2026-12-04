@@ -20,69 +20,47 @@
      card dropdown (suggestion pre-selected when one exists) and the section
      dropdown, each label + boxed dropdown on ONE line (the box wraps the
      dropdown only — 5dp corners, never the whole line). -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityProviderFilterPanel_6" xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingHorizontal="24dp"
-    android:paddingTop="12dp">
-
-    <LinearLayout
+    >
+    <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityAlertDebugMenu_14"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
         android:orientation="horizontal">
-
-        <TextView
+        <TextView style="@style/Widget.App.Preserved.TextView.ActivityMemoryEditor_TextTargetsHeading"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/mem_add_card_card_label"
-            android:textColor="?attr/appTitleTextColor"
-            android:textSize="15sp" />
-
-        <TextView
+             />
+        <TextView style="@style/Widget.App.Preserved.TextView.ActivityMemoryEditor_DropdownTargets"
             android:id="@+id/dropdown_card"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_dropdown_box"
             android:drawableEnd="@drawable/ic_arrow_drop_down"
             android:ellipsize="end"
             android:maxLines="1"
-            android:padding="10dp"
             android:text="@string/mem_dropdown_select"
-            android:textColor="?attr/appTitleTextColor"
-            android:textSize="15sp" />
+             />
     </LinearLayout>
-
-    <LinearLayout
+    <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ActivityCardEntryEditor_RowEntryKind"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:gravity="center_vertical"
         android:orientation="horizontal">
-
-        <TextView
+        <TextView style="@style/Widget.App.Preserved.TextView.ActivityMemoryEditor_TextTargetsHeading"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/mem_add_card_section_label"
-            android:textColor="?attr/appTitleTextColor"
-            android:textSize="15sp" />
-
-        <TextView
+             />
+        <TextView style="@style/Widget.App.Preserved.TextView.ActivityMemoryEditor_DropdownTargets"
             android:id="@+id/dropdown_section"
-            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_dropdown_box"
             android:drawableEnd="@drawable/ic_arrow_drop_down"
             android:ellipsize="end"
             android:maxLines="1"
-            android:padding="10dp"
             android:text="@string/mem_dropdown_select"
-            android:textColor="?attr/appTitleTextColor"
-            android:textSize="15sp" />
+             />
     </LinearLayout>
 </LinearLayout>

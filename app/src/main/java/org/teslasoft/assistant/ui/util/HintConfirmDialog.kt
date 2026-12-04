@@ -4,6 +4,8 @@
  **************************************************************************/
 package org.teslasoft.assistant.ui.util
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.app.Activity
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -26,7 +28,7 @@ object HintConfirmDialog {
         hideLabelRes: Int,
         onConfirm: (hideNextTime: Boolean) -> Unit
     ) {
-        val content = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        val content = LinearLayout(activity).apply { orientation = UiAppearance.integer(activity, R.attr.appHintConfirmDialogPreservedAppearance1) }
         val actions = activity.layoutInflater.inflate(R.layout.dialog_two_actions_cancel_first, content, false)
         val toggleRow = activity.layoutInflater.inflate(R.layout.view_dialog_hint_toggle, content, false)
         content.addView(actions)

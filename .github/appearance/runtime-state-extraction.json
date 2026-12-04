@@ -1,0 +1,730 @@
+{
+  "files": [
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/util/IncludesPopupController.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "b2eea8132d29c7248226eecfe8f9e9671e247e0061fd992bed88cd68ac199241",
+      "replacements": [
+        {
+          "original": "Color.TRANSPARENT",
+          "replacement": "UiAppearance.color(anchor.context, R.attr.appTransparentColor)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/util/PromptVariantEditor.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "2cb20136cefd04b8dedeeecdb2688ef61e5d4842dcc2e30e65320fb1f94581f2",
+      "replacements": [
+        {
+          "original": "android.graphics.Color.TRANSPARENT",
+          "replacement": "UiAppearance.color(activity, R.attr.appTransparentColor)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/adapters/FavoriteModelListAdapter.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "bc1f4091e97b542e21071d8acdb7abda408e55332102a8d0635ca7d1e2e36951",
+      "replacements": [
+        {
+          "original": "1f",
+          "replacement": "UiAppearance.opacity(viewHolder.reasoningSettings.context, R.attr.appPreservedFavoriteModelListAdapterViewHolderReasoningSettingsAlphaOpacity1)"
+        },
+        {
+          "original": "0.55f",
+          "replacement": "UiAppearance.opacity(viewHolder.reasoningSettings.context, R.attr.appPreservedFavoriteModelListAdapterViewHolderReasoningSettingsAlphaOpacity0p55)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/adapters/ChatListAdapter.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "3d2a92599bd390108a062a4797323c584b706568597403e9de973b20c08d6d66",
+      "replacements": [
+        {
+          "original": "R.color.accent_300",
+          "replacement": "R.attr.appSelectedChatBackgroundColor"
+        },
+        {
+          "original": "R.color.accent_900",
+          "replacement": "R.attr.appAccentForegroundColor"
+        },
+        {
+          "original": "1f",
+          "replacement": "UiAppearance.opacity(itemView.context, R.attr.appPreservedChatListAdapterItemViewAlphaOpacity1)"
+        },
+        {
+          "original": "R.color.accent_300",
+          "replacement": "R.attr.appSelectedChatBackgroundColor"
+        },
+        {
+          "original": "R.color.accent_900",
+          "replacement": "R.attr.appAccentForegroundColor"
+        },
+        {
+          "original": "R.color.tint_epic",
+          "replacement": "R.attr.appAvatarEpicBackgroundColor"
+        },
+        {
+          "original": "R.color.gpt_icon_epic",
+          "replacement": "R.attr.appAvatarEpicForegroundColor"
+        },
+        {
+          "original": "R.color.tint_red",
+          "replacement": "R.attr.appAvatarRedBackgroundColor"
+        },
+        {
+          "original": "R.color.gpt_icon_red",
+          "replacement": "R.attr.appAvatarRedForegroundColor"
+        },
+        {
+          "original": "R.color.tint_yellow",
+          "replacement": "R.attr.appAvatarYellowBackgroundColor"
+        },
+        {
+          "original": "R.color.gpt_icon_yellow",
+          "replacement": "R.attr.appAvatarYellowForegroundColor"
+        },
+        {
+          "original": "R.color.tint_purple",
+          "replacement": "R.attr.appAvatarPurpleBackgroundColor"
+        },
+        {
+          "original": "R.color.gpt_icon_purple",
+          "replacement": "R.attr.appAvatarPurpleForegroundColor"
+        },
+        {
+          "original": "R.color.tint_green",
+          "replacement": "R.attr.appAvatarGreenBackgroundColor"
+        },
+        {
+          "original": "R.color.gpt_icon_green",
+          "replacement": "R.attr.appAvatarGreenForegroundColor"
+        },
+        {
+          "original": "R.color.tint_orange",
+          "replacement": "R.attr.appAvatarOrangeBackgroundColor"
+        },
+        {
+          "original": "R.color.gpt_icon_orange",
+          "replacement": "R.attr.appAvatarOrangeForegroundColor"
+        },
+        {
+          "original": "R.color.tint_blue",
+          "replacement": "R.attr.appAvatarBlueBackgroundColor"
+        },
+        {
+          "original": "R.color.gpt_icon_blue",
+          "replacement": "R.attr.appAvatarBlueForegroundColor"
+        },
+        {
+          "original": "R.color.tint_cyan",
+          "replacement": "R.attr.appAvatarCyanBackgroundColor"
+        },
+        {
+          "original": "R.color.gpt_icon_cyan",
+          "replacement": "R.attr.appAvatarCyanForegroundColor"
+        },
+        {
+          "original": "mContext.requireActivity().getColor(R.color.accent_300)",
+          "replacement": "UiAppearance.color(mContext.requireActivity(), R.attr.appSelectedChatBackgroundColor)"
+        },
+        {
+          "original": "mContext.requireActivity().getColor(tintColor)",
+          "replacement": "UiAppearance.color(mContext.requireActivity(), tintColor)"
+        },
+        {
+          "original": "mContext.requireActivity().getColor(tintColor)",
+          "replacement": "UiAppearance.color(mContext.requireActivity(), tintColor)"
+        },
+        {
+          "original": "ContextCompat.getColor(mContext.requireActivity(), iconColor)",
+          "replacement": "UiAppearance.color(mContext.requireActivity(), iconColor)"
+        },
+        {
+          "original": "ContextCompat.getColor(mContext.requireActivity(), iconColor)",
+          "replacement": "UiAppearance.color(mContext.requireActivity(), iconColor)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/adapters/LoreBookItemAdapter.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "734af09bbb22c402969d5896b7b776bc2f893e27f5090b0c385855391374ed9f",
+      "replacements": [
+        {
+          "original": "1.0f",
+          "replacement": "UiAppearance.opacity(mContext, R.attr.appPreservedLoreBookItemAdapterUiAlphaOpacity1p0)"
+        },
+        {
+          "original": "0.5f",
+          "replacement": "UiAppearance.opacity(mContext, R.attr.appPreservedLoreBookItemAdapterUiAlphaOpacity0p5)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/adapters/ModelListAdapter.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "fc2a73d3a43867a38d5ec967433b39add497540a314e0c42f520b884656c3dc6",
+      "replacements": [
+        {
+          "original": "0.55f",
+          "replacement": "UiAppearance.opacity(viewHolder.reasoningIndicator.context, R.attr.appPreservedModelListAdapterViewHolderReasoningIndicatorAlphaOpacity0p55)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/adapters/MaterialAdapter.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "cad38d63dde8bc0804f21d762038ef221d080080af173ff6dc26a19b58c71bf0",
+      "replacements": [
+        {
+          "original": "150",
+          "replacement": "UiAppearance.integer(itemView.context, R.attr.appPreservedMaterialAdapterColorDrawableAlphaOpacity150)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/SettingsActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "31b381de98267a4f9752d8e3af63a603c0a45c639f60251f33353f052289f3c9",
+      "replacements": [
+        {
+          "original": "Color.TRANSPARENT",
+          "replacement": "UiAppearance.color(this@SettingsActivity, R.attr.appTransparentColor)"
+        },
+        {
+          "original": "Color.TRANSPARENT",
+          "replacement": "UiAppearance.color(this@SettingsActivity, R.attr.appTransparentColor)"
+        },
+        {
+          "original": "Color.TRANSPARENT",
+          "replacement": "UiAppearance.color(this@SettingsActivity, R.attr.appTransparentColor)"
+        },
+        {
+          "original": "Color.TRANSPARENT",
+          "replacement": "UiAppearance.color(this@SettingsActivity, R.attr.appTransparentColor)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ConversationSummaryActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "d482d3a96063a455fd69a8432bb536aad1953f4e3ac00bbf21d5d7898ea5287b",
+      "replacements": [
+        {
+          "original": "android.graphics.Color.TRANSPARENT",
+          "replacement": "UiAppearance.color(this@ConversationSummaryActivity, R.attr.appTransparentColor)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ChatOutlineActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "4c87c6e0249bf0b1afbf6aac8759fae3320c65b7154691dd31b48d85fa390ee9",
+      "replacements": [
+        {
+          "original": "Color.TRANSPARENT",
+          "replacement": "UiAppearance.color(this@ChatOutlineActivity, R.attr.appTransparentColor)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ChooseProviderActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "0be33d44958322b06e682738e25e9abc7c404b89f5a5b679a6213d367717fdf6",
+      "replacements": [
+        {
+          "original": "0.3f",
+          "replacement": "UiAppearance.opacity(this@ChooseProviderActivity, R.attr.appPreservedChooseProviderActivityAlphaOpacity0p3)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/AboutActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "ff296222b245ee8f2a633902b459f5791a2a79e9db644231b325033214326aa3",
+      "replacements": [
+        {
+          "original": "Color.TRANSPARENT",
+          "replacement": "UiAppearance.color(this@AboutActivity, R.attr.appTransparentColor)"
+        },
+        {
+          "original": "Color.TRANSPARENT",
+          "replacement": "UiAppearance.color(this@AboutActivity, R.attr.appTransparentColor)"
+        },
+        {
+          "original": "Color.TRANSPARENT",
+          "replacement": "UiAppearance.color(this@AboutActivity, R.attr.appTransparentColor)"
+        },
+        {
+          "original": "Color.TRANSPARENT",
+          "replacement": "UiAppearance.color(this@AboutActivity, R.attr.appTransparentColor)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/DebugMaterial.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "91e6402543b6dd90fcdabb8d57ec8a8be678360176b4444a055dc618aec6f508",
+      "replacements": [
+        {
+          "original": "ContextCompat.getColor(this, R.color.tint_cat_music)",
+          "replacement": "UiAppearance.color(this, R.attr.appCategoryMusicSampleColor)"
+        },
+        {
+          "original": "ContextCompat.getColor(this, R.color.tint_cat_development)",
+          "replacement": "UiAppearance.color(this, R.attr.appCategoryDevelopmentSampleColor)"
+        },
+        {
+          "original": "ContextCompat.getColor(this, R.color.tint_cat_productivity)",
+          "replacement": "UiAppearance.color(this, R.attr.appCategoryProductivitySampleColor)"
+        },
+        {
+          "original": "ContextCompat.getColor(this, R.color.tint_cat_gaming)",
+          "replacement": "UiAppearance.color(this, R.attr.appCategoryGamingSampleColor)"
+        },
+        {
+          "original": "ContextCompat.getColor(this, R.color.tint_green)",
+          "replacement": "UiAppearance.color(this, R.attr.appAvatarGreenBackgroundColor)"
+        },
+        {
+          "original": "ContextCompat.getColor(this, R.color.tint_cat_education)",
+          "replacement": "UiAppearance.color(this, R.attr.appCategoryEducationSampleColor)"
+        },
+        {
+          "original": "ContextCompat.getColor(this, R.color.tint_cyan)",
+          "replacement": "UiAppearance.color(this, R.attr.appAvatarCyanBackgroundColor)"
+        },
+        {
+          "original": "ContextCompat.getColor(this, R.color.tint_blue)",
+          "replacement": "UiAppearance.color(this, R.attr.appAvatarBlueBackgroundColor)"
+        },
+        {
+          "original": "ContextCompat.getColor(this, R.color.tint_cat_art)",
+          "replacement": "UiAppearance.color(this, R.attr.appCategoryArtSampleColor)"
+        },
+        {
+          "original": "ContextCompat.getColor(this, R.color.tint_cat_business)",
+          "replacement": "UiAppearance.color(this, R.attr.appCategoryBusinessSampleColor)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ReasoningSettingsActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "e7178a9ef3599b4afc6d06ed0c5c80e4fb0929d10814ec3265a4725a3e5397e6",
+      "replacements": [
+        {
+          "original": "1f",
+          "replacement": "UiAppearance.opacity(this@ReasoningSettingsActivity, R.attr.appPreservedReasoningSettingsActivityRowThinkingAlphaOpacity1)"
+        },
+        {
+          "original": "0.5f",
+          "replacement": "UiAppearance.opacity(this@ReasoningSettingsActivity, R.attr.appPreservedReasoningSettingsActivityRowThinkingAlphaOpacity0p5)"
+        },
+        {
+          "original": "0.5f",
+          "replacement": "UiAppearance.opacity(this@ReasoningSettingsActivity, R.attr.appPreservedReasoningSettingsActivityRowThinkingAlphaOpacity0p5)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/views/FramingView.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "3f2e4f54e015133112c8aefd849c01d9a473e4a279f270faa9f8f4598400cda9",
+      "replacements": [
+        {
+          "original": "Color.WHITE",
+          "replacement": "UiAppearance.color(this@FramingView.context, R.attr.appCropGuideColor)"
+        },
+        {
+          "original": "Color.WHITE",
+          "replacement": "UiAppearance.color(this@FramingView.context, R.attr.appCropGuideColor)"
+        },
+        {
+          "original": "Color.BLACK",
+          "replacement": "UiAppearance.imageExportMatte(this@FramingView.resources)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/views/RotationDialView.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "330f175c9df08db18659fb6496c81211a5d22e8cfb0db45d09289ce02edbb482",
+      "replacements": [
+        {
+          "original": "Color.WHITE",
+          "replacement": "UiAppearance.color(this@RotationDialView.context, R.attr.appCropGuideColor)"
+        },
+        {
+          "original": "160",
+          "replacement": "UiAppearance.integer(this@RotationDialView.context, R.attr.appPreservedRotationDialViewAlphaOpacity160)"
+        },
+        {
+          "original": "Color.WHITE",
+          "replacement": "UiAppearance.color(this@RotationDialView.context, R.attr.appCropGuideColor)"
+        },
+        {
+          "original": "Color.WHITE",
+          "replacement": "UiAppearance.color(this@RotationDialView.context, R.attr.appCropGuideColor)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/dedicated/DedicatedModelRows.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "560434167d6c125bdb70058d4705e45f5bf1ac62273709d430a4c7b37fd48572",
+      "replacements": [
+        {
+          "original": "1f",
+          "replacement": "UiAppearance.opacity(activity, R.attr.appPreservedDedicatedModelRowsEndpointGearAlphaOpacity1)"
+        },
+        {
+          "original": "1f",
+          "replacement": "UiAppearance.opacity(activity, R.attr.appPreservedDedicatedModelRowsViewAllAlphaOpacity1)"
+        },
+        {
+          "original": "1f",
+          "replacement": "UiAppearance.opacity(activity, R.attr.appPreservedDedicatedModelRowsRoutingValueAlphaOpacity1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/widgets/AppDropdown.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "d24edce4655e56b6dc1717a4da453fb2c50bb028fa5b7acfbc53c38c12897a4a",
+      "replacements": [
+        {
+          "original": "1f",
+          "replacement": "UiAppearance.opacity(context, R.attr.appPreservedAppDropdownTextViewAlphaOpacity1)"
+        },
+        {
+          "original": "0.38f",
+          "replacement": "UiAppearance.opacity(context, R.attr.appPreservedAppDropdownTextViewAlphaOpacity0p38)"
+        },
+        {
+          "original": "Color.TRANSPARENT",
+          "replacement": "UiAppearance.color(context, R.attr.appTransparentColor)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/chat/ChatBackgroundActivity.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "6f8bcbd9054438786e74564d9ae1e9ef50ae80863e407b72df57683677e9d707",
+      "replacements": [
+        {
+          "original": "ContextCompat.getDrawable(activity, android.R.color.transparent)",
+          "replacement": "android.graphics.drawable.ColorDrawable(UiAppearance.color(activity, R.attr.appTransparentColor))"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/fragments/dialogs/QuickSettingsBottomSheetDialogFragment.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "e75075d217cd2337e769a03c168f07067d33a5fb7b2ff21f3e95d38e2e6de5d5",
+      "replacements": [
+        {
+          "original": "1f",
+          "replacement": "UiAppearance.opacity(requireContext(), R.attr.appPreservedQuickSettingsBottomSheetDialogFragmentRowAlphaOpacity1)"
+        },
+        {
+          "original": "0.5f",
+          "replacement": "UiAppearance.opacity(requireContext(), R.attr.appPreservedQuickSettingsBottomSheetDialogFragmentRowAlphaOpacity0p5)"
+        },
+        {
+          "original": "0.5f",
+          "replacement": "UiAppearance.opacity(requireContext(), R.attr.appPreservedQuickSettingsBottomSheetDialogFragmentRowAlphaOpacity0p5)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/fragments/dialogs/SimpleDialogFragment.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "ef4659dc79d6f18462c13c7276c434d070a68f93b9a8256cca109f5e66df1263",
+      "replacements": [
+        {
+          "original": "Color.TRANSPARENT",
+          "replacement": "UiAppearance.color(requireContext(), R.attr.appTransparentColor)"
+        },
+        {
+          "original": "Color.TRANSPARENT",
+          "replacement": "UiAppearance.color(requireContext(), R.attr.appTransparentColor)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/chat/setup/ExperimentalModelBlock.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "11e51392ddad5638a26ec8fc70a455b60323a21a3463dc6f168f3de679829281",
+      "replacements": [
+        {
+          "original": "1f",
+          "replacement": "UiAppearance.opacity(context, R.attr.appPreservedExperimentalModelBlockAlphaOpacity1)"
+        },
+        {
+          "original": "0.5f",
+          "replacement": "UiAppearance.opacity(context, R.attr.appPreservedExperimentalModelBlockAlphaOpacity0p5)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/memory/CardEntryTags.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "5e80118b0d3fb6a12616d0af02f9db58fb9826f8cb737c20d0aca2ec01b4595c",
+      "replacements": [
+        {
+          "original": "TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 4f, dm)",
+          "replacement": "UiAppearance.dimension(group.resources, R.dimen.preserved_tag_chip_corner_radius)"
+        },
+        {
+          "original": "TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 1f, dm)",
+          "replacement": "UiAppearance.dimension(group.resources, R.dimen.preserved_tag_chip_stroke_width)"
+        },
+        {
+          "original": "Color.TRANSPARENT",
+          "replacement": "UiAppearance.color(activity, R.attr.appTransparentColor)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/memory/CardZoneUi.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "bf3aa2683f8af7bf24cddcc54977775caf02bb8f8ad4c4141a37f87b874f31e5",
+      "replacements": [
+        {
+          "original": "ResourcesCompat.getColor(res, R.color.card_count_alert, null)",
+          "replacement": "UiAppearance.color(context, R.attr.appCardWordCountAlertColor)"
+        },
+        {
+          "original": "ResourcesCompat.getColor(res, R.color.text_subtitle, null)",
+          "replacement": "UiAppearance.color(context, R.attr.appSubtleTextColor)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/memory/MemoryFilterPanelActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "6c8dc22cab3325c7cfb9a0cd0f2f7bce05db445fd01c8fc8e852dd76b217a27b",
+      "replacements": [
+        {
+          "original": "setChipBackgroundColorResource(R.color.accent_100)",
+          "replacement": "chipBackgroundColor = UiAppearance.colors(context, R.attr.appTagChipBackgroundColor)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/adapters/generatedimages/GeneratedImageGalleryAdapter.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "9356383e17de444624fa53f5156e55f1076d9dee24ded462bbe70b8bd0602a70",
+      "replacements": [
+        {
+          "original": "1f",
+          "replacement": "UiAppearance.opacity(itemView.context, R.attr.appPreservedGeneratedImageGalleryAdapterItemViewAlphaOpacity1)"
+        },
+        {
+          "original": "android.graphics.Color.WHITE",
+          "replacement": "UiAppearance.color(itemView.context, R.attr.appGalleryBadgeIconColor)"
+        },
+        {
+          "original": "0.6f",
+          "replacement": "UiAppearance.opacity(itemView.context, R.attr.appPreservedGeneratedImageGalleryAdapterItemViewAlphaOpacity0p6)"
+        },
+        {
+          "original": "1f",
+          "replacement": "UiAppearance.opacity(itemView.context, R.attr.appPreservedGeneratedImageGalleryAdapterItemViewAlphaOpacity1)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/adapters/profileimages/ProfileImageGalleryAdapter.kt",
+      "added_style_import": true,
+      "added_resource_import": false,
+      "original_normalized_sha256": "34cd098c1a95a71f1a2e019a500613b1960990f718f6658298b0252a5fff12f4",
+      "replacements": [
+        {
+          "original": "android.graphics.Color.WHITE",
+          "replacement": "UiAppearance.color(root.context, R.attr.appGalleryBadgeIconColor)"
+        },
+        {
+          "original": "android.graphics.Color.WHITE",
+          "replacement": "UiAppearance.color(root.context, R.attr.appGalleryBadgeIconColor)"
+        },
+        {
+          "original": "0.6f",
+          "replacement": "UiAppearance.opacity(root.context, R.attr.appPreservedProfileImageGalleryAdapterRootAlphaOpacity0p6)"
+        },
+        {
+          "original": "1f",
+          "replacement": "UiAppearance.opacity(root.context, R.attr.appPreservedProfileImageGalleryAdapterRootAlphaOpacity1)"
+        }
+      ]
+    }
+  ],
+  "palette_aliases": {
+    "appTransparentColor": "@color/transparent",
+    "appSelectedChatBackgroundColor": "@color/accent_300",
+    "appAccentForegroundColor": "@color/accent_900",
+    "appAvatarEpicBackgroundColor": "@color/tint_epic",
+    "appAvatarEpicForegroundColor": "@color/gpt_icon_epic",
+    "appAvatarRedBackgroundColor": "@color/tint_red",
+    "appAvatarRedForegroundColor": "@color/gpt_icon_red",
+    "appAvatarYellowBackgroundColor": "@color/tint_yellow",
+    "appAvatarYellowForegroundColor": "@color/gpt_icon_yellow",
+    "appAvatarPurpleBackgroundColor": "@color/tint_purple",
+    "appAvatarPurpleForegroundColor": "@color/gpt_icon_purple",
+    "appAvatarGreenBackgroundColor": "@color/tint_green",
+    "appAvatarGreenForegroundColor": "@color/gpt_icon_green",
+    "appAvatarOrangeBackgroundColor": "@color/tint_orange",
+    "appAvatarOrangeForegroundColor": "@color/gpt_icon_orange",
+    "appAvatarBlueBackgroundColor": "@color/tint_blue",
+    "appAvatarBlueForegroundColor": "@color/gpt_icon_blue",
+    "appAvatarCyanBackgroundColor": "@color/tint_cyan",
+    "appAvatarCyanForegroundColor": "@color/gpt_icon_cyan",
+    "appCategoryMusicSampleColor": "@color/tint_cat_music",
+    "appCategoryDevelopmentSampleColor": "@color/tint_cat_development",
+    "appCategoryProductivitySampleColor": "@color/tint_cat_productivity",
+    "appCategoryGamingSampleColor": "@color/tint_cat_gaming",
+    "appCategoryEducationSampleColor": "@color/tint_cat_education",
+    "appCategoryArtSampleColor": "@color/tint_cat_art",
+    "appCategoryBusinessSampleColor": "@color/tint_cat_business",
+    "appCropGuideColor": "@color/white",
+    "appCardWordCountAlertColor": "@color/card_count_alert",
+    "appSubtleTextColor": "@color/text_subtitle",
+    "appTagChipBackgroundColor": "@color/accent_100",
+    "appGalleryBadgeIconColor": "@color/white"
+  },
+  "numeric_attributes": {
+    "appPreservedFavoriteModelListAdapterViewHolderReasoningSettingsAlphaOpacity1": {
+      "kind": "float",
+      "value": "1"
+    },
+    "appPreservedFavoriteModelListAdapterViewHolderReasoningSettingsAlphaOpacity0p55": {
+      "kind": "float",
+      "value": "0.55"
+    },
+    "appPreservedChatListAdapterItemViewAlphaOpacity1": {
+      "kind": "float",
+      "value": "1"
+    },
+    "appPreservedLoreBookItemAdapterUiAlphaOpacity1p0": {
+      "kind": "float",
+      "value": "1.0"
+    },
+    "appPreservedLoreBookItemAdapterUiAlphaOpacity0p5": {
+      "kind": "float",
+      "value": "0.5"
+    },
+    "appPreservedModelListAdapterViewHolderReasoningIndicatorAlphaOpacity0p55": {
+      "kind": "float",
+      "value": "0.55"
+    },
+    "appPreservedMaterialAdapterColorDrawableAlphaOpacity150": {
+      "kind": "integer",
+      "value": "150"
+    },
+    "appPreservedChooseProviderActivityAlphaOpacity0p3": {
+      "kind": "float",
+      "value": "0.3"
+    },
+    "appPreservedReasoningSettingsActivityRowThinkingAlphaOpacity1": {
+      "kind": "float",
+      "value": "1"
+    },
+    "appPreservedReasoningSettingsActivityRowThinkingAlphaOpacity0p5": {
+      "kind": "float",
+      "value": "0.5"
+    },
+    "appPreservedRotationDialViewAlphaOpacity160": {
+      "kind": "integer",
+      "value": "160"
+    },
+    "appPreservedDedicatedModelRowsEndpointGearAlphaOpacity1": {
+      "kind": "float",
+      "value": "1"
+    },
+    "appPreservedDedicatedModelRowsViewAllAlphaOpacity1": {
+      "kind": "float",
+      "value": "1"
+    },
+    "appPreservedDedicatedModelRowsRoutingValueAlphaOpacity1": {
+      "kind": "float",
+      "value": "1"
+    },
+    "appPreservedAppDropdownTextViewAlphaOpacity1": {
+      "kind": "float",
+      "value": "1"
+    },
+    "appPreservedAppDropdownTextViewAlphaOpacity0p38": {
+      "kind": "float",
+      "value": "0.38"
+    },
+    "appPreservedQuickSettingsBottomSheetDialogFragmentRowAlphaOpacity1": {
+      "kind": "float",
+      "value": "1"
+    },
+    "appPreservedQuickSettingsBottomSheetDialogFragmentRowAlphaOpacity0p5": {
+      "kind": "float",
+      "value": "0.5"
+    },
+    "appPreservedExperimentalModelBlockAlphaOpacity1": {
+      "kind": "float",
+      "value": "1"
+    },
+    "appPreservedExperimentalModelBlockAlphaOpacity0p5": {
+      "kind": "float",
+      "value": "0.5"
+    },
+    "appPreservedGeneratedImageGalleryAdapterItemViewAlphaOpacity1": {
+      "kind": "float",
+      "value": "1"
+    },
+    "appPreservedGeneratedImageGalleryAdapterItemViewAlphaOpacity0p6": {
+      "kind": "float",
+      "value": "0.6"
+    },
+    "appPreservedProfileImageGalleryAdapterRootAlphaOpacity0p6": {
+      "kind": "float",
+      "value": "0.6"
+    },
+    "appPreservedProfileImageGalleryAdapterRootAlphaOpacity1": {
+      "kind": "float",
+      "value": "1"
+    }
+  },
+  "dimensions": {
+    "preserved_tag_chip_corner_radius": "4dp",
+    "preserved_tag_chip_stroke_width": "1dp"
+  },
+  "colors": {
+    "export_image_matte": "#ff000000"
+  }
+}

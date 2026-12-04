@@ -4,77 +4,55 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
-
-    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton style="@style/Widget.App.Preserved.ExtendedFloatingActionButton.ActivityPromptMemoryList_BtnAdd"
         android:id="@+id/btn_add"
-        style="?attr/extendedFloatingActionButtonPrimaryStyle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="24dp"
-        android:layout_marginBottom="24dp"
         android:clickable="true"
         android:text="@string/btn_new_memory"
         android:tooltipText="@string/btn_new_memory"
         android:visibility="gone"
-        app:elevation="6dp"
         app:icon="@drawable/ic_add"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:srcCompat="@drawable/ic_add" />
-
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/action_bar"
         style="@style/Widget.App.ActionBar">
-
         <ImageButton
             android:id="@+id/btn_back"
             style="@style/Widget.App.ActionBar.BackButton" />
-
         <ImageButton
             android:id="@+id/btn_search_toggle"
             style="@style/Widget.App.ActionBar.SecondaryButton"
             android:src="@drawable/ic_search"
             android:contentDescription="@string/search_title"
             android:tooltipText="@string/search_title" />
-
         <TextView
             android:id="@+id/activity_title"
             style="@style/Widget.App.ActionBar.Title.NearBack"
             app:layout_constraintEnd_toStartOf="@id/btn_search_toggle" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <include
+    <include style="@style/Widget.App.Preserved.include.ActivityPromptMemoryList_SearchControls"
         android:id="@+id/search_controls"
         layout="@layout/view_search_controls"
-        android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:visibility="gone"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toBottomOf="@id/action_bar" />
-
-    <TextView
+    <TextView style="@style/Widget.App.Preserved.TextView.ActivityMemoryList_EmptyView"
         android:id="@+id/empty_view"
-        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="32dp"
-        android:gravity="center"
-        android:paddingTop="48dp"
         android:text="@string/memory_list_empty"
-        android:textColor="?attr/appSubtleTextColor"
-        android:textSize="15sp"
         android:visibility="gone"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/search_controls" />
-
-    <ListView
+    <ListView style="@style/Widget.App.Preserved.ListView.ActivityActivationPromptList_ListView"
         android:id="@+id/list_view"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
         android:clipToPadding="false"
         android:divider="@null"
-        android:paddingVertical="8dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintHorizontal_bias="0.0"

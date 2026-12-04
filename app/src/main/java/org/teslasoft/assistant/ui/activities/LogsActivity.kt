@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -80,7 +82,7 @@ class LogsActivity : SettingsPageActivity() {
         ) return raw
         return try {
             val spannable = android.text.SpannableString(raw)
-            val red = androidx.core.content.res.ResourcesCompat.getColor(resources, R.color.light_red, theme)
+            val red = UiAppearance.color(resources, theme, R.attr.appLogErrorHighlightColor)
             for (match in LIFECYCLE_RED_OUTCOME.findAll(raw)) {
                 spannable.setSpan(
                     android.text.style.ForegroundColorSpan(red),
@@ -107,7 +109,7 @@ class LogsActivity : SettingsPageActivity() {
         if (linked.isEmpty() || !linked.contains("[DatabaseHealth]")) return linked
         return try {
             val spannable = android.text.SpannableString(linked)
-            val red = androidx.core.content.res.ResourcesCompat.getColor(resources, R.color.light_red, theme)
+            val red = UiAppearance.color(resources, theme, R.attr.appLogErrorHighlightColor)
             for (match in HEALTH_HEADER.findAll(linked)) {
                 val group = match.groups[1] ?: continue
                 spannable.setSpan(
@@ -420,9 +422,9 @@ class LogsActivity : SettingsPageActivity() {
         if (Build.VERSION.SDK_INT < 35) return
         try {
             val insets = window.decorView.rootWindowInsets
-            actionBar?.setPadding(0, insets.getInsets(WindowInsets.Type.statusBars()).top, 0, 0)
+            actionBar?.setPadding(UiAppearance.pixels(this@LogsActivity.resources, R.dimen.preserved_runtime_logs_activity_appearance_1), insets.getInsets(WindowInsets.Type.statusBars()).top, UiAppearance.pixels(this@LogsActivity.resources, R.dimen.preserved_runtime_logs_activity_appearance_2), UiAppearance.pixels(this@LogsActivity.resources, R.dimen.preserved_runtime_logs_activity_appearance_3))
             val params = btnClearLog?.layoutParams as? ConstraintLayout.LayoutParams ?: return
-            params.bottomMargin = (24 * resources.displayMetrics.density).toInt() +
+            params.bottomMargin = (UiAppearance.dimension(resources, R.dimen.preserved_runtime_logs_activity_dimension_1)).toInt() +
                 insets.getInsets(WindowInsets.Type.navigationBars()).bottom
             btnClearLog?.layoutParams = params
         } catch (_: Exception) { /* Window insets are not available yet. */ }

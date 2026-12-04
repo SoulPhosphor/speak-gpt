@@ -7,6 +7,7 @@
 package org.teslasoft.assistant.ui
 
 import java.io.File
+import org.teslasoft.assistant.testing.readStyledLayoutSource
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -14,7 +15,7 @@ class LogCopyButtonContractTest {
 
     private fun source(relative: String): String {
         val candidates = listOf(File(relative), File("app/$relative"), File("../$relative"))
-        return candidates.firstOrNull { it.exists() }?.readText()
+        return candidates.firstOrNull { it.exists() }?.readStyledLayoutSource()
             ?: throw AssertionError("$relative not found from " + File(".").absolutePath)
     }
 

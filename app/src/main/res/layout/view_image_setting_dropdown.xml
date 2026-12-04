@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/Widget.App.ImageGeneration.SettingRow" android:orientation="vertical">
-    <LinearLayout style="@style/Widget.App.ImageGeneration.Options" android:orientation="horizontal" android:gravity="center_vertical">
+    <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.ViewImageSettingBoolean_2"  android:orientation="horizontal" >
         <TextView android:id="@+id/image_setting_label" style="@style/Widget.App.ImageGeneration.Label" />
         <TextView android:id="@+id/image_setting_value" style="@style/Widget.App.ImageGeneration.Value" />
     </LinearLayout>

@@ -20,76 +20,42 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
-
-    <TextView
+    <TextView style="@style/Widget.App.Preserved.TextView.FragmentActivationPrompt_TextView6"
         android:id="@+id/dialog_title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="24dp"
-        android:layout_marginTop="24dp"
-        android:layout_marginEnd="24dp"
         android:text="@string/title_new_chat"
-        android:textColor="?attr/appTitleTextColor"
-        android:textSize="24sp"
-        android:textStyle="bold"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
-
-    <LinearLayout
+    <LinearLayout style="@style/Widget.App.Preserved.LinearLayout.FragmentAddChat_NameFieldsGroup"
         android:id="@+id/name_fields_group"
-        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="24dp"
-        android:layout_marginTop="12dp"
-        android:layout_marginEnd="24dp"
-        android:baselineAligned="false"
         android:orientation="horizontal"
         android:weightSum="1"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/dialog_title">
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:layout_width="0dp"
+        <com.google.android.material.textfield.TextInputLayout style="@style/Widget.App.Preserved.TextInputLayout.FragmentAddChat_4"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:ems="10"
             android:hint="@string/hint_chat_name"
-            android:textColor="?attr/colorPrimary"
-            android:textColorHint="@color/text_hint"
-            app:boxCornerRadiusBottomEnd="16dp"
-            app:boxCornerRadiusBottomStart="16dp"
-            app:boxCornerRadiusTopEnd="16dp"
-            app:boxCornerRadiusTopStart="16dp"
-            app:boxStrokeColor="@drawable/box_stroke_color"
-            app:boxStrokeErrorColor="@color/error">
-
-            <com.google.android.material.textfield.TextInputEditText
+            >
+            <com.google.android.material.textfield.TextInputEditText style="@style/Widget.App.Preserved.TextInputEditText.FragmentAddChat_FieldName"
                 android:id="@+id/field_name"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:backgroundTint="@color/button"
                 android:inputType="text|textCapSentences"
-                android:textColor="?attr/colorPrimary"
-                android:textColorHighlight="?attr/colorSurfaceContainerHigh"
-                android:textColorHint="@color/text_hint" />
-
+                 />
         </com.google.android.material.textfield.TextInputLayout>
     </LinearLayout>
-
-    <CheckBox
+    <CheckBox style="@style/Widget.App.Preserved.CheckBox.FragmentAddChat_AutoName"
         android:id="@+id/auto_name"
-        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="24dp"
-        android:layout_marginTop="16dp"
-        android:layout_marginEnd="24dp"
         android:checked="true"
-        android:paddingVertical="16dp"
         android:text="@string/chat_generate_name_automatically"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/name_fields_group" />
-
 </androidx.constraintlayout.widget.ConstraintLayout>
