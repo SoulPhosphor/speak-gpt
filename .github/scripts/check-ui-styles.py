@@ -121,6 +121,7 @@ def kotlin_findings(source):
         (r'\b(?:dp|dpToPx|dip|pxToDp)\s*\(\s*-?\d', 'literal dimension'),
         (r'\bTypedValue\.applyDimension\s*\(\s*[^,]+,\s*-?\d', 'literal dimension'),
         (r'(?<![\w.])-?\d+(?:\.\d+)?f?\s*\*\s*(?:[\w.]+\.)?displayMetrics\.(?:density|scaledDensity)', 'literal density conversion'),
+        (r'\b(?:width|height)\s*=\s*[^\n;]*displayMetrics\.(?:width|height)Pixels[^\n;]*[/\*]\s*-?\d', 'literal window-size proportion'),
         (ENUM.pattern, 'fixed appearance enum'),
         (r'\bsetTypeface\s*\([^,\n]+,\s*(?:android\.graphics\.)?Typeface\.(?:BOLD|NORMAL|ITALIC|BOLD_ITALIC)\b', 'fixed font weight'),
     ]

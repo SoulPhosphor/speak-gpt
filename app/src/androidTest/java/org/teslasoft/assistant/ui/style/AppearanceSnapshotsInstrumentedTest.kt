@@ -137,7 +137,7 @@ class AppearanceSnapshotsInstrumentedTest {
                             name.startsWith("mode-") -> ConversationModeSelector(themed)
                             name.startsWith("field-") -> TextInputLayout(themed).apply {
                                 hint = "Shared Field"
-                                addView(TextInputEditText(context).apply { setText("Preserved Appearance") })
+                                addView(TextInputEditText(themed).apply { setText("Preserved Appearance") })
                                 if (name == "field-error") error = "Example Error"
                                 if (name == "field-disabled") isEnabled = false
                             }

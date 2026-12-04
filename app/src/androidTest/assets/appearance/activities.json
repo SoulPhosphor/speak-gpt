@@ -1,0 +1,869 @@
+{
+  "baseline_commit": "c8b3c8667726a60e641777a20bb8a50daac93849",
+  "description": "Actual registered activities, deterministic synthetic data, both 100% and 150% font scales. Every listed case must render; failures are not skipped.",
+  "activities": [
+    {
+      "id": "AboutActivity",
+      "className": "org.teslasoft.assistant.ui.activities.AboutActivity",
+      "layouts": [
+        "activity_about_new"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "ActivationPromptsListActivity",
+      "className": "org.teslasoft.assistant.ui.activities.ActivationPromptsListActivity",
+      "layouts": [
+        "activity_activation_prompt_list"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "ActiveMemoriesActivity",
+      "className": "org.teslasoft.assistant.ui.activities.ActiveMemoriesActivity",
+      "layouts": [
+        "activity_active_memories"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "AdvancedMemorySettingsActivity",
+      "className": "org.teslasoft.assistant.ui.activities.AdvancedMemorySettingsActivity",
+      "layouts": [
+        "activity_advanced_memory_settings"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "AiSystemSettingsActivity",
+      "className": "org.teslasoft.assistant.ui.activities.AiSystemSettingsActivity",
+      "layouts": [
+        "activity_ai_system_settings"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "AlertDebugMenuActivity",
+      "className": "org.teslasoft.assistant.ui.activities.AlertDebugMenuActivity",
+      "layouts": [
+        "activity_alert_debug_menu"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "AlertSoundsActivity",
+      "className": "org.teslasoft.assistant.ui.activities.AlertSoundsActivity",
+      "layouts": [
+        "activity_alert_sounds"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "ApiEndpointEditorExisting",
+      "className": "org.teslasoft.assistant.ui.activities.ApiEndpointEditorActivity",
+      "layouts": [
+        "activity_api_endpoint_editor_new",
+        "activity_api_endpoint_editor"
+      ],
+      "extras": {
+        "chatId": "appearance-chat",
+        "id": "appearance-endpoint",
+        "position": 0
+      }
+    },
+    {
+      "id": "ApiEndpointEditorNew",
+      "className": "org.teslasoft.assistant.ui.activities.ApiEndpointEditorActivity",
+      "layouts": [
+        "activity_api_endpoint_editor_new",
+        "activity_api_endpoint_editor"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "ApiEndpointsListActivity",
+      "className": "org.teslasoft.assistant.ui.activities.ApiEndpointsListActivity",
+      "layouts": [
+        "activity_api_endpoint_list"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "AppAppearanceActivity",
+      "className": "org.teslasoft.assistant.ui.activities.AppAppearanceActivity",
+      "layouts": [
+        "activity_app_appearance"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "AppearanceActivity",
+      "className": "org.teslasoft.assistant.ui.activities.AppearanceActivity",
+      "layouts": [
+        "activity_appearance"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "AudioDebuggingActivity",
+      "className": "org.teslasoft.assistant.ui.activities.AudioDebuggingActivity",
+      "layouts": [
+        "activity_audio_debugging"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "CampaignDetailActivity",
+      "className": "org.teslasoft.assistant.ui.activities.memory.CampaignDetailActivity",
+      "layouts": [
+        "activity_campaign_detail"
+      ],
+      "extras": {
+        "chatId": "appearance-chat",
+        "campaignId": "appearance-campaign"
+      }
+    },
+    {
+      "id": "CardEntryEditorActivity",
+      "className": "org.teslasoft.assistant.ui.activities.memory.CardEntryEditorActivity",
+      "layouts": [
+        "activity_card_entry_editor"
+      ],
+      "extras": {
+        "chatId": "appearance-chat",
+        "cardType": "rp_character",
+        "cardId": "appearance-character",
+        "section": "inventory"
+      }
+    },
+    {
+      "id": "CharacterCardActivity",
+      "className": "org.teslasoft.assistant.ui.activities.memory.CharacterCardActivity",
+      "layouts": [
+        "activity_character_card"
+      ],
+      "extras": {
+        "chatId": "appearance-chat",
+        "cardType": "rp_character",
+        "cardId": "appearance-character"
+      }
+    },
+    {
+      "id": "CharactersActivity",
+      "className": "org.teslasoft.assistant.ui.activities.CharactersActivity",
+      "layouts": [
+        "activity_characters"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "ChatBehaviorsActivity",
+      "className": "org.teslasoft.assistant.ui.activities.ChatBehaviorsActivity",
+      "layouts": [
+        "activity_chat_behaviors"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "ChatOutlineActivity",
+      "className": "org.teslasoft.assistant.ui.activities.ChatOutlineActivity",
+      "layouts": [
+        "activity_chat_outline"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "ChatSettingsActivity",
+      "className": "org.teslasoft.assistant.ui.activities.ChatSettingsActivity",
+      "layouts": [
+        "activity_chat_settings"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "ChatStorageLockedActivity",
+      "className": "org.teslasoft.assistant.ui.activities.ChatStorageLockedActivity",
+      "layouts": [
+        "activity_chat_storage_locked"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "ChooseProviderActivity",
+      "className": "org.teslasoft.assistant.ui.activities.ChooseProviderActivity",
+      "layouts": [
+        "activity_choose_provider"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "CompanionDetailActivity",
+      "className": "org.teslasoft.assistant.ui.activities.memory.CompanionDetailActivity",
+      "layouts": [
+        "activity_companion_detail"
+      ],
+      "extras": {
+        "chatId": "appearance-chat",
+        "companionId": "appearance-companion"
+      }
+    },
+    {
+      "id": "ConversationSummaryActivity",
+      "className": "org.teslasoft.assistant.ui.activities.ConversationSummaryActivity",
+      "layouts": [
+        "activity_conversation_summary"
+      ],
+      "extras": {
+        "chatId": "appearance-chat",
+        "mode": "SUMMARY"
+      }
+    },
+    {
+      "id": "DamagedChatLogActivity",
+      "className": "org.teslasoft.assistant.ui.activities.DamagedChatLogActivity",
+      "layouts": [
+        "activity_damaged_chat_log"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "DebugMaterial",
+      "className": "org.teslasoft.assistant.ui.activities.DebugMaterial",
+      "layouts": [
+        "activity_material"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "DefaultImagesActivity",
+      "className": "org.teslasoft.assistant.ui.activities.DefaultImagesActivity",
+      "layouts": [
+        "activity_default_images"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "DocumentationActivity",
+      "className": "org.teslasoft.assistant.ui.activities.DocumentationActivity",
+      "layouts": [
+        "activity_documentation"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "EditActivationPromptActivity",
+      "className": "org.teslasoft.assistant.ui.activities.EditActivationPromptActivity",
+      "layouts": [
+        "activity_edit_activation_prompt"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "EditLoreBookActivity",
+      "className": "org.teslasoft.assistant.ui.activities.EditLoreBookActivity",
+      "layouts": [
+        "activity_edit_lorebook"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "EditPersonaActivity",
+      "className": "org.teslasoft.assistant.ui.activities.EditPersonaActivity",
+      "layouts": [
+        "activity_edit_persona"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "EditUserPersonaActivity",
+      "className": "org.teslasoft.assistant.ui.activities.memory.EditUserPersonaActivity",
+      "layouts": [
+        "activity_edit_user_persona"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "EmbeddingModelActivity",
+      "className": "org.teslasoft.assistant.ui.activities.EmbeddingModelActivity",
+      "layouts": [
+        "activity_embedding_model"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "ImageBrowserActivity",
+      "className": "org.teslasoft.assistant.ui.activities.ImageBrowserActivity",
+      "layouts": [
+        "activity_imageview"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "ImageGalleryActivity",
+      "className": "org.teslasoft.assistant.ui.activities.ImageGalleryActivity",
+      "layouts": [
+        "activity_image_gallery"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "LegacyChatConverterActivity",
+      "className": "org.teslasoft.assistant.ui.activities.LegacyChatConverterActivity",
+      "layouts": [
+        "activity_legacy_chat_converter"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "LogCabinActivity",
+      "className": "org.teslasoft.assistant.ui.activities.LogCabinActivity",
+      "layouts": [
+        "activity_log_cabin"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "LogExportActivity",
+      "className": "org.teslasoft.assistant.ui.activities.LogExportActivity",
+      "layouts": [
+        "activity_log_export"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "LogitBiasConfigActivity",
+      "className": "org.teslasoft.assistant.ui.activities.LogitBiasConfigActivity",
+      "layouts": [
+        "activity_logit_bias_list"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "LogitBiasConfigListActivity",
+      "className": "org.teslasoft.assistant.ui.activities.LogitBiasConfigListActivity",
+      "layouts": [
+        "activity_logit_bias_config_list"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "LogsActivity",
+      "className": "org.teslasoft.assistant.ui.activities.LogsActivity",
+      "layouts": [
+        "activity_logs"
+      ],
+      "extras": {
+        "chatId": "appearance-chat",
+        "type": "crash"
+      }
+    },
+    {
+      "id": "LoreBookDebugActivity",
+      "className": "org.teslasoft.assistant.ui.activities.LoreBookDebugActivity",
+      "layouts": [
+        "activity_lorebook_debug"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "LoreBookEntriesActivity",
+      "className": "org.teslasoft.assistant.ui.activities.LoreBookEntriesActivity",
+      "layouts": [
+        "activity_lorebook_entries"
+      ],
+      "extras": {
+        "chatId": "appearance-chat",
+        "lorebookId": "appearance-lorebook"
+      }
+    },
+    {
+      "id": "LoreBooksListActivity",
+      "className": "org.teslasoft.assistant.ui.activities.LoreBooksListActivity",
+      "layouts": [
+        "activity_lorebooks_list"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "LorebookSettingsActivity",
+      "className": "org.teslasoft.assistant.ui.activities.LorebookSettingsActivity",
+      "layouts": [
+        "activity_lorebook_settings"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "MemoryAssistantActivity",
+      "className": "org.teslasoft.assistant.ui.activities.MemoryAssistantActivity",
+      "layouts": [
+        "activity_memory_assistant"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "MemoryAssistantAdvancedSettingsActivity",
+      "className": "org.teslasoft.assistant.ui.activities.MemoryAssistantAdvancedSettingsActivity",
+      "layouts": [
+        "activity_memory_assistant_advanced_settings"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "MemoryBackupRestoreActivity",
+      "className": "org.teslasoft.assistant.ui.activities.MemoryBackupRestoreActivity",
+      "layouts": [
+        "activity_backup_options",
+        "activity_restore_options",
+        "activity_memory_backup_restore"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "MemoryBrowserSettingsActivity",
+      "className": "org.teslasoft.assistant.ui.activities.MemoryBrowserSettingsActivity",
+      "layouts": [
+        "activity_memory_browser_settings"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "MemoryCampaignsActivity",
+      "className": "org.teslasoft.assistant.ui.activities.memory.MemoryCampaignsActivity",
+      "layouts": [
+        "activity_memory_list_simple"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "MemoryContextHelperSettingsActivity",
+      "className": "org.teslasoft.assistant.ui.activities.MemoryContextHelperSettingsActivity",
+      "layouts": [
+        "activity_memory_context_helper_settings"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "MemoryContextHelperToolApiActivity",
+      "className": "org.teslasoft.assistant.ui.activities.MemoryContextHelperToolApiActivity",
+      "layouts": [
+        "activity_memory_context_helper_tool_api"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "MemoryControlsActivity",
+      "className": "org.teslasoft.assistant.ui.activities.MemoryControlsActivity",
+      "layouts": [
+        "activity_memory_controls"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "MemoryEditorActivity",
+      "className": "org.teslasoft.assistant.ui.activities.memory.MemoryEditorActivity",
+      "layouts": [
+        "activity_memory_editor"
+      ],
+      "extras": {
+        "chatId": "appearance-chat",
+        "memoryId": "m-00000000-0000-4000-8000-000000000001"
+      }
+    },
+    {
+      "id": "MemoryFilterPanelActivity",
+      "className": "org.teslasoft.assistant.ui.activities.memory.MemoryFilterPanelActivity",
+      "layouts": [
+        "activity_memory_filter_panel"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "MemoryHandlingPreferencesActivity",
+      "className": "org.teslasoft.assistant.ui.activities.MemoryHandlingPreferencesActivity",
+      "layouts": [
+        "activity_memory_handling_preferences"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "MemoryManagerActivity",
+      "className": "org.teslasoft.assistant.ui.activities.MemoryManagerActivity",
+      "layouts": [
+        "activity_memory_manager"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "MemoryPartyMembersActivity",
+      "className": "org.teslasoft.assistant.ui.activities.memory.MemoryPartyMembersActivity",
+      "layouts": [
+        "activity_memory_list_simple"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "MemoryPossibleMatchReviewActivity",
+      "className": "org.teslasoft.assistant.ui.activities.memory.MemoryPossibleMatchReviewActivity",
+      "layouts": [
+        "activity_memory_possible_match_review"
+      ],
+      "extras": {
+        "chatId": "appearance-chat",
+        "draftId": "m-00000000-0000-4000-8000-000000000002"
+      }
+    },
+    {
+      "id": "MemoryRoleplayCharactersActivity",
+      "className": "org.teslasoft.assistant.ui.activities.memory.MemoryRoleplayCharactersActivity",
+      "layouts": [
+        "activity_memory_list_simple"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "MemoryScannerToolApiActivity",
+      "className": "org.teslasoft.assistant.ui.activities.MemoryScannerToolApiActivity",
+      "layouts": [
+        "activity_memory_scanner_tool_api"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "MemorySearchTestActivity",
+      "className": "org.teslasoft.assistant.ui.activities.MemorySearchTestActivity",
+      "layouts": [
+        "activity_memory_search_test"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "MemoryUserPersonasActivity",
+      "className": "org.teslasoft.assistant.ui.activities.memory.MemoryUserPersonasActivity",
+      "layouts": [
+        "activity_prompt_memory_list"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "MemoryWorldsActivity",
+      "className": "org.teslasoft.assistant.ui.activities.memory.MemoryWorldsActivity",
+      "layouts": [
+        "activity_memory_list_simple"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "ModelCleanupActivity",
+      "className": "org.teslasoft.assistant.ui.activities.ModelCleanupActivity",
+      "layouts": [
+        "activity_model_cleanup"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "ModelParametersActivity",
+      "className": "org.teslasoft.assistant.ui.activities.ModelParametersActivity",
+      "layouts": [
+        "activity_model_parameters"
+      ],
+      "extras": {
+        "chatId": "appearance-chat",
+        "modelId": "Example Model",
+        "endpointId": "appearance-endpoint"
+      }
+    },
+    {
+      "id": "ModelRuleEditorActivity",
+      "className": "org.teslasoft.assistant.ui.activities.memory.ModelRuleEditorActivity",
+      "layouts": [
+        "activity_model_rule_editor"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "PersonasListActivity",
+      "className": "org.teslasoft.assistant.ui.activities.PersonasListActivity",
+      "layouts": [
+        "activity_persona_list"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "ProfileImageFramingActivity",
+      "className": "org.teslasoft.assistant.ui.activities.ProfileImageFramingActivity",
+      "layouts": [
+        "activity_profile_image_framing"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "ProfileImagePropertiesActivity",
+      "className": "org.teslasoft.assistant.ui.activities.ProfileImagePropertiesActivity",
+      "layouts": [
+        "activity_profile_image_properties"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "ProfileImagesActivity",
+      "className": "org.teslasoft.assistant.ui.activities.ProfileImagesActivity",
+      "layouts": [
+        "activity_profile_images"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "ProviderFilterPanelActivity",
+      "className": "org.teslasoft.assistant.ui.activities.ProviderFilterPanelActivity",
+      "layouts": [
+        "activity_provider_filter_panel"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "ReasoningSettingsActivity",
+      "className": "org.teslasoft.assistant.ui.activities.ReasoningSettingsActivity",
+      "layouts": [
+        "activity_reasoning_settings"
+      ],
+      "extras": {
+        "chatId": "appearance-chat",
+        "modelId": "Example Model",
+        "endpointId": "appearance-endpoint"
+      }
+    },
+    {
+      "id": "RecoveryBackupActivity",
+      "className": "org.teslasoft.assistant.ui.activities.RecoveryBackupActivity",
+      "layouts": [
+        "activity_recovery_backup"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "RoleplayHubActivity",
+      "className": "org.teslasoft.assistant.ui.activities.memory.RoleplayHubActivity",
+      "layouts": [
+        "activity_roleplay_hub"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "RpTagsActivity",
+      "className": "org.teslasoft.assistant.ui.activities.memory.RpTagsActivity",
+      "layouts": [
+        "activity_memory_list_simple"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "SearchActivity",
+      "className": "org.teslasoft.assistant.ui.activities.SearchActivity",
+      "layouts": [
+        "activity_search"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "SettingsActivity",
+      "className": "org.teslasoft.assistant.ui.activities.SettingsActivity",
+      "layouts": [
+        "activity_settings"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "SummarizerPromptsActivity",
+      "className": "org.teslasoft.assistant.ui.activities.SummarizerPromptsActivity",
+      "layouts": [
+        "activity_summarizer_prompts"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "SummarizerSettingsActivity",
+      "className": "org.teslasoft.assistant.ui.activities.SummarizerSettingsActivity",
+      "layouts": [
+        "activity_summarizer_settings"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "SystemPromptEditorActivity",
+      "className": "org.teslasoft.assistant.ui.activities.SystemPromptEditorActivity",
+      "layouts": [
+        "activity_system_prompt_editor"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "SystemPromptsListActivity",
+      "className": "org.teslasoft.assistant.ui.activities.SystemPromptsListActivity",
+      "layouts": [
+        "activity_system_prompts_list"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "TokenPricingDetailsActivity",
+      "className": "org.teslasoft.assistant.ui.activities.TokenPricingDetailsActivity",
+      "layouts": [
+        "activity_token_pricing_details"
+      ],
+      "extras": {
+        "chatId": "appearance-chat"
+      }
+    },
+    {
+      "id": "WorldDetailActivity",
+      "className": "org.teslasoft.assistant.ui.activities.memory.WorldDetailActivity",
+      "layouts": [
+        "activity_world_detail"
+      ],
+      "extras": {
+        "chatId": "appearance-chat",
+        "worldId": "appearance-world"
+      }
+    }
+  ]
+}

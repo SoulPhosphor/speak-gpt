@@ -19,6 +19,7 @@ class UiStyleGuardTest(unittest.TestCase):
             'view.setPadding(0, 16, 0, 16)',
             'view.layoutParams = LinearLayout.LayoutParams(40, 20)',
             'view.alpha = 0.55f',
+            'view.layoutParams.width = resources.displayMetrics.widthPixels / 3',
             'view.layoutParams.width = 48',
             'view.setTextSize(14f)',
             'view.setShadowLayer(3f, 0f, 0f, color)',

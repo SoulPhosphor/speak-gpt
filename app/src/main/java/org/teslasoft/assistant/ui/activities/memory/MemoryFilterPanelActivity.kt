@@ -99,7 +99,7 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
         // Reset Filters: shared destructive button, one third of the screen
         // width (its label centers inside it on its own).
         findViewById<MaterialButton>(R.id.btn_reset_filters)?.apply {
-            layoutParams = layoutParams.apply { width = resources.displayMetrics.widthPixels / 3 }
+            layoutParams = layoutParams.apply { width = resources.displayMetrics.widthPixels / UiAppearance.integer(this@MemoryFilterPanelActivity, R.attr.appMemoryFilterPanelWidthDivisor) }
             setOnClickListener {
                 MemoryBrowserFilterState.reset()
                 buildSections()

@@ -163,7 +163,7 @@ class ConversationIndexingIcon(
         turningOn = false
         turning?.cancel()
         turning = null
-        icon.rotation = UiAppearance.opacity(this@ConversationIndexingIcon, R.attr.appConversationIndexingIconPreservedAppearance1)
+        icon.rotation = UiAppearance.opacity(activity, R.attr.appConversationIndexingIconPreservedAppearance1)
     }
 
     private companion object {

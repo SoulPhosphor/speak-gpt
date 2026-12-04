@@ -1225,6 +1225,10 @@
         {
           "original": "LinearLayout.VERTICAL",
           "replacement": "UiAppearance.integer(this@MemoryFilterPanelActivity, R.attr.appMemoryFilterPanelActivityPreservedAppearance4)"
+        },
+        {
+          "original": "resources.displayMetrics.widthPixels / 3",
+          "replacement": "resources.displayMetrics.widthPixels / UiAppearance.integer(this@MemoryFilterPanelActivity, R.attr.appMemoryFilterPanelWidthDivisor)"
         }
       ]
     },
@@ -1420,7 +1424,7 @@
       "replacements": [
         {
           "original": "0f",
-          "replacement": "UiAppearance.opacity(this@ConversationIndexingIcon, R.attr.appConversationIndexingIconPreservedAppearance1)"
+          "replacement": "UiAppearance.opacity(activity, R.attr.appConversationIndexingIconPreservedAppearance1)"
         }
       ]
     },
@@ -1432,11 +1436,11 @@
       "replacements": [
         {
           "original": "0",
-          "replacement": "UiAppearance.pixels(this@ChatDrawerController.resources, R.dimen.preserved_runtime_chat_drawer_controller_appearance_1)"
+          "replacement": "UiAppearance.pixels(activity.resources, R.dimen.preserved_runtime_chat_drawer_controller_appearance_1)"
         },
         {
           "original": "0",
-          "replacement": "UiAppearance.pixels(this@ChatDrawerController.resources, R.dimen.preserved_runtime_chat_drawer_controller_appearance_2)"
+          "replacement": "UiAppearance.pixels(activity.resources, R.dimen.preserved_runtime_chat_drawer_controller_appearance_2)"
         }
       ]
     },
@@ -2067,6 +2071,10 @@
     "appParameterSectionHeaderPreservedAppearance1": {
       "kind": "integer",
       "value": "16"
+    },
+    "appMemoryFilterPanelWidthDivisor": {
+      "kind": "integer",
+      "value": "3"
     }
   },
   "palette_aliases": {

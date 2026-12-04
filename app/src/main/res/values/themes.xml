@@ -3,6 +3,7 @@
     <style name="Theme.App" parent="Base.Theme.App" />
 
     <style name="Base.Theme.App" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="appMemoryFilterPanelWidthDivisor">3</item>
         <item name="appCropScrimColor">@color/preserved_crop_scrim</item>
         <item name="appApiEndpointEditorActivityPreservedAppearance2">1</item>
         <item name="appApiEndpointEditorActivityPreservedAppearance3">180</item>
@@ -3862,6 +3863,7 @@
     <style name="ThemeOverlay.Phosphor.Violet" parent="ThemeOverlay.Phosphor.Base" />
 
     <style name="ThemeOverlay.Phosphor.Base" parent="">
+        <item name="appMemoryFilterPanelWidthDivisor">3</item>
         <item name="appCropScrimColor">@color/preserved_crop_scrim</item>
         <item name="appApiEndpointEditorActivityPreservedAppearance2">1</item>
         <item name="appApiEndpointEditorActivityPreservedAppearance3">180</item>

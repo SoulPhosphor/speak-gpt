@@ -226,4 +226,5 @@
     <attr name="appCropWindowFraction" format="float" />
     <attr name="appCropCornerGuideFraction" format="float" />
     <attr name="appParameterSectionHeaderPreservedAppearance1" format="integer" />
+    <attr name="appMemoryFilterPanelWidthDivisor" format="integer" />
 </resources>
