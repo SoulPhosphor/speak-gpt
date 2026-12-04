@@ -7,8 +7,10 @@ The actual style values live in `app/src/main/res/values/themes.xml`. This guide
 ## Current Appearance Base
 
 One static dark base applies everywhere, independently of the phone's
-light/dark setting and wallpaper colors. Retained AMOLED resources are
-inactive; saved legacy settings must not override the base. New palettes
+light/dark setting and wallpaper colors. Existing AMOLED code and resources
+are kept unchanged and inactive only for possible later reuse; they are not a
+wanted feature and must not be updated. Saved legacy settings must not
+override the base. New palettes
 will define complete appearances, including restrained and decorative
 options. Do not revive the old light/dark/mono choices. A new color-management
 screen and possible user theme editor are separate future work.
