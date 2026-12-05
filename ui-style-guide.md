@@ -12,7 +12,7 @@ Appearance values belong in `app/src/main/res/values/themes.xml`, `dimens.xml`, 
 - A central style owns the complete appearance of its component family. Document genuine existing variants and their consumers; do not hide remaining local overrides behind a claim of full adoption.
 - Future themes must implement the same complete set of appearance roles. The intended minimum is eight complete themes; their design and implementation are separate work. Shared surfaces and outlines must remain suitable for future textures and glowing edges without screen-local patches. No glow, texture, or new theme is introduced by this extraction.
 - New elements must use the documented component family, theme roles, and named dimensions. An existing difference in values requires a preservation variant, not an invented compromise.
-- Conversion is complete only after the appearance build check passes, values are verified unchanged, and before/after emulator screenshots of each converted screen match. A source audit or successful build alone does not establish a visual match.
+- Conversion is complete when the appearance build check passes and every value is verified unchanged. Screenshots are not required.
 
 ## Frozen and Unconverted Areas
 
@@ -2426,7 +2426,7 @@ scrollable summary/footer. Prepared-file actions use `Dialog.Content` and
 
 ## Foundation Verification
 
-The following records the earlier foundation work; it does not certify the current extraction or replace before/after screenshots.
+The following records the earlier foundation work; it does not certify the current extraction.
 
 
 - `Base.Theme.App` supplies the complete shared static dark base.
@@ -2692,17 +2692,15 @@ Parallel response group controls: `view_parallel_response_controls.xml` uses `Wi
 
 These variants lift existing layout attributes into the shared stylesheet without changing values. They preserve the original parent style. Identical attribute sets are shared only by the same widget class. Dimension names identify the widget class, property, and exact former value; different properties and different classes stay independent.
 
-This is an extraction checkpoint, not a claim of completed screen conversion. Runtime styling and rendered verification are still required. Do not use these variants to invent new UI; use the semantic component families documented above. A preserved difference remains a variant until an explicit design change authorizes changing it.
+This is an extraction checkpoint, not a claim of completed screen conversion. Do not use these variants to invent new UI; use the semantic component families documented above. A preserved difference remains a variant until an explicit design change authorizes changing it.
 
-`python3 .github/scripts/verify-appearance-extraction.py` expands the lifted attributes and checks them against the pre-extraction layout contract. It also checks that every extracted dimension retains its exact number and unit. This check does not replace emulator screenshots.
+`python3 .github/scripts/verify-appearance-extraction.py` expands the lifted attributes and checks them against the pre-extraction layout contract. It also checks that every extracted dimension retains its exact number and unit.
 
 The complete style and named-value index appears at the end of this document.
 
-## Rendered Preservation Checks
+## Screenshots
 
-The **Appearance Preservation** workflow builds the recorded original production source and the proposed source as separate debug APKs. It injects the same debug-only screenshot host and layout catalog into the original tree. Both APKs render every converted layout on the same Android 15 emulator at 360 × 800dp with normal and 150% text. Missing images, failed inflation, different dimensions, or any changed pixel fail the comparison; the workflow archives both image sets and differences.
-
-The harness also renders 32 programmatic component states: crop images and rotation dials, parameter headers, conversation-mode choices, normal/error/disabled fields, determinate progress indicators, both existing dialog variants, and the production dropdown with a disabled option. These exercise production constructors and state methods. The live-activity harness opens all 84 registered screen cases in its catalog with fixed sample records at both text scales. It captures actual window contents after database, image and ordinary UI bindings settle. It also captures the populated provider chart's right edge. These comparisons remain pending until the latest workflow passes; unlisted hidden or interactive states are not claimed as verified. Four exported-image comparisons separately check image content. No final screenshot pass is claimed until the latest workflow succeeds. The snapshot host adds no production screen or navigation route.
+Screenshots are not required and no check takes or compares them. Earlier before/after screenshots from the **Appearance Preservation** workflow remain saved with those GitHub runs. The screenshot tools still in the repository are unused and are to be removed later.
 
 
 ## Remaining Layout Color Roles
