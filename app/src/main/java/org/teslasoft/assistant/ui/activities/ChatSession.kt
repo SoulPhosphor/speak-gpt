@@ -815,26 +815,14 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         get() = screen?.keyboardMode
         set(value) { screen?.let { s -> value?.let { s.keyboardMode = it } } }
     /**
-     * Shows what the hands-free conversation is doing in its notification.
-     * Called where the screen shows it: the conversation button's listening
-     * and reading looks, and the progress indicator.
+     * Shows [phase] in the hands-free conversation's notification. Called at
+     * the moment the conversation moves into it: the microphone opening
+     * (Listening), transcription starting (Transcribing), the reply starting
+     * (Generating) and the readback starting (Reading).
      */
-    internal fun showHandsFreePhase() {
+    internal fun showHandsFreePhase(phase: org.teslasoft.assistant.conversation.voice.HandsFreePhase) {
         if (!isHandsFreeEngaged()) return
-        val reading = handsFreeReadbackExpected ||
-            (try { tts?.isSpeaking == true } catch (_: Exception) { false }) ||
-            (try { mediaPlayer?.isPlaying == true } catch (_: Exception) { false })
-        val turn = requestPreparationInProgress || generationRequestActive || providerRequestDispatched ||
-            currentToolTurn != null || replyJob?.isActive == true
-        HandsFreeService.showPhase(
-            this, owner,
-            org.teslasoft.assistant.conversation.voice.HandsFreePhase.of(
-                readingAloud = reading,
-                hearingUser = isRecording,
-                turnInProgress = turn,
-                transcribing = transcriptionInProgress
-            )
-        )
+        HandsFreeService.showPhase(this, owner, phase)
     }
 
     /**
@@ -1092,11 +1080,25 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     /* screen */ private var messageInput: EditText?
         get() = screen?.messageInput
         set(value) { screen?.messageInput = value }
-    /* screen */ private fun micHandsFreeActive(listening: Boolean) { screen?.micHandsFreeActive(listening = listening); showHandsFreePhase() }
+    /* screen */ private fun micHandsFreeActive(listening: Boolean) {
+        // A readback or listening turn already on its way when the conversation
+        // was stopped must not paint the button red again after the stop.
+        if (!isHandsFreeEngaged()) {
+            refreshConversationButton()
+            return
+        }
+        screen?.micHandsFreeActive(listening = listening)
+        // Listening when the microphone opens; otherwise the reply is being read aloud.
+        showHandsFreePhase(if (listening) org.teslasoft.assistant.conversation.voice.HandsFreePhase.LISTENING
+            else org.teslasoft.assistant.conversation.voice.HandsFreePhase.READING)
+    }
     /* screen */ private fun micIdle() { screen?.micIdle() }
     /* screen */ private fun micReadbackStop() { screen?.micReadbackStop() }
     /* screen */ private fun micRecording() { screen?.micRecording() }
-    /* screen */ private fun micTranscribing() { screen?.micTranscribing() }
+    /* screen */ private fun micTranscribing() {
+        screen?.micTranscribing()
+        showHandsFreePhase(org.teslasoft.assistant.conversation.voice.HandsFreePhase.TRANSCRIBING)
+    }
     /* screen */ private val permissionResultLauncher get() = screen?.permissionResultLauncher
     /* screen */ private val permissionResultLauncherV2 get() = screen?.permissionResultLauncherV2
     /* screen */ private var progress: CircularProgressIndicator?
@@ -1110,7 +1112,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         cancelState = false
         screen?.restoreUIState()
     }
-    /* screen */ private fun setGenerationProgressVisible(visible: Boolean) { screen?.setGenerationProgressVisible(visible = visible); showHandsFreePhase() }
+    /* screen */ private fun setGenerationProgressVisible(visible: Boolean) { screen?.setGenerationProgressVisible(visible = visible) }
     /* screen */ private fun showApiVoiceServiceMissingDialog() { screen?.showApiVoiceServiceMissingDialog() }
     /* screen */ private fun showAudioCaptureErrorDialog() { screen?.showAudioCaptureErrorDialog() }
     /* screen */ private fun showLocalWhisperMissingDialog() { screen?.showLocalWhisperMissingDialog() }
@@ -1126,12 +1128,6 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     // Init states
     internal var isRecording = false
     internal var transcriptionInProgress = false
-        set(value) {
-            if (field == value) return
-            field = value
-            // The notification follows the session's actual work, including without a screen.
-            showHandsFreePhase()
-        }
     internal var isTTSInitialized = false
     internal var appliedDeviceSpeechSettings: List<Any?>? = null
     internal var autoLangDetect = false
@@ -5898,6 +5894,10 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
 
         if (parallelChat?.send(effectiveMessage) == true) return
 
+        // The turn is being sent from here on, whether it is prepared below or
+        // handed to the image or fine-tuned pipeline.
+        showHandsFreePhase(org.teslasoft.assistant.conversation.voice.HandsFreePhase.GENERATING)
+
         // Preserve the existing non-chat command and fine-tuned pipelines.
         // They do not use the normal chat-completions request built below.
         // The old Function Calling diversion is gone with the feature (§15).
@@ -7099,6 +7099,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         // Typed, voice and activation-prompt replies each run in their own
         // scope; a message deletion stops whichever one is generating.
         replyJob = currentCoroutineContext()[kotlinx.coroutines.Job]
+        showHandsFreePhase(org.teslasoft.assistant.conversation.voice.HandsFreePhase.GENERATING)
         try {
             generateResponseUnsettled(request, shouldPronounce, preparedTurn, resumedToolTurn)
         } catch (e: CancellationException) {

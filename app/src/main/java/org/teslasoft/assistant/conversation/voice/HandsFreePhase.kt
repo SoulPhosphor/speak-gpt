@@ -27,25 +27,7 @@ enum class HandsFreePhase {
     /** The user's turn was sent and its reply (text, or an image the AI creates) is on its way. */
     GENERATING,
     /** The reply is being read aloud. */
-    READING;
-
-    companion object {
-        /**
-         * Transcription has its own phase, even if capture/readback flags have
-         * not finished settling. Reading aloud otherwise wins over bookkeeping.
-         * An open microphone is listening. A turn being prepared, sent or received is generating,
-         * and anything else is listening (an image approval waits for the
-         * next spoken answer).
-         */
-        fun of(readingAloud: Boolean, hearingUser: Boolean, turnInProgress: Boolean,
-               transcribing: Boolean = false): HandsFreePhase = when {
-            transcribing -> TRANSCRIBING
-            readingAloud -> READING
-            hearingUser -> LISTENING
-            turnInProgress -> GENERATING
-            else -> LISTENING
-        }
-    }
+    READING
 }
 
 /** The hands-free notification's words for each phase. */

@@ -48,16 +48,12 @@ class HandsFreeRestartTest {
             ChatSessionRegistry.microphoneWanted(session)
             HandsFreeService.start(service, session.owner, "Chat")
             service.onStartCommand(shadowOf(service.application).nextStartedService, 0, 1)
-            session.isRecording = true
-            session.transcriptionInProgress = true
-            session.showHandsFreePhase()
+            session.showHandsFreePhase(org.teslasoft.assistant.conversation.voice.HandsFreePhase.TRANSCRIBING)
             shadowOf(android.os.Looper.getMainLooper()).idle()
             val manager = service.getSystemService(android.app.NotificationManager::class.java)
             val notification = shadowOf(manager).allNotifications.single()
             assertEquals("Transcribing", notification.extras.getCharSequence(android.app.Notification.EXTRA_TITLE).toString())
         } finally {
-            session.transcriptionInProgress = false
-            session.isRecording = false
             HandsFreeService.stop(service, session.owner)
             session.close()
             controller.destroy()

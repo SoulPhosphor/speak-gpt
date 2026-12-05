@@ -1274,8 +1274,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
     internal fun disableTurnControlsUnlessTheyAreStops() {
         // A turn is starting: an unanswered last message no longer offers Retry.
         adapter?.setTrailingUserRetry(false)
-        btnMicro?.isEnabled = transcriptionInProgress ||
-            (readbackKeepAliveActive && !isHandsFreeEngaged())
+        btnMicro?.isEnabled = readbackKeepAliveActive && !isHandsFreeEngaged()
         btnSend?.isEnabled = isHandsFreeEngaged()
     }
 
@@ -1388,16 +1387,14 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         messageInput?.hint = getString(R.string.hint_listening)
     }
 
-    /** Keep the mic as an enabled, visible Stop while speech becomes text. */
+    /**
+     * While speech becomes text the X ring beside the box is the only stop:
+     * the mic looks as it does while a reply is generated (its resting look,
+     * hidden during a hands-free conversation; disableTurnControlsUnlessTheyAreStops
+     * switches it off).
+     */
     internal fun micTranscribing() {
-        btnMicro?.apply {
-            isEnabled = true
-            visibility = View.VISIBLE
-            setImageResource(R.drawable.ic_stop_recording)
-            background = null
-            setColorFilter(ResourcesCompat.getColor(resources, R.color.hands_free_active_red, theme))
-            backgroundTintList = null
-        }
+        micIdle()
         messageInput?.hint = getString(R.string.hint_transcribing)
     }
 
@@ -1439,7 +1436,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         btnSend?.apply {
             isEnabled = true
             setImageResource(R.drawable.ic_stop_recording)
-            setBackgroundResource(R.drawable.btn_accent_tonal_v5)
+            setBackgroundResource(R.drawable.bg_chat_composer_hands_free_active)
             setColorFilter(ResourcesCompat.getColor(resources, R.color.white, theme))
             backgroundTintList = ColorStateList.valueOf(
                 ResourcesCompat.getColor(resources, R.color.hands_free_active_red, theme)

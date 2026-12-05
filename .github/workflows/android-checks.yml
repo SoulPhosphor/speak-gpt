@@ -31,7 +31,25 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: gradle
+
+      # Downloaded build and test libraries (Gradle's and Robolectric's) are
+      # restored here and saved again at the end of the job even when a check
+      # fails. A failed run then no longer makes the next run download
+      # everything again, which Maven Central refuses (HTTP 429).
+      - name: Restore downloaded libraries
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: libraries-${{ runner.os }}-${{ github.job }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}-${{ github.run_id }}
+          restore-keys: |
+            libraries-${{ runner.os }}-${{ github.job }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}-
+            libraries-${{ runner.os }}-${{ github.job }}-
+
+      - name: Count restored libraries
+        run: echo "LIBRARIES_BEFORE=$(find ~/.gradle/caches/modules-2/files-2.1 ~/.m2/repository/org/robolectric -type f 2>/dev/null | wc -l)" >> "$GITHUB_ENV"
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
@@ -45,17 +63,6 @@ jobs:
 
       - name: Ensure Gradle wrapper is executable
         run: chmod +x ./gradlew
-
-      # Robolectric downloads its Android framework jars from Maven Central
-      # while the unit tests run, outside the Gradle cache. Keeping them
-      # avoids repeat downloads that Maven Central has rate-limited (HTTP 429).
-      - name: Cache Robolectric framework jars
-        uses: actions/cache@v4
-        with:
-          path: ~/.m2/repository/org/robolectric
-          key: robolectric-${{ runner.os }}-${{ hashFiles('app/build.gradle') }}
-          restore-keys: |
-            robolectric-${{ runner.os }}-
 
       - name: Download pinned EmbeddingGemma tokenizer for JVM tests
         # Real-tokenizer unit tests (PassageSearchTextGemmaTest,
@@ -102,14 +109,14 @@ jobs:
         # All unit tests use the shared test sources; Beta adds branding only
         # and Release has no separate sources. Run this suite once. The Beta
         # APK is still built and its actual manifest/label verified below.
-        run: ./gradlew --no-daemon --max-workers=1 testDebugUnitTest
+        run: bash .github/scripts/gradle-download-retry.sh --no-daemon --max-workers=1 testDebugUnitTest
 
       - name: Build debug APK
-        run: ./gradlew --no-daemon assembleDebug
+        run: bash .github/scripts/gradle-download-retry.sh --no-daemon assembleDebug
 
       - name: Build and verify side-by-side Beta identity
         run: |
-          ./gradlew --no-daemon assembleBeta
+          bash .github/scripts/gradle-download-retry.sh --no-daemon assembleBeta
           APK=app/build/outputs/apk/beta/app-beta.apk
           AAPT="$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -type f -name aapt -print | sort -V | tail -n 1)"
           test -x "$AAPT"
@@ -124,7 +131,7 @@ jobs:
         # (connectedAndroidTest), which the app's arm64-only native code makes
         # impractical on a standard x86_64 CI emulator; compiling them here still
         # guards the suite against bit-rot.
-        run: ./gradlew --no-daemon assembleDebugAndroidTest
+        run: bash .github/scripts/gradle-download-retry.sh --no-daemon assembleDebugAndroidTest
 
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
@@ -148,6 +155,25 @@ jobs:
           path: app/build/test-results/test*/**/*.xml
           if-no-files-found: error
 
+      # Saved only when this run downloaded something new, so unchanged
+      # libraries are not stored again on every run.
+      - name: Check for newly downloaded libraries
+        id: downloaded
+        if: always()
+        run: |
+          after=$(find ~/.gradle/caches/modules-2/files-2.1 ~/.m2/repository/org/robolectric -type f 2>/dev/null | wc -l)
+          if [ "$after" -gt "${LIBRARIES_BEFORE:-0}" ]; then echo "new=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Save downloaded libraries
+        if: always() && steps.downloaded.outputs.new == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: libraries-${{ runner.os }}-${{ github.job }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
   recovery-instrumentation:
     name: Recovery instrumentation and fault matrix
     runs-on: ubuntu-latest
@@ -162,7 +188,25 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: gradle
+
+      # Downloaded build and test libraries (Gradle's and Robolectric's) are
+      # restored here and saved again at the end of the job even when a check
+      # fails. A failed run then no longer makes the next run download
+      # everything again, which Maven Central refuses (HTTP 429).
+      - name: Restore downloaded libraries
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: libraries-${{ runner.os }}-${{ github.job }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}-${{ github.run_id }}
+          restore-keys: |
+            libraries-${{ runner.os }}-${{ github.job }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}-
+            libraries-${{ runner.os }}-${{ github.job }}-
+
+      - name: Count restored libraries
+        run: echo "LIBRARIES_BEFORE=$(find ~/.gradle/caches/modules-2/files-2.1 ~/.m2/repository/org/robolectric -type f 2>/dev/null | wc -l)" >> "$GITHUB_ENV"
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
@@ -206,7 +250,7 @@ jobs:
 
       - name: Build x86_64 recovery test APKs
         run: >-
-          ./gradlew --no-daemon
+          bash .github/scripts/gradle-download-retry.sh --no-daemon
           -PrecoveryInstrumentationAbi=x86_64
           assembleDebug assembleDebugAndroidTest
 
@@ -382,6 +426,25 @@ jobs:
             ${{ runner.temp }}/recovery-emulator.log
           if-no-files-found: error
 
+      # Saved only when this run downloaded something new, so unchanged
+      # libraries are not stored again on every run.
+      - name: Check for newly downloaded libraries
+        id: downloaded
+        if: always()
+        run: |
+          after=$(find ~/.gradle/caches/modules-2/files-2.1 ~/.m2/repository/org/robolectric -type f 2>/dev/null | wc -l)
+          if [ "$after" -gt "${LIBRARIES_BEFORE:-0}" ]; then echo "new=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Save downloaded libraries
+        if: always() && steps.downloaded.outputs.new == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: libraries-${{ runner.os }}-${{ github.job }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
   hands-free-notification:
     # Android 16 (QPR1) keeps a promoted ongoing call notification open in
     # the shade; Android 15 has no such notification, so this check needs
@@ -401,7 +464,25 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: gradle
+
+      # Downloaded build and test libraries (Gradle's and Robolectric's) are
+      # restored here and saved again at the end of the job even when a check
+      # fails. A failed run then no longer makes the next run download
+      # everything again, which Maven Central refuses (HTTP 429).
+      - name: Restore downloaded libraries
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: libraries-${{ runner.os }}-${{ github.job }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}-${{ github.run_id }}
+          restore-keys: |
+            libraries-${{ runner.os }}-${{ github.job }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}-
+            libraries-${{ runner.os }}-${{ github.job }}-
+
+      - name: Count restored libraries
+        run: echo "LIBRARIES_BEFORE=$(find ~/.gradle/caches/modules-2/files-2.1 ~/.m2/repository/org/robolectric -type f 2>/dev/null | wc -l)" >> "$GITHUB_ENV"
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
@@ -442,7 +523,7 @@ jobs:
 
       - name: Build x86_64 test APKs
         run: >-
-          ./gradlew --no-daemon
+          bash .github/scripts/gradle-download-retry.sh --no-daemon
           -PrecoveryInstrumentationAbi=x86_64
           assembleDebug assembleDebugAndroidTest
 
@@ -470,6 +551,25 @@ jobs:
             ${{ runner.temp }}/recovery-results
             ${{ runner.temp }}/recovery-emulator.log
           if-no-files-found: error
+
+      # Saved only when this run downloaded something new, so unchanged
+      # libraries are not stored again on every run.
+      - name: Check for newly downloaded libraries
+        id: downloaded
+        if: always()
+        run: |
+          after=$(find ~/.gradle/caches/modules-2/files-2.1 ~/.m2/repository/org/robolectric -type f 2>/dev/null | wc -l)
+          if [ "$after" -gt "${LIBRARIES_BEFORE:-0}" ]; then echo "new=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Save downloaded libraries
+        if: always() && steps.downloaded.outputs.new == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: libraries-${{ runner.os }}-${{ github.job }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}-${{ github.run_id }}-${{ github.run_attempt }}
 
   publish-beta:
     name: Publish Verified Beta

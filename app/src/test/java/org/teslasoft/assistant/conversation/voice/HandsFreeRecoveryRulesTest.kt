@@ -31,14 +31,7 @@ class HandsFreeRecoveryRulesTest {
         HandsFreeRecoveryState.Readback(voice, "m1", HandsFreeRecoveryState.fingerprint(text), offset)
 
     @Test fun eachStateHasItsOwnTitleAndTheChatNameUnderIt() {
-        assertEquals(HandsFreePhase.READING, HandsFreePhase.of(readingAloud = true, hearingUser = true, turnInProgress = true))
-        assertEquals(HandsFreePhase.LISTENING, HandsFreePhase.of(readingAloud = false, hearingUser = true, turnInProgress = true))
-        assertEquals(HandsFreePhase.GENERATING, HandsFreePhase.of(readingAloud = false, hearingUser = false, turnInProgress = true))
-        // Waiting for a spoken image answer: listening.
-        assertEquals(HandsFreePhase.LISTENING, HandsFreePhase.of(readingAloud = false, hearingUser = false, turnInProgress = false))
         assertEquals(R.string.hands_free_state_listening, HandsFreeNotificationText.titleRes(HandsFreePhase.LISTENING))
-        assertEquals(HandsFreePhase.TRANSCRIBING, HandsFreePhase.of(readingAloud = false, hearingUser = false, turnInProgress = false, transcribing = true))
-        assertEquals(HandsFreePhase.TRANSCRIBING, HandsFreePhase.of(readingAloud = true, hearingUser = true, turnInProgress = true, transcribing = true))
         assertEquals(R.string.hands_free_state_transcribing, HandsFreeNotificationText.titleRes(HandsFreePhase.TRANSCRIBING))
         assertEquals(R.string.hands_free_state_generating, HandsFreeNotificationText.titleRes(HandsFreePhase.GENERATING))
         assertEquals(R.string.hands_free_state_reading, HandsFreeNotificationText.titleRes(HandsFreePhase.READING))
