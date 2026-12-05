@@ -1,10 +1,15 @@
 # Chat Storage and Backup Plan (handoff)
 
 Status: **approved direction, October 17 2026. Sequence revised October 18
-2026 (owner ruling, see §5).** This file is the single coordinated plan and the
-handoff for the next coding session. It replaces the earlier draft
-`chat-storage-plan.md`, which was never committed; its content is reconciled
-into this file.
+2026 (owner ruling, see §5). Audited against `origin/main` commit
+`9de96ab25f244fb319d2332fe4b2762a6cc42cb0` on December 5 2026 (§2A).** This
+file is the single coordinated plan and the handoff for the next coding
+session. It replaces the earlier draft `chat-storage-plan.md`, which was never
+committed; its content is reconciled into this file.
+
+**No development is authorized beyond what §2A records as merged.** The
+December 5 audit was documentation only. Its proposed revisions (§2A.6) are
+proposals awaiting the owner's decision, not approved changes.
 
 **Owner ruling, October 18 2026:** the new Recovery Backup and restore system
 must be implemented and tested before the new chat database becomes
@@ -13,11 +18,18 @@ until the storage, backup, verification, and restore paths are all ready. The
 PR sequence is ordered so that no PR builds a temporary path that a later PR
 immediately rewrites.
 
-Read `CLAUDE.md` before starting. Its rules apply throughout: work from
-`beta/new-client` (never `main`), owner approval for user-facing wording, **no
-new or changed log lines without owner approval**, shared styles for any UI,
-no AI attribution in commits/PRs, push and get Android Checks green, and Codex
-review (`@codex review` comment on the PR) before merging.
+Read `CLAUDE.md` before starting; it governs and overrides any workflow text
+in this file. Current rules (December 2026): `main` is the only integration
+branch: fetch it, verify its commit, branch from it and target PRs to it
+(`beta/new-client` is retired; `archive/old-main` is reference only). The app
+built from `main` is the Beta app (`assembleBeta`, package
+`com.soulphosphor.phosphorshines.beta`). Owner approval for user-facing
+wording, **no new, moved, removed or changed log lines without owner
+approval**, shared styles for any UI, no AI attribution in commits/PRs. Codex
+starts its opening review automatically; do not post an opening
+`@codex review` comment (§8 of `CLAUDE.md`). Cloud sessions provision Android
+tools with `./claude-cloud-android-setup.sh`, so local builds and unit tests
+are possible.
 
 ---
 
@@ -53,25 +65,39 @@ upgrade, not a redesign.
 9. Engineering decisions are made by the implementer. Only decisions that
    change functionality, user experience, or data preservation go to the owner.
 
-## 2. Status at handoff
+## 2. Status at handoff (verified December 5 2026)
+
+Verified against the source and tests of `origin/main` `9de96ab` and the
+Android Checks run for that commit (run 47527862395, all jobs green). The
+October rows were merged into `beta/new-client`, whose history is now part of
+`main`. Details and evidence: §2A.
 
 | Item | Where | State |
 |---|---|---|
-| Startup out-of-memory crash fix | PR #144, merged into `beta/new-client` | Done. |
-| 200,000-character message limit | PR #145, merged into `beta/new-client` | Done. |
-| Stage 1, this plan | PR #146, merged | Done. |
-| Stages 2 and 3, storage foundations and Recovery Backup write | PR #148, merged into `beta/new-client` (replaced #147) | Done in code. **Owner on-device check pending:** run one full Recovery Backup on the beta. |
-| Stages 4–13 | not started | Next: session A (stage 4). See §8. |
+| Startup out-of-memory crash fix | PR #144 | Complete. The automatic memory export at app start it hardened has since been retired (commit `4d8b39b4`, November 20). |
+| 200,000-character message limit | PR #145 | Complete (`util/MessageLengthLimit.kt`). |
+| Stage 1, this plan | PR #146 | Complete. |
+| Stage 2, storage foundations | PR #148 | Complete as foundations only. Nothing in production opens `chats.db`. |
+| Stage 3, Recovery Backup write and verification | PR #148 | Complete in code and CI. **Owner on-device confirmation is not recorded anywhere in the repository:** Unverified. |
+| Session A's screen-open test (first item of session A) | — | Not implemented. |
+| Stage 4, streaming restore | — | Not implemented. The interim restore limit below is still in force. |
+| Stages 5, 6, 8, 9, 10, 11, 12, 13 | — | Not implemented. |
+| Stage 7, readable backup and memory export | — | Partially complete: the memory export streams per chat (built outside this plan, November 20); the Human-Readable Backup does not stream and holds every chat in memory at once (§2A.3). |
 
-**Interim restore limit (until stage 4).** After stage 3, Recovery Backups of
-any size can be created and verified, but the current restore engine still
-reads the chats artifact whole. It refuses a chats artifact over 64 MiB with
-the existing "too large" message
-(`PortableRecoveryLimits.WHOLE_READ_RESTORE_CHATS_JSON_BYTES`). Stage 4 removes
-this limit. Chats in the app are not affected; smaller backups restore as
-before.
+**Interim restore limit (still in force; until stage 4).** Recovery Backups of
+any size can be created and verified, but the restore engine still reads the
+chats artifact whole. A chats artifact over 64 MiB
+(`PortableRecoveryLimits.WHOLE_READ_RESTORE_CHATS_JSON_BYTES`) is refused as
+too large. Correction to the earlier wording "Chats in the app are not
+affected; smaller backups restore as before": verified in December, the refusal
+happens at **package validation**
+(`PortableRecoverySemanticValidator.validatePackage` →
+`UnifiedPortableRestoreCoordinator` `RestoreError.TOO_LARGE`). Such a backup
+therefore cannot restore **any** category, not only chats: memories,
+Lorebooks, images, settings and companions included. Damaged-chat recovery from
+a backup (`DamagedChatBackupReader`) refuses it too.
 
-### What PR #144 changed (already on beta)
+### What PR #144 changed (historical; `autoExportIfDue` no longer exists)
 
 - `util/AtomicFileWriter.writeAndVerify`: encodes once, verifies temp and
   published files against the bytes in 64 KB chunks (`fileMatches`), refuses
@@ -85,7 +111,7 @@ before.
 - This is **containment**. `MemoryExporter.buildExportJson` still builds the
   whole export in memory and retries every start if it can't (no crash).
 
-### What PR #145 changes (pending)
+### What PR #145 changed (merged)
 
 - `util/MessageLengthLimit` (`MAX_CHARACTERS = 200_000`, code points, so an
   emoji counts as one).
@@ -98,7 +124,220 @@ before.
 - Attached documents are **not** counted (owner ruling). AI replies are not
   limited.
 
+## 2A. Audit of December 5 2026
+
+Audited commit: `origin/main` `9de96ab25f244fb319d2332fe4b2762a6cc42cb0`
+(merge of PR #307, December 5 2026). Read-only audit; no production code, test,
+schema, format or setting was changed.
+
+**Method.** Every statement below was checked against source code, tests,
+or the CI log of Android Checks run 47527862395 on that commit. Other
+documents were not trusted as evidence. Several were found out of date:
+- `whisper-memory-and-voice-handoff-2026-11-28.md` quotes a 28 MB save peak; CI
+  now measures 34 MB.
+- `project-plan.md` (last edited October 17) still says memory work is paused
+  until this project finishes, although memory stages 6–10 have been merged.
+- The October text of this file is stale in the places corrected here.
+
+Labels: **Fact** = verified in code, tests or CI output. **Judgment** = the
+auditor's engineering assessment. **Proposal** = needs the owner's approval
+before anyone acts on it.
+
+### 2A.1 Stage-by-stage status
+
+| Stage | Intended | What exists (Fact) | Connected to production? | Tests (what they actually check) | Status |
+|---|---|---|---|---|---|
+| 0 | 200,000-character limit | `MessageLengthLimit`, refusals in typed, voice and edit paths | Yes | Existing unit tests | Complete |
+| 1 | Plan in repository | This file | n/a | n/a | Complete (now corrected by this audit) |
+| 2 | `ChatStore`, `ChatSource` (legacy and database), staged database, authority flag, change token, streaming list reader | `preferences/chatstore/*`: schema v1 with `messages`, `message_parts`, `include_text_parts`, `list_state`, `meta` generation; `ChatStore.renameChatId`; `StagedChatDatabase`; `ChatStorageAuthority` with only test setters; `DatabaseKeys.KEY_CHATS`; `StreamingJson` | **Only `LegacyChatSource` is used in production** (by the backup writer). `ChatStore`, `DatabaseChatSource` and `StagedChatDatabase` have no production caller; no `chats.db` is ever created on a device; `ChatSources.authoritative` returns null for the database authority | `ChatStorageFoundationsInstrumentedTest` (14 tests, CI green): legacy and database sources give the same answers, MISSING ≠ EMPTY, damaged legacy history never reads as empty, change tokens, authority default, staged database discard | Complete as foundations. Not proven end to end (no migration exists to fill it) |
+| 3 | Streaming Recovery Backup chats (v3), streaming verification, capture consistency, size-limit rework, distinct failure reasons, backup receipt | `ChatsArtifactWriter` (streaming v3 from `ChatSource`), `ChatsArtifactScanner` (streaming verification, per-chat message-ID uniqueness), `CHATS_JSON_BYTES` raised to 8 GiB as a malformed-archive guard, `COMPLETE_PACKAGE_BYTES` 16 GiB, free-space check (`NOT_ENOUGH_STORAGE`), reasons `CHATS_UNAVAILABLE`, `OUT_OF_MEMORY`, `PACKAGE_VERIFY_FAILED`, `SOURCE_CHANGED_DURING_CAPTURE`, receipt `RecoveryBackupReceipt` written by manual and automatic backups | Yes: manual and automatic Recovery Backups use it | `LargeChatBackupInstrumentedTest` (CI green): a set over 64 MiB made of many ~100 KB messages backs up and verifies from legacy storage; MISSING and EMPTY stay distinct; restore refuses it as too large. **It does not measure heap**, does not test one huge chat or one huge message, and does not back up from a database source | Complete in code. Owner on-device confirmation Unverified. `DATABASE_BYTES` (512 MiB) was not reviewed as the plan asked, and `SNAPSHOT_FAILED` is still used for non-chat failures |
+| — | Session A: screen-open crash test | Nothing found | — | — | Not implemented |
+| 4 | Streaming restore into a staged database; both commit targets; `chats.db` repair; `ChatRestoreManager` on the same path | Nothing. Restore is still the whole-in-memory engine (§2A.2). `DatabaseRepairManager` and `DirectDatabaseRestoreCoordinator` still reject `BackupType.CHATS` | — | Existing restore tests cover the whole-read engine only | Not implemented |
+| 5 | Migration engine (activation off) | Nothing | — | — | Not implemented |
+| 6 | Compatibility layer | Nothing. `ChatPreferences` reads and writes `enc.chat_<id>` directly | — | — | Not implemented |
+| 7 | Readable backup and memory export streaming | Memory export: `MemoryExportStream` writes one chat at a time to a verified file (commit `4d8b39b4`), reading each chat whole through `getChatByIdResult`. Human-Readable Backup: unchanged, holds every chat in memory (§2A.3). Versioned per-chat JSON format: not built | Memory export yes | Memory export unit tests | Partially complete |
+| 8–13 | Readiness, activation, paged screen, paged readers, documents on demand, original-file removal | Nothing | — | — | Not implemented |
+
+### 2A.2 Restore path as it is today (Fact)
+
+Trace of a portable Recovery Backup restore that includes chats:
+
+1. Package decode and inner-ZIP extraction stream to staged files
+   (`PortablePackage`). Bounded.
+2. `PortableRecoverySemanticValidator.validatePackage` checks every artifact
+   size against `acceptsForRestore`. A chats artifact over 64 MiB fails the
+   **whole package** (`TOO_LARGE`), whatever the selected categories.
+3. The planning step (`UnifiedPortableRestore` ~line 394;
+   `ChatRestoreParticipant.validate`) reads the chats artifact whole
+   (`readText`) and parses it into `PortableChatRestorePlan` (every chat's
+   `messagesJson` held at once).
+4. For merge restores, and always in `ChatRestoreParticipant.stage` for the
+   rollback copy, the **current** chat set is built whole with
+   `ChatLogicalSerializer.serializeV2` (one JSON string) and parsed again into a
+   second full plan.
+5. `ChatMergePlanner.plan` compares chats by ID, and for matching IDs compares
+   the whole `messagesJson` strings.
+6. `ConvertedChatRecoveryArchive.write` writes a current archive and a desired
+   archive. It encrypts each chat into temporary EncryptedSharedPreferences
+   files, then `writeZip` reads each file whole (`readBytes`) into a ZIP.
+7. `ChatRestoreManager.restoreFromArchive`: `readAndVerifyArchive` holds
+   **every** chat file's bytes in one map at once; staging writes them, reads
+   each back whole to compare hashes; the pre-restore quarantine copies the
+   live files byte for byte (streams); `performSwap` copies; `verifyLiveSet`
+   reads each live file whole to hash it. A journal (`STAGED` → `SWAPPING`)
+   and `resumeIfPending` at startup finish or discard an interrupted swap.
+8. The rollback copy (step 4/6) is in addition to the quarantine copy (step
+   7).
+
+So restore needs several whole copies of both the incoming and the current
+chat set in Java memory at once. Allocation failure before step 7 changes
+nothing on disk. Most steps catch `Exception`, which does not include
+`OutOfMemoryError`, so an out-of-memory error is likely to end the process
+rather than show a message. Not tested.
+
+Older formats: `PortableChatRestorePlan` accepts v1, v2 and v3
+(`FORMAT_V1..V3`); old-client packages reach restore through
+`LegacyChatConversion` (also a whole `readText`). The raw-file
+`RecoveryBackupManager.createBackup` chat backup has **no caller**
+(confirmed), so no new raw chat backups are made.
+
+### 2A.3 Remaining whole-in-memory operations (Fact)
+
+| Operation | What is held whole | Bounded by |
+|---|---|---|
+| Normal chat save (`ChatPreferences.saveChatHistory`) | The whole chat as a Gson string, its encrypted form and the preference XML | One chat. **Measured in CI**: 601 messages, 967,283 JSON characters → 35 MB allocated and **34 MB Java heap peak per save** (`allocation_footprint_chat_save`) |
+| Streaming reply | The same whole-chat save every 2 s (`STREAM_SAVE_INTERVAL_MS = 2000L`), now on the ordered save thread (PR #296) | One chat, repeated |
+| Opening a chat, and `ChatSession` | The whole parsed history (`HashMap` per message) | One chat, retained while open |
+| Chat list previews | Each row parses its chat's whole history, one at a time in the background (`ChatListAdapter`) | One chat at a time |
+| Recovery Backup from legacy storage | Each chat's stored string is decrypted whole (`LegacyChatSource.readRaw`); messages are then copied out one by one | One chat at a time. Inherent to EncryptedSharedPreferences |
+| Recovery Backup verification | Each message parsed into a `JSONObject` | One message |
+| Restore | See §2A.2 | **Whole chat set, several times** |
+| Damaged-chat recovery from a backup (`DamagedChatBackupReader`) | The whole chats artifact and every chat's parsed messages | Whole set (refused over 64 MiB) |
+| Human-Readable Backup (`ReadableChatBackup.build`) | **Every chat's parsed history at once** (`collected`), plus one whole text or JSON string per ZIP entry | **Whole chat set, no size guard.** Catches `Exception` only |
+| Memory export | One chat at a time | One chat |
+| Conversation index and recall (`SavedChatIndexSource.read`) | One whole chat per read | One chat |
+| Old-client conversion (`LegacyChatConversion`) | Whole chats artifact | Whole set |
+
+### 2A.4 Discoveries not accounted for in the October plan
+
+1. **(Fact)** A backup whose chats exceed 64 MiB blocks restoring every
+   category, not just chats (§2).
+2. **(Fact)** The Human-Readable Backup holds the whole chat set in memory,
+   with no limit. For a chat set near 64 MiB of JSON this is very likely to
+   exceed the Java heap (judgment based on the measured ~35 bytes of
+   allocations per stored character for one chat). It is a manual action.
+   Not reproduced.
+3. **(Fact)** `ChatsArtifactWriter.write` holds `ChatPreferences.CHAT_LIST_LOCK`
+   for the whole chats artifact. Every chat save, rename, delete and pin waits
+   until it finishes, and `ChatsListFragment` calls `switchPinState` (which
+   takes that lock) on the main thread. During a long backup, pinning a chat
+   could freeze the screen. Its duration on a phone has not been measured.
+4. **(Fact)** New chat readers and writers since October that stages 5 and 6
+   must cover, absent from the §3 caller list:
+   - `ChatSession` (owns messages and hands-free; saves),
+   - `ChatHistoryWriteOrder` (the ordered save layer),
+   - `DetachedReplyHost`, `ResponseGroupStore`, `ParallelGroupPersistence`,
+   - `ChatListIndex`, `ChatScanSource` and `ScanSourceMigration` (memory scan,
+     which writes chats),
+   - `AdvancedMemorySettingsActivity`,
+   - the conversation index and recall (`SavedChatIndexSource`),
+   - background indexing (`BackgroundIndexingPermit`).
+   `TranscriptRecorder` no longer exists.
+5. **(Fact)** The conversation index's chat version is the legacy file's
+   **size and modification time** plus the restore generation
+   (`SavedChatIndexSource.chatVersion`). Migration and the compatibility layer
+   must provide an equivalent version from `chats.db` (for example store ID
+   plus chat revision), or every indexed chat will look changed or never
+   change. This is missing from the October design.
+6. **(Fact)** Messages now carry more stored fields (permanent message IDs,
+   `MessageNumbers`, response groups, parallel response versions, completion
+   states). Because payloads are stored verbatim, the schema does not need to
+   change. Migration verification must include fixtures with these fields.
+7. **(Fact)** The duplicated-chats problem (`duplicated-chats.md`, October 30)
+   is still present in code. `ChatLogicalImportPlan` assigns a random UUID on
+   each conversion, and `ChatMergePlanner` recognizes an existing chat only by
+   ID. That note asks the streaming restore (stage 4) to carry a hash-based
+   content match. The owner has not approved that fix. Whether duplicates
+   exist on the owner's phone cannot be checked from the repository.
+8. **(Fact)** The memory export was made streaming outside this plan
+   (November 20). The automatic memory export at app start was retired.
+9. **(Fact)** `project-plan.md` still lists this project as active and the
+   Memory Assistant repair as paused behind it (requirement 8). In practice
+   the memory and recall work proceeded in November. **Proposal**: the owner
+   confirms the current ordering; this file does not change requirement 8 by
+   itself.
+
+### 2A.5 Measured versus theoretical
+
+- **Measured (CI, emulator):** whole-chat save 34 MB heap peak at about
+  967 K characters, repeated every 2 s while a reply streams; request building
+  1.7 MB for the same chat.
+- **Not measured:**
+  - the owner's real chat-set size and largest chat;
+  - peak heap of a Recovery Backup, a restore or a Human-Readable Backup;
+  - the effect of a `chats.db` save path;
+  - how long a backup holds the chat lock on a phone.
+
+  The October statement that the set "may already exceed 64 MiB" is an
+  inference from a memory-export size and remains unverified.
+- **Judgment:** Activation alone does not reduce save memory if the
+  compatibility layer still receives and writes whole histories (§4.2, PR 6:
+  "gives it whole histories exactly as today"). The large savings come only
+  where callers write changed messages (`appendMessage` and `replaceMessage`):
+  the streaming-reply save and ordinary sends. Restore memory is reduced by
+  stage 4 regardless of the migration.
+
+### 2A.6 Proposed revisions requiring owner approval
+
+None of these is approved. Each keeps every binding requirement in §1.
+
+1. **Split stage 4 into 4a and 4b.**
+   - **4a:** streaming restore into the **legacy** target. Read the chats
+     artifact into a staged database, plan and merge from it, keep the
+     rollback copy as a byte copy of the live files (the quarantine already
+     does this) instead of `serializeV2`, write each chat into
+     `enc.chat_<id>` one at a time, stream ZIP entries and hashes, and remove
+     the 64 MiB restore refusal.
+   - **4b:** the database commit target and `chats.db` repair, built together
+     with stage 5, which is their first user.
+
+   *Why:* 4a fixes a real current problem: a large backup cannot restore
+   anything. It also lowers restore memory without waiting for the
+   migration. 4b has no use until stage 5. *Cost:* the October order put both
+   targets in one PR; splitting delays nothing that 4a needs.
+2. **Add the duplicated-chat rules to stage 4a's scope, if the owner
+   approves them** (`duplicated-chats.md` fix part 1: name-based UUIDs and
+   hash-based content matching). This avoids rebuilding the merge planner
+   twice.
+3. **Bring forward a streaming Human-Readable Backup** (stage 7, text and
+   current JSON unchanged; versioned JSON can stay later). *Why:* it is the
+   only remaining whole-set export with no size guard. *Cost:* a small,
+   self-contained change.
+4. **Add "write only what changed" to stage 6's acceptance criteria** for the
+   streaming-reply save and sends, with a CI heap measurement compared to the
+   current 34 MB figure. Without it the migration's memory benefit is mostly
+   not realised until stage 10.
+5. **Add to stages 5 and 6:** a `chats.db` chat version for the conversation
+   index (§2A.4 item 5), and the new callers in §2A.4 item 4.
+6. **Before the next storage PR, measure on the owner's phone (counts and
+   sizes only, no content):** chat-set size, largest chat and message
+   counts, through a test build or existing diagnostics. This decides how
+   urgent 4a and 3 are. Any new log line needs approval first.
+7. **Shorten the backup's chat-lock hold, or move pin toggling off the main
+   thread.** This needs investigation of what consistency the lock provides;
+   the capture tokens may already be enough.
+
+Additional verification proposed for the readiness gate (§5):
+- heap measured during backup, restore and Human-Readable Backup on a
+  256 MB heap, with one chat at least 5 MB and one message at least 1 MB;
+- a v1, v2 and v3 restore round trip at over 64 MiB;
+- the conversation index stays consistent across migration.
+
 ## 3. Investigation findings (why this is needed)
+
+*The rest of this file is the October 17–18 plan. Where it conflicts with §2,
+§2A or `CLAUDE.md`, those win. File and line references below were correct in
+October and may have moved.*
 
 ### Chat storage today
 
@@ -707,9 +946,11 @@ messages over the limit migrate unchanged.
 
 ## 5. PR sequence (revised October 18 2026)
 
-Each PR: branch from current `beta/new-client`, Android Checks green,
-`@codex review`, address findings, merge when the owner directs. No PR changes
-user-visible behavior except where stated.
+Each PR: branch from current `main` (verify its commit first), Android Checks
+green, Codex review as `CLAUDE.md` §8 describes (the opening review starts
+automatically), address findings, merge when the owner directs. No PR changes
+user-visible behavior except where stated. *(Corrected December 5 2026; the
+October text named `beta/new-client` and an opening `@codex review` comment.)*
 
 **Stages and PR boundaries (owner ruling, October 18 2026).** The numbers below
 are stages in dependency order, not a required PR count. The implementer may
@@ -777,7 +1018,7 @@ built in any order after PR 2; the readiness gate is what matters.
 
 Activation may not be merged until all of these hold:
 
-- PRs 2–8 merged and Android Checks green on `beta/new-client`.
+- PRs 2–8 merged and Android Checks green on `main`.
 - Recovery Backup over 64 MiB creates, verifies and restores on the emulator
   from both storages, and every older package version restores.
 - Migration interruption/resume, damaged/locked chat, and low-storage tests
@@ -818,34 +1059,43 @@ Activation may not be merged until all of these hold:
   largest and riskiest code change. Until then the compatibility layer gives
   it whole histories exactly as today.
 - Model request building for huge documents remains in-memory.
-- The owner's chat set may already exceed 64 MiB, so Recovery Backup may be
-  failing now; PR 3 fixes that on current storage, before migration.
+- The owner's chat set may already exceed 64 MiB (unverified inference).
+  PR 3 lets such a set back up, but until stage 4 it cannot be restored, and
+  the refusal covers the whole backup package (§2, §2A.2).
+- *(Added December 5 2026; see §2A.4.)*
+  - The Human-Readable Backup holds the whole chat set in memory.
+  - A backup holds the chat lock for the whole chats artifact.
+  - The conversation index's chat version depends on the legacy file's size
+    and time.
+  - The duplicated-chat import rules are still open (`duplicated-chats.md`).
 
 ## 8. Session guide (one session per stage group)
 
 The project is split across separate sessions so no session runs out of
 context partway through a stage. Each session takes the group below, finishes
-it (merged into `beta/new-client`), and stops.
+it (merged into `main`), and stops.
 
 ### Rules for every session
 
-1. Read `CLAUDE.md`, then this file. Work only on `beta/new-client`; never
-   touch `main`.
-2. Branch from current `beta/new-client`. Inspect the current code before
+1. Read `CLAUDE.md`, then this file. `CLAUDE.md` wins wherever they differ.
+   *(Superseded: the October rule "work only on `beta/new-client`; never
+   touch `main`". `main` is now the only integration branch.)*
+2. Fetch `main`, verify its commit, and branch from it. Inspect the current code before
    changing it; the earlier stages' code is the source of truth, not this
    file's summaries.
 3. User-facing wording, new log lines, and any change to what the user sees
    need owner approval **before** any code. Ask in chat, in the decision
    format from `CLAUDE.md`, and stop until answered.
-4. Develop with self-review and Android Checks. The local environment cannot
-   compile the app; CI is the compile check. Push validated, grouped changes,
-   not one fix at a time.
-5. **Codex review limits.** Request Codex (`@codex review` comment) only once
-   the PR is complete and CI is green. Gather all of its findings and fix them
-   in one push. Request at most one re-review. If findings remain after that,
-   bring them to the owner as a short list with a recommendation instead of
-   starting another round. Never request Codex after every fix, and never
-   leave review rounds running overnight.
+4. Develop with self-review, focused local checks and Android Checks. Cloud
+   sessions can build and run unit tests after
+   `./claude-cloud-android-setup.sh` (`CLAUDE.md` §8); instrumented tests run
+   in CI. Push validated, grouped changes, not one fix at a time.
+5. **Codex review.** Follow `CLAUDE.md` §8: the opening review starts
+   automatically; batch follow-up fixes, then request review of the updated
+   code; every final code change must be covered before merging.
+   *(Superseded: the October limit of "at most one re-review". It conflicts
+   with `CLAUDE.md`'s rule that all final code changes be reviewed. The
+   owner may restore a limit.)*
 6. Do not set up PR watching, polling or scheduled check-ins the owner did not
    ask for. Check CI only while a run is in progress.
 7. Report briefly and with structure. Bring only approvals and real blockers
@@ -860,7 +1110,7 @@ it (merged into `beta/new-client`), and stops.
 
 | Session | Stages | Start when | Needs owner approval before code |
 |---|---|---|---|
-| A | First, its own small PR: an instrumented test that opens every screen in the app once on the CI emulator and fails if any screen crashes (owner approved October 18 2026; **no Codex review for this PR**). Then 4: Recovery restore (streaming, both commit targets, `chats.db` repair) | #146 and #148 are merged and the owner has confirmed on device that a full Recovery Backup succeeds | Any new or changed restore message or log line |
+| A | First, its own small PR: an instrumented test that opens every screen in the app once on the CI emulator and fails if any screen crashes (owner approved October 18 2026; **no Codex review for this PR**; not built as of December 5 2026; under current `CLAUDE.md` any code PR needs Codex review, so the owner should confirm whether the exemption still stands). Then 4: Recovery restore (streaming, both commit targets, `chats.db` repair; §2A.6 item 1 proposes splitting it) | #146 and #148 are merged (done) and the owner has confirmed on device that a full Recovery Backup succeeds (**not recorded**) | Any new or changed restore message or log line |
 | B | 5: Migration engine, activation off | A merged | The migration progress screen wording and layout; any log line |
 | C | 6: Compatibility layer, activation off | B merged (may run before B if the owner prefers; it depends only on stage 2) | Any log line |
 | D | 7: Human-Readable Backup and memory export streaming | Any time after stage 2; usually after C | Any change to what the user sees; any log line |
@@ -871,12 +1121,19 @@ it (merged into `beta/new-client`), and stops.
 | I | 13: Original-file removal (its own PR) | F merged and a verified post-activation Recovery Backup exists | Any log line |
 
 The storage work may pause between any two sessions so the owner can take
-other work first. Nothing in the app is at risk while it is paused; the only
-open limit is the interim restore limit in §2 until session A is done.
+other work first. Correction, December 5 2026: pausing is not risk-free.
+- The interim restore limit blocks restoring **any** category from a backup
+  whose chats exceed 64 MiB.
+- The Human-Readable Backup can exhaust memory on a large chat set.
+- Whole-chat saves (34 MB heap peak at about 967 K characters, every 2 s
+  while a reply streams) grow with chat size.
+
+None of these deletes stored data, but the first prevents recovery from a
+large backup (§2A).
 
 ### Message to start the next session
 
-> Continue the chat storage plan on `beta/new-client`, session X
+> Continue the chat storage plan on `main`, session X
 > (stages N). Read `CLAUDE.md` and `chat-storage-and-backup-plan.md` first,
 > follow §8 of the plan, and at the end give me the handoff message for the
 > next session.
