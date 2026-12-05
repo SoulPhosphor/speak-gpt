@@ -173,12 +173,12 @@ h2{font-size:18px;margin:28px 0 10px;font-weight:650}
 .dlg .da{display:flex;gap:10px}
 .dlg .da span{flex:1;text-align:center;padding:10px 0;border-radius:12px;background:var(--accent);color:var(--onAccent);font-weight:600}
 /* glowing border, only for Vibrant */
-.gb .bb,.gi .cmp,.gc .mc,.gc .dlg{border:var(--gw) solid transparent;box-shadow:0 0 var(--gs) var(--glow)}
+.gb .bb,.gi .cmp,.gc .mc,.gc .dlg{border:var(--gw) solid transparent;box-shadow:var(--glowShadow)}
 .gb .bb.ai{background:linear-gradient(var(--aiBubble),var(--aiBubble)) padding-box,var(--edge) border-box}
 .gb .bb.me{background:linear-gradient(var(--userBubble),var(--userBubble)) padding-box,var(--edge) border-box}
 .gi .cmp{background:linear-gradient(var(--input),var(--input)) padding-box,var(--edge) border-box}
 .gc .mc,.gc .dlg{background:linear-gradient(var(--raised),var(--raised)) padding-box,var(--edge) border-box}
-.gh .hd{border-bottom:var(--gw) solid;border-image:var(--edge) 1;box-shadow:0 0 var(--gs) var(--glow)}
+.gh .hd{border-bottom:var(--gw) solid;border-image:var(--edge) 1;box-shadow:var(--glowShadow)}
 .gstrip{height:22px;border-radius:11px;border:1px solid var(--line)}
 .gcols{display:flex;flex-wrap:wrap;gap:10px 18px}
 .gh .hd{border-width:0 0 var(--gw) 0}
@@ -187,7 +187,7 @@ h2{font-size:18px;margin:28px 0 10px;font-weight:650}
 <body>
 <div class="wrap">
   <h1>Palette Designer</h1>
-  <p class="lead">Tap anything on a phone to change its color. Changes save as you go. Calm palettes have no glowing border; Vibrant ones can, in up to three blended colors.</p>
+  <p class="lead">Tap anything on a phone to change its color. Changes save as you go. Calm palettes can have a plain one-color outline; Vibrant ones can have a glowing border in up to three blended colors.</p>
 
   <div class="bar">
     <input class="field grow" id="pName" aria-label="Palette name" placeholder="Palette name">
@@ -294,9 +294,15 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const $ = id => document.getElementById(id);
 
 /* ---------- palettes ---------- */
-const CURRENT = {id: "current", name: "The app today", kind: "current", from: "app", note: "", colors: Object.fromEntries(ORDER.map(k => [k, COLORS[k].def])), flags: {}, glow: null};
+const CURRENT = {id: "current", name: "The app today", kind: "current", from: "app", note: "", colors: Object.fromEntries(ORDER.map(k => [k, COLORS[k].def])), flags: {}, glow: null, outline: null};
+// A Calm palette's border: one color, no glow, off unless turned on.
+const defOutline = c => ({on: false, edges: [c || "#d7d0f2", c || "#d7d0f2", c || "#d7d0f2"], count: 1, angle: 135, color: c || "#d7d0f2", strength: 0, width: 1, areas: {bubbles: true, input: false, cards: false, header: false}});
+// The border settings that apply to a palette: the glowing border for Vibrant, the outline for Calm.
+const deco = p => p.kind === "vibrant" ? p.glow : p.kind === "calm" ? p.outline : null;
+// Glow amount 0-100: how far the light spreads and how strong it is.
+const glowShadow = g => { const c = parse(g.color) || {r: 255, g: 255, b: 255, a: 1}; const t = g.strength / 100; return `0 0 ${(t * 14).toFixed(1)}px rgba(${c.r},${c.g},${c.b},${(0.15 + 0.6 * t).toFixed(2)})`; };
 // A Vibrant border blends up to three colors around each shape; the glow is the soft light around it.
-const defGlow = (c, e2, e3) => ({on: true, edges: [c || "#d7d0f2", e2 || c || "#d7d0f2", e3 || c || "#d7d0f2"], count: 3, angle: 135, color: c || "#d7d0f2", strength: 50, width: 1.5, areas: {bubbles: true, input: true, cards: true, header: false}});
+const defGlow = (c, e2, e3) => ({on: true, edges: [c || "#d7d0f2", e2 || c || "#d7d0f2", e3 || c || "#d7d0f2"], count: 3, angle: 135, color: c || "#d7d0f2", strength: 25, width: 1.5, areas: {bubbles: true, input: true, cards: true, header: false}});
 const EDGE_NAMES = ["Border color 1", "Border color 2", "Border color 3"];
 const edgeCss = g => { const e = g.edges.slice(0, g.count); return e.length === 1 ? `linear-gradient(${e[0]},${e[0]})` : `linear-gradient(${g.angle}deg,${e.join(",")})`; };
 // Suggestions can also be built into the page here; Claude normally adds them to storage instead.
@@ -309,15 +315,23 @@ let db = null, dbLive = false;
 
 function clean(p, from) {
   if (!p || typeof p !== "object") return null;
-  const out = {id: String(p.id || uid()), name: String(p.name || "Untitled palette").slice(0, 80), kind: p.kind === "vibrant" ? "vibrant" : "calm", from, note: String(p.note || "").slice(0, 2000), colors: {}, flags: {}, glow: null, updated: Number(p.updated) || 0};
+  const out = {id: String(p.id || uid()), name: String(p.name || "Untitled palette").slice(0, 80), kind: p.kind === "vibrant" ? "vibrant" : "calm", from, note: String(p.note || "").slice(0, 2000), colors: {}, flags: {}, glow: null, outline: null, updated: Number(p.updated) || 0};
   for (const k of ORDER) { const c = parse(p.colors && p.colors[k]); out.colors[k] = c ? fmt(c) : COLORS[k].def; }
   for (const k of ORDER) { const f = p.flags && p.flags[k]; if (f && (f.bad || f.note)) out.flags[k] = {bad: !!f.bad, note: String(f.note || "").slice(0, 500)}; }
-  const g = p.glow && typeof p.glow === "object" ? p.glow : {};
+  out.glow = cleanDeco(p.glow || defGlow(out.colors.accent, out.colors.selFill, out.colors.userBubble), out.colors.accent, false);
+  out.outline = cleanDeco(p.outline || defOutline(out.colors.accent), out.colors.accent, true);
+  return out;
+}
+function cleanDeco(raw, accent, single) {
+  const g = raw && typeof raw === "object" ? raw : {};
   const gc = parse(g.color);
   const ed = Array.isArray(g.edges) ? g.edges : [];
-  out.glow = {on: g.on !== false, edges: [0, 1, 2].map(i => { const c = parse(ed[i]) || parse(ed[0]) || gc || parse(out.colors.accent); return fmt(c); }), count: [1, 2, 3].includes(Number(g.count)) ? Number(g.count) : 3, angle: Math.max(0, Math.min(359, Number(g.angle ?? 135))), color: gc ? fmt(gc) : out.colors.accent, strength: Math.max(0, Math.min(100, Number(g.strength ?? 50))), width: Math.max(0.5, Math.min(4, Number(g.width ?? 1.5))), areas: {}};
-  for (const [a] of GLOW_AREAS) out.glow.areas[a] = g.areas ? !!g.areas[a] : defGlow().areas[a];
-  return out;
+  const out = {};
+  out.glow = {on: g.on !== false, edges: [0, 1, 2].map(i => { const c = parse(ed[i]) || parse(ed[0]) || gc || parse(accent); return fmt(c); }), count: single ? 1 : [1, 2, 3].includes(Number(g.count)) ? Number(g.count) : 3, angle: Math.max(0, Math.min(359, Number(g.angle ?? 135))), color: gc ? fmt(gc) : accent, strength: single ? 0 : Math.max(0, Math.min(100, Number(g.strength ?? 25))), width: Math.max(0.5, Math.min(4, Number(g.width ?? 1.5))), areas: {}};
+  if (single) out.glow.on = g.on === true;
+  const defs = (single ? defOutline() : defGlow()).areas;
+  for (const [a] of GLOW_AREAS) out.glow.areas[a] = g.areas ? !!g.areas[a] : defs[a];
+  return out.glow;
 }
 const all = () => [CURRENT, ...sugg, ...mine];
 const find = id => all().find(p => p.id === id);
@@ -360,7 +374,7 @@ function setStatus(msg) {
 function snap(p, tag) {
   const u = undo[p.id] || (undo[p.id] = {stack: [], t: 0, tag: ""});
   const now = Date.now();
-  if (tag !== u.tag || now - u.t > 900) { u.stack.push(JSON.stringify({name: p.name, kind: p.kind, note: p.note, colors: p.colors, flags: p.flags, glow: p.glow})); if (u.stack.length > 60) u.stack.shift(); }
+  if (tag !== u.tag || now - u.t > 900) { u.stack.push(JSON.stringify({name: p.name, kind: p.kind, note: p.note, colors: p.colors, flags: p.flags, glow: p.glow, outline: p.outline})); if (u.stack.length > 60) u.stack.shift(); }
   u.t = now; u.tag = tag;
 }
 // live: while dragging, redraw the phones and readouts only, never the control being dragged.
@@ -380,7 +394,7 @@ function syncRows() {
     const o = r.querySelector("[data-f=op]"); if (o !== document.activeElement) o.value = Math.round(c.a * 100);
     r.querySelector(".op span").textContent = Math.round(c.a * 100) + "%";
   });
-  const g = p.glow, gb = $("glow");
+  const g = deco(p), gb = $("glow");
   if (g && !gb.hidden) {
     gb.querySelectorAll("[data-out]").forEach(e => e.textContent = e.dataset.out === "strength" ? g.strength + "%" : e.dataset.out === "angle" ? g.angle + "°" : g.width + "px");
     gb.querySelectorAll("[data-gsw]").forEach(e => { const k = e.dataset.gsw; e.style.background = k === "color" ? g.color : g.edges[+k.slice(1)]; });
@@ -462,9 +476,10 @@ const SCREEN_HTML = {
 function phone(p, scr, owner) {
   const vars = ORDER.map(k => `--${k}:${p.colors[k]}`).join(";");
   let cls = "sc", gv = "";
-  if (p.kind === "vibrant" && p.glow && p.glow.on) {
-    for (const [a, , c] of GLOW_AREAS) if (p.glow.areas[a]) cls += " " + c;
-    gv = `;--edge:${edgeCss(p.glow)};--glow:${p.glow.color};--gw:${p.glow.width}px;--gs:${Math.round(p.glow.strength * 0.24)}px`;
+  const d = deco(p);
+  if (d && d.on) {
+    for (const [a, , c] of GLOW_AREAS) if (d.areas[a]) cls += " " + c;
+    gv = `;--edge:${edgeCss(d)};--glowShadow:${p.kind === "vibrant" ? glowShadow(d) : "none"};--gw:${d.width}px`;
   }
   return `<div class="ph"><div class="${cls}" style="${vars}${gv}" data-owner="${owner}">${SCREEN_HTML[scr]()}</div></div>`;
 }
@@ -519,18 +534,26 @@ function closeSheet() { sheetKey = null; $("sheet").classList.remove("open"); li
 
 /* ---------- glow ---------- */
 function renderGlow() {
-  const p = cur(), show = p.kind === "vibrant";
-  $("glowH").hidden = $("glow").hidden = !show;
-  if (!show) return;
-  const g = p.glow, ro = editable(p) ? "" : " disabled";
+  const p = cur(), g = deco(p), vib = p.kind === "vibrant";
+  $("glowH").hidden = $("glow").hidden = !g;
+  if (!g) return;
+  $("glowH").textContent = vib ? "Glowing border" : "Outline";
+  const ro = editable(p) ? "" : " disabled";
   const pick = (key, label, val, hide) => `<label${hide ? " hidden" : ""}><span class="sw" style="width:40px;height:40px"><i data-gsw="${key}" style="background:${val}"></i><input type="color" data-g="${key}" value="${rgbOnly(parse(val))}"${ro} aria-label="${label}"></span> ${label} <input class="hex" data-gh="${key}" value="${rgbOnly(parse(val))}"${ro} aria-label="${label} hex code"></label>`;
+  if (!vib) {
+    $("glow").innerHTML = `<label><input type="checkbox" data-g="on"${g.on ? " checked" : ""}${ro}> Show an outline</label>
+    ${pick("e0", "Outline color", g.edges[0])}
+    <label>Outline thickness <input type="range" min="0.5" max="4" step="0.5" data-g="width" value="${g.width}"${ro}> <span data-out="width">${g.width}px</span></label>
+    <div class="where">${GLOW_AREAS.map(([a, n]) => `<label><input type="checkbox" data-ga="${a}"${g.areas[a] ? " checked" : ""}${ro}> ${n}</label>`).join("")}</div>`;
+    return;
+  }
   $("glow").innerHTML = `<label><input type="checkbox" data-g="on"${g.on ? " checked" : ""}${ro}> Show the glowing border</label>
     <div class="gstrip" data-gstrip style="background:${edgeCss(g)}"></div>
     <div class="gcols"><span>Colors in the border</span><div class="seg" role="group" aria-label="Colors in the border">${[1, 2, 3].map(n => `<button data-gcount="${n}" aria-pressed="${g.count === n}"${ro}>${n}</button>`).join("")}</div></div>
     <div class="gcols">${[0, 1, 2].map(i => pick("e" + i, EDGE_NAMES[i], g.edges[i], i >= g.count)).join("")}</div>
     <label${g.count === 1 ? " hidden" : ""}>Blend direction <input type="range" min="0" max="359" data-g="angle" value="${g.angle}"${ro}> <span data-out="angle">${g.angle}°</span></label>
     ${pick("color", "Glow color", g.color)}
-    <label>Brightness <input type="range" min="0" max="100" data-g="strength" value="${g.strength}"${ro}> <span data-out="strength">${g.strength}%</span></label>
+    <label>Glow amount <input type="range" min="0" max="100" data-g="strength" value="${g.strength}"${ro}> <span data-out="strength">${g.strength}%</span></label>
     <label>Border thickness <input type="range" min="0.5" max="4" step="0.5" data-g="width" value="${g.width}"${ro}> <span data-out="width">${g.width}px</span></label>
     <div class="where">${GLOW_AREAS.map(([a, n]) => `<label><input type="checkbox" data-ga="${a}"${g.areas[a] ? " checked" : ""}${ro}> ${n}</label>`).join("")}</div>`;
 }
@@ -576,7 +599,8 @@ function describe(p) {
   const kind = p.kind === "current" ? "The app's colors today" : p.kind === "vibrant" ? "Vibrant" : "Calm";
   let t = `PALETTE: ${p.name} (${kind}${p.from === "claude" ? ", Claude's suggestion" : ""})\n`;
   if (p.note) t += `Note: ${p.note}\n`;
-  if (p.kind === "vibrant" && p.glow) t += p.glow.on ? `Glowing border: on, border colors ${p.glow.edges.slice(0, p.glow.count).join(", ")}${p.glow.count > 1 ? ` blended at ${p.glow.angle}°` : ""}, glow color ${p.glow.color}, brightness ${p.glow.strength}%, thickness ${p.glow.width}px, on: ${GLOW_AREAS.filter(([a]) => p.glow.areas[a]).map(a => a[1].toLowerCase()).join(", ") || "nothing"}\n` : "Glowing border: off\n";
+  if (p.kind === "calm" && p.outline) t += p.outline.on ? `Outline: on, color ${p.outline.edges[0]}, thickness ${p.outline.width}px, on: ${GLOW_AREAS.filter(([a]) => p.outline.areas[a]).map(a => a[1].toLowerCase()).join(", ") || "nothing"}\n` : "Outline: off\n";
+  if (p.kind === "vibrant" && p.glow) t += p.glow.on ? `Glowing border: on, border colors ${p.glow.edges.slice(0, p.glow.count).join(", ")}${p.glow.count > 1 ? ` blended at ${p.glow.angle}°` : ""}, glow color ${p.glow.color}, glow amount ${p.glow.strength}%, thickness ${p.glow.width}px, on: ${GLOW_AREAS.filter(([a]) => p.glow.areas[a]).map(a => a[1].toLowerCase()).join(", ") || "nothing"}\n` : "Glowing border: off\n";
   for (const [g, list] of GROUPS) {
     t += `\n${g}\n`;
     for (const [k] of list) {
@@ -586,7 +610,7 @@ function describe(p) {
   }
   return t;
 }
-const dataBlock = list => `\nDATA (for loading back in): ${JSON.stringify(list.map(p => ({id: p.id, name: p.name, kind: p.kind, note: p.note, colors: p.colors, flags: p.flags, glow: p.glow})))}`;
+const dataBlock = list => `\nDATA (for loading back in): ${JSON.stringify(list.map(p => ({id: p.id, name: p.name, kind: p.kind, note: p.note, colors: p.colors, flags: p.flags, glow: p.glow, outline: p.outline})))}`;
 async function copy(text, btn) {
   $("paste").value = text;
   let ok = false;
@@ -616,7 +640,7 @@ function fromOld(name, e) {
   const colors = {...CURRENT.colors};
   for (const [o, n] of Object.entries(map)) if (parse(d[o])) colors[n] = d[o];
   const vib = (e.style || "vibrant") === "vibrant";
-  return {name: (name || "Earlier palette") + " (from the old tool)", kind: vib ? "vibrant" : "calm", colors, glow: vib ? {...defGlow(parse(d.edge1) ? d.edge1 : colors.accent, parse(d.edge2) ? d.edge2 : null, parse(d.edge3) ? d.edge3 : null), color: parse(d.glow) ? d.glow : colors.accent} : null};
+  return {name: (name || "Earlier palette") + " (from the old tool)", kind: vib ? "vibrant" : "calm", colors, outline: vib ? null : {...defOutline(parse(d.edge1) ? d.edge1 : colors.accent), on: true}, glow: vib ? {...defGlow(parse(d.edge1) ? d.edge1 : colors.accent, parse(d.edge2) ? d.edge2 : null, parse(d.edge3) ? d.edge3 : null), color: parse(d.glow) ? d.glow : colors.accent} : null};
 }
 function importOldLocal() {
   try {
@@ -643,14 +667,15 @@ function onInput(e, live) {
   }
   const g = t.dataset.g, ga = t.dataset.ga, gh = t.dataset.gh;
   if (g || ga || gh) change(p => {
-    if (ga) p.glow.areas[ga] = t.checked;
-    else if (g === "on") p.glow.on = t.checked;
+    const d = deco(p); if (!d) return;
+    if (ga) d.areas[ga] = t.checked;
+    else if (g === "on") d.on = t.checked;
     else if (g === "color" || /^e[012]$/.test(g) || gh) {
       const key = g || gh, v = parse(t.value);
       if (!v || t.value.replace("#", "").length < 6) return;
-      if (key === "color") p.glow.color = fmt(v); else p.glow.edges[+key.slice(1)] = fmt(v);
+      if (key === "color") d.color = fmt(v); else d.edges[+key.slice(1)] = fmt(v);
     }
-    else p.glow[g] = Number(t.value);
+    else d[g] = Number(t.value);
   }, live, "g:" + (g || ga || gh));
 }
 // Text boxes save on every keystroke but redraw only when focus leaves, so typing is not interrupted.
@@ -670,7 +695,7 @@ document.addEventListener("change", e => {
 });
 document.addEventListener("click", e => {
   const t = e.target.closest("button"); if (!t) return;
-  if (t.dataset.gcount) { const n = +t.dataset.gcount; change(p => { p.glow.count = n; }, false, "g:count"); return; }
+  if (t.dataset.gcount) { const n = +t.dataset.gcount; change(p => { deco(p).count = n; }, false, "g:count"); return; }
   if (t.dataset.goglow) { closeSheet(); $("glowH").scrollIntoView({behavior: "smooth"}); return; }
   if (t.dataset.mine) { $("bMine").click(); return; }
   if (t.dataset.f === "bad") { const k = t.dataset.k; change(p => { const f = p.flags[k] || {}; p.flags[k] = {...f, bad: !f.bad}; }); return; }
