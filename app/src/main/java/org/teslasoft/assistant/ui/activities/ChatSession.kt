@@ -5894,6 +5894,10 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
 
         if (parallelChat?.send(effectiveMessage) == true) return
 
+        // The turn is being sent from here on, whether it is prepared below or
+        // handed to the image or fine-tuned pipeline.
+        showHandsFreePhase(org.teslasoft.assistant.conversation.voice.HandsFreePhase.GENERATING)
+
         // Preserve the existing non-chat command and fine-tuned pipelines.
         // They do not use the normal chat-completions request built below.
         // The old Function Calling diversion is gone with the feature (§15).
