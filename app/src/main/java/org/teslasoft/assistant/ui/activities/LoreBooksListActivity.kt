@@ -438,7 +438,7 @@ class LoreBooksListActivity : SettingsPageActivity() {
         val selected = MaterialColors.getColor(
             btnModeLorebooks ?: return, androidx.appcompat.R.attr.colorPrimary
         )
-        val unselected = ResourcesCompat.getColor(resources, R.color.text_subtitle, theme)
+        val unselected = com.google.android.material.color.MaterialColors.getColor(this@LoreBooksListActivity, R.attr.appSubtleTextColor, "appSubtleTextColor")
         btnModeLorebooks?.setTextColor(if (pending) unselected else selected)
         btnModePending?.setTextColor(if (pending) selected else unselected)
     }

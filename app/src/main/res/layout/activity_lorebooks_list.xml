@@ -121,7 +121,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:textColorHint="@color/text_hint"
+            android:textColorHint="?attr/appHintTextColor"
             app:boxStrokeColor="@drawable/box_stroke_color"
             app:boxCornerRadiusBottomEnd="16dp"
             app:boxCornerRadiusBottomStart="16dp"
@@ -135,7 +135,7 @@
                 android:layout_height="wrap_content"
                 android:hint="@string/lorebook_search_hint"
                 android:singleLine="true"
-                android:textColorHint="@color/text_hint" />
+                android:textColorHint="?attr/appHintTextColor" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.button.MaterialButton

@@ -118,7 +118,7 @@ class GeneratedImageGalleryAdapter(
                 badgeIcon.setImageResource(if (selected) R.drawable.ic_done else R.drawable.ic_lock)
                 ImageViewCompat.setImageTintList(
                     badgeIcon,
-                    ColorStateList.valueOf(android.graphics.Color.WHITE)
+                    ColorStateList.valueOf(com.google.android.material.color.MaterialColors.getColor(badgeIcon, R.attr.appOnImageColor))
                 )
             }
 

@@ -134,7 +134,7 @@ class PromptVariantEditor(
         val dot = android.text.SpannableString("●  $name")
         dot.setSpan(
             android.text.style.ForegroundColorSpan(
-                ResourcesCompat.getColor(activity.resources, R.color.light_green, activity.theme)
+                com.google.android.material.color.MaterialColors.getColor(activity, R.attr.appDefaultMarkerColor, "appDefaultMarkerColor")
             ),
             0, 1, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
         )

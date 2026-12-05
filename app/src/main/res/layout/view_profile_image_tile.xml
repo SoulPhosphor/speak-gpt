@@ -59,7 +59,7 @@
         android:background="@drawable/bg_gallery_tile_label"
         android:paddingHorizontal="6dp"
         android:paddingVertical="2dp"
-        android:textColor="@android:color/white"
+        android:textColor="?attr/appOnImageColor"
         android:textSize="11sp"
         android:visibility="gone"
         tools:text="Unused" />
@@ -110,6 +110,6 @@
             android:layout_gravity="center"
             android:contentDescription="@null"
             android:src="@drawable/ic_done"
-            android:tint="@android:color/white" />
+            android:tint="?attr/appOnImageColor" />
     </FrameLayout>
 </org.teslasoft.assistant.ui.views.SquareFrameLayout>

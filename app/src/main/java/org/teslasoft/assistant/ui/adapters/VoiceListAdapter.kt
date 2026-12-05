@@ -159,7 +159,7 @@ class VoiceListAdapter(
                     loading -> {
                         // Requested but not sounding yet: green plus a "Loading…"
                         // label so the tap clearly registered as something happening.
-                        setActionForeground(holder.action, ContextCompat.getColor(holder.itemView.context, R.color.mic_listening_green))
+                        setActionForeground(holder.action, com.google.android.material.color.MaterialColors.getColor(holder.itemView.context, R.attr.appListeningColor, "appListeningColor"))
                         holder.action.text = holder.itemView.context.getString(R.string.voice_browser_loading)
                         holder.action.setIconResource(R.drawable.ic_play)
                         holder.action.contentDescription = holder.itemView.context.getString(R.string.voice_browser_preview_desc, voice.displayName)

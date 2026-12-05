@@ -328,7 +328,7 @@ class MemoryPossibleMatchReviewActivity : SettingsPageActivity() {
     private fun addIntro(parent: LinearLayout) {
         val tv = TextView(this).apply {
             text = getString(R.string.mem_review_intro)
-            setTextColor(ResourcesCompat.getColor(resources, R.color.text_subtitle, theme))
+            setTextColor(com.google.android.material.color.MaterialColors.getColor(context, R.attr.appSubtleTextColor, "appSubtleTextColor"))
             androidx.core.widget.TextViewCompat.setTextAppearance(this, R.style.TextAppearance_App_BodySmall)
             val h = dp(20); setPadding(h, dp(4), h, dp(12))
         }

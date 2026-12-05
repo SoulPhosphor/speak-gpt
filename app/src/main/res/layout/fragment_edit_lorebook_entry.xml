@@ -46,7 +46,7 @@
             android:layout_marginStart="24dp"
             android:layout_marginTop="12dp"
             android:layout_marginEnd="24dp"
-            android:textColorHint="@color/text_hint"
+            android:textColorHint="?attr/appHintTextColor"
             app:boxStrokeColor="@drawable/box_stroke_color"
             app:boxCornerRadiusBottomEnd="16dp"
             app:boxCornerRadiusBottomStart="16dp"
@@ -64,7 +64,7 @@
                 android:layout_height="wrap_content"
                 android:hint="@string/memory_label_hint"
                 android:singleLine="true"
-                android:textColorHint="@color/text_hint" />
+                android:textColorHint="?attr/appHintTextColor" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
@@ -74,7 +74,7 @@
             android:layout_marginStart="24dp"
             android:layout_marginTop="12dp"
             android:layout_marginEnd="24dp"
-            android:textColorHint="@color/text_hint"
+            android:textColorHint="?attr/appHintTextColor"
             app:boxStrokeColor="@drawable/box_stroke_color"
             app:boxCornerRadiusBottomEnd="16dp"
             app:boxCornerRadiusBottomStart="16dp"
@@ -94,7 +94,7 @@
                 android:hint="@string/memory_content_hint"
                 android:inputType="textMultiLine|textCapSentences"
                 android:minLines="4"
-                android:textColorHint="@color/text_hint" />
+                android:textColorHint="?attr/appHintTextColor" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
@@ -104,7 +104,7 @@
             android:layout_marginStart="24dp"
             android:layout_marginTop="12dp"
             android:layout_marginEnd="24dp"
-            android:textColorHint="@color/text_hint"
+            android:textColorHint="?attr/appHintTextColor"
             app:boxStrokeColor="@drawable/box_stroke_color"
             app:boxCornerRadiusBottomEnd="16dp"
             app:boxCornerRadiusBottomStart="16dp"
@@ -124,7 +124,7 @@
                 android:hint="@string/memory_triggers_hint"
                 android:inputType="textMultiLine"
                 android:minLines="2"
-                android:textColorHint="@color/text_hint" />
+                android:textColorHint="?attr/appHintTextColor" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
@@ -134,7 +134,7 @@
             android:layout_marginStart="24dp"
             android:layout_marginTop="12dp"
             android:layout_marginEnd="24dp"
-            android:textColorHint="@color/text_hint"
+            android:textColorHint="?attr/appHintTextColor"
             app:boxStrokeColor="@drawable/box_stroke_color"
             app:boxCornerRadiusBottomEnd="16dp"
             app:boxCornerRadiusBottomStart="16dp"
@@ -154,7 +154,7 @@
                 android:hint="@string/memory_source_hint"
                 android:inputType="textMultiLine"
                 android:minLines="2"
-                android:textColorHint="@color/text_hint" />
+                android:textColorHint="?attr/appHintTextColor" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <CheckBox

@@ -27,7 +27,7 @@
         android:id="@+id/background_decoration"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@color/harmonized_blur_background"
+        android:background="?attr/appBlurBackgroundColor"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -39,7 +39,7 @@
             android:layout_height="1000dp"
             android:layout_marginTop="-200dp"
             android:layout_marginEnd="-275dp"
-            android:background="@color/harmonized_blur_foreground1"
+            android:background="?attr/appBlurAccent1Color"
             android:rotation="-22.5"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent">
@@ -52,7 +52,7 @@
             android:layout_height="1000dp"
             android:layout_marginStart="-275dp"
             android:layout_marginBottom="-200dp"
-            android:background="@color/harmonized_blur_foreground2"
+            android:background="?attr/appBlurAccent2Color"
             android:rotation="-22.5"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent">
@@ -100,7 +100,7 @@
                 android:layout_marginTop="36dp"
                 android:src="@drawable/ic_key"
                 android:orientation="vertical"
-                android:tint="@color/on_blur_monotone"
+                android:tint="?attr/appOnBlurTextColor"
                 app:srcCompat="@drawable/ic_key"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
@@ -112,7 +112,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
                 android:text="@string/activation"
-                android:textColor="@color/on_blur_monotone"
+                android:textColor="?attr/appOnBlurTextColor"
                 android:textSize="24sp"
                 android:textStyle="bold"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -127,7 +127,7 @@
                 android:layout_marginTop="36dp"
                 android:layout_marginEnd="24dp"
                 android:text="@string/activation_desc1"
-                android:textColor="@color/on_blur_monotone_secondary"
+                android:textColor="?attr/appOnBlurSecondaryTextColor"
                 android:textSize="15sp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
@@ -144,10 +144,10 @@
                 android:paddingVertical="12dp"
                 android:text="@string/activation_begin"
                 android:textStyle="bold"
-                app:backgroundTint="@color/tint_on_blur_monotone"
+                app:backgroundTint="?attr/appOnBlurButtonColor"
                 app:icon="@drawable/ic_arrow_forward"
                 app:iconGravity="end"
-                app:iconTint="@color/on_blur_monotone"
+                app:iconTint="?attr/appOnBlurTextColor"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/textInputLayout" />
@@ -160,7 +160,7 @@
                 android:layout_marginTop="16dp"
                 android:layout_marginEnd="24dp"
                 android:text="@string/activation_desc2"
-                android:textColor="@color/on_blur_monotone_secondary"
+                android:textColor="?attr/appOnBlurSecondaryTextColor"
                 android:textSize="15sp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
@@ -173,7 +173,7 @@
                 android:layout_marginStart="24dp"
                 android:layout_marginTop="20dp"
                 android:layout_marginEnd="24dp"
-                android:textColorHint="@color/text_hint"
+                android:textColorHint="?attr/appHintTextColor"
                 app:boxCornerRadiusBottomEnd="16dp"
                 app:boxCornerRadiusBottomStart="16dp"
                 app:boxCornerRadiusTopEnd="16dp"
@@ -190,7 +190,7 @@
                     android:hint="@string/activation_openai_api_key"
                     android:imeOptions="actionDone"
                     android:singleLine="true"
-                    android:textColorHint="@color/text_hint" />
+                    android:textColorHint="?attr/appHintTextColor" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <TextView
@@ -203,7 +203,7 @@
                 android:background="@drawable/btn_tip2"
                 android:padding="16dp"
                 android:text="@string/activation_warning"
-                android:textColor="@color/error"
+                android:textColor="?attr/appErrorAccentColor"
                 android:textSize="15sp"
                 android:textStyle="bold"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -217,7 +217,7 @@
                 android:layout_marginStart="24dp"
                 android:layout_marginTop="20dp"
                 android:layout_marginEnd="24dp"
-                android:textColorHint="@color/text_hint"
+                android:textColorHint="?attr/appHintTextColor"
                 app:boxCornerRadiusBottomEnd="16dp"
                 app:boxCornerRadiusBottomStart="16dp"
                 app:boxCornerRadiusTopEnd="16dp"
@@ -235,7 +235,7 @@
                     android:imeOptions="actionNext"
                     android:singleLine="true"
                     android:text="https://api.openai.com/v1/"
-                    android:textColorHint="@color/text_hint" />
+                    android:textColorHint="?attr/appHintTextColor" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <androidx.constraintlayout.widget.ConstraintLayout
