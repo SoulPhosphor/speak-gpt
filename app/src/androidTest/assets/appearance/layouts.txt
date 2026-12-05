@@ -86,14 +86,12 @@ activity_terms
 activity_welcome
 activity_world_detail
 bottom_sheet_profile_image_detail
-debug_activity_assistant_fs_overlay
 dialog_add_to_card
 dialog_backup_unlock_field
 dialog_change_username
 dialog_chat_export
 dialog_chat_restore_conflict
 dialog_default_shape
-dialog_delete_companion
 dialog_edit_chat_title
 dialog_fine_rotation
 dialog_generated_image_prompt
@@ -101,7 +99,6 @@ dialog_include_condense_hint
 dialog_include_condense_progress
 dialog_include_edit
 dialog_include_reduce_hint
-dialog_log_export
 dialog_message_delete_actions
 dialog_single_action
 dialog_two_actions
@@ -159,7 +156,6 @@ view_logit_bias_config_item
 view_logit_bias_item
 view_lore_suggestion
 view_lorebook_book
-view_lorebook_check_row
 view_lorebook_item
 view_memory_filter_dropdown
 view_memory_pending_card

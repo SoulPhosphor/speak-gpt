@@ -6630,21 +6630,6 @@
     <style name="Widget.App.Preserved.MaterialButton.BottomSheetProfileImageDetail_BtnDetailDeletePermanently" parent="AppButton.Destructive">
         <item name="android:layout_marginTop">@dimen/preserved_com_google_android_material_button_material_button_layout_margin_top_20dp</item>
     </style>
-    <style name="Widget.App.Preserved.ConstraintLayout.DebugActivityAssistantFsOverlay_2" parent="">
-        <item name="android:layout_width">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_width_64dp</item>
-        <item name="android:layout_height">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_64dp</item>
-        <item name="android:background">#FF0000</item>
-    </style>
-    <style name="Widget.App.Preserved.ConstraintLayout.DebugActivityAssistantFsOverlay_3" parent="">
-        <item name="android:layout_width">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_width_64dp</item>
-        <item name="android:layout_height">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_64dp</item>
-        <item name="android:background">#00FF00</item>
-    </style>
-    <style name="Widget.App.Preserved.ConstraintLayout.DebugActivityAssistantFsOverlay_4" parent="">
-        <item name="android:layout_width">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_width_64dp</item>
-        <item name="android:layout_height">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_64dp</item>
-        <item name="android:background">#0000FF</item>
-    </style>
     <style name="Widget.App.Preserved.LinearLayout.DialogBackupUnlockField_1" parent="">
         <item name="android:paddingHorizontal">@dimen/preserved_linear_layout_padding_horizontal_24dp</item>
         <item name="android:paddingTop">@dimen/preserved_linear_layout_padding_top_8dp</item>
@@ -6676,10 +6661,6 @@
     <style name="Widget.App.Preserved.LinearLayout.DialogDefaultShape_ContainerShapeOptions" parent="">
         <item name="android:paddingHorizontal">@dimen/preserved_linear_layout_padding_horizontal_8dp</item>
         <item name="android:paddingVertical">@dimen/preserved_linear_layout_padding_vertical_8dp</item>
-    </style>
-    <style name="Widget.App.Preserved.CheckBox.DialogDeleteCompanion_CheckDeleteMemories" parent="">
-        <item name="android:layout_marginTop">@dimen/preserved_check_box_layout_margin_top_16dp</item>
-        <item name="android:textColor">?attr/appTextColor</item>
     </style>
     <style name="Widget.App.Preserved.ConstraintLayout.DialogEditChatTitle_1" parent="">
         <item name="android:paddingHorizontal">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_padding_horizontal_24dp</item>
@@ -6755,12 +6736,6 @@
     <style name="Widget.App.Preserved.TextInputEditText.DialogIncludeEdit_IncludeEditText" parent="Widget.App.Field.Box">
         <item name="android:gravity">top</item>
         <item name="android:maxHeight">@dimen/preserved_com_google_android_material_textfield_text_input_edit_text_max_height_260dp</item>
-    </style>
-    <style name="Widget.App.Preserved.TextView.DialogLogExport_2" parent="Widget.App.Screen.Intro">
-        <item name="android:paddingHorizontal">@dimen/preserved_text_view_padding_horizontal_24dp</item>
-    </style>
-    <style name="Widget.App.Preserved.RadioGroup.DialogLogExport_LogExportFormat" parent="">
-        <item name="android:paddingHorizontal">@dimen/preserved_radio_group_padding_horizontal_20dp</item>
     </style>
     <style name="Widget.App.Preserved.LinearLayout.DialogMessageDeleteActions_1" parent="">
         <item name="android:gravity">center_vertical</item>
@@ -7880,27 +7855,6 @@
         <item name="android:layout_width">@dimen/preserved_image_button_layout_width_42dp</item>
         <item name="android:layout_height">@dimen/preserved_image_button_layout_height_42dp</item>
         <item name="android:layout_marginEnd">@dimen/preserved_image_button_layout_margin_end_12dp</item>
-        <item name="android:background">@drawable/btn_accent_tonal_selector_v7</item>
-    </style>
-    <style name="Widget.App.Preserved.TextView.ViewLorebookCheckRow_RowName" parent="">
-        <item name="android:layout_width">@dimen/preserved_text_view_layout_width_0dp</item>
-        <item name="android:layout_marginStart">@dimen/preserved_text_view_layout_margin_start_4dp</item>
-        <item name="android:layout_marginEnd">@dimen/preserved_text_view_layout_margin_end_8dp</item>
-        <item name="android:textColor">?attr/colorPrimary</item>
-        <item name="android:textSize">@dimen/preserved_text_view_text_size_15sp</item>
-        <item name="android:textStyle">bold</item>
-    </style>
-    <style name="Widget.App.Preserved.TextView.ViewLorebookCheckRow_RowDescription" parent="">
-        <item name="android:layout_width">@dimen/preserved_text_view_layout_width_0dp</item>
-        <item name="android:layout_marginEnd">@dimen/preserved_text_view_layout_margin_end_8dp</item>
-        <item name="android:layout_marginBottom">@dimen/preserved_text_view_layout_margin_bottom_6dp</item>
-        <item name="android:textColor">?attr/appSubtleTextColor</item>
-        <item name="android:textSize">@dimen/preserved_text_view_text_size_13sp</item>
-    </style>
-    <style name="Widget.App.Preserved.ImageButton.ViewLorebookCheckRow_RowBtnEdit" parent="">
-        <item name="android:layout_width">@dimen/preserved_image_button_layout_width_40dp</item>
-        <item name="android:layout_height">@dimen/preserved_image_button_layout_height_40dp</item>
-        <item name="android:layout_marginEnd">@dimen/preserved_image_button_layout_margin_end_8dp</item>
         <item name="android:background">@drawable/btn_accent_tonal_selector_v7</item>
     </style>
     <style name="Widget.App.Preserved.TextView.ViewLorebookItem_MemoryTriggers" parent="">

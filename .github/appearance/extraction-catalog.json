@@ -10158,41 +10158,6 @@
         }
       }
     ],
-    "app/src/main/res/layout/debug_activity_assistant_fs_overlay.xml": [
-      {
-        "tag": "androidx.constraintlayout.widget.ConstraintLayout",
-        "identity": "2",
-        "style": "Widget.App.Preserved.ConstraintLayout.DebugActivityAssistantFsOverlay_2",
-        "parent": "",
-        "values": {
-          "android:layout_width": "64dp",
-          "android:layout_height": "64dp",
-          "android:background": "#FF0000"
-        }
-      },
-      {
-        "tag": "androidx.constraintlayout.widget.ConstraintLayout",
-        "identity": "3",
-        "style": "Widget.App.Preserved.ConstraintLayout.DebugActivityAssistantFsOverlay_3",
-        "parent": "",
-        "values": {
-          "android:layout_width": "64dp",
-          "android:layout_height": "64dp",
-          "android:background": "#00FF00"
-        }
-      },
-      {
-        "tag": "androidx.constraintlayout.widget.ConstraintLayout",
-        "identity": "4",
-        "style": "Widget.App.Preserved.ConstraintLayout.DebugActivityAssistantFsOverlay_4",
-        "parent": "",
-        "values": {
-          "android:layout_width": "64dp",
-          "android:layout_height": "64dp",
-          "android:background": "#0000FF"
-        }
-      }
-    ],
     "app/src/main/res/layout/dialog_add_to_card.xml": [
       {
         "tag": "LinearLayout",
@@ -10430,38 +10395,6 @@
         "values": {
           "android:paddingHorizontal": "8dp",
           "android:paddingVertical": "8dp"
-        }
-      }
-    ],
-    "app/src/main/res/layout/dialog_delete_companion.xml": [
-      {
-        "tag": "LinearLayout",
-        "identity": "1",
-        "style": "Widget.App.Preserved.LinearLayout.DialogBackupUnlockField_1",
-        "parent": "",
-        "values": {
-          "android:paddingHorizontal": "24dp",
-          "android:paddingTop": "8dp"
-        }
-      },
-      {
-        "tag": "TextView",
-        "identity": "text_delete_body",
-        "style": "Widget.App.Preserved.TextView.ActivityAlertDebugMenu_10",
-        "parent": "",
-        "values": {
-          "android:textColor": "?attr/appTextColor",
-          "android:textSize": "16sp"
-        }
-      },
-      {
-        "tag": "CheckBox",
-        "identity": "check_delete_memories",
-        "style": "Widget.App.Preserved.CheckBox.DialogDeleteCompanion_CheckDeleteMemories",
-        "parent": "",
-        "values": {
-          "android:layout_marginTop": "16dp",
-          "android:textColor": "?attr/appTextColor"
         }
       }
     ],
@@ -10720,26 +10653,6 @@
           "android:layout_marginHorizontal": "24dp",
           "android:layout_marginBottom": "16dp",
           "android:textColor": "?attr/appTextColor"
-        }
-      }
-    ],
-    "app/src/main/res/layout/dialog_log_export.xml": [
-      {
-        "tag": "TextView",
-        "identity": "2",
-        "style": "Widget.App.Preserved.TextView.DialogLogExport_2",
-        "parent": "@style/Widget.App.Screen.Intro",
-        "values": {
-          "android:paddingHorizontal": "24dp"
-        }
-      },
-      {
-        "tag": "RadioGroup",
-        "identity": "log_export_format",
-        "style": "Widget.App.Preserved.RadioGroup.DialogLogExport_LogExportFormat",
-        "parent": "",
-        "values": {
-          "android:paddingHorizontal": "20dp"
         }
       }
     ],
@@ -14772,47 +14685,6 @@
           "android:layout_width": "42dp",
           "android:layout_height": "42dp",
           "android:layout_marginEnd": "12dp",
-          "android:background": "@drawable/btn_accent_tonal_selector_v7"
-        }
-      }
-    ],
-    "app/src/main/res/layout/view_lorebook_check_row.xml": [
-      {
-        "tag": "TextView",
-        "identity": "row_name",
-        "style": "Widget.App.Preserved.TextView.ViewLorebookCheckRow_RowName",
-        "parent": "",
-        "values": {
-          "android:layout_width": "0dp",
-          "android:layout_marginStart": "4dp",
-          "android:layout_marginEnd": "8dp",
-          "android:textColor": "?attr/colorPrimary",
-          "android:textSize": "15sp",
-          "android:textStyle": "bold"
-        }
-      },
-      {
-        "tag": "TextView",
-        "identity": "row_description",
-        "style": "Widget.App.Preserved.TextView.ViewLorebookCheckRow_RowDescription",
-        "parent": "",
-        "values": {
-          "android:layout_width": "0dp",
-          "android:layout_marginEnd": "8dp",
-          "android:layout_marginBottom": "6dp",
-          "android:textColor": "?attr/appSubtleTextColor",
-          "android:textSize": "13sp"
-        }
-      },
-      {
-        "tag": "ImageButton",
-        "identity": "row_btn_edit",
-        "style": "Widget.App.Preserved.ImageButton.ViewLorebookCheckRow_RowBtnEdit",
-        "parent": "",
-        "values": {
-          "android:layout_width": "40dp",
-          "android:layout_height": "40dp",
-          "android:layout_marginEnd": "8dp",
           "android:background": "@drawable/btn_accent_tonal_selector_v7"
         }
       }
@@ -19742,7 +19614,6 @@
         "app/src/main/res/layout/activity_alert_debug_menu.xml:80",
         "app/src/main/res/layout/activity_alert_debug_menu.xml:139",
         "app/src/main/res/layout/activity_recovery_backup.xml:text_result",
-        "app/src/main/res/layout/dialog_delete_companion.xml:text_delete_body",
         "app/src/main/res/layout/dialog_generated_image_prompt.xml:prompt_dialog_text",
         "app/src/main/res/layout/view_embedding_model_row.xml:model_row_title"
       ]
@@ -26028,66 +25899,6 @@
         "app/src/main/res/layout/bottom_sheet_profile_image_detail.xml:btn_detail_delete_permanently"
       ]
     },
-    "Widget.App.Preserved.ConstraintLayout.DebugActivityAssistantFsOverlay_2": {
-      "parent": "",
-      "items": [
-        [
-          "android:layout_width",
-          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_width_64dp"
-        ],
-        [
-          "android:layout_height",
-          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_64dp"
-        ],
-        [
-          "android:background",
-          "#FF0000"
-        ]
-      ],
-      "uses": [
-        "app/src/main/res/layout/debug_activity_assistant_fs_overlay.xml:2"
-      ]
-    },
-    "Widget.App.Preserved.ConstraintLayout.DebugActivityAssistantFsOverlay_3": {
-      "parent": "",
-      "items": [
-        [
-          "android:layout_width",
-          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_width_64dp"
-        ],
-        [
-          "android:layout_height",
-          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_64dp"
-        ],
-        [
-          "android:background",
-          "#00FF00"
-        ]
-      ],
-      "uses": [
-        "app/src/main/res/layout/debug_activity_assistant_fs_overlay.xml:3"
-      ]
-    },
-    "Widget.App.Preserved.ConstraintLayout.DebugActivityAssistantFsOverlay_4": {
-      "parent": "",
-      "items": [
-        [
-          "android:layout_width",
-          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_width_64dp"
-        ],
-        [
-          "android:layout_height",
-          "@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_64dp"
-        ],
-        [
-          "android:background",
-          "#0000FF"
-        ]
-      ],
-      "uses": [
-        "app/src/main/res/layout/debug_activity_assistant_fs_overlay.xml:4"
-      ]
-    },
     "Widget.App.Preserved.LinearLayout.DialogBackupUnlockField_1": {
       "parent": "",
       "items": [
@@ -26103,8 +25914,7 @@
       "uses": [
         "app/src/main/res/layout/dialog_backup_unlock_field.xml:1",
         "app/src/main/res/layout/dialog_change_username.xml:1",
-        "app/src/main/res/layout/dialog_chat_export.xml:2",
-        "app/src/main/res/layout/dialog_delete_companion.xml:1"
+        "app/src/main/res/layout/dialog_chat_export.xml:2"
       ]
     },
     "Widget.App.Preserved.TextView.DialogChatExport_4": {
@@ -26219,22 +26029,6 @@
       ],
       "uses": [
         "app/src/main/res/layout/dialog_default_shape.xml:container_shape_options"
-      ]
-    },
-    "Widget.App.Preserved.CheckBox.DialogDeleteCompanion_CheckDeleteMemories": {
-      "parent": "",
-      "items": [
-        [
-          "android:layout_marginTop",
-          "@dimen/preserved_check_box_layout_margin_top_16dp"
-        ],
-        [
-          "android:textColor",
-          "?attr/appTextColor"
-        ]
-      ],
-      "uses": [
-        "app/src/main/res/layout/dialog_delete_companion.xml:check_delete_memories"
       ]
     },
     "Widget.App.Preserved.ConstraintLayout.DialogEditChatTitle_1": {
@@ -26538,30 +26332,6 @@
       ],
       "uses": [
         "app/src/main/res/layout/dialog_include_edit.xml:include_edit_text"
-      ]
-    },
-    "Widget.App.Preserved.TextView.DialogLogExport_2": {
-      "parent": "Widget.App.Screen.Intro",
-      "items": [
-        [
-          "android:paddingHorizontal",
-          "@dimen/preserved_text_view_padding_horizontal_24dp"
-        ]
-      ],
-      "uses": [
-        "app/src/main/res/layout/dialog_log_export.xml:2"
-      ]
-    },
-    "Widget.App.Preserved.RadioGroup.DialogLogExport_LogExportFormat": {
-      "parent": "",
-      "items": [
-        [
-          "android:paddingHorizontal",
-          "@dimen/preserved_radio_group_padding_horizontal_20dp"
-        ]
-      ],
-      "uses": [
-        "app/src/main/res/layout/dialog_log_export.xml:log_export_format"
       ]
     },
     "Widget.App.Preserved.LinearLayout.DialogMessageDeleteActions_1": {
@@ -31136,90 +30906,6 @@
       "uses": [
         "app/src/main/res/layout/view_lorebook_book.xml:btn_edit_book",
         "app/src/main/res/layout/view_lorebook_item.xml:btn_edit_memory"
-      ]
-    },
-    "Widget.App.Preserved.TextView.ViewLorebookCheckRow_RowName": {
-      "parent": "",
-      "items": [
-        [
-          "android:layout_width",
-          "@dimen/preserved_text_view_layout_width_0dp"
-        ],
-        [
-          "android:layout_marginStart",
-          "@dimen/preserved_text_view_layout_margin_start_4dp"
-        ],
-        [
-          "android:layout_marginEnd",
-          "@dimen/preserved_text_view_layout_margin_end_8dp"
-        ],
-        [
-          "android:textColor",
-          "?attr/colorPrimary"
-        ],
-        [
-          "android:textSize",
-          "@dimen/preserved_text_view_text_size_15sp"
-        ],
-        [
-          "android:textStyle",
-          "bold"
-        ]
-      ],
-      "uses": [
-        "app/src/main/res/layout/view_lorebook_check_row.xml:row_name"
-      ]
-    },
-    "Widget.App.Preserved.TextView.ViewLorebookCheckRow_RowDescription": {
-      "parent": "",
-      "items": [
-        [
-          "android:layout_width",
-          "@dimen/preserved_text_view_layout_width_0dp"
-        ],
-        [
-          "android:layout_marginEnd",
-          "@dimen/preserved_text_view_layout_margin_end_8dp"
-        ],
-        [
-          "android:layout_marginBottom",
-          "@dimen/preserved_text_view_layout_margin_bottom_6dp"
-        ],
-        [
-          "android:textColor",
-          "?attr/appSubtleTextColor"
-        ],
-        [
-          "android:textSize",
-          "@dimen/preserved_text_view_text_size_13sp"
-        ]
-      ],
-      "uses": [
-        "app/src/main/res/layout/view_lorebook_check_row.xml:row_description"
-      ]
-    },
-    "Widget.App.Preserved.ImageButton.ViewLorebookCheckRow_RowBtnEdit": {
-      "parent": "",
-      "items": [
-        [
-          "android:layout_width",
-          "@dimen/preserved_image_button_layout_width_40dp"
-        ],
-        [
-          "android:layout_height",
-          "@dimen/preserved_image_button_layout_height_40dp"
-        ],
-        [
-          "android:layout_marginEnd",
-          "@dimen/preserved_image_button_layout_margin_end_8dp"
-        ],
-        [
-          "android:background",
-          "@drawable/btn_accent_tonal_selector_v7"
-        ]
-      ],
-      "uses": [
-        "app/src/main/res/layout/view_lorebook_check_row.xml:row_btn_edit"
       ]
     },
     "Widget.App.Preserved.TextView.ViewLorebookItem_MemoryTriggers": {
@@ -36526,14 +36212,6 @@
         "Widget.App.Preserved.ConstraintLayout.ViewSearchControls_BgSearch"
       ]
     },
-    "preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_64dp": {
-      "value": "64dp",
-      "styles": [
-        "Widget.App.Preserved.ConstraintLayout.DebugActivityAssistantFsOverlay_2",
-        "Widget.App.Preserved.ConstraintLayout.DebugActivityAssistantFsOverlay_3",
-        "Widget.App.Preserved.ConstraintLayout.DebugActivityAssistantFsOverlay_4"
-      ]
-    },
     "preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_bottom_0dp": {
       "value": "0dp",
       "styles": [
@@ -36688,14 +36366,6 @@
       "styles": [
         "Widget.App.Preserved.ConstraintLayout.ActivityAboutNew_Tl",
         "Widget.App.Preserved.ConstraintLayout.ActivityAboutNew_Tr"
-      ]
-    },
-    "preserved_androidx_constraintlayout_widget_constraint_layout_layout_width_64dp": {
-      "value": "64dp",
-      "styles": [
-        "Widget.App.Preserved.ConstraintLayout.DebugActivityAssistantFsOverlay_2",
-        "Widget.App.Preserved.ConstraintLayout.DebugActivityAssistantFsOverlay_3",
-        "Widget.App.Preserved.ConstraintLayout.DebugActivityAssistantFsOverlay_4"
       ]
     },
     "preserved_androidx_constraintlayout_widget_constraint_layout_min_height_56dp": {
@@ -36873,7 +36543,6 @@
     "preserved_check_box_layout_margin_top_16dp": {
       "value": "16dp",
       "styles": [
-        "Widget.App.Preserved.CheckBox.DialogDeleteCompanion_CheckDeleteMemories",
         "Widget.App.Preserved.CheckBox.FragmentAddChat_AutoName"
       ]
     },
@@ -38125,7 +37794,6 @@
       "value": "40dp",
       "styles": [
         "Widget.App.Preserved.ImageButton.ViewIncludesPopupItem_IncludesPopupItemAction",
-        "Widget.App.Preserved.ImageButton.ViewLorebookCheckRow_RowBtnEdit",
         "Widget.App.Preserved.ImageButton.ViewMemoryPendingCard_PendingInfo"
       ]
     },
@@ -38231,8 +37899,7 @@
     "preserved_image_button_layout_margin_end_8dp": {
       "value": "8dp",
       "styles": [
-        "Widget.App.Preserved.ImageButton.ViewAssistantUserMessage_BtnCopy",
-        "Widget.App.Preserved.ImageButton.ViewLorebookCheckRow_RowBtnEdit"
+        "Widget.App.Preserved.ImageButton.ViewAssistantUserMessage_BtnCopy"
       ]
     },
     "preserved_image_button_layout_margin_left_8dp": {
@@ -38335,7 +38002,6 @@
       "value": "40dp",
       "styles": [
         "Widget.App.Preserved.ImageButton.ViewIncludesPopupItem_IncludesPopupItemAction",
-        "Widget.App.Preserved.ImageButton.ViewLorebookCheckRow_RowBtnEdit",
         "Widget.App.Preserved.ImageButton.ViewMemoryPendingCard_PendingInfo"
       ]
     },
@@ -39648,7 +39314,6 @@
     "preserved_radio_group_padding_horizontal_20dp": {
       "value": "20dp",
       "styles": [
-        "Widget.App.Preserved.RadioGroup.DialogLogExport_LogExportFormat",
         "Widget.App.Preserved.RadioGroup.ActivityVoiceSettings_GroupVoiceInput"
       ]
     },
@@ -39780,12 +39445,6 @@
         "Widget.App.Preserved.TextView.ActivityEditUserPersona_TextPresentationError"
       ]
     },
-    "preserved_text_view_layout_margin_bottom_6dp": {
-      "value": "6dp",
-      "styles": [
-        "Widget.App.Preserved.TextView.ViewLorebookCheckRow_RowDescription"
-      ]
-    },
     "preserved_text_view_layout_margin_bottom_8dp": {
       "value": "8dp",
       "styles": [
@@ -39873,8 +39532,6 @@
         "Widget.App.Preserved.TextView.ViewLogitBiasItem_TextToken",
         "Widget.App.Preserved.TextView.ViewLorebookBook_BookCount",
         "Widget.App.Preserved.TextView.ViewLorebookBook_BookDescription",
-        "Widget.App.Preserved.TextView.ViewLorebookCheckRow_RowName",
-        "Widget.App.Preserved.TextView.ViewLorebookCheckRow_RowDescription",
         "Widget.App.Preserved.TextView.ViewLorebookItem_MemoryTriggers",
         "Widget.App.Preserved.TextView.ViewMemoryRow_RowTitle",
         "Widget.App.Preserved.TextView.ViewMemoryRow_RowBadge",
@@ -39984,8 +39641,7 @@
     "preserved_text_view_layout_margin_start_4dp": {
       "value": "4dp",
       "styles": [
-        "Widget.App.Preserved.TextView.ActivityProfileImages_TextSelectionCount",
-        "Widget.App.Preserved.TextView.ViewLorebookCheckRow_RowName"
+        "Widget.App.Preserved.TextView.ActivityProfileImages_TextSelectionCount"
       ]
     },
     "preserved_text_view_layout_margin_start_8dp": {
@@ -40221,8 +39877,6 @@
         "Widget.App.Preserved.TextView.ViewLogitBiasItem_TextToken",
         "Widget.App.Preserved.TextView.ViewLorebookBook_BookCount",
         "Widget.App.Preserved.TextView.ViewLorebookBook_BookDescription",
-        "Widget.App.Preserved.TextView.ViewLorebookCheckRow_RowName",
-        "Widget.App.Preserved.TextView.ViewLorebookCheckRow_RowDescription",
         "Widget.App.Preserved.TextView.ViewLorebookItem_MemoryTriggers",
         "Widget.App.Preserved.TextView.ViewMemoryRow_RowTitle",
         "Widget.App.Preserved.TextView.ViewMemoryRow_RowTags",
@@ -40387,7 +40041,6 @@
         "Widget.App.Preserved.TextView.DialogIncludeCondenseHint_2",
         "Widget.App.Preserved.TextView.DialogIncludeCondenseProgress_IncludeCondenseStatus",
         "Widget.App.Preserved.TextView.DialogIncludeCondenseProgress_IncludeFailureDetail",
-        "Widget.App.Preserved.TextView.DialogLogExport_2",
         "Widget.App.Preserved.TextView.ViewMemorySectionHeader_RowHeader"
       ]
     },
@@ -40601,7 +40254,6 @@
         "Widget.App.Preserved.TextView.ViewIncludeSummary_IncludeSummaryLabel",
         "Widget.App.Preserved.TextView.ViewIncludesPopupItem_IncludesPopupItemNotice",
         "Widget.App.Preserved.TextView.ViewLorebookBook_BookDescription",
-        "Widget.App.Preserved.TextView.ViewLorebookCheckRow_RowDescription",
         "Widget.App.Preserved.TextView.ViewMemoryPendingCard_PendingContent",
         "Widget.App.Preserved.TextView.ViewMemoryRow_RowSubtitle",
         "Widget.App.Preserved.TextView.ViewMemoryRow_RowNote",
@@ -40671,7 +40323,6 @@
         "Widget.App.Preserved.TextView.ActivityPurpose_TextView2",
         "Widget.App.Preserved.TextView.ActivityRecoveryBackup_30",
         "Widget.App.Preserved.TextView.BottomSheetProfileImageDetail_TextDetailUsageTotal",
-        "Widget.App.Preserved.TextView.ViewLorebookCheckRow_RowName",
         "Widget.App.Preserved.TextView.ViewMemoryRow_ActionAccept",
         "Widget.App.Preserved.TextView.ViewMemoryRow_ActionAddCard",
         "Widget.App.Preserved.TextView.ViewRegenerateUnavailablePopup_RegenerateUnavailableBody"

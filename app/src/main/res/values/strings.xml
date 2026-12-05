@@ -387,9 +387,6 @@
     <!-- Export Log pop-up, shown when Copy All is too large for the
          clipboard (owner-approved, Oct 30 2026). -->
     <string name="log_export_title">Export Log</string>
-    <string name="log_export_message">The amount of error text exceeds how much the clipboard can hold. Please choose an export method below.</string>
-    <string name="log_export_txt">TXT</string>
-    <string name="log_export_json">JSON</string>
     <string name="log_export_save_failed">Save Failed</string>
     <string name="logs_newest_first">Newest First</string>
     <string name="label_log_copied">Log copied to clipboard</string>
@@ -3034,7 +3031,6 @@
     <string name="mem_comp_delete">Delete</string>
     <string name="mem_comp_delete_title">Delete companion?</string>
     <string name="mem_comp_delete_body">This will permanently delete %1$s and its companion memories from the memory system. Its persona or character card is not affected. This cannot be undone.</string>
-    <string name="mem_comp_delete_also_memories">Also delete this companion\'s memories</string>
     <!-- Destructive confirmation with the current companion-memory count
          (canonical recovery plan §4.6). Deleting a companion permanently
          deletes every memory targeted to it; the persona/character card is

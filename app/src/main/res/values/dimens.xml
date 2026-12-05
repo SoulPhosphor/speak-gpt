@@ -554,7 +554,6 @@
     <dimen name="preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_0dp">0dp</dimen>
     <dimen name="preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_1000dp">1000dp</dimen>
     <dimen name="preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_56dp">56dp</dimen>
-    <dimen name="preserved_androidx_constraintlayout_widget_constraint_layout_layout_height_64dp">64dp</dimen>
     <dimen name="preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_bottom_0dp">0dp</dimen>
     <dimen name="preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_bottom_16dp">16dp</dimen>
     <dimen name="preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_bottom_minus_200dp">-200dp</dimen>
@@ -577,7 +576,6 @@
     <dimen name="preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_vertical_8dp">8dp</dimen>
     <dimen name="preserved_androidx_constraintlayout_widget_constraint_layout_layout_width_0dp">0dp</dimen>
     <dimen name="preserved_androidx_constraintlayout_widget_constraint_layout_layout_width_300dp">300dp</dimen>
-    <dimen name="preserved_androidx_constraintlayout_widget_constraint_layout_layout_width_64dp">64dp</dimen>
     <dimen name="preserved_androidx_constraintlayout_widget_constraint_layout_min_height_56dp">56dp</dimen>
     <dimen name="preserved_androidx_constraintlayout_widget_constraint_layout_padding_0dp">0dp</dimen>
     <dimen name="preserved_androidx_constraintlayout_widget_constraint_layout_padding_bottom_16dp">16dp</dimen>
@@ -991,7 +989,6 @@
     <dimen name="preserved_text_view_layout_margin_bottom_12dp">12dp</dimen>
     <dimen name="preserved_text_view_layout_margin_bottom_16dp">16dp</dimen>
     <dimen name="preserved_text_view_layout_margin_bottom_24dp">24dp</dimen>
-    <dimen name="preserved_text_view_layout_margin_bottom_6dp">6dp</dimen>
     <dimen name="preserved_text_view_layout_margin_bottom_8dp">8dp</dimen>
     <dimen name="preserved_text_view_layout_margin_end_12dp">12dp</dimen>
     <dimen name="preserved_text_view_layout_margin_end_16dp">16dp</dimen>
