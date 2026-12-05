@@ -23,6 +23,6 @@
      surface color, to stay legible against any image underneath it. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#99000000" />
+    <solid android:color="?attr/appImageLabelScrimColor" />
     <corners android:radius="4dp" />
 </shape>

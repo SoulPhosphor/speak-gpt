@@ -49,7 +49,7 @@
             android:layout_marginStart="24dp"
             android:layout_marginTop="12dp"
             android:layout_marginEnd="24dp"
-            android:textColorHint="@color/text_hint"
+            android:textColorHint="?attr/appHintTextColor"
             app:boxStrokeColor="@drawable/box_stroke_color"
             app:boxCornerRadiusBottomEnd="24dp"
             app:boxCornerRadiusBottomStart="24dp"
@@ -67,7 +67,7 @@
                 android:hint="@string/hint_act_prompt"
                 android:inputType="text|textCapSentences|textMultiLine"
                 android:minLines="6"
-                android:textColorHint="@color/text_hint" />
+                android:textColorHint="?attr/appHintTextColor" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <TextView

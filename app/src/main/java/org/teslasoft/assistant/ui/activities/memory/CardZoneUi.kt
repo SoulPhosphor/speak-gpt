@@ -67,8 +67,8 @@ object CardZoneUi {
         val res = context.resources
         countView?.text = res.getQuantityString(R.plurals.card_word_count, words, words)
         countView?.setTextColor(
-            if (words >= ALERT_WORDS) ResourcesCompat.getColor(res, R.color.card_count_alert, null)
-            else ResourcesCompat.getColor(res, R.color.text_subtitle, null)
+            if (words >= ALERT_WORDS) com.google.android.material.color.MaterialColors.getColor(context, R.attr.appCountAlertTextColor, "appCountAlertTextColor")
+            else com.google.android.material.color.MaterialColors.getColor(context, R.attr.appSubtleTextColor, "appSubtleTextColor")
         )
         when {
             words >= ALERT_WORDS -> {

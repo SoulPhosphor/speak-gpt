@@ -103,15 +103,15 @@ class ActivationPromptListItemAdapter(
             if (isSelected) {
                 ui?.backgroundTintList = null
                 ui?.background = ContextCompat.getDrawable(mContext, R.drawable.tile_active)
-                activationLabel?.setTextColor(mContext.getColor(R.color.text_title_inv))
-                activationPrompt?.setTextColor(mContext.getColor(R.color.text_subtitle_inv))
-                btnEdit?.imageTintList = ColorStateList.valueOf(mContext.getColor(R.color.window_background))
+                activationLabel?.setTextColor(com.google.android.material.color.MaterialColors.getColor(mContext, R.attr.appInverseTitleTextColor, "appInverseTitleTextColor"))
+                activationPrompt?.setTextColor(com.google.android.material.color.MaterialColors.getColor(mContext, R.attr.appInverseSubtitleTextColor, "appInverseSubtitleTextColor"))
+                btnEdit?.imageTintList = ColorStateList.valueOf(com.google.android.material.color.MaterialColors.getColor(mContext, com.google.android.material.R.attr.colorOnPrimary, "colorOnPrimary"))
             } else {
                 ui?.background = ContextCompat.getDrawable(mContext, R.drawable.btn_accent_tonal_selector_v3)
                 ui?.backgroundTintList = ColorStateList.valueOf(SurfaceColors.SURFACE_2.getColor(mContext))
-                activationLabel?.setTextColor(mContext.getColor(R.color.accent_900))
-                activationPrompt?.setTextColor(mContext.getColor(R.color.text_subtitle))
-                btnEdit?.imageTintList = ColorStateList.valueOf(mContext.getColor(R.color.accent_900))
+                activationLabel?.setTextColor(com.google.android.material.color.MaterialColors.getColor(mContext, androidx.appcompat.R.attr.colorPrimary, "colorPrimary"))
+                activationPrompt?.setTextColor(com.google.android.material.color.MaterialColors.getColor(mContext, R.attr.appSubtleTextColor, "appSubtleTextColor"))
+                btnEdit?.imageTintList = ColorStateList.valueOf(com.google.android.material.color.MaterialColors.getColor(mContext, androidx.appcompat.R.attr.colorPrimary, "colorPrimary"))
             }
 
             btnEdit?.setOnClickListener {

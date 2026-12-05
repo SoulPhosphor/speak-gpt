@@ -328,7 +328,7 @@ class EditUserPersonaActivity : SettingsPageActivity() {
             // accent_900 is the app's established glyph tint - a plain color
             // resource, avoiding the material colorPrimary code-side resolution
             // failure this project has hit in CI before.
-            iv.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(iv.context, R.color.accent_900))
+            iv.imageTintList = ColorStateList.valueOf(com.google.android.material.color.MaterialColors.getColor(iv.context, androidx.appcompat.R.attr.colorPrimary, "colorPrimary"))
         }
         updateAvatarContentDescription()
     }

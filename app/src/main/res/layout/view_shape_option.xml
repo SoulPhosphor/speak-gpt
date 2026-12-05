@@ -60,7 +60,7 @@
                 android:layout_gravity="center"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_done"
-                android:tint="@android:color/white" />
+                android:tint="?attr/appOnImageColor" />
         </FrameLayout>
     </FrameLayout>
 

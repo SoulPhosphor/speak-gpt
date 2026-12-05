@@ -82,7 +82,7 @@
                 android:layout_height="match_parent"
                 android:layout_marginEnd="8dp"
                 android:layout_weight="1"
-                android:textColorHint="@color/text_hint"
+                android:textColorHint="?attr/appHintTextColor"
                 app:boxStrokeColor="@drawable/box_stroke_color"
                 app:boxCornerRadiusBottomEnd="16dp"
                 app:boxCornerRadiusBottomStart="16dp"
@@ -91,7 +91,7 @@
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/field_token"
-                    android:textColorHint="@color/text_hint"
+                    android:textColorHint="?attr/appHintTextColor"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:hint="@string/field_token_word"
@@ -103,7 +103,7 @@
                 android:layout_height="match_parent"
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
-                android:textColorHint="@color/text_hint"
+                android:textColorHint="?attr/appHintTextColor"
                 app:boxStrokeColor="@drawable/box_stroke_color"
                 app:boxCornerRadiusBottomEnd="16dp"
                 app:boxCornerRadiusBottomStart="16dp"
@@ -115,7 +115,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:hint="@string/field_token_id"
-                    android:textColorHint="@color/text_hint"
+                    android:textColorHint="?attr/appHintTextColor"
                     android:inputType="number|numberSigned"
                     android:singleLine="true" />
 
@@ -147,7 +147,7 @@
             android:layout_marginStart="24dp"
             android:layout_marginTop="16dp"
             android:layout_marginEnd="24dp"
-            android:textColorHint="@color/text_hint"
+            android:textColorHint="?attr/appHintTextColor"
             app:boxStrokeColor="@drawable/box_stroke_color"
             app:boxCornerRadiusBottomEnd="16dp"
             app:boxCornerRadiusBottomStart="16dp"
@@ -161,7 +161,7 @@
                 android:id="@+id/field_logit_bias"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColorHint="@color/text_hint"
+                android:textColorHint="?attr/appHintTextColor"
                 android:hint="@string/field_logit_bias_with_desc"
                 android:inputType="number|numberSigned"
                 android:singleLine="true" />

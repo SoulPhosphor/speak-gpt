@@ -133,6 +133,84 @@ Every theme that defines one of these must define all of them, including the bas
 
 Full-screen settings activities color their window and `Widget.App.ActionBar` header by calling `ScreenChrome.apply(activity, actionBar, backButton, ...headerButtons)` (`org.teslasoft.assistant.ui.util`); trailing header icons such as Save are passed after the back button. It is the one place those colors are set, so moving them onto theme attributes later is a change to that file alone. Do not copy `SurfaceColors` window/header code into a screen. Current users: Appearance, Name Style, Chat Settings, Summarizer Prompts, and the Logs viewer; the other settings screens still carry their own copy until they are moved over.
 
+### Theme color slots
+
+Every color a screen, shape or code path shows is read from a theme slot: `?attr/...` in XML, and `MaterialColors.getColor(view or screen context, attr)` in code, never the application context. Each slot points at a named color in `colors.xml`, which holds the value. To repaint, change the named color, or have a palette overlay point the slot at a different color. Spots that shared a named color still share it, so a repaint reaches all of them.
+
+Every slot is defined in `Base.Theme.App` and `ThemeOverlay.Phosphor.Base`; the app slots are also defined in `AssistantWindowTheme`. A new palette defines all of them.
+
+**Material roles.** Set explicitly so Android never falls back to its own stock values. Each points at a `theme_*` color in `colors.xml` holding the exact Material 3 Dark default (material 1.14.0) the app showed before: `colorSurface`, `colorSurfaceDim`, `colorSurfaceBright`, `colorSurfaceContainerLowest`, `colorSurfaceContainerLow`, `colorSurfaceContainer`, `colorSurfaceContainerHigh`, `colorSurfaceContainerHighest`, `colorSurfaceVariant`, `colorSurfaceInverse`, `colorOnSurface`, `colorOnSurfaceVariant`, `colorOnSurfaceInverse`, `android:colorBackground`, `colorOnBackground`, `colorOutline`, `colorOutlineVariant`, `colorPrimaryContainer`, `colorOnPrimaryContainer`, `colorPrimaryInverse`, `colorPrimaryFixed`, `colorPrimaryFixedDim`, `colorOnPrimaryFixed`, `colorOnPrimaryFixedVariant`, `colorSecondaryContainer`, `colorOnSecondaryContainer`, `colorSecondaryFixed`, `colorSecondaryFixedDim`, `colorOnSecondaryFixed`, `colorOnSecondaryFixedVariant`, `colorTertiary`, `colorOnTertiary`, `colorTertiaryContainer`, `colorOnTertiaryContainer`, `colorTertiaryFixed`, `colorTertiaryFixedDim`, `colorOnTertiaryFixed`, `colorOnTertiaryFixedVariant`, `colorError`, `colorOnError`, `colorErrorContainer`, `colorOnErrorContainer`. `colorPrimary`, `colorOnPrimary`, `colorSecondary`, `colorOnSecondary` and `colorAccent` were already set.
+
+**App slots**, in addition to the text-zone attributes above:
+
+| Slot | Named color | Used for |
+|---|---|---|
+| `appHintTextColor` | `text_hint` | hint text in fields and search boxes |
+| `appSoftHintTextColor` | `memory_hint_soft` | softer hint in the memory list search |
+| `appSearchFieldTextColor` | `text_field` | typed text in search fields |
+| `appSuccessIconColor` | `light_green` | save icon after a successful save |
+| `appActionMenuBlurColor` | `blur_background` | tint over the blurred chat action menu |
+| `appRippleColor` | `ripple` | press ripple on shared buttons and rows |
+| `appButtonBackgroundColor` | `button` | accent button fill |
+| `appSelectedBackgroundColor` | `accent_900` | selected model row, active settings tile |
+| `appSurfaceLevel1OverlayColor` | `surface_level1_overlay` | level-1 tonal overlay |
+| `appSurfaceLevel4OverlayColor` | `surface_level4_overlay` | level-4 tonal overlay (chat header, tonal buttons) |
+| `appSurfaceLevel5OverlayColor` | `surface_level5_overlay` | level-5 tonal overlay (tonal buttons, inactive tiles) |
+| `appTipBackgroundColor` | `tip` | tip box background |
+| `appWarningBackgroundColor` | `warn_bg` | warning box and warning button background |
+| `appDisabledBackgroundColor` | `disabled_background` | disabled tile background |
+| `appImageLabelScrimColor` | `image_label_scrim` | dark scrim behind labels over images; image framing scrim |
+| `appOnBlurTextColor` | `on_blur_monotone` | text and icons on the blurred Welcome, About, Terms, Purpose and Activation screens |
+| `appOnBlurSecondaryTextColor` | `on_blur_monotone_secondary` | secondary text on those screens |
+| `appOnBlurButtonColor` | `tint_on_blur_monotone` | buttons on those screens |
+| `appBlurBackgroundColor` | `harmonized_blur_background` | background behind the blur |
+| `appBlurAccent1Color` | `harmonized_blur_foreground1` | first colored shape behind the blur |
+| `appBlurAccent2Color` | `harmonized_blur_foreground2` | second colored shape behind the blur |
+| `appErrorAccentColor` | `error` | error text, error outlines and error icons |
+| `appSuccessTextColor` | `success` | success text |
+| `appMarkerTextColor` | `marker` | faint marker next to chat names |
+| `appFieldAccentColor` | `button` | accent tint on the Add Chat name field |
+| `appImageBackdropColor` | `image_backdrop` | backdrop behind full-screen images and image framing |
+| `appOnImageColor` | `on_image` | text, lines and checkmarks drawn over images |
+| `appSelectedTextColor` | `accent_250` | text of the selected model row |
+| `appInverseTitleTextColor` | `text_title_inv` | title on an active tile or selected prompt |
+| `appInverseSubtitleTextColor` | `text_subtitle_inv` | subtitle on an active tile or selected prompt |
+| `appDisabledIconColor` | `disabled_icon` | icon on a disabled tile |
+| `appLogErrorTextColor` | `light_red` | red highlights in the logs viewer |
+| `appDefaultMarkerColor` | `light_green` | dot marking the default prompt variant |
+| `appCountAlertTextColor` | `card_count_alert` | word count over the card limit |
+| `appListeningColor` | `mic_listening_green` | voice play and read-aloud buttons while active |
+| `appFilterChipBackgroundColor` | `accent_100` | memory filter chips |
+| `appLaunchScrimColor` | `shadow` | dim behind the chat screen when it opens at launch |
+
+**Fixed on purpose (not theme slots):** the summarizer error badge (owner ruling: white circle, red ring and red number in every theme); prompt-category colors; colors drawn into files rather than on screen (exported chat PDF, generated default avatar images, the PDF-reading page, the image-crop cutout); a ripple's invisible mask shape; transparent; and the AMOLED, message box, keyboard and voice-notification code, which is left as it is.
+
+### Remove later
+
+These files are never shown or used by the current app. They are recorded here for a separate removal:
+
+- `res/drawable/border_quick_tile_bottom.xml`
+- `res/drawable/border_quick_tile_middle.xml`
+- `res/drawable/border_quick_tile_top.xml`
+- `res/drawable/btn_accent_4.xml`
+- `res/drawable/btn_accent_8.xml`
+- `res/drawable/btn_accent_bottom_left.xml`
+- `res/drawable/btn_accent_bottom_right.xml`
+- `res/drawable/btn_accent_center.xml`
+- `res/drawable/btn_accent_outline_v2.xml`
+- `res/drawable/btn_accent_tonal_selector_tint.xml`
+- `res/drawable/btn_accent_tonal_selector_transparent.xml`
+- `res/drawable/btn_accent_tonal_selector_v8.xml`
+- `res/drawable/btn_accent_tonal_transparent.xml`
+- `res/drawable/btn_accent_top_left.xml`
+- `res/drawable/btn_accent_top_right.xml`
+- `res/layout/debug_activity_assistant_fs_overlay.xml`
+- `java/org/teslasoft/assistant/ui/fragments/tabs/ChatsListFragment.kt`
+- `java/org/teslasoft/assistant/ui/adapters/ChatListAdapter.kt`
+- `res/layout/fragment_chats_list.xml`
+- `res/layout/view_chat_name.xml`
+- `res/layout/view_chat_name_min.xml`
+
 ### Icons have no background of their own (owner ruling, Oct 9 2026)
 
 An icon or icon button shows only the icon: no filled shape, tonal circle,

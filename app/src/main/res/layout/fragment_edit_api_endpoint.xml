@@ -46,7 +46,7 @@
             android:layout_marginStart="24dp"
             android:layout_marginTop="12dp"
             android:layout_marginEnd="24dp"
-            android:textColorHint="@color/text_hint"
+            android:textColorHint="?attr/appHintTextColor"
             app:boxStrokeColor="@drawable/box_stroke_color"
             app:boxCornerRadiusBottomEnd="16dp"
             app:boxCornerRadiusBottomStart="16dp"
@@ -62,7 +62,7 @@
                 android:layout_height="wrap_content"
                 android:hint="@string/api_endpoint_friendly_name"
                 android:singleLine="true"
-                android:textColorHint="@color/text_hint" />
+                android:textColorHint="?attr/appHintTextColor" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- Model picker (tap to open dynamic model selector) -->
@@ -73,7 +73,7 @@
             android:layout_marginStart="24dp"
             android:layout_marginTop="12dp"
             android:layout_marginEnd="24dp"
-            android:textColorHint="@color/text_hint"
+            android:textColorHint="?attr/appHintTextColor"
             app:boxStrokeColor="@drawable/box_stroke_color"
             app:boxCornerRadiusBottomEnd="16dp"
             app:boxCornerRadiusBottomStart="16dp"
@@ -95,7 +95,7 @@
                 android:focusableInTouchMode="false"
                 android:hint="@string/api_endpoint_model"
                 android:singleLine="true"
-                android:textColorHint="@color/text_hint" />
+                android:textColorHint="?attr/appHintTextColor" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- Temperature -->
@@ -226,7 +226,7 @@
             android:layout_marginStart="24dp"
             android:layout_marginTop="12dp"
             android:layout_marginEnd="24dp"
-            android:textColorHint="@color/text_hint"
+            android:textColorHint="?attr/appHintTextColor"
             app:boxStrokeColor="@drawable/box_stroke_color"
             app:boxCornerRadiusBottomEnd="16dp"
             app:boxCornerRadiusBottomStart="16dp"
@@ -243,7 +243,7 @@
                 android:hint="@string/label_max_tokens"
                 android:inputType="number"
                 android:singleLine="true"
-                android:textColorHint="@color/text_hint" />
+                android:textColorHint="?attr/appHintTextColor" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- End separator -->
@@ -254,7 +254,7 @@
             android:layout_marginStart="24dp"
             android:layout_marginTop="12dp"
             android:layout_marginEnd="24dp"
-            android:textColorHint="@color/text_hint"
+            android:textColorHint="?attr/appHintTextColor"
             app:boxStrokeColor="@drawable/box_stroke_color"
             app:boxCornerRadiusBottomEnd="16dp"
             app:boxCornerRadiusBottomStart="16dp"
@@ -272,7 +272,7 @@
                 android:hint="@string/label_context_window"
                 android:inputType="number"
                 android:singleLine="true"
-                android:textColorHint="@color/text_hint" />
+                android:textColorHint="?attr/appHintTextColor" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
@@ -282,7 +282,7 @@
             android:layout_marginStart="24dp"
             android:layout_marginTop="12dp"
             android:layout_marginEnd="24dp"
-            android:textColorHint="@color/text_hint"
+            android:textColorHint="?attr/appHintTextColor"
             app:boxStrokeColor="@drawable/box_stroke_color"
             app:boxCornerRadiusBottomEnd="16dp"
             app:boxCornerRadiusBottomStart="16dp"
@@ -298,7 +298,7 @@
                 android:layout_height="wrap_content"
                 android:hint="@string/label_end_separator"
                 android:singleLine="true"
-                android:textColorHint="@color/text_hint" />
+                android:textColorHint="?attr/appHintTextColor" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <!-- Prefix -->
@@ -309,7 +309,7 @@
             android:layout_marginStart="24dp"
             android:layout_marginTop="12dp"
             android:layout_marginEnd="24dp"
-            android:textColorHint="@color/text_hint"
+            android:textColorHint="?attr/appHintTextColor"
             app:boxStrokeColor="@drawable/box_stroke_color"
             app:boxCornerRadiusBottomEnd="16dp"
             app:boxCornerRadiusBottomStart="16dp"
@@ -325,7 +325,7 @@
                 android:layout_height="wrap_content"
                 android:hint="@string/label_prefix"
                 android:singleLine="true"
-                android:textColorHint="@color/text_hint" />
+                android:textColorHint="?attr/appHintTextColor" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
@@ -335,7 +335,7 @@
             android:layout_marginStart="24dp"
             android:layout_marginTop="12dp"
             android:layout_marginEnd="24dp"
-            android:textColorHint="@color/text_hint"
+            android:textColorHint="?attr/appHintTextColor"
             app:boxStrokeColor="@drawable/box_stroke_color"
             app:boxCornerRadiusBottomEnd="16dp"
             app:boxCornerRadiusBottomStart="16dp"
@@ -351,7 +351,7 @@
                 android:layout_height="wrap_content"
                 android:hint="@string/api_endpoint_host"
                 android:singleLine="true"
-                android:textColorHint="@color/text_hint" />
+                android:textColorHint="?attr/appHintTextColor" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
@@ -361,7 +361,7 @@
             android:layout_marginStart="24dp"
             android:layout_marginTop="12dp"
             android:layout_marginEnd="24dp"
-            android:textColorHint="@color/text_hint"
+            android:textColorHint="?attr/appHintTextColor"
             app:boxStrokeColor="@drawable/box_stroke_color"
             app:boxCornerRadiusBottomEnd="16dp"
             app:boxCornerRadiusBottomStart="16dp"
@@ -379,7 +379,7 @@
                 android:layout_height="wrap_content"
                 android:hint="@string/api_endpoint_chat_endpoint"
                 android:singleLine="true"
-                android:textColorHint="@color/text_hint" />
+                android:textColorHint="?attr/appHintTextColor" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
@@ -389,7 +389,7 @@
             android:layout_marginStart="24dp"
             android:layout_marginTop="12dp"
             android:layout_marginEnd="24dp"
-            android:textColorHint="@color/text_hint"
+            android:textColorHint="?attr/appHintTextColor"
             app:boxCornerRadiusBottomEnd="16dp"
             app:boxCornerRadiusBottomStart="16dp"
             app:boxCornerRadiusTopEnd="16dp"
@@ -405,7 +405,7 @@
                 android:layout_height="wrap_content"
                 android:hint="@string/api_endpoint_key_unchanged"
                 android:singleLine="true"
-                android:textColorLink="@color/text_hint" />
+                android:textColorLink="?attr/appHintTextColor" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
@@ -415,7 +415,7 @@
             android:layout_marginStart="24dp"
             android:layout_marginTop="12dp"
             android:layout_marginEnd="24dp"
-            android:textColorHint="@color/text_hint"
+            android:textColorHint="?attr/appHintTextColor"
             app:boxCornerRadiusBottomEnd="16dp"
             app:boxCornerRadiusBottomStart="16dp"
             app:boxCornerRadiusTopEnd="16dp"
@@ -437,7 +437,7 @@
                 android:focusableInTouchMode="false"
                 android:hint="@string/api_endpoint_auth_mode"
                 android:singleLine="true"
-                android:textColorHint="@color/text_hint" />
+                android:textColorHint="?attr/appHintTextColor" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <TextView
@@ -451,7 +451,7 @@
             android:background="@drawable/btn_tip1"
             android:padding="16dp"
             android:text="@string/api_key_blank_note"
-            android:textColor="@color/success"
+            android:textColor="?attr/appSuccessTextColor"
             android:textSize="14sp"
             android:textStyle="bold"
             app:layout_constraintEnd_toEndOf="parent"

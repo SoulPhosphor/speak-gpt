@@ -11,7 +11,7 @@
     <item>
         <shape>
             <corners android:topLeftRadius="24dp" android:topRightRadius="24dp" android:bottomRightRadius="0dp" android:bottomLeftRadius="0dp" />
-            <solid android:color="@color/surface_level1_overlay" />
+            <solid android:color="?attr/appSurfaceLevel1OverlayColor" />
         </shape>
     </item>
 </layer-list>

@@ -70,7 +70,7 @@
                 android:layout_height="wrap_content"
                 android:alpha="0.5"
                 android:text="debug.model.watermark"
-                android:textColor="@color/marker"
+                android:textColor="?attr/appMarkerTextColor"
                 android:textSize="18sp"
                 android:textStyle="bold"
                 android:visibility="gone"

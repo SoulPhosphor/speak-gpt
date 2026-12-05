@@ -322,7 +322,7 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
                 val chip = Chip(this).apply {
                     text = chipLabel
                     isCloseIconVisible = true
-                    setChipBackgroundColorResource(R.color.accent_100)
+                    chipBackgroundColor = android.content.res.ColorStateList.valueOf(com.google.android.material.color.MaterialColors.getColor(context, R.attr.appFilterChipBackgroundColor, "appFilterChipBackgroundColor"))
                     chipCornerRadius = dp(10).toFloat()
                     setOnCloseIconClickListener {
                         // Removing a chip returns its option to the dropdown list.
