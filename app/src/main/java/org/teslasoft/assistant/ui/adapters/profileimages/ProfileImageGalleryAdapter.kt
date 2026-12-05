@@ -190,12 +190,12 @@ class ProfileImageGalleryAdapter(
                 badgeContainer.visibility = View.VISIBLE
                 badgeBackground.setBackgroundResource(R.drawable.bg_gallery_selected_badge)
                 badgeIcon.setImageResource(R.drawable.ic_done)
-                ImageViewCompat.setImageTintList(badgeIcon, ColorStateList.valueOf(android.graphics.Color.WHITE))
+                ImageViewCompat.setImageTintList(badgeIcon, ColorStateList.valueOf(com.google.android.material.color.MaterialColors.getColor(badgeIcon, R.attr.appOnImageColor)))
             } else if (locked) {
                 badgeContainer.visibility = View.VISIBLE
                 badgeBackground.setBackgroundResource(R.drawable.bg_gallery_locked_badge)
                 badgeIcon.setImageResource(R.drawable.ic_lock)
-                ImageViewCompat.setImageTintList(badgeIcon, ColorStateList.valueOf(android.graphics.Color.WHITE))
+                ImageViewCompat.setImageTintList(badgeIcon, ColorStateList.valueOf(com.google.android.material.color.MaterialColors.getColor(badgeIcon, R.attr.appOnImageColor)))
             }
 
             root.alpha = if (selectionMode && !selectable) 0.6f else 1f

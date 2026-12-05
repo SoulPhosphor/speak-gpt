@@ -137,4 +137,26 @@
     <attr name="appImageBackdropColor" format="color" />
     <!-- Text and checkmarks drawn over images and image badges. -->
     <attr name="appOnImageColor" format="color" />
+
+    <!-- Theme color roles for colors that were fixed in app code. -->
+    <!-- Text of the selected row in the model lists. -->
+    <attr name="appSelectedTextColor" format="color" />
+    <!-- Title text on an accent-filled tile or selected prompt. -->
+    <attr name="appInverseTitleTextColor" format="color" />
+    <!-- Subtitle text on an accent-filled tile or selected prompt. -->
+    <attr name="appInverseSubtitleTextColor" format="color" />
+    <!-- Icon on a disabled settings tile. -->
+    <attr name="appDisabledIconColor" format="color" />
+    <!-- Red highlights in the logs viewer. -->
+    <attr name="appLogErrorTextColor" format="color" />
+    <!-- Dot marking the default prompt variant. -->
+    <attr name="appDefaultMarkerColor" format="color" />
+    <!-- Word count over the card limit. -->
+    <attr name="appCountAlertTextColor" format="color" />
+    <!-- Green on voice play and read-aloud buttons while active. -->
+    <attr name="appListeningColor" format="color" />
+    <!-- Background of memory filter chips. -->
+    <attr name="appFilterChipBackgroundColor" format="color" />
+    <!-- Dim behind the chat screen when it opens at launch. -->
+    <attr name="appLaunchScrimColor" format="color" />
 </resources>

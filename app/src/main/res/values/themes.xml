@@ -99,6 +99,16 @@
         <item name="appFieldAccentColor">@color/button</item>
         <item name="appImageBackdropColor">@color/image_backdrop</item>
         <item name="appOnImageColor">@color/on_image</item>
+        <item name="appSelectedTextColor">@color/accent_250</item>
+        <item name="appInverseTitleTextColor">@color/text_title_inv</item>
+        <item name="appInverseSubtitleTextColor">@color/text_subtitle_inv</item>
+        <item name="appDisabledIconColor">@color/disabled_icon</item>
+        <item name="appLogErrorTextColor">@color/light_red</item>
+        <item name="appDefaultMarkerColor">@color/light_green</item>
+        <item name="appCountAlertTextColor">@color/card_count_alert</item>
+        <item name="appListeningColor">@color/mic_listening_green</item>
+        <item name="appFilterChipBackgroundColor">@color/accent_100</item>
+        <item name="appLaunchScrimColor">@color/shadow</item>
         <item name="android:windowContentTransitions">true</item>
         <item name="android:statusBarColor">@color/window_background</item>
         <item name="android:windowLightStatusBar">false</item>
@@ -3515,6 +3525,16 @@
         <item name="appFieldAccentColor">@color/button</item>
         <item name="appImageBackdropColor">@color/image_backdrop</item>
         <item name="appOnImageColor">@color/on_image</item>
+        <item name="appSelectedTextColor">@color/accent_250</item>
+        <item name="appInverseTitleTextColor">@color/text_title_inv</item>
+        <item name="appInverseSubtitleTextColor">@color/text_subtitle_inv</item>
+        <item name="appDisabledIconColor">@color/disabled_icon</item>
+        <item name="appLogErrorTextColor">@color/light_red</item>
+        <item name="appDefaultMarkerColor">@color/light_green</item>
+        <item name="appCountAlertTextColor">@color/card_count_alert</item>
+        <item name="appListeningColor">@color/mic_listening_green</item>
+        <item name="appFilterChipBackgroundColor">@color/accent_100</item>
+        <item name="appLaunchScrimColor">@color/shadow</item>
         <item name="android:windowAnimationStyle">@style/AssistantWindowAnimation</item>
         <item name="android:typeface">sans</item>
         <item name="android:fontFamily">?attr/appFontFamily</item>
@@ -3904,6 +3924,16 @@
         <item name="appFieldAccentColor">@color/button</item>
         <item name="appImageBackdropColor">@color/image_backdrop</item>
         <item name="appOnImageColor">@color/on_image</item>
+        <item name="appSelectedTextColor">@color/accent_250</item>
+        <item name="appInverseTitleTextColor">@color/text_title_inv</item>
+        <item name="appInverseSubtitleTextColor">@color/text_subtitle_inv</item>
+        <item name="appDisabledIconColor">@color/disabled_icon</item>
+        <item name="appLogErrorTextColor">@color/light_red</item>
+        <item name="appDefaultMarkerColor">@color/light_green</item>
+        <item name="appCountAlertTextColor">@color/card_count_alert</item>
+        <item name="appListeningColor">@color/mic_listening_green</item>
+        <item name="appFilterChipBackgroundColor">@color/accent_100</item>
+        <item name="appLaunchScrimColor">@color/shadow</item>
     </style>
 
     <!-- Image settings composition. Labels inherit exactly the toggle typography. -->

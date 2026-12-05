@@ -45,7 +45,7 @@ class TtsModelPickerActivity : TtsPickerActivity() {
                 R.drawable.bg_model_row_selected else R.drawable.bg_model_row)
             view.findViewById<TextView>(R.id.voice_name).apply {
                 text = model.id
-                setTextColor(ContextCompat.getColor(context, if (selected) R.color.accent_250 else R.color.text))
+                setTextColor(com.google.android.material.color.MaterialColors.getColor(context, if (selected) R.attr.appSelectedTextColor else R.attr.appTextColor, "model row text"))
             }
             view.findViewById<View>(R.id.voice_bg).apply {
                 this.background = background

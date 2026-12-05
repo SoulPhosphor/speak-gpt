@@ -116,14 +116,14 @@ class FavoriteModelListAdapter(
         if (preferences.getModel() == modelId) {
             viewHolder.voiceBg.background = ContextCompat.getDrawable(context, R.drawable.bg_model_row_selected)
 
-            rowTextColor = ContextCompat.getColor(context, R.color.accent_250)
+            rowTextColor = com.google.android.material.color.MaterialColors.getColor(context, R.attr.appSelectedTextColor, "appSelectedTextColor")
             viewHolder.textView.setTextColor(rowTextColor)
 
             viewHolder.modelAction.setImageResource(R.drawable.ic_close_item_inv)
         } else {
             viewHolder.voiceBg.background = ContextCompat.getDrawable(context, R.drawable.bg_model_row)
 
-            rowTextColor = ContextCompat.getColor(context, R.color.text)
+            rowTextColor = com.google.android.material.color.MaterialColors.getColor(context, R.attr.appTextColor, "appTextColor")
             viewHolder.textView.setTextColor(rowTextColor)
 
             viewHolder.modelAction.setImageResource(R.drawable.ic_close_item)

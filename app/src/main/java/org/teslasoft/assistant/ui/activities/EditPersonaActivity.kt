@@ -403,7 +403,7 @@ class EditPersonaActivity : SettingsPageActivity() {
             // accent_900 is the app's established glyph tint - a plain color
             // resource, avoiding the material colorPrimary code-side resolution
             // failure this project has hit in CI before.
-            iv.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(iv.context, R.color.accent_900))
+            iv.imageTintList = ColorStateList.valueOf(com.google.android.material.color.MaterialColors.getColor(iv.context, androidx.appcompat.R.attr.colorPrimary, "colorPrimary"))
         }
     }
 
@@ -543,7 +543,7 @@ class EditPersonaActivity : SettingsPageActivity() {
             // crash) — the persona's linked-book ids stay untouched.
             val blocked = TextView(this)
             blocked.text = getString(R.string.health_screen_blocked_lorebook)
-            blocked.setTextColor(resources.getColor(R.color.text_subtitle, theme))
+            blocked.setTextColor(com.google.android.material.color.MaterialColors.getColor(blocked.context, R.attr.appSubtleTextColor, "appSubtleTextColor"))
             androidx.core.widget.TextViewCompat.setTextAppearance(blocked, R.style.TextAppearance_App_Caption)
             val params = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             params.topMargin = dpToPx(2)
@@ -560,7 +560,7 @@ class EditPersonaActivity : SettingsPageActivity() {
             // XML (owner ruling, July 20 2026 - style only, wording unchanged).
             val empty = TextView(this)
             empty.text = getString(R.string.persona_no_additional_lorebooks)
-            empty.setTextColor(resources.getColor(R.color.text_subtitle, theme))
+            empty.setTextColor(com.google.android.material.color.MaterialColors.getColor(empty.context, R.attr.appSubtleTextColor, "appSubtleTextColor"))
             androidx.core.widget.TextViewCompat.setTextAppearance(empty, R.style.TextAppearance_App_Caption)
             val params = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             params.topMargin = dpToPx(2)

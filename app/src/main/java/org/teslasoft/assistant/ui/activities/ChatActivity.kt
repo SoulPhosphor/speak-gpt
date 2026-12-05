@@ -2580,7 +2580,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         }
 
         setContentView(R.layout.activity_chat)
-        if (openedAtLaunch()) window.setBackgroundDrawableResource(R.color.shadow)
+        if (openedAtLaunch()) window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(com.google.android.material.color.MaterialColors.getColor(this, R.attr.appLaunchScrimColor, "appLaunchScrimColor")))
         drawerController = ChatDrawerController.install(
             this,
             findViewById(R.id.expandable_window_root)

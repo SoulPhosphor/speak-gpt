@@ -56,15 +56,15 @@ class FramingView @JvmOverloads constructor(
     private var cropSize = 0f
 
     private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
-    private val scrimPaint = Paint().apply { color = 0x99000000.toInt() }
+    private val scrimPaint = Paint().apply { color = com.google.android.material.color.MaterialColors.getColor(this@FramingView, org.teslasoft.assistant.R.attr.appImageLabelScrimColor) }
     private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        color = Color.WHITE
+        color = com.google.android.material.color.MaterialColors.getColor(this@FramingView, org.teslasoft.assistant.R.attr.appOnImageColor)
         strokeWidth = dp(1f)
     }
     private val guidePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        color = Color.WHITE
+        color = com.google.android.material.color.MaterialColors.getColor(this@FramingView, org.teslasoft.assistant.R.attr.appOnImageColor)
         strokeWidth = dp(3f)
     }
     private val drawMatrix = Matrix()
@@ -154,7 +154,7 @@ class FramingView @JvmOverloads constructor(
         if (cropSize <= 0f) return null
         val out = Bitmap.createBitmap(outputSize, outputSize, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
-        canvas.drawColor(Color.BLACK)
+        canvas.drawColor(com.google.android.material.color.MaterialColors.getColor(this, org.teslasoft.assistant.R.attr.appImageBackdropColor))
         val m = Matrix()
         m.setValues(ProfileImageTransform.outputMatrixValues(params, bmp.width, bmp.height, cropSize, outputSize))
         canvas.drawBitmap(bmp, m, bitmapPaint)

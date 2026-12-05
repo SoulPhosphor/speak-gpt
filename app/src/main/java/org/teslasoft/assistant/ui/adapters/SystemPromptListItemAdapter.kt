@@ -84,11 +84,11 @@ class SystemPromptListItemAdapter(
             if (isSelected) {
                 ui?.backgroundTintList = null
                 ui?.background = ContextCompat.getDrawable(mContext, R.drawable.tile_active)
-                title?.setTextColor(mContext.getColor(R.color.text_title_inv))
+                title?.setTextColor(com.google.android.material.color.MaterialColors.getColor(mContext, R.attr.appInverseTitleTextColor, "appInverseTitleTextColor"))
             } else {
                 ui?.background = ContextCompat.getDrawable(mContext, R.drawable.btn_accent_tonal_selector_v3)
                 ui?.backgroundTintList = ColorStateList.valueOf(SurfaceColors.SURFACE_2.getColor(mContext))
-                title?.setTextColor(mContext.getColor(R.color.accent_900))
+                title?.setTextColor(com.google.android.material.color.MaterialColors.getColor(mContext, androidx.appcompat.R.attr.colorPrimary, "colorPrimary"))
             }
         } else {
             mView.findViewById<View>(R.id.system_prompt_chevron)?.contentDescription = item.title

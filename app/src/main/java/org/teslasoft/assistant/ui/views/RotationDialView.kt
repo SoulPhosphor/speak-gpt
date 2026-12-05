@@ -47,16 +47,16 @@ class RotationDialView @JvmOverloads constructor(
     private val pxPerDegree: Float get() = dp(6f)
 
     private val tickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
+        color = com.google.android.material.color.MaterialColors.getColor(this@RotationDialView, org.teslasoft.assistant.R.attr.appOnImageColor)
         strokeWidth = dp(1f)
         alpha = 160
     }
     private val majorTickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
+        color = com.google.android.material.color.MaterialColors.getColor(this@RotationDialView, org.teslasoft.assistant.R.attr.appOnImageColor)
         strokeWidth = dp(1.5f)
     }
     private val centerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
+        color = com.google.android.material.color.MaterialColors.getColor(this@RotationDialView, org.teslasoft.assistant.R.attr.appOnImageColor)
         strokeWidth = dp(2f)
     }
 

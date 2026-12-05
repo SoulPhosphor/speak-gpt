@@ -739,7 +739,7 @@ class MemoryAssistantActivity : SettingsPageActivity() {
     }
 
     private fun neutralLabelColor(): Int =
-        ResourcesCompat.getColor(resources, R.color.text_title, theme)
+        com.google.android.material.color.MaterialColors.getColor(this@MemoryAssistantActivity, R.attr.appTitleTextColor, "appTitleTextColor")
 
     /** Full failure: [category] is the run's already-chosen dominant reason. If
      *  it is one of the three rejection subtypes but the run's failed

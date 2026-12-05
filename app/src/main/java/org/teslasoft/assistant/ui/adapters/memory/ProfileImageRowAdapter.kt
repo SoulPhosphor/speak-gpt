@@ -112,7 +112,7 @@ class ProfileImageRowAdapter(
         val shape = GlobalPreferences.getPreferences(context).getProfileImageShape()
         ProfileImageBinder.bind(context, avatar, file, shape) { iv ->
             iv.setImageResource(R.drawable.ic_user)
-            iv.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(iv.context, R.color.accent_900))
+            iv.imageTintList = ColorStateList.valueOf(com.google.android.material.color.MaterialColors.getColor(iv.context, androidx.appcompat.R.attr.colorPrimary, "colorPrimary"))
         }
         avatar.contentDescription = ProfileImageResolver.userContentDescription(context, row.title, row.imageRef)
 

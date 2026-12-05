@@ -346,7 +346,7 @@ class CharacterCardActivity : SettingsPageActivity() {
         ProfileImageBinder.bind(this, imageView, file, shape) { iv ->
             iv.setImageResource(R.drawable.ic_user)
             iv.imageTintList = ColorStateList.valueOf(
-                ContextCompat.getColor(iv.context, R.color.accent_900)
+                com.google.android.material.color.MaterialColors.getColor(iv.context, androidx.appcompat.R.attr.colorPrimary, "colorPrimary")
             )
         }
         updateAvatarContentDescription()

@@ -2802,13 +2802,13 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
                     )
                 }
             }
-            val speakingColor = ResourcesCompat.getColor(
-                context.resources,
-                R.color.mic_listening_green,
-                context.theme
+            val speakingColor = com.google.android.material.color.MaterialColors.getColor(
+                context,
+                R.attr.appListeningColor,
+                "appListeningColor"
             )
             val normalColor = actionIconForeground
-                ?: ResourcesCompat.getColor(context.resources, R.color.text, context.theme)
+                ?: com.google.android.material.color.MaterialColors.getColor(context, R.attr.appTextColor, "appTextColor")
 
             listOfNotNull(btnSpeak, btnSpeakTop).forEach { button ->
                 button.setOnClickListener(if (speakable) click else null)
@@ -3009,7 +3009,7 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
         private fun resolveThemeColor(attribute: Int): Int {
             val value = TypedValue()
             if (!context.theme.resolveAttribute(attribute, value, true)) {
-                return ResourcesCompat.getColor(context.resources, R.color.text, context.theme)
+                return com.google.android.material.color.MaterialColors.getColor(context, R.attr.appTextColor, "appTextColor")
             }
             return if (value.resourceId != 0) {
                 ResourcesCompat.getColor(context.resources, value.resourceId, context.theme)
@@ -3074,7 +3074,7 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
                 restorePortraitGlyphSlot()
                 icon.background = iconInitialBackground
                 icon.setImageResource(StaticAvatarParser.parse(preferences.getAvatarId()))
-                DrawableCompat.setTint(icon.getDrawable()!!, ContextCompat.getColor(context, R.color.accent_900))
+                DrawableCompat.setTint(icon.getDrawable()!!, com.google.android.material.color.MaterialColors.getColor(context, androidx.appcompat.R.attr.colorPrimary, "colorPrimary"))
             } else {
                 val legacyAvatarFile = LegacyAvatarResolver.resolve(context.getExternalFilesDir("images"), preferences.getAvatarId())
 
