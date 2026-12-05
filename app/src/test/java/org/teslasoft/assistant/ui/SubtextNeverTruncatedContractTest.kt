@@ -14,6 +14,8 @@ class SubtextNeverTruncatedContractTest {
         val styles = Regex("<style name=\"([^\"]+)\"[^>]*>(.*?)</style>", RegexOption.DOT_MATCHES_ALL)
             .findAll(themes)
             .filter { it.groupValues[1] == "Widget.App.Row.Subtitle" || it.value.contains("parent=\"Widget.App.Row.Subtitle\"") }
+            // Owner decision: parallel response tab labels keep their existing two-line limit for now.
+            .filter { it.groupValues[1] != "Widget.App.ParallelResponse.Tab" }
             .toList()
         assertTrue(styles.isNotEmpty())
         for (style in styles) {

@@ -2398,6 +2398,8 @@ The setup page uses `ActionBar` / `BackButton` / `Title.NearBack` / `SaveButton`
 
 `view_parallel_response_controls.xml` and `ParallelResponseTabs` bind one assistant group's model tabs, individual completion states, the selected model's regeneration versions, and Stop This Model / Stop All. `Widget.App.ParallelResponse.Controls` owns the vertical host; `Widget.App.ParallelResponse.Tab` inherits `Row.Subtitle` and owns touch geometry, wrapping, truncation, selected text color and ripple. The primary star uses `appRowSubtitleColor`; active text uses `colorPrimary`. Status uses `Row.Subtitle`, and stop actions use `AppButton.Destructive.Inline`. Tabs scroll horizontally on narrow screens. Browsing never changes canonical history; Send adopts the selected answer under existing branch protections. No Make Primary control is added. Device acceptance remains pending.
 
+Tab labels keep their existing two-line limit with an ending ellipsis. This is an owner-approved exception to the rule that subtitle text is never cut off; it stays until the owner revisits the tab design.
+
 ## Image Generation settings
 
 The Model row opens the shared Favorites / Recent / View All selector with
