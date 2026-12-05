@@ -1081,6 +1081,12 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         get() = screen?.messageInput
         set(value) { screen?.messageInput = value }
     /* screen */ private fun micHandsFreeActive(listening: Boolean) {
+        // A readback or listening turn already on its way when the conversation
+        // was stopped must not paint the button red again after the stop.
+        if (!isHandsFreeEngaged()) {
+            refreshConversationButton()
+            return
+        }
         screen?.micHandsFreeActive(listening = listening)
         // Listening when the microphone opens; otherwise the reply is being read aloud.
         showHandsFreePhase(if (listening) org.teslasoft.assistant.conversation.voice.HandsFreePhase.LISTENING
