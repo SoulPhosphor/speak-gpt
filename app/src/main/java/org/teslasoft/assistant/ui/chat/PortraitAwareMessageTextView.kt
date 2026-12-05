@@ -60,7 +60,14 @@ class PortraitAwareMessageTextView @JvmOverloads constructor(
      */
     var highlightPainter: ((Canvas) -> Unit)? = null
 
+    /**
+     * Set by Chat Search while its bar is open; draws the found words'
+     * highlight behind the text, under the user's own highlight.
+     */
+    var searchPainter: ((Canvas) -> Unit)? = null
+
     override fun onDraw(canvas: Canvas) {
+        searchPainter?.invoke(canvas)
         highlightPainter?.invoke(canvas)
         super.onDraw(canvas)
     }
