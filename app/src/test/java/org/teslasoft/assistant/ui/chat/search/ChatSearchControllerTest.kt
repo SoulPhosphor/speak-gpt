@@ -126,6 +126,26 @@ class ChatSearchControllerTest {
         assertTrue(first <= 1)
     }
 
+    @Test fun aReplacedControllerNoLongerHandlesTheBar() {
+        val (screen, old) = screen(message("garden one"), message("garden two"))
+        var oldReads = 0
+        val replaced = ChatSearchController(screen.bar, screen.list, screen.adapter, scope) { oldReads++; screen.messages }
+        old.dispose()
+        replaced.dispose()
+        val current = ChatSearchController(screen.bar, screen.list, screen.adapter, scope) { screen.messages }
+        current.open()
+        assertFalse(old.isOpen)
+        assertFalse(replaced.isOpen)
+        type(screen, "garden", "1 of 2")
+        screen.messages.add(message("garden three"))
+        screen.adapter.notifyItemInserted(2)
+        settle(screen) { screen.count.text.toString() == "1 of 3" }
+        assertEquals("1 of 3", screen.count.text.toString())
+        assertEquals(0, oldReads)
+        screen.close.performClick()
+        assertFalse(current.isOpen)
+    }
+
     @Test fun aSearchStillRunningWhenNewTextIsTypedNeverShowsItsResult() {
         val held = HeldWork()
         val (screen, search) = screen(message("garden one"), message("garden two"), message("tree"), worker = held.asCoroutineDispatcher())

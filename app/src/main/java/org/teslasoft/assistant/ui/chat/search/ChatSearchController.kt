@@ -83,7 +83,10 @@ class ChatSearchController(
     private var scrollToken = 0
     private var settingText = false
 
-    val isOpen: Boolean get() = bar.visibility == View.VISIBLE
+    /** Set once this controller is replaced; it then never acts on the bar again. */
+    private var disposed = false
+
+    val isOpen: Boolean get() = !disposed && bar.visibility == View.VISIBLE
 
     private val typed = Runnable { search(jump = true) }
     private val chatChanged = Runnable { search(jump = false) }
@@ -110,8 +113,7 @@ class ChatSearchController(
         }
     }
 
-    init {
-        input.addTextChangedListener(object : TextWatcher {
+    private val watcher = object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
             override fun afterTextChanged(s: Editable?) {
@@ -129,7 +131,10 @@ class ChatSearchController(
                     search(jump = true)
                 }
             }
-        })
+        }
+
+    init {
+        input.addTextChangedListener(watcher)
         input.setOnEditorActionListener { _, actionId, event ->
             val enter = event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN
             if (actionId == EditorInfo.IME_ACTION_SEARCH || enter) {
@@ -145,6 +150,7 @@ class ChatSearchController(
     }
 
     fun open() {
+        if (disposed) return
         if (!isOpen) {
             matchColor = MaterialColors.getColor(bar, R.attr.appChatSearchMatchColor)
             currentMatchColor = MaterialColors.getColor(bar, R.attr.appChatSearchCurrentMatchColor)
@@ -197,9 +203,16 @@ class ChatSearchController(
         showStatus()
     }
 
+    /** Closes the bar and lets go of its views, so a controller made for the same bar alone handles it. */
     fun dispose() {
         close()
         job?.cancel()
+        disposed = true
+        input.removeTextChangedListener(watcher)
+        input.setOnEditorActionListener(null)
+        previous.setOnClickListener(null)
+        next.setOnClickListener(null)
+        close.setOnClickListener(null)
     }
 
     private fun scheduleRefresh() {
