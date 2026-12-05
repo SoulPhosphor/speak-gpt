@@ -113,9 +113,11 @@ def commit_message_text(command):
 
 
 def unpushed_messages():
-    for base in ("@{upstream}", "origin/main"):
+    # Commits already on main are already public; bringing main into a branch
+    # publishes nothing new, so only commits on neither are checked.
+    for bases in (("@{upstream}", "origin/main"), ("origin/main",)):
         result = subprocess.run(
-            ["git", "log", "--format=%B", f"{base}..HEAD"],
+            ["git", "log", "--format=%B", "HEAD", "--not", *bases],
             cwd=PROJECT, capture_output=True, text=True,
         )
         if result.returncode == 0:
