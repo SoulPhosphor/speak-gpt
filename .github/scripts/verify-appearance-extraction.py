@@ -146,7 +146,6 @@ def main():
     if problems:
         return 1
     print(f'Preserved {count} layouts: exact attributes, values, units, style parents, IDs, order, and hierarchy.')
-    print('Rendered before/after checks are required separately.')
     return 0
 
 
