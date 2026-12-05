@@ -32,7 +32,7 @@ class ChatSearchSourceTest {
     }
 
     @Test fun aMessageHiddenFromTheAiIsSearched() {
-        val hidden = message("A private garden", MessageVisibility.KEY to true)
+        val hidden = message("A private garden", false, MessageVisibility.KEY to true)
         assertTrue(MessageVisibility.isHidden(hidden))
         assertEquals("A private garden", ChatSearchSource.row(3, hidden)?.text)
     }
