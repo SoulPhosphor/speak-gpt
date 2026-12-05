@@ -185,6 +185,37 @@ Every slot is defined in `Base.Theme.App` and `ThemeOverlay.Phosphor.Base`; the 
 
 **Fixed on purpose (not theme slots):** the summarizer error badge (owner ruling: white circle, red ring and red number in every theme); prompt-category colors; colors drawn into files rather than on screen (exported chat PDF, generated default avatar images, the PDF-reading page, the image-crop cutout); a ripple's invisible mask shape; transparent; and the AMOLED, message box, keyboard and voice-notification code, which is left as it is.
 
+### Applying a palette from the Palette Designer
+
+`palette-designer.html` (repository root) is the owner's design tool for palettes. It is not app code and nothing in it ships. The owner's palettes reach Claude as "Copy for Claude" text, which ends with a `DATA` line that loads back into the tool; while the owner's private copy of the tool is online, Claude can also read its saved palettes directly.
+
+Each color line in that text names, in brackets, the app setting the color stands for. Apply a palette by changing the named colors in `colors.xml` behind those settings, or with a palette overlay that points the slots at new named colors (see Theme color slots above). Never by editing screens.
+
+**Colors that change together.** In the tool, colors that are one named color in the app are linked and change together, as they would in the app:
+
+| Named color in the app | Theme slots | Colors in the tool |
+|---|---|---|
+| `accent_900` | `colorPrimary`, `colorSecondary`, `colorAccent`; also `appSelectedBackgroundColor`, and `button` (`appButtonBackgroundColor`, `appFieldAccentColor`) | Accent, Your message bubble, AI message text, Main buttons, Cancel and Back buttons |
+| `theme_surface` | `colorSurface` (and `appPageBackgroundColor`, the drawer, user message text, which follow it) | Page background, Drawer background, Your message text |
+| `theme_surface_container_high` | `colorSurfaceContainerHigh` (and the assistant bubble and message box, which follow it) | Cards and pop-ups, AI message bubble, Message box |
+| `window_background` | `colorOnPrimary`, `colorOnSecondary`, `appDropdownBackgroundColor`; also the window, status bar and navigation bar | Dot in a switch that is on, Other tabs, Main button words, Cancel and Back button words |
+| `text` | `appRowTitleColor`, `appTextColor`, `appDropdownTextColor` (and `appInputTextColor`, which follows `appTextColor`) | Row titles, Plain text |
+| `text_subtitle` | `appRowSubtitleColor`, `appSubtleTextColor`, `appDropdownDisabledTextColor` | Quiet text, Hint text |
+
+Every other tool color is its own setting, named in its line. A named color that feeds more slots than the tool shows (for example `window_background`) changes all of them; check the theme before repainting it.
+
+**"Set separately".** A tool color marked this way must differ from its partners, so it needs a slot of its own. Where a zone attribute already exists (for example `appUserMessageBackgroundColor` or `appInputBackgroundColor`), point it at a new named color. Where none exists (for example the drawer, row titles versus plain text, or Cancel and Back buttons, which have no colors of their own yet), add a theme attribute, define it in every theme that defines the others, and have the shared style read it.
+
+**Header bars.** The tool works out the header color from the page background with the accent over it, as the app does: the chat header uses `colorSurface` with `appSurfaceLevel4OverlayColor` over it, and screen headers use `SurfaceColors.SURFACE_4` in `ScreenChrome`. A header set separately needs one header slot that both read. The tool's starting header value for today's colors is calculated, so it may differ slightly from the phone.
+
+**Opacity.** The text gives colors as `#RRGGBB` and an opacity percentage. Android writes the same color as `#AARRGGBB`.
+
+**Outline and glowing border.** Calm palettes may have a one-color outline (color, thickness, which areas); Vibrant palettes may have a glowing border of up to three blended colors with a blend direction, a glow color, a glow amount, a thickness and which areas. The app has neither yet. Building them means new shared drawables that read theme attributes, as the palette contract above requires. Calm and Vibrant are labels for the kind of palette; neither changes any color by itself.
+
+**Not in the tool.** Error, warning and success colors are not part of palettes and stay as they are (owner ruling). The tool's "Default" palette is a plain grey reset for the tool only; it never goes into the app.
+
+**Keeping the tool accurate.** When a theme slot or named color changes in the app, update the tool's color list (each color's `app` text and starting value) and its list of linked colors in `palette-designer.html` in the same change.
+
 ### Remove later
 
 These files are never shown or used by the current app. They are recorded here for a separate removal:

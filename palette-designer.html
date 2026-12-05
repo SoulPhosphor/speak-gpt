@@ -199,6 +199,7 @@ h2{font-size:18px;margin:28px 0 10px;font-weight:650}
     <button class="btn" id="bNew">New palette</button>
     <button class="btn" id="bDup">Duplicate</button>
     <button class="btn" id="bUndo">Undo</button>
+    <button class="btn" id="bReset">Reset to Default</button>
     <button class="btn" id="bDel">Delete</button>
     <button class="btn strong" id="bCopy">Copy for Claude</button>
   </div>
@@ -248,25 +249,25 @@ h2{font-size:18px;margin:28px 0 10px;font-weight:650}
 /* ---------- the palette's colors (app = the app setting it stands for today) ---------- */
 const GROUPS = [
   ["Backgrounds", [
-    ["page", "Page background", "Behind the chat and the settings screens", "colorSurface (appPageBackgroundColor)", "#141218"],
-    ["header", "Header bars", "Chat header, settings header and their round buttons", "chat and screen header tone (colorSurface + appSurfaceLevel4OverlayColor)", "#2a2932"],
-    ["drawer", "Drawer background", "The chat drawer", "drawer surface (colorSurface)", "#141218"],
+    ["page", "Page background", "Behind the chat and the settings screens", "appPageBackgroundColor (follows colorSurface)", "#141218"],
+    ["header", "Header bars", "Chat header, settings header and their round buttons", "header tone: colorSurface with colorPrimary over it (appSurfaceLevel4OverlayColor; SurfaceColors.SURFACE_4)", "#2a2932"],
+    ["drawer", "Drawer background", "The chat drawer", "Widget.App.DrawerSurface (colorSurface)", "#141218"],
     ["raised", "Cards and pop-ups", "Model cards and pop-up windows", "colorSurfaceContainerHigh", "#2b2930"]]],
   ["Chat", [
-    ["userBubble", "Your message bubble", "Messages you send", "appUserMessageBackgroundColor", "#d7d0f2"],
-    ["userText", "Your message text", "Text inside your bubbles", "user message text (colorSurface)", "#141218"],
-    ["aiBubble", "AI message bubble", "The AI's messages", "appAssistantMessageBackgroundColor", "#2b2930"],
-    ["aiText", "AI message text", "Text inside the AI's bubbles", "assistant message text (colorPrimary)", "#d7d0f2"],
-    ["input", "Message box", "Where you type", "appInputBackgroundColor", "#2b2930"],
+    ["userBubble", "Your message bubble", "Messages you send", "appUserMessageBackgroundColor (follows colorPrimary)", "#d7d0f2"],
+    ["userText", "Your message text", "Text inside your bubbles", "appUserMessageTextColor (follows colorSurface)", "#141218"],
+    ["aiBubble", "AI message bubble", "The AI's messages", "appAssistantMessageBackgroundColor (follows colorSurfaceContainerHigh)", "#2b2930"],
+    ["aiText", "AI message text", "Text inside the AI's bubbles", "appAssistantMessageTextColor (follows colorPrimary)", "#d7d0f2"],
+    ["input", "Message box", "Where you type", "appInputBackgroundColor (follows colorSurfaceContainerHigh)", "#2b2930"],
     ["hint", "Hint text", "Faint text in empty boxes", "appSubtleTextColor (hint)", "#ffffff99"]]],
   ["Accent", [
     ["accent", "Accent", "Icons, highlighted words, section titles, switches that are on", "colorPrimary", "#d7d0f2"],
     ["onAccent", "Dot in a switch that is on", "The round dot inside a switch that is on", "colorOnPrimary", "#1b1b1e"]]],
   ["Buttons", [
-    ["btnFill", "Main buttons", "Okay, Save, Delete and other main choices", "main button fill (colorPrimary today)", "#d7d0f2"],
-    ["btnText", "Main button words", "Words on main buttons", "main button words (colorOnPrimary today)", "#1b1b1e"],
-    ["btn2Fill", "Cancel and Back buttons", "Buttons that back out", "Cancel and Back button fill (same as main buttons today)", "#d7d0f2"],
-    ["btn2Text", "Cancel and Back button words", "Words on Cancel and Back buttons", "Cancel and Back button words (same as main buttons today)", "#1b1b1e"]]],
+    ["btnFill", "Main buttons", "Okay, Save, Delete and other main choices", "AppButton.Primary fill (colorPrimary)", "#d7d0f2"],
+    ["btnText", "Main button words", "Words on main buttons", "AppButton.Primary words (colorOnPrimary)", "#1b1b1e"],
+    ["btn2Fill", "Cancel and Back buttons", "Buttons that back out", "AppButton.Secondary fill (no color of its own yet; colorPrimary today)", "#d7d0f2"],
+    ["btn2Text", "Cancel and Back button words", "Words on Cancel and Back buttons", "AppButton.Secondary words (no color of its own yet; colorOnPrimary today)", "#1b1b1e"]]],
   ["Text", [
     ["title", "Titles", "Screen titles and the drawer heading", "appTitleTextColor", "#ffffff"],
     ["rowTitle", "Row titles", "Names of settings and models", "appRowTitleColor", "#ffffffee"],
@@ -310,6 +311,13 @@ const $ = id => document.getElementById(id);
 
 /* ---------- palettes ---------- */
 const CURRENT = {id: "current", name: "The app today", kind: "current", from: "app", note: "", colors: Object.fromEntries(ORDER.map(k => [k, COLORS[k].def])), flags: {}, glow: null, outline: null, unlinked: {}};
+// Default: a plain grey reset for this tool only. It is not an app palette.
+const DEFAULT = {id: "default", name: "Default", kind: "calm", from: "tool", note: "", flags: {}, glow: null, outline: null, unlinked: {}, colors: {
+  page: "#0e0f12", drawer: "#0e0f12", userText: "#0e0f12", raised: "#1b1d21", aiBubble: "#1b1d21", input: "#1b1d21",
+  accent: "#a4a6ae", userBubble: "#a4a6ae", aiText: "#a4a6ae", btnFill: "#a4a6ae", btn2Fill: "#a4a6ae",
+  onAccent: "#16181c", tabFill: "#16181c", btnText: "#16181c", btn2Text: "#16181c",
+  rowTitle: "#e8e9ec", text: "#e8e9ec", subtle: "#9a9ca3", hint: "#9a9ca3", title: "#f2f2f4", listText: "#e8e9ec", listMuted: "#b4b6bd",
+  selFill: "#2c2e34", selText: "#e8e9ec", line: "#33353b", selOutline: "#54565f", switchOff: "#26282e", switchOffDot: "#6e7078", header: "#0e0f12"}};
 // A Calm palette's border: one color, no glow, off unless turned on.
 const defOutline = c => ({on: false, edges: [c || "#d7d0f2", c || "#d7d0f2", c || "#d7d0f2"], count: 1, angle: 135, color: c || "#d7d0f2", strength: 0, width: 1, areas: {bubbles: true, input: false, cards: false, header: false}});
 // The border settings that apply to a palette: the glowing border for Vibrant, the outline for Calm.
@@ -354,7 +362,8 @@ function cleanDeco(raw, accent, single) {
   for (const [a] of GLOW_AREAS) out.glow.areas[a] = g.areas ? !!g.areas[a] : defs[a];
   return out.glow;
 }
-const all = () => [CURRENT, ...sugg, ...mine];
+DEFAULT.colors.header = headerFrom(DEFAULT.colors);
+const all = () => [CURRENT, DEFAULT, ...sugg, ...mine];
 const find = id => all().find(p => p.id === id);
 const editable = p => p && p.from === "you";
 const cur = () => find(openId) || CURRENT;
@@ -579,7 +588,7 @@ function renderGroups() {
 function renderSheet() {
   if (!sheetKey) return;
   $("shTitle").textContent = COLORS[sheetKey].name;
-  $("shBody").innerHTML = rowHtml(cur(), sheetKey, true) + (cur().kind === "vibrant" ? `<button class="btn" data-goglow="1">Change the glowing border</button> ` : "") + (editable(cur()) ? "" : `<p class="cwhere">${cur().from === "claude" ? "This is Claude's suggestion." : "These are the app's colors today."} Make your own copy to change it.</p><button class="btn strong" data-mine="1">Make my own copy</button>`);
+  $("shBody").innerHTML = rowHtml(cur(), sheetKey, true) + (cur().kind === "vibrant" ? `<button class="btn" data-goglow="1">Change the glowing border</button> ` : "") + (editable(cur()) ? "" : `<p class="cwhere">${cur().from === "claude" ? "This is Claude's suggestion." : cur().from === "tool" ? "This is the grey Default." : "These are the app's colors today."} Make your own copy to change it.</p><button class="btn strong" data-mine="1">Make my own copy</button>`);
 }
 function openSheet(k) { sheetKey = k; renderSheet(); $("sheet").classList.add("open"); light(k); }
 function closeSheet() { sheetKey = null; $("sheet").classList.remove("open"); light(null); }
@@ -614,7 +623,7 @@ function renderGlow() {
 const stripKeys = ["page", "header", "accent", "userBubble", "aiBubble", "raised"];
 function cardHtml(p) {
   const flags = Object.values(p.flags).filter(f => f.bad).length;
-  const kind = p.kind === "current" ? "Today's colors" : p.kind === "vibrant" ? "Vibrant" : "Calm";
+  const kind = p.from === "tool" ? "Grey reset for this tool, not in the app" : p.kind === "current" ? "Today's colors" : p.kind === "vibrant" ? "Vibrant" : "Calm";
   return `<div class="card${p.id === openId ? " on" : ""}">
     <div class="strip">${stripKeys.map(k => `<span style="background:${p.colors[k]}"></span>`).join("")}</div>
     <div class="nm">${esc(p.name)}</div>
@@ -627,7 +636,7 @@ function renderLibrary() {
   const calm = mine.filter(p => p.kind === "calm"), vib = mine.filter(p => p.kind === "vibrant");
   $("counts").textContent = `Calm: ${calm.length} of 8 · Vibrant: ${vib.length} of 8`;
   const sec = (title, list, empty) => `<h3 style="font-size:15px;margin:16px 0 8px">${title}</h3>${list.length ? `<div class="lib">${list.map(cardHtml).join("")}</div>` : `<p class="empty">${empty}</p>`}`;
-  $("library").innerHTML = sec("The app today", [CURRENT], "") + sec("Calm", calm, "No calm palettes yet.") + sec("Vibrant", vib, "No vibrant palettes yet.") + sec("Claude's suggestions", sugg, "No suggestions yet. When Claude adds some, they appear here.");
+  $("library").innerHTML = sec("Starting points", [CURRENT, DEFAULT], "") + sec("Calm", calm, "No calm palettes yet.") + sec("Vibrant", vib, "No vibrant palettes yet.") + sec("Claude's suggestions", sugg, "No suggestions yet. When Claude adds some, they appear here.");
 }
 
 /* ---------- top bar ---------- */
@@ -636,9 +645,9 @@ function renderTop() {
   $("pName").value = p.name; $("pName").disabled = !ed;
   $("kCalm").setAttribute("aria-pressed", p.kind === "calm"); $("kVib").setAttribute("aria-pressed", p.kind === "vibrant");
   $("kCalm").disabled = $("kVib").disabled = !ed;
-  $("bDel").disabled = !ed; $("bUndo").disabled = !ed || !(undo[p.id] && undo[p.id].stack.length);
+  $("bDel").disabled = $("bReset").disabled = !ed; $("bUndo").disabled = !ed || !(undo[p.id] && undo[p.id].stack.length);
   $("ro").hidden = ed;
-  $("roText").textContent = p.from === "claude" ? `“${p.name}” is Claude's suggestion, so it stays as Claude made it for comparing. Make your own copy to change it.` : "These are the app's colors today. Make your own copy to start a palette from them.";
+  $("roText").textContent = p.from === "tool" ? "Default is this tool's plain grey starting point. It is not an app palette. Make your own copy to start from it." : p.from === "claude" ? `“${p.name}” is Claude's suggestion, so it stays as Claude made it for comparing. Make your own copy to change it.` : "These are the app's colors today. Make your own copy to start a palette from them.";
   $("tabs").innerHTML = SCREENS.map(([k, n]) => `<button data-scr="${k}" aria-pressed="${k === screen}">${n}</button>`).join("");
   const opts = all().filter(x => x.id !== openId);
   if (compareId && !opts.some(x => x.id === compareId)) compareId = "";
@@ -763,8 +772,13 @@ $("pName").addEventListener("input", () => { const p = cur(); if (!editable(p)) 
 $("kCalm").onclick = () => change(p => { p.kind = "calm"; if (p.name === "New vibrant palette") p.name = "New calm palette"; });
 $("kVib").onclick = () => change(p => { p.kind = "vibrant"; if (p.name === "New calm palette") p.name = "New vibrant palette"; if (!p.glow) p.glow = defGlow(p.colors.accent, p.colors.selFill, p.colors.userBubble); });
 $("bNew").onclick = () => newPalette(cur().kind === "vibrant" ? "vibrant" : "calm");
-$("bDup").onclick = () => duplicate(cur(), cur().from === "app" ? "My palette" : null);
+$("bDup").onclick = () => duplicate(cur(), cur().from === "app" || cur().from === "tool" ? "My palette" : null);
 $("bMine").onclick = () => duplicate(cur(), cur().from === "claude" ? cur().name + " (my version)" : "My palette");
+$("bReset").onclick = () => change(p => {
+  p.colors = {...DEFAULT.colors}; p.unlinked = {};
+  p.glow = cleanDeco(defGlow(p.colors.accent, p.colors.selFill, p.colors.userBubble), p.colors.accent, false);
+  p.outline = cleanDeco(defOutline(p.colors.accent), p.colors.accent, true);
+}, false, "reset");
 $("bUndo").onclick = () => { const p = cur(), u = undo[p.id]; if (!editable(p) || !u || !u.stack.length) return; Object.assign(p, JSON.parse(u.stack.pop())); u.t = 0; u.tag = ""; persist(p); renderAll(); };
 let delArmed = 0;
 $("bDel").onclick = () => {
