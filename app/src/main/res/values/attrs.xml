@@ -159,4 +159,8 @@
     <attr name="appFilterChipBackgroundColor" format="color" />
     <!-- Dim behind the chat screen when it opens at launch. -->
     <attr name="appLaunchScrimColor" format="color" />
+    <!-- Behind every word found by the chat's Search bar. -->
+    <attr name="appChatSearchMatchColor" format="color" />
+    <!-- Behind the found word the Search bar's counter points at. -->
+    <attr name="appChatSearchCurrentMatchColor" format="color" />
 </resources>

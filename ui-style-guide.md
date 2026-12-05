@@ -182,6 +182,8 @@ Every slot is defined in `Base.Theme.App` and `ThemeOverlay.Phosphor.Base`; the 
 | `appListeningColor` | `mic_listening_green` | voice play and read-aloud buttons while active |
 | `appFilterChipBackgroundColor` | `accent_100` | memory filter chips |
 | `appLaunchScrimColor` | `shadow` | dim behind the chat screen when it opens at launch |
+| `appChatSearchMatchColor` | `chat_search_match` | behind every word Chat Search found |
+| `appChatSearchCurrentMatchColor` | `chat_search_match_current` | behind the found word Chat Search's counter points at |
 
 **Fixed on purpose (not theme slots):** the summarizer error badge (owner ruling: white circle, red ring and red number in every theme); prompt-category colors; colors drawn into files rather than on screen (exported chat PDF, generated default avatar images, the PDF-reading page, the image-crop cutout); a ripple's invisible mask shape; transparent; and the AMOLED, message box, keyboard and voice-notification code, which is left as it is.
 
@@ -1700,6 +1702,37 @@ Android's `Magnifier`, and the pop-up is Android's floating text pop-up
 `chat_text_highlight_*` dimensions: the edge area that starts scrolling, the
 fastest scrolling speed (per second), and the handles' minimum touch size.
 Nothing about its appearance is set in code.
+
+### Chat Search bar
+
+`view_chat_search_bar.xml` is the chat's Search bar, opened by Search in the
+chat menu, directly under the header (below the bookmark bar when that is
+open). It pushes the messages down rather than covering them. Everything in it
+uses `Widget.App.Chat.SearchBar.*`:
+
+- `Widget.App.Chat.SearchBar` is the bar: two rows on the chat header's own
+  surface (`bg_chat_header`), so the header and bar read as one surface.
+- Row one (`.Row`) is the search field and Close. The field is the shared
+  search pill: `.Pill` (a `Widget.App.SearchPill.InPanel` that takes all the
+  width Close leaves) holding `Widget.App.SearchPill.Icon` and `.Field` (a
+  `Widget.App.SearchPill.Field`).
+- `.Divider` separates the rows in `?attr/colorOutlineVariant`.
+- Row two is the `.Label` (Search Results, in `?attr/appSubtleTextColor`),
+  then Previous Match, the `.Counter`, and Next Match. The counter has a fixed
+  minimum width (`chat_search_bar_counter_min_width`) so the arrows stay put as
+  the numbers change.
+- Close and the arrows are `.Action`: the glyph alone with a full touch target,
+  tinted by `color/chat_search_action_tint` (`?attr/appTextColor`, dimmed when
+  disabled).
+
+Text sizes, spacing and the counter width live in `chat_search_bar_*`
+dimensions; all text uses `?attr/appFontFamily`. Found words are drawn behind
+the message text by `ui.chat.search.ChatSearchController`:
+`?attr/appChatSearchMatchColor` behind every match and
+`?attr/appChatSearchCurrentMatchColor` behind the one the counter points at.
+Both colors are see-through so the text stays readable. A match is brought to
+`chat_search_match_scroll_gap` below the top of the messages. Nothing about
+the bar's or the highlights' appearance is set in code.
 
 ### Manual compaction marker
 

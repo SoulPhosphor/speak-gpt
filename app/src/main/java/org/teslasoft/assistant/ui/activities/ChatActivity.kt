@@ -743,6 +743,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
 
     // Init chat
     private var bookmarkNavigation: BookmarkNavigationController? = null
+    private var chatSearch: org.teslasoft.assistant.ui.chat.search.ChatSearchController? = null
     private var jumpButtons: ChatJumpButtonsController? = null
     internal var messages: ArrayList<HashMap<String, Any>>
         get() = this.session.messages
@@ -2552,6 +2553,8 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                     // The expanded Includes overlay consumes Back first.
                 } else if (textHighlight.isActive) {
                     textHighlight.clear()
+                } else if (chatSearch?.closeIfOpen() == true) {
+                    // An open Search bar closes first.
                 } else if (selectionMode.isActive) {
                     selectionMode.exit()
                 } else {
@@ -2567,6 +2570,8 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                         // The expanded Includes overlay consumes Back first.
                     } else if (textHighlight.isActive) {
                         textHighlight.clear()
+                    } else if (chatSearch?.closeIfOpen() == true) {
+                        // An open Search bar closes first.
                     } else if (selectionMode.isActive) {
                         selectionMode.exit()
                     } else {
@@ -2736,6 +2741,8 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         org.teslasoft.assistant.util.summarizer.ChatOutlineRunner.unregister(chatOutlineStarter)
         bookmarkNavigation?.dispose()
         bookmarkNavigation = null
+        chatSearch?.dispose()
+        chatSearch = null
         if (bookmarkActionsHolder.isInitialized()) bookmarkActions.dispose()
         jumpButtons?.dispose()
         jumpButtons = null
@@ -3086,6 +3093,11 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                 ) else null
             }
         }.also { controller -> controller.onOpenList = { position -> bookmarkActions.openScreen(position?.let(messages::getOrNull)) } }
+        chatSearch?.dispose()
+        chatSearch = org.teslasoft.assistant.ui.chat.search.ChatSearchController(
+            findViewById(R.id.chat_search_bar), chat!!, adapter!!, lifecycleScope,
+            messages = { messages }
+        )
         messageInput = findViewById(R.id.message_input)
         messageInput?.let { input ->
             org.teslasoft.assistant.ui.chat.AsteriskAutoPair.attach(input) {
@@ -4846,7 +4858,8 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                 if (savedChat != null) {
                     menu.add(Menu.NONE, 13, 5, R.string.chat_move_to_folder)
                 }
-                // Move to Folder sits directly above Rename.
+                // Search sits directly above Rename (owner design).
+                menu.add(Menu.NONE, 14, 5, R.string.search_title)
                 menu.add(Menu.NONE, 11, 5, R.string.prompt_menu_rename)
                 if (savedChat != null) {
                     menu.add(Menu.NONE, 7, 4, R.string.chat_menu_change_username)
@@ -4908,6 +4921,10 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                         }
                         13 -> {
                             drawerController?.moveCurrentChatToFolder()
+                            true
+                        }
+                        14 -> {
+                            chatSearch?.open()
                             true
                         }
                         11 -> {

@@ -109,6 +109,8 @@
         <item name="appListeningColor">@color/mic_listening_green</item>
         <item name="appFilterChipBackgroundColor">@color/accent_100</item>
         <item name="appLaunchScrimColor">@color/shadow</item>
+        <item name="appChatSearchMatchColor">@color/chat_search_match</item>
+        <item name="appChatSearchCurrentMatchColor">@color/chat_search_match_current</item>
         <item name="android:windowContentTransitions">true</item>
         <item name="android:statusBarColor">@color/window_background</item>
         <item name="android:windowLightStatusBar">false</item>
@@ -3535,6 +3537,8 @@
         <item name="appListeningColor">@color/mic_listening_green</item>
         <item name="appFilterChipBackgroundColor">@color/accent_100</item>
         <item name="appLaunchScrimColor">@color/shadow</item>
+        <item name="appChatSearchMatchColor">@color/chat_search_match</item>
+        <item name="appChatSearchCurrentMatchColor">@color/chat_search_match_current</item>
         <item name="android:windowAnimationStyle">@style/AssistantWindowAnimation</item>
         <item name="android:typeface">sans</item>
         <item name="android:fontFamily">?attr/appFontFamily</item>
@@ -3934,6 +3938,8 @@
         <item name="appListeningColor">@color/mic_listening_green</item>
         <item name="appFilterChipBackgroundColor">@color/accent_100</item>
         <item name="appLaunchScrimColor">@color/shadow</item>
+        <item name="appChatSearchMatchColor">@color/chat_search_match</item>
+        <item name="appChatSearchCurrentMatchColor">@color/chat_search_match_current</item>
     </style>
 
     <!-- Image settings composition. Labels inherit exactly the toggle typography. -->
@@ -4547,6 +4553,85 @@
         <item name="android:visibility">gone</item>
         <item name="layout_constraintEnd_toEndOf">parent</item>
         <item name="layout_constraintStart_toStartOf">parent</item>
+    </style>
+
+    <!-- Chat Search bar (ui-style-guide.md, Chat Search bar): two rows under
+         the chat header, in the header's own surface. Row one is the search
+         field and Close; row two is the Search Results label and the
+         Previous / count / Next group. -->
+    <style name="Widget.App.Chat.SearchBar" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:background">@drawable/bg_chat_header</item>
+        <item name="android:paddingStart">@dimen/chat_search_bar_padding_horizontal</item>
+        <item name="android:paddingEnd">@dimen/chat_search_bar_padding_horizontal</item>
+        <item name="android:paddingTop">@dimen/chat_search_bar_padding_top</item>
+        <item name="android:visibility">gone</item>
+    </style>
+
+    <style name="Widget.App.Chat.SearchBar.Row" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">@dimen/chat_search_bar_action_size</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+    </style>
+
+    <!-- The search field's pill: takes all the width Close leaves. -->
+    <style name="Widget.App.Chat.SearchBar.Pill" parent="Widget.App.SearchPill.InPanel">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginEnd">@dimen/chat_search_bar_field_gap</item>
+    </style>
+
+    <style name="Widget.App.Chat.SearchBar.Field" parent="Widget.App.SearchPill.Field">
+        <item name="android:layout_weight">1</item>
+    </style>
+
+    <!-- Close, Previous Match and Next Match: the glyph alone, a full touch
+         target, dimmed while disabled (color/chat_search_action_tint). -->
+    <style name="Widget.App.Chat.SearchBar.Action" parent="">
+        <item name="android:layout_width">@dimen/chat_search_bar_action_size</item>
+        <item name="android:layout_height">@dimen/chat_search_bar_action_size</item>
+        <item name="android:padding">@dimen/chat_search_bar_action_padding</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:tint">@color/chat_search_action_tint</item>
+    </style>
+
+    <style name="Widget.App.Chat.SearchBar.Divider" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">@dimen/chat_search_bar_divider_height</item>
+        <item name="android:layout_marginTop">@dimen/chat_search_bar_divider_gap</item>
+        <item name="android:background">?attr/colorOutlineVariant</item>
+    </style>
+
+    <!-- "Search Results" at the start of row two. -->
+    <style name="Widget.App.Chat.SearchBar.Label" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:paddingStart">@dimen/chat_search_bar_label_padding_start</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textColor">?attr/appSubtleTextColor</item>
+        <item name="android:textSize">@dimen/chat_search_bar_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
+    </style>
+
+    <!-- The count between the arrows: a fixed minimum width, so the arrows
+         stay in place as the numbers change. -->
+    <style name="Widget.App.Chat.SearchBar.Counter" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minWidth">@dimen/chat_search_bar_counter_min_width</item>
+        <item name="android:gravity">center</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:accessibilityLiveRegion">polite</item>
+        <item name="android:textColor">?attr/appTextColor</item>
+        <item name="android:textSize">@dimen/chat_search_bar_text_size</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
     <!-- A search-only Widget.App.SearchPill inside the header search panel;

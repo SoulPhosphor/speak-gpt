@@ -49,7 +49,8 @@ class MessageTextHighlightWiringContractTest {
     fun backClearsAHighlightBeforeLeavingSelectionModeOrTheChat() {
         val activity = source(chatActivity)
 
-        assertEquals(2, Regex("""else if \(textHighlight\.isActive\) \{\s+textHighlight\.clear\(\)\s+\} else if \(selectionMode\.isActive\)""").findAll(activity).count())
+        // An open Chat Search bar closes after the highlight and before Selection Mode.
+        assertEquals(2, Regex("""else if \(textHighlight\.isActive\) \{\s+textHighlight\.clear\(\)\s+\} else if \(chatSearch\?\.closeIfOpen\(\) == true\) \{(\s*//[^\n]*)*\s+\} else if \(selectionMode\.isActive\)""").findAll(activity).count())
     }
 
     @Test
@@ -64,7 +65,8 @@ class MessageTextHighlightWiringContractTest {
         val view = source("src/main/java/org/teslasoft/assistant/ui/chat/PortraitAwareMessageTextView.kt")
 
         assertTrue(
-            Regex("""override fun onDraw\(canvas: Canvas\) \{\s+highlightPainter\?\.invoke\(canvas\)\s+super\.onDraw\(canvas\)""")
+            // Chat Search's found words are drawn first, under the user's own highlight.
+            Regex("""override fun onDraw\(canvas: Canvas\) \{\s+searchPainter\?\.invoke\(canvas\)\s+highlightPainter\?\.invoke\(canvas\)\s+super\.onDraw\(canvas\)""")
                 .containsMatchIn(view)
         )
     }
