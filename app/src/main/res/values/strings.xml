@@ -4882,4 +4882,10 @@
     <string name="recall_characters_hint">From 1,000 to 32,000 characters, including labels. Separate from saved-memory space. Starts at 6,000.</string>
     <string name="conversation_index_required_for_rag">Conversation indexing stays enabled while RAG or conversation recall is on. Turn both off before stopping indexing or deleting the conversation index.</string>
     <string name="active_memories_section_conversation">Recalled Conversation</string>
+    <!-- Chat Search bar, opened by Search in the chat menu. -->
+    <string name="chat_search_hint">Search Chat</string>
+    <string name="chat_search_results">Search Results</string>
+    <string name="chat_search_count">%1$d of %2$d</string>
+    <string name="chat_search_previous">Previous Match</string>
+    <string name="chat_search_next">Next Match</string>
 </resources>

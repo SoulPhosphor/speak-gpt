@@ -453,6 +453,25 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
             }
         }
 
+        /** The version of a turn the row shows: the response pager's chosen
+         *  version, or the selected Parallel Responses slot. The message
+         *  itself when it has one version. Also read by Chat Search, so it
+         *  searches exactly what the row displays. */
+        fun displayedVersion(chatMessage: HashMap<String, Any>, parallelRead: org.teslasoft.assistant.conversation.responsegroups.ResponseGroupRead? = null): HashMap<String, Any> {
+            if (chatMessage.containsKey(org.teslasoft.assistant.conversation.responsegroups.ResponseGroupCodec.KEY))
+                return org.teslasoft.assistant.ui.chat.parallel.ParallelResponseSelection.display(chatMessage, parallelRead)
+            val variants = parseVariants(chatMessage[KEY_VARIANTS]?.toString())
+            if (variants.size < 2) return chatMessage
+            val canonical = (chatMessage[KEY_CANONICAL_VARIANT]?.toString()?.toIntOrNull() ?: (variants.size - 1))
+                .coerceIn(0, variants.size - 1)
+            val displayIndex = (chatMessage[KEY_DISPLAY_VARIANT]?.toString()?.toIntOrNull() ?: canonical)
+                .coerceIn(0, variants.size - 1)
+            if (displayIndex == canonical) return chatMessage
+            val copy = HashMap<String, Any>(chatMessage)
+            applyVariant(copy, variants[displayIndex])
+            return copy
+        }
+
         // Transient inline Creating Image row (plan §5 progress
         // experience): the visible status and Cancel action for a running
         // generation. Same transience rules as the confirmation card —
@@ -1477,18 +1496,8 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
          * version's reply and metadata while the original keeps the canonical
          * fields the conversation and saving use.
          */
-        private fun displayVariantMap(chatMessage: HashMap<String, Any>, parallelRead: org.teslasoft.assistant.conversation.responsegroups.ResponseGroupRead? = null): HashMap<String, Any> {
-            if (chatMessage.containsKey(org.teslasoft.assistant.conversation.responsegroups.ResponseGroupCodec.KEY))
-                return org.teslasoft.assistant.ui.chat.parallel.ParallelResponseSelection.display(chatMessage, parallelRead)
-            val variants = parseVariants(chatMessage[KEY_VARIANTS]?.toString())
-            if (variants.size < 2) return chatMessage
-            val canonical = canonicalIndexOf(chatMessage, variants.size)
-            val displayIndex = displayIndexOf(chatMessage, variants.size, canonical)
-            if (displayIndex == canonical) return chatMessage
-            val copy = HashMap<String, Any>(chatMessage)
-            applyVariant(copy, variants[displayIndex])
-            return copy
-        }
+        private fun displayVariantMap(chatMessage: HashMap<String, Any>, parallelRead: org.teslasoft.assistant.conversation.responsegroups.ResponseGroupRead? = null): HashMap<String, Any> =
+            displayedVersion(chatMessage, parallelRead)
 
         private fun displayedVariantIndex(chatMessage: Map<String, Any>, parallelRead: org.teslasoft.assistant.conversation.responsegroups.ResponseGroupRead? = null): Int {
             org.teslasoft.assistant.ui.chat.parallel.ParallelResponseSelection.displayIndex(chatMessage, parallelRead)?.let { return it }

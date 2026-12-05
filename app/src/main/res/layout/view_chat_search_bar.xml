@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chat Search bar, opened by Search in the chat menu. Owner:
+     ui.chat.search.ChatSearchController. Every look comes from
+     Widget.App.Chat.SearchBar.* (ui-style-guide.md, Chat Search bar). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/chat_search_bar"
+    style="@style/Widget.App.Chat.SearchBar">
+
+    <LinearLayout style="@style/Widget.App.Chat.SearchBar.Row">
+
+        <LinearLayout style="@style/Widget.App.Chat.SearchBar.Pill">
+
+            <ImageView
+                style="@style/Widget.App.SearchPill.Icon"
+                android:src="@drawable/ic_search" />
+
+            <EditText
+                android:id="@+id/chat_search_input"
+                style="@style/Widget.App.Chat.SearchBar.Field"
+                android:hint="@string/chat_search_hint"
+                android:imeOptions="actionSearch"
+                android:importantForAutofill="no"
+                android:inputType="text"
+                android:saveEnabled="false" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/chat_search_close"
+            style="@style/Widget.App.Chat.SearchBar.Action"
+            android:contentDescription="@string/btn_close"
+            android:src="@drawable/ic_close" />
+    </LinearLayout>
+
+    <View style="@style/Widget.App.Chat.SearchBar.Divider" />
+
+    <LinearLayout style="@style/Widget.App.Chat.SearchBar.Row">
+
+        <TextView
+            style="@style/Widget.App.Chat.SearchBar.Label"
+            android:text="@string/chat_search_results" />
+
+        <ImageButton
+            android:id="@+id/chat_search_previous"
+            style="@style/Widget.App.Chat.SearchBar.Action"
+            android:contentDescription="@string/chat_search_previous"
+            android:src="@drawable/ic_chevron_up" />
+
+        <TextView
+            android:id="@+id/chat_search_count"
+            style="@style/Widget.App.Chat.SearchBar.Counter" />
+
+        <ImageButton
+            android:id="@+id/chat_search_next"
+            style="@style/Widget.App.Chat.SearchBar.Action"
+            android:contentDescription="@string/chat_search_next"
+            android:src="@drawable/ic_chevron_down" />
+    </LinearLayout>
+</LinearLayout>

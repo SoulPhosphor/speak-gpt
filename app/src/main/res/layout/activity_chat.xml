@@ -447,6 +447,15 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toBottomOf="@id/chat_selection_bar" />
 
+        <!-- Chat Search bar (ui.chat.search.ChatSearchController): opened by
+             Search in the chat menu; pushes the messages down. -->
+        <include layout="@layout/view_chat_search_bar"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/bookmark_navigation" />
+
         <!-- Database Health A2 banner (§15.2a): persistent, dismissible,
              re-shown per new chat while a database stays disabled. GONE by
              default, so the messages list sits exactly where it always did;
@@ -463,7 +472,7 @@
             android:visibility="gone"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/bookmark_navigation"
+            app:layout_constraintTop_toBottomOf="@id/chat_search_bar"
             tools:visibility="visible">
 
             <TextView
@@ -504,7 +513,7 @@
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/bookmark_navigation" />
+            app:layout_constraintTop_toBottomOf="@id/chat_search_bar" />
 
         <!-- The message viewport now ends at the live composer instead of
              extending behind it with a guessed fixed bottom padding. As the

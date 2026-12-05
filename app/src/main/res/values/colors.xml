@@ -295,4 +295,9 @@
     <!-- Image backdrop and on-image colors (moved from layouts). -->
     <color name="image_backdrop">#FF000000</color>
     <color name="on_image">#FFFFFFFF</color>
+    <!-- Chat Search highlights (appChatSearchMatchColor and
+         appChatSearchCurrentMatchColor): see-through, so the message text
+         stays readable on top of them. -->
+    <color name="chat_search_match">#5CFFD54F</color>
+    <color name="chat_search_match_current">#B3FF9800</color>
 </resources>
