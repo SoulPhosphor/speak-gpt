@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -86,12 +87,41 @@ class ChatSearchControllerTest {
         "message" to text, "isBot" to bot, MessageIdentity.KEY to "id-${text.hashCode()}"
     ).apply { if (hidden) put(MessageVisibility.KEY, true) }
 
-    private fun screen(vararg messages: HashMap<String, Any>): Pair<Screen, ChatSearchController> {
+    private fun screen(
+        vararg messages: HashMap<String, Any>,
+        worker: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.Default
+    ): Pair<Screen, ChatSearchController> {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         activity.setTheme(R.style.UI_Material)
         val screen = Screen(activity, arrayListOf(*messages))
-        val controller = ChatSearchController(screen.bar, screen.list, screen.adapter, scope) { screen.messages }
+        val controller = ChatSearchController(screen.bar, screen.list, screen.adapter, scope, worker) { screen.messages }
         return screen to controller
+    }
+
+    /** Background work that runs only when the test says so. */
+    private class HeldWork : java.util.concurrent.Executor {
+        val waiting = java.util.ArrayDeque<Runnable>()
+        override fun execute(command: Runnable) { waiting.add(command) }
+        fun runAll() { while (waiting.isNotEmpty()) waiting.poll()!!.run() }
+    }
+
+    @Test fun aSearchStillRunningWhenNewTextIsTypedNeverShowsItsResult() {
+        val held = HeldWork()
+        val (screen, search) = screen(message("garden one"), message("garden two"), message("tree"), worker = held.asCoroutineDispatcher())
+        search.open()
+        screen.input.setText("garden")
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(200))
+        assertTrue(held.waiting.isNotEmpty())
+        // New text arrives while the first search is still being worked on;
+        // the first search then finishes before the new one starts.
+        screen.input.setText("zzz")
+        held.runAll()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50))
+        assertEquals("", screen.count.text.toString())
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(200))
+        held.runAll()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50))
+        assertEquals("No Matches", screen.count.text.toString())
     }
 
     /** Lets the background search finish and its result reach the main thread. */

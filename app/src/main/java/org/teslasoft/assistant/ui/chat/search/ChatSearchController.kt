@@ -21,6 +21,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.color.MaterialColors
 import io.noties.markwon.Markwon
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -48,6 +49,7 @@ class ChatSearchController(
     private val list: ChatTranscriptRecyclerView,
     private val adapter: RecyclerView.Adapter<*>,
     private val scope: CoroutineScope,
+    private val worker: CoroutineDispatcher = Dispatchers.Default,
     private val messages: () -> List<HashMap<String, Any>>
 ) {
     private val context: Context = bar.context
@@ -116,6 +118,11 @@ class ChatSearchController(
                 if (settingText) return
                 query = s?.toString().orEmpty()
                 handler.removeCallbacks(typed)
+                // The search running for the previous text is out of date
+                // now, even before the new one starts.
+                job?.cancel()
+                generation++
+                jumpPending = true
                 if (ChatSearchText.isSearchable(query)) {
                     handler.postDelayed(typed, TYPING_DELAY_MS)
                 } else {
@@ -222,7 +229,7 @@ class ChatSearchController(
         // Build the Markdown renderer here on the main thread; rendering then runs in the background.
         if (rows.any { it.markdown }) markdown
         job = scope.launch {
-            val found = withContext(Dispatchers.Default) { matchesIn(rows, term) }
+            val found = withContext(worker) { matchesIn(rows, term) }
             if (token != generation || !isOpen) return@launch
             jumpPending = false
             results = if (jumping) ChatSearchResults.startingAtOldest(found) else results.reconciledWith(found)

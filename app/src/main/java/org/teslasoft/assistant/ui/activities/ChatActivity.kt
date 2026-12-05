@@ -3095,8 +3095,9 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         }.also { controller -> controller.onOpenList = { position -> bookmarkActions.openScreen(position?.let(messages::getOrNull)) } }
         chatSearch?.dispose()
         chatSearch = org.teslasoft.assistant.ui.chat.search.ChatSearchController(
-            findViewById(R.id.chat_search_bar), chat!!, adapter!!, lifecycleScope
-        ) { messages }
+            findViewById(R.id.chat_search_bar), chat!!, adapter!!, lifecycleScope,
+            messages = { messages }
+        )
         messageInput = findViewById(R.id.message_input)
         messageInput?.let { input ->
             org.teslasoft.assistant.ui.chat.AsteriskAutoPair.attach(input) {
