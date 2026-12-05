@@ -333,6 +333,141 @@ Additional verification proposed for the readiness gate (§5):
 - a v1, v2 and v3 restore round trip at over 64 MiB;
 - the conversation index stays consistent across migration.
 
+**Revision to item 6 (December 5 2026, after the owner's second review):**
+measuring the owner's real chat sizes is useful but **not a prerequisite**
+for stage 4a. The 64 MiB restore refusal is already confirmed in code, and
+automated tests with generated data can prove the fix. The measurement stays
+recommended before the migration (stage 5).
+
+### 2A.7 Size limits in the backup system: why each exists
+
+From `PortableRecoveryLimits.kt` on `9de96ab`, in plain language. The code
+itself calls these limits "conservative" and "provisional until real-device
+validation". Except where stated, none was measured on a phone.
+
+| Limit | Why it exists | Must it stay? |
+|---|---|---|
+| 64 MiB chats, for **restore** (`WHOLE_READ_RESTORE_CHATS_JSON_BYTES`) | Restore loads all chats into memory at once. The limit refuses a large backup instead of letting the app run out of memory partway through | **No.** It is a workaround. Stage 4a removes it. While it stays, a backup over 64 MiB restores nothing, in any category |
+| 8 GiB chats file (`CHATS_JSON_BYTES`), 16 GiB whole package | A guard against a damaged or fake file, not a memory limit (backup and verification stream) | Harmless to keep. Real data will not reach them |
+| 512 MiB per database (memories, Lorebooks), 64 MiB per image, 32 MiB image catalog, 16 MiB app settings, 8 MiB model settings, 512 MiB companion archive | Set as cautious ceilings when the portable backup was built | **Unreviewed.** The audit did not check whether each protects memory or is only a guess. Review before deciding to keep or raise them |
+| 200,000 characters per typed message | Owner decision (October), so ordinary message rows stay bounded | Owner's decision; unchanged |
+
+### 2A.8 Second review (owner, December 5 2026) and answers
+
+The owner had the audit reviewed separately. The review agreed with splitting
+stage 4 and doing the streaming restore first, and raised two questions. The
+answers below are engineering assessments, not approvals.
+
+1. **Will a streaming restore carry the duplicated-chat problem forward?**
+   - 4a keeps today's matching rule exactly (a chat is recognized by its ID),
+     so it neither causes nor worsens duplicates.
+   - Duplicates come from running the old-client conversion again, which
+     gives the same old chat a new random ID (`duplicated-chats.md`).
+   - 4a rebuilds the merge step anyway. The proposed fix (the same ID on
+     every conversion, plus recognizing an identical history under another
+     ID by comparing one fingerprint per chat) can therefore be added there
+     at little extra cost, and without holding all chats in memory.
+   - It is included **only if the owner approves fix part 1 of
+     `duplicated-chats.md`**; otherwise it stays a separate task. Either way,
+     4a's design must leave room for a content match in the merge step.
+     Cleaning up existing copies (fix part 2) stays separate and needs its own
+     owner decisions.
+2. **Does splitting stage 4 mean building the same machinery twice?** No.
+   The shared machinery is built once, in 4a:
+   - reading the backup into a temporary (staged) database one message at a
+     time,
+   - checking it,
+   - planning the merge from it, including chat and folder decisions,
+   - rollback,
+   - attachments (PDFs and images),
+   - coordination with the other backup categories.
+
+   4b adds only the last step, publishing the staged database as `chats.db`,
+   plus `chats.db` repair. Both depend on the migration (stage 5), which is
+   their first user. 4a must therefore stage into the same staged-database
+   helper (`StagedChatDatabase`) that 4b and stage 5 use, never into a
+   separate format.
+
+The review also noted that the 34 MB whole-chat save repeated every 2 seconds
+while a reply streams deserves its own small, focused fix later, not a broad
+rework. Agreed. See §2A.6 item 4 and open decision 5 below.
+
+### 2A.9 Decisions the owner still needs to make
+
+None of these has been decided. Nothing depending on them may be built until
+the owner answers.
+
+1. **Split stage 4 into 4a and 4b, with 4a next?** Recommended (§2A.6
+   item 1). The owner's reviewer agreed in principle.
+2. **Include the duplicated-chat prevention (`duplicated-chats.md` fix part
+   1) in 4a?** Recommended: it touches the same merge step. The other choice
+   is a separate later task.
+3. **Cleanup of existing duplicate chats:** the four open decisions in
+   `duplicated-chats.md` (keep rule, which copy's settings win, where the
+   cleanup lives and its wording).
+4. **Streaming Human-Readable Backup next after 4a?** Recommended (§2A.6
+   item 3).
+5. **A focused fix for the whole-chat save while a reply streams**, as a
+   separate small task, or left for stage 6? The audit recommends adding
+   "save only what changed" to stage 6's acceptance criteria. The reviewer
+   suggests a separate surgical fix. Either needs approval.
+6. **Measuring real chat sizes on the phone** (counts and sizes only). Not
+   needed before 4a. Any new log line or diagnostic needs the owner's
+   approval of its exact text.
+7. **Phone check of the new Recovery Backup** (owner makes one full backup and
+   reports whether it succeeds). Still required by the readiness gate (§5) and
+   not recorded.
+8. **The screen-open crash test** planned at the start of session A: still
+   wanted? Its October exemption from Codex review conflicts with the current
+   `CLAUDE.md`, so the owner should confirm it.
+9. **Requirement 8 (this project before the Memory Assistant repair):**
+   `project-plan.md` still says so, but memory and recall work proceeded in
+   November. The owner should confirm the current order.
+10. **The unreviewed size limits** in §2A.7: review them now, or with stage 4a.
+
+### 2A.10 Recommended next assignment: stage 4a, streaming restore into current storage
+
+**Starts only after the owner approves decision 1, and answers decision 2.**
+
+- **Goal:** any Recovery Backup that the app can create can also be restored,
+  with no 64 MiB limit, and no step holding the whole chat set in memory.
+- **Scope:**
+  - Read the backup's chats one message at a time into a staged database
+    (`StagedChatDatabase`).
+  - Check the staged set, and plan replace and merge restores from it
+    (`ChatMergePlanner` rules unchanged, plus the duplicate fix if approved).
+  - Keep the rollback copy of the current chats as a byte copy of the live
+    files, not a rebuilt in-memory set.
+  - Write chats into today's storage one at a time.
+  - Stream ZIP entries and hashes in `ChatRestoreManager`.
+  - Remove `WHOLE_READ_RESTORE_CHATS_JSON_BYTES` and the matching refusals
+    (package validation and `DamagedChatBackupReader`).
+  - Keep the existing journal and startup recovery.
+  - Leave every other backup category's behavior unchanged.
+- **Out of scope:**
+  - the database commit target and `chats.db` repair (4b),
+  - migration, Human-Readable Backup, chat saving,
+  - any change to what the user sees.
+
+  New or changed messages or log lines need the owner's approval first.
+- **Done when:**
+  - A backup over 64 MiB restores on the emulator, both replacing and
+    merging, and a restored chat matches the original message by message.
+  - Backup formats v1, v2 and v3 and old-client conversions still restore.
+  - Rollback works at each step, and an interrupted restore finishes or is
+    undone at the next start with no mixed set.
+  - Attachments (PDFs and images), folders, settings and the other categories
+    restore as before.
+  - Heap is measured during restore of a large set, with one chat of at
+    least 5 MB and one message of at least 1 MB, and no step holds the whole
+    chat set.
+  - Every existing restore test still passes.
+  - Android Checks green and Codex review complete before merge (`CLAUDE.md`
+    §8).
+- **Known limitation, unchanged:** a single chat too large to be held in
+  memory as one stored value still cannot be written to today's storage. That
+  needs the database (stage 5 onward).
+
 ## 3. Investigation findings (why this is needed)
 
 *The rest of this file is the October 17–18 plan. Where it conflicts with §2,
@@ -1139,3 +1274,7 @@ large backup (§2A).
 > next session.
 
 Replace X and N with the next row of the table above.
+
+**Current next step (December 5 2026):** none is authorized yet. Start by
+reading §2A, then ask the owner the open decisions in §2A.9, beginning with
+decision 1. If the owner approves 4a, the assignment is §2A.10.
