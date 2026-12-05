@@ -173,14 +173,21 @@ h2{font-size:18px;margin:28px 0 10px;font-weight:650}
 .dlg .da{display:flex;gap:10px}
 .dlg .da span{flex:1;text-align:center;padding:10px 0;border-radius:12px;background:var(--accent);color:var(--onAccent);font-weight:600}
 /* glowing border, only for Vibrant */
-.gb .bb,.gi .cmp,.gc .mc,.gc .dlg,.gh .hd{border:var(--gw) solid var(--glow);box-shadow:0 0 var(--gs) var(--glow)}
+.gb .bb,.gi .cmp,.gc .mc,.gc .dlg{border:var(--gw) solid transparent;box-shadow:0 0 var(--gs) var(--glow)}
+.gb .bb.ai{background:linear-gradient(var(--aiBubble),var(--aiBubble)) padding-box,var(--edge) border-box}
+.gb .bb.me{background:linear-gradient(var(--userBubble),var(--userBubble)) padding-box,var(--edge) border-box}
+.gi .cmp{background:linear-gradient(var(--input),var(--input)) padding-box,var(--edge) border-box}
+.gc .mc,.gc .dlg{background:linear-gradient(var(--raised),var(--raised)) padding-box,var(--edge) border-box}
+.gh .hd{border-bottom:var(--gw) solid;border-image:var(--edge) 1;box-shadow:0 0 var(--gs) var(--glow)}
+.gstrip{height:22px;border-radius:11px;border:1px solid var(--line)}
+.gcols{display:flex;flex-wrap:wrap;gap:10px 18px}
 .gh .hd{border-width:0 0 var(--gw) 0}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Palette Designer</h1>
-  <p class="lead">Tap anything on a phone to change its color. Changes save as you go. Calm palettes have no glowing border; Vibrant ones can.</p>
+  <p class="lead">Tap anything on a phone to change its color. Changes save as you go. Calm palettes have no glowing border; Vibrant ones can, in up to three blended colors.</p>
 
   <div class="bar">
     <input class="field grow" id="pName" aria-label="Palette name" placeholder="Palette name">
@@ -288,7 +295,10 @@ const $ = id => document.getElementById(id);
 
 /* ---------- palettes ---------- */
 const CURRENT = {id: "current", name: "The app today", kind: "current", from: "app", note: "", colors: Object.fromEntries(ORDER.map(k => [k, COLORS[k].def])), flags: {}, glow: null};
-const defGlow = c => ({on: true, color: c || "#d7d0f2", strength: 50, width: 1.5, areas: {bubbles: true, input: true, cards: true, header: false}});
+// A Vibrant border blends up to three colors around each shape; the glow is the soft light around it.
+const defGlow = (c, e2, e3) => ({on: true, edges: [c || "#d7d0f2", e2 || c || "#d7d0f2", e3 || c || "#d7d0f2"], count: 3, angle: 135, color: c || "#d7d0f2", strength: 50, width: 1.5, areas: {bubbles: true, input: true, cards: true, header: false}});
+const EDGE_NAMES = ["Border color 1", "Border color 2", "Border color 3"];
+const edgeCss = g => { const e = g.edges.slice(0, g.count); return e.length === 1 ? `linear-gradient(${e[0]},${e[0]})` : `linear-gradient(${g.angle}deg,${e.join(",")})`; };
 // Suggestions can also be built into the page here; Claude normally adds them to storage instead.
 const BUILT_IN_SUGGESTIONS = [];
 let mine = [], sugg = [];
@@ -304,7 +314,8 @@ function clean(p, from) {
   for (const k of ORDER) { const f = p.flags && p.flags[k]; if (f && (f.bad || f.note)) out.flags[k] = {bad: !!f.bad, note: String(f.note || "").slice(0, 500)}; }
   const g = p.glow && typeof p.glow === "object" ? p.glow : {};
   const gc = parse(g.color);
-  out.glow = {on: g.on !== false, color: gc ? fmt(gc) : out.colors.accent, strength: Math.max(0, Math.min(100, Number(g.strength ?? 50))), width: Math.max(0.5, Math.min(4, Number(g.width ?? 1.5))), areas: {}};
+  const ed = Array.isArray(g.edges) ? g.edges : [];
+  out.glow = {on: g.on !== false, edges: [0, 1, 2].map(i => { const c = parse(ed[i]) || parse(ed[0]) || gc || parse(out.colors.accent); return fmt(c); }), count: [1, 2, 3].includes(Number(g.count)) ? Number(g.count) : 3, angle: Math.max(0, Math.min(359, Number(g.angle ?? 135))), color: gc ? fmt(gc) : out.colors.accent, strength: Math.max(0, Math.min(100, Number(g.strength ?? 50))), width: Math.max(0.5, Math.min(4, Number(g.width ?? 1.5))), areas: {}};
   for (const [a] of GLOW_AREAS) out.glow.areas[a] = g.areas ? !!g.areas[a] : defGlow().areas[a];
   return out;
 }
@@ -371,14 +382,15 @@ function syncRows() {
   });
   const g = p.glow, gb = $("glow");
   if (g && !gb.hidden) {
-    const sw = gb.querySelector(".sw i"); if (sw) sw.style.background = g.color;
-    gb.querySelectorAll("[data-out]").forEach(e => e.textContent = e.dataset.out === "strength" ? g.strength + "%" : g.width + "px");
+    gb.querySelectorAll("[data-out]").forEach(e => e.textContent = e.dataset.out === "strength" ? g.strength + "%" : e.dataset.out === "angle" ? g.angle + "°" : g.width + "px");
+    gb.querySelectorAll("[data-gsw]").forEach(e => { const k = e.dataset.gsw; e.style.background = k === "color" ? g.color : g.edges[+k.slice(1)]; });
+    const st = gb.querySelector("[data-gstrip]"); if (st) st.style.background = edgeCss(g);
   }
 }
 function newPalette(kind) {
   const base = cur();
   const p = clean({...JSON.parse(JSON.stringify(base)), id: uid(), name: kind === "vibrant" ? "New vibrant palette" : "New calm palette", kind, note: "", flags: {}}, "you");
-  if (kind === "vibrant" && base.kind !== "vibrant") p.glow = defGlow(p.colors.accent);
+  if (kind === "vibrant" && base.kind !== "vibrant") p.glow = defGlow(p.colors.accent, p.colors.selFill, p.colors.userBubble);
   mine.push(p); openId = p.id; persist(p); renderAll();
   $("pName").focus(); $("pName").select();
 }
@@ -452,7 +464,7 @@ function phone(p, scr, owner) {
   let cls = "sc", gv = "";
   if (p.kind === "vibrant" && p.glow && p.glow.on) {
     for (const [a, , c] of GLOW_AREAS) if (p.glow.areas[a]) cls += " " + c;
-    gv = `;--glow:${p.glow.color};--gw:${p.glow.width}px;--gs:${Math.round(p.glow.strength * 0.24)}px`;
+    gv = `;--edge:${edgeCss(p.glow)};--glow:${p.glow.color};--gw:${p.glow.width}px;--gs:${Math.round(p.glow.strength * 0.24)}px`;
   }
   return `<div class="ph"><div class="${cls}" style="${vars}${gv}" data-owner="${owner}">${SCREEN_HTML[scr]()}</div></div>`;
 }
@@ -500,7 +512,7 @@ function renderGroups() {
 function renderSheet() {
   if (!sheetKey) return;
   $("shTitle").textContent = COLORS[sheetKey].name;
-  $("shBody").innerHTML = rowHtml(cur(), sheetKey, true) + (editable(cur()) ? "" : `<p class="cwhere">${cur().from === "claude" ? "This is Claude's suggestion." : "These are the app's colors today."} Make your own copy to change it.</p><button class="btn strong" data-mine="1">Make my own copy</button>`);
+  $("shBody").innerHTML = rowHtml(cur(), sheetKey, true) + (cur().kind === "vibrant" ? `<button class="btn" data-goglow="1">Change the glowing border</button> ` : "") + (editable(cur()) ? "" : `<p class="cwhere">${cur().from === "claude" ? "This is Claude's suggestion." : "These are the app's colors today."} Make your own copy to change it.</p><button class="btn strong" data-mine="1">Make my own copy</button>`);
 }
 function openSheet(k) { sheetKey = k; renderSheet(); $("sheet").classList.add("open"); light(k); }
 function closeSheet() { sheetKey = null; $("sheet").classList.remove("open"); light(null); }
@@ -511,9 +523,13 @@ function renderGlow() {
   $("glowH").hidden = $("glow").hidden = !show;
   if (!show) return;
   const g = p.glow, ro = editable(p) ? "" : " disabled";
-  const c = parse(g.color);
+  const pick = (key, label, val, hide) => `<label${hide ? " hidden" : ""}><span class="sw" style="width:40px;height:40px"><i data-gsw="${key}" style="background:${val}"></i><input type="color" data-g="${key}" value="${rgbOnly(parse(val))}"${ro} aria-label="${label}"></span> ${label} <input class="hex" data-gh="${key}" value="${rgbOnly(parse(val))}"${ro} aria-label="${label} hex code"></label>`;
   $("glow").innerHTML = `<label><input type="checkbox" data-g="on"${g.on ? " checked" : ""}${ro}> Show the glowing border</label>
-    <label><span class="sw" style="width:40px;height:40px"><i style="background:${fmt(c)}"></i><input type="color" data-g="color" value="${rgbOnly(c)}"${ro} aria-label="Glow color"></span> Glow color <input class="hex" data-g="hex" value="${rgbOnly(c)}"${ro} aria-label="Glow color hex code"></label>
+    <div class="gstrip" data-gstrip style="background:${edgeCss(g)}"></div>
+    <div class="gcols"><span>Colors in the border</span><div class="seg" role="group" aria-label="Colors in the border">${[1, 2, 3].map(n => `<button data-gcount="${n}" aria-pressed="${g.count === n}"${ro}>${n}</button>`).join("")}</div></div>
+    <div class="gcols">${[0, 1, 2].map(i => pick("e" + i, EDGE_NAMES[i], g.edges[i], i >= g.count)).join("")}</div>
+    <label${g.count === 1 ? " hidden" : ""}>Blend direction <input type="range" min="0" max="359" data-g="angle" value="${g.angle}"${ro}> <span data-out="angle">${g.angle}°</span></label>
+    ${pick("color", "Glow color", g.color)}
     <label>Brightness <input type="range" min="0" max="100" data-g="strength" value="${g.strength}"${ro}> <span data-out="strength">${g.strength}%</span></label>
     <label>Border thickness <input type="range" min="0.5" max="4" step="0.5" data-g="width" value="${g.width}"${ro}> <span data-out="width">${g.width}px</span></label>
     <div class="where">${GLOW_AREAS.map(([a, n]) => `<label><input type="checkbox" data-ga="${a}"${g.areas[a] ? " checked" : ""}${ro}> ${n}</label>`).join("")}</div>`;
@@ -560,7 +576,7 @@ function describe(p) {
   const kind = p.kind === "current" ? "The app's colors today" : p.kind === "vibrant" ? "Vibrant" : "Calm";
   let t = `PALETTE: ${p.name} (${kind}${p.from === "claude" ? ", Claude's suggestion" : ""})\n`;
   if (p.note) t += `Note: ${p.note}\n`;
-  if (p.kind === "vibrant" && p.glow) t += p.glow.on ? `Glowing border: on, color ${p.glow.color}, brightness ${p.glow.strength}%, thickness ${p.glow.width}px, on: ${GLOW_AREAS.filter(([a]) => p.glow.areas[a]).map(a => a[1].toLowerCase()).join(", ") || "nothing"}\n` : "Glowing border: off\n";
+  if (p.kind === "vibrant" && p.glow) t += p.glow.on ? `Glowing border: on, border colors ${p.glow.edges.slice(0, p.glow.count).join(", ")}${p.glow.count > 1 ? ` blended at ${p.glow.angle}°` : ""}, glow color ${p.glow.color}, brightness ${p.glow.strength}%, thickness ${p.glow.width}px, on: ${GLOW_AREAS.filter(([a]) => p.glow.areas[a]).map(a => a[1].toLowerCase()).join(", ") || "nothing"}\n` : "Glowing border: off\n";
   for (const [g, list] of GROUPS) {
     t += `\n${g}\n`;
     for (const [k] of list) {
@@ -600,7 +616,7 @@ function fromOld(name, e) {
   const colors = {...CURRENT.colors};
   for (const [o, n] of Object.entries(map)) if (parse(d[o])) colors[n] = d[o];
   const vib = (e.style || "vibrant") === "vibrant";
-  return {name: (name || "Earlier palette") + " (from the old tool)", kind: vib ? "vibrant" : "calm", colors, glow: vib ? {...defGlow(d.glow || colors.accent)} : null};
+  return {name: (name || "Earlier palette") + " (from the old tool)", kind: vib ? "vibrant" : "calm", colors, glow: vib ? {...defGlow(parse(d.edge1) ? d.edge1 : colors.accent, parse(d.edge2) ? d.edge2 : null, parse(d.edge3) ? d.edge3 : null), color: parse(d.glow) ? d.glow : colors.accent} : null};
 }
 function importOldLocal() {
   try {
@@ -625,32 +641,37 @@ function onInput(e, live) {
     else if (f === "op") setColor(k, fmt({...c, a: Number(t.value) / 100}), live);
     return;
   }
-  const g = t.dataset.g, ga = t.dataset.ga;
-  if (g || ga) change(p => {
+  const g = t.dataset.g, ga = t.dataset.ga, gh = t.dataset.gh;
+  if (g || ga || gh) change(p => {
     if (ga) p.glow.areas[ga] = t.checked;
     else if (g === "on") p.glow.on = t.checked;
-    else if (g === "color") p.glow.color = parse(t.value) ? t.value : p.glow.color;
-    else if (g === "hex") { if (parse(t.value) && t.value.replace("#", "").length >= 6) p.glow.color = fmt(parse(t.value)); }
+    else if (g === "color" || /^e[012]$/.test(g) || gh) {
+      const key = g || gh, v = parse(t.value);
+      if (!v || t.value.replace("#", "").length < 6) return;
+      if (key === "color") p.glow.color = fmt(v); else p.glow.edges[+key.slice(1)] = fmt(v);
+    }
     else p.glow[g] = Number(t.value);
-  }, live, "g:" + (g || ga));
+  }, live, "g:" + (g || ga || gh));
 }
 // Text boxes save on every keystroke but redraw only when focus leaves, so typing is not interrupted.
 document.addEventListener("input", e => {
   const t = e.target;
   if (t.dataset.f === "note") { const p = cur(); if (!editable(p)) return; snap(p, "n:" + t.dataset.k); p.flags[t.dataset.k] = {...(p.flags[t.dataset.k] || {}), note: t.value}; persist(p); return; }
-  if (t.dataset.f === "hex" || t.dataset.g === "hex") return;
-  if (t.matches("[data-f=pick],[data-f=op],[data-g=color],[data-g=strength],[data-g=width]")) onInput(e, true);
+  if (t.dataset.f === "hex" || t.dataset.gh) return;
+  if (t.matches("[data-f=pick],[data-f=op],[data-g=color],[data-g=e0],[data-g=e1],[data-g=e2],[data-g=strength],[data-g=width],[data-g=angle]")) onInput(e, true);
   else if (t.matches("[data-g],[data-ga]")) onInput(e);
 });
 // When a drag or a typed code is finished, the full redraw happens.
 document.addEventListener("change", e => {
   const t = e.target;
   if (t.dataset.f === "note") renderAll();
-  else if (t.dataset.f === "hex" || t.dataset.g === "hex") onInput(e);
-  else if (t.matches("[data-f=pick],[data-f=op],[data-g=color],[data-g=strength],[data-g=width]")) renderAll();
+  else if (t.dataset.f === "hex" || t.dataset.gh) onInput(e);
+  else if (t.matches("[data-f=pick],[data-f=op],[data-g=color],[data-g=e0],[data-g=e1],[data-g=e2],[data-g=strength],[data-g=width],[data-g=angle]")) renderAll();
 });
 document.addEventListener("click", e => {
   const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.gcount) { const n = +t.dataset.gcount; change(p => { p.glow.count = n; }, false, "g:count"); return; }
+  if (t.dataset.goglow) { closeSheet(); $("glowH").scrollIntoView({behavior: "smooth"}); return; }
   if (t.dataset.mine) { $("bMine").click(); return; }
   if (t.dataset.f === "bad") { const k = t.dataset.k; change(p => { const f = p.flags[k] || {}; p.flags[k] = {...f, bad: !f.bad}; }); return; }
   if (t.dataset.scr) { screen = t.dataset.scr; renderTop(); renderStage(); return; }
@@ -660,8 +681,8 @@ document.addEventListener("click", e => {
 });
 $("checks").addEventListener("click", e => { const b = e.target.closest("button[data-k]"); if (b) openSheet(b.dataset.k); });
 $("pName").addEventListener("input", () => { const p = cur(); if (!editable(p)) return; snap(p, "name"); p.name = $("pName").value.slice(0, 80) || "Untitled palette"; persist(p); renderLibrary(); renderStage(); });
-$("kCalm").onclick = () => change(p => { p.kind = "calm"; });
-$("kVib").onclick = () => change(p => { p.kind = "vibrant"; if (!p.glow) p.glow = defGlow(p.colors.accent); });
+$("kCalm").onclick = () => change(p => { p.kind = "calm"; if (p.name === "New vibrant palette") p.name = "New calm palette"; });
+$("kVib").onclick = () => change(p => { p.kind = "vibrant"; if (p.name === "New calm palette") p.name = "New vibrant palette"; if (!p.glow) p.glow = defGlow(p.colors.accent, p.colors.selFill, p.colors.userBubble); });
 $("bNew").onclick = () => newPalette(cur().kind === "vibrant" ? "vibrant" : "calm");
 $("bDup").onclick = () => duplicate(cur(), cur().from === "app" ? "My palette" : null);
 $("bMine").onclick = () => duplicate(cur(), cur().from === "claude" ? cur().name + " (my version)" : "My palette");
