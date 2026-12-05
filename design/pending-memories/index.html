@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pending Memories Redesign — Unapproved Proposal</title>
+<style>
+body { margin: 0; padding: 32px 20px 64px; font-family: system-ui, sans-serif; background: #f6f5f9; color: #1d1c26; line-height: 1.55; }
+main { max-width: 1240px; margin: 0 auto; }
+.warn { background: #fff4dc; border: 1px solid #e0bf73; border-radius: 10px; padding: 14px 18px; }
+.shots { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+figure { margin: 0; flex: 1 1 340px; max-width: 390px; }
+figure img { width: 100%; border-radius: 12px; border: 1px solid #d8d6e2; }
+figcaption { font-size: 14px; margin-top: 6px; }
+h2 { margin-top: 36px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Pending Memories Redesign</h1>
+
+<div class="warn">
+<p><strong>Status: unapproved proposal, saved for later.</strong> The owner has not approved this design, its wording or its look. It was saved so the work is not lost. Nothing here may be built until the owner reviews it and approves each open item below.</p>
+<p>The mockup's colors, sizes and fonts are typed directly into these pages so they can be viewed on their own. They are not the app's styles. Do not copy them. An implementation takes its appearance from the shared styles in <code>ui-style-guide.md</code>. These pages show layout, content and behavior only.</p>
+</div>
+
+<h2>Screens</h2>
+<div class="shots">
+<figure><a href="list-view.html"><img src="list-view.png" alt="List of collapsed pending memory cards"></a><figcaption><a href="list-view.html">List view</a>: collapsed cards.</figcaption></figure>
+<figure><a href="expanded-editing.html"><img src="expanded-editing.png" alt="A pending memory card expanded for editing"></a><figcaption><a href="expanded-editing.html">Expanded for editing</a>: a card with no possible matches.</figcaption></figure>
+<figure><a href="expanded-matches.html"><img src="expanded-matches.png" alt="A pending memory card expanded with its possible matches"></a><figcaption><a href="expanded-matches.html">Expanded with possible matches</a>: the second saved memory is shown marked as replaced.</figcaption></figure>
+</div>
+
+<h2>What the owner said in the design discussion</h2>
+<p>These are the owner's own statements and preferences from the discussion. They still need confirmation before building.</p>
+<ul>
+<li>The current pending screen and its review screen look bad and take too many taps. The action buttons are unwieldy, and the possible-match banner is ugly.</li>
+<li>Only the pending memories screen is in scope. The regular memory screens are not to be changed.</li>
+<li>Swipe right to accept and swipe left to discard. If the user edited a memory and then discards it, everything is discarded, edits included. If they accept it, it is saved exactly as it is, with their edits.</li>
+<li>Tapping a card expands it in place, so the memory can be edited right on the screen without opening another screen. Swiping still works.</li>
+<li>Cards with possible matches also expand in place. They still need an indicator that they need review, but a cleaner one.</li>
+<li>The card should show the memory's type and its scope. The owner liked the icon in the upper right corner that shows what kind of memory it is.</li>
+<li>When a card with possible matches is expanded, the older matching memories are shown, can be edited right there, and each has its own delete. That replaces a separate "edit old memory" button.</li>
+<li>The current three resolution buttons are confusing. They also have no way to delete just the newer memory.</li>
+<li>Accepting the pending memory only saves it. Each older memory is handled on its own card: delete it, mark it as replaced (supersede), or keep both. The owner prefers the name "Save Both" over "do nothing" for keeping both.</li>
+<li>Supersede can be explained in a help section later. Users should be able to edit memories themselves rather than pick from abstract operations.</li>
+</ul>
+
+<h2>Still undecided</h2>
+<ul>
+<li>All wording in the mockup that the owner has not given, including "Mark Replaced", "Undo", "Editing", "2 Matches", "Saved", "Replaced", "Possible Matches" and the swipe hint.</li>
+<li>Where "Save Both" appears. The mockup does not show it yet; keeping both is currently what happens when nothing is done to an older memory.</li>
+<li>Whether the expanded card keeps Accept and Discard buttons in addition to swiping.</li>
+<li>How the possible-match indicator looks on the collapsed card.</li>
+<li>Which fields show on the collapsed card (for example whether word count, tokens and importance appear).</li>
+<li>The overall look. The owner has not reviewed this mockup.</li>
+</ul>
+</main>
+</body>
+</html>

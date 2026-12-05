@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pending Memories List</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body { margin: 0; font-family: 'Inter', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: #9B8AFB; } a:hover { color: #B4A7FC; }
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0B0B13; display: flex; flex-direction: column; overflow: hidden">
+
+  <!-- Status bar -->
+  <div style="height: 44px; padding: 0 20px; display: flex; align-items: center; justify-content: flex-end; gap: 6px">
+    <div style="width: 4px; height: 4px; background: #6FCF8E; border-radius: 50%"></div>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="#8886A0" aria-hidden="true"><path d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3a4.24 4.24 0 00-6 0zm-4-4l2 2a7.07 7.07 0 0110 0l2-2C15.14 9.14 8.87 9.14 5 13z"/></svg>
+    <span style="font-size: 11px; color: #8886A0; font-weight: 600; margin-left: 4px">46</span>
+  </div>
+
+  <!-- Header -->
+  <div style="padding: 4px 20px 16px; display: flex; align-items: center; gap: 14px">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ECEAF4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M15 18l-6-6 6-6"/>
+    </svg>
+    <div style="flex: 1; font-size: 20px; font-weight: 700; color: #ECEAF4; letter-spacing: -0.3px">Pending Memories</div>
+    <div style="background: #1E1D2E; border-radius: 10px; padding: 3px 10px; font-size: 12px; font-weight: 600; color: #9B8AFB">12</div>
+  </div>
+
+  <!-- Swipe hint -->
+  <div style="padding: 0 20px 14px; display: flex; align-items: center; gap: 8px">
+    <div style="display: flex; align-items: center; gap: 4px">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5C5A72" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 15l-6-6-6 6"/></svg>
+    </div>
+    <span style="font-size: 11px; color: #4A485E; letter-spacing: 0.3px">SWIPE RIGHT TO ACCEPT  ·  LEFT TO DISCARD</span>
+  </div>
+
+  <!-- Cards -->
+  <div style="flex: 1; overflow-y: auto; padding: 0 14px 20px; display: flex; flex-direction: column; gap: 10px">
+
+    <!-- Card 1: Clean — Gardening -->
+    <div style="background: #131320; border: 1px solid #1F1F32; border-radius: 14px; padding: 14px 16px; position: relative; overflow: hidden">
+      <div style="position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; background: #7B6CF0; border-radius: 0 3px 3px 0; opacity: 0.7"></div>
+      <!-- Top meta row -->
+      <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 10px">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6B6880" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M6 21v-2a4 4 0 014-4h4a4 4 0 014 4v2"/></svg>
+        <span style="font-size: 11px; color: #6B6880; font-weight: 500">Personal</span>
+        <span style="font-size: 11px; color: #2E2D40">·</span>
+        <span style="font-size: 11px; color: #6B6880; font-weight: 500">Experience</span>
+        <div style="flex: 1"></div>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4DAA6D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+      </div>
+      <!-- Title -->
+      <div style="font-size: 15px; font-weight: 600; color: #E8E6F0; margin-bottom: 5px; letter-spacing: -0.1px">Spring Gardening Plans</div>
+      <!-- Body preview -->
+      <div style="font-size: 13px; color: #7D7A94; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden">Planning a raised-bed vegetable garden for spring. Wants to grow three kinds of heirloom tomatoes. Prefers organic methods and companion planting with basil and marigolds.</div>
+      <!-- Tags -->
+      <div style="margin-top: 10px; font-size: 11px; color: #4A485E; letter-spacing: 0.2px">gardening · tomatoes · spring plans</div>
+    </div>
+
+    <!-- Card 2: Has matches — Piano -->
+    <div style="background: #131320; border: 1px solid #2D2619; border-radius: 14px; padding: 14px 16px; position: relative; overflow: hidden">
+      <div style="position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; background: #C49545; border-radius: 0 3px 3px 0; opacity: 0.8"></div>
+      <!-- Top meta row -->
+      <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 10px">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6B6880" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M6 21v-2a4 4 0 014-4h4a4 4 0 014 4v2"/></svg>
+        <span style="font-size: 11px; color: #6B6880; font-weight: 500">Personal</span>
+        <span style="font-size: 11px; color: #2E2D40">·</span>
+        <span style="font-size: 11px; color: #6B6880; font-weight: 500">Skill</span>
+        <div style="flex: 1"></div>
+        <div style="display: flex; align-items: center; gap: 5px; background: #1E1A12; border: 1px solid #2D2619; border-radius: 8px; padding: 2px 8px 2px 6px">
+          <div style="width: 5px; height: 5px; background: #C49545; border-radius: 50%"></div>
+          <span style="font-size: 10px; color: #C49545; font-weight: 600; letter-spacing: 0.2px">2 MATCHES</span>
+        </div>
+      </div>
+      <!-- Title -->
+      <div style="font-size: 15px; font-weight: 600; color: #E8E6F0; margin-bottom: 5px; letter-spacing: -0.1px">Learning Piano</div>
+      <!-- Body preview -->
+      <div style="font-size: 13px; color: #7D7A94; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden">Has been learning piano for about a year and practices most evenings. Reads sheet music slowly and prefers explanations that use chord shapes and intervals rather than note names.</div>
+      <!-- Tags -->
+      <div style="margin-top: 10px; font-size: 11px; color: #4A485E; letter-spacing: 0.2px">music · piano</div>
+    </div>
+
+    <!-- Card 3: Clean — Cooking -->
+    <div style="background: #131320; border: 1px solid #1F1F32; border-radius: 14px; padding: 14px 16px; position: relative; overflow: hidden">
+      <div style="position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; background: #7B6CF0; border-radius: 0 3px 3px 0; opacity: 0.7"></div>
+      <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 10px">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6B6880" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+        <span style="font-size: 11px; color: #6B6880; font-weight: 500">Shared</span>
+        <span style="font-size: 11px; color: #2E2D40">·</span>
+        <span style="font-size: 11px; color: #6B6880; font-weight: 500">Preference</span>
+        <div style="flex: 1"></div>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4DAA6D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+      </div>
+      <div style="font-size: 15px; font-weight: 600; color: #E8E6F0; margin-bottom: 5px; letter-spacing: -0.1px">Cooking Style</div>
+      <div style="font-size: 13px; color: #7D7A94; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden">Enjoys Mediterranean cooking and experiments with new recipes on weekends. Prefers recipes that take under 45 minutes. Avoids overly spicy food but likes bold herbs.</div>
+      <div style="margin-top: 10px; font-size: 11px; color: #4A485E; letter-spacing: 0.2px">cooking · mediterranean · recipes</div>
+    </div>
+
+    <!-- Card 4: Checking — Work -->
+    <div style="background: #131320; border: 1px solid #1F1F32; border-radius: 14px; padding: 14px 16px; position: relative; overflow: hidden">
+      <div style="position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; background: #7B6CF0; border-radius: 0 3px 3px 0; opacity: 0.7"></div>
+      <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 10px">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6B6880" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M6 21v-2a4 4 0 014-4h4a4 4 0 014 4v2"/></svg>
+        <span style="font-size: 11px; color: #6B6880; font-weight: 500">Personal</span>
+        <span style="font-size: 11px; color: #2E2D40">·</span>
+        <span style="font-size: 11px; color: #6B6880; font-weight: 500">Fact</span>
+        <div style="flex: 1"></div>
+        <div style="width: 13px; height: 13px; border: 2px solid #2E2D40; border-top-color: #6B6880; border-radius: 50%; animation: spin 0.9s linear infinite"></div>
+      </div>
+      <div style="font-size: 15px; font-weight: 600; color: #E8E6F0; margin-bottom: 5px; letter-spacing: -0.1px">Work Schedule</div>
+      <div style="font-size: 13px; color: #7D7A94; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden">Works remotely as a software developer. Usually available Monday through Friday, prefers meetings in the afternoon.</div>
+      <div style="margin-top: 10px; font-size: 11px; color: #4A485E; letter-spacing: 0.2px">work · schedule · remote</div>
+    </div>
+
+    <!-- Card 5: Partial visibility — Reading -->
+    <div style="background: #131320; border: 1px solid #1F1F32; border-radius: 14px; padding: 14px 16px; position: relative; overflow: hidden">
+      <div style="position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; background: #7B6CF0; border-radius: 0 3px 3px 0; opacity: 0.7"></div>
+      <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 10px">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6B6880" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M6 21v-2a4 4 0 014-4h4a4 4 0 014 4v2"/></svg>
+        <span style="font-size: 11px; color: #6B6880; font-weight: 500">Personal</span>
+        <span style="font-size: 11px; color: #2E2D40">·</span>
+        <span style="font-size: 11px; color: #6B6880; font-weight: 500">Preference</span>
+        <div style="flex: 1"></div>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4DAA6D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+      </div>
+      <div style="font-size: 15px; font-weight: 600; color: #E8E6F0; margin-bottom: 5px; letter-spacing: -0.1px">Reading Preferences</div>
+      <div style="font-size: 13px; color: #7D7A94; line-height: 1.55">Prefers science fiction and fantasy novels. Reads before bed most nights...</div>
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>
