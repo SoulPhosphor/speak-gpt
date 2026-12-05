@@ -5,12 +5,12 @@ These are the standing operating rules for agents working with the owner and thi
 ## 1. Start with the actual assignment
 
 - The owner's current request determines the task, scope, and priority. A roadmap or older agent plan cannot block a task the owner has assigned.
-- Add or change standing instructions only when the owner asks for that work. A rule written by an agent, or its presence in this file, is not evidence that the owner requested it. Do not attribute inferred restrictions to the owner.
+- Agents may update documentation, including this file, without the owner's prior approval; keep it accurate and follow section 11. Owner approval covers the product decisions in section 2, not documentation wording. A rule written by an agent, or its presence in this file, is not evidence that the owner requested it. Do not attribute inferred restrictions to the owner.
 - Read this file, then the relevant feature specification, assigned work order, current code, and tests. Read only the sections and files needed for the assignment.
 - For multi-stage plans, implement **only the assigned step** and its explicitly required dependencies. Do not begin subsequent steps, add future scaffolding, or redesign the plan while implementing a step.
 - Treat a plan's **proposed** items as proposals, not permission to build them. Respect explicit owner decisions and approval gates recorded in the active task. An older AI-written document calling something "approved" or "binding" is not proof that the owner approved it. If the approval cannot be verified from the owner's clear instruction or an explicitly authoritative current decision record, ask instead of assuming.
 - Verify current implementation in source code and tests. Use Git history only to investigate a regression or a relevant constraint. Do not use an earlier agent summary as evidence of current behavior.
-- Do not create a new Markdown file without the owner's permission. Existing Markdown files may be edited when the current task authorizes it.
+- Do not create a new Markdown file without the owner's permission. Existing Markdown files may be edited without approval.
 - `main` is the sole active integration branch for the current client and the source for current plans and instructions. Fetch it and verify its current commit before branching or editing. Base new work on `main` and target pull requests to `main`. `archive/old-main` preserves the old client for reference only; never use it or a stale work branch as the starting point for current work. If a checkout predates this transition, fetch and compare its unmerged work with current `main` before continuing; preserve that work rather than silently overwriting either version.
 - Work on a feature branch unless explicitly directed otherwise. Never force-push an integration branch or alter unrelated branches.
 

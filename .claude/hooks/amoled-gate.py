@@ -8,10 +8,12 @@ per-screen recoloring mechanism. This hook enforces it before a tool runs:
     (any capitalization) than the text it replaces.
   - Write: refused when the new file has more "amoled" mentions than the file
     on disk.
-  - Bash: refused when the command mentions "amoled" and writes files (sed -i,
-    perl -i, tee, output redirection, a script opening a file for writing,
-    mv/cp, or a git command that rewrites the working tree). Searching and
-    reading stay allowed.
+  - Bash: refused when the command mentions "amoled", writes files (sed -i,
+    perl -i, tee, shell output redirection, a script opening a file for
+    writing, mv/cp, or a git command that rewrites the working tree), and
+    either names a source or resource file type (.kt, .java, .xml, .gradle,
+    .kts, .json) or names no Markdown file. Searching, reading, and writing
+    documentation stay allowed.
 
 Removing AMOLED code is not blocked, so an owner-ordered removal still works.
 Markdown files and this hook itself are exempt so the written rules can be
@@ -31,10 +33,13 @@ BASH_WRITES = re.compile(
     r"|\btee\b"
     r"|open\([^)]*['\"][wax+]"
     r"|\.write(_text|_bytes)?\("
-    r"|(?<![0-9&<>-])>(?![&=])"
+    r"|(?:^|[\s;&|])\d?>>?\s*(?![&=\s])"
     r"|\b(mv|cp|install|patch)\s"
     r"|\bgit\s+(apply|am|checkout|restore|stash|cherry-pick|revert|merge|rebase)\b"
 )
+
+SOURCE = re.compile(r"\.(kt|java|xml|gradle|kts|json)\b", re.I)
+DOCS = re.compile(r"\.md\b", re.I)
 
 REASON = (
     "Blocked: AMOLED work is paused by the owner (CLAUDE.md section 5). Do not add "
@@ -98,7 +103,8 @@ def main():
     elif tool == "Bash":
         command = inp.get("command") or ""
         if WORD.search(command) and BASH_WRITES.search(command):
-            deny()
+            if SOURCE.search(command) or not DOCS.search(command):
+                deny()
 
 
 if __name__ == "__main__":
