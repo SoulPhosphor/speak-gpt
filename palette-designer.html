@@ -82,6 +82,7 @@ h2{font-size:18px;margin:28px 0 10px;font-weight:650}
 .sw i{position:absolute;inset:0}
 .sw input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
 .cname{font-weight:600}
+.link{background:none;border:0;padding:4px 0;min-height:32px;text-decoration:underline;color:var(--ink);font-size:13px}
 .cwhere{font-size:13px;color:var(--dim)}
 .cctl{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .hex{width:118px;min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:16px}
@@ -171,7 +172,8 @@ h2{font-size:18px;margin:28px 0 10px;font-weight:650}
 .dlg .dt{color:var(--listText);font-size:20px;margin:0 0 10px}
 .dlg .db{color:var(--listMuted);font-size:14px;margin:0 0 18px}
 .dlg .da{display:flex;gap:10px}
-.dlg .da span{flex:1;text-align:center;padding:10px 0;border-radius:12px;background:var(--accent);color:var(--onAccent);font-weight:600}
+.dlg .da span{flex:1;text-align:center;padding:10px 0;border-radius:12px;background:var(--btnFill);color:var(--btnText);font-weight:600}
+.dlg .da span.b2{background:var(--btn2Fill);color:var(--btn2Text)}
 /* glowing border, only for Vibrant */
 .gb .bb,.gi .cmp,.gc .mc,.gc .dlg{border:var(--gw) solid transparent;box-shadow:var(--glowShadow)}
 .gb .bb.ai{background:linear-gradient(var(--aiBubble),var(--aiBubble)) padding-box,var(--edge) border-box}
@@ -257,8 +259,13 @@ const GROUPS = [
     ["input", "Message box", "Where you type", "appInputBackgroundColor", "#2b2930"],
     ["hint", "Hint text", "Faint text in empty boxes", "appSubtleTextColor (hint)", "#ffffff99"]]],
   ["Accent", [
-    ["accent", "Accent", "Icons, highlighted words, section titles, switches that are on, buttons", "colorPrimary", "#d7d0f2"],
-    ["onAccent", "Text on accent", "Button words, the dot in a switch that is on", "colorOnPrimary", "#1b1b1e"]]],
+    ["accent", "Accent", "Icons, highlighted words, section titles, switches that are on", "colorPrimary", "#d7d0f2"],
+    ["onAccent", "Dot in a switch that is on", "The round dot inside a switch that is on", "colorOnPrimary", "#1b1b1e"]]],
+  ["Buttons", [
+    ["btnFill", "Main buttons", "Okay, Save, Delete and other main choices", "main button fill (colorPrimary today)", "#d7d0f2"],
+    ["btnText", "Main button words", "Words on main buttons", "main button words (colorOnPrimary today)", "#1b1b1e"],
+    ["btn2Fill", "Cancel and Back buttons", "Buttons that back out", "Cancel and Back button fill (same as main buttons today)", "#d7d0f2"],
+    ["btn2Text", "Cancel and Back button words", "Words on Cancel and Back buttons", "Cancel and Back button words (same as main buttons today)", "#1b1b1e"]]],
   ["Text", [
     ["title", "Titles", "Screen titles and the drawer heading", "appTitleTextColor", "#ffffff"],
     ["rowTitle", "Row titles", "Names of settings and models", "appRowTitleColor", "#ffffffee"],
@@ -276,10 +283,17 @@ const GROUPS = [
     ["switchOffDot", "Switch dot when off", "The dot and rim of a switch that is off", "colorOutline", "#938f99"]]]];
 const COLORS = {}; const ORDER = [];
 for (const [g, list] of GROUPS) for (const [k, name, where, app, def] of list) { COLORS[k] = {name, where, app, def, group: g}; ORDER.push(k); }
+// Areas that are one color in the app: changing one changes the rest, unless it has been unlinked.
+const LINKS = [["page", "drawer", "userText"], ["raised", "aiBubble", "input"], ["accent", "userBubble", "aiText", "btnFill", "btn2Fill"], ["onAccent", "tabFill", "btnText", "btn2Text"], ["rowTitle", "text"], ["subtle", "hint"]];
+const GROUP_OF = {}; for (const g of LINKS) for (const k of g) GROUP_OF[k] = g;
+// The header's color is made from the page background with a little accent over it, as the app does.
+const headerFrom = c => { const a = parse(c.accent), pg = parse(c.page); return a && pg ? fmt(over({...a, a: 0.119}, pg)) : c.header; };
+const near = (x, y) => { const a = parse(x), b = parse(y); return a && b && Math.abs(a.r - b.r) < 3 && Math.abs(a.g - b.g) < 3 && Math.abs(a.b - b.b) < 3 && Math.abs(a.a - b.a) < 0.02; };
+const linkedWith = (p, k) => k === "header" || !GROUP_OF[k] || p.unlinked[k] ? [] : GROUP_OF[k].filter(m => m !== k && !p.unlinked[m]);
 const GLOW_AREAS = [["bubbles", "Message bubbles", "gb"], ["input", "Message box", "gi"], ["cards", "Cards and pop-ups", "gc"], ["header", "Header bars", "gh"]];
 const SCREENS = [["chat", "Chat"], ["drawer", "Drawer"], ["settings", "Settings"], ["models", "Model picker"], ["popup", "Pop-up"], ["all", "All screens"]];
 // Pairs checked for readability: [text, background, minimum ratio, plain description]
-const PAIRS = [["userText","userBubble",4.5,"Your message text on your bubble"],["aiText","aiBubble",4.5,"AI text on its bubble"],["hint","input",3,"Hint text in the message box"],["title","header",4.5,"Titles on header bars"],["accent","header",3,"Icons on header bars"],["rowTitle","page",4.5,"Row titles on the page"],["subtle","page",3,"Quiet text on the page"],["accent","page",3,"Accent on the page"],["listText","drawer",4.5,"Drawer names"],["listMuted","drawer",3,"Folder arrows in the drawer"],["accent","drawer",3,"Accent in the drawer"],["onAccent","accent",4.5,"Words on buttons"],["selText","selFill",4.5,"Words on the chosen tab"],["text","tabFill",4.5,"Words on other tabs"],["rowTitle","raised",4.5,"Model names on cards"],["listText","raised",4.5,"Pop-up titles"],["listMuted","raised",4.5,"Pop-up messages"]];
+const PAIRS = [["userText","userBubble",4.5,"Your message text on your bubble"],["aiText","aiBubble",4.5,"AI text on its bubble"],["hint","input",3,"Hint text in the message box"],["title","header",4.5,"Titles on header bars"],["accent","header",3,"Icons on header bars"],["rowTitle","page",4.5,"Row titles on the page"],["subtle","page",3,"Quiet text on the page"],["accent","page",3,"Accent on the page"],["listText","drawer",4.5,"Drawer names"],["listMuted","drawer",3,"Folder arrows in the drawer"],["accent","drawer",3,"Accent in the drawer"],["btnText","btnFill",4.5,"Words on main buttons"],["btn2Text","btn2Fill",4.5,"Words on Cancel and Back buttons"],["selText","selFill",4.5,"Words on the chosen tab"],["text","tabFill",4.5,"Words on other tabs"],["rowTitle","raised",4.5,"Model names on cards"],["listText","raised",4.5,"Pop-up titles"],["listMuted","raised",4.5,"Pop-up messages"]];
 
 /* ---------- color helpers ---------- */
 const parse = h => { h = String(h || "").trim().replace(/^#/, ""); if (h.length === 3) h = [...h].map(c => c + c).join(""); if (!/^[0-9a-f]{6}([0-9a-f]{2})?$/i.test(h)) return null; return {r: parseInt(h.slice(0,2),16), g: parseInt(h.slice(2,4),16), b: parseInt(h.slice(4,6),16), a: h.length === 8 ? parseInt(h.slice(6,8),16)/255 : 1}; };
@@ -294,7 +308,7 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const $ = id => document.getElementById(id);
 
 /* ---------- palettes ---------- */
-const CURRENT = {id: "current", name: "The app today", kind: "current", from: "app", note: "", colors: Object.fromEntries(ORDER.map(k => [k, COLORS[k].def])), flags: {}, glow: null, outline: null};
+const CURRENT = {id: "current", name: "The app today", kind: "current", from: "app", note: "", colors: Object.fromEntries(ORDER.map(k => [k, COLORS[k].def])), flags: {}, glow: null, outline: null, unlinked: {}};
 // A Calm palette's border: one color, no glow, off unless turned on.
 const defOutline = c => ({on: false, edges: [c || "#d7d0f2", c || "#d7d0f2", c || "#d7d0f2"], count: 1, angle: 135, color: c || "#d7d0f2", strength: 0, width: 1, areas: {bubbles: true, input: false, cards: false, header: false}});
 // The border settings that apply to a palette: the glowing border for Vibrant, the outline for Calm.
@@ -318,6 +332,12 @@ function clean(p, from) {
   const out = {id: String(p.id || uid()), name: String(p.name || "Untitled palette").slice(0, 80), kind: p.kind === "vibrant" ? "vibrant" : "calm", from, note: String(p.note || "").slice(0, 2000), colors: {}, flags: {}, glow: null, outline: null, updated: Number(p.updated) || 0};
   for (const k of ORDER) { const c = parse(p.colors && p.colors[k]); out.colors[k] = c ? fmt(c) : COLORS[k].def; }
   for (const k of ORDER) { const f = p.flags && p.flags[k]; if (f && (f.bad || f.note)) out.flags[k] = {bad: !!f.bad, note: String(f.note || "").slice(0, 500)}; }
+  out.unlinked = {};
+  if (p.unlinked && typeof p.unlinked === "object") { for (const k of ORDER) if (p.unlinked[k]) out.unlinked[k] = true; }
+  else { // palettes saved before linking: anything that differs from its partners counts as set by hand
+    for (const g of LINKS) for (const k of g.slice(1)) if (!near(out.colors[k], out.colors[g[0]])) out.unlinked[k] = true;
+    if (!near(out.colors.header, headerFrom(out.colors))) out.unlinked.header = true;
+  }
   out.glow = cleanDeco(p.glow || defGlow(out.colors.accent, out.colors.selFill, out.colors.userBubble), out.colors.accent, false);
   out.outline = cleanDeco(p.outline || defOutline(out.colors.accent), out.colors.accent, true);
   return out;
@@ -374,7 +394,7 @@ function setStatus(msg) {
 function snap(p, tag) {
   const u = undo[p.id] || (undo[p.id] = {stack: [], t: 0, tag: ""});
   const now = Date.now();
-  if (tag !== u.tag || now - u.t > 900) { u.stack.push(JSON.stringify({name: p.name, kind: p.kind, note: p.note, colors: p.colors, flags: p.flags, glow: p.glow, outline: p.outline})); if (u.stack.length > 60) u.stack.shift(); }
+  if (tag !== u.tag || now - u.t > 900) { u.stack.push(JSON.stringify({name: p.name, kind: p.kind, note: p.note, colors: p.colors, flags: p.flags, glow: p.glow, outline: p.outline, unlinked: p.unlinked})); if (u.stack.length > 60) u.stack.shift(); }
   u.t = now; u.tag = tag;
 }
 // live: while dragging, redraw the phones and readouts only, never the control being dragged.
@@ -383,7 +403,21 @@ function change(fn, live, tag) {
   snap(p, tag || uid()); fn(p); persist(p);
   if (live) { renderTop(); renderStage(); renderChecks(); renderLibrary(); syncRows(); } else renderAll();
 }
-function setColor(k, v, live) { change(p => { p.colors[k] = v; }, live, "c:" + k); }
+function setColor(k, v, live) {
+  change(p => {
+    p.colors[k] = v;
+    for (const m of linkedWith(p, k)) p.colors[m] = v;
+    if (k === "header") p.unlinked.header = true;
+    if (!p.unlinked.header) p.colors.header = headerFrom(p.colors);
+  }, live, "c:" + k);
+}
+function relink(k) {
+  change(p => {
+    p.unlinked[k] = false;
+    if (k === "header") p.colors.header = headerFrom(p.colors);
+    else { const src = linkedWith(p, k)[0]; if (src) p.colors[k] = p.colors[src]; }
+  }, false, "l:" + k);
+}
 function syncRows() {
   const p = cur();
   document.querySelectorAll(".crow[data-row]").forEach(r => {
@@ -471,7 +505,7 @@ const SCREEN_HTML = {
   <div class="tb"><span class="on" data-c="selFill"><b data-c="selText" style="font-weight:500">Favorites</b></span><span data-c="tabFill"><b data-c="text" style="font-weight:400">Recent</b></span><span data-c="tabFill"><b data-c="text" style="font-weight:400">View All</b></span></div>
   ${[["Balanced model", "Provider One", true, true], ["Fast model", "Provider One", true, false], ["Deep thinking model", "Provider Two", false, false]].map(([n, p, pin, on]) => `<div class="mc${on ? " on" : ""}" data-c="${on ? "selOutline" : "raised"}"><span class="tx"><span class="n" data-c="rowTitle">${n}</span><br><span class="p" data-c="subtle">${p}</span></span>${ic("pin", pin ? "accent" : "subtle", "pin" + (pin ? "" : " off"))}</div>`).join("")}
 </div>`,
-  popup: () => `${SCREEN_HTML.settings()}<div class="scrim"><div class="dlg" data-c="raised"><p class="dt" data-c="listText">Delete this chat?</p><p class="db" data-c="listMuted">The chat and its messages will be removed from this phone.</p><div class="da"><span data-c="accent"><b data-c="onAccent">Cancel</b></span><span data-c="accent"><b data-c="onAccent">Delete</b></span></div></div></div>`
+  popup: () => `${SCREEN_HTML.settings()}<div class="scrim"><div class="dlg" data-c="raised"><p class="dt" data-c="listText">Delete this chat?</p><p class="db" data-c="listMuted">The chat and its messages will be removed from this phone.</p><div class="da"><span class="b2" data-c="btn2Fill"><b data-c="btn2Text">Cancel</b></span><span data-c="btnFill"><b data-c="btnText">Delete</b></span></div></div></div>`
 };
 function phone(p, scr, owner) {
   const vars = ORDER.map(k => `--${k}:${p.colors[k]}`).join(";");
@@ -490,7 +524,11 @@ function renderStage() {
   $("stage").innerHTML = c && screen === "all" ? `<div style="display:grid;gap:14px">${one(p, "a")}${one(c, "b")}</div>` : one(p, "a") + (c ? one(c, "b") : "");
   if (sheetKey) light(sheetKey);
 }
-function light(k) { document.querySelectorAll(".sc .lit").forEach(e => e.classList.remove("lit")); if (k) document.querySelectorAll(`.sc[data-owner=a] [data-c="${k}"]`).forEach(e => e.classList.add("lit")); }
+function light(k) {
+  document.querySelectorAll(".sc .lit").forEach(e => e.classList.remove("lit"));
+  if (!k) return;
+  for (const m of [k, ...linkedWith(cur(), k)]) document.querySelectorAll(`.sc[data-owner=a] [data-c="${m}"]`).forEach(e => e.classList.add("lit"));
+}
 
 /* ---------- readability ---------- */
 function renderChecks() {
@@ -506,12 +544,22 @@ function renderChecks() {
 }
 
 /* ---------- color rows ---------- */
+function linkLine(p, k, ro) {
+  const names = ks => ks.map(m => COLORS[m].name).join(", ");
+  if (k === "header") return p.unlinked.header
+    ? `<div class="cwhere">Set by hand. In the app it's made from the page background and accent. <button class="link" data-k="header" data-f="relink"${ro}>Make it follow them again</button></div>`
+    : `<div class="cwhere">Made from the page background and accent, and changes with them. Changing it here sets it by hand.</div>`;
+  if (!GROUP_OF[k]) return "";
+  if (p.unlinked[k]) return `<div class="cwhere">Set separately. In the app it shares a color with ${esc(names(GROUP_OF[k].filter(m => m !== k)))}. <button class="link" data-k="${k}" data-f="relink"${ro}>Link it again</button></div>`;
+  const w = linkedWith(p, k);
+  return w.length ? `<div class="cwhere">Changes together with ${esc(names(w))}. <button class="link" data-k="${k}" data-f="unlink"${ro}>Set it separately</button></div>` : "";
+}
 function rowHtml(p, k, inSheet) {
   const c = parse(p.colors[k]) || parse(COLORS[k].def), f = p.flags[k] || {}, ro = editable(p) ? "" : " disabled";
   const id = (inSheet ? "s-" : "r-") + k;
   return `<div class="crow" data-row="${k}" id="${id}">
     <label class="sw" title="Pick a color"><i style="background:${fmt(c)}"></i><input type="color" data-k="${k}" data-f="pick" value="${rgbOnly(c)}" aria-label="${esc(COLORS[k].name)}"${ro}></label>
-    <div><div class="cname">${esc(COLORS[k].name)}</div><div class="cwhere">${esc(COLORS[k].where)}</div></div>
+    <div><div class="cname">${esc(COLORS[k].name)}</div><div class="cwhere">${esc(COLORS[k].where)}</div>${linkLine(p, k, ro)}</div>
     <div class="cctl">
       <input class="hex" data-k="${k}" data-f="hex" value="${rgbOnly(c)}" aria-label="${esc(COLORS[k].name)} hex code"${ro}>
       <label class="op">Opacity <input type="range" min="5" max="100" data-k="${k}" data-f="op" value="${Math.round(c.a * 100)}"${ro}><span>${Math.round(c.a * 100)}%</span></label>
@@ -605,12 +653,12 @@ function describe(p) {
     t += `\n${g}\n`;
     for (const [k] of list) {
       const c = parse(p.colors[k]), f = p.flags[k];
-      t += `- ${COLORS[k].name}: ${rgbOnly(c)}${c.a < 0.999 ? ` at ${Math.round(c.a * 100)}% opacity` : ""}  [${COLORS[k].app}]${f && f.bad ? "  << DON'T LIKE" : ""}${f && f.note ? `  Note: ${f.note}` : ""}\n`;
+      t += `- ${COLORS[k].name}: ${rgbOnly(c)}${c.a < 0.999 ? ` at ${Math.round(c.a * 100)}% opacity` : ""}  [${COLORS[k].app}]${p.unlinked && p.unlinked[k] ? "  (set separately)" : ""}${f && f.bad ? "  << DON'T LIKE" : ""}${f && f.note ? `  Note: ${f.note}` : ""}\n`;
     }
   }
   return t;
 }
-const dataBlock = list => `\nDATA (for loading back in): ${JSON.stringify(list.map(p => ({id: p.id, name: p.name, kind: p.kind, note: p.note, colors: p.colors, flags: p.flags, glow: p.glow, outline: p.outline})))}`;
+const dataBlock = list => `\nDATA (for loading back in): ${JSON.stringify(list.map(p => ({id: p.id, name: p.name, kind: p.kind, note: p.note, colors: p.colors, flags: p.flags, glow: p.glow, outline: p.outline, unlinked: p.unlinked})))}`;
 async function copy(text, btn) {
   $("paste").value = text;
   let ok = false;
@@ -698,6 +746,8 @@ document.addEventListener("click", e => {
   if (t.dataset.gcount) { const n = +t.dataset.gcount; change(p => { deco(p).count = n; }, false, "g:count"); return; }
   if (t.dataset.goglow) { closeSheet(); $("glowH").scrollIntoView({behavior: "smooth"}); return; }
   if (t.dataset.mine) { $("bMine").click(); return; }
+  if (t.dataset.f === "unlink") { const k = t.dataset.k; change(p => { p.unlinked[k] = true; }, false, "l:" + k); return; }
+  if (t.dataset.f === "relink") { relink(t.dataset.k); return; }
   if (t.dataset.f === "bad") { const k = t.dataset.k; change(p => { const f = p.flags[k] || {}; p.flags[k] = {...f, bad: !f.bad}; }); return; }
   if (t.dataset.scr) { screen = t.dataset.scr; renderTop(); renderStage(); return; }
   if (t.dataset.open) { openId = t.dataset.open; closeSheet(); renderAll(); window.scrollTo({top: 0, behavior: "smooth"}); return; }
