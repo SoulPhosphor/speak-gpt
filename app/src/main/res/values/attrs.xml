@@ -76,4 +76,17 @@
     <attr name="appAssistantMessageBackgroundColor" format="color" />
     <attr name="appAssistantMessageTextColor" format="color" />
     <attr name="appFontFamily" format="reference|string" />
+
+    <!-- Theme color roles for colors that were fixed in layouts or styles.
+         Every theme layer that defines appTextColor defines these too. -->
+    <!-- Hint text in text fields and search boxes. -->
+    <attr name="appHintTextColor" format="color" />
+    <!-- Softer hint text in the memory list search box. -->
+    <attr name="appSoftHintTextColor" format="color" />
+    <!-- Typed text in the shared search controls field. -->
+    <attr name="appSearchFieldTextColor" format="color" />
+    <!-- Save icon after a successful save. -->
+    <attr name="appSuccessIconColor" format="color" />
+    <!-- Tint over the blurred chat action menu surface. -->
+    <attr name="appActionMenuBlurColor" format="color" />
 </resources>

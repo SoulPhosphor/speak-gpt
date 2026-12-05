@@ -240,4 +240,26 @@
     <color name="icon_500">@color/purple_500</color>
     <color name="icon_700">@color/purple_700</color>
     <color name="icon_900">@color/purple_900</color>
+
+    <!-- Material color roles the app theme sets explicitly. Values are the exact
+         Material 3 Dark defaults (material 1.14.0) the app used before, so nothing
+         changes visually; a new palette changes them here or in its overlay. -->
+    <color name="theme_surface">#FF141218</color>
+    <color name="theme_surface_container">#FF211F26</color>
+    <color name="theme_surface_container_high">#FF2B2930</color>
+    <color name="theme_surface_container_highest">#FF36343B</color>
+    <color name="theme_surface_variant">#FF49454F</color>
+    <color name="theme_on_surface">#FFE6E0E9</color>
+    <color name="theme_on_surface_variant">#FFCAC4D0</color>
+    <color name="theme_outline">#FF938F99</color>
+    <color name="theme_outline_variant">#FF49454F</color>
+    <color name="theme_primary_container">#FF4F378B</color>
+    <color name="theme_on_primary_container">#FFEADDFF</color>
+    <color name="theme_secondary_container">#FF4A4458</color>
+    <color name="theme_on_secondary_container">#FFE8DEF8</color>
+    <color name="theme_tertiary">#FFEFB8C8</color>
+    <color name="theme_tertiary_container">#FF633B48</color>
+    <color name="theme_on_tertiary_container">#FFFFD8E4</color>
+    <color name="theme_error">#FFF2B8B5</color>
+    <color name="theme_on_error">#FF601410</color>
 </resources>

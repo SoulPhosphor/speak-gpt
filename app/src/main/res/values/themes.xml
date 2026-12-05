@@ -30,6 +30,29 @@
         <item name="appDropdownLabelColor">?attr/colorPrimary</item>
         <item name="appDropdownDisabledTextColor">@color/text_subtitle</item>
         <item name="appDropdownDisabledBorderColor">@color/dropdown_disabled_border</item>
+        <item name="colorSurface">@color/theme_surface</item>
+        <item name="colorSurfaceContainer">@color/theme_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/theme_surface_container_high</item>
+        <item name="colorSurfaceContainerHighest">@color/theme_surface_container_highest</item>
+        <item name="colorSurfaceVariant">@color/theme_surface_variant</item>
+        <item name="colorOnSurface">@color/theme_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/theme_on_surface_variant</item>
+        <item name="colorOutline">@color/theme_outline</item>
+        <item name="colorOutlineVariant">@color/theme_outline_variant</item>
+        <item name="colorPrimaryContainer">@color/theme_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/theme_on_primary_container</item>
+        <item name="colorSecondaryContainer">@color/theme_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/theme_on_secondary_container</item>
+        <item name="colorTertiary">@color/theme_tertiary</item>
+        <item name="colorTertiaryContainer">@color/theme_tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/theme_on_tertiary_container</item>
+        <item name="colorError">@color/theme_error</item>
+        <item name="colorOnError">@color/theme_on_error</item>
+        <item name="appHintTextColor">@color/text_hint</item>
+        <item name="appSoftHintTextColor">@color/memory_hint_soft</item>
+        <item name="appSearchFieldTextColor">@color/text_field</item>
+        <item name="appSuccessIconColor">@color/light_green</item>
+        <item name="appActionMenuBlurColor">@color/blur_background</item>
         <item name="android:windowContentTransitions">true</item>
         <item name="android:statusBarColor">@color/window_background</item>
         <item name="android:windowLightStatusBar">false</item>
@@ -1213,7 +1236,7 @@
 
     <!-- Temporary save feedback changes only the drawable tint, never the background. -->
     <style name="Widget.App.SaveIcon.Success" parent="">
-        <item name="android:tint">@color/light_green</item>
+        <item name="android:tint">?attr/appSuccessIconColor</item>
     </style>
     <style name="Widget.App.SaveIcon.Error" parent="">
         <item name="android:tint">?attr/colorError</item>
@@ -2456,7 +2479,7 @@
     <style name="Widget.App.Chat.ActionMenu.Surface" parent="">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="blurOverlayColor">@color/blur_background</item>
+        <item name="blurOverlayColor">?attr/appActionMenuBlurColor</item>
     </style>
 
     <style name="Widget.App.Chat.ActionMenu.Content" parent="">
@@ -3419,6 +3442,11 @@
         <item name="appDropdownLabelColor">?attr/colorPrimary</item>
         <item name="appDropdownDisabledTextColor">@color/text_subtitle</item>
         <item name="appDropdownDisabledBorderColor">@color/dropdown_disabled_border</item>
+        <item name="appHintTextColor">@color/text_hint</item>
+        <item name="appSoftHintTextColor">@color/memory_hint_soft</item>
+        <item name="appSearchFieldTextColor">@color/text_field</item>
+        <item name="appSuccessIconColor">@color/light_green</item>
+        <item name="appActionMenuBlurColor">@color/blur_background</item>
         <item name="android:windowAnimationStyle">@style/AssistantWindowAnimation</item>
         <item name="android:typeface">sans</item>
         <item name="android:fontFamily">?attr/appFontFamily</item>
@@ -3739,6 +3767,29 @@
         <item name="appDropdownLabelColor">?attr/colorPrimary</item>
         <item name="appDropdownDisabledTextColor">@color/text_subtitle</item>
         <item name="appDropdownDisabledBorderColor">@color/dropdown_disabled_border</item>
+        <item name="colorSurface">@color/theme_surface</item>
+        <item name="colorSurfaceContainer">@color/theme_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/theme_surface_container_high</item>
+        <item name="colorSurfaceContainerHighest">@color/theme_surface_container_highest</item>
+        <item name="colorSurfaceVariant">@color/theme_surface_variant</item>
+        <item name="colorOnSurface">@color/theme_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/theme_on_surface_variant</item>
+        <item name="colorOutline">@color/theme_outline</item>
+        <item name="colorOutlineVariant">@color/theme_outline_variant</item>
+        <item name="colorPrimaryContainer">@color/theme_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/theme_on_primary_container</item>
+        <item name="colorSecondaryContainer">@color/theme_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/theme_on_secondary_container</item>
+        <item name="colorTertiary">@color/theme_tertiary</item>
+        <item name="colorTertiaryContainer">@color/theme_tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/theme_on_tertiary_container</item>
+        <item name="colorError">@color/theme_error</item>
+        <item name="colorOnError">@color/theme_on_error</item>
+        <item name="appHintTextColor">@color/text_hint</item>
+        <item name="appSoftHintTextColor">@color/memory_hint_soft</item>
+        <item name="appSearchFieldTextColor">@color/text_field</item>
+        <item name="appSuccessIconColor">@color/light_green</item>
+        <item name="appActionMenuBlurColor">@color/blur_background</item>
     </style>
 
     <!-- Image settings composition. Labels inherit exactly the toggle typography. -->
