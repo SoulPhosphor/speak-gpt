@@ -154,7 +154,7 @@ class FramingView @JvmOverloads constructor(
         if (cropSize <= 0f) return null
         val out = Bitmap.createBitmap(outputSize, outputSize, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
-        canvas.drawColor(com.google.android.material.color.MaterialColors.getColor(this, org.teslasoft.assistant.R.attr.appImageBackdropColor))
+        canvas.drawColor(Color.BLACK)
         val m = Matrix()
         m.setValues(ProfileImageTransform.outputMatrixValues(params, bmp.width, bmp.height, cropSize, outputSize))
         canvas.drawBitmap(bmp, m, bitmapPaint)

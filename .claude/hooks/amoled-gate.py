@@ -34,6 +34,7 @@ BASH_WRITES = re.compile(
     r"|open\([^)]*['\"][wax+]"
     r"|\.write(_text|_bytes)?\("
     r"|(?:^|[\s;&|])\d?>>?\s*(?![&=\s])"
+    r"|(?<![-=<>\s])\d?>>?(?![&=>])\s*[\"']?[\w.~$/-]*[/.]\w"
     r"|\b(mv|cp|install|patch)\s"
     r"|\bgit\s+(apply|am|checkout|restore|stash|cherry-pick|revert|merge|rebase)\b"
 )
