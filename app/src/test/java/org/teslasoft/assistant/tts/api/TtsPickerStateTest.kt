@@ -1,6 +1,7 @@
 package org.teslasoft.assistant.tts.api
 
 import org.teslasoft.assistant.testing.readChatSource
+import org.teslasoft.assistant.testing.readStyledLayoutSource
 
 import org.junit.Assert.*
 import org.junit.Test
@@ -203,7 +204,8 @@ class TtsPickerStateTest {
 
     @Test fun managerKeepsOneVerticalFlowAndTheApprovedInlineProviderEntryPoint() {
         val document = DocumentBuilderFactory.newInstance().newDocumentBuilder()
-            .parse(source("res/layout/activity_api_voice_models.xml"))
+            .parse(org.xml.sax.InputSource(java.io.StringReader(
+                source("res/layout/activity_api_voice_models.xml").readStyledLayoutSource())))
         val scrolls = document.getElementsByTagName("ScrollView")
         assertEquals(1, scrolls.length)
         val elements = document.getElementsByTagName("*")

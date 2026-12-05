@@ -47,6 +47,6 @@ class LaunchHandoffContractTest {
         ))
         assertTrue(chat.contains("if (threadLoader?.visibility == View.VISIBLE) Handler("))
         val content = chat.indexOf("setContentView(R.layout.activity_chat)")
-        assertTrue(chat.indexOf("window.setBackgroundDrawableResource(R.color.shadow)", content) > content)
+        assertTrue(chat.indexOf("window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(UiAppearance.color(this, R.attr.appChatLaunchShadowColor)))", content) > content)
     }
 }

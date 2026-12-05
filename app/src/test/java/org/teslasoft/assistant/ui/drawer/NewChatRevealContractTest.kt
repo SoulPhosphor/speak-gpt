@@ -43,7 +43,7 @@ class NewChatRevealContractTest {
 
         val chat = source("ui/activities/ChatActivity.kt")
         // Nothing of the new screen dims the previous one while it loads.
-        assertTrue(chat.contains("window.setBackgroundDrawableResource(android.R.color.transparent)"))
+        assertTrue(chat.contains("window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(UiAppearance.color(this, R.attr.appTransparentColor)))"))
         // A chat that cannot open still closes the screen it replaced.
         val startup = chat.substringAfter("val startupResult = startupAttempt.getOrElse").substringBefore("initializeChatUi(")
         assertTrue(startup.indexOf("ChatDrawerController.retireReplaced(this)") in 0 until

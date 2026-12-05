@@ -20,7 +20,10 @@ class ChatHeaderStyleContractTest {
         val header = layout.substringAfter("android:id=\"@+id/action_bar\"")
             .substringBefore("<include layout=\"@layout/view_bookmark_navigation\"")
         assertTrue(layout.contains("style=\"@style/Widget.App.Chat.HeaderBar\""))
-        assertTrue(header.contains("style=\"@style/Widget.App.Chat.HeaderTitle\""))
+        // The title's one layout value is lifted into a preserved variant of the header title style.
+        assertTrue(header.contains("style=\"@style/Widget.App.Preserved.TextView.ActivityChat_ChatActivityTitle\""))
+        assertTrue(source("src/main/res/values/themes.xml").contains(
+            "<style name=\"Widget.App.Preserved.TextView.ActivityChat_ChatActivityTitle\" parent=\"Widget.App.Chat.HeaderTitle\">"))
         assertTrue(header.contains("style=\"@style/Widget.App.Chat.HeaderAction.Leading\""))
         listOf(
             "btn_chat_menu", "btn_conversation_summary", "btn_settings", "btn_new_chat",
