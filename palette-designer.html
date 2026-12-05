@@ -699,7 +699,7 @@ function load(text) {
   let n = 0;
   for (const raw of list) {
     const src = raw && raw.theme ? fromOld(raw.name, raw) : raw;
-    const p = clean({...src, id: mine.some(m => m.id === (src && src.id)) ? uid() : src && src.id}, "you");
+    const p = clean({...src, id: all().some(m => m.id === (src && src.id)) ? uid() : src && src.id}, "you");
     if (!p) continue;
     mine.push(p); persist(p); openId = p.id; n++;
   }
