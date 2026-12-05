@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The conversation button's background while a hands-free conversation is
+     live. It is inset so it is exactly the size of the circling progress ring
+     that takes the button's place while a reply is generated or speech is
+     transcribed, and never reaches the edges of the message box. Its red
+     comes from the tint the button sets for the live state. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:left="@dimen/chat_composer_hands_free_active_inset"
+        android:top="@dimen/chat_composer_hands_free_active_inset"
+        android:right="@dimen/chat_composer_hands_free_active_inset"
+        android:bottom="@dimen/chat_composer_hands_free_active_inset"
+        android:drawable="@drawable/btn_accent_tonal_v5" />
+</layer-list>

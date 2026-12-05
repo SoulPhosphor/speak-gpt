@@ -1436,7 +1436,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         btnSend?.apply {
             isEnabled = true
             setImageResource(R.drawable.ic_stop_recording)
-            setBackgroundResource(R.drawable.btn_accent_tonal_v5)
+            setBackgroundResource(R.drawable.bg_chat_composer_hands_free_active)
             setColorFilter(ResourcesCompat.getColor(resources, R.color.white, theme))
             backgroundTintList = ColorStateList.valueOf(
                 ResourcesCompat.getColor(resources, R.color.hands_free_active_red, theme)
