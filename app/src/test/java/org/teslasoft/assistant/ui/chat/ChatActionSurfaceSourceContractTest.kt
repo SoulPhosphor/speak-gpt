@@ -153,7 +153,7 @@ class ChatActionSurfaceSourceContractTest {
         // typed-turn readback.
         assertTrue(activity.contains("private fun disableTurnControlsUnlessTheyAreStops()"))
         assertTrue(activity.contains(
-            "btnMicro?.isEnabled = transcriptionInProgress ||"
+            "btnMicro?.isEnabled = readbackKeepAliveActive && !isHandsFreeEngaged()"
         ))
         assertTrue(activity.contains("btnSend?.isEnabled = isHandsFreeEngaged()"))
         assertTrue(!activity.contains("btnMicro?.isEnabled = false"))
@@ -181,14 +181,16 @@ class ChatActionSurfaceSourceContractTest {
     }
 
     @Test
-    fun transcriptionImmediatelyOwnsAnEnabledStopControl() {
+    fun transcriptionIsStoppedFromTheRingAndTheMicIsNotASecondStop() {
         val activity = source("main/java/org/teslasoft/assistant/ui/activities/ChatActivity.kt")
 
         assertTrue(activity.contains("private var transcriptionInProgress = false"))
         assertTrue(activity.contains("private fun micTranscribing()"))
         assertTrue(activity.contains("messageInput?.hint = getString(R.string.hint_transcribing)"))
         assertTrue(activity.contains("transcriptionInProgress = true\n        micTranscribing()"))
-        assertTrue(activity.contains("btnMicro?.isEnabled = transcriptionInProgress ||"))
+        // The X ring is the stop while speech becomes text; the mic shows its resting look.
+        assertTrue(!activity.contains("btnMicro?.isEnabled = transcriptionInProgress"))
+        assertTrue(activity.contains("fun micTranscribing() {\n        micIdle()"))
         assertTrue(activity.substringAfter(
             "private var transcriptionInProgress = false"
         ).contains("transcriptionInProgress = false"))
