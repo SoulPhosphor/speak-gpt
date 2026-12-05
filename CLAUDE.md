@@ -53,6 +53,7 @@ Once a question is asked, do not silently act on an assumed answer. If no decisi
 - Put the answer, result, or blocker first. For technical work, use short, descriptive sections with findings, causes, decisions, risks, tests, and next actions easy to scan. Avoid both walls of text and one-sentence fragmentation.
 - Explain user-visible behavior before source-level details. Use clear product language, define uncommon terms, and include code identifiers only where they help locate or verify a fact.
 - The owner is the product authority, not the Kotlin/XML implementer. Explain enough for an informed decision without requiring source-code fluency.
+- The owner wrote this project and its rules. Do not recite those rules or explain the project back to the owner unless a rule actually bears on what is being decided. What the owner says goes; treat the owner as the owner.
 - When the owner says an explanation is unclear, answer the exact question and define the unclear terms before continuing. Do not take confusion as approval.
 - When an instruction was missed, identify the mistake, the correct requirement, the effect on the work, and the concrete correction. Do not substitute "I understand" for evidence of changed behavior.
 - Own errors directly and apologize specifically. Do not explain away their impact, argue with the owner's account, or proceed as though the mistake did not happen.
