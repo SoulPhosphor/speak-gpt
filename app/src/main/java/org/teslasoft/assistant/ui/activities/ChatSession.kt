@@ -1125,6 +1125,22 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     internal var languageIdentifier: LanguageIdentifier? = null
     // Init states
     internal var isRecording = false
+        set(value) {
+            if (field == value) return
+            field = value
+            // The microphone opening or closing changes what the notification shows.
+            refreshHandsFreePhase()
+        }
+
+    /**
+     * Shows the hands-free phase again after one of the facts it is worked
+     * out from changed, so the notification follows the change itself rather
+     * than waiting for the next screen update (which may have run before it).
+     */
+    internal fun refreshHandsFreePhase() {
+        if (!isHandsFreeEngaged()) return
+        runOnUiThread { showHandsFreePhase() }
+    }
     internal var transcriptionInProgress = false
         set(value) {
             if (field == value) return
@@ -2282,8 +2298,9 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         }
         if (handsFreeStopped) return
 
-        micHandsFreeActive(listening = true)
+        // Recording first, so the notification already reads it as listening.
         isRecording = true
+        micHandsFreeActive(listening = true)
 
         val silenceMs = preferences!!.getHandsFreeSilenceSeconds().coerceAtLeast(1) * 1000L
         val noSpeechMs = preferences!!.getHandsFreeNoSpeechSeconds().coerceAtLeast(1) * 1000L
@@ -4043,6 +4060,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         this, requestState, requestHooks, turnFence, replyRunHost
     )
     internal var currentToolTurn: ToolTurnSnapshot? = null
+        set(value) { field = value; refreshHandsFreePhase() }
     /** The screen closed while an image approval waited: keep it saved. */
     internal var imageApprovalParked = false
     /** Saves the image request now waiting for Create or Cancel, with the
@@ -4327,10 +4345,21 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     // generation path.
     internal var parseMessageScope: CoroutineScope? = null
     internal var requestPreparationInProgress = false
+        set(value) {
+            if (field == value) return
+            field = value
+            refreshHandsFreePhase()
+        }
     // True while the running reply's terminal state has not been written yet.
     internal var replyTerminalPending = false
     // The job of the reply being generated, whichever entry point started it.
     internal var replyJob: kotlinx.coroutines.Job? = null
+        set(value) {
+            field = value
+            refreshHandsFreePhase()
+            // The reply ending is a phase change too, even though nothing reassigns this.
+            value?.invokeOnCompletion { refreshHandsFreePhase() }
+        }
     // True only while deleteMessageRange settles the conversation on the main thread.
     @Volatile internal var holdSavesForDeletion = false
     /** FULL-image files held until their current request has copied bytes into
@@ -5814,13 +5843,13 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
      *  Provider Failure Log. */
     internal var providerRequestDispatched: Boolean
         get() = replyRun.dispatched
-        set(value) { replyRun.dispatched = value }
+        set(value) { replyRun.dispatched = value; refreshHandsFreePhase() }
     /** True only while the primary or tool-continuation Chat Completions call
      * is being serialized/dispatched. This keeps non-stream diagnostics
      * request-scoped even when no lifecycle recorder exists. */
     internal var generationRequestActive: Boolean
         get() = requestState.generationRequestActive
-        set(value) { requestState.generationRequestActive = value }
+        set(value) { requestState.generationRequestActive = value; refreshHandsFreePhase() }
     internal var lifecycleTurnCounter: Int = 0
     /** Mint the turn id shared by this turn's primary and continuation streams.
      *  Always cheap; the actual capture is still gated in [startLifecycle]. */
