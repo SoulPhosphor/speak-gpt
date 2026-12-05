@@ -89,4 +89,26 @@
     <attr name="appSuccessIconColor" format="color" />
     <!-- Tint over the blurred chat action menu surface. -->
     <attr name="appActionMenuBlurColor" format="color" />
+
+    <!-- Theme color roles for colors that were fixed in background shapes. -->
+    <!-- Press ripple on shared buttons and rows. -->
+    <attr name="appRippleColor" format="color" />
+    <!-- Fill of the accent button shape. -->
+    <attr name="appButtonBackgroundColor" format="color" />
+    <!-- Fill of a selected model row and an active settings tile. -->
+    <attr name="appSelectedBackgroundColor" format="color" />
+    <!-- Level-1 tonal overlay (playground bottom bar). -->
+    <attr name="appSurfaceLevel1OverlayColor" format="color" />
+    <!-- Level-4 tonal overlay (chat header and tonal buttons). -->
+    <attr name="appSurfaceLevel4OverlayColor" format="color" />
+    <!-- Level-5 tonal overlay (tonal buttons and inactive tiles). -->
+    <attr name="appSurfaceLevel5OverlayColor" format="color" />
+    <!-- Tip box background. -->
+    <attr name="appTipBackgroundColor" format="color" />
+    <!-- Warning box background. -->
+    <attr name="appWarningBackgroundColor" format="color" />
+    <!-- Disabled settings tile background. -->
+    <attr name="appDisabledBackgroundColor" format="color" />
+    <!-- Dark label behind text over gallery images. -->
+    <attr name="appImageLabelScrimColor" format="color" />
 </resources>

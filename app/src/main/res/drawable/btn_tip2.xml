@@ -4,7 +4,7 @@
     <item>
         <shape>
             <corners android:radius="24dp" />
-            <solid android:color="@color/warn_bg" />
+            <solid android:color="?attr/appWarningBackgroundColor" />
         </shape>
     </item>
 </ripple>

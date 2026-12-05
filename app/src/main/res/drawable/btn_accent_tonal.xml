@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Fill is the level-5 tonal surface, which code used to paint over this
      shared drawable at runtime (and so on every screen using it). -->
-<ripple android:color="@color/ripple"
+<ripple android:color="?attr/appRippleColor"
     xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@drawable/bg_surface_level5_button" />
 </ripple>

@@ -8,7 +8,7 @@
     </item>
     <item>
         <shape>
-            <solid android:color="@color/surface_level4_overlay" />
+            <solid android:color="?attr/appSurfaceLevel4OverlayColor" />
         </shape>
     </item>
 </layer-list>

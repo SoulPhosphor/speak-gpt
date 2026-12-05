@@ -262,4 +262,34 @@
     <color name="theme_on_tertiary_container">#FFFFD8E4</color>
     <color name="theme_error">#FFF2B8B5</color>
     <color name="theme_on_error">#FF601410</color>
+
+    <!-- More Material color roles the app theme sets explicitly, at their exact
+         Material 3 Dark defaults (material 1.14.0); used inside Android's own
+         buttons, switches, cards and dialogs. -->
+    <color name="theme_background">#FF141218</color>
+    <color name="theme_on_background">#FFE6E0E9</color>
+    <color name="theme_surface_dim">#FF141218</color>
+    <color name="theme_surface_bright">#FF3B383E</color>
+    <color name="theme_surface_container_lowest">#FF0F0D13</color>
+    <color name="theme_surface_container_low">#FF1D1B20</color>
+    <color name="theme_surface_inverse">#FFE6E0E9</color>
+    <color name="theme_on_surface_inverse">#FF322F35</color>
+    <color name="theme_primary_inverse">#FF6750A4</color>
+    <color name="theme_on_tertiary">#FF492532</color>
+    <color name="theme_error_container">#FF8C1D18</color>
+    <color name="theme_on_error_container">#FFF9DEDC</color>
+    <color name="theme_primary_fixed">#FFEADDFF</color>
+    <color name="theme_primary_fixed_dim">#FFD0BCFF</color>
+    <color name="theme_on_primary_fixed">#FF21005D</color>
+    <color name="theme_on_primary_fixed_variant">#FF4F378B</color>
+    <color name="theme_secondary_fixed">#FFE8DEF8</color>
+    <color name="theme_secondary_fixed_dim">#FFCCC2DC</color>
+    <color name="theme_on_secondary_fixed">#FF1D192B</color>
+    <color name="theme_on_secondary_fixed_variant">#FF4A4458</color>
+    <color name="theme_tertiary_fixed">#FFFFD8E4</color>
+    <color name="theme_tertiary_fixed_dim">#FFEFB8C8</color>
+    <color name="theme_on_tertiary_fixed">#FF31111D</color>
+    <color name="theme_on_tertiary_fixed_variant">#FF633B48</color>
+    <!-- Dark label behind text over gallery images (moved from two drawables). -->
+    <color name="image_label_scrim">#99000000</color>
 </resources>
