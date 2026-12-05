@@ -370,12 +370,19 @@ const cur = () => find(openId) || CURRENT;
 
 /* ---------- saving ---------- */
 const timers = {}, writing = {}, dirty = {};
-function saveLocal() { try { localStorage.setItem(LS, JSON.stringify(mine)); } catch (e) {} }
+// Palettes changed or deleted here that storage has not confirmed yet. Kept in the browser, so
+// changes made while storage is unreachable, or before a reload, are sent when it is reachable.
+const LSP = "palette-designer-pending", LSD = "palette-designer-pending-deletes";
+const loadSet = k => { try { return new Set(JSON.parse(localStorage.getItem(k) || "[]")); } catch (e) { return new Set(); } };
+const pending = loadSet(LSP), pendingDel = loadSet(LSD);
+function savePending() { try { localStorage.setItem(LSP, JSON.stringify([...pending])); localStorage.setItem(LSD, JSON.stringify([...pendingDel])); } catch (e) {} }
+function saveLocal() { try { localStorage.setItem(LS, JSON.stringify(mine)); return true; } catch (e) { return false; } }
 function persist(p) {
   p.updated = Date.now();
+  pending.add(p.id); pendingDel.delete(p.id); savePending();
   saveLocal();
-  if (!dbLive) { setStatus(); return; }
   dirty[p.id] = true;
+  if (!dbLive) { setStatus(); return; }
   clearTimeout(timers[p.id]);
   timers[p.id] = setTimeout(() => flush(p.id), 700);
   setStatus("Saving…");
@@ -383,17 +390,22 @@ function persist(p) {
 async function flush(id) {
   if (writing[id]) return;
   const p = mine.find(x => x.id === id);
-  if (!p) { dirty[id] = false; return; }
+  if (!p) { dirty[id] = false; pending.delete(id); savePending(); return; }
   writing[id] = true; dirty[id] = false;
   const body = JSON.parse(JSON.stringify(p)); delete body.from;
-  try { await db.collection("palettes").doc(id).set(body); setStatus(); }
+  try { await db.collection("palettes").doc(id).set(body); if (!dirty[id]) { pending.delete(id); savePending(); } setStatus(); }
   catch (e) { setStatus(e && e.code === "quota_exceeded" ? "Storage is full. Delete a palette you no longer need, then change something to save again." : "Could not save to storage just now. Your changes are kept in this browser; change anything to try again."); }
   writing[id] = false;
   if (dirty[id]) flush(id);
 }
 async function removeStored(id) {
+  pending.delete(id); pendingDel.add(id); dirty[id] = false; savePending();
   saveLocal();
-  if (dbLive) { try { await db.collection("palettes").doc(id).delete(); } catch (e) { setStatus("Could not delete it from storage just now."); } }
+  if (dbLive) await sendDelete(id);
+}
+async function sendDelete(id) {
+  try { await db.collection("palettes").doc(id).delete(); pendingDel.delete(id); savePending(); }
+  catch (e) { setStatus("Could not delete it from storage just now. It will be deleted next time storage is reachable."); }
 }
 function setStatus(msg) {
   $("status").textContent = msg || (dbLive ? "Saved. Claude can read your palettes directly, so you can just tell me which one to look at." : "Saved in this browser. Use “Copy for Claude” to send a palette to Claude.");
@@ -707,8 +719,14 @@ function importOldLocal() {
   try {
     if (localStorage.getItem("palette-designer-old-imported")) return;
     const saved = JSON.parse(localStorage.getItem("phosphor.palette.saved") || "null");
-    if (saved && typeof saved === "object") for (const [name, e] of Object.entries(saved)) { const p = clean(fromOld(name, e), "you"); if (p) mine.push(p); }
-    localStorage.setItem("palette-designer-old-imported", "1");
+    const found = [];
+    if (saved && typeof saved === "object") for (const [name, e] of Object.entries(saved)) { const p = clean(fromOld(name, e), "you"); if (p) found.push(p); }
+    if (!found.length) { localStorage.setItem("palette-designer-old-imported", "1"); return; }
+    mine.push(...found);
+    for (const p of found) pending.add(p.id);
+    // Marked done only once the imported palettes are saved, so a failed save is tried again next time.
+    if (saveLocal()) { savePending(); localStorage.setItem("palette-designer-old-imported", "1"); }
+    else { mine = mine.filter(p => !found.includes(p)); for (const p of found) pending.delete(p.id); }
   } catch (e) {}
 }
 
@@ -807,17 +825,21 @@ renderAll(); setStatus();
 (async () => {
   try { db = window.claude && window.claude.use ? await window.claude.use("db") : null; } catch (e) { db = null; }
   if (!db) { setStatus(); return; }
-  let first = true;
   const t = setTimeout(() => setStatus("Storage can't be reached yet. Your changes are kept in this browser for now."), 10000);
   db.collection("palettes").onSnapshot(snap => {
     if (snap.metadata.fromCache) return;
     clearTimeout(t); dbLive = true;
-    const remote = snap.docs.map(d => clean({...d.data(), id: d.id}, "you")).filter(Boolean);
-    if (first && remote.length === 0 && mine.length) { first = false; mine.forEach(p => { dirty[p.id] = true; flush(p.id); }); setStatus(); return; }
-    first = false;
+    const remote = snap.docs.map(d => clean({...d.data(), id: d.id}, "you")).filter(Boolean).filter(r => !pendingDel.has(r.id));
+    // A palette kept in this browser that storage has never had (made before storage was in use) is sent up too.
+    const known = new Set(remote.map(r => r.id));
+    let synced = false; try { synced = !!localStorage.getItem("palette-designer-synced"); } catch (e) {}
+    if (!synced) { for (const p of mine) if (!known.has(p.id)) pending.add(p.id); try { localStorage.setItem("palette-designer-synced", "1"); } catch (e) {} savePending(); }
     const local = Object.fromEntries(mine.map(p => [p.id, p]));
-    mine = remote.map(r => (local[r.id] && (dirty[r.id] || writing[r.id] || local[r.id].updated > r.updated)) ? local[r.id] : r);
-    for (const p of Object.values(local)) if (!mine.some(m => m.id === p.id) && (dirty[p.id] || writing[p.id])) mine.push(p);
+    const keepLocal = id => local[id] && (pending.has(id) || dirty[id] || writing[id]);
+    mine = remote.map(r => keepLocal(r.id) ? local[r.id] : r);
+    for (const p of Object.values(local)) if (!known.has(p.id) && keepLocal(p.id)) mine.push(p);
+    for (const id of pending) if (mine.some(m => m.id === id) && !writing[id]) { dirty[id] = true; flush(id); }
+    for (const id of [...pendingDel]) if (known.has(id) || snap.docs.some(d => d.id === id)) sendDelete(id); else { pendingDel.delete(id); savePending(); }
     if (!find(openId)) openId = "current";
     saveLocal(); renderAll(); setStatus();
   }, () => { clearTimeout(t); dbLive = false; setStatus(); });
