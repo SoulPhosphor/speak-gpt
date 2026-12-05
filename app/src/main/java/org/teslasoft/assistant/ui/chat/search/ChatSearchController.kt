@@ -204,6 +204,13 @@ class ChatSearchController(
 
     private fun scheduleRefresh() {
         if (!ChatSearchText.isSearchable(query)) return
+        // A search still running read the chat before this change; its
+        // result is out of date. A move to the first match it still owed
+        // stays pending for the search that replaces it.
+        if (job?.isActive == true) {
+            job?.cancel()
+            generation++
+        }
         handler.removeCallbacks(chatChanged)
         handler.postDelayed(chatChanged, CHAT_CHANGE_DELAY_MS)
     }

@@ -105,6 +105,27 @@ class ChatSearchControllerTest {
         fun runAll() { while (waiting.isNotEmpty()) waiting.poll()!!.run() }
     }
 
+    @Test fun aSearchStillRunningWhenTheChatChangesNeverShowsItsResultAndTheNewOneStillMovesToTheFirstMatch() {
+        val held = HeldWork()
+        val (screen, search) = screen(message("garden one"), message("tree"), message("garden two"), worker = held.asCoroutineDispatcher())
+        search.open()
+        screen.input.setText("garden")
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(200))
+        assertTrue(held.waiting.isNotEmpty())
+        // The first message is deleted while the search is still being worked on.
+        screen.messages.removeAt(0)
+        screen.adapter.notifyItemRemoved(0)
+        held.runAll()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50))
+        assertEquals("", screen.count.text.toString())
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(400))
+        held.runAll()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50))
+        assertEquals("1 of 1", screen.count.text.toString())
+        val first = (screen.list.layoutManager as LinearLayoutManager).findFirstVisibleItemPosition()
+        assertTrue(first <= 1)
+    }
+
     @Test fun aSearchStillRunningWhenNewTextIsTypedNeverShowsItsResult() {
         val held = HeldWork()
         val (screen, search) = screen(message("garden one"), message("garden two"), message("tree"), worker = held.asCoroutineDispatcher())
