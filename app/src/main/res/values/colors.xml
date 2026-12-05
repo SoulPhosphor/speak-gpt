@@ -292,4 +292,7 @@
     <color name="theme_on_tertiary_fixed_variant">#FF633B48</color>
     <!-- Dark label behind text over gallery images (moved from two drawables). -->
     <color name="image_label_scrim">#99000000</color>
+    <!-- Image backdrop and on-image colors (moved from layouts). -->
+    <color name="image_backdrop">#FF000000</color>
+    <color name="on_image">#FFFFFFFF</color>
 </resources>

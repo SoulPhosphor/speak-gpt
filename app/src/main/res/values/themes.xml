@@ -87,6 +87,18 @@
         <item name="appWarningBackgroundColor">@color/warn_bg</item>
         <item name="appDisabledBackgroundColor">@color/disabled_background</item>
         <item name="appImageLabelScrimColor">@color/image_label_scrim</item>
+        <item name="appOnBlurTextColor">@color/on_blur_monotone</item>
+        <item name="appOnBlurSecondaryTextColor">@color/on_blur_monotone_secondary</item>
+        <item name="appOnBlurButtonColor">@color/tint_on_blur_monotone</item>
+        <item name="appBlurBackgroundColor">@color/harmonized_blur_background</item>
+        <item name="appBlurAccent1Color">@color/harmonized_blur_foreground1</item>
+        <item name="appBlurAccent2Color">@color/harmonized_blur_foreground2</item>
+        <item name="appErrorAccentColor">@color/error</item>
+        <item name="appSuccessTextColor">@color/success</item>
+        <item name="appMarkerTextColor">@color/marker</item>
+        <item name="appFieldAccentColor">@color/button</item>
+        <item name="appImageBackdropColor">@color/image_backdrop</item>
+        <item name="appOnImageColor">@color/on_image</item>
         <item name="android:windowContentTransitions">true</item>
         <item name="android:statusBarColor">@color/window_background</item>
         <item name="android:windowLightStatusBar">false</item>
@@ -3491,6 +3503,18 @@
         <item name="appWarningBackgroundColor">@color/warn_bg</item>
         <item name="appDisabledBackgroundColor">@color/disabled_background</item>
         <item name="appImageLabelScrimColor">@color/image_label_scrim</item>
+        <item name="appOnBlurTextColor">@color/on_blur_monotone</item>
+        <item name="appOnBlurSecondaryTextColor">@color/on_blur_monotone_secondary</item>
+        <item name="appOnBlurButtonColor">@color/tint_on_blur_monotone</item>
+        <item name="appBlurBackgroundColor">@color/harmonized_blur_background</item>
+        <item name="appBlurAccent1Color">@color/harmonized_blur_foreground1</item>
+        <item name="appBlurAccent2Color">@color/harmonized_blur_foreground2</item>
+        <item name="appErrorAccentColor">@color/error</item>
+        <item name="appSuccessTextColor">@color/success</item>
+        <item name="appMarkerTextColor">@color/marker</item>
+        <item name="appFieldAccentColor">@color/button</item>
+        <item name="appImageBackdropColor">@color/image_backdrop</item>
+        <item name="appOnImageColor">@color/on_image</item>
         <item name="android:windowAnimationStyle">@style/AssistantWindowAnimation</item>
         <item name="android:typeface">sans</item>
         <item name="android:fontFamily">?attr/appFontFamily</item>
@@ -3868,6 +3892,18 @@
         <item name="appWarningBackgroundColor">@color/warn_bg</item>
         <item name="appDisabledBackgroundColor">@color/disabled_background</item>
         <item name="appImageLabelScrimColor">@color/image_label_scrim</item>
+        <item name="appOnBlurTextColor">@color/on_blur_monotone</item>
+        <item name="appOnBlurSecondaryTextColor">@color/on_blur_monotone_secondary</item>
+        <item name="appOnBlurButtonColor">@color/tint_on_blur_monotone</item>
+        <item name="appBlurBackgroundColor">@color/harmonized_blur_background</item>
+        <item name="appBlurAccent1Color">@color/harmonized_blur_foreground1</item>
+        <item name="appBlurAccent2Color">@color/harmonized_blur_foreground2</item>
+        <item name="appErrorAccentColor">@color/error</item>
+        <item name="appSuccessTextColor">@color/success</item>
+        <item name="appMarkerTextColor">@color/marker</item>
+        <item name="appFieldAccentColor">@color/button</item>
+        <item name="appImageBackdropColor">@color/image_backdrop</item>
+        <item name="appOnImageColor">@color/on_image</item>
     </style>
 
     <!-- Image settings composition. Labels inherit exactly the toggle typography. -->

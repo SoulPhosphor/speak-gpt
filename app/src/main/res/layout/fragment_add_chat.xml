@@ -57,23 +57,23 @@
             android:ems="10"
             android:hint="@string/hint_chat_name"
             android:textColor="?attr/colorPrimary"
-            android:textColorHint="@color/text_hint"
+            android:textColorHint="?attr/appHintTextColor"
             app:boxCornerRadiusBottomEnd="16dp"
             app:boxCornerRadiusBottomStart="16dp"
             app:boxCornerRadiusTopEnd="16dp"
             app:boxCornerRadiusTopStart="16dp"
             app:boxStrokeColor="@drawable/box_stroke_color"
-            app:boxStrokeErrorColor="@color/error">
+            app:boxStrokeErrorColor="?attr/appErrorAccentColor">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/field_name"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:backgroundTint="@color/button"
+                android:backgroundTint="?attr/appFieldAccentColor"
                 android:inputType="text|textCapSentences"
                 android:textColor="?attr/colorPrimary"
                 android:textColorHighlight="?attr/colorSurfaceContainerHigh"
-                android:textColorHint="@color/text_hint" />
+                android:textColorHint="?attr/appHintTextColor" />
 
         </com.google.android.material.textfield.TextInputLayout>
     </LinearLayout>

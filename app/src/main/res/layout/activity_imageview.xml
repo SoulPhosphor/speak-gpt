@@ -22,13 +22,13 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#000000">
+    android:background="?attr/appImageBackdropColor">
 
     <LinearLayout
         android:id="@+id/layout_loading"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@color/black"
+        android:background="?attr/appImageBackdropColor"
         android:elevation="10dp"
         android:gravity="center"
         android:orientation="vertical"

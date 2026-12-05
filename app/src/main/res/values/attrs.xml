@@ -111,4 +111,30 @@
     <attr name="appDisabledBackgroundColor" format="color" />
     <!-- Dark label behind text over gallery images. -->
     <attr name="appImageLabelScrimColor" format="color" />
+
+    <!-- Theme color roles for colors that were fixed in the remaining layouts. -->
+    <!-- Text and icons on the blurred welcome, about, terms, purpose and activation screens. -->
+    <attr name="appOnBlurTextColor" format="color" />
+    <!-- Secondary text on those blurred screens. -->
+    <attr name="appOnBlurSecondaryTextColor" format="color" />
+    <!-- Button and icon backgrounds on those blurred screens. -->
+    <attr name="appOnBlurButtonColor" format="color" />
+    <!-- Background behind the blur on those screens. -->
+    <attr name="appBlurBackgroundColor" format="color" />
+    <!-- First colored shape behind the blur. -->
+    <attr name="appBlurAccent1Color" format="color" />
+    <!-- Second colored shape behind the blur. -->
+    <attr name="appBlurAccent2Color" format="color" />
+    <!-- Error text, error field outline and error icon tint. -->
+    <attr name="appErrorAccentColor" format="color" />
+    <!-- Success text. -->
+    <attr name="appSuccessTextColor" format="color" />
+    <!-- Faint marker text next to chat names. -->
+    <attr name="appMarkerTextColor" format="color" />
+    <!-- Accent tint on the Add Chat name field. -->
+    <attr name="appFieldAccentColor" format="color" />
+    <!-- Backdrop behind full-screen images and the image framing screen. -->
+    <attr name="appImageBackdropColor" format="color" />
+    <!-- Text and checkmarks drawn over images and image badges. -->
+    <attr name="appOnImageColor" format="color" />
 </resources>
