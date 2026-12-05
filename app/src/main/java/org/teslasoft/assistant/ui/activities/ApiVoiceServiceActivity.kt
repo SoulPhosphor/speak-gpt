@@ -30,6 +30,7 @@ import org.teslasoft.assistant.stt.api.SttVocabularySession
 import org.teslasoft.assistant.theme.ThemeManager
 import org.teslasoft.assistant.tts.api.TtsPickerRequest
 import org.teslasoft.assistant.tts.api.TtsTarget
+import org.teslasoft.assistant.ui.style.UiAppearance
 import org.teslasoft.assistant.ui.util.ScreenChrome
 import org.teslasoft.assistant.ui.widgets.AppDropdown
 import org.teslasoft.assistant.util.WindowInsetsUtil
@@ -70,8 +71,8 @@ class ApiVoiceServiceActivity : SettingsPageActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         if (Build.VERSION.SDK_INT >= 30) {
             enableEdgeToEdge(
-                statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
-                navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
+                statusBarStyle = SystemBarStyle.auto(UiAppearance.color(this, R.attr.appTransparentColor), UiAppearance.color(this, R.attr.appTransparentColor)),
+                navigationBarStyle = SystemBarStyle.auto(UiAppearance.color(this, R.attr.appTransparentColor), UiAppearance.color(this, R.attr.appTransparentColor))
             )
         }
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -226,7 +227,7 @@ class ApiVoiceServiceActivity : SettingsPageActivity() {
 
     private fun confirmRemove(entry: String) {
         if (SttVocabularySession.skipRemoveConfirmation) { remove(entry); return }
-        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val content = LinearLayout(this).apply { orientation = UiAppearance.integer(context, R.attr.appSttVocabularyRemoveDialogOrientation) }
         val actions = layoutInflater.inflate(R.layout.dialog_two_actions_cancel_first, content, false)
         val option = layoutInflater.inflate(R.layout.view_dialog_check_option, content, false)
         content.addView(actions)

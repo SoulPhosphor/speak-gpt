@@ -192,6 +192,24 @@
         <!-- Every progress bar is one continuous track (owner ruling, Nov 18
              2026); see Widget.App.ProgressBar. -->
         <item name="linearProgressIndicatorStyle">@style/Widget.App.ProgressBar</item>
+        <item name="appChatLaunchShadowColor">@color/shadow</item>
+        <item name="appSummarizerBadgeAlertTextColor">@color/light_red</item>
+        <item name="appChatReadbackActiveIconColor">@color/mic_listening_green</item>
+        <item name="appChatActionIconFallbackColor">@color/text</item>
+        <item name="appChatThemeColorFallbackColor">@color/text</item>
+        <item name="appChatBuiltinAvatarTintColor">@color/accent_900</item>
+        <item name="appVoicePreviewLoadingColor">@color/mic_listening_green</item>
+        <item name="appTtsManagerChartRowGravity">48</item>
+        <item name="appTtsManagerRemoveCellTextStyle">1</item>
+        <item name="appSttVocabularyRemoveDialogOrientation">1</item>
+        <item name="appTtsModelPickerEmptyGravity">17</item>
+        <item name="appVoiceBrowserFilterRowOrientation">0</item>
+        <item name="appVoiceBrowserFilterSpacerWeight">1</item>
+        <item name="appChatTopBarRestoredOpacity">1</item>
+        <item name="appChatVersionPickerOrientation">1</item>
+        <item name="appChatVersionPickerItemGravity">17</item>
+        <item name="appChatMessageMetaOpacity">0.7</item>
+        <item name="appChatMessageSwipeRestoredOpacity">1</item>
     </style>
 
     <!-- Local opt-in for actionable failures: keep Material 3's appearance,
@@ -4026,6 +4044,24 @@
         <item name="appDropdownLabelColor">?attr/colorPrimary</item>
         <item name="appDropdownDisabledTextColor">@color/text_subtitle</item>
         <item name="appDropdownDisabledBorderColor">@color/dropdown_disabled_border</item>
+        <item name="appChatLaunchShadowColor">@color/shadow</item>
+        <item name="appSummarizerBadgeAlertTextColor">@color/light_red</item>
+        <item name="appChatReadbackActiveIconColor">@color/mic_listening_green</item>
+        <item name="appChatActionIconFallbackColor">@color/text</item>
+        <item name="appChatThemeColorFallbackColor">@color/text</item>
+        <item name="appChatBuiltinAvatarTintColor">@color/accent_900</item>
+        <item name="appVoicePreviewLoadingColor">@color/mic_listening_green</item>
+        <item name="appTtsManagerChartRowGravity">48</item>
+        <item name="appTtsManagerRemoveCellTextStyle">1</item>
+        <item name="appSttVocabularyRemoveDialogOrientation">1</item>
+        <item name="appTtsModelPickerEmptyGravity">17</item>
+        <item name="appVoiceBrowserFilterRowOrientation">0</item>
+        <item name="appVoiceBrowserFilterSpacerWeight">1</item>
+        <item name="appChatTopBarRestoredOpacity">1</item>
+        <item name="appChatVersionPickerOrientation">1</item>
+        <item name="appChatVersionPickerItemGravity">17</item>
+        <item name="appChatMessageMetaOpacity">0.7</item>
+        <item name="appChatMessageSwipeRestoredOpacity">1</item>
     </style>
 
     <!-- Image settings composition. Labels inherit exactly the toggle typography. -->
@@ -8628,5 +8664,556 @@
         <item name="android:textColor">@color/parallel_response_tab_text</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
+    </style>
+    <style name="Widget.App.Preserved.ScrollView.ActivityApiVoiceModels_TtsManagerScroll" parent="">
+        <item name="android:layout_width">@dimen/preserved_scroll_view_layout_width_0dp</item>
+        <item name="android:layout_height">@dimen/preserved_scroll_view_layout_height_0dp</item>
+        <item name="android:paddingBottom">@dimen/preserved_scroll_view_padding_bottom_24dp</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ActivityApiVoiceModels_5" parent="">
+        <item name="android:paddingHorizontal">@dimen/preserved_linear_layout_padding_horizontal_24dp</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ActivityApiVoiceModels_6" parent="">
+        <item name="android:layout_marginTop">@dimen/preserved_linear_layout_layout_margin_top_24dp</item>
+        <item name="android:gravity">center_vertical</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ActivityApiVoiceModels_TtsEndpoint" parent="Widget.App.Dropdown.CanonicalValue">
+        <item name="android:layout_width">@dimen/preserved_text_view_layout_width_0dp</item>
+        <item name="android:layout_marginStart">@dimen/preserved_text_view_layout_margin_start_16dp</item>
+    </style>
+    <style name="Widget.App.Preserved.ConstraintLayout.ActivityApiVoiceModels_TtsModelRow" parent="Widget.App.Row.Selector.Flush">
+        <item name="android:layout_marginTop">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_top_16dp</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ActivityApiVoiceModels_TtsProviderRow" parent="">
+        <item name="android:gravity">center_vertical</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ActivityApiVoiceModels_TtsProviderValue" parent="Widget.App.Row.Selector.Value">
+        <item name="android:minHeight">@dimen/tts_manager_action_height</item>
+        <item name="android:gravity">center_vertical|end</item>
+    </style>
+    <style name="Widget.App.Preserved.MaterialButton.ActivityApiVoiceModels_TtsAddModel" parent="AppButton.Primary">
+        <item name="android:layout_marginTop">@dimen/preserved_com_google_android_material_button_material_button_layout_margin_top_16dp</item>
+    </style>
+    <style name="Widget.App.Preserved.HorizontalScrollView.ActivityApiVoiceModels_20" parent="">
+        <item name="android:layout_marginTop">@dimen/preserved_horizontal_scroll_view_layout_margin_top_12dp</item>
+    </style>
+    <style name="Widget.App.Preserved.NestedScrollView.ActivityApiVoiceService_ApiSttScroll" parent="">
+        <item name="android:layout_width">@dimen/preserved_androidx_core_widget_nested_scroll_view_layout_width_0dp</item>
+        <item name="android:layout_height">@dimen/preserved_androidx_core_widget_nested_scroll_view_layout_height_0dp</item>
+    </style>
+    <style name="Widget.App.Preserved.Space.ActivityApiVoiceService_16" parent="">
+        <item name="android:layout_width">@dimen/preserved_space_layout_width_0dp</item>
+        <item name="android:layout_height">@dimen/preserved_space_layout_height_0dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextInputEditText.ActivityApiVoiceService_ApiSttVocabularyField" parent="Widget.App.Field.Box">
+        <item name="android:layout_width">@dimen/preserved_com_google_android_material_textfield_text_input_edit_text_layout_width_0dp</item>
+        <item name="android:textColorHint">?attr/appSubtleTextColor</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ActivityApiVoiceService_ApiSttVocabularyCount" parent="Widget.App.Field.Counter.Limit">
+        <item name="android:layout_width">@dimen/preserved_text_view_layout_width_0dp</item>
+    </style>
+    <style name="Widget.App.Preserved.CoordinatorLayout.ActivityChat_ExpandableWindowRoot" parent="">
+        <item name="android:background">@drawable/expandable_window_background_24</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ActivityChat_ThreadLoader" parent="">
+        <item name="android:layout_width">@dimen/preserved_linear_layout_layout_width_0dp</item>
+        <item name="android:layout_height">@dimen/preserved_linear_layout_layout_height_0dp</item>
+        <item name="android:elevation">@dimen/preserved_linear_layout_elevation_10dp</item>
+        <item name="android:gravity">center</item>
+    </style>
+    <style name="Widget.App.Preserved.MaterialCardView.ActivityChat_SummarizerOperationChip" parent="">
+        <item name="android:layout_marginStart">@dimen/preserved_com_google_android_material_card_material_card_view_layout_margin_start_12dp</item>
+        <item name="android:layout_marginBottom">@dimen/preserved_com_google_android_material_card_material_card_view_layout_margin_bottom_6dp</item>
+        <item name="android:elevation">@dimen/preserved_com_google_android_material_card_material_card_view_elevation_4dp</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ActivityChat_21" parent="">
+        <item name="android:layout_height">@dimen/preserved_linear_layout_layout_height_40dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingStart">@dimen/preserved_linear_layout_padding_start_12dp</item>
+        <item name="android:paddingEnd">@dimen/preserved_linear_layout_padding_end_4dp</item>
+    </style>
+    <style name="Widget.App.Preserved.CircularProgressIndicator.ActivityChat_SummarizerOperationSpinner" parent="Widget.Material3.CircularProgressIndicator">
+        <item name="android:layout_width">@dimen/preserved_com_google_android_material_progressindicator_circular_progress_indicator_layout_width_20dp</item>
+        <item name="android:layout_height">@dimen/preserved_com_google_android_material_progressindicator_circular_progress_indicator_layout_height_20dp</item>
+    </style>
+    <style name="Widget.App.Preserved.ImageView.ActivityChat_SummarizerOperationSuccess" parent="">
+        <item name="android:layout_width">@dimen/preserved_image_view_layout_width_20dp</item>
+        <item name="android:layout_height">@dimen/preserved_image_view_layout_height_20dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ActivityChat_SummarizerOperationText" parent="">
+        <item name="android:layout_marginStart">@dimen/preserved_text_view_layout_margin_start_8dp</item>
+        <item name="android:maxWidth">@dimen/preserved_text_view_max_width_260dp</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:textSize">@dimen/preserved_text_view_text_size_14sp</item>
+    </style>
+    <style name="Widget.App.Preserved.MaterialButton.ActivityChat_SummarizerOperationCancel" parent="Widget.Material3.Button.TextButton">
+        <item name="android:layout_height">@dimen/preserved_com_google_android_material_button_material_button_layout_height_40dp</item>
+        <item name="android:minWidth">@dimen/preserved_com_google_android_material_button_material_button_min_width_0dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ActivityChat_ChatActivityTitle" parent="Widget.App.Chat.HeaderTitle">
+        <item name="android:layout_width">@dimen/preserved_text_view_layout_width_0dp</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ActivityChat_HealthBanner" parent="">
+        <item name="android:background">?attr/colorSurfaceContainerHigh</item>
+        <item name="android:paddingStart">@dimen/preserved_linear_layout_padding_start_16dp</item>
+        <item name="android:paddingTop">@dimen/preserved_linear_layout_padding_top_10dp</item>
+        <item name="android:paddingEnd">@dimen/preserved_linear_layout_padding_end_16dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ActivityChat_HealthBannerText" parent="">
+        <item name="android:textColor">?attr/appTextColor</item>
+        <item name="android:textSize">@dimen/preserved_text_view_text_size_14sp</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ActivityChat_43" parent="">
+        <item name="android:gravity">end</item>
+    </style>
+    <style name="Widget.App.Preserved.FragmentContainerView.ActivityChat_PlaygroundPanel" parent="">
+        <item name="android:layout_width">@dimen/preserved_androidx_fragment_app_fragment_container_view_layout_width_0dp</item>
+        <item name="android:layout_height">@dimen/preserved_androidx_fragment_app_fragment_container_view_layout_height_0dp</item>
+    </style>
+    <style name="Widget.App.Preserved.ChatTranscriptRecyclerView.ActivityChat_Messages" parent="">
+        <item name="android:layout_height">@dimen/preserved_org_teslasoft_assistant_ui_chat_chat_transcript_recycler_view_layout_height_0dp</item>
+        <item name="android:paddingBottom">@dimen/preserved_org_teslasoft_assistant_ui_chat_chat_transcript_recycler_view_padding_bottom_12dp</item>
+    </style>
+    <style name="Widget.App.Preserved.ImageButton.ActivityChat_ActionSources" parent="">
+        <item name="android:layout_width">@dimen/preserved_image_button_layout_width_48dp</item>
+        <item name="android:layout_height">@dimen/preserved_image_button_layout_height_48dp</item>
+        <item name="android:background">@drawable/btn_accent_50_v2</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ActivityCrash_0" parent="">
+        <item name="android:gravity">center</item>
+    </style>
+    <style name="Widget.App.Preserved.ConstraintLayout.ActivityCrash_1" parent="">
+        <item name="android:layout_marginHorizontal">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_horizontal_24dp</item>
+        <item name="android:layout_marginVertical">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_layout_margin_vertical_48dp</item>
+        <item name="android:background">@drawable/ui_dialog_rounded</item>
+        <item name="android:elevation">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_elevation_6dp</item>
+        <item name="android:gravity">bottom|center_horizontal</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ActivityCrash_LikeIcon" parent="">
+        <item name="android:layout_marginBottom">@dimen/preserved_linear_layout_layout_margin_bottom_85dp</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ActivityCrash_3" parent="">
+        <item name="android:layout_height">@dimen/preserved_linear_layout_layout_height_72dp</item>
+        <item name="android:gravity">right|center_vertical</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ActivityCrash_4" parent="">
+        <item name="android:gravity">left|center_vertical</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ActivityCrash_5" parent="">
+        <item name="android:layout_width">@dimen/preserved_linear_layout_layout_width_72dp</item>
+        <item name="android:layout_height">@dimen/preserved_linear_layout_layout_height_72dp</item>
+        <item name="android:gravity">center</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ActivityCrash_6" parent="">
+        <item name="android:layout_width">@dimen/preserved_linear_layout_layout_width_36dp</item>
+        <item name="android:layout_height">@dimen/preserved_linear_layout_layout_height_36dp</item>
+        <item name="android:gravity">center</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ActivityCrash_8" parent="">
+        <item name="android:gravity">left|center_vertical</item>
+        <item name="android:padding">@dimen/preserved_linear_layout_padding_0dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ActivityCrash_10" parent="">
+        <item name="android:layout_height">@dimen/preserved_text_view_layout_height_30dp</item>
+        <item name="android:gravity">left|center_vertical</item>
+        <item name="android:textColor">?attr/appTitleTextColor</item>
+        <item name="android:textSize">@dimen/preserved_text_view_text_size_24sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="Widget.App.Preserved.View.ActivityCrash_Divider3" parent="">
+        <item name="android:layout_height">@dimen/preserved_view_layout_height_1dp</item>
+        <item name="android:background">?android:attr/listDivider</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ActivityCrash_14" parent="">
+        <item name="android:paddingLeft">@dimen/preserved_linear_layout_padding_left_18dp</item>
+        <item name="android:paddingRight">@dimen/preserved_linear_layout_padding_right_18dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ActivityCrash_TextError" parent="">
+        <item name="android:textColor">?attr/colorPrimary</item>
+        <item name="android:textSize">@dimen/preserved_text_view_text_size_12sp</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ActivityCrash_LinearLayout2" parent="">
+        <item name="android:layout_height">@dimen/preserved_linear_layout_layout_height_84dp</item>
+        <item name="android:paddingStart">@dimen/preserved_linear_layout_padding_start_12dp</item>
+        <item name="android:paddingEnd">@dimen/preserved_linear_layout_padding_end_12dp</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ActivityCrash_19" parent="">
+        <item name="android:layout_width">@dimen/preserved_linear_layout_layout_width_0dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:padding">@dimen/preserved_linear_layout_padding_8dp</item>
+    </style>
+    <style name="Widget.App.Preserved.MaterialButton.ActivityCrash_BtnCopy" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:paddingHorizontal">@dimen/preserved_com_google_android_material_button_material_button_padding_horizontal_24dp</item>
+        <item name="android:paddingVertical">@dimen/preserved_com_google_android_material_button_material_button_padding_vertical_16dp</item>
+    </style>
+    <style name="Widget.App.Preserved.MaterialButton.ActivityCrash_BtnRestart" parent="Widget.Material3.Button">
+        <item name="android:paddingHorizontal">@dimen/preserved_com_google_android_material_button_material_button_padding_horizontal_24dp</item>
+        <item name="android:paddingVertical">@dimen/preserved_com_google_android_material_button_material_button_padding_vertical_16dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ActivityLocalWhisperModels_ActiveModelLabel" parent="">
+        <item name="android:layout_marginHorizontal">@dimen/preserved_text_view_layout_margin_horizontal_24dp</item>
+        <item name="android:layout_marginTop">@dimen/preserved_text_view_layout_margin_top_16dp</item>
+        <item name="android:textColor">?attr/appSubtleTextColor</item>
+        <item name="android:textSize">@dimen/preserved_text_view_text_size_14sp</item>
+    </style>
+    <style name="Widget.App.Preserved.ScrollView.ActivityLocalWhisperModels_ModelsScroll" parent="">
+        <item name="android:layout_height">@dimen/preserved_scroll_view_layout_height_0dp</item>
+        <item name="android:layout_marginTop">@dimen/preserved_scroll_view_layout_margin_top_8dp</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ActivityLocalWhisperModels_ModelsContainer" parent="">
+        <item name="android:paddingTop">@dimen/preserved_linear_layout_padding_top_8dp</item>
+        <item name="android:paddingBottom">@dimen/preserved_linear_layout_padding_bottom_8dp</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ActivityLocalWhisperModels_Footer" parent="">
+        <item name="android:paddingTop">@dimen/preserved_linear_layout_padding_top_8dp</item>
+        <item name="android:paddingBottom">@dimen/preserved_linear_layout_padding_bottom_16dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ActivityLocalWhisperModels_StorageUsedLabel" parent="">
+        <item name="android:layout_marginHorizontal">@dimen/preserved_text_view_layout_margin_horizontal_16dp</item>
+        <item name="android:layout_marginBottom">@dimen/preserved_text_view_layout_margin_bottom_8dp</item>
+        <item name="android:textColor">?attr/appSubtleTextColor</item>
+        <item name="android:textSize">@dimen/preserved_text_view_text_size_13sp</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ActivityTtsProviderFilters_6" parent="">
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingVertical">@dimen/preserved_linear_layout_padding_vertical_6dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ActivityTtsProviderFilters_TtsSortAlphabetical" parent="Widget.App.Dropdown.CanonicalValue">
+        <item name="android:layout_width">@dimen/preserved_text_view_layout_width_0dp</item>
+        <item name="android:layout_marginStart">@dimen/preserved_text_view_layout_margin_start_12dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ActivityTtsProviderPicker_TextProviderPickerIntro" parent="Widget.App.Screen.Intro">
+        <item name="android:layout_marginTop">@dimen/preserved_text_view_layout_margin_top_24dp</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ActivityTtsProviderPicker_RowAllowFallbacks" parent="Widget.App.Row.Toggle">
+        <item name="android:layout_marginTop">@dimen/preserved_linear_layout_layout_margin_top_16dp</item>
+    </style>
+    <style name="Widget.App.Preserved.MaterialButton.ActivityTtsProviderPicker_BtnProviderFilters" parent="AppButton.Primary.Inline">
+        <item name="android:layout_marginTop">@dimen/preserved_com_google_android_material_button_material_button_layout_margin_top_18dp</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ActivityVoiceAdvanced_5" parent="">
+        <item name="android:paddingHorizontal">@dimen/preserved_linear_layout_padding_horizontal_20dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ActivityVoiceAdvanced_6" parent="">
+        <item name="android:paddingTop">@dimen/preserved_text_view_padding_top_16dp</item>
+        <item name="android:textColor">?attr/appSubtleTextColor</item>
+        <item name="android:textSize">@dimen/preserved_text_view_text_size_14sp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ActivityVoiceAdvanced_7" parent="">
+        <item name="android:paddingTop">@dimen/preserved_text_view_padding_top_24dp</item>
+        <item name="android:textColor">?attr/colorPrimary</item>
+        <item name="android:textSize">@dimen/preserved_text_view_text_size_18sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ActivityVoiceAdvanced_8" parent="">
+        <item name="android:paddingTop">@dimen/preserved_text_view_padding_top_4dp</item>
+        <item name="android:textColor">?attr/appSubtleTextColor</item>
+        <item name="android:textSize">@dimen/preserved_text_view_text_size_13sp</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ActivityVoiceAdvanced_9" parent="">
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingTop">@dimen/preserved_linear_layout_padding_top_16dp</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ActivityVoiceAdvanced_10" parent="">
+        <item name="android:layout_width">@dimen/preserved_linear_layout_layout_width_0dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ActivityVoiceAdvanced_11" parent="">
+        <item name="android:textColor">?attr/appTextColor</item>
+        <item name="android:textSize">@dimen/preserved_text_view_text_size_16sp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ActivityVoiceAdvanced_12" parent="">
+        <item name="android:textColor">?attr/appSubtleTextColor</item>
+        <item name="android:textSize">@dimen/preserved_text_view_text_size_13sp</item>
+    </style>
+    <style name="Widget.App.Preserved.MaterialSwitch.ActivityVoiceAdvanced_SwitchEnergyGate" parent="">
+        <item name="android:layout_marginStart">@dimen/preserved_com_google_android_material_materialswitch_material_switch_layout_margin_start_12dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ActivityVoiceAdvanced_LabelMinRms" parent="">
+        <item name="android:paddingTop">@dimen/preserved_text_view_padding_top_20dp</item>
+        <item name="android:textColor">?attr/appTextColor</item>
+        <item name="android:textSize">@dimen/preserved_text_view_text_size_16sp</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ActivityVoiceAdvanced_26" parent="">
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingTop">@dimen/preserved_linear_layout_padding_top_20dp</item>
+    </style>
+    <style name="Widget.App.Preserved.MaterialButton.ActivityVoiceAdvanced_BtnResetVad" parent="Widget.Material3.Button.TonalButton">
+        <item name="android:layout_marginTop">@dimen/preserved_com_google_android_material_button_material_button_layout_margin_top_16dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ActivityVoiceAdvanced_41" parent="">
+        <item name="android:paddingTop">@dimen/preserved_text_view_padding_top_28dp</item>
+        <item name="android:textColor">?attr/colorPrimary</item>
+        <item name="android:textSize">@dimen/preserved_text_view_text_size_18sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ActivityVoiceAdvanced_43" parent="">
+        <item name="android:paddingTop">@dimen/preserved_text_view_padding_top_16dp</item>
+        <item name="android:textColor">?attr/appTextColor</item>
+        <item name="android:textSize">@dimen/preserved_text_view_text_size_16sp</item>
+    </style>
+    <style name="Widget.App.Preserved.RadioButton.ActivityVoiceAdvanced_RadioDecoderBeam" parent="">
+        <item name="android:textColor">?attr/appTextColor</item>
+        <item name="android:textSize">@dimen/preserved_radio_button_text_size_15sp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextInputLayout.ActivityVoiceAdvanced_LayoutInitialPrompt" parent="">
+        <item name="android:layout_marginTop">@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_8dp</item>
+        <item name="android:textColorHint">?attr/appMaterialFieldTextColor</item>
+        <item name="boxStrokeColor">@drawable/box_stroke_color</item>
+    </style>
+    <style name="Widget.App.Preserved.TextInputEditText.ActivityVoiceAdvanced_FieldInitialPrompt" parent="">
+        <item name="android:gravity">top|start</item>
+        <item name="android:textColorHint">?attr/appMaterialFieldTextColor</item>
+    </style>
+    <style name="Widget.App.Preserved.ConstraintLayout.ActivityVoiceBrowser_VoiceBrowserRoot" parent="">
+        <item name="android:background">@drawable/expandable_window_background</item>
+    </style>
+    <style name="Widget.App.Preserved.NestedScrollView.ActivityVoiceBrowser_VoiceBrowserContent" parent="">
+        <item name="android:layout_width">@dimen/preserved_androidx_core_widget_nested_scroll_view_layout_width_0dp</item>
+        <item name="android:layout_height">@dimen/preserved_androidx_core_widget_nested_scroll_view_layout_height_0dp</item>
+        <item name="android:paddingBottom">@dimen/preserved_androidx_core_widget_nested_scroll_view_padding_bottom_12dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ActivityVoiceBrowser_6" parent="Widget.App.Dropdown.CanonicalLabel">
+        <item name="android:layout_marginStart">@dimen/preserved_text_view_layout_margin_start_24dp</item>
+        <item name="android:layout_marginTop">@dimen/preserved_text_view_layout_margin_top_20dp</item>
+        <item name="android:layout_marginEnd">@dimen/preserved_text_view_layout_margin_end_24dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ActivityVoiceBrowser_7" parent="Widget.App.Section.Hint">
+        <item name="android:layout_marginStart">@dimen/preserved_text_view_layout_margin_start_24dp</item>
+        <item name="android:layout_marginTop">@dimen/preserved_text_view_layout_margin_top_8dp</item>
+        <item name="android:layout_marginEnd">@dimen/preserved_text_view_layout_margin_end_24dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ActivityVoiceBrowser_ProviderDropdown" parent="Widget.App.Dropdown.CanonicalValue">
+        <item name="android:layout_marginStart">@dimen/preserved_text_view_layout_margin_start_24dp</item>
+        <item name="android:layout_marginTop">@dimen/preserved_text_view_layout_margin_top_8dp</item>
+        <item name="android:layout_marginEnd">@dimen/preserved_text_view_layout_margin_end_24dp</item>
+    </style>
+    <style name="Widget.App.Preserved.MaterialButtonToggleGroup.ActivityVoiceBrowser_LocationSegments" parent="">
+        <item name="android:layout_marginStart">@dimen/preserved_com_google_android_material_button_material_button_toggle_group_layout_margin_start_24dp</item>
+        <item name="android:layout_marginTop">@dimen/preserved_com_google_android_material_button_material_button_toggle_group_layout_margin_top_16dp</item>
+        <item name="android:layout_marginEnd">@dimen/preserved_com_google_android_material_button_material_button_toggle_group_layout_margin_end_24dp</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ActivityVoiceBrowser_FilterGrid" parent="">
+        <item name="android:layout_marginStart">@dimen/preserved_linear_layout_layout_margin_start_20dp</item>
+        <item name="android:layout_marginTop">@dimen/preserved_linear_layout_layout_margin_top_8dp</item>
+        <item name="android:layout_marginEnd">@dimen/preserved_linear_layout_layout_margin_end_20dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ActivityVoiceBrowser_15" parent="Widget.App.Field.Label">
+        <item name="android:layout_marginStart">@dimen/preserved_text_view_layout_margin_start_24dp</item>
+        <item name="android:layout_marginTop">@dimen/preserved_text_view_layout_margin_top_12dp</item>
+        <item name="android:layout_marginEnd">@dimen/preserved_text_view_layout_margin_end_24dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextInputEditText.ActivityVoiceBrowser_VoicePreviewText" parent="Widget.App.Field.Box">
+        <item name="android:layout_marginStart">@dimen/preserved_com_google_android_material_textfield_text_input_edit_text_layout_margin_start_24dp</item>
+        <item name="android:layout_marginEnd">@dimen/preserved_com_google_android_material_textfield_text_input_edit_text_layout_margin_end_24dp</item>
+        <item name="android:gravity">top|start</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ActivityVoiceBrowser_17" parent="Widget.App.Section.Hint">
+        <item name="android:layout_marginStart">@dimen/preserved_text_view_layout_margin_start_24dp</item>
+        <item name="android:layout_marginTop">@dimen/preserved_text_view_layout_margin_top_12dp</item>
+        <item name="android:layout_marginEnd">@dimen/preserved_text_view_layout_margin_end_24dp</item>
+        <item name="android:paddingTop">@dimen/preserved_text_view_padding_top_0dp</item>
+        <item name="android:gravity">center_horizontal</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ActivityVoiceBrowser_ManualVoiceEntry" parent="">
+        <item name="android:layout_marginStart">@dimen/preserved_linear_layout_layout_margin_start_24dp</item>
+        <item name="android:layout_marginTop">@dimen/preserved_linear_layout_layout_margin_top_12dp</item>
+        <item name="android:layout_marginEnd">@dimen/preserved_linear_layout_layout_margin_end_24dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextInputEditText.ActivityVoiceBrowser_ManualVoiceId" parent="Widget.App.Field.Box">
+        <item name="android:layout_width">@dimen/preserved_com_google_android_material_textfield_text_input_edit_text_layout_width_0dp</item>
+    </style>
+    <style name="Widget.App.Preserved.MaterialButton.ActivityVoiceBrowser_ManualVoiceAdd" parent="AppButton.Primary.Inline">
+        <item name="android:layout_marginStart">@dimen/preserved_com_google_android_material_button_material_button_layout_margin_start_12dp</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ActivityVoiceBrowser_23" parent="">
+        <item name="android:layout_marginStart">@dimen/preserved_linear_layout_layout_margin_start_24dp</item>
+        <item name="android:layout_marginTop">@dimen/preserved_linear_layout_layout_margin_top_8dp</item>
+        <item name="android:layout_marginEnd">@dimen/preserved_linear_layout_layout_margin_end_24dp</item>
+        <item name="android:gravity">center_vertical</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ActivityVoiceBrowser_24" parent="Widget.App.Section.Title">
+        <item name="android:layout_width">@dimen/preserved_text_view_layout_width_0dp</item>
+        <item name="android:layout_marginTop">@dimen/preserved_text_view_layout_margin_top_0dp</item>
+    </style>
+    <style name="Widget.App.Preserved.FrameLayout.ActivityVoiceBrowser_26" parent="">
+        <item name="android:minHeight">@dimen/preserved_frame_layout_min_height_240dp</item>
+    </style>
+    <style name="Widget.App.Preserved.RecyclerView.ActivityVoiceBrowser_VoicesList" parent="">
+        <item name="android:paddingBottom">@dimen/preserved_androidx_recyclerview_widget_recycler_view_padding_bottom_24dp</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ActivityVoiceBrowser_VoiceState" parent="">
+        <item name="android:minHeight">@dimen/preserved_linear_layout_min_height_240dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:padding">@dimen/preserved_linear_layout_padding_24dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ActivityVoiceBrowser_VoiceStateMessage" parent="Widget.App.Section.Hint">
+        <item name="android:layout_marginTop">@dimen/preserved_text_view_layout_margin_top_12dp</item>
+        <item name="android:gravity">center</item>
+    </style>
+    <style name="Widget.App.Preserved.MaterialButton.ActivityVoiceBrowser_ResetFilters" parent="AppButton.Primary.Inline">
+        <item name="android:layout_marginTop">@dimen/preserved_com_google_android_material_button_material_button_layout_margin_top_12dp</item>
+    </style>
+    <style name="Widget.App.Preserved.ScrollView.ActivityVoiceSettings_Root" parent="">
+        <item name="android:layout_height">@dimen/preserved_scroll_view_layout_height_0dp</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ActivityVoiceSettings_Scrollable" parent="">
+        <item name="android:paddingBottom">@dimen/preserved_linear_layout_padding_bottom_24dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ActivityVoiceSettings_6" parent="Widget.App.Section.Title">
+        <item name="android:layout_marginStart">@dimen/preserved_text_view_layout_margin_start_24dp</item>
+        <item name="android:layout_marginEnd">@dimen/preserved_text_view_layout_margin_end_24dp</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ActivityVoiceSettings_RowVoiceBrowser" parent="Widget.App.Row.WithSubtitle">
+        <item name="android:paddingHorizontal">@dimen/preserved_linear_layout_padding_horizontal_20dp</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ActivityVoiceSettings_RowApiVoiceModels" parent="Widget.App.Row.TitleOnly">
+        <item name="android:paddingHorizontal">@dimen/preserved_linear_layout_padding_horizontal_20dp</item>
+    </style>
+    <style name="Widget.App.Preserved.ConstraintLayout.ActivityVoiceSettings_RowVoiceLanguage" parent="Widget.App.Row.Selector.Flush">
+        <item name="android:paddingHorizontal">@dimen/preserved_androidx_constraintlayout_widget_constraint_layout_padding_horizontal_20dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ActivityVoiceSettings_19" parent="Widget.App.Row.Subtitle">
+        <item name="android:layout_marginBottom">@dimen/preserved_text_view_layout_margin_bottom_4dp</item>
+        <item name="android:paddingHorizontal">@dimen/preserved_text_view_padding_horizontal_20dp</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ActivityVoiceSettings_21" parent="Widget.App.Row.Toggle">
+        <item name="android:paddingHorizontal">@dimen/preserved_linear_layout_padding_horizontal_20dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ActivityVoiceSettings_34" parent="Widget.App.Field.Label">
+        <item name="android:layout_marginStart">@dimen/preserved_text_view_layout_margin_start_20dp</item>
+        <item name="android:layout_marginEnd">@dimen/preserved_text_view_layout_margin_end_20dp</item>
+        <item name="android:layout_marginTop">@dimen/preserved_text_view_layout_margin_top_8dp</item>
+    </style>
+    <style name="Widget.App.Preserved.RadioGroup.ActivityVoiceSettings_GroupVoiceInput" parent="">
+        <item name="android:paddingHorizontal">@dimen/preserved_radio_group_padding_horizontal_20dp</item>
+    </style>
+    <style name="Widget.App.Preserved.RadioButton.ActivityVoiceSettings_RadioVoiceInputWhisperCloud" parent="Widget.App.Row.Radio.Flaggable">
+        <item name="android:layout_width">@dimen/preserved_radio_button_layout_width_0dp</item>
+    </style>
+    <style name="Widget.App.Preserved.RadioButton.ActivityVoiceSettings_RadioVoiceInputWhisperLocalUnavailable" parent="Widget.App.Row.Radio.Unavailable">
+        <item name="android:layout_width">@dimen/preserved_radio_button_layout_width_0dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ActivityVoiceSettings_51" parent="Widget.App.Field.Label">
+        <item name="android:layout_marginStart">@dimen/preserved_text_view_layout_margin_start_20dp</item>
+        <item name="android:layout_marginTop">@dimen/preserved_text_view_layout_margin_top_8dp</item>
+        <item name="android:layout_marginEnd">@dimen/preserved_text_view_layout_margin_end_20dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ActivityVoiceSettings_57" parent="Widget.App.Field.Label">
+        <item name="android:layout_marginStart">@dimen/preserved_text_view_layout_margin_start_20dp</item>
+        <item name="android:layout_marginTop">@dimen/preserved_text_view_layout_margin_top_16dp</item>
+        <item name="android:layout_marginEnd">@dimen/preserved_text_view_layout_margin_end_20dp</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ActivityVoiceSettings_58" parent="">
+        <item name="android:layout_marginStart">@dimen/preserved_linear_layout_layout_margin_start_20dp</item>
+        <item name="android:layout_marginTop">@dimen/preserved_linear_layout_layout_margin_top_8dp</item>
+        <item name="android:layout_marginEnd">@dimen/preserved_linear_layout_layout_margin_end_20dp</item>
+        <item name="android:gravity">center_vertical</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ActivityVoiceSettings_59" parent="Widget.App.Field.Label">
+        <item name="android:layout_width">@dimen/preserved_text_view_layout_width_0dp</item>
+        <item name="android:paddingEnd">@dimen/preserved_text_view_padding_end_12dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextInputEditText.DialogVoiceIdentity_VoiceIdentityName" parent="Widget.App.VoiceIdentityDialog.Name">
+        <item name="android:layout_width">@dimen/preserved_com_google_android_material_textfield_text_input_edit_text_layout_width_0dp</item>
+    </style>
+    <style name="Widget.App.Preserved.BottomSheetDragHandleView.FragmentQuickSettings_DragHandle" parent="">
+        <item name="android:alpha">1.0</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.FragmentQuickSettings_TextView65" parent="">
+        <item name="android:layout_marginTop">@dimen/preserved_text_view_layout_margin_top_24dp</item>
+        <item name="android:paddingBottom">@dimen/preserved_text_view_padding_bottom_8dp</item>
+        <item name="android:textColor">?attr/appTitleTextColor</item>
+        <item name="android:textSize">@dimen/preserved_text_view_text_size_24sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="Widget.App.Preserved.LoadingIndicator.FragmentSelectVoice_ProgressBar" parent="Widget.Material3.LoadingIndicator">
+        <item name="android:layout_margin">@dimen/preserved_com_google_android_material_loadingindicator_loading_indicator_layout_margin_64dp</item>
+    </style>
+    <style name="Widget.App.Preserved.ListView.FragmentSelectVoice_VoicesList" parent="">
+        <item name="android:layout_width">@dimen/preserved_list_view_layout_width_0dp</item>
+        <item name="android:layout_marginTop">@dimen/preserved_list_view_layout_margin_top_16dp</item>
+        <item name="android:elevation">@dimen/preserved_list_view_elevation_1dp</item>
+        <item name="android:paddingBottom">@dimen/preserved_list_view_padding_bottom_150dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.FragmentSelectVoice_TtsSelectorTitle" parent="">
+        <item name="android:layout_marginTop">@dimen/preserved_text_view_layout_margin_top_24dp</item>
+        <item name="android:textColor">?attr/appTitleTextColor</item>
+        <item name="android:textSize">@dimen/preserved_text_view_text_size_24sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="Widget.App.Preserved.TextInputLayout.FragmentSelectVoice_FieldSearch" parent="">
+        <item name="android:layout_width">@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_width_0dp</item>
+        <item name="android:layout_marginStart">@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_start_24dp</item>
+        <item name="android:layout_marginTop">@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_top_12dp</item>
+        <item name="android:layout_marginEnd">@dimen/preserved_com_google_android_material_textfield_text_input_layout_layout_margin_end_24dp</item>
+        <item name="android:textColorHint">?attr/appMaterialFieldTextColor</item>
+        <item name="boxStrokeColor">@drawable/box_stroke_color</item>
+    </style>
+    <style name="Widget.App.Preserved.TextInputEditText.FragmentSelectVoice_FieldSearchText" parent="">
+        <item name="android:textColorHint">?attr/appMaterialFieldTextColor</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ItemLocalWhisperModel_RowRoot" parent="">
+        <item name="android:layout_marginHorizontal">@dimen/preserved_linear_layout_layout_margin_horizontal_16dp</item>
+        <item name="android:layout_marginVertical">@dimen/preserved_linear_layout_layout_margin_vertical_6dp</item>
+        <item name="android:background">@drawable/tile_inactive</item>
+        <item name="android:padding">@dimen/preserved_linear_layout_padding_16dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ItemLocalWhisperModel_ModelName" parent="">
+        <item name="android:textColor">?attr/appTitleTextColor</item>
+        <item name="android:textSize">@dimen/preserved_text_view_text_size_16sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ItemLocalWhisperModel_ModelMeta" parent="">
+        <item name="android:layout_marginTop">@dimen/preserved_text_view_layout_margin_top_2dp</item>
+        <item name="android:textColor">?attr/appSubtleTextColor</item>
+        <item name="android:textSize">@dimen/preserved_text_view_text_size_13sp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ItemLocalWhisperModel_ModelDescription" parent="">
+        <item name="android:layout_marginTop">@dimen/preserved_text_view_layout_margin_top_6dp</item>
+        <item name="android:textColor">?attr/appSubtleTextColor</item>
+        <item name="android:textSize">@dimen/preserved_text_view_text_size_13sp</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ItemLocalWhisperModel_DownloadProgressContainer" parent="">
+        <item name="android:layout_marginTop">@dimen/preserved_linear_layout_layout_margin_top_10dp</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearProgressIndicator.ItemLocalWhisperModel_DownloadProgress" parent="">
+        <item name="trackThickness">@dimen/preserved_com_google_android_material_progressindicator_linear_progress_indicator_track_thickness_6dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ItemLocalWhisperModel_DownloadProgressLabel" parent="">
+        <item name="android:layout_marginTop">@dimen/preserved_text_view_layout_margin_top_4dp</item>
+        <item name="android:textColor">?attr/appSubtleTextColor</item>
+        <item name="android:textSize">@dimen/preserved_text_view_text_size_12sp</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ItemLocalWhisperModel_8" parent="">
+        <item name="android:layout_marginStart">@dimen/preserved_linear_layout_layout_margin_start_12dp</item>
+        <item name="android:gravity">end</item>
+    </style>
+    <style name="Widget.App.Preserved.MaterialButton.ItemLocalWhisperModel_ModelActionButton" parent="AppButton.Primary.Inline">
+        <item name="android:minWidth">@dimen/preserved_com_google_android_material_button_material_button_min_width_100dp</item>
+    </style>
+    <style name="Widget.App.Preserved.MaterialButton.ItemLocalWhisperModel_ModelUninstallButton" parent="AppButton.Destructive.Inline">
+        <item name="android:layout_marginTop">@dimen/preserved_com_google_android_material_button_material_button_layout_margin_top_2dp</item>
+        <item name="android:minWidth">@dimen/preserved_com_google_android_material_button_material_button_min_width_100dp</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ViewTtsChartRow_0" parent="Widget.App.Chart.Row">
+        <item name="android:layout_marginTop">@dimen/preserved_linear_layout_layout_margin_top_16dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ViewTtsPreferredOrder_TtsOrderName" parent="Widget.App.Row.Title">
+        <item name="android:layout_width">@dimen/preserved_text_view_layout_width_0dp</item>
+    </style>
+    <style name="Widget.App.Preserved.ImageButton.ViewTtsPreferredOrder_TtsOrderUp" parent="Widget.App.Include.Action">
+        <item name="android:rotation">180</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ViewVoice_VoiceText" parent="">
+        <item name="android:layout_width">@dimen/preserved_linear_layout_layout_width_0dp</item>
+        <item name="android:layout_marginStart">@dimen/preserved_linear_layout_layout_margin_start_24dp</item>
+    </style>
+    <style name="Widget.App.Preserved.LinearLayout.ViewVoiceFilter_0" parent="">
+        <item name="android:layout_width">@dimen/preserved_linear_layout_layout_width_0dp</item>
+        <item name="android:layout_marginHorizontal">@dimen/preserved_linear_layout_layout_margin_horizontal_4dp</item>
+        <item name="android:layout_marginTop">@dimen/preserved_linear_layout_layout_margin_top_8dp</item>
+    </style>
+    <style name="Widget.App.Preserved.TextView.ViewVoiceFilter_FilterValue" parent="Widget.App.Dropdown.CanonicalValue">
+        <item name="android:layout_marginTop">@dimen/preserved_text_view_layout_margin_top_4dp</item>
     </style>
 </resources>

@@ -17,6 +17,7 @@ import org.teslasoft.assistant.R
 import org.teslasoft.assistant.tts.voices.BrowserVoice
 import org.teslasoft.assistant.tts.voices.VoiceFilterState
 import org.teslasoft.assistant.tts.voices.VoiceLocation
+import org.teslasoft.assistant.ui.style.UiAppearance
 
 class VoiceListAdapter(
     private val onSelect: (BrowserVoice) -> Unit,
@@ -159,7 +160,7 @@ class VoiceListAdapter(
                     loading -> {
                         // Requested but not sounding yet: green plus a "Loading…"
                         // label so the tap clearly registered as something happening.
-                        setActionForeground(holder.action, ContextCompat.getColor(holder.itemView.context, R.color.mic_listening_green))
+                        setActionForeground(holder.action, UiAppearance.color(holder.itemView.context, R.attr.appVoicePreviewLoadingColor))
                         holder.action.text = holder.itemView.context.getString(R.string.voice_browser_loading)
                         holder.action.setIconResource(R.drawable.ic_play)
                         holder.action.contentDescription = holder.itemView.context.getString(R.string.voice_browser_preview_desc, voice.displayName)

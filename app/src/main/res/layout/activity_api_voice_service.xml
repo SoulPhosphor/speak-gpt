@@ -23,9 +23,8 @@
     </androidx.constraintlayout.widget.ConstraintLayout>
 
     <androidx.core.widget.NestedScrollView
+        style="@style/Widget.App.Preserved.NestedScrollView.ActivityApiVoiceService_ApiSttScroll"
         android:id="@+id/api_stt_scroll"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -93,8 +92,7 @@
                     android:text="@string/choose_provider_routing_automatic" />
 
                 <Space
-                    android:layout_width="0dp"
-                    android:layout_height="0dp"
+                    style="@style/Widget.App.Preserved.Space.ActivityApiVoiceService_16"
                     android:layout_weight="1" />
 
                 <ImageButton
@@ -147,14 +145,12 @@
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/api_stt_vocabulary_field"
-                    style="@style/Widget.App.Field.Box"
-                    android:layout_width="0dp"
+                    style="@style/Widget.App.Preserved.TextInputEditText.ActivityApiVoiceService_ApiSttVocabularyField"
                     android:layout_weight="1"
                     android:hint="@string/api_stt_vocabulary_field_hint"
                     android:imeOptions="actionDone"
                     android:inputType="text"
-                    android:singleLine="true"
-                    android:textColorHint="?attr/appSubtleTextColor" />
+                    android:singleLine="true" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/api_stt_vocabulary_add"
@@ -187,8 +183,7 @@
 
                 <TextView
                     android:id="@+id/api_stt_vocabulary_count"
-                    style="@style/Widget.App.Field.Counter.Limit"
-                    android:layout_width="0dp"
+                    style="@style/Widget.App.Preserved.TextView.ActivityApiVoiceService_ApiSttVocabularyCount"
                     android:layout_weight="1" />
             </LinearLayout>
         </LinearLayout>

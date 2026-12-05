@@ -45,6 +45,7 @@ import org.teslasoft.assistant.stt.LocalWhisperEngine
 import org.teslasoft.assistant.stt.LocalWhisperModels
 import org.teslasoft.assistant.stt.LocalWhisperStorage
 import org.teslasoft.assistant.theme.ThemeManager
+import org.teslasoft.assistant.ui.style.UiAppearance
 import org.teslasoft.assistant.util.WindowInsetsUtil
 import java.util.EnumSet
 
@@ -86,8 +87,8 @@ class LocalWhisperModelsActivity : SettingsPageActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         if (Build.VERSION.SDK_INT >= 30) {
             enableEdgeToEdge(
-                statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
-                navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
+                statusBarStyle = SystemBarStyle.auto(UiAppearance.color(this, R.attr.appTransparentColor), UiAppearance.color(this, R.attr.appTransparentColor)),
+                navigationBarStyle = SystemBarStyle.auto(UiAppearance.color(this, R.attr.appTransparentColor), UiAppearance.color(this, R.attr.appTransparentColor))
             )
         }
 

@@ -18,6 +18,7 @@ import org.teslasoft.assistant.R
 import org.teslasoft.assistant.preferences.tts.SavedTtsSource
 import org.teslasoft.assistant.preferences.tts.TtsRoutingMode
 import org.teslasoft.assistant.tts.api.TtsManagerProviderDisplay
+import org.teslasoft.assistant.ui.style.UiAppearance
 import org.teslasoft.assistant.ui.widgets.AppDropdown
 
 /** App-wide saved sources, independent of both the active chat endpoint and voice activation. */
@@ -32,9 +33,9 @@ class ApiVoiceModelsActivity : TtsPickerActivity() {
 
     // Shared by every header/body cell. The whole table scrolls horizontally as one unit;
     // its rows and the add form share the one outer vertical ScrollView.
-    private val columns = listOf(R.string.tts_manager_endpoint to 150,
-        R.string.tts_manager_model to 190, R.string.provider_col_provider to 150,
-        R.string.tts_manager_remove_heading to 56)
+    private val columns = listOf(R.string.tts_manager_endpoint to R.dimen.tts_manager_column_endpoint_width,
+        R.string.tts_manager_model to R.dimen.tts_manager_column_model_width, R.string.provider_col_provider to R.dimen.tts_manager_column_provider_width,
+        R.string.tts_manager_remove_heading to R.dimen.tts_manager_column_remove_width)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -108,7 +109,7 @@ class ApiVoiceModelsActivity : TtsPickerActivity() {
         // Baseline alignment is off: the taller tap-target cells (provider,
         // remove) would otherwise pull the shorter cells off that top line.
         fun row() = (layoutInflater.inflate(R.layout.view_tts_chart_row, chart, false) as LinearLayout)
-            .apply { gravity = Gravity.TOP; isBaselineAligned = false }
+            .apply { gravity = UiAppearance.integer(context, R.attr.appTtsManagerChartRowGravity); isBaselineAligned = false }
         val header = row()
         columns.forEachIndexed { index, (label, width) ->
             // The remove column's heading is a trash can so the row X's read as delete.
@@ -130,7 +131,7 @@ class ApiVoiceModelsActivity : TtsPickerActivity() {
             })
             row.addView(cell(getString(R.string.tts_manager_remove_heading), columns[3].second).apply {
                 // Bold like the heading, red to read as a deletion.
-                setTypeface(typeface, Typeface.BOLD)
+                setTypeface(typeface, UiAppearance.integer(context, R.attr.appTtsManagerRemoveCellTextStyle))
                 setTextColor(MaterialColors.getColor(this, androidx.appcompat.R.attr.colorError))
                 isClickable = true; isFocusable = true; isEnabled = !ui.busy
                 minimumHeight = resources.getDimensionPixelSize(R.dimen.tts_manager_action_height)
@@ -150,7 +151,7 @@ class ApiVoiceModelsActivity : TtsPickerActivity() {
         scaleType = ImageView.ScaleType.FIT_START
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         val density = resources.displayMetrics.density
-        layoutParams = LinearLayout.LayoutParams((width * density).toInt(), (18 * density).toInt())
+        layoutParams = LinearLayout.LayoutParams((UiAppearance.logicalDimension(resources, width) * density).toInt(), UiAppearance.pixels(resources, R.dimen.tts_manager_remove_heading_icon_height))
     }
 
     private fun cell(value: String, width: Int, header: Boolean = false) = TextView(this, null, 0,
@@ -158,7 +159,7 @@ class ApiVoiceModelsActivity : TtsPickerActivity() {
         text = value
         maxLines = Int.MAX_VALUE
         ellipsize = null
-        layoutParams = LinearLayout.LayoutParams((width * resources.displayMetrics.density).toInt(),
+        layoutParams = LinearLayout.LayoutParams((UiAppearance.logicalDimension(resources, width) * resources.displayMetrics.density).toInt(),
             LinearLayout.LayoutParams.WRAP_CONTENT)
     }
 }

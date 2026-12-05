@@ -24,11 +24,10 @@
 
     <com.google.android.material.loadingindicator.LoadingIndicator
         android:id="@+id/progressBar"
-        style="@style/Widget.Material3.LoadingIndicator"
+        style="@style/Widget.App.Preserved.LoadingIndicator.FragmentSelectVoice_ProgressBar"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:indeterminate="true"
-        android:layout_margin="64dp"
         app:indicatorSize="72dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
@@ -36,40 +35,29 @@
         app:layout_constraintTop_toBottomOf="@+id/field_search" />
 
     <ListView
+        style="@style/Widget.App.Preserved.ListView.FragmentSelectVoice_VoicesList"
         android:id="@+id/voices_list"
-        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:elevation="1dp"
         android:listSelector="@android:color/transparent"
-        android:paddingBottom="150dp"
         android:clipToPadding="false"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/field_search" />
 
     <TextView
+        style="@style/Widget.App.Preserved.TextView.FragmentSelectVoice_TtsSelectorTitle"
         android:id="@+id/tts_selector_title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
         android:text="@string/tts_voice"
-        android:textColor="?attr/appTitleTextColor"
-        android:textSize="24sp"
-        android:textStyle="bold"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
     <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.App.Preserved.TextInputLayout.FragmentSelectVoice_FieldSearch"
         android:id="@+id/field_search"
-        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="24dp"
-        android:layout_marginTop="12dp"
-        android:layout_marginEnd="24dp"
-        android:textColorHint="@color/text_hint"
-        app:boxStrokeColor="@drawable/box_stroke_color"
         app:boxCornerRadiusBottomEnd="16dp"
         app:boxCornerRadiusBottomStart="16dp"
         app:boxCornerRadiusTopEnd="16dp"
@@ -79,11 +67,11 @@
         app:layout_constraintTop_toBottomOf="@+id/tts_selector_title">
 
         <com.google.android.material.textfield.TextInputEditText
+            style="@style/Widget.App.Preserved.TextInputEditText.FragmentSelectVoice_FieldSearchText"
             android:id="@+id/field_search_text"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="@string/label_search_models"
-            android:singleLine="true"
-            android:textColorHint="@color/text_hint" />
+            android:singleLine="true" />
     </com.google.android.material.textfield.TextInputLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

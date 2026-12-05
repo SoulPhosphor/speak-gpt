@@ -15,10 +15,18 @@ import json
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
-FROZEN_NAME = re.compile(r'voice|whisper|tts|speech|keyboard|composer', re.I)
-FROZEN_EXACT = {'ChatActivity.kt', 'ChatAdapter.kt', 'WindowInsetsUtil.kt', 'CrashHandler.kt',
-                'activity_chat.xml', 'fragment_quick_settings.xml', 'activity_crash.xml',
+# Owner hard limits: the chat message box, keyboard behavior and speech engine
+# code stay unchanged. Voice and speech settings screens are ordinary screens.
+FROZEN_NAME = re.compile(r'keyboard|composer', re.I)
+FROZEN_EXACT = {'WindowInsetsUtil.kt', 'CrashHandler.kt', 'activity_crash.xml',
                 'bg_input_surface.xml', 'bg_chat_composer_includes_action.xml'}
+FROZEN_DIRECTORIES = re.compile(r'/(?:stt|tts|conversation/voice|preferences/tts|cpp)/')
+# The message box inside the chat screen layout, and its controls.
+FROZEN_LAYOUT_PARTS = {'activity_chat.xml': ('keyboard_input', 'include_strip')}
+# The chat screen's functions that style the message box's microphone and send buttons.
+FROZEN_FUNCTIONS = {'ChatActivity.kt': ('micIdle', 'micRecording', 'micTranscribing',
+                                        'micReadbackStop', 'micHandsFreeActive')}
+ANDROID_ID = '{http://schemas.android.com/apk/res/android}id'
 VISUAL = re.compile(r'background.*|foreground.*|.*Tint.*|textColor.*|textSize|fontFamily|typeface|textStyle|letterSpacing|lineSpacing.*|padding.*|layout_margin.*|elevation|minWidth|minHeight|maxWidth|maxHeight|drawablePadding|gravity|alpha|rotation|scale[XY]|translation[XY]|stroke.*|corner.*|radius|fontFeatureSettings|includeFontPadding|width|height|cardElevation|indicatorColor|trackColor|trackThickness|boxStrokeColor|boxBackgroundColor|iconPadding|iconSize|blurOverlayColor')
 NUMBER = re.compile(r'-?\d+(?:\.\d+)?[fF]?')
 SINK = re.compile(r'\b(setPadding|setPaddingRelative|setMargins|LayoutParams|setTextSize|setStroke|setStrokeWidth|setCornerRadius|setElevation|setAlpha|setMinWidth|setMaxWidth|setMinHeight|setMaxHeight|setWidth|setHeight|setBackgroundColor|setTextColor|setColor|drawColor|ColorDrawable|setShadowLayer|setLineSpacing|setLetterSpacing)\s*\(')
@@ -27,7 +35,25 @@ ENUM = re.compile(r'\b(?:gravity|orientation|shape)\s*=\s*(?:(?:android\.view\.)
 
 def frozen(path):
     return (path.name in FROZEN_EXACT or bool(FROZEN_NAME.search(path.name)) or
-            bool(re.search(r'/(?:stt|tts|conversation/voice)/', str(path))))
+            bool(FROZEN_DIRECTORIES.search(str(path))))
+
+
+def frozen_functions(path, text):
+    spans = []
+    for name in FROZEN_FUNCTIONS.get(path.name, ()):
+        for match in re.finditer(r'\bfun\s+%s\s*\([^{}]*\{' % re.escape(name), text):
+            spans.append((match.start(), end_balanced(text, match.end(), '{', '}')))
+    return spans
+
+
+def frozen_layout_elements(path, root):
+    """Elements of an owner-frozen part of a layout, keyed by its identity."""
+    parts = {}
+    for element in root.iter():
+        identity = element.attrib.get(ANDROID_ID, '').split('/')[-1]
+        if identity in FROZEN_LAYOUT_PARTS.get(path.name, ()):
+            parts[identity] = element
+    return parts
 
 
 def frozen_parts(source):
@@ -58,6 +84,7 @@ def frozen_state(root):
             files[relative] = hashlib.sha256(source.encode()).hexdigest()
         elif path.suffix == '.kt':
             parts = frozen_parts(source)
+            parts += [source[a:b] for a, b in frozen_functions(path, mask(source))]
             if parts:
                 branches[relative] = [hashlib.sha256(part.encode()).hexdigest() for part in parts]
         elif path.suffix == '.xml' and path.parent.name.startswith('values'):
@@ -65,6 +92,10 @@ def frozen_state(root):
                 name = node.attrib.get('name', '')
                 if 'amoled' in name.lower() or 'composer' in name.lower():
                     resources[relative+':'+name] = ET.tostring(node, encoding='unicode').strip()
+        elif path.suffix == '.xml' and path.name in FROZEN_LAYOUT_PARTS:
+            for identity, element in frozen_layout_elements(path, ET.fromstring(source)).items():
+                part = ET.tostring(element, encoding='unicode').strip()
+                resources[relative+':'+identity] = hashlib.sha256(part.encode()).hexdigest()
     return dict(files=files, branches=branches, resources=resources)
 
 def frozen_findings(root):
@@ -83,8 +114,14 @@ def frozen_findings(root):
 def ui_source(source):
     return bool(re.search(r'^import (?:android\.(?:view|widget)|androidx\.\w+(?:\.\w+)*\.widget|com\.google\.android\.material\.)', source, re.M))
 
-def editable_code(source):
+def editable_code(source, path=None):
     text = code(source)
+    if path is not None:
+        blanked = list(text)
+        for start, end in frozen_functions(path, mask(source)):
+            for index in range(start, end):
+                if blanked[index] != '\n': blanked[index] = ' '
+        text = ''.join(blanked)
     # These calls exist solely to pass the legacy AMOLED tint to its helper.
     result = list(text)
     for match in re.finditer(r'\blegacyAmoledTint\s*\(', text):
@@ -110,8 +147,8 @@ def arguments(text, start):
             last = index + 1
     return result
 
-def kotlin_findings(source):
-    text = editable_code(source)
+def kotlin_findings(source, path=None):
+    text = editable_code(source, path)
     found = []
     rules = [
         (r'\b(?:android\.graphics\.)?Color\.(?:BLACK|WHITE|TRANSPARENT|RED|GREEN|BLUE|GRAY|LTGRAY|DKGRAY|YELLOW|CYAN|MAGENTA)\b', 'fixed color'),
@@ -121,6 +158,9 @@ def kotlin_findings(source):
         (r'\b(?:dp|dpToPx|dip|pxToDp)\s*\(\s*-?\d', 'literal dimension'),
         (r'\bTypedValue\.applyDimension\s*\(\s*[^,]+,\s*-?\d', 'literal dimension'),
         (r'(?<![\w.])-?\d+(?:\.\d+)?f?\s*\*\s*(?:[\w.]+\.)?displayMetrics\.(?:density|scaledDensity)', 'literal density conversion'),
+        (r'\bdisplayMetrics\.(?:density|scaledDensity|densityDpi)\b(?:\.toFloat\(\))?\s*\*\s*-?\d', 'literal density conversion'),
+        (r'(?<![\w.])-?\d+(?:\.\d+)?f?\s*\*\s*(?:dp|density)\b(?!\s*\()', 'literal density conversion'),
+        (r'(?<![\w.])(?:dp|density)\s*\*\s*-?\d', 'literal density conversion'),
         (r'\b(?:width|height)\s*=\s*[^\n;]*displayMetrics\.(?:width|height)Pixels[^\n;]*[/\*]\s*-?\d', 'literal window-size proportion'),
         (ENUM.pattern, 'fixed appearance enum'),
         (r'\bsetTypeface\s*\([^,\n]+,\s*(?:android\.graphics\.)?Typeface\.(?:BOLD|NORMAL|ITALIC|BOLD_ITALIC)\b', 'fixed font weight'),
@@ -151,10 +191,15 @@ def kotlin_findings(source):
     return sorted(set(found))
 
 
-def layout_findings(source):
+def layout_findings(source, path=None):
     root = ET.fromstring(source)
     result = []
+    skipped = set()
+    if path is not None:
+        for element in frozen_layout_elements(path, root).values():
+            skipped.update(id(node) for node in element.iter())
     for element in root.iter():
+        if id(element) in skipped: continue
         for key, value in element.attrib.items():
             local = key.split('}')[-1]
             if VISUAL.fullmatch(local) or (
@@ -169,7 +214,7 @@ def check(root=ROOT):
     for path in sorted((root / 'app/src/main/res').glob('layout*/*.xml')):
         if frozen(path): continue
         try:
-            for problem in layout_findings(path.read_text()):
+            for problem in layout_findings(path.read_text(), path):
                 problems.append(f'{path.relative_to(root)}: {problem}')
         except ET.ParseError as error:
             problems.append(f'{path.relative_to(root)}: {error}')
@@ -177,7 +222,7 @@ def check(root=ROOT):
         if frozen(path): continue
         source = path.read_text()
         if not ui_source(source): continue
-        for start, _, reason in kotlin_findings(source):
+        for start, _, reason in kotlin_findings(source, path):
             line = source.count('\n', 0, start) + 1
             problems.append(f'{path.relative_to(root)}:{line}: {reason}')
     return problems

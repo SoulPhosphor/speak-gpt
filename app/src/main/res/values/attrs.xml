@@ -227,4 +227,22 @@
     <attr name="appCropCornerGuideFraction" format="float" />
     <attr name="appParameterSectionHeaderPreservedAppearance1" format="integer" />
     <attr name="appMemoryFilterPanelWidthDivisor" format="integer" />
+    <attr name="appChatLaunchShadowColor" format="color|reference" />
+    <attr name="appSummarizerBadgeAlertTextColor" format="color|reference" />
+    <attr name="appChatReadbackActiveIconColor" format="color|reference" />
+    <attr name="appChatActionIconFallbackColor" format="color|reference" />
+    <attr name="appChatThemeColorFallbackColor" format="color|reference" />
+    <attr name="appChatBuiltinAvatarTintColor" format="color|reference" />
+    <attr name="appVoicePreviewLoadingColor" format="color|reference" />
+    <attr name="appTtsManagerChartRowGravity" format="integer" />
+    <attr name="appTtsManagerRemoveCellTextStyle" format="integer" />
+    <attr name="appSttVocabularyRemoveDialogOrientation" format="integer" />
+    <attr name="appTtsModelPickerEmptyGravity" format="integer" />
+    <attr name="appVoiceBrowserFilterRowOrientation" format="integer" />
+    <attr name="appVoiceBrowserFilterSpacerWeight" format="float" />
+    <attr name="appChatTopBarRestoredOpacity" format="float" />
+    <attr name="appChatVersionPickerOrientation" format="integer" />
+    <attr name="appChatVersionPickerItemGravity" format="integer" />
+    <attr name="appChatMessageMetaOpacity" format="float" />
+    <attr name="appChatMessageSwipeRestoredOpacity" format="float" />
 </resources>

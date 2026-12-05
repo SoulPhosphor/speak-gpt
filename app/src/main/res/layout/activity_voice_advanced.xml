@@ -37,91 +37,77 @@
     </androidx.constraintlayout.widget.ConstraintLayout>
 
     <ScrollView
+        style="@style/Widget.App.Preserved.ScrollView.ActivityApiVoiceModels_TtsManagerScroll"
         android:id="@+id/scroll"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
         android:clipToPadding="false"
-        android:paddingBottom="24dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/action_bar">
 
         <LinearLayout
+            style="@style/Widget.App.Preserved.LinearLayout.ActivityVoiceAdvanced_5"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingHorizontal="20dp">
+            android:orientation="vertical">
 
             <TextView
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_6"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="16dp"
-                android:text="@string/adv_intro"
-                android:textColor="?attr/appSubtleTextColor"
-                android:textSize="14sp" />
+                android:text="@string/adv_intro" />
 
             <!-- ============ Voice detection ============ -->
             <TextView
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_7"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="24dp"
-                android:text="@string/adv_section_vad"
-                android:textColor="?attr/colorPrimary"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                android:text="@string/adv_section_vad" />
 
             <TextView
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_8"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="4dp"
-                android:text="@string/adv_section_vad_caption"
-                android:textColor="?attr/appSubtleTextColor"
-                android:textSize="13sp" />
+                android:text="@string/adv_section_vad_caption" />
 
             <LinearLayout
+                style="@style/Widget.App.Preserved.LinearLayout.ActivityVoiceAdvanced_9"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingTop="16dp">
+                android:orientation="horizontal">
 
                 <LinearLayout
-                    android:layout_width="0dp"
+                    style="@style/Widget.App.Preserved.LinearLayout.ActivityVoiceAdvanced_10"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
                     <TextView
+                        style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_11"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/adv_energy_gate_title"
-                        android:textColor="?attr/appTextColor"
-                        android:textSize="16sp" />
+                        android:text="@string/adv_energy_gate_title" />
 
                     <TextView
+                        style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_12"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/adv_energy_gate_desc"
-                        android:textColor="?attr/appSubtleTextColor"
-                        android:textSize="13sp" />
+                        android:text="@string/adv_energy_gate_desc" />
                 </LinearLayout>
 
                 <com.google.android.material.materialswitch.MaterialSwitch
+                    style="@style/Widget.App.Preserved.MaterialSwitch.ActivityVoiceAdvanced_SwitchEnergyGate"
                     android:id="@+id/switch_energy_gate"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp" />
+                    android:layout_height="wrap_content" />
             </LinearLayout>
 
             <TextView
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_LabelMinRms"
                 android:id="@+id/label_min_rms"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="20dp"
-                android:text="@string/adv_min_rms_title"
-                android:textColor="?attr/appTextColor"
-                android:textSize="16sp" />
+                android:text="@string/adv_min_rms_title" />
 
             <com.google.android.material.slider.Slider
                 android:id="@+id/slider_min_rms"
@@ -132,20 +118,17 @@
                 android:valueTo="2000" />
 
             <TextView
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_12"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/adv_min_rms_desc"
-                android:textColor="?attr/appSubtleTextColor"
-                android:textSize="13sp" />
+                android:text="@string/adv_min_rms_desc" />
 
             <TextView
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_LabelMinRms"
                 android:id="@+id/label_floor_factor"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="20dp"
-                android:text="@string/adv_floor_factor_title"
-                android:textColor="?attr/appTextColor"
-                android:textSize="16sp" />
+                android:text="@string/adv_floor_factor_title" />
 
             <com.google.android.material.slider.Slider
                 android:id="@+id/slider_floor_factor"
@@ -156,20 +139,17 @@
                 android:valueTo="6.0" />
 
             <TextView
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_12"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/adv_floor_factor_desc"
-                android:textColor="?attr/appSubtleTextColor"
-                android:textSize="13sp" />
+                android:text="@string/adv_floor_factor_desc" />
 
             <TextView
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_LabelMinRms"
                 android:id="@+id/label_ceiling"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="20dp"
-                android:text="@string/adv_ceiling_title"
-                android:textColor="?attr/appTextColor"
-                android:textSize="16sp" />
+                android:text="@string/adv_ceiling_title" />
 
             <com.google.android.material.slider.Slider
                 android:id="@+id/slider_ceiling"
@@ -180,20 +160,17 @@
                 android:valueTo="4000" />
 
             <TextView
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_12"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/adv_ceiling_desc"
-                android:textColor="?attr/appSubtleTextColor"
-                android:textSize="13sp" />
+                android:text="@string/adv_ceiling_desc" />
 
             <TextView
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_LabelMinRms"
                 android:id="@+id/label_min_speech"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="20dp"
-                android:text="@string/adv_min_speech_title"
-                android:textColor="?attr/appTextColor"
-                android:textSize="16sp" />
+                android:text="@string/adv_min_speech_title" />
 
             <com.google.android.material.slider.Slider
                 android:id="@+id/slider_min_speech"
@@ -204,55 +181,49 @@
                 android:valueTo="1000" />
 
             <TextView
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_12"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/adv_min_speech_desc"
-                android:textColor="?attr/appSubtleTextColor"
-                android:textSize="13sp" />
+                android:text="@string/adv_min_speech_desc" />
 
             <LinearLayout
+                style="@style/Widget.App.Preserved.LinearLayout.ActivityVoiceAdvanced_26"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingTop="20dp">
+                android:orientation="horizontal">
 
                 <LinearLayout
-                    android:layout_width="0dp"
+                    style="@style/Widget.App.Preserved.LinearLayout.ActivityVoiceAdvanced_10"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
                     <TextView
+                        style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_11"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/adv_hysteresis_title"
-                        android:textColor="?attr/appTextColor"
-                        android:textSize="16sp" />
+                        android:text="@string/adv_hysteresis_title" />
 
                     <TextView
+                        style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_12"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/adv_hysteresis_desc"
-                        android:textColor="?attr/appSubtleTextColor"
-                        android:textSize="13sp" />
+                        android:text="@string/adv_hysteresis_desc" />
                 </LinearLayout>
 
                 <com.google.android.material.materialswitch.MaterialSwitch
+                    style="@style/Widget.App.Preserved.MaterialSwitch.ActivityVoiceAdvanced_SwitchEnergyGate"
                     android:id="@+id/switch_hysteresis"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp" />
+                    android:layout_height="wrap_content" />
             </LinearLayout>
 
             <TextView
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_LabelMinRms"
                 android:id="@+id/label_hyst_exit"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="20dp"
-                android:text="@string/adv_hyst_exit_title"
-                android:textColor="?attr/appTextColor"
-                android:textSize="16sp" />
+                android:text="@string/adv_hyst_exit_title" />
 
             <com.google.android.material.slider.Slider
                 android:id="@+id/slider_hyst_exit"
@@ -263,20 +234,17 @@
                 android:valueTo="95" />
 
             <TextView
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_12"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/adv_hyst_exit_desc"
-                android:textColor="?attr/appSubtleTextColor"
-                android:textSize="13sp" />
+                android:text="@string/adv_hyst_exit_desc" />
 
             <TextView
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_LabelMinRms"
                 android:id="@+id/label_hangover"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="20dp"
-                android:text="@string/adv_hangover_title"
-                android:textColor="?attr/appTextColor"
-                android:textSize="16sp" />
+                android:text="@string/adv_hangover_title" />
 
             <com.google.android.material.slider.Slider
                 android:id="@+id/slider_hangover"
@@ -287,20 +255,17 @@
                 android:valueTo="1000" />
 
             <TextView
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_12"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/adv_hangover_desc"
-                android:textColor="?attr/appSubtleTextColor"
-                android:textSize="13sp" />
+                android:text="@string/adv_hangover_desc" />
 
             <TextView
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_LabelMinRms"
                 android:id="@+id/label_silero_threshold"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="20dp"
-                android:text="@string/adv_silero_threshold_title"
-                android:textColor="?attr/appTextColor"
-                android:textSize="16sp" />
+                android:text="@string/adv_silero_threshold_title" />
 
             <com.google.android.material.slider.Slider
                 android:id="@+id/slider_silero_threshold"
@@ -311,45 +276,36 @@
                 android:valueTo="95" />
 
             <TextView
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_12"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/adv_silero_threshold_desc"
-                android:textColor="?attr/appSubtleTextColor"
-                android:textSize="13sp" />
+                android:text="@string/adv_silero_threshold_desc" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_reset_vad"
-                style="@style/Widget.Material3.Button.TonalButton"
+                style="@style/Widget.App.Preserved.MaterialButton.ActivityVoiceAdvanced_BtnResetVad"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
                 android:text="@string/adv_reset_vad" />
 
             <!-- ============ Whisper decoding ============ -->
             <TextView
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_41"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="28dp"
-                android:text="@string/adv_section_whisper"
-                android:textColor="?attr/colorPrimary"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                android:text="@string/adv_section_whisper" />
 
             <TextView
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_8"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="4dp"
-                android:text="@string/adv_section_whisper_caption"
-                android:textColor="?attr/appSubtleTextColor"
-                android:textSize="13sp" />
+                android:text="@string/adv_section_whisper_caption" />
 
             <TextView
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_43"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="16dp"
-                android:text="@string/adv_decoder_title"
-                android:textColor="?attr/appTextColor"
-                android:textSize="16sp" />
+                android:text="@string/adv_decoder_title" />
 
             <RadioGroup
                 android:id="@+id/radio_decoder"
@@ -358,30 +314,26 @@
                 android:orientation="vertical">
 
                 <RadioButton
+                    style="@style/Widget.App.Preserved.RadioButton.ActivityVoiceAdvanced_RadioDecoderBeam"
                     android:id="@+id/radio_decoder_beam"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/adv_decoder_beam"
-                    android:textColor="?attr/appTextColor"
-                    android:textSize="15sp" />
+                    android:text="@string/adv_decoder_beam" />
 
                 <RadioButton
+                    style="@style/Widget.App.Preserved.RadioButton.ActivityVoiceAdvanced_RadioDecoderBeam"
                     android:id="@+id/radio_decoder_greedy"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/adv_decoder_greedy"
-                    android:textColor="?attr/appTextColor"
-                    android:textSize="15sp" />
+                    android:text="@string/adv_decoder_greedy" />
             </RadioGroup>
 
             <TextView
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_43"
                 android:id="@+id/label_beam_size"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="16dp"
-                android:text="@string/adv_beam_size_title"
-                android:textColor="?attr/appTextColor"
-                android:textSize="16sp" />
+                android:text="@string/adv_beam_size_title" />
 
             <com.google.android.material.slider.Slider
                 android:id="@+id/slider_beam_size"
@@ -392,20 +344,17 @@
                 android:valueTo="8" />
 
             <TextView
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_12"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/adv_beam_size_desc"
-                android:textColor="?attr/appSubtleTextColor"
-                android:textSize="13sp" />
+                android:text="@string/adv_beam_size_desc" />
 
             <TextView
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_LabelMinRms"
                 android:id="@+id/label_temperature"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="20dp"
-                android:text="@string/adv_temperature_title"
-                android:textColor="?attr/appTextColor"
-                android:textSize="16sp" />
+                android:text="@string/adv_temperature_title" />
 
             <com.google.android.material.slider.Slider
                 android:id="@+id/slider_temperature"
@@ -416,251 +365,222 @@
                 android:valueTo="1" />
 
             <TextView
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_12"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/adv_temperature_desc"
-                android:textColor="?attr/appSubtleTextColor"
-                android:textSize="13sp" />
+                android:text="@string/adv_temperature_desc" />
 
             <LinearLayout
+                style="@style/Widget.App.Preserved.LinearLayout.ActivityVoiceAdvanced_26"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingTop="20dp">
+                android:orientation="horizontal">
 
                 <LinearLayout
-                    android:layout_width="0dp"
+                    style="@style/Widget.App.Preserved.LinearLayout.ActivityVoiceAdvanced_10"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
                     <TextView
+                        style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_11"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/adv_suppress_blank_title"
-                        android:textColor="?attr/appTextColor"
-                        android:textSize="16sp" />
+                        android:text="@string/adv_suppress_blank_title" />
 
                     <TextView
+                        style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_12"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/adv_suppress_blank_desc"
-                        android:textColor="?attr/appSubtleTextColor"
-                        android:textSize="13sp" />
+                        android:text="@string/adv_suppress_blank_desc" />
                 </LinearLayout>
 
                 <com.google.android.material.materialswitch.MaterialSwitch
+                    style="@style/Widget.App.Preserved.MaterialSwitch.ActivityVoiceAdvanced_SwitchEnergyGate"
                     android:id="@+id/switch_suppress_blank"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp" />
+                    android:layout_height="wrap_content" />
             </LinearLayout>
 
             <LinearLayout
+                style="@style/Widget.App.Preserved.LinearLayout.ActivityVoiceAdvanced_26"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingTop="20dp">
+                android:orientation="horizontal">
 
                 <LinearLayout
-                    android:layout_width="0dp"
+                    style="@style/Widget.App.Preserved.LinearLayout.ActivityVoiceAdvanced_10"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
                     <TextView
+                        style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_11"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/adv_single_segment_title"
-                        android:textColor="?attr/appTextColor"
-                        android:textSize="16sp" />
+                        android:text="@string/adv_single_segment_title" />
 
                     <TextView
+                        style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_12"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/adv_single_segment_desc"
-                        android:textColor="?attr/appSubtleTextColor"
-                        android:textSize="13sp" />
+                        android:text="@string/adv_single_segment_desc" />
                 </LinearLayout>
 
                 <com.google.android.material.materialswitch.MaterialSwitch
+                    style="@style/Widget.App.Preserved.MaterialSwitch.ActivityVoiceAdvanced_SwitchEnergyGate"
                     android:id="@+id/switch_single_segment"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp" />
+                    android:layout_height="wrap_content" />
             </LinearLayout>
 
             <TextView
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_LabelMinRms"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="20dp"
-                android:text="@string/adv_initial_prompt_title"
-                android:textColor="?attr/appTextColor"
-                android:textSize="16sp" />
+                android:text="@string/adv_initial_prompt_title" />
 
             <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.App.Preserved.TextInputLayout.ActivityVoiceAdvanced_LayoutInitialPrompt"
                 android:id="@+id/layout_initial_prompt"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:textColorHint="@color/text_hint"
                 app:boxCornerRadiusBottomEnd="16dp"
                 app:boxCornerRadiusBottomStart="16dp"
                 app:boxCornerRadiusTopEnd="16dp"
-                app:boxCornerRadiusTopStart="16dp"
-                app:boxStrokeColor="@drawable/box_stroke_color">
+                app:boxCornerRadiusTopStart="16dp">
 
                 <com.google.android.material.textfield.TextInputEditText
+                    style="@style/Widget.App.Preserved.TextInputEditText.ActivityVoiceAdvanced_FieldInitialPrompt"
                     android:id="@+id/field_initial_prompt"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="top|start"
                     android:hint="@string/adv_initial_prompt_hint"
                     android:inputType="textMultiLine"
-                    android:minLines="2"
-                    android:textColorHint="@color/text_hint" />
+                    android:minLines="2" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <TextView
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_12"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/adv_initial_prompt_desc"
-                android:textColor="?attr/appSubtleTextColor"
-                android:textSize="13sp" />
+                android:text="@string/adv_initial_prompt_desc" />
 
             <LinearLayout
+                style="@style/Widget.App.Preserved.LinearLayout.ActivityVoiceAdvanced_26"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingTop="20dp">
+                android:orientation="horizontal">
 
                 <LinearLayout
-                    android:layout_width="0dp"
+                    style="@style/Widget.App.Preserved.LinearLayout.ActivityVoiceAdvanced_10"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
                     <TextView
+                        style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_11"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/adv_prev_context_title"
-                        android:textColor="?attr/appTextColor"
-                        android:textSize="16sp" />
+                        android:text="@string/adv_prev_context_title" />
 
                     <TextView
+                        style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_12"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/adv_prev_context_desc"
-                        android:textColor="?attr/appSubtleTextColor"
-                        android:textSize="13sp" />
+                        android:text="@string/adv_prev_context_desc" />
                 </LinearLayout>
 
                 <com.google.android.material.materialswitch.MaterialSwitch
+                    style="@style/Widget.App.Preserved.MaterialSwitch.ActivityVoiceAdvanced_SwitchEnergyGate"
                     android:id="@+id/switch_prev_context"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp" />
+                    android:layout_height="wrap_content" />
             </LinearLayout>
 
             <LinearLayout
+                style="@style/Widget.App.Preserved.LinearLayout.ActivityVoiceAdvanced_26"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingTop="20dp">
+                android:orientation="horizontal">
 
                 <LinearLayout
-                    android:layout_width="0dp"
+                    style="@style/Widget.App.Preserved.LinearLayout.ActivityVoiceAdvanced_10"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
                     <TextView
+                        style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_11"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/adv_cleanup_title"
-                        android:textColor="?attr/appTextColor"
-                        android:textSize="16sp" />
+                        android:text="@string/adv_cleanup_title" />
 
                     <TextView
+                        style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_12"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/adv_cleanup_desc"
-                        android:textColor="?attr/appSubtleTextColor"
-                        android:textSize="13sp" />
+                        android:text="@string/adv_cleanup_desc" />
                 </LinearLayout>
 
                 <com.google.android.material.materialswitch.MaterialSwitch
+                    style="@style/Widget.App.Preserved.MaterialSwitch.ActivityVoiceAdvanced_SwitchEnergyGate"
                     android:id="@+id/switch_cleanup"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp" />
+                    android:layout_height="wrap_content" />
             </LinearLayout>
 
             <LinearLayout
+                style="@style/Widget.App.Preserved.LinearLayout.ActivityVoiceAdvanced_26"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingTop="20dp">
+                android:orientation="horizontal">
 
                 <LinearLayout
-                    android:layout_width="0dp"
+                    style="@style/Widget.App.Preserved.LinearLayout.ActivityVoiceAdvanced_10"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
                     <TextView
+                        style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_11"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/adv_whisper_debug_title"
-                        android:textColor="?attr/appTextColor"
-                        android:textSize="16sp" />
+                        android:text="@string/adv_whisper_debug_title" />
 
                     <TextView
+                        style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_12"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/adv_whisper_debug_desc"
-                        android:textColor="?attr/appSubtleTextColor"
-                        android:textSize="13sp" />
+                        android:text="@string/adv_whisper_debug_desc" />
                 </LinearLayout>
 
                 <com.google.android.material.materialswitch.MaterialSwitch
+                    style="@style/Widget.App.Preserved.MaterialSwitch.ActivityVoiceAdvanced_SwitchEnergyGate"
                     android:id="@+id/switch_whisper_debug"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp" />
+                    android:layout_height="wrap_content" />
             </LinearLayout>
 
             <!-- ============ TTS delivery ============ -->
             <TextView
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_41"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="28dp"
-                android:text="@string/adv_section_tts"
-                android:textColor="?attr/colorPrimary"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                android:text="@string/adv_section_tts" />
 
             <TextView
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_8"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="4dp"
-                android:text="@string/adv_section_tts_caption"
-                android:textColor="?attr/appSubtleTextColor"
-                android:textSize="13sp" />
+                android:text="@string/adv_section_tts_caption" />
 
             <TextView
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_43"
                 android:id="@+id/label_tts_rate"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="16dp"
-                android:text="@string/adv_tts_rate_title"
-                android:textColor="?attr/appTextColor"
-                android:textSize="16sp" />
+                android:text="@string/adv_tts_rate_title" />
 
             <com.google.android.material.slider.Slider
                 android:id="@+id/slider_tts_rate"
@@ -671,20 +591,17 @@
                 android:valueTo="2.5" />
 
             <TextView
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_12"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/adv_tts_rate_desc"
-                android:textColor="?attr/appSubtleTextColor"
-                android:textSize="13sp" />
+                android:text="@string/adv_tts_rate_desc" />
 
             <TextView
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_LabelMinRms"
                 android:id="@+id/label_tts_pitch"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:paddingTop="20dp"
-                android:text="@string/adv_tts_pitch_title"
-                android:textColor="?attr/appTextColor"
-                android:textSize="16sp" />
+                android:text="@string/adv_tts_pitch_title" />
 
             <com.google.android.material.slider.Slider
                 android:id="@+id/slider_tts_pitch"
@@ -695,11 +612,10 @@
                 android:valueTo="2.0" />
 
             <TextView
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceAdvanced_12"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/adv_tts_pitch_desc"
-                android:textColor="?attr/appSubtleTextColor"
-                android:textSize="13sp" />
+                android:text="@string/adv_tts_pitch_desc" />
 
         </LinearLayout>
     </ScrollView>

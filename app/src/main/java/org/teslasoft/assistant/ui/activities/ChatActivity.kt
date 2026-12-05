@@ -250,6 +250,7 @@ import org.teslasoft.assistant.preferences.includes.StableAttachmentReference
 import org.teslasoft.assistant.preferences.backup.readable.ReadableChatFormats
 import org.teslasoft.assistant.preferences.chatnavigation.ChatNavigationRepository
 import org.teslasoft.assistant.preferences.chatsearch.SearchTargetResolver
+import org.teslasoft.assistant.ui.style.UiAppearance
 import org.teslasoft.assistant.ui.util.ChangeUsernameDialog
 import org.teslasoft.assistant.ui.util.UsernameFillNoticeDialog
 import org.teslasoft.assistant.ui.util.ChatDeletionRequestCoordinator
@@ -1787,7 +1788,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         // activityTitle back to this list to bring it back.
         for (v in listOf(actionBar, btnBack, btnSettings)) {
             v?.visibility = View.VISIBLE
-            v?.alpha = 1f
+            v?.alpha = UiAppearance.opacity(this, R.attr.appChatTopBarRestoredOpacity)
         }
     }
 
@@ -2298,8 +2299,8 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         org.teslasoft.assistant.util.ResourceDiagnostics.chatScreenCreated(this, this, savedInstanceState != null)
         if (Build.VERSION.SDK_INT >= 30) {
             enableEdgeToEdge(
-                statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
-                navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
+                statusBarStyle = SystemBarStyle.auto(UiAppearance.color(this, R.attr.appTransparentColor), UiAppearance.color(this, R.attr.appTransparentColor)),
+                navigationBarStyle = SystemBarStyle.auto(UiAppearance.color(this, R.attr.appTransparentColor), UiAppearance.color(this, R.attr.appTransparentColor))
             )
         }
 
@@ -2334,7 +2335,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         revealedFromDrawer = intent.getBooleanExtra(ChatDrawerController.EXTRA_REVEAL_FROM_DRAWER, false)
         if (revealedFromDrawer) {
             heldWindowBackground = window.decorView.background
-            window.setBackgroundDrawableResource(android.R.color.transparent)
+            window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(UiAppearance.color(this, R.attr.appTransparentColor)))
         }
 
         Thread {
@@ -2580,7 +2581,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         }
 
         setContentView(R.layout.activity_chat)
-        if (openedAtLaunch()) window.setBackgroundDrawableResource(R.color.shadow)
+        if (openedAtLaunch()) window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(UiAppearance.color(this, R.attr.appChatLaunchShadowColor)))
         drawerController = ChatDrawerController.install(
             this,
             findViewById(R.id.expandable_window_root)
@@ -3336,7 +3337,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                 override fun onAnimationEnd(animation: Animation) {
                     runOnUiThread {
                         threadLoader?.visibility = View.GONE
-                        threadLoader?.elevation = 0.0f
+                        threadLoader?.elevation = UiAppearance.dimension(this@ChatActivity.resources, R.dimen.chat_thread_loader_hidden_elevation)
                         reloadAmoled()
                     }
                 }
@@ -5294,7 +5295,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             if (badge != null) {
                 if (preferences?.getSummarizerErrorsUnseen() == true) {
                     badge.setBackgroundResource(R.drawable.bg_summarizer_badge_alert)
-                    badge.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.light_red))
+                    badge.setTextColor(UiAppearance.color(this, R.attr.appSummarizerBadgeAlertTextColor))
                 } else {
                     badge.setBackgroundResource(R.drawable.bg_summarizer_badge)
                     badge.setTextColor(
@@ -6908,7 +6909,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         }
         val suppress = MaterialCheckBox(this).apply {
             setText(R.string.image_model_unknown_dont_show_again)
-            setPadding(dpToPx(20), 0, dpToPx(20), 0)
+            setPadding(UiAppearance.pixels(this@ChatActivity.resources, R.dimen.chat_image_warning_checkbox_padding_horizontal), UiAppearance.pixels(this@ChatActivity.resources, R.dimen.chat_image_warning_checkbox_padding_vertical), UiAppearance.pixels(this@ChatActivity.resources, R.dimen.chat_image_warning_checkbox_padding_horizontal), UiAppearance.pixels(this@ChatActivity.resources, R.dimen.chat_image_warning_checkbox_padding_vertical))
         }
         val dialog = MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
             .setTitle(R.string.image_model_unknown_title)

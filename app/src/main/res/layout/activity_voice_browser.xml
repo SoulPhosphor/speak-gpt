@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.App.Preserved.ConstraintLayout.ActivityVoiceBrowser_VoiceBrowserRoot"
     android:id="@+id/voice_browser_root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/expandable_window_background">
+    android:layout_height="match_parent">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/action_bar"
@@ -14,11 +14,9 @@
     </androidx.constraintlayout.widget.ConstraintLayout>
 
     <androidx.core.widget.NestedScrollView
+        style="@style/Widget.App.Preserved.NestedScrollView.ActivityVoiceBrowser_VoiceBrowserContent"
         android:id="@+id/voice_browser_content"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
         android:fillViewport="true"
-        android:paddingBottom="12dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -30,43 +28,29 @@
             android:orientation="vertical">
 
         <TextView
-            style="@style/Widget.App.Dropdown.CanonicalLabel"
-            android:layout_marginStart="24dp"
-            android:layout_marginTop="20dp"
-            android:layout_marginEnd="24dp"
+            style="@style/Widget.App.Preserved.TextView.ActivityVoiceBrowser_6"
             android:text="@string/voice_browser_provider" />
 
         <TextView
-            style="@style/Widget.App.Section.Hint"
-            android:layout_marginStart="24dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginEnd="24dp"
+            style="@style/Widget.App.Preserved.TextView.ActivityVoiceBrowser_7"
             android:text="@string/voice_browser_provider_subtitle" />
 
         <TextView
             android:id="@+id/provider_dropdown"
-            style="@style/Widget.App.Dropdown.CanonicalValue"
-            android:layout_width="match_parent"
-            android:layout_marginStart="24dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginEnd="24dp" />
+            style="@style/Widget.App.Preserved.TextView.ActivityVoiceBrowser_ProviderDropdown"
+            android:layout_width="match_parent" />
 
         <TextView
             android:id="@+id/provider_api_charges_notice"
-            style="@style/Widget.App.Section.Hint"
-            android:layout_marginStart="24dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginEnd="24dp"
+            style="@style/Widget.App.Preserved.TextView.ActivityVoiceBrowser_7"
             android:visibility="gone"
             android:text="@string/voice_browser_api_charges_notice" />
 
         <com.google.android.material.button.MaterialButtonToggleGroup
+            style="@style/Widget.App.Preserved.MaterialButtonToggleGroup.ActivityVoiceBrowser_LocationSegments"
             android:id="@+id/location_segments"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="24dp"
-            android:layout_marginTop="16dp"
-            android:layout_marginEnd="24dp"
             app:checkedButton="@id/location_all"
             app:selectionRequired="true"
             app:singleSelection="true">
@@ -76,27 +60,19 @@
         </com.google.android.material.button.MaterialButtonToggleGroup>
 
         <LinearLayout
+            style="@style/Widget.App.Preserved.LinearLayout.ActivityVoiceBrowser_FilterGrid"
             android:id="@+id/filter_grid"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="20dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginEnd="20dp"
             android:orientation="vertical" />
 
         <TextView
-            style="@style/Widget.App.Field.Label"
-            android:layout_marginStart="24dp"
-            android:layout_marginTop="12dp"
-            android:layout_marginEnd="24dp"
+            style="@style/Widget.App.Preserved.TextView.ActivityVoiceBrowser_15"
             android:text="@string/voice_browser_preview_text" />
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/voice_preview_text"
-            style="@style/Widget.App.Field.Box"
-            android:layout_marginStart="24dp"
-            android:layout_marginEnd="24dp"
-            android:gravity="top|start"
+            style="@style/Widget.App.Preserved.TextInputEditText.ActivityVoiceBrowser_VoicePreviewText"
             android:inputType="textMultiLine|textCapSentences"
             android:isScrollContainer="true"
             android:maxLines="6"
@@ -105,23 +81,16 @@
             android:scrollbars="vertical" />
 
         <TextView
-            style="@style/Widget.App.Section.Hint"
-            android:layout_marginStart="24dp"
-            android:layout_marginTop="12dp"
-            android:layout_marginEnd="24dp"
-            android:paddingTop="0dp"
-            android:gravity="center_horizontal"
+            style="@style/Widget.App.Preserved.TextView.ActivityVoiceBrowser_17"
             android:textAlignment="center"
             android:text="@string/voice_browser_long_press_hint" />
 
         <!-- Shown only for an API source that could not supply a usable voice list. -->
         <LinearLayout
+            style="@style/Widget.App.Preserved.LinearLayout.ActivityVoiceBrowser_ManualVoiceEntry"
             android:id="@+id/manual_voice_entry"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="24dp"
-            android:layout_marginTop="12dp"
-            android:layout_marginEnd="24dp"
             android:orientation="vertical"
             android:visibility="gone">
             <TextView
@@ -129,14 +98,13 @@
                 android:labelFor="@id/manual_voice_id"
                 android:text="@string/voice_browser_voice_id" />
             <LinearLayout
+                style="@style/Widget.App.Preserved.LinearLayout.ActivityApiVoiceModels_TtsProviderRow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
                 android:orientation="horizontal">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/manual_voice_id"
-                    style="@style/Widget.App.Field.Box"
-                    android:layout_width="0dp"
+                    style="@style/Widget.App.Preserved.TextInputEditText.ActivityVoiceBrowser_ManualVoiceId"
                     android:layout_weight="1"
                     android:imeOptions="actionDone"
                     android:importantForAutofill="no"
@@ -144,24 +112,18 @@
                     android:maxLines="1" />
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/manual_voice_add"
-                    style="@style/AppButton.Primary.Inline"
-                    android:layout_marginStart="12dp"
+                    style="@style/Widget.App.Preserved.MaterialButton.ActivityVoiceBrowser_ManualVoiceAdd"
                     android:text="@string/btn_add" />
             </LinearLayout>
         </LinearLayout>
 
         <LinearLayout
+            style="@style/Widget.App.Preserved.LinearLayout.ActivityVoiceBrowser_23"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="24dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginEnd="24dp"
-            android:gravity="center_vertical"
             android:orientation="horizontal">
             <TextView
-                style="@style/Widget.App.Section.Title"
-                android:layout_width="0dp"
-                android:layout_marginTop="0dp"
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceBrowser_24"
                 android:layout_weight="1"
                 android:text="@string/voice_browser_voices" />
             <TextView
@@ -172,24 +134,22 @@
         </LinearLayout>
 
         <FrameLayout
+            style="@style/Widget.App.Preserved.FrameLayout.ActivityVoiceBrowser_26"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="240dp">
+            android:layout_height="wrap_content">
             <androidx.recyclerview.widget.RecyclerView
+                style="@style/Widget.App.Preserved.RecyclerView.ActivityVoiceBrowser_VoicesList"
                 android:id="@+id/voices_list"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:clipToPadding="false"
-                android:nestedScrollingEnabled="false"
-                android:paddingBottom="24dp" />
+                android:nestedScrollingEnabled="false" />
             <LinearLayout
+                style="@style/Widget.App.Preserved.LinearLayout.ActivityVoiceBrowser_VoiceState"
                 android:id="@+id/voice_state"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="240dp"
-                android:gravity="center"
                 android:orientation="vertical"
-                android:padding="24dp"
                 android:visibility="gone">
                 <com.google.android.material.loadingindicator.LoadingIndicator
                     android:id="@+id/voice_loading"
@@ -199,15 +159,12 @@
                     app:indicatorSize="56dp" />
                 <TextView
                     android:id="@+id/voice_state_message"
-                    style="@style/Widget.App.Section.Hint"
-                    android:layout_marginTop="12dp"
-                    android:gravity="center"
+                    style="@style/Widget.App.Preserved.TextView.ActivityVoiceBrowser_VoiceStateMessage"
                     android:textAlignment="center"
                     android:visibility="gone" />
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/reset_filters"
-                    style="@style/AppButton.Primary.Inline"
-                    android:layout_marginTop="12dp"
+                    style="@style/Widget.App.Preserved.MaterialButton.ActivityVoiceBrowser_ResetFilters"
                     android:text="@string/voice_browser_reset_filters"
                     android:visibility="gone" />
             </LinearLayout>

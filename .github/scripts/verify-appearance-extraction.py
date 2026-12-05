@@ -91,7 +91,8 @@ def verify(root):
     stages = []
     sources = {}
     for stage_name in ['runtime-color-extraction.json', 'runtime-size-extraction.json',
-                       'runtime-state-extraction.json', 'runtime-geometry-extraction.json', 'runtime-extra-extraction.json']:
+                       'runtime-state-extraction.json', 'runtime-geometry-extraction.json', 'runtime-extra-extraction.json',
+                       'runtime-final-extraction.json']:
         path = root / '.github/appearance' / stage_name
         if not path.exists():
             problems.append(stage_name + ': required preservation catalog is missing')

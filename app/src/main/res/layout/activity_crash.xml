@@ -20,56 +20,47 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.App.Preserved.LinearLayout.ActivityCrash_0"
     android:layout_width="fill_parent"
     android:layout_height="fill_parent"
     android:background="@color/amoled_window_background"
-    android:gravity="center"
     android:orientation="vertical">
 
     <androidx.constraintlayout.widget.ConstraintLayout
+        style="@style/Widget.App.Preserved.ConstraintLayout.ActivityCrash_1"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="24dp"
-        android:layout_marginVertical="48dp"
-        android:background="@drawable/ui_dialog_rounded"
-        android:elevation="6dp"
-        android:gravity="bottom|center_horizontal"
         android:orientation="vertical">
 
         <LinearLayout
+            style="@style/Widget.App.Preserved.LinearLayout.ActivityCrash_LikeIcon"
             android:id="@+id/likeIcon"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="85dp"
             android:orientation="vertical"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent">
 
             <LinearLayout
+                style="@style/Widget.App.Preserved.LinearLayout.ActivityCrash_3"
                 android:layout_width="match_parent"
-                android:layout_height="72dp"
-                android:gravity="right|center_vertical"
                 android:orientation="horizontal"
                 tools:ignore="RtlHardcoded">
 
                 <LinearLayout
+                    style="@style/Widget.App.Preserved.LinearLayout.ActivityCrash_4"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:gravity="left|center_vertical"
                     android:orientation="horizontal"
                     tools:ignore="RtlHardcoded,UselessParent">
 
                     <LinearLayout
-                        android:layout_width="72dp"
-                        android:layout_height="72dp"
-                        android:gravity="center"
+                        style="@style/Widget.App.Preserved.LinearLayout.ActivityCrash_5"
                         android:orientation="vertical">
 
                         <LinearLayout
-                            android:layout_width="36dp"
-                            android:layout_height="36dp"
-                            android:gravity="center"
+                            style="@style/Widget.App.Preserved.LinearLayout.ActivityCrash_6"
                             android:orientation="horizontal">
 
                             <ImageView
@@ -82,28 +73,23 @@
                     </LinearLayout>
 
                     <LinearLayout
+                        style="@style/Widget.App.Preserved.LinearLayout.ActivityCrash_8"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:gravity="left|center_vertical"
                         android:orientation="horizontal"
-                        android:padding="0dp"
                         tools:ignore="RtlHardcoded">
 
                         <LinearLayout
+                            style="@style/Widget.App.Preserved.LinearLayout.ActivityCrash_4"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:gravity="left|center_vertical"
                             android:orientation="horizontal">
 
                             <TextView
+                                style="@style/Widget.App.Preserved.TextView.ActivityCrash_10"
                                 android:layout_width="match_parent"
-                                android:layout_height="30dp"
-                                android:gravity="left|center_vertical"
                                 android:text="@string/app_name"
-                                android:textAppearance="?android:attr/textAppearanceLarge"
-                                android:textColor="?attr/appTitleTextColor"
-                                android:textSize="24sp"
-                                android:textStyle="bold" />
+                                android:textAppearance="?android:attr/textAppearanceLarge" />
 
                         </LinearLayout>
                     </LinearLayout>
@@ -111,27 +97,25 @@
             </LinearLayout>
 
             <LinearLayout
+                style="@style/Widget.App.Preserved.LinearLayout.ActivityCrash_LikeIcon"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:layout_marginBottom="85dp"
                 android:orientation="vertical">
 
                 <View
+                    style="@style/Widget.App.Preserved.View.ActivityCrash_Divider3"
                     android:id="@+id/divider3"
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:background="?android:attr/listDivider" />
+                    android:layout_width="match_parent" />
 
                 <ScrollView
                     android:layout_width="match_parent"
                     android:layout_height="match_parent">
 
                     <LinearLayout
+                        style="@style/Widget.App.Preserved.LinearLayout.ActivityCrash_14"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:paddingLeft="18dp"
-                        android:paddingRight="18dp">
+                        android:orientation="vertical">
 
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -139,12 +123,11 @@
                             android:orientation="vertical">
 
                             <TextView
+                                style="@style/Widget.App.Preserved.TextView.ActivityCrash_TextError"
                                 android:id="@+id/text_error"
                                 android:layout_width="match_parent"
                                 android:layout_height="match_parent"
-                                android:textAppearance="?android:attr/textAppearanceSmall"
-                                android:textColor="?attr/colorPrimary"
-                                android:textSize="12sp" />
+                                android:textAppearance="?android:attr/textAppearanceSmall" />
                         </LinearLayout>
                     </LinearLayout>
                 </ScrollView>
@@ -152,60 +135,49 @@
         </LinearLayout>
 
         <View
+            style="@style/Widget.App.Preserved.View.ActivityCrash_Divider3"
             android:id="@+id/divider9"
             android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="?android:attr/listDivider"
             app:layout_constraintBottom_toTopOf="@+id/linearLayout2"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent" />
 
         <LinearLayout
+            style="@style/Widget.App.Preserved.LinearLayout.ActivityCrash_LinearLayout2"
             android:id="@+id/linearLayout2"
             android:layout_width="match_parent"
-            android:layout_height="84dp"
             android:baselineAligned="false"
             android:orientation="horizontal"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent">
 
             <LinearLayout
-                android:layout_width="0dp"
+                style="@style/Widget.App.Preserved.LinearLayout.ActivityCrash_19"
                 android:layout_height="match_parent"
                 android:layout_weight="1.0"
-                android:gravity="center"
-                android:orientation="horizontal"
-                android:padding="8dp">
+                android:orientation="horizontal">
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_copy"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    style="@style/Widget.App.Preserved.MaterialButton.ActivityCrash_BtnCopy"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingHorizontal="24dp"
-                    android:paddingVertical="16dp"
                     android:text="@string/btn_copy" />
 
             </LinearLayout>
 
             <LinearLayout
-                android:layout_width="0dp"
+                style="@style/Widget.App.Preserved.LinearLayout.ActivityCrash_19"
                 android:layout_height="match_parent"
                 android:layout_weight="1.0"
-                android:gravity="center"
-                android:orientation="horizontal"
-                android:padding="8dp">
+                android:orientation="horizontal">
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_restart"
-                    style="@style/Widget.Material3.Button"
+                    style="@style/Widget.App.Preserved.MaterialButton.ActivityCrash_BtnRestart"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingHorizontal="24dp"
-                    android:paddingVertical="16dp"
                     android:text="@string/crash_restart_app" />
 
             </LinearLayout>

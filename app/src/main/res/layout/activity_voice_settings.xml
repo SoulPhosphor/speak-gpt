@@ -18,10 +18,10 @@
 -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.App.Preserved.ConstraintLayout.ActivityVoiceBrowser_VoiceBrowserRoot"
     android:id="@+id/expandable_window"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/expandable_window_background"
     android:transitionName="voice_settings">
 
     <androidx.constraintlayout.widget.ConstraintLayout
@@ -39,32 +39,29 @@
     </androidx.constraintlayout.widget.ConstraintLayout>
 
     <ScrollView
+        style="@style/Widget.App.Preserved.ScrollView.ActivityVoiceSettings_Root"
         android:id="@+id/root"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/action_bar">
 
         <LinearLayout
+            style="@style/Widget.App.Preserved.LinearLayout.ActivityVoiceSettings_Scrollable"
             android:id="@+id/scrollable"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingBottom="24dp">
+            android:orientation="vertical">
 
             <!-- Section: Text to Speech -->
             <TextView
-                style="@style/Widget.App.Section.Title"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceSettings_6"
                 android:text="@string/voice_section_tts_title" />
 
             <LinearLayout
                 android:id="@+id/row_voice_browser"
-                style="@style/Widget.App.Row.WithSubtitle"
-                android:paddingHorizontal="20dp">
+                style="@style/Widget.App.Preserved.LinearLayout.ActivityVoiceSettings_RowVoiceBrowser">
 
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
                     <TextView style="@style/Widget.App.Row.Title" android:text="@string/voice_browser_setting_title" />
@@ -76,8 +73,7 @@
                     android:contentDescription="@string/voice_browser_title" />
             </LinearLayout>
 
-            <LinearLayout android:id="@+id/row_api_voice_models" style="@style/Widget.App.Row.TitleOnly"
-                android:paddingHorizontal="20dp">
+            <LinearLayout android:id="@+id/row_api_voice_models" style="@style/Widget.App.Preserved.LinearLayout.ActivityVoiceSettings_RowApiVoiceModels">
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
                     <TextView style="@style/Widget.App.Row.Title" android:text="@string/tts_manager_title" />
                 </LinearLayout>
@@ -86,8 +82,7 @@
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/row_voice_language"
-                style="@style/Widget.App.Row.Selector.Flush"
-                android:paddingHorizontal="20dp">
+                style="@style/Widget.App.Preserved.ConstraintLayout.ActivityVoiceSettings_RowVoiceLanguage">
 
                 <TextView
                     android:id="@+id/label_voice_language"
@@ -107,21 +102,16 @@
             </androidx.constraintlayout.widget.ConstraintLayout>
 
             <TextView
-                style="@style/Widget.App.Row.Subtitle"
-                android:layout_marginBottom="4dp"
-                android:paddingHorizontal="20dp"
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceSettings_19"
                 android:text="@string/voice_language_subtitle" />
 
             <!-- Section: Response Preferences -->
             <TextView
-                style="@style/Widget.App.Section.Title"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceSettings_6"
                 android:text="@string/voice_section_response_prefs_title" />
 
             <LinearLayout
-                style="@style/Widget.App.Row.Toggle"
-                android:paddingHorizontal="20dp">
+                style="@style/Widget.App.Preserved.LinearLayout.ActivityVoiceSettings_21">
 
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
 
@@ -136,8 +126,7 @@
             </LinearLayout>
 
             <LinearLayout
-                style="@style/Widget.App.Row.Toggle"
-                android:paddingHorizontal="20dp">
+                style="@style/Widget.App.Preserved.LinearLayout.ActivityVoiceSettings_21">
 
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
 
@@ -153,14 +142,11 @@
 
             <!-- Section: Speech to Text -->
             <TextView
-                style="@style/Widget.App.Section.Title"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceSettings_6"
                 android:text="@string/voice_section_stt_title" />
 
             <LinearLayout
-                style="@style/Widget.App.Row.Toggle"
-                android:paddingHorizontal="20dp">
+                style="@style/Widget.App.Preserved.LinearLayout.ActivityVoiceSettings_21">
 
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
 
@@ -179,32 +165,28 @@
                  because some phones cannot run it. Rows with a trailing gear
                  are horizontal wrappers, so selection is managed in code. -->
             <TextView
-                style="@style/Widget.App.Field.Label"
-                android:layout_marginStart="20dp"
-                android:layout_marginEnd="20dp"
-                android:layout_marginTop="8dp"
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceSettings_34"
                 android:text="@string/tile_voice_input_title" />
 
             <RadioGroup
+                style="@style/Widget.App.Preserved.RadioGroup.ActivityVoiceSettings_GroupVoiceInput"
                 android:id="@+id/group_voice_input"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingHorizontal="20dp">
+                android:orientation="vertical">
 
                 <!-- API Voice Service: the gear opens its setup screen; while
                      it is selected but not set up, the gear becomes Set Up. -->
                 <LinearLayout
+                    style="@style/Widget.App.Preserved.LinearLayout.ActivityApiVoiceModels_TtsProviderRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:baselineAligned="false"
-                    android:gravity="center_vertical"
                     android:orientation="horizontal">
 
                     <RadioButton
                         android:id="@+id/radio_voice_input_whisper_cloud"
-                        style="@style/Widget.App.Row.Radio.Flaggable"
-                        android:layout_width="0dp"
+                        style="@style/Widget.App.Preserved.RadioButton.ActivityVoiceSettings_RadioVoiceInputWhisperCloud"
                         android:layout_weight="1"
                         android:text="@string/voice_engine_api_service" />
 
@@ -230,16 +212,15 @@
                      cog becomes Install. On a phone that cannot run it, the
                      unavailable row replaces the whole line. -->
                 <LinearLayout
+                    style="@style/Widget.App.Preserved.LinearLayout.ActivityApiVoiceModels_TtsProviderRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:baselineAligned="false"
-                    android:gravity="center_vertical"
                     android:orientation="horizontal">
 
                     <RadioButton
                         android:id="@+id/radio_voice_input_whisper_local"
-                        style="@style/Widget.App.Row.Radio.Flaggable"
-                        android:layout_width="0dp"
+                        style="@style/Widget.App.Preserved.RadioButton.ActivityVoiceSettings_RadioVoiceInputWhisperCloud"
                         android:layout_weight="1"
                         android:text="@string/voice_engine_whisper_local" />
 
@@ -258,17 +239,16 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    style="@style/Widget.App.Preserved.LinearLayout.ActivityApiVoiceModels_TtsProviderRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:baselineAligned="false"
-                    android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:visibility="gone">
 
                     <RadioButton
                         android:id="@+id/radio_voice_input_whisper_local_unavailable"
-                        style="@style/Widget.App.Row.Radio.Unavailable"
-                        android:layout_width="0dp"
+                        style="@style/Widget.App.Preserved.RadioButton.ActivityVoiceSettings_RadioVoiceInputWhisperLocalUnavailable"
                         android:layout_weight="1"
                         android:enabled="false"
                         android:text="@string/voice_engine_whisper_local" />
@@ -281,8 +261,7 @@
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/row_dictation_language"
-                style="@style/Widget.App.Row.Selector.Flush"
-                android:paddingHorizontal="20dp"
+                style="@style/Widget.App.Preserved.ConstraintLayout.ActivityVoiceSettings_RowVoiceLanguage"
                 android:visibility="gone">
 
                 <TextView
@@ -307,18 +286,15 @@
                  sensitivity dropdown, shown only when WebRTC is selected,
                  never shifts the radios above it. -->
             <TextView
-                style="@style/Widget.App.Field.Label"
-                android:layout_marginStart="20dp"
-                android:layout_marginTop="8dp"
-                android:layout_marginEnd="20dp"
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceSettings_51"
                 android:text="@string/voice_detection_method_label" />
 
             <RadioGroup
+                style="@style/Widget.App.Preserved.RadioGroup.ActivityVoiceSettings_GroupVoiceInput"
                 android:id="@+id/group_vad_method"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingHorizontal="20dp">
+                android:orientation="vertical">
 
                 <RadioButton
                     android:id="@+id/radio_vad_silero"
@@ -338,37 +314,26 @@
 
             <TextView
                 android:id="@+id/vad_webrtc_sensitivity"
-                style="@style/Widget.App.Dropdown.CanonicalValue"
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceBrowser_ProviderDropdown"
                 android:layout_width="match_parent"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="8dp"
-                android:layout_marginEnd="24dp"
                 android:visibility="gone" />
 
             <!-- Hands Free Timers: label with a write-in blank on the right,
                  the shared NumberBlank pattern used across the app. -->
             <TextView
-                style="@style/Widget.App.Field.Label"
-                android:layout_marginStart="20dp"
-                android:layout_marginTop="16dp"
-                android:layout_marginEnd="20dp"
+                style="@style/Widget.App.Preserved.TextView.ActivityVoiceSettings_57"
                 android:text="@string/voice_hands_free_timers_label" />
 
             <LinearLayout
+                style="@style/Widget.App.Preserved.LinearLayout.ActivityVoiceSettings_58"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="20dp"
-                android:layout_marginTop="8dp"
-                android:layout_marginEnd="20dp"
-                android:gravity="center_vertical"
                 android:orientation="horizontal">
 
                 <TextView
-                    style="@style/Widget.App.Field.Label"
-                    android:layout_width="0dp"
+                    style="@style/Widget.App.Preserved.TextView.ActivityVoiceSettings_59"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:paddingEnd="12dp"
                     android:text="@string/tile_hands_free_silence_title" />
 
                 <com.google.android.material.textfield.TextInputEditText
@@ -380,20 +345,15 @@
             </LinearLayout>
 
             <LinearLayout
+                style="@style/Widget.App.Preserved.LinearLayout.ActivityVoiceSettings_58"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="20dp"
-                android:layout_marginTop="8dp"
-                android:layout_marginEnd="20dp"
-                android:gravity="center_vertical"
                 android:orientation="horizontal">
 
                 <TextView
-                    style="@style/Widget.App.Field.Label"
-                    android:layout_width="0dp"
+                    style="@style/Widget.App.Preserved.TextView.ActivityVoiceSettings_59"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:paddingEnd="12dp"
                     android:text="@string/tile_hands_free_no_speech_title" />
 
                 <com.google.android.material.textfield.TextInputEditText
@@ -406,8 +366,7 @@
 
             <LinearLayout
                 android:id="@+id/tile_voice_advanced"
-                style="@style/Widget.App.Row.WithSubtitle"
-                android:paddingHorizontal="20dp">
+                style="@style/Widget.App.Preserved.LinearLayout.ActivityVoiceSettings_RowVoiceBrowser">
 
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
 

@@ -5,6 +5,7 @@
     "app/src/main/cpp/loaded_whisper_model.cpp": "99848845c886cfd8dfaeca555efd6957ed60916b4bb1102378971b38f73ed5d2",
     "app/src/main/cpp/loaded_whisper_model.h": "54270238e70a1424c4b503635f5e1add66695aa49e523fceaf4d44a91184817c",
     "app/src/main/cpp/phosphor_whisper_jni.cpp": "20127508f5d6f0667d8fc181474c8149d84428dac53830cb10dbd29e914c2b9f",
+    "app/src/main/cpp/webrtc_vad_jni.cpp": "2ab189629f4476e267ce683e0d3610000b4b13fa56bcf80db2eab7578a2d0ed7",
     "app/src/main/java/org/teslasoft/assistant/conversation/voice/HandsFreePhase.kt": "d840012abe55ceb026d0bce9f5a47c4f0d8cbc35f2bdde02ea7e3acf6942d2f1",
     "app/src/main/java/org/teslasoft/assistant/conversation/voice/HandsFreeRecovery.kt": "4848597b9b3a356dd6fb39785d109a6159161438236a9342a7cd5f5ea4ea97b6",
     "app/src/main/java/org/teslasoft/assistant/conversation/voice/PendingScreenDialog.kt": "b57ae2c2b008b49c2586ac62b3d781a773c3d452f496231630567667d48a099f",
@@ -12,7 +13,6 @@
     "app/src/main/java/org/teslasoft/assistant/conversation/voice/SearchModelVoiceYield.kt": "953d3fc37f6ff1e2d90c4255a6f7c615542c53778db7ba24ebea11f6817f896a",
     "app/src/main/java/org/teslasoft/assistant/conversation/voice/SessionOwner.kt": "9a491f5bbde17de8f4313fe42ba26c416b2428c61bc4364daac767712c1f07b7",
     "app/src/main/java/org/teslasoft/assistant/conversation/voice/VoiceMemoryRelief.kt": "3ae70998ebc6f4078b65c219e207f146fe51223d4e43f21950f51470d3efa813",
-    "app/src/main/java/org/teslasoft/assistant/imagegen/ImageConfirmationSpeech.kt": "141815d49a8c0908b255f512f2354d69e97f0f4039ce81312df322516ed98eb6",
     "app/src/main/java/org/teslasoft/assistant/preferences/tts/AppTtsVoicePreferences.kt": "77be213f42d02b8370373523a2ae9db60b6a29dd0aa7829fde2532ed4f22a691",
     "app/src/main/java/org/teslasoft/assistant/preferences/tts/ManualTtsVoicesPreferences.kt": "02b7c9d837e3381f4c90335fd226481039a9cb87717fca32c838c2406e1efc79",
     "app/src/main/java/org/teslasoft/assistant/preferences/tts/PreviousTtsVoicePreferences.kt": "271b2a57e1afc9eac6f15a983ae6e3986615f4467fffb553a4a55a9dc633a15a",
@@ -70,58 +70,16 @@
     "app/src/main/java/org/teslasoft/assistant/tts/voices/VoiceBrowserModels.kt": "4ed96caeac3e57e8ba34b7649bd54a095968b9884174637d6b9de8e27e5044c0",
     "app/src/main/java/org/teslasoft/assistant/tts/voices/VoiceBrowserProvider.kt": "260bef78f40b7f51d7f2064a5c09c8971c8e443bc2d2a7227aca9cd22ad0cb27",
     "app/src/main/java/org/teslasoft/assistant/tts/voices/VoiceIdentityRegistry.kt": "401b8e36b18e4dbb7a5618a9873fe783128e8ed1aa38f77eec399debe7fa8703",
-    "app/src/main/java/org/teslasoft/assistant/ui/activities/ApiVoiceModelsActivity.kt": "10b8b73b23bf4b0c042a1332ae945faaba171fb2f021b058648498031cdbfaab",
-    "app/src/main/java/org/teslasoft/assistant/ui/activities/ApiVoiceModelsViewModel.kt": "0e45ed294b6a780a3ae806ada8e7ac0012c3b3ca53aadf0a726d065d23b9ab20",
-    "app/src/main/java/org/teslasoft/assistant/ui/activities/ApiVoiceServiceActivity.kt": "b2da40bb0706df1791470c23afc10c29016e3e7c01d8c3af742e4a510840bdcf",
-    "app/src/main/java/org/teslasoft/assistant/ui/activities/ChatActivity.kt": "a1c9813971248257f76567d959c17826f71c7b2b93d493931d37e4a3d8879598",
-    "app/src/main/java/org/teslasoft/assistant/ui/activities/LocalWhisperModelsActivity.kt": "524f6ba031f05f75ad36bfcd7e58682b3d1d4c35d64e94575bd787e9cdd59465",
-    "app/src/main/java/org/teslasoft/assistant/ui/activities/TtsModelCleanupViewModel.kt": "595d524ad2635e3fafe4ca2815aea4bb37992e7665112e4769a171feeeae6432",
-    "app/src/main/java/org/teslasoft/assistant/ui/activities/TtsModelPickerActivity.kt": "4da0f70678ea1c174b1e39e26ed2d675eab7a433096656114c888936c756a803",
-    "app/src/main/java/org/teslasoft/assistant/ui/activities/TtsPickerActivity.kt": "629379e8a77b3a3852dba247458603ed3c7b0956612293b8532caa752416500a",
-    "app/src/main/java/org/teslasoft/assistant/ui/activities/TtsProviderFiltersActivity.kt": "7dfda1931fe86c6b282f3d499af399a99e335c19dd092fdada2ddc3503c08e95",
-    "app/src/main/java/org/teslasoft/assistant/ui/activities/TtsProviderPickerActivity.kt": "74ba8ef457368c4779ea26c8d30123488199151be049323f6940f64a4e66c5e2",
-    "app/src/main/java/org/teslasoft/assistant/ui/activities/VoiceAdvancedSettingsActivity.kt": "d6520c7d598a335589e8425d6f977cef91014364dfca88a9334fbc6c0e93b320",
-    "app/src/main/java/org/teslasoft/assistant/ui/activities/VoiceBrowserActivity.kt": "34397ffa02500e62a26cb24c478dbbfdcb9455e18684c9c44ad2388b567affb2",
-    "app/src/main/java/org/teslasoft/assistant/ui/activities/VoiceSettingsActivity.kt": "88be094252b27ad42878e1f151ed8605c87386a3e974519880c93af9b5d7c041",
-    "app/src/main/java/org/teslasoft/assistant/ui/adapters/VoiceListAdapter.kt": "e0df94892bab7464f59cb714e2ca16844c0f0c06470c24ab9d183f5cd3c29543",
-    "app/src/main/java/org/teslasoft/assistant/ui/adapters/chat/ChatAdapter.kt": "5344cb9a690067662c6f8318475254a1a6e5b01fd039da4b90752131dab53699",
     "app/src/main/java/org/teslasoft/assistant/ui/chat/ChatComposerLayout.kt": "5a0c93fe32bb340e80a4f5bc04ba32aa4b4c853d32709b2b4653b7a8c6ff48fe",
-    "app/src/main/java/org/teslasoft/assistant/ui/chat/LocalWhisperFailureReport.kt": "9057449102226bc5fc1aafdcbaad3d8e99784ffd9eb86ccd286db56d7eafe27d",
-    "app/src/main/java/org/teslasoft/assistant/ui/chat/VoiceLogGroup.kt": "5c4e11b88bb14ee9bf34b95bef75315ffffcdc9f12158c1cf98bcc3133b51c59",
     "app/src/main/java/org/teslasoft/assistant/ui/util/KeyboardPositionHold.kt": "819c9e72907b21df88d087f51fe5e33dc81f7bd23281fa229af13b27cd603ffe",
-    "app/src/main/java/org/teslasoft/assistant/ui/util/LocalWhisperFailedDialog.kt": "3d367f3ef835f6b70ffcfc1ab97f31656b8b18f035f82a4ba578f27e409a04cb",
-    "app/src/main/java/org/teslasoft/assistant/ui/util/LocalWhisperMissingDialog.kt": "537a1bbfd2b5b0db08187e6565fe850db68352508aa2c37d4307c2e13e27bf44",
     "app/src/main/java/org/teslasoft/assistant/util/WindowInsetsUtil.kt": "2fc5c881dcc96019183847fc2146bc7cd11281edd9dc604a7ae63d8947d86bbe",
     "app/src/main/java/org/teslasoft/core/CrashHandler.kt": "09a27b0b23509f487463a80e343525bbab644a2b5280f24ee76f987d8f67e10f",
-    "app/src/main/res/color/voice_browser_segment_background.xml": "1d0bfc0ec3e7a6ee7c3cbe4cbf4367ee05a78b5a611495c7d6d2a78a47613b2f",
-    "app/src/main/res/color/voice_browser_segment_text.xml": "fc5cbf0355d5761da72b7599ba2184ad5ce1f06b4443db3e39e08c04eee14434",
     "app/src/main/res/drawable/bg_chat_composer_includes_action.xml": "b121863246356b1e9f54d42714593c4a8f083fd57340ba216c46db0b55bc938d",
     "app/src/main/res/drawable/bg_input_surface.xml": "2d643d86debb93965daf3807986f0dfe76c7816eb61477ed0a85e6e2adf9c464",
     "app/src/main/res/drawable/ic_keyboard.xml": "20744c9943ee76f482ccb852be543c74b803eb75878758eb6803a2486bd3faa6",
     "app/src/main/res/drawable/ic_keyboard_double_arrow_down.xml": "faec6ea7c0a9624eea4e85e33615d43a4acfb538ea38a565147b3bfaea607678",
     "app/src/main/res/drawable/ic_keyboard_hide.xml": "42c9c67ecb2f6b537c482ce1e4295100ba533fcbfc7caba2b96486d515c3ef68",
-    "app/src/main/res/drawable/ic_tts.xml": "e9c91466dcdf37d79282a79ae2c59c10e0659a62f38a70f7182c7d3eddd678e3",
-    "app/src/main/res/drawable/ic_voice.xml": "fbd51d6f952e6486665da7bad0d430a6ec72aca780c6f96ddbf143c5f524dcde",
-    "app/src/main/res/layout/activity_api_voice_models.xml": "c6cbfd27ca60857d68574bd998d07784931f2d7c8bc2c17541b63fb0c0f9c52f",
-    "app/src/main/res/layout/activity_api_voice_service.xml": "9886dc78d3cee3864fd13dc201ee7a06b6ffd71ed1aabb2ff1ba25d2f10e6611",
-    "app/src/main/res/layout/activity_chat.xml": "f6f9170620e5f2d714f642e78a2602a2942f18a307d3f7716f0760accc644c44",
-    "app/src/main/res/layout/activity_crash.xml": "2c6c78db8b022ecf3a513e0edffeb4d5932910779d7dda77edeffaafdfa4350c",
-    "app/src/main/res/layout/activity_local_whisper_models.xml": "660bca3e4e2b4149cc9ab0fdb8fc7ee4b681cdc2c89c14dd639ac88f683ba0c4",
-    "app/src/main/res/layout/activity_tts_provider_filters.xml": "f5d77beaab417df255d9e8888ade1a52eb772899a03076fcfb6c16fc5e309ab3",
-    "app/src/main/res/layout/activity_tts_provider_picker.xml": "aa49d1b4f0ab613b4be799d2bb4fba0ff2987dc26ad8fa0224098495f9cc2aa0",
-    "app/src/main/res/layout/activity_voice_advanced.xml": "02417b5351931a1dcf66704a76abcd3130f81ba0f30b080ee939b9c530fb3f7a",
-    "app/src/main/res/layout/activity_voice_browser.xml": "4311484fdc42537b07ff85e8ebc41b268370c038ea1e144c396eb83bb0be85ce",
-    "app/src/main/res/layout/activity_voice_settings.xml": "fdff2a4283654abeef5080ab499d166e13a01b3def8e07dfbed8a042883ba720",
-    "app/src/main/res/layout/dialog_voice_identity.xml": "e51b290d75230ba69c401dab85bb9f3de89dc57079a192101e75d418ade58e7b",
-    "app/src/main/res/layout/fragment_quick_settings.xml": "19b315cdaa584f374fc4fad6f722b960f78bd6b032a516b1f7a260f4b94584f2",
-    "app/src/main/res/layout/fragment_select_voice.xml": "3d65e46b242d862caaed705adc3d428a62a0f26fdf50feb54bda5bf9cc72705f",
-    "app/src/main/res/layout/item_local_whisper_model.xml": "4a38ab05c62743f23cd78b5a76c8a86ada024b4a870a3c71f667e824bb5ae627",
-    "app/src/main/res/layout/view_quick_settings_voice_block.xml": "9789d673300faae36a24c99cfcd47531ad09373898939d93bc82c41a15e83a7e",
-    "app/src/main/res/layout/view_tts_chart_row.xml": "61bee43c555ce7fe9df18a8531e217213d853162d66bfa95cf0acdd22d004f0f",
-    "app/src/main/res/layout/view_tts_preferred_order.xml": "2cd92a001239ce67cb2154435690af0b22f7144e8c2beb308f4f095af6642485",
-    "app/src/main/res/layout/view_voice.xml": "3caa89da79d321b5c049b0366fa648afebfaffd7d467c9063b126dc07e4faa26",
-    "app/src/main/res/layout/view_voice_filter.xml": "3809ab00949dbf38ffe8235793604b12536fb873d2b74df775aceacf6a581eb7",
-    "app/src/main/res/values/voice_browser_exit_strings.xml": "c9d0698aa72de526cbf7cef614d88d72b98c706b5c88184e656b336fc0aea513"
+    "app/src/main/res/layout/activity_crash.xml": "87f0d613107947226828558669a4e7b866ef0e7233a6005a4585c5fcd8f8e3f3"
   },
   "branches": {
     "app/src/main/java/org/teslasoft/assistant/preferences/GlobalPreferences.kt": [
@@ -159,6 +117,20 @@
     "app/src/main/java/org/teslasoft/assistant/ui/activities/CharactersActivity.kt": [
       "8558010b263833623762744eec2c6efd95dbf90024e7d7cfd6e0fe7b0a22e7ab"
     ],
+    "app/src/main/java/org/teslasoft/assistant/ui/activities/ChatActivity.kt": [
+      "eebac93a595d359a9d30b43cdd2027cd2ae510c64b2ffbf7b0ccf22c2c5c9563",
+      "8ef313ab0c8cd492e8baae48ab80ae57e75471d0e5fdd963dc271ec08c3a1c24",
+      "04ce5fef18d32144be2c0294bd0466b9fb3f32343fd7916da5b14de2ef005348",
+      "98c41b1e9302bba05ff955e61fa215042a0fa6c49a23241e758ba73e132a6556",
+      "f65d2c5568f0e42b790dab6e569b05a20321542e451a90846d05b28f37bfbf84",
+      "15201cd41d7bb712f2198e3740467054465039f847c2e54e2a01eccda9d83bb3",
+      "c9be0d053053e4e18bf9a0b649120e31cca39a7019444cd39d88b51f1a52aa7f",
+      "33f306bde5c808db4fed00baf04767e31afcd089293a41ad9a23869657c6eb55",
+      "900499bafd2c4913c7adcb6509a3d40d123ab8d6021812b908656d48f22b28bb",
+      "dec42f6740b9ac1b11ad6d79b906f5708f06c001ec129c2b0210af78ae8829ec",
+      "7ee63192db6514d0598719cfa6e56c89dc2c907ceb618c9148098f035c554d36",
+      "66c0b2fef1249b9ceda64a5bc05baee1c19fdd475c2ac3ec1711da1e7762a898"
+    ],
     "app/src/main/java/org/teslasoft/assistant/ui/activities/ChooseProviderActivity.kt": [
       "742a87f01ca0db36fd0b9d87fa2955bc49046a9cc614e1743fad55fad7fd4a16"
     ],
@@ -177,6 +149,10 @@
     "app/src/main/java/org/teslasoft/assistant/ui/activities/EditPersonaActivity.kt": [
       "985783c3790777f6fb7893ab145356d06e0cbaf8bd769729abb502d9700e10b1",
       "67c60d21f768e4eafa1105506372427b4c817a597a89b4aeb26775c619a1fe5a"
+    ],
+    "app/src/main/java/org/teslasoft/assistant/ui/activities/LocalWhisperModelsActivity.kt": [
+      "98f66a40c6fb8a7d9b05bd686e73d5f28fe429cde89b9ba0a1f1495011aad620",
+      "375a739e59c6ceb60b787086d74d97f8535a29301b3f70d0cdc880cde572caf3"
     ],
     "app/src/main/java/org/teslasoft/assistant/ui/activities/LogCabinActivity.kt": [
       "a721394a90bd7e9737aecd6c419af1d466a8eb945f0ac0f8aed3f97e06acb6c1"
@@ -232,6 +208,12 @@
     "app/src/main/java/org/teslasoft/assistant/ui/activities/SystemPromptsListActivity.kt": [
       "8558010b263833623762744eec2c6efd95dbf90024e7d7cfd6e0fe7b0a22e7ab"
     ],
+    "app/src/main/java/org/teslasoft/assistant/ui/activities/VoiceAdvancedSettingsActivity.kt": [
+      "a721394a90bd7e9737aecd6c419af1d466a8eb945f0ac0f8aed3f97e06acb6c1"
+    ],
+    "app/src/main/java/org/teslasoft/assistant/ui/activities/VoiceSettingsActivity.kt": [
+      "82dd516431603957137fefcc697b87a3db3b38f2c02ae908baf7e279311363fe"
+    ],
     "app/src/main/java/org/teslasoft/assistant/ui/activities/memory/CampaignDetailActivity.kt": [
       "960b8af2ccdf78b0793ca398978daa7272c626da62055f94d5da6c6e1b78a6f1"
     ],
@@ -269,6 +251,9 @@
     "app/src/main/java/org/teslasoft/assistant/ui/activities/memory/WorldDetailActivity.kt": [
       "960b8af2ccdf78b0793ca398978daa7272c626da62055f94d5da6c6e1b78a6f1"
     ],
+    "app/src/main/java/org/teslasoft/assistant/ui/adapters/chat/ChatAdapter.kt": [
+      "7a50ffe55865dbae6db4e7b954255ea1a992e444c4df1fc22d2e10590dbb38f1"
+    ],
     "app/src/main/java/org/teslasoft/assistant/ui/fragments/TileFragment.kt": [
       "fa5c036e128cf26d9f7dc4c9c430025b74a3c732704e5228e1a3676185552384",
       "d279afa5c3b6a9f129c9e3eca46312c386399b0d8aba946e5174bead3f084c9e",
@@ -290,6 +275,8 @@
     ]
   },
   "resources": {
+    "app/src/main/res/layout/activity_chat.xml:keyboard_input": "ed787229dba58f1ada884179639722a06851fd13beec903c1b7cc31f8af88371",
+    "app/src/main/res/layout/activity_chat.xml:include_strip": "faa2663cac5d041ee5a35e6285dac3e6435276ab6837b717866d2409164d27ef",
     "app/src/main/res/values/colors.xml:amoled_accent_50": "<color name=\"amoled_accent_50\">#121212</color>",
     "app/src/main/res/values/colors.xml:amoled_accent_100": "<color name=\"amoled_accent_100\">#191919</color>",
     "app/src/main/res/values/colors.xml:amoled_accent_200": "<color name=\"amoled_accent_200\">#1E1E1E</color>",

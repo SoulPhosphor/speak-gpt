@@ -991,12 +991,11 @@ class ApiEndpointEditorActivity : SettingsPageActivity() {
     }
 
     private fun addCapabilityRow(modelId: String, capability: ImageCapability) {
-        val dp = resources.displayMetrics.density
         val row = LinearLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = (4 * dp).toInt() }
+            ).apply { topMargin = UiAppearance.pixels(resources, R.dimen.api_endpoint_image_capability_row_top_margin) }
             orientation = UiAppearance.integer(this@ApiEndpointEditorActivity, R.attr.appApiEndpointEditorActivityPreservedAppearance5)
             gravity = UiAppearance.integer(this@ApiEndpointEditorActivity, R.attr.appApiEndpointEditorActivityPreservedAppearance6)
         }
@@ -1006,7 +1005,7 @@ class ApiEndpointEditorActivity : SettingsPageActivity() {
         val value = TextView(this, null, 0, R.style.Widget_App_Dropdown_Value).apply {
             layoutParams = LinearLayout.LayoutParams(
                 UiAppearance.pixels(this@ApiEndpointEditorActivity.resources, R.dimen.preserved_runtime_api_endpoint_editor_activity_appearance_1), LinearLayout.LayoutParams.WRAP_CONTENT, UiAppearance.opacity(this@ApiEndpointEditorActivity, R.attr.appApiEndpointEditorActivityPreservedAppearance2)
-            ).apply { marginStart = (8 * dp).toInt() }
+            ).apply { marginStart = UiAppearance.pixels(this@ApiEndpointEditorActivity.resources, R.dimen.api_endpoint_image_capability_value_margin_start) }
             text = capabilityLabel(capability)
             tag = modelId
             setOnClickListener { showCapabilityDropdown(this, modelId) }

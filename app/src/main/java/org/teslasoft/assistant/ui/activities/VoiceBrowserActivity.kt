@@ -49,6 +49,7 @@ import org.teslasoft.assistant.tts.voices.VoiceFilterStatePersistence
 import org.teslasoft.assistant.tts.voices.VoicePreviewText
 import org.teslasoft.assistant.tts.voices.VoiceSelectionExitPolicy
 import org.teslasoft.assistant.ui.adapters.VoiceListAdapter
+import org.teslasoft.assistant.ui.style.UiAppearance
 import org.teslasoft.assistant.ui.widgets.AppDropdown
 import org.teslasoft.assistant.util.WindowInsetsUtil
 import java.util.EnumSet
@@ -89,8 +90,8 @@ class VoiceBrowserActivity : SettingsPageActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         if (Build.VERSION.SDK_INT >= 30) {
             enableEdgeToEdge(
-                statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
-                navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
+                statusBarStyle = SystemBarStyle.auto(UiAppearance.color(this, R.attr.appTransparentColor), UiAppearance.color(this, R.attr.appTransparentColor)),
+                navigationBarStyle = SystemBarStyle.auto(UiAppearance.color(this, R.attr.appTransparentColor), UiAppearance.color(this, R.attr.appTransparentColor))
             )
         }
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -368,18 +369,18 @@ class VoiceBrowserActivity : SettingsPageActivity() {
         // sits 8dp below the location selector via filter_grid's own top margin,
         // so that gap reads as 16dp. Give every row after the first a matching
         // extra 8dp so the second row's labels aren't cramped under the first.
-        val extraRowGap = (8 * resources.displayMetrics.density).toInt()
+        val extraRowGap = UiAppearance.pixels(resources, R.dimen.voice_browser_filter_extra_row_gap)
         definitions.chunked(2).forEachIndexed { index, pair ->
             val row = LinearLayout(this).apply {
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { if (index > 0) topMargin = extraRowGap }
-                orientation = LinearLayout.HORIZONTAL
+                orientation = UiAppearance.integer(context, R.attr.appVoiceBrowserFilterRowOrientation)
                 weightSum = 2f
             }
             pair.forEach { definition -> row.addView(createFilterView(definition, row)) }
             if (pair.size == 1) row.addView(Space(this).apply {
-                layoutParams = LinearLayout.LayoutParams(0, 0, 1f)
+                layoutParams = LinearLayout.LayoutParams(UiAppearance.pixels(resources, R.dimen.voice_browser_filter_spacer_width), UiAppearance.pixels(resources, R.dimen.voice_browser_filter_spacer_height), UiAppearance.opacity(context, R.attr.appVoiceBrowserFilterSpacerWeight))
             })
             filterGrid.addView(row)
         }

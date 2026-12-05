@@ -16,6 +16,7 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.style.UiAppearance
 import org.teslasoft.assistant.ui.util.ScreenChrome
 
 import android.content.Intent
@@ -147,8 +148,8 @@ class VoiceSettingsActivity : SettingsPageActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         if (Build.VERSION.SDK_INT >= 30) {
             enableEdgeToEdge(
-                statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),
-                navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
+                statusBarStyle = SystemBarStyle.auto(UiAppearance.color(this, R.attr.appTransparentColor), UiAppearance.color(this, R.attr.appTransparentColor)),
+                navigationBarStyle = SystemBarStyle.auto(UiAppearance.color(this, R.attr.appTransparentColor), UiAppearance.color(this, R.attr.appTransparentColor))
             )
         }
 

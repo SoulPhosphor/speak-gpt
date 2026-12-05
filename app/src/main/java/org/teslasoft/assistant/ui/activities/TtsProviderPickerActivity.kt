@@ -11,6 +11,7 @@ import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.radiobutton.MaterialRadioButton
 import org.teslasoft.assistant.R
+import org.teslasoft.assistant.ui.style.UiAppearance
 import org.teslasoft.assistant.ui.util.SaveIconFlash
 import org.teslasoft.assistant.stt.api.SttWording
 import org.teslasoft.assistant.preferences.tts.TtsRoutingMode
@@ -34,12 +35,12 @@ class TtsProviderPickerActivity : TtsPickerActivity() {
 
     // One width definition for header and every body row. The leading selection control is unlabelled.
     private val columns = listOf(
-        R.string.provider_col_provider to 160,
-        R.string.tts_provider_col_price to 220,
-        R.string.provider_col_latency to 120,
-        R.string.provider_col_uptime to 120,
-        R.string.provider_col_zdr to 56,
-        R.string.tts_provider_col_training to 150
+        R.string.provider_col_provider to R.dimen.tts_provider_chart_column_provider_width,
+        R.string.tts_provider_col_price to R.dimen.tts_provider_chart_column_price_width,
+        R.string.provider_col_latency to R.dimen.tts_provider_chart_column_latency_width,
+        R.string.provider_col_uptime to R.dimen.tts_provider_chart_column_uptime_width,
+        R.string.provider_col_zdr to R.dimen.tts_provider_chart_column_zdr_width,
+        R.string.tts_provider_col_training to R.dimen.tts_provider_chart_column_training_width
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -148,7 +149,7 @@ class TtsProviderPickerActivity : TtsPickerActivity() {
         val lead = state.routing.mode != TtsRoutingMode.AUTOMATIC
         fun row() = layoutInflater.inflate(R.layout.view_tts_chart_row, chart, false) as LinearLayout
         val header = row()
-        if (lead) header.addView(View(this), LinearLayout.LayoutParams(dp(48), 1))
+        if (lead) header.addView(View(this), LinearLayout.LayoutParams(UiAppearance.pixels(resources, R.dimen.tts_provider_chart_lead_spacer_width), UiAppearance.pixels(resources, R.dimen.tts_provider_chart_lead_spacer_height)))
         columns.forEach { (label, width) -> header.addView(cell(getString(label), width, true)) }
         chart.addView(header)
         val displayed = state.sort.apply(providers)
@@ -171,7 +172,7 @@ class TtsProviderPickerActivity : TtsPickerActivity() {
                     setOnClickListener { state.select(provider.id); render() }
                 }
                 control.contentDescription = provider.name
-                row.addView(control, LinearLayout.LayoutParams(dp(48), LinearLayout.LayoutParams.WRAP_CONTENT))
+                row.addView(control, LinearLayout.LayoutParams(UiAppearance.pixels(resources, R.dimen.tts_provider_chart_lead_control_width), LinearLayout.LayoutParams.WRAP_CONTENT))
             }
             val values = listOf(provider.name, provider.price.display(),
                 metric(provider.latency, "s"), metric(provider.uptime, "%"),
@@ -192,7 +193,7 @@ class TtsProviderPickerActivity : TtsPickerActivity() {
         // Billing components and long IDs must remain readable at large font sizes.
         maxLines = Int.MAX_VALUE
         ellipsize = null
-        layoutParams = LinearLayout.LayoutParams(dp(width), LinearLayout.LayoutParams.WRAP_CONTENT)
+        layoutParams = LinearLayout.LayoutParams(dp(UiAppearance.logicalDimension(resources, width).toInt()), LinearLayout.LayoutParams.WRAP_CONTENT)
     }
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 

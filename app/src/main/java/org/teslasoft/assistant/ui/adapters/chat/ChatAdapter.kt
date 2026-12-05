@@ -83,6 +83,7 @@ import com.bumptech.glide.request.target.Target
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
+import org.teslasoft.assistant.ui.style.UiAppearance
 import org.teslasoft.assistant.util.summarizer.SummarizerController
 import org.teslasoft.assistant.util.summarizer.CondensedRegenerationLock
 import com.google.android.material.color.MaterialColors
@@ -1442,8 +1443,8 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
             )
             popup.isOutsideTouchable = true
             // A non-null background is what makes outside-tap dismissal work.
-            popup.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            popup.elevation = anchor.resources.displayMetrics.density * 8f
+            popup.setBackgroundDrawable(ColorDrawable(UiAppearance.color(anchor.context, R.attr.appTransparentColor)))
+            popup.elevation = UiAppearance.dimension(anchor.resources, R.dimen.chat_message_popup_elevation)
 
             // Anchor above the action so the popup rises from the action area and
             // may overlap the chat content above it, per the plan.
@@ -1654,11 +1655,10 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
             total: Int,
             current: Int
         ) {
-            val density = anchor.resources.displayMetrics.density
             val list = LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
+                orientation = UiAppearance.integer(context, R.attr.appChatVersionPickerOrientation)
                 setBackgroundResource(R.drawable.ui_dialog_rounded)
-                val pad = (density * 6f).toInt()
+                val pad = UiAppearance.pixels(anchor.resources, R.dimen.chat_version_picker_padding)
                 setPadding(pad, pad, pad, pad)
             }
 
@@ -1669,8 +1669,8 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
                 true
             )
             popup.isOutsideTouchable = true
-            popup.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            popup.elevation = density * 8f
+            popup.setBackgroundDrawable(ColorDrawable(UiAppearance.color(context, R.attr.appTransparentColor)))
+            popup.elevation = UiAppearance.dimension(anchor.resources, R.dimen.chat_message_popup_elevation)
 
             val foreground = versionCount?.currentTextColor ?: resolveThemeColor(R.attr.appTextColor)
             val rowBg = TypedValue()
@@ -1683,10 +1683,10 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
                     text = (i + 1).toString()
                     setTextColor(foreground)
                     androidx.core.widget.TextViewCompat.setTextAppearance(this, R.style.TextAppearance_App_BodyMedium)
-                    gravity = Gravity.CENTER
-                    minWidth = (density * 44f).toInt()
-                    val vpad = (density * 8f).toInt()
-                    val hpad = (density * 12f).toInt()
+                    gravity = UiAppearance.integer(context, R.attr.appChatVersionPickerItemGravity)
+                    minWidth = UiAppearance.pixels(anchor.resources, R.dimen.chat_version_picker_item_min_width)
+                    val vpad = UiAppearance.pixels(anchor.resources, R.dimen.chat_version_picker_item_padding_vertical)
+                    val hpad = UiAppearance.pixels(anchor.resources, R.dimen.chat_version_picker_item_padding_horizontal)
                     setPadding(hpad, vpad, hpad, vpad)
                     if (rowBg.resourceId != 0) setBackgroundResource(rowBg.resourceId)
                     setOnClickListener {
@@ -2230,8 +2230,8 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
                 true
             )
             popup.isOutsideTouchable = true
-            popup.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            popup.elevation = anchor.resources.displayMetrics.density * 8f
+            popup.setBackgroundDrawable(ColorDrawable(UiAppearance.color(anchor.context, R.attr.appTransparentColor)))
+            popup.elevation = UiAppearance.dimension(anchor.resources, R.dimen.chat_message_popup_elevation)
             content.measure(
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
@@ -2279,7 +2279,7 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
             boundShowsName = showIdentityLine
             boundIsGeneratedImage = isImage
 
-            ui.setBackgroundColor(0x00000000)
+            ui.setBackgroundColor(UiAppearance.color(ui.context, R.attr.appTransparentColor))
 
             val nameText = if (isBot) {
                 resolveAssistantLabel(chatMessage)
@@ -2406,7 +2406,7 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
                 }
             }
             messageMeta?.setTextColor(foreground)
-            messageMeta?.alpha = 0.7f
+            messageMeta?.alpha = UiAppearance.opacity(context, R.attr.appChatMessageMetaOpacity)
         }
 
         /**
@@ -2594,7 +2594,7 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
                 contentPadding,
                 contentPadding
             )
-            message.setPadding(0, 0, 0, 0)
+            message.setPadding(UiAppearance.pixels(message.resources, R.dimen.chat_message_text_reset_padding), UiAppearance.pixels(message.resources, R.dimen.chat_message_text_reset_padding), UiAppearance.pixels(message.resources, R.dimen.chat_message_text_reset_padding), UiAppearance.pixels(message.resources, R.dimen.chat_message_text_reset_padding))
 
             val nameParams = username.layoutParams as ConstraintLayout.LayoutParams
             nameParams.startToStart = ConstraintLayout.LayoutParams.UNSET
@@ -2802,13 +2802,9 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
                     )
                 }
             }
-            val speakingColor = ResourcesCompat.getColor(
-                context.resources,
-                R.color.mic_listening_green,
-                context.theme
-            )
+            val speakingColor = UiAppearance.color(context, R.attr.appChatReadbackActiveIconColor)
             val normalColor = actionIconForeground
-                ?: ResourcesCompat.getColor(context.resources, R.color.text, context.theme)
+                ?: UiAppearance.color(context, R.attr.appChatActionIconFallbackColor)
 
             listOfNotNull(btnSpeak, btnSpeakTop).forEach { button ->
                 button.setOnClickListener(if (speakable) click else null)
@@ -3009,7 +3005,7 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
         private fun resolveThemeColor(attribute: Int): Int {
             val value = TypedValue()
             if (!context.theme.resolveAttribute(attribute, value, true)) {
-                return ResourcesCompat.getColor(context.resources, R.color.text, context.theme)
+                return UiAppearance.color(context, R.attr.appChatThemeColorFallbackColor)
             }
             return if (value.resourceId != 0) {
                 ResourcesCompat.getColor(context.resources, value.resourceId, context.theme)
@@ -3074,7 +3070,7 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
                 restorePortraitGlyphSlot()
                 icon.background = iconInitialBackground
                 icon.setImageResource(StaticAvatarParser.parse(preferences.getAvatarId()))
-                DrawableCompat.setTint(icon.getDrawable()!!, ContextCompat.getColor(context, R.color.accent_900))
+                DrawableCompat.setTint(icon.getDrawable()!!, UiAppearance.color(context, R.attr.appChatBuiltinAvatarTintColor))
             } else {
                 val legacyAvatarFile = LegacyAvatarResolver.resolve(context.getExternalFilesDir("images"), preferences.getAvatarId())
 
@@ -3116,7 +3112,7 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
          *  belongs only to fallback glyphs; applying it to photos shrinks them
          *  to 84dp and visually cancels most of the tuned -8dp edge offset. */
         private fun useFullPortraitSlot() {
-            icon.setPadding(0, 0, 0, 0)
+            icon.setPadding(UiAppearance.pixels(icon.resources, R.dimen.chat_portrait_full_slot_padding), UiAppearance.pixels(icon.resources, R.dimen.chat_portrait_full_slot_padding), UiAppearance.pixels(icon.resources, R.dimen.chat_portrait_full_slot_padding), UiAppearance.pixels(icon.resources, R.dimen.chat_portrait_full_slot_padding))
         }
 
         /** Restore the XML presentation before displaying a glyph in a row
@@ -3487,7 +3483,7 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
                 0
             )
             generatedImageError.compoundDrawablePadding =
-                (8 * context.resources.displayMetrics.density).toInt()
+                UiAppearance.pixels(context.resources, R.dimen.chat_generated_image_error_drawable_padding)
             generatedImageError.visibility = View.VISIBLE
             btnImageDownload.visibility = View.GONE
             btnImageShare.visibility = View.GONE
@@ -3608,12 +3604,12 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
 
         fun resetView() {
             itemView.translationX = 0f
-            itemView.alpha = 1f
+            itemView.alpha = UiAppearance.opacity(itemView.context, R.attr.appChatMessageSwipeRestoredOpacity)
         }
     }
 
     private fun convertDpToPixel(context: Context): Float {
-        return 16f * context.resources.displayMetrics.densityDpi.toFloat() / DisplayMetrics.DENSITY_DEFAULT
+        return UiAppearance.logicalDimension(context.resources, R.dimen.chat_generated_image_corner_radius) * context.resources.displayMetrics.densityDpi.toFloat() / DisplayMetrics.DENSITY_DEFAULT
     }
 
     private fun isDarkThemeEnabled(): Boolean {

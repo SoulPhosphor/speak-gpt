@@ -1,0 +1,418 @@
+{
+  "files": [
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ApiEndpointEditorActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "7f69905948ce40dc17ee4f3b723eb04fd6dfbd21533436127422f17113fbe39d",
+      "replacements": [
+        {
+          "original": "    private fun addCapabilityRow(modelId: String, capability: ImageCapability) {\n        val dp = resources.displayMetrics.density\n        val row = LinearLayout(this).apply {",
+          "replacement": "    private fun addCapabilityRow(modelId: String, capability: ImageCapability) {\n        val row = LinearLayout(this).apply {"
+        },
+        {
+          "original": "            ).apply { topMargin = (4 * dp).toInt() }",
+          "replacement": "            ).apply { topMargin = UiAppearance.pixels(resources, R.dimen.api_endpoint_image_capability_row_top_margin) }"
+        },
+        {
+          "original": "            ).apply { marginStart = (8 * dp).toInt() }",
+          "replacement": "            ).apply { marginStart = UiAppearance.pixels(this@ApiEndpointEditorActivity.resources, R.dimen.api_endpoint_image_capability_value_margin_start) }"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ApiVoiceModelsActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "10b8b73b23bf4b0c042a1332ae945faaba171fb2f021b058648498031cdbfaab",
+      "replacements": [
+        {
+          "original": "import org.teslasoft.assistant.tts.api.TtsManagerProviderDisplay\nimport org.teslasoft.assistant.ui.widgets.AppDropdown",
+          "replacement": "import org.teslasoft.assistant.tts.api.TtsManagerProviderDisplay\nimport org.teslasoft.assistant.ui.style.UiAppearance\nimport org.teslasoft.assistant.ui.widgets.AppDropdown"
+        },
+        {
+          "original": "    private val columns = listOf(R.string.tts_manager_endpoint to 150,\n        R.string.tts_manager_model to 190, R.string.provider_col_provider to 150,\n        R.string.tts_manager_remove_heading to 56)",
+          "replacement": "    private val columns = listOf(R.string.tts_manager_endpoint to R.dimen.tts_manager_column_endpoint_width,\n        R.string.tts_manager_model to R.dimen.tts_manager_column_model_width, R.string.provider_col_provider to R.dimen.tts_manager_column_provider_width,\n        R.string.tts_manager_remove_heading to R.dimen.tts_manager_column_remove_width)"
+        },
+        {
+          "original": "            .apply { gravity = Gravity.TOP; isBaselineAligned = false }",
+          "replacement": "            .apply { gravity = UiAppearance.integer(context, R.attr.appTtsManagerChartRowGravity); isBaselineAligned = false }"
+        },
+        {
+          "original": "                setTypeface(typeface, Typeface.BOLD)",
+          "replacement": "                setTypeface(typeface, UiAppearance.integer(context, R.attr.appTtsManagerRemoveCellTextStyle))"
+        },
+        {
+          "original": "        layoutParams = LinearLayout.LayoutParams((width * density).toInt(), (18 * density).toInt())",
+          "replacement": "        layoutParams = LinearLayout.LayoutParams((UiAppearance.logicalDimension(resources, width) * density).toInt(), UiAppearance.pixels(resources, R.dimen.tts_manager_remove_heading_icon_height))"
+        },
+        {
+          "original": "        layoutParams = LinearLayout.LayoutParams((width * resources.displayMetrics.density).toInt(),",
+          "replacement": "        layoutParams = LinearLayout.LayoutParams((UiAppearance.logicalDimension(resources, width) * resources.displayMetrics.density).toInt(),"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ApiVoiceServiceActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "b2da40bb0706df1791470c23afc10c29016e3e7c01d8c3af742e4a510840bdcf",
+      "replacements": [
+        {
+          "original": "import org.teslasoft.assistant.tts.api.TtsTarget\nimport org.teslasoft.assistant.ui.util.ScreenChrome",
+          "replacement": "import org.teslasoft.assistant.tts.api.TtsTarget\nimport org.teslasoft.assistant.ui.style.UiAppearance\nimport org.teslasoft.assistant.ui.util.ScreenChrome"
+        },
+        {
+          "original": "                statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),\n                navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)",
+          "replacement": "                statusBarStyle = SystemBarStyle.auto(UiAppearance.color(this, R.attr.appTransparentColor), UiAppearance.color(this, R.attr.appTransparentColor)),\n                navigationBarStyle = SystemBarStyle.auto(UiAppearance.color(this, R.attr.appTransparentColor), UiAppearance.color(this, R.attr.appTransparentColor))"
+        },
+        {
+          "original": "        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }",
+          "replacement": "        val content = LinearLayout(this).apply { orientation = UiAppearance.integer(context, R.attr.appSttVocabularyRemoveDialogOrientation) }"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/ChatActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "a1c9813971248257f76567d959c17826f71c7b2b93d493931d37e4a3d8879598",
+      "replacements": [
+        {
+          "original": "import org.teslasoft.assistant.preferences.chatsearch.SearchTargetResolver\nimport org.teslasoft.assistant.ui.util.ChangeUsernameDialog",
+          "replacement": "import org.teslasoft.assistant.preferences.chatsearch.SearchTargetResolver\nimport org.teslasoft.assistant.ui.style.UiAppearance\nimport org.teslasoft.assistant.ui.util.ChangeUsernameDialog"
+        },
+        {
+          "original": "            v?.alpha = 1f",
+          "replacement": "            v?.alpha = UiAppearance.opacity(this, R.attr.appChatTopBarRestoredOpacity)"
+        },
+        {
+          "original": "                statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),\n                navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)",
+          "replacement": "                statusBarStyle = SystemBarStyle.auto(UiAppearance.color(this, R.attr.appTransparentColor), UiAppearance.color(this, R.attr.appTransparentColor)),\n                navigationBarStyle = SystemBarStyle.auto(UiAppearance.color(this, R.attr.appTransparentColor), UiAppearance.color(this, R.attr.appTransparentColor))"
+        },
+        {
+          "original": "            window.setBackgroundDrawableResource(android.R.color.transparent)",
+          "replacement": "            window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(UiAppearance.color(this, R.attr.appTransparentColor)))"
+        },
+        {
+          "original": "        if (openedAtLaunch()) window.setBackgroundDrawableResource(R.color.shadow)",
+          "replacement": "        if (openedAtLaunch()) window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(UiAppearance.color(this, R.attr.appChatLaunchShadowColor)))"
+        },
+        {
+          "original": "                        threadLoader?.elevation = 0.0f",
+          "replacement": "                        threadLoader?.elevation = UiAppearance.dimension(this@ChatActivity.resources, R.dimen.chat_thread_loader_hidden_elevation)"
+        },
+        {
+          "original": "                    badge.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.light_red))",
+          "replacement": "                    badge.setTextColor(UiAppearance.color(this, R.attr.appSummarizerBadgeAlertTextColor))"
+        },
+        {
+          "original": "            setPadding(dpToPx(20), 0, dpToPx(20), 0)",
+          "replacement": "            setPadding(UiAppearance.pixels(this@ChatActivity.resources, R.dimen.chat_image_warning_checkbox_padding_horizontal), UiAppearance.pixels(this@ChatActivity.resources, R.dimen.chat_image_warning_checkbox_padding_vertical), UiAppearance.pixels(this@ChatActivity.resources, R.dimen.chat_image_warning_checkbox_padding_horizontal), UiAppearance.pixels(this@ChatActivity.resources, R.dimen.chat_image_warning_checkbox_padding_vertical))"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/LocalWhisperModelsActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "524f6ba031f05f75ad36bfcd7e58682b3d1d4c35d64e94575bd787e9cdd59465",
+      "replacements": [
+        {
+          "original": "import org.teslasoft.assistant.theme.ThemeManager\nimport org.teslasoft.assistant.util.WindowInsetsUtil",
+          "replacement": "import org.teslasoft.assistant.theme.ThemeManager\nimport org.teslasoft.assistant.ui.style.UiAppearance\nimport org.teslasoft.assistant.util.WindowInsetsUtil"
+        },
+        {
+          "original": "                statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),\n                navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)",
+          "replacement": "                statusBarStyle = SystemBarStyle.auto(UiAppearance.color(this, R.attr.appTransparentColor), UiAppearance.color(this, R.attr.appTransparentColor)),\n                navigationBarStyle = SystemBarStyle.auto(UiAppearance.color(this, R.attr.appTransparentColor), UiAppearance.color(this, R.attr.appTransparentColor))"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/TtsModelPickerActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "4da0f70678ea1c174b1e39e26ed2d675eab7a433096656114c888936c756a803",
+      "replacements": [
+        {
+          "original": "import org.teslasoft.assistant.tts.api.*\n",
+          "replacement": "import org.teslasoft.assistant.tts.api.*\nimport org.teslasoft.assistant.ui.style.UiAppearance\n"
+        },
+        {
+          "original": "                setTextColor(ContextCompat.getColor(context, if (selected) R.color.accent_250 else R.color.text))",
+          "replacement": "                setTextColor(UiAppearance.color(context, if (selected) R.attr.appModelSelectedTextColor else R.attr.appTextColor))"
+        },
+        {
+          "original": "            gravity = android.view.Gravity.CENTER",
+          "replacement": "            gravity = UiAppearance.integer(context, R.attr.appTtsModelPickerEmptyGravity)"
+        },
+        {
+          "original": "            androidx.constraintlayout.widget.ConstraintLayout.LayoutParams(0, 0).apply {",
+          "replacement": "            androidx.constraintlayout.widget.ConstraintLayout.LayoutParams(UiAppearance.pixels(resources, R.dimen.tts_model_picker_empty_width), UiAppearance.pixels(resources, R.dimen.tts_model_picker_empty_height)).apply {"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/TtsProviderPickerActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "74ba8ef457368c4779ea26c8d30123488199151be049323f6940f64a4e66c5e2",
+      "replacements": [
+        {
+          "original": "import org.teslasoft.assistant.R\nimport org.teslasoft.assistant.ui.util.SaveIconFlash",
+          "replacement": "import org.teslasoft.assistant.R\nimport org.teslasoft.assistant.ui.style.UiAppearance\nimport org.teslasoft.assistant.ui.util.SaveIconFlash"
+        },
+        {
+          "original": "        R.string.provider_col_provider to 160,\n        R.string.tts_provider_col_price to 220,\n        R.string.provider_col_latency to 120,\n        R.string.provider_col_uptime to 120,\n        R.string.provider_col_zdr to 56,\n        R.string.tts_provider_col_training to 150",
+          "replacement": "        R.string.provider_col_provider to R.dimen.tts_provider_chart_column_provider_width,\n        R.string.tts_provider_col_price to R.dimen.tts_provider_chart_column_price_width,\n        R.string.provider_col_latency to R.dimen.tts_provider_chart_column_latency_width,\n        R.string.provider_col_uptime to R.dimen.tts_provider_chart_column_uptime_width,\n        R.string.provider_col_zdr to R.dimen.tts_provider_chart_column_zdr_width,\n        R.string.tts_provider_col_training to R.dimen.tts_provider_chart_column_training_width"
+        },
+        {
+          "original": "        if (lead) header.addView(View(this), LinearLayout.LayoutParams(dp(48), 1))",
+          "replacement": "        if (lead) header.addView(View(this), LinearLayout.LayoutParams(UiAppearance.pixels(resources, R.dimen.tts_provider_chart_lead_spacer_width), UiAppearance.pixels(resources, R.dimen.tts_provider_chart_lead_spacer_height)))"
+        },
+        {
+          "original": "                row.addView(control, LinearLayout.LayoutParams(dp(48), LinearLayout.LayoutParams.WRAP_CONTENT))",
+          "replacement": "                row.addView(control, LinearLayout.LayoutParams(UiAppearance.pixels(resources, R.dimen.tts_provider_chart_lead_control_width), LinearLayout.LayoutParams.WRAP_CONTENT))"
+        },
+        {
+          "original": "        layoutParams = LinearLayout.LayoutParams(dp(width), LinearLayout.LayoutParams.WRAP_CONTENT)",
+          "replacement": "        layoutParams = LinearLayout.LayoutParams(dp(UiAppearance.logicalDimension(resources, width).toInt()), LinearLayout.LayoutParams.WRAP_CONTENT)"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/VoiceBrowserActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "34397ffa02500e62a26cb24c478dbbfdcb9455e18684c9c44ad2388b567affb2",
+      "replacements": [
+        {
+          "original": "import org.teslasoft.assistant.ui.adapters.VoiceListAdapter\nimport org.teslasoft.assistant.ui.widgets.AppDropdown",
+          "replacement": "import org.teslasoft.assistant.ui.adapters.VoiceListAdapter\nimport org.teslasoft.assistant.ui.style.UiAppearance\nimport org.teslasoft.assistant.ui.widgets.AppDropdown"
+        },
+        {
+          "original": "                statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),\n                navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)",
+          "replacement": "                statusBarStyle = SystemBarStyle.auto(UiAppearance.color(this, R.attr.appTransparentColor), UiAppearance.color(this, R.attr.appTransparentColor)),\n                navigationBarStyle = SystemBarStyle.auto(UiAppearance.color(this, R.attr.appTransparentColor), UiAppearance.color(this, R.attr.appTransparentColor))"
+        },
+        {
+          "original": "        val extraRowGap = (8 * resources.displayMetrics.density).toInt()",
+          "replacement": "        val extraRowGap = UiAppearance.pixels(resources, R.dimen.voice_browser_filter_extra_row_gap)"
+        },
+        {
+          "original": "                orientation = LinearLayout.HORIZONTAL",
+          "replacement": "                orientation = UiAppearance.integer(context, R.attr.appVoiceBrowserFilterRowOrientation)"
+        },
+        {
+          "original": "                layoutParams = LinearLayout.LayoutParams(0, 0, 1f)",
+          "replacement": "                layoutParams = LinearLayout.LayoutParams(UiAppearance.pixels(resources, R.dimen.voice_browser_filter_spacer_width), UiAppearance.pixels(resources, R.dimen.voice_browser_filter_spacer_height), UiAppearance.opacity(context, R.attr.appVoiceBrowserFilterSpacerWeight))"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/activities/VoiceSettingsActivity.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "88be094252b27ad42878e1f151ed8605c87386a3e974519880c93af9b5d7c041",
+      "replacements": [
+        {
+          "original": "\nimport org.teslasoft.assistant.ui.util.ScreenChrome",
+          "replacement": "\nimport org.teslasoft.assistant.ui.style.UiAppearance\nimport org.teslasoft.assistant.ui.util.ScreenChrome"
+        },
+        {
+          "original": "                statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT),\n                navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)",
+          "replacement": "                statusBarStyle = SystemBarStyle.auto(UiAppearance.color(this, R.attr.appTransparentColor), UiAppearance.color(this, R.attr.appTransparentColor)),\n                navigationBarStyle = SystemBarStyle.auto(UiAppearance.color(this, R.attr.appTransparentColor), UiAppearance.color(this, R.attr.appTransparentColor))"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/adapters/VoiceListAdapter.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "e0df94892bab7464f59cb714e2ca16844c0f0c06470c24ab9d183f5cd3c29543",
+      "replacements": [
+        {
+          "original": "import org.teslasoft.assistant.tts.voices.VoiceLocation\n",
+          "replacement": "import org.teslasoft.assistant.tts.voices.VoiceLocation\nimport org.teslasoft.assistant.ui.style.UiAppearance\n"
+        },
+        {
+          "original": "                        setActionForeground(holder.action, ContextCompat.getColor(holder.itemView.context, R.color.mic_listening_green))",
+          "replacement": "                        setActionForeground(holder.action, UiAppearance.color(holder.itemView.context, R.attr.appVoicePreviewLoadingColor))"
+        }
+      ]
+    },
+    {
+      "path": "app/src/main/java/org/teslasoft/assistant/ui/adapters/chat/ChatAdapter.kt",
+      "added_style_import": false,
+      "added_resource_import": false,
+      "original_normalized_sha256": "5344cb9a690067662c6f8318475254a1a6e5b01fd039da4b90752131dab53699",
+      "replacements": [
+        {
+          "original": "import com.google.android.material.textfield.TextInputEditText\nimport org.teslasoft.assistant.util.summarizer.SummarizerController",
+          "replacement": "import com.google.android.material.textfield.TextInputEditText\nimport org.teslasoft.assistant.ui.style.UiAppearance\nimport org.teslasoft.assistant.util.summarizer.SummarizerController"
+        },
+        {
+          "original": "            // A non-null background is what makes outside-tap dismissal work.\n            popup.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))\n            popup.elevation = anchor.resources.displayMetrics.density * 8f\n",
+          "replacement": "            // A non-null background is what makes outside-tap dismissal work.\n            popup.setBackgroundDrawable(ColorDrawable(UiAppearance.color(anchor.context, R.attr.appTransparentColor)))\n            popup.elevation = UiAppearance.dimension(anchor.resources, R.dimen.chat_message_popup_elevation)\n"
+        },
+        {
+          "original": "        ) {\n            val density = anchor.resources.displayMetrics.density\n            val list = LinearLayout(context).apply {",
+          "replacement": "        ) {\n            val list = LinearLayout(context).apply {"
+        },
+        {
+          "original": "                orientation = LinearLayout.VERTICAL",
+          "replacement": "                orientation = UiAppearance.integer(context, R.attr.appChatVersionPickerOrientation)"
+        },
+        {
+          "original": "                val pad = (density * 6f).toInt()",
+          "replacement": "                val pad = UiAppearance.pixels(anchor.resources, R.dimen.chat_version_picker_padding)"
+        },
+        {
+          "original": "            popup.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))\n            popup.elevation = density * 8f",
+          "replacement": "            popup.setBackgroundDrawable(ColorDrawable(UiAppearance.color(context, R.attr.appTransparentColor)))\n            popup.elevation = UiAppearance.dimension(anchor.resources, R.dimen.chat_message_popup_elevation)"
+        },
+        {
+          "original": "                    gravity = Gravity.CENTER\n                    minWidth = (density * 44f).toInt()\n                    val vpad = (density * 8f).toInt()\n                    val hpad = (density * 12f).toInt()",
+          "replacement": "                    gravity = UiAppearance.integer(context, R.attr.appChatVersionPickerItemGravity)\n                    minWidth = UiAppearance.pixels(anchor.resources, R.dimen.chat_version_picker_item_min_width)\n                    val vpad = UiAppearance.pixels(anchor.resources, R.dimen.chat_version_picker_item_padding_vertical)\n                    val hpad = UiAppearance.pixels(anchor.resources, R.dimen.chat_version_picker_item_padding_horizontal)"
+        },
+        {
+          "original": "            popup.isOutsideTouchable = true\n            popup.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))\n            popup.elevation = anchor.resources.displayMetrics.density * 8f\n            content.measure(",
+          "replacement": "            popup.isOutsideTouchable = true\n            popup.setBackgroundDrawable(ColorDrawable(UiAppearance.color(anchor.context, R.attr.appTransparentColor)))\n            popup.elevation = UiAppearance.dimension(anchor.resources, R.dimen.chat_message_popup_elevation)\n            content.measure("
+        },
+        {
+          "original": "            ui.setBackgroundColor(0x00000000)",
+          "replacement": "            ui.setBackgroundColor(UiAppearance.color(ui.context, R.attr.appTransparentColor))"
+        },
+        {
+          "original": "            messageMeta?.alpha = 0.7f",
+          "replacement": "            messageMeta?.alpha = UiAppearance.opacity(context, R.attr.appChatMessageMetaOpacity)"
+        },
+        {
+          "original": "            message.setPadding(0, 0, 0, 0)",
+          "replacement": "            message.setPadding(UiAppearance.pixels(message.resources, R.dimen.chat_message_text_reset_padding), UiAppearance.pixels(message.resources, R.dimen.chat_message_text_reset_padding), UiAppearance.pixels(message.resources, R.dimen.chat_message_text_reset_padding), UiAppearance.pixels(message.resources, R.dimen.chat_message_text_reset_padding))"
+        },
+        {
+          "original": "            val speakingColor = ResourcesCompat.getColor(\n                context.resources,\n                R.color.mic_listening_green,\n                context.theme\n            )",
+          "replacement": "            val speakingColor = UiAppearance.color(context, R.attr.appChatReadbackActiveIconColor)"
+        },
+        {
+          "original": "                ?: ResourcesCompat.getColor(context.resources, R.color.text, context.theme)",
+          "replacement": "                ?: UiAppearance.color(context, R.attr.appChatActionIconFallbackColor)"
+        },
+        {
+          "original": "                return ResourcesCompat.getColor(context.resources, R.color.text, context.theme)",
+          "replacement": "                return UiAppearance.color(context, R.attr.appChatThemeColorFallbackColor)"
+        },
+        {
+          "original": "                DrawableCompat.setTint(icon.getDrawable()!!, ContextCompat.getColor(context, R.color.accent_900))",
+          "replacement": "                DrawableCompat.setTint(icon.getDrawable()!!, UiAppearance.color(context, R.attr.appChatBuiltinAvatarTintColor))"
+        },
+        {
+          "original": "            icon.setPadding(0, 0, 0, 0)",
+          "replacement": "            icon.setPadding(UiAppearance.pixels(icon.resources, R.dimen.chat_portrait_full_slot_padding), UiAppearance.pixels(icon.resources, R.dimen.chat_portrait_full_slot_padding), UiAppearance.pixels(icon.resources, R.dimen.chat_portrait_full_slot_padding), UiAppearance.pixels(icon.resources, R.dimen.chat_portrait_full_slot_padding))"
+        },
+        {
+          "original": "                (8 * context.resources.displayMetrics.density).toInt()",
+          "replacement": "                UiAppearance.pixels(context.resources, R.dimen.chat_generated_image_error_drawable_padding)"
+        },
+        {
+          "original": "            itemView.alpha = 1f",
+          "replacement": "            itemView.alpha = UiAppearance.opacity(itemView.context, R.attr.appChatMessageSwipeRestoredOpacity)"
+        },
+        {
+          "original": "        return 16f * context.resources.displayMetrics.densityDpi.toFloat() / DisplayMetrics.DENSITY_DEFAULT",
+          "replacement": "        return UiAppearance.logicalDimension(context.resources, R.dimen.chat_generated_image_corner_radius) * context.resources.displayMetrics.densityDpi.toFloat() / DisplayMetrics.DENSITY_DEFAULT"
+        }
+      ]
+    }
+  ],
+  "dimensions": {
+    "tts_manager_column_endpoint_width": "150dp",
+    "tts_manager_column_model_width": "190dp",
+    "tts_manager_column_provider_width": "150dp",
+    "tts_manager_column_remove_width": "56dp",
+    "tts_manager_remove_heading_icon_height": "18dp",
+    "tts_provider_chart_column_provider_width": "160dp",
+    "tts_provider_chart_column_price_width": "220dp",
+    "tts_provider_chart_column_latency_width": "120dp",
+    "tts_provider_chart_column_uptime_width": "120dp",
+    "tts_provider_chart_column_zdr_width": "56dp",
+    "tts_provider_chart_column_training_width": "150dp",
+    "tts_provider_chart_lead_spacer_width": "48dp",
+    "tts_provider_chart_lead_spacer_height": "1px",
+    "tts_provider_chart_lead_control_width": "48dp",
+    "tts_model_picker_empty_width": "0px",
+    "tts_model_picker_empty_height": "0px",
+    "voice_browser_filter_extra_row_gap": "8dp",
+    "voice_browser_filter_spacer_width": "0px",
+    "voice_browser_filter_spacer_height": "0px",
+    "api_endpoint_image_capability_row_top_margin": "4dp",
+    "api_endpoint_image_capability_value_margin_start": "8dp",
+    "chat_thread_loader_hidden_elevation": "0px",
+    "chat_image_warning_checkbox_padding_horizontal": "20dp",
+    "chat_image_warning_checkbox_padding_vertical": "0px",
+    "chat_message_popup_elevation": "8dp",
+    "chat_version_picker_padding": "6dp",
+    "chat_version_picker_item_min_width": "44dp",
+    "chat_version_picker_item_padding_vertical": "8dp",
+    "chat_version_picker_item_padding_horizontal": "12dp",
+    "chat_message_text_reset_padding": "0px",
+    "chat_portrait_full_slot_padding": "0px",
+    "chat_generated_image_error_drawable_padding": "8dp",
+    "chat_generated_image_corner_radius": "16dp"
+  },
+  "palette_aliases": {
+    "appChatLaunchShadowColor": "@color/shadow",
+    "appSummarizerBadgeAlertTextColor": "@color/light_red",
+    "appChatReadbackActiveIconColor": "@color/mic_listening_green",
+    "appChatActionIconFallbackColor": "@color/text",
+    "appChatThemeColorFallbackColor": "@color/text",
+    "appChatBuiltinAvatarTintColor": "@color/accent_900",
+    "appVoicePreviewLoadingColor": "@color/mic_listening_green"
+  },
+  "numeric_attributes": {
+    "appTtsManagerChartRowGravity": {
+      "kind": "integer",
+      "value": "48"
+    },
+    "appTtsManagerRemoveCellTextStyle": {
+      "kind": "integer",
+      "value": "1"
+    },
+    "appSttVocabularyRemoveDialogOrientation": {
+      "kind": "integer",
+      "value": "1"
+    },
+    "appTtsModelPickerEmptyGravity": {
+      "kind": "integer",
+      "value": "17"
+    },
+    "appVoiceBrowserFilterRowOrientation": {
+      "kind": "integer",
+      "value": "0"
+    },
+    "appVoiceBrowserFilterSpacerWeight": {
+      "kind": "float",
+      "value": "1"
+    },
+    "appChatTopBarRestoredOpacity": {
+      "kind": "float",
+      "value": "1"
+    },
+    "appChatVersionPickerOrientation": {
+      "kind": "integer",
+      "value": "1"
+    },
+    "appChatVersionPickerItemGravity": {
+      "kind": "integer",
+      "value": "17"
+    },
+    "appChatMessageMetaOpacity": {
+      "kind": "float",
+      "value": "0.7"
+    },
+    "appChatMessageSwipeRestoredOpacity": {
+      "kind": "float",
+      "value": "1"
+    }
+  }
+}

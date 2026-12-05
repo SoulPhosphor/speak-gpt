@@ -11,10 +11,10 @@
         android:layout_height="match_parent">
 
         <com.google.android.material.bottomsheet.BottomSheetDragHandleView
+            style="@style/Widget.App.Preserved.BottomSheetDragHandleView.FragmentQuickSettings_DragHandle"
             android:id="@+id/drag_handle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:alpha="1.0"
             android:tint="?attr/colorPrimary"
             android:visibility="gone" />
 
@@ -23,22 +23,18 @@
             android:layout_height="wrap_content">
 
             <LinearLayout
+                style="@style/Widget.App.Preserved.LinearLayout.ActivityVoiceSettings_Scrollable"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingBottom="24dp">
+                android:orientation="vertical">
 
                 <TextView
+                    style="@style/Widget.App.Preserved.TextView.FragmentQuickSettings_TextView65"
                     android:id="@+id/textView65"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="24dp"
-                    android:paddingBottom="8dp"
-                    android:text="@string/label_quick_settings"
-                    android:textColor="?attr/appTitleTextColor"
-                    android:textSize="24sp"
-                    android:textStyle="bold" />
+                    android:text="@string/label_quick_settings" />
 
                 <!-- Existing Companion / Glamour / Activation / System Prompt
                      block. Its order and behavior remain unchanged. -->

@@ -4,15 +4,14 @@
     style="@style/Widget.App.VoiceIdentityDialog.Content">
 
     <LinearLayout
+        style="@style/Widget.App.Preserved.LinearLayout.ActivityApiVoiceModels_TtsProviderRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/voice_identity_name"
-            style="@style/Widget.App.VoiceIdentityDialog.Name"
-            android:layout_width="0dp"
+            style="@style/Widget.App.Preserved.TextInputEditText.DialogVoiceIdentity_VoiceIdentityName"
             android:layout_weight="1"
             android:inputType="textCapWords"
             android:maxLines="1"

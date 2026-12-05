@@ -12,6 +12,7 @@ import com.google.android.material.textfield.TextInputEditText
 import org.teslasoft.assistant.R
 import org.teslasoft.assistant.stt.api.SttWording
 import org.teslasoft.assistant.tts.api.*
+import org.teslasoft.assistant.ui.style.UiAppearance
 
 /** Focused View All purpose. Shares presentation, never the chat adapter's actions or state. */
 class TtsModelPickerActivity : TtsPickerActivity() {
@@ -45,7 +46,7 @@ class TtsModelPickerActivity : TtsPickerActivity() {
                 R.drawable.bg_model_row_selected else R.drawable.bg_model_row)
             view.findViewById<TextView>(R.id.voice_name).apply {
                 text = model.id
-                setTextColor(ContextCompat.getColor(context, if (selected) R.color.accent_250 else R.color.text))
+                setTextColor(UiAppearance.color(context, if (selected) R.attr.appModelSelectedTextColor else R.attr.appTextColor))
             }
             view.findViewById<View>(R.id.voice_bg).apply {
                 this.background = background
@@ -71,11 +72,11 @@ class TtsModelPickerActivity : TtsPickerActivity() {
         // Shared status styling; the existing View All scaffold has no empty label.
         empty = TextView(this, null, 0, R.style.Widget_App_Section_Hint).apply {
             id = View.generateViewId()
-            gravity = android.view.Gravity.CENTER
+            gravity = UiAppearance.integer(context, R.attr.appTtsModelPickerEmptyGravity)
             visibility = View.GONE
         }
         (list.parent as ViewGroup).addView(empty,
-            androidx.constraintlayout.widget.ConstraintLayout.LayoutParams(0, 0).apply {
+            androidx.constraintlayout.widget.ConstraintLayout.LayoutParams(UiAppearance.pixels(resources, R.dimen.tts_model_picker_empty_width), UiAppearance.pixels(resources, R.dimen.tts_model_picker_empty_height)).apply {
                 startToStart = R.id.voices_list; endToEnd = R.id.voices_list
                 topToTop = R.id.voices_list; bottomToBottom = R.id.voices_list
             })

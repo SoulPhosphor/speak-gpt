@@ -80,6 +80,65 @@ fun appearance() {
             path.write_text(path.read_text().replace('Color.WHITE','Color.BLACK'))
             self.assertTrue(guard.frozen_findings(root))
 
+    def test_density_multiplied_in_either_order_is_rejected(self):
+        for source in [
+            'popup.elevation = anchor.resources.displayMetrics.density * 8f',
+            'val pad = (density * 6f).toInt()',
+            'topMargin = (4 * dp).toInt()',
+            'val h = (18 * density).toInt()',
+            'return 16f * resources.displayMetrics.densityDpi.toFloat() / 160',
+        ]:
+            with self.subTest(source=source):
+                self.assertTrue(guard.kotlin_findings('import android.view.View\n'+source))
+        self.assertEqual([], guard.kotlin_findings(
+            'val w = (UiAppearance.logicalDimension(resources, width) * density).toInt()'))
+
+    def test_voice_settings_screens_are_scanned_but_speech_engine_code_is_frozen(self):
+        self.assertFalse(guard.frozen(Path('app/src/main/res/layout/activity_voice_settings.xml')))
+        self.assertFalse(guard.frozen(Path('app/src/main/java/x/ui/activities/VoiceBrowserActivity.kt')))
+        self.assertTrue(guard.frozen(Path('app/src/main/java/org/teslasoft/assistant/stt/LocalWhisperEngine.kt')))
+        self.assertTrue(guard.frozen(Path('app/src/main/java/org/teslasoft/assistant/ui/chat/ChatComposerLayout.kt')))
+
+    def test_the_message_box_part_of_the_chat_layout_is_frozen_and_the_rest_scanned(self):
+        source='''<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android">
+<LinearLayout android:id="@+id/keyboard_input" android:padding="8dp"><View android:elevation="2dp"/></LinearLayout>
+<TextView android:id="@+id/title" android:textSize="14sp"/>
+</FrameLayout>'''
+        findings=guard.layout_findings(source, Path('app/src/main/res/layout/activity_chat.xml'))
+        self.assertEqual(['@+id/title: textSize=14sp'], findings)
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            path=root/'app/src/main/res/layout/activity_chat.xml'
+            path.parent.mkdir(parents=True)
+            path.write_text(source)
+            record=root/'.github/appearance/frozen-scope.json'
+            record.parent.mkdir(parents=True)
+            record.write_text(json.dumps(guard.frozen_state(root)))
+            self.assertEqual([],guard.frozen_findings(root))
+            path.write_text(source.replace('8dp','9dp'))
+            self.assertTrue(guard.frozen_findings(root))
+
+    def test_message_box_button_functions_are_frozen_and_skipped(self):
+        source='''import android.view.View
+class ChatActivity {
+    internal fun micRecording() { button.setColorFilter(getColor(R.color.green)) }
+    fun other() { view.alpha = 0.5f }
+}
+'''
+        path=Path('app/src/main/java/x/ChatActivity.kt')
+        reasons=[reason for _,_,reason in guard.kotlin_findings(source, path)]
+        self.assertEqual(['literal appearance property'], reasons)
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            file=root/'app/src/main/java/x/ChatActivity.kt'
+            file.parent.mkdir(parents=True)
+            file.write_text(source)
+            record=root/'.github/appearance/frozen-scope.json'
+            record.parent.mkdir(parents=True)
+            record.write_text(json.dumps(guard.frozen_state(root)))
+            file.write_text(source.replace('R.color.green','R.color.red'))
+            self.assertTrue(guard.frozen_findings(root))
+
     def test_new_ui_file_is_scanned_without_registering_it(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)
