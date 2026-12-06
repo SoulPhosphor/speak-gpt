@@ -256,7 +256,10 @@ object AppSettingsPortableCodec {
         val ids = HashSet<String>()
         repeat(entries.length()) { index ->
             val item = entries.getJSONObject(index)
-            requireExactKeys(item, setOf("id", "endpointId", "modelId", "routing"))
+            // "pinned" is written only for a pinned source; entries saved before pinning lack it.
+            requireExactKeys(item, setOf("id", "endpointId", "modelId", "routing") +
+                (if (item.has("pinned")) setOf("pinned") else emptySet()))
+            require(!item.has("pinned") || item.get("pinned") is Boolean)
             val id = item.get("id") as? String ?: error("id")
             val endpointId = item.get("endpointId") as? String ?: error("endpoint")
             val modelId = item.get("modelId") as? String ?: error("model")
