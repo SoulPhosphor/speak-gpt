@@ -2866,8 +2866,14 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             messageInput?.setSelection(held.length)
             session.heldComposerText = null
         }
-        val turnRunning = requestPreparationInProgress || generationRequestActive ||
-            providerRequestDispatched || currentToolTurn != null || replyJob?.isActive == true
+        val turnRunning = org.teslasoft.assistant.ui.chat.RunningTurn.isRunning(
+            preparingRequest = requestPreparationInProgress,
+            requestActive = generationRequestActive,
+            replyDispatched = providerRequestDispatched,
+            replyEnded = currentReplyRun?.ended == true,
+            toolTurnWaiting = currentToolTurn != null,
+            replyJobActive = replyJob?.isActive == true
+        )
         if (turnRunning || transcriptionInProgress) {
             disableTurnControlsUnlessTheyAreStops()
             setGenerationProgressVisible(true)
