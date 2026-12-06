@@ -52,6 +52,27 @@ object TtsVoiceModelPickerRows {
     fun savedFor(sources: List<SavedTtsSource>, endpointId: String, modelId: String): SavedTtsSource? =
         sources.firstOrNull { it.endpointId == endpointId && it.modelId == modelId }
 
+    /**
+     * What tapping a View All model hands back to Select Voice: its favorite when it is one,
+     * otherwise the model itself, which is not made a favorite.
+     */
+    fun picked(sources: List<SavedTtsSource>, endpointId: String, modelId: String): SavedTtsSource =
+        savedFor(sources, endpointId, modelId) ?: SavedTtsSource.chosenModel(endpointId, modelId)
+
+    /** The source Select Voice is browsing: a favorite, or a model chosen without being one. */
+    fun browsed(sources: List<SavedTtsSource>, sourceId: String?): SavedTtsSource? =
+        sourceId?.let { id -> sources.firstOrNull { it.sourceId == id } ?: SavedTtsSource.chosenModel(id) }
+
+    /**
+     * The chosen models (not favorites) that Select Voice lists besides the favorites, from
+     * [sourceIds] in order: each once, and none that is a saved favorite's ID.
+     */
+    fun chosenSources(sources: List<SavedTtsSource>, sourceIds: List<String?>): List<SavedTtsSource> {
+        val saved = sources.map { it.sourceId }.toSet()
+        return sourceIds.filterNotNull().filterNot(saved::contains).distinct()
+            .mapNotNull(SavedTtsSource::chosenModel)
+    }
+
     /** The empty-list explanation to show, or null for none. */
     fun emptyText(rows: List<TtsVoiceModelRow>, query: String, catalogLoaded: Boolean, failure: String?,
         noMatch: String): String? = when {

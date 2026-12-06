@@ -246,7 +246,11 @@ class VoiceBrowserActivity : SettingsPageActivity() {
                 }
                 token.deliver {
                     val google = controller.availableProviders.first { it.id == "google" }
-                    val apis = rows.map { row -> SavedApiVoiceProvider(this@VoiceBrowserActivity, row,
+                    // A model chosen in the voice model picker without being made a favorite
+                    // is listed while it is chosen, browsed or holds the selected voice.
+                    val chosen = TtsVoiceModelPickerRows.chosenSources(rows, listOf(pendingBrowse,
+                        controller.browsedProviderId, preferences.getSelectedTtsVoice()?.sourceId))
+                    val apis = (rows + chosen).map { row -> SavedApiVoiceProvider(this@VoiceBrowserActivity, row,
                         endpoints.firstOrNull { it.id == row.endpointId }?.label ?: row.endpointId,
                         preferences, usageChatId = intent.getStringExtra(EXTRA_CHAT_ID).orEmpty()) { failure, retry ->
                             if (controller.browsedProviderId == row.sourceId) showTtsFailure(failure, retry)

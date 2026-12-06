@@ -36,4 +36,35 @@ data class SavedTtsSource(
         require(id.isNotBlank() && endpointId.isNotBlank() && modelId.isNotBlank())
         routing.validate()
     }
+
+    companion object {
+        /** Saved entries use "tts-" IDs, so a chosen model's ID can never collide with one. */
+        private const val CHOSEN_MODEL_PREFIX = "model."
+        private val encoder = java.util.Base64.getUrlEncoder().withoutPadding()
+        private val decoder = java.util.Base64.getUrlDecoder()
+
+        /**
+         * A model picked in the voice model picker without being made a favorite. It is never
+         * stored as a saved source; its ID carries the endpoint and model, and it uses Automatic
+         * routing.
+         */
+        fun chosenModel(endpointId: String, modelId: String): SavedTtsSource =
+            SavedTtsSource(CHOSEN_MODEL_PREFIX + encode(endpointId) + "." + encode(modelId), endpointId, modelId)
+
+        /** The chosen model a source ID names, or null for a saved entry or anything else. */
+        fun chosenModel(sourceId: String): SavedTtsSource? {
+            val id = sourceId.removePrefix("api-tts:").takeIf { it != sourceId } ?: return null
+            if (!id.startsWith(CHOSEN_MODEL_PREFIX)) return null
+            val parts = id.removePrefix(CHOSEN_MODEL_PREFIX).split('.')
+            if (parts.size != 2) return null
+            val endpointId = decode(parts[0]) ?: return null
+            val modelId = decode(parts[1]) ?: return null
+            if (endpointId.isBlank() || modelId.isBlank()) return null
+            return chosenModel(endpointId, modelId).takeIf { it.id == id }
+        }
+
+        private fun encode(value: String) = encoder.encodeToString(value.toByteArray(Charsets.UTF_8))
+        private fun decode(value: String): String? =
+            runCatching { String(decoder.decode(value), Charsets.UTF_8) }.getOrNull()
+    }
 }

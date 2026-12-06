@@ -50,6 +50,7 @@ class TtsSourceResolver(
                 "", TtsFailureKind.STORAGE))
         }
         val source = rows.singleOrNull { it.sourceId == sourceId }
+            ?: SavedTtsSource.chosenModel(sourceId)
             ?: throw TtsException(TtsFailure(TtsOperation.SPEECH,
                 TtsTarget("", sourceId = sourceId), "", TtsFailureKind.SOURCE_MISSING))
         resolve(TtsTarget(source.endpointId, source.modelId, source.routing, source.sourceId, voiceId))

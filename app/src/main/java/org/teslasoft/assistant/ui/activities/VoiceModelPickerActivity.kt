@@ -210,7 +210,7 @@ class VoiceModelPickerActivity : TtsPickerActivity() {
                 sources = saved
                 endpoints = choices
                 if (endpoints.none { it.id == endpointId }) {
-                    val browsed = sources.firstOrNull { it.sourceId == browsedSourceId }?.endpointId
+                    val browsed = TtsVoiceModelPickerRows.browsed(sources, browsedSourceId)?.endpointId
                     endpointId = endpoints.firstOrNull { it.id == browsed }?.id ?: endpoints.firstOrNull()?.id.orEmpty()
                 }
                 if (viewAll && !catalogLoaded && !loadingCatalog) loadCatalog() else render()
@@ -256,7 +256,7 @@ class VoiceModelPickerActivity : TtsPickerActivity() {
         profileRow.isVisible = endpoints.size > 1
         profileValue.text = endpoints.firstOrNull { it.id == endpointId }?.label
         progress.isVisible = writing || (viewAll && loadingCatalog)
-        val browsed = sources.firstOrNull { it.sourceId == browsedSourceId }
+        val browsed = TtsVoiceModelPickerRows.browsed(sources, browsedSourceId)
         rows = if (viewAll) {
             TtsVoiceModelPickerRows.catalog(catalog, endpointId, profileValue.text?.toString().orEmpty(),
                 sources, browsed, catalogQuery)
@@ -313,14 +313,10 @@ class VoiceModelPickerActivity : TtsPickerActivity() {
         }
     }
 
-    /** A favorite opens on Select Voice; a View All model is saved as a favorite first. */
+    /** Either card opens its model on Select Voice; a View All model is not made a favorite. */
     private fun pick(row: TtsVoiceModelRow) {
         if (writing) return
-        val sourceId = row.sourceId
-        if (sourceId != null) { returnSource(sourceId); return }
-        write({ state.favorite(row.endpointId, row.modelId, ::validateEndpoint) }) { saved ->
-            returnSource(saved.sourceId)
-        }
+        returnSource(row.sourceId ?: TtsVoiceModelPickerRows.picked(sources, row.endpointId, row.modelId).sourceId)
     }
 
     private fun returnSource(sourceId: String) {
