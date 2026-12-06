@@ -18,7 +18,9 @@
 -->
 <!-- Summary / Compaction review (owner ruling, Oct 3 2026): the chat's
      summary or compacted text, editable and saved through the header Save
-     icon, with Unsummarize/Uncompact and Resummarize/Recompact beside it.
+     icon. Summarizer wording switches with the header's Unsummarize /
+     Resummarize button; compaction wording with the Compact Conversation
+     toggle at the top of the page instead.
      The screen sets its title and intro for its mode. Read only while the
      summarizer or compactor runs. Composed from shared style families only. -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -40,7 +42,8 @@
             style="@style/Widget.App.ActionBar.Title.NearBack"
             app:layout_constraintEnd_toStartOf="@+id/btn_summarizer_settings" />
 
-        <!-- Compaction mode only: opens Summarizer Settings; Back returns here. -->
+        <!-- Compaction mode only: opens Summarizer Settings; Back returns here.
+             Sits beside Save there, because the toggle below is gone. -->
         <ImageButton
             android:id="@+id/btn_summarizer_settings"
             style="@style/Widget.App.ActionBar.ChainedButton"
@@ -51,6 +54,7 @@
             app:layout_constraintEnd_toStartOf="@+id/btn_toggle_condensed"
             app:srcCompat="@drawable/ic_settings" />
 
+        <!-- Summarizer mode only: Unsummarize / Resummarize. -->
         <ImageButton
             android:id="@+id/btn_toggle_condensed"
             style="@style/Widget.App.ActionBar.ChainedButton"
@@ -86,6 +90,30 @@
             android:orientation="vertical"
             android:paddingHorizontal="20dp"
             android:paddingTop="16dp">
+
+            <!-- Compaction mode only: whether the AI receives the compaction
+                 or the full chat. -->
+            <LinearLayout
+                android:id="@+id/row_compact_conversation"
+                style="@style/Widget.App.Row.Toggle"
+                android:visibility="gone">
+
+                <LinearLayout style="@style/Widget.App.Row.TextColumn">
+
+                    <TextView
+                        style="@style/Widget.App.Row.Title"
+                        android:text="@string/compaction_toggle_title" />
+
+                    <TextView
+                        style="@style/Widget.App.Row.Subtitle"
+                        android:text="@string/compaction_toggle_subtitle" />
+                </LinearLayout>
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switch_compact_conversation"
+                    style="@style/Widget.App.Row.Switch"
+                    android:contentDescription="@string/compaction_toggle_title" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/text_condensed_intro"
