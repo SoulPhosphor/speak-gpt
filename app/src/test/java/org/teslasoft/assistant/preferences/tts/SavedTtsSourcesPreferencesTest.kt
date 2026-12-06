@@ -373,4 +373,33 @@ class SavedTtsSourcesPreferencesTest {
         assertEquals(listOf(source), manager.rows)
         assertEquals(before, manager.draft)
     }
+
+    @Test fun aVoiceModelPickerFavoriteIsSavedOnceAndAnExistingOneIsReused() {
+        val manager = TtsManagerState(store)
+        val first = manager.favorite("ep", "vendor/model", validateEndpoint = {})
+        assertEquals(TtsRoutingSettings(), first.routing)
+        // Choosing the same model again, or repeating after a failed reread, finds the saved one.
+        assertEquals(first, manager.favorite("ep", "vendor/model", validateEndpoint = {}))
+        assertEquals(listOf(first), store.load().getOrThrow())
+        assertEquals(listOf(first), manager.rows)
+        // An existing favorite with its own routing is used as it is.
+        val routed = store.add("ep", "vendor/routed", only("host")).getOrThrow()
+        assertEquals(routed, manager.favorite("ep", "vendor/routed", validateEndpoint = {}))
+        assertEquals(2, store.load().getOrThrow().size)
+    }
+
+    @Test fun aVoiceModelPickerFavoriteThatCannotBeSavedSavesNothing() {
+        val manager = TtsManagerState(store)
+        val missing = runCatching {
+            manager.favorite("gone", "vendor/model", validateEndpoint = { target ->
+                throw TtsException(TtsFailure(TtsOperation.MODELS, target, "", TtsFailureKind.PROFILE_MISSING))
+            })
+        }.exceptionOrNull() as TtsException
+        assertEquals(TtsFailureKind.PROFILE_MISSING, missing.failure.kind)
+        storage.failWrite = true
+        val failed = runCatching { manager.favorite("ep", "vendor/model", validateEndpoint = {}) }.exceptionOrNull() as TtsException
+        assertEquals(TtsFailureKind.SAVE_FAILED, failed.failure.kind)
+        storage.failWrite = false
+        assertEquals(emptyList<SavedTtsSource>(), store.load().getOrThrow())
+    }
 }

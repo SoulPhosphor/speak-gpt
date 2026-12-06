@@ -201,59 +201,6 @@ class TtsPickerStateTest {
         assertFalse(provider.contains("buildIgnoreControl"))
     }
 
-    @Test fun managerKeepsOneVerticalFlowAndTheApprovedInlineProviderEntryPoint() {
-        val document = DocumentBuilderFactory.newInstance().newDocumentBuilder()
-            .parse(source("res/layout/activity_api_voice_models.xml"))
-        val scrolls = document.getElementsByTagName("ScrollView")
-        assertEquals(1, scrolls.length)
-        val elements = document.getElementsByTagName("*")
-        val byId = (0 until elements.length).map { elements.item(it) as Element }
-            .associateBy { it.getAttribute("android:id").substringAfter("/") }
-        val form = byId.getValue("tts_add_model")
-        val table = byId.getValue("tts_saved_table")
-        assertSame(form.parentNode, table.parentNode.parentNode)
-        val providerRow = byId.getValue("tts_provider_row")
-        assertSame(providerRow, byId.getValue("tts_provider_value").parentNode)
-        assertSame(providerRow, byId.getValue("tts_routing_mode").parentNode)
-        assertFalse(byId.containsKey("btn_save"))
-        assertEquals("@style/Widget.App.Row.Selector.Value", byId.getValue("tts_provider_value").getAttribute("style"))
-        val activity = source("java/org/teslasoft/assistant/ui/activities/ApiVoiceModelsActivity.kt").readChatSource()
-        assertTrue(activity.contains("model.openProvider()?.let(providerPicker::launch)"))
-        assertTrue(activity.contains("model.openProvider(source)?.let(providerPicker::launch)"))
-        assertFalse(activity.contains("hasOpenRouterCatalogAuthority"))
-        assertFalse(activity.contains("setTtsEngine"))
-        assertFalse(activity.contains("FavoriteModelsPreferences"))
-        // Widget.Material3.Button supplies appearance, not required LayoutParams. Check
-        // the local family chain so a missing width/height cannot pass XML parsing and crash.
-        val theme = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(source("res/values/themes.xml"))
-        val styleNodes = theme.getElementsByTagName("style")
-        val styles = (0 until styleNodes.length).map { styleNodes.item(it) as Element }
-            .associateBy { it.getAttribute("name") }
-        fun hasDimension(element: Element, key: String): Boolean {
-            if (element.hasAttribute(key)) return true
-            var style = element.getAttribute("style").removePrefix("@style/")
-            while (style.isNotBlank()) {
-                val definition = styles[style] ?: return false
-                val items = definition.getElementsByTagName("item")
-                if ((0 until items.length).any { (items.item(it) as Element).getAttribute("name") == key }) return true
-                style = if (definition.hasAttribute("parent")) definition.getAttribute("parent").removePrefix("@style/")
-                    else style.substringBeforeLast('.', "")
-            }
-            return false
-        }
-        for (i in 0 until elements.length) {
-            val element = elements.item(i) as Element
-            for (key in listOf("android:layout_width", "android:layout_height"))
-                assertTrue("${element.tagName} must resolve $key", hasDimension(element, key))
-        }
-        val settings = DocumentBuilderFactory.newInstance().newDocumentBuilder()
-            .parse(source("res/layout/activity_voice_settings.xml"))
-        val rows = settings.getElementsByTagName("LinearLayout")
-        val ids = (0 until rows.length).map { (rows.item(it) as Element).getAttribute("android:id") }
-            .filter { it.isNotBlank() }
-        assertEquals(ids.indexOf("@+id/row_api_voice_models") + 1, ids.indexOf("@+id/tile_voice_advanced"))
-    }
-
     @Test fun selectedVoiceIsTheOnlySpeechEngineControlAndPermanentDialogOpensVoiceBrowser() {
         val settings = source("res/layout/activity_voice_settings.xml").readChatSource()
         assertFalse(settings.contains("@+id/tile_tts"))

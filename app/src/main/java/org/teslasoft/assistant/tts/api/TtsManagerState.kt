@@ -108,6 +108,24 @@ class TtsManagerState(private val store: SavedTtsSourcesPreferences) {
         refresh()
     }
 
+    /**
+     * The voice model picker's favorite: the first source already saved for this endpoint and
+     * model, or a new one with Automatic routing. Repeating it after a failed reread finds the
+     * source that was saved rather than adding a second one.
+     */
+    fun favorite(endpointId: String, modelId: String, validateEndpoint: (TtsTarget) -> Unit): SavedTtsSource {
+        val target = TtsTarget(endpointId, modelId)
+        if (modelId.isBlank()) fail(target, TtsFailureKind.MODEL_REQUIRED)
+        validateEndpoint(target)
+        val existing = store.load().getOrElse { fail(target, TtsFailureKind.STORAGE) }
+            .firstOrNull { it.endpointId == endpointId && it.modelId == modelId }
+        val saved = existing ?: store.add(endpointId, modelId, TtsRoutingSettings()).getOrElse {
+            throw storageFailure(target, it, TtsFailureKind.SAVE_FAILED)
+        }
+        refresh()
+        return saved
+    }
+
     fun remove(row: SavedTtsSource) {
         store.removeEntryIds(setOf(row.id)).getOrElse {
             throw storageFailure(row.target(), it, TtsFailureKind.REMOVE_FAILED)

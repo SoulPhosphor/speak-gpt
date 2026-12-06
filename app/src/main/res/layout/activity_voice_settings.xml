@@ -76,14 +76,6 @@
                     android:contentDescription="@string/voice_browser_title" />
             </LinearLayout>
 
-            <LinearLayout android:id="@+id/row_api_voice_models" style="@style/Widget.App.Row.TitleOnly"
-                android:paddingHorizontal="20dp">
-                <LinearLayout style="@style/Widget.App.Row.TextColumn">
-                    <TextView style="@style/Widget.App.Row.Title" android:text="@string/tts_manager_title" />
-                </LinearLayout>
-                <ImageView style="@style/Widget.App.Row.Chevron" android:contentDescription="@string/tts_manager_title" />
-            </LinearLayout>
-
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/row_voice_language"
                 style="@style/Widget.App.Row.Selector.Flush"
