@@ -92,14 +92,28 @@ object TtsCatalogParser {
     internal fun evidence(obj: JsonObject): Set<String> {
         val architecture = obj.get("architecture").objectOrNull()
         val output = strings(architecture?.get("output_modalities")) + strings(obj.get("output_modalities"))
+        val input = strings(architecture?.get("input_modalities")) + strings(obj.get("input_modalities"))
         val explicit = listOf("task", "type", "capability", "capabilities").flatMap { strings(obj.get(it)) }
         if (explicit.any { it in setOf("stt", "speech-to-text", "speech_to_text", "transcription") }) return emptySet()
         return buildSet {
             if ("speech" in output) add("output_modalities:speech")
             if (architecture?.text("modality") == "text->speech") add("architecture.modality:text->speech")
             explicit.filter { it in tasks }.forEach { add("task:$it") }
+            // A spoken-conversation model (such as gpt-audio) both hears and speaks audio.
+            // A model that only outputs audio (music generators) is not a voice.
+            if ("audio" in output && "audio" in input) add(CHAT_AUDIO_EVIDENCE)
         }
     }
+
+    /** Evidence that the model speaks only through chat completions' audio output. */
+    const val CHAT_AUDIO_EVIDENCE = "output_modalities:audio+input_modalities:audio"
+
+    /** True when [evidence] shows audio output through chat and no speech-endpoint evidence. */
+    fun speaksThroughChat(evidence: Set<String>): Boolean =
+        CHAT_AUDIO_EVIDENCE in evidence && evidence.size == 1
+
+    /** [speaksThroughChat] for one catalog entry (a model or its provider-endpoints record). */
+    internal fun speaksThroughChat(obj: JsonObject?): Boolean = obj != null && speaksThroughChat(evidence(obj))
 
     private fun strings(value: JsonElement?): List<String> = when {
         value == null || value.isJsonNull -> emptyList()

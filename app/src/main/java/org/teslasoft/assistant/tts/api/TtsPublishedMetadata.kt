@@ -21,6 +21,9 @@ internal data class OpenAiPublishedSpeech(
     fun priceFor(id: String) = prices[aliases[id] ?: id]
 }
 
+/** Synthesis metadata failed after the model's wire format was already known. */
+internal class TtsKnownWireException(val wire: TtsWireFormat, cause: Exception) : Exception(cause)
+
 internal data class TtsSynthesisMetadata(val wire: TtsWireFormat, val price: TtsPrice? = null,
     val providers: TtsProviderCatalog? = null)
 
@@ -207,11 +210,17 @@ internal class TtsPublishedMetadataClient(private val http: TtsHttpExecutor) {
             }
             TtsEndpointKind.OPENROUTER -> {
                 val catalog = TtsDiscoveryClient(http).providers(source, token)
-                val published = openRouterPrices(source, token, op)
+                val modelWire = if (catalog.speaksThroughChat) TtsWireFormat.CHAT_AUDIO else wire
+                // The model's own record decides how it is asked for speech, even when the
+                // published prices cannot be read.
+                val published = try { openRouterPrices(source, token, op) } catch (e: Exception) {
+                    if (e is java.util.concurrent.CancellationException) throw e
+                    throw TtsKnownWireException(modelWire, e)
+                }
                 val providers = catalog.copy(providers = catalog.providers.map { provider ->
                     provider.copy(price = OpenRouterPublishedPrices.forEndpoint(provider.price, published[provider.id]))
                 })
-                TtsSynthesisMetadata(wire, providers = providers)
+                TtsSynthesisMetadata(modelWire, providers = providers)
             }
             TtsEndpointKind.ELEVENLABS -> TtsSynthesisMetadata(wire, elevenLabsPrice(source, token, op))
             TtsEndpointKind.GENERIC -> TtsSynthesisMetadata(wire)

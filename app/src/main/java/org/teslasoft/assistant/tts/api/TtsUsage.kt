@@ -167,7 +167,7 @@ object TtsUsageAccounting {
                 "byte", "bytes", "utf8_byte", "utf8_bytes" -> UsageMeter(UsageMeterComponent.UTF8_BYTES,
                     UsageMeterUnit.BYTE, TtsTextMeasure.utf8Bytes(input).toDouble(), UsageQuantitySource.LOCAL_EXACT)
                 "second", "seconds", "audio_second", "audio_seconds", "minute", "minutes", "audio_minute",
-                "audio_minutes" -> Mp3Duration.seconds(audio).let { seconds ->
+                "audio_minutes" -> (Mp3Duration.seconds(audio) ?: WavAudio.seconds(audio)).let { seconds ->
                     UsageMeter(UsageMeterComponent.AUDIO_OUTPUT, UsageMeterUnit.SECOND, seconds,
                         seconds?.let { UsageQuantitySource.LOCAL_EXACT })
                 }

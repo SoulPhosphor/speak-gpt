@@ -21,7 +21,9 @@ data class TtsMetric(val value: Double, val definition: String)
 data class TtsProvider(val id: String, val name: String, val price: TtsPrice,
     val latency: TtsMetric?, val uptime: TtsMetric?, val zdr: Boolean?, val training: Boolean?,
     val voices: TtsVoiceCatalog = TtsVoiceCatalog.Unavailable)
-data class TtsProviderCatalog(val providers: List<TtsProvider>, val complete: Boolean)
+data class TtsProviderCatalog(val providers: List<TtsProvider>, val complete: Boolean,
+    /** The model's own record shows it speaks only through chat completions' audio output. */
+    val speaksThroughChat: Boolean = false)
 
 object TtsProviderParser {
     fun parse(body: String): TtsProviderCatalog {
@@ -44,7 +46,8 @@ object TtsProviderParser {
         }
         if (!readable && providers.isEmpty()) throw TtsCatalogDataException(TtsFailureKind.IDENTIFIERS_MISSING,
             "Provider entries are missing an id.")
-        return TtsProviderCatalog(providers, readable && providers.isNotEmpty() && complete(root))
+        return TtsProviderCatalog(providers, readable && providers.isNotEmpty() && complete(root),
+            TtsCatalogParser.speaksThroughChat(data))
     }
 
     /** Explicit endpoint-local fields only; a provider's general policy is never overlaid. */

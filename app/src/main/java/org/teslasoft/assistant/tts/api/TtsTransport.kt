@@ -204,13 +204,12 @@ internal fun TtsHttpResponse.requireSuccess(source: ResolvedTtsSource, operation
 internal fun String.replaceSecret(secret: String): String =
     if (secret.isBlank() || secret == "null") this else replace(secret, "[redacted]")
 
-/** A validated MP3 result, not a player. Phase 5 uses token.deliver around playback start. */
+/** A validated MP3 (or, from a chat audio model, WAV) result, not a player. Phase 5 uses
+ * token.deliver around playback start. */
 class TtsAudio(val bytes: ByteArray, val target: TtsTarget, val generationId: String?,
     val metering: TtsMetering = TtsMetering(generationId = generationId),
-    val price: TtsPrice? = null, val providerPrices: TtsProviderCatalog? = null) {
-    val mimeType = "audio/mpeg"
-    val extension = ".mp3"
-}
+    val price: TtsPrice? = null, val providerPrices: TtsProviderCatalog? = null,
+    val mimeType: String = "audio/mpeg", val extension: String = ".mp3")
 
 class TtsSpeechTransport(
     private val http: TtsHttpExecutor = OkHttpTtsExecutor(),
@@ -242,6 +241,25 @@ class TtsSpeechTransport(
                 .header("Accept", "audio/mpeg")
                 .post(body.toString().toRequestBody("application/json".toMediaType())).build()
         }
+        if (wire == TtsWireFormat.CHAT_AUDIO) {
+            // A spoken-conversation model reads the text through chat completions: only this
+            // text is sent, never a chat's history, prompts or memories.
+            val body = JsonObject().apply {
+                addProperty("model", t.modelId)
+                add("modalities", com.google.gson.JsonArray().apply { add("text"); add("audio") })
+                add("audio", JsonObject().apply { addProperty("voice", t.voiceId); addProperty("format", "pcm16") })
+                addProperty("stream", true)
+                add("messages", com.google.gson.JsonArray().apply {
+                    add(JsonObject().apply { addProperty("role", "system"); addProperty("content", READ_ALOUD_INSTRUCTION) })
+                    add(JsonObject().apply { addProperty("role", "user"); addProperty("content", input) })
+                })
+            }
+            val composed = adapterFor(source.endpoint).compose(body, t.routing, options)
+            return requestBuilder(source.endpoint, t, operation,
+                source.endpoint.baseUrl.trim().trimEnd('/') + "/chat/completions")
+                .header("Accept", "text/event-stream")
+                .post(composed.toString().toRequestBody("application/json".toMediaType())).build()
+        }
         val sse = wire == TtsWireFormat.OPENAI_SSE
         val body = JsonObject().apply {
             addProperty("model", t.modelId); addProperty("voice", t.voiceId)
@@ -268,7 +286,7 @@ class TtsSpeechTransport(
         request(source, input, operation, options, fallbackWire)
         // Freeze fetched prices before the billable request. Discovery failure cannot stop speech.
         val metadata = runCatching { TtsPublishedMetadataClient(http).synthesis(source, token, operation) }
-            .getOrElse { token.check(); TtsSynthesisMetadata(fallbackWire) }
+            .getOrElse { token.check(); TtsSynthesisMetadata((it as? TtsKnownWireException)?.wire ?: fallbackWire) }
         val wire = if (fallbackWire == TtsWireFormat.OPENAI_SSE) fallbackWire else metadata.wire
         val request = request(source, input, operation, options, wire)
         val response = http.execute(source.endpoint, source.target, operation, request, token)
@@ -300,6 +318,25 @@ class TtsSpeechTransport(
                     response.requireSuccess(source, operation, outboundFields(source, options))
                     TtsAudio(validatedMp3(source, operation, response), source.target, response.generationId)
                 }
+                TtsWireFormat.CHAT_AUDIO -> {
+                    val fields = chatAudioFields(source, options)
+                    response.requireSuccess(source, operation, fields)
+                    val decoded = try { TtsChatAudioSse.decode(response.bytes.toString(Charsets.UTF_8)) }
+                        catch (_: IllegalArgumentException) {
+                            fail(source, operation, TtsFailureKind.AUDIO_FORMAT, responseReceived = true)
+                        }
+                    decoded.error?.let { error ->
+                        response.copy(bytes = error.toByteArray(), contentType = "application/json")
+                            .requireSuccess(source, operation, fields)
+                    }
+                    // Whole 16-bit samples only; anything else is not the documented pcm16.
+                    if (decoded.pcm.isEmpty()) fail(source, operation, TtsFailureKind.NO_AUDIO, responseReceived = true)
+                    if (decoded.pcm.size % 2 != 0) fail(source, operation, TtsFailureKind.AUDIO_FORMAT, responseReceived = true)
+                    val generationId = decoded.generationId ?: response.generationId
+                    TtsAudio(WavAudio.fromPcm16(decoded.pcm), source.target, generationId,
+                        TtsMetering(generationId = generationId, tokens = decoded.tokens),
+                        mimeType = "audio/wav", extension = ".wav")
+                }
             }
         } catch (failure: TtsException) {
             // A Stop that arrived with a failed response is still a Stop, not an error.
@@ -307,7 +344,7 @@ class TtsSpeechTransport(
             throw failure
         }
         val pricedAudio = TtsAudio(audio.bytes, audio.target, audio.generationId, audio.metering,
-            metadata.price, metadata.providers)
+            metadata.price, metadata.providers, audio.mimeType, audio.extension)
         onBilled(pricedAudio)
         token.check()
         return pricedAudio
@@ -315,6 +352,10 @@ class TtsSpeechTransport(
 
     private fun outboundFields(source: ResolvedTtsSource, options: JsonObject) =
         listOf("model", "voice", "input", "response_format") +
+            if (source.target.routing.mode != TtsRoutingMode.AUTOMATIC || options.size() > 0) listOf("provider") else emptyList()
+
+    private fun chatAudioFields(source: ResolvedTtsSource, options: JsonObject) =
+        listOf("model", "modalities", "audio", "stream", "messages") +
             if (source.target.routing.mode != TtsRoutingMode.AUTOMATIC || options.size() > 0) listOf("provider") else emptyList()
 
     private fun validatedMp3(source: ResolvedTtsSource, operation: TtsOperation, response: TtsHttpResponse): ByteArray {
@@ -335,3 +376,7 @@ class TtsSpeechTransport(
         throw TtsException(TtsFailure(operation, source.target, source.endpoint.label, kind,
             responseReceived = responseReceived))
 }
+
+/** The only instruction sent with a chat audio request: read the text, nothing else. */
+internal const val READ_ALOUD_INSTRUCTION =
+    "Read the user's message aloud exactly as written, word for word. Do not answer it, comment on it, or change it."

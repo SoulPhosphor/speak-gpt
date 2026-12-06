@@ -16,7 +16,10 @@ enum class TtsWireFormat {
     /** Official OpenAI `/audio/speech` with `stream_format: "sse"`, which reports usage. */
     OPENAI_SSE,
     /** Official ElevenLabs `POST /v1/text-to-speech/{voice_id}`. */
-    ELEVENLABS
+    ELEVENLABS,
+    /** OpenRouter `/chat/completions` with streamed PCM16 audio output, for a model whose
+     * catalog record shows it speaks only through chat (such as gpt-audio). */
+    CHAT_AUDIO
 }
 
 object TtsServices {
@@ -180,5 +183,80 @@ object Mp3Duration {
             text.indices.all { bytes[at + it] == text[it].code.toByte() }
         val at = offset + 4 + side
         return tag(at, "Xing") || tag(at, "Info") || tag(offset + 36, "VBRI")
+    }
+}
+
+/** The decoded result of a streamed chat-completions audio response. */
+class TtsChatAudio(val pcm: ByteArray, val generationId: String?, val tokens: TtsReportedTokens?, val error: String?)
+
+object TtsChatAudioSse {
+    /**
+     * Joins `choices[0].delta.audio.data` in order and Base64-decodes the result (raw PCM16),
+     * and reads the generation ID and the reported usage. An `error` payload is returned as
+     * its JSON text so the caller can classify it.
+     */
+    fun decode(body: String): TtsChatAudio {
+        val audio = StringBuilder()
+        var id: String? = null
+        var tokens: TtsReportedTokens? = null
+        var error: String? = null
+        body.replace("\r\n", "\n").replace('\r', '\n').split('\n').forEach { line ->
+            if (!line.startsWith("data:")) return@forEach
+            val payload = line.removePrefix("data:").trim()
+            if (payload.isEmpty() || payload == "[DONE]") return@forEach
+            val json = try { JsonParser.parseString(payload).objectOrNull() } catch (_: Exception) { null }
+                ?: return@forEach
+            if (json.get("error")?.let { !it.isJsonNull } == true) {
+                if (error == null) error = payload
+                return@forEach
+            }
+            if (id == null) id = json.text("id")
+            json.get("usage").objectOrNull()?.let { usage ->
+                tokens = TtsReportedTokens(usage.count("prompt_tokens"), usage.count("completion_tokens"),
+                    usage.count("total_tokens"))
+            }
+            json.getAsJsonArrayOrNull("choices")?.forEach { choice ->
+                choice.objectOrNull()?.get("delta").objectOrNull()?.get("audio").objectOrNull()
+                    ?.text("data")?.let(audio::append)
+            }
+        }
+        val pcm = try { Base64.getDecoder().decode(audio.toString()) } catch (_: IllegalArgumentException) {
+            throw IllegalArgumentException("The audio data is not valid Base64.")
+        }
+        return TtsChatAudio(pcm, id, tokens, error)
+    }
+
+    private fun JsonObject.count(key: String): Long? = get(key)
+        ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }
+        ?.asNumber?.toDouble()?.takeIf { it.isFinite() && it >= 0 && it == Math.floor(it) }?.toLong()
+}
+
+/** Raw 16-bit little-endian PCM wrapped as a WAV file the platform player can play. */
+object WavAudio {
+    /** OpenAI's documented `pcm16` output: 24 kHz, mono, 16-bit little-endian. */
+    const val PCM16_SAMPLE_RATE = 24_000
+    private const val HEADER = 44
+
+    fun fromPcm16(pcm: ByteArray, sampleRate: Int = PCM16_SAMPLE_RATE, channels: Int = 1): ByteArray {
+        val out = java.nio.ByteBuffer.allocate(HEADER + pcm.size).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        val blockAlign = channels * 2
+        out.put("RIFF".toByteArray(Charsets.US_ASCII)).putInt(36 + pcm.size)
+        out.put("WAVE".toByteArray(Charsets.US_ASCII))
+        out.put("fmt ".toByteArray(Charsets.US_ASCII)).putInt(16).putShort(1).putShort(channels.toShort())
+            .putInt(sampleRate).putInt(sampleRate * blockAlign).putShort(blockAlign.toShort()).putShort(16)
+        out.put("data".toByteArray(Charsets.US_ASCII)).putInt(pcm.size).put(pcm)
+        return out.array()
+    }
+
+    /** Exact playing time of a WAV made by [fromPcm16]; null when the data is not one. */
+    fun seconds(bytes: ByteArray): Double? {
+        if (bytes.size < HEADER) return null
+        val b = java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        fun tag(at: Int, text: String) = text.indices.all { bytes[at + it] == text[it].code.toByte() }
+        if (!tag(0, "RIFF") || !tag(8, "WAVE") || !tag(12, "fmt ") || !tag(36, "data")) return null
+        val byteRate = b.getInt(28)
+        val length = b.getInt(40)
+        if (byteRate <= 0 || length < 0 || HEADER + length > bytes.size) return null
+        return length.toDouble() / byteRate
     }
 }

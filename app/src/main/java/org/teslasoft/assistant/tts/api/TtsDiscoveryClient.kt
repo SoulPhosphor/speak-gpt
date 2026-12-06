@@ -18,7 +18,8 @@ class TtsDiscoveryClient(private val http: TtsHttpExecutor = OkHttpTtsExecutor()
         token: TtsRequestToken): Pair<TtsModelCatalog, TtsHttpResponse> {
         var url = path(source, "models")
         if (source.endpoint.openRouter) url = checkedUrl(source, op, url).newBuilder()
-            .addQueryParameter("output_modalities", "speech").build().toString()
+            // Speech models, plus spoken-conversation models that speak through chat.
+            .addQueryParameter("output_modalities", "speech,audio").build().toString()
         val response = get(source, op, url, token)
         response.requireSuccess(source, op)
         return parse(source, op, response) {
