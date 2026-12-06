@@ -62,8 +62,9 @@ class ReplyProtectionWiringContractTest {
         assertTrue(handOff.contains("saveSettings()"))
     }
 
-    @Test fun hangUpKeepsASentReplyWhileEveryStopEndsIt() {
-        assertTrue(chat.contains("\"notification Hang Up action\", keepSentReply = true,"))
+    @Test fun hangUpAndEveryStopEndASentReply() {
+        // Hang Up keeps only the words of a turn that was never sent.
+        assertTrue(chat.contains("\"notification Hang Up action\", keepHeldWords = true,"))
         // The conversation button's Stop ends everything, a sent reply included.
         val conversationStop = chat.substringAfter("cancelAllAiActivity(\n                \"conversation button tap (stop hands-free)\",")
             .substringBefore("\n            )")

@@ -39,7 +39,7 @@ class ChatSessionOwnershipTest {
         val session = heldSession(); val next = ChatSession(app).apply { chatId = "next" }
         val words = "x".repeat(org.teslasoft.assistant.util.MessageLengthLimit.MAX_CHARACTERS + 1)
         try {
-            ChatSessionRegistry.microphoneWanted(session); session.submitRecognizedText(words); session.cancelAllAiActivity("notification Hang Up", keepSentReply = true)
+            ChatSessionRegistry.microphoneWanted(session); session.submitRecognizedText(words); session.cancelAllAiActivity("notification Hang Up", keepHeldWords = true)
             ChatSessionRegistry.microphoneWanted(next); session.endWithoutScreen("late service callback")
             assertEquals(words, session.heldComposerText); assertTrue(session.pendingScreenDialog.waiting); assertFalse(session.isHandsFreeEngaged()); assertFalse(session.closed)
             assertSame(session, ChatSessionRegistry.continuing(session.chatId)); assertTrue(ChatSessionRegistry.ownsMicrophone(next))
