@@ -2866,8 +2866,14 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             messageInput?.setSelection(held.length)
             session.heldComposerText = null
         }
-        val turnRunning = requestPreparationInProgress || generationRequestActive ||
-            providerRequestDispatched || currentToolTurn != null || replyJob?.isActive == true
+        val turnRunning = org.teslasoft.assistant.ui.chat.RunningTurn.isRunning(
+            preparingRequest = requestPreparationInProgress,
+            requestActive = generationRequestActive,
+            replyDispatched = providerRequestDispatched,
+            replyEnded = currentReplyRun?.ended == true,
+            toolTurnWaiting = currentToolTurn != null,
+            replyJobActive = replyJob?.isActive == true
+        )
         if (turnRunning || transcriptionInProgress) {
             disableTurnControlsUnlessTheyAreStops()
             setGenerationProgressVisible(true)
@@ -3024,7 +3030,8 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             adapter = ChatAdapter(messages, selectionMode.entries, this, preferences!!, chatId)
             adapter?.setChatUsername(preferences?.getChatUsername().orEmpty())
             adapter?.setManualCompactionBoundary(
-                preferences?.getManualCompactionBoundary() ?: 0
+                preferences?.getManualCompactionBoundary() ?: 0,
+                compactionInUse = preferences?.getUseSummarizedConversationProjection() != false
             )
             adapter?.setOnUpdateListener(this)
             adapter?.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
@@ -3408,8 +3415,8 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
         if (result.resultCode != RESULT_OK) return@registerForActivityResult
-        val uri = result.data?.data ?: return@registerForActivityResult
-        importPendingImage(uri, displayNameOverride = null)
+        val uris = org.teslasoft.assistant.ui.chat.PickedFiles.uris(result.data)
+        if (uris.isNotEmpty()) importPendingImages(uris, displayNameOverride = null)
     }
 
     // ==== Image includes ====================================================
@@ -3429,7 +3436,23 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
      *  tracked so that if the screen goes away between the file write and the
      *  include being persisted, the freshly written bytes are deleted instead
      *  of orphaned. */
-    private fun importPendingImage(uri: Uri, displayNameOverride: String?) {
+    private fun importPendingImage(uri: Uri, displayNameOverride: String?) =
+        importPendingImages(listOf(uri), displayNameOverride)
+
+    /** Several picked images attach one after another, in the order picked. */
+    private fun importPendingImages(uris: List<Uri>, displayNameOverride: String?) {
+        val scope = CoroutineScope(Dispatchers.Main)
+        imageImportScopes.add(scope)
+        scope.launch {
+            for (uri in uris) {
+                if (isFinishing || isDestroyed) break
+                importOnePendingImage(uri, displayNameOverride)
+            }
+            imageImportScopes.remove(scope)
+        }
+    }
+
+    private suspend fun importOnePendingImage(uri: Uri, displayNameOverride: String?) {
         val fingerprint = ImageImporter.sourceFingerprint(uri.toString())
         if (pendingIncludes.any { it.sourceFingerprint == fingerprint } ||
             !pendingImageImports.add(fingerprint)
@@ -3437,10 +3460,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             showImageAlreadyAttached()
             return
         }
-
-        val scope = CoroutineScope(Dispatchers.Main)
-        imageImportScopes.add(scope)
-        scope.launch {
+        run {
             val result = withContext(Dispatchers.IO) {
                 try {
                     ImageImporter.import(
@@ -3451,7 +3471,6 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                 }
             }
             pendingImageImports.remove(fingerprint)
-            imageImportScopes.remove(scope)
             if (isFinishing || isDestroyed) {
                 // The screen is gone before the include could be persisted:
                 // drop the bytes we just wrote so they never orphan.
@@ -3460,7 +3479,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                         ImageImporter.deleteOrphanFile(result.onDiskFile)
                     }
                 }
-                return@launch
+                return@run
             }
 
             when (result) {
@@ -3766,6 +3785,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             // filter would make real .md/.csv files unpickable.
             type = "*/*"
             putExtra(Intent.EXTRA_MIME_TYPES, DocumentImporter.PICKER_MIME_TYPES)
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
         }
         documentIntentLauncher.launch(intent)
     }
@@ -3774,15 +3794,22 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
         if (result.resultCode != RESULT_OK) return@registerForActivityResult
-        val uri = result.data?.data ?: return@registerForActivityResult
-        val fingerprint = DocumentImporter.sourceFingerprint(uri.toString())
-        if (pendingIncludes.any { it.sourceFingerprint == fingerprint } ||
-            !pendingDocumentImports.add(fingerprint)
-        ) {
-            showDocumentAlreadyAttached()
-            return@registerForActivityResult
+        val uris = org.teslasoft.assistant.ui.chat.PickedFiles.uris(result.data)
+        if (uris.isEmpty()) return@registerForActivityResult
+        // Several picked documents attach one after another, in the order picked.
+        CoroutineScope(Dispatchers.Main).launch {
+            for (uri in uris) {
+                if (isFinishing || isDestroyed) break
+                val fingerprint = DocumentImporter.sourceFingerprint(uri.toString())
+                if (pendingIncludes.any { it.sourceFingerprint == fingerprint } ||
+                    !pendingDocumentImports.add(fingerprint)
+                ) {
+                    showDocumentAlreadyAttached()
+                    continue
+                }
+                importDocument(uri, fingerprint)
+            }
         }
-        importDocument(uri, fingerprint)
     }
 
     /**
@@ -3790,9 +3817,8 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
      * and either attaches it or explains why it could not be. A failure is
      * always stated — never a silently ignored tap.
      */
-    private fun importDocument(uri: Uri, sourceFingerprint: String) {
-        val scope = CoroutineScope(Dispatchers.Main)
-        scope.launch {
+    private suspend fun importDocument(uri: Uri, sourceFingerprint: String) {
+        run {
             if (PdfImporter.isPdfSelection(this@ChatActivity, uri)) {
                 val pdfResult = withContext(Dispatchers.IO) {
                     PdfImporter.import(this@ChatActivity, uri, chatId)
@@ -3806,7 +3832,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                         // treating every successful import as a new orphan.
                         maybeDeletePdfBytes(pdfResult.include)
                     }
-                    return@launch
+                    return@run
                 }
                 when (pdfResult) {
                     is PdfImporter.Result.Success -> {
@@ -3843,7 +3869,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                     is PdfImporter.Result.Unreadable ->
                         showIncludeProblem(R.string.include_error_unknown, pdfResult.fileName)
                 }
-                return@launch
+                return@run
             }
             val result = withContext(Dispatchers.IO) {
                 try {
@@ -3853,7 +3879,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                 }
             }
             pendingDocumentImports.remove(sourceFingerprint)
-            if (isFinishing || isDestroyed) return@launch
+            if (isFinishing || isDestroyed) return@run
 
             when (result) {
                 is DocumentImporter.Result.Success -> {
@@ -4609,6 +4635,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "*/*"
             putExtra(Intent.EXTRA_MIME_TYPES, ImageImporter.PICKER_MIME_TYPES)
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
         }
         imageIntentLauncher.launch(intent)
     }
@@ -5566,7 +5593,8 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
 
     internal fun refreshManualCompactionMarker() {
         adapter?.setManualCompactionBoundary(
-            preferences?.getManualCompactionBoundary() ?: 0
+            preferences?.getManualCompactionBoundary() ?: 0,
+            compactionInUse = preferences?.getUseSummarizedConversationProjection() != false
         )
     }
 

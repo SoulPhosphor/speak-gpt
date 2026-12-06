@@ -578,7 +578,7 @@ Use `SaveIconFlash.flash(button)` after a successful save and `flashError(button
 
 ### Confirmation with a "hide this hint" switch
 
-Use `HintConfirmDialog.show(...)` (`org.teslasoft.assistant.ui.util`) for an explanatory, non-destructive confirmation that the user may choose to stop seeing. Title and message use the standard dialog, the actions use `dialog_two_actions_cancel_first.xml` (Cancel left, Okay right), and the shared `layout/view_dialog_hint_toggle.xml` puts the hide switch on its own line beneath the buttons in ordinary body text (`Widget.App.CheckOption.Label`), on by default (owner ruling, Oct 3 2026). Current users: the Conversation Summary / Compaction Summary screen's Unsummarize/Uncompact and Resummarize/Recompact.
+Use `HintConfirmDialog.show(...)` (`org.teslasoft.assistant.ui.util`) for an explanatory, non-destructive confirmation that the user may choose to stop seeing. Title and message use the standard dialog, the actions use `dialog_two_actions_cancel_first.xml` (Cancel left, Okay right), and the shared `layout/view_dialog_hint_toggle.xml` puts the hide switch on its own line beneath the buttons in ordinary body text (`Widget.App.CheckOption.Label`), on by default (owner ruling, Oct 3 2026). Current users: the Conversation Summary screen's Unsummarize and Resummarize. The Compaction Summary screen uses a **Compact Conversation** toggle row at the top of the page instead, with no confirmation.
 
 ### Standard discard-changes dialog
 
@@ -1767,7 +1767,7 @@ the bar's or the highlights' appearance is set in code.
 
 ### Manual compaction marker
 
-`Widget.App.Chat.CompactionMarker` is the centered **Compacted** title between message units. It inherits the shared section-title typography and owns its spacing and alignment. Both user and assistant row layouts carry the same normally hidden marker slot; the adapter shows exactly one slot at the persisted manual boundary without inserting a synthetic conversation message.
+`Widget.App.Chat.CompactionMarker` is the centered **Compacted** title between message units; while the chat sends its full conversation instead of the compaction it reads **Uncompacted: Full Chat Sent** in the same style. It inherits the shared section-title typography and owns its spacing and alignment. Both user and assistant row layouts carry the same normally hidden marker slot; the adapter shows exactly one slot at the persisted manual boundary without inserting a synthetic conversation message.
 
 ### Result notices
 

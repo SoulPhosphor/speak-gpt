@@ -115,6 +115,7 @@ class ConversationSummaryActivity : FragmentActivity(), ConversationPreviewSheet
     private var actionBar: ConstraintLayout? = null
     private var btnBack: ImageButton? = null
     private var btnToggle: ImageButton? = null
+    private var switchCompact: com.google.android.material.materialswitch.MaterialSwitch? = null
     private var btnSettings: ImageButton? = null
     private var btnSave: ImageButton? = null
     private var rowStatus: View? = null
@@ -176,6 +177,7 @@ class ConversationSummaryActivity : FragmentActivity(), ConversationPreviewSheet
         actionBar = findViewById(R.id.action_bar)
         btnBack = findViewById(R.id.btn_back)
         btnToggle = findViewById(R.id.btn_toggle_condensed)
+        switchCompact = findViewById(R.id.switch_compact_conversation)
         btnSettings = findViewById(R.id.btn_summarizer_settings)
         btnSave = findViewById(R.id.btn_save)
         rowStatus = findViewById(R.id.row_condensed_status)
@@ -198,7 +200,13 @@ class ConversationSummaryActivity : FragmentActivity(), ConversationPreviewSheet
         findViewById<TextView>(R.id.text_condensed_intro)?.setText(mode.introRes)
         ScreenChrome.apply(this, actionBar, btnBack, btnSettings, btnToggle, btnSave)
         ScreenChrome.fitSystemBarsAndKeyboard(findViewById(R.id.root), actionBar, findViewById(R.id.scroll))
-        if (mode == Mode.COMPACTION) btnSettings?.visibility = View.VISIBLE
+        if (mode == Mode.COMPACTION) {
+            btnSettings?.visibility = View.VISIBLE
+            // The toggle at the top of the page replaces the header button
+            // and its confirmations (owner ruling, Dec 6 2026).
+            btnToggle?.visibility = View.GONE
+            findViewById<View>(R.id.row_compact_conversation)?.visibility = View.VISIBLE
+        }
 
         if (mode == Mode.SUMMARY) {
             // The Summarizer's sections replace the single text box.
@@ -239,6 +247,10 @@ class ConversationSummaryActivity : FragmentActivity(), ConversationPreviewSheet
         btnSave?.setOnClickListener { save() }
         btnRevert?.setOnClickListener { if (showingActive()) field?.setText(savedText) }
         btnToggle?.setOnClickListener { onToggleCondensed() }
+        switchCompact?.setOnCheckedChangeListener { _, checked ->
+            if (checked == usingCompacted()) return@setOnCheckedChangeListener
+            if (checked) recompact() else uncompact()
+        }
         btnSettings?.setOnClickListener {
             startActivity(Intent(this, SummarizerSettingsActivity::class.java))
         }
@@ -684,6 +696,8 @@ class ConversationSummaryActivity : FragmentActivity(), ConversationPreviewSheet
      *  use, Recompact while the full conversation is being sent. */
     private fun refreshToggle() {
         val compacted = usingCompacted()
+        // Shown as stored; the listener ignores a value that is already saved.
+        switchCompact?.isChecked = compacted
         btnToggle?.setImageResource(if (compacted) R.drawable.ic_docs_add_on else R.drawable.ic_topic)
         val desc = getString(if (compacted) mode.turnOffDescRes else mode.turnOnDescRes)
         btnToggle?.contentDescription = desc
@@ -730,11 +744,17 @@ class ConversationSummaryActivity : FragmentActivity(), ConversationPreviewSheet
             SummarizerControllerRegistry.cancel(chatId)
         }
         refreshToggle()
+        if (mode == Mode.COMPACTION) {
+            Toast.makeText(this, R.string.compaction_toast_uncompacted, Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun recompact() {
         preferences?.setUseSummarizedConversationProjection(true)
         refreshToggle()
+        if (mode == Mode.COMPACTION) {
+            Toast.makeText(this, R.string.compaction_toast_compacted, Toast.LENGTH_SHORT).show()
+        }
     }
 
     companion object {

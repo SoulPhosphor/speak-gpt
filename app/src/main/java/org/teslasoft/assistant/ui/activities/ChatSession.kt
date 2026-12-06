@@ -662,6 +662,22 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         progress?.setOnClickListener(listener)
     }
 
+    /**
+     * Stop on the progress indicator while a reply is on its way: [stopReply]
+     * stops it, and in a hands-free conversation the conversation ends too,
+     * leaving the chat idle with its normal controls.
+     */
+    private fun stopReplyFromProgress(stopReply: () -> Unit) {
+        val endsConversation = isHandsFreeEngaged()
+        stopReply()
+        if (endsConversation) {
+            val cause = org.teslasoft.assistant.conversation.voice.HandsFreeEnding.stopPressedDuring(
+                org.teslasoft.assistant.conversation.voice.HandsFreePhase.GENERATING
+            )
+            cancelAllAiActivity(cause, endedThrough = cause)
+        }
+    }
+
     // ---- What is being read aloud, so an interrupted readback can be finished ----
 
     /** The reply being read aloud (its chat and permanent ID), or null when the speech is not a reply's. */
@@ -2579,7 +2595,12 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                     // it clears the loop flag and returns the button to its
                     // resting hands-free icon in one tap.
                     cancel()
-                    cancelAllAiActivity("transcription cancel ring (hands-free)")
+                    cancelAllAiActivity(
+                        "transcription cancel ring (hands-free)",
+                        endedThrough = org.teslasoft.assistant.conversation.voice.HandsFreeEnding.stopPressedDuring(
+                            org.teslasoft.assistant.conversation.voice.HandsFreePhase.TRANSCRIBING
+                        )
+                    )
                 } else {
                     cancel()
                     cancelOwnedWhisper()
@@ -2693,9 +2714,11 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             processRecordingScope = CoroutineScope(Dispatchers.Main + turnFence.element())
             processRecordingScope?.launch {
                 setProgressStop {
-                    userRequestedStop = true
-                    cancel()
-                    restoreUIState()
+                    stopReplyFromProgress {
+                        userRequestedStop = true
+                        cancel()
+                        restoreUIState()
+                    }
                 }
                 try {
                     generateResponse(prefix + transcription + endSeparator, true)
@@ -3056,7 +3079,13 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     internal fun stopHandsFreeByUser() {
         voiceLogGroup.run {
             logVoiceEvent("hands-free stopped (conversation button)")
-            cancelAllAiActivity("conversation button tap (stop hands-free)", keepSentReply = true)
+            cancelAllAiActivity(
+                "conversation button tap (stop hands-free)",
+                endedThrough = org.teslasoft.assistant.conversation.voice.HandsFreeEnding.stopPressedDuring(
+                    if (handsFreeReadbackExpected) org.teslasoft.assistant.conversation.voice.HandsFreePhase.READING
+                    else org.teslasoft.assistant.conversation.voice.HandsFreePhase.LISTENING
+                )
+            )
         }
     }
     /** Silences readback for the rest of the current reply (voice was ended). */
@@ -3904,9 +3933,11 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
 
                     processRecordingScope?.launch {
                         setProgressStop {
-                            userRequestedStop = true
-                            cancel()
-                            restoreUIState()
+                            stopReplyFromProgress {
+                                userRequestedStop = true
+                                cancel()
+                                restoreUIState()
+                            }
                         }
 
                         try {
@@ -4089,9 +4120,11 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         parseMessageScope = CoroutineScope(Dispatchers.Main + turnFence.element())
         parseMessageScope?.launch {
             setProgressStop {
-                userRequestedStop = true
-                cancel()
-                restoreUIState()
+                stopReplyFromProgress {
+                    userRequestedStop = true
+                    cancel()
+                    restoreUIState()
+                }
             }
             try {
                 generateResponse("", false, resumedToolTurn = ResumedToolTurn(approval, context))
@@ -4895,12 +4928,14 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
 
                 setupScope?.launch {
                     setProgressStop {
-                        userRequestedStop = true
-                        cancel()
-                        restoreUIState()
-                        saveSettings()
-                        syncChatProjection()
-                        calculateCost()
+                        stopReplyFromProgress {
+                            userRequestedStop = true
+                            cancel()
+                            restoreUIState()
+                            saveSettings()
+                            syncChatProjection()
+                            calculateCost()
+                        }
                     }
 
                     try {
@@ -5213,12 +5248,14 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 parseMessageScope = CoroutineScope(Dispatchers.Main + turnFence.element())
                 parseMessageScope?.launch {
                     setProgressStop {
-                        userRequestedStop = true
-                        cancel()
-                        restoreUIState()
-                        saveSettings()
-                        syncChatProjection()
-                        calculateCost()
+                        stopReplyFromProgress {
+                            userRequestedStop = true
+                            cancel()
+                            restoreUIState()
+                            saveSettings()
+                            syncChatProjection()
+                            calculateCost()
+                        }
                     }
 
                     try {
@@ -6341,21 +6378,44 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
      *  (impossible with the screen off) and the notification Hang Up
      *  PendingIntent — which any paired device or app with notification access
      *  can fire without a human tap. */
-    internal fun cancelAllAiActivity(source: String, keepSentReply: Boolean = false) =
-        voiceLogGroup.run { cancelAllAiActivityGrouped(source, keepSentReply) }
+    internal fun cancelAllAiActivity(
+        source: String,
+        keepSentReply: Boolean = false,
+        endedThrough: String? = null,
+        keepHeldWords: Boolean = false
+    ) = voiceLogGroup.run { cancelAllAiActivityGrouped(source, keepSentReply, endedThrough, keepHeldWords) }
     /** A reply has been sent to the provider and has not ended. */
     internal fun sentReplyRunning(): Boolean =
         (replyTerminalPending && !userRequestedStop && currentReplyRun?.dispatched == true &&
             currentReplyRun?.ended != true) || attachedReply?.ended == false
-    internal fun cancelAllAiActivityGrouped(source: String, keepSentReply: Boolean = false) {
+    /**
+     * [endedThrough] names what ended a hands-free conversation (see
+     * HandsFreeEnding); while one is engaged, the voice log records that
+     * instead of the general cancel line. [keepHeldWords] keeps the words of
+     * a spoken turn that is waiting, unsent, for a dialog; nothing keeps
+     * running for them.
+     */
+    internal fun cancelAllAiActivityGrouped(
+        source: String,
+        keepSentReply: Boolean = false,
+        endedThrough: String? = null,
+        keepHeldWords: Boolean = false
+    ) {
         if (closed) return
-        val keepHeldTurn = keepSentReply && pendingScreenDialog.keepsSession
+        val keepHeldTurn = (keepSentReply || keepHeldWords) && pendingScreenDialog.keepsSession
         if (!keepHeldTurn) pendingScreenDialog.clear()
-        // Hang Up and turning hands-free off end the voice conversation; a
-        // reply already sent keeps going and is saved, silently (no readback).
+        // Stop and Hang Up end everything, a reply already sent included. Only
+        // another chat taking the microphone lets a sent reply finish and be
+        // saved, silently (no readback).
         val keepReply = keepSentReply && sentReplyRunning()
         parallelChat?.stopAll()
-        logVoiceEvent("all AI activity cancelled ($source)")
+        logVoiceEvent(
+            if (endedThrough != null && isHandsFreeEngaged()) {
+                org.teslasoft.assistant.conversation.voice.HandsFreeEnding.logLine(endedThrough)
+            } else {
+                "all AI activity cancelled ($source)"
+            }
+        )
         cancelState = true
         // This funnel is only ever reached from a deliberate user action (Stop
         // spinner, notification Hang Up, mic tap, conversation button). Mark the
@@ -6380,7 +6440,12 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         // the same path as the progress-spinner cancel always has (each launch
         // site catches CancellationException and restores the UI; the
         // generateResponse finally releases the foreground service).
-        if (keepReply || keepHeldTurn) {
+        if (keepReply) {
+            endVoiceKeepingReply()
+        } else if (keepHeldTurn) {
+            // The held words were never sent; anything that is running stops.
+            attachedReply?.stopByUser()
+            currentReplyRun?.takeIf { !it.ended }?.stopByUser()
             endVoiceKeepingReply()
         } else {
             attachedReply?.stopByUser()
@@ -8798,7 +8863,10 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 // When a session ends "by itself", this line is the evidence.
                 logVoiceEventAlways("Hang Up received from the notification action " +
                         "(the notification button, a paired device, or an app with notification access) — stopping everything")
-                cancelAllAiActivity("notification Hang Up action", keepSentReply = true)
+                cancelAllAiActivity(
+                    "notification Hang Up action", keepHeldWords = true,
+                    endedThrough = org.teslasoft.assistant.conversation.voice.HandsFreeEnding.HANG_UP_NOTIFICATION
+                )
                 // A reply still being received keeps the screen busy (Stop stays
                 // available) until it ends; the reply's own ending restores it.
                 if (!sentReplyRunning()) restoreUIState()
