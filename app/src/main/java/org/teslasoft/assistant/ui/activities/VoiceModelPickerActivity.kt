@@ -288,7 +288,12 @@ class VoiceModelPickerActivity : TtsPickerActivity() {
             isVisible = favorite
             text = routeLabel(row.routing)
         }
-        listOf(R.id.model_picker_provider_dropdown, R.id.model_picker_pin, R.id.model_picker_unavailable,
+        view.findViewById<ImageButton>(R.id.model_picker_pin).apply {
+            // A pinned favorite shows its pin; tapping the pin takes it away.
+            isVisible = favorite && row.pinned
+            setOnClickListener { setPinned(row, false) }
+        }
+        listOf(R.id.model_picker_provider_dropdown, R.id.model_picker_unavailable,
             R.id.model_picker_reasoning_indicator, R.id.btn_reasoning_settings)
             .forEach { view.findViewById<View>(it).visibility = View.GONE }
         view.findViewById<ImageButton>(R.id.btn_routing_settings).apply {
@@ -301,10 +306,18 @@ class VoiceModelPickerActivity : TtsPickerActivity() {
         }
         view.findViewById<ImageButton>(R.id.model_picker_menu).setOnClickListener { anchor ->
             val popup = CompactActionPopup(this, anchor)
-            if (favorite) popup.add(MENU_DELETE, 0, getString(R.string.btn_delete))
-            else popup.add(MENU_FAVORITE, 0, getString(R.string.model_picker_favorite), enabled = !row.saved)
+            if (favorite) {
+                popup.add(MENU_PIN, 0, getString(if (row.pinned) R.string.model_picker_unfavorite
+                    else R.string.model_picker_favorite))
+                popup.add(MENU_DELETE, 1, getString(R.string.btn_delete))
+            } else {
+                popup.add(MENU_PIN, 0, getString(R.string.chat_menu_pin), enabled = !row.pinned)
+                popup.add(MENU_FAVORITE, 1, getString(R.string.model_picker_favorite), enabled = !row.saved)
+            }
             popup.onAction { action ->
                 when (action) {
+                    MENU_PIN -> if (favorite) setPinned(row, !row.pinned)
+                        else write({ state.pin(row.endpointId, row.modelId, ::validateEndpoint) }) { }
                     MENU_DELETE -> FavoriteRoutingActions.confirmRemove(this) { remove(row) }
                     MENU_FAVORITE -> write({ state.favorite(row.endpointId, row.modelId, ::validateEndpoint) }) { }
                 }
@@ -328,6 +341,11 @@ class VoiceModelPickerActivity : TtsPickerActivity() {
         if (writing) return
         val source = sources.firstOrNull { it.sourceId == row.sourceId } ?: return
         providerPicker.launch(TtsPickerRequest(source.target()))
+    }
+
+    private fun setPinned(row: TtsVoiceModelRow, pinned: Boolean) {
+        val source = sources.firstOrNull { it.sourceId == row.sourceId } ?: return
+        write({ state.setPinned(source, pinned) }) { }
     }
 
     private fun remove(row: TtsVoiceModelRow) {
@@ -369,3 +387,4 @@ class VoiceModelPickerActivity : TtsPickerActivity() {
 
 private const val MENU_DELETE = 1
 private const val MENU_FAVORITE = 2
+private const val MENU_PIN = 3

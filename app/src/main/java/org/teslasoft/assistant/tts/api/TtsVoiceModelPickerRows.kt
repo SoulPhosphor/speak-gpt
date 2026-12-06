@@ -17,13 +17,15 @@ data class TtsVoiceModelRow(
     /** A View All card whose endpoint and model are already a favorite. */
     val saved: Boolean,
     /** The model the Select Voice screen is browsing. */
-    val selected: Boolean
+    val selected: Boolean,
+    /** A pinned favorite, or a View All card whose model is one. */
+    val pinned: Boolean = false
 )
 
 /** Which cards the voice model picker shows, kept out of the screen so it is tested locally. */
 object TtsVoiceModelPickerRows {
     /**
-     * Every saved source, in saved order. A source whose endpoint no longer exists keeps its
+     * Every saved source, pinned ones first, otherwise in saved order. A source whose endpoint no longer exists keeps its
      * endpoint ID as its label, so it can still be found and removed.
      */
     fun favorites(sources: List<SavedTtsSource>, endpointLabels: Map<String, String>,
@@ -32,8 +34,8 @@ object TtsVoiceModelPickerRows {
         return sources.map { source ->
             TtsVoiceModelRow(source.endpointId, source.modelId,
                 endpointLabels[source.endpointId] ?: source.endpointId, source.routing, source.sourceId,
-                saved = true, selected = source.sourceId == browsedSourceId)
-        }.filter { row ->
+                saved = true, selected = source.sourceId == browsedSourceId, pinned = source.pinned)
+        }.sortedByDescending { it.pinned }.filter { row ->
             wanted.isEmpty() || row.modelId.contains(wanted, true) || row.endpointLabel.contains(wanted, true) ||
                 routeLabel(row.routing).contains(wanted, true)
         }
@@ -45,7 +47,8 @@ object TtsVoiceModelPickerRows {
         TtsPickerPresentation.models(catalog, query).map { model ->
             TtsVoiceModelRow(endpointId, model.id, endpointLabel, TtsRoutingSettings(), null,
                 saved = savedFor(sources, endpointId, model.id) != null,
-                selected = browsed?.endpointId == endpointId && browsed.modelId == model.id)
+                selected = browsed?.endpointId == endpointId && browsed.modelId == model.id,
+                pinned = sources.any { it.endpointId == endpointId && it.modelId == model.id && it.pinned })
         }
 
     /** The first saved source for this endpoint and model, if any. */

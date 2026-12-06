@@ -402,4 +402,42 @@ class SavedTtsSourcesPreferencesTest {
         storage.failWrite = false
         assertEquals(emptyList<SavedTtsSource>(), store.load().getOrThrow())
     }
+
+    @Test fun pinningKeepsTheFavoritesRoutingAndPlaceAndOlderFilesReadAsUnpinned() {
+        val first = store.add("ep", "vendor/one", only("host")).getOrThrow()
+        val second = store.add("ep", "vendor/two", TtsRoutingSettings()).getOrThrow()
+        // A file written before pinning existed has no "pinned" key.
+        assertFalse(storage.content!!.contains("pinned"))
+        val manager = TtsManagerState(store)
+        manager.setPinned(second, true)
+        assertEquals(listOf(first, second.copy(pinned = true)), store.load().getOrThrow())
+        assertEquals(listOf(first, second.copy(pinned = true)), manager.rows)
+        // A routing edit keeps the pin.
+        store.replaceRouting(second.id, only("other")).getOrThrow()
+        assertTrue(store.load().getOrThrow()[1].pinned)
+        manager.setPinned(second, false)
+        assertFalse(store.load().getOrThrow()[1].pinned)
+        assertFalse(storage.content!!.contains("pinned"))
+    }
+
+    @Test fun pinningFromViewAllSavesTheFavoriteOnceAndPinsIt() {
+        val manager = TtsManagerState(store)
+        val pinned = manager.pin("ep", "vendor/model", validateEndpoint = {})
+        assertTrue(pinned.pinned)
+        assertEquals(listOf(pinned), store.load().getOrThrow())
+        val routed = store.add("ep", "vendor/routed", only("host")).getOrThrow()
+        assertEquals(routed.copy(pinned = true), manager.pin("ep", "vendor/routed", validateEndpoint = {}))
+        assertEquals(listOf(pinned, routed.copy(pinned = true)), store.load().getOrThrow())
+    }
+
+    @Test fun aPinThatCannotBeSavedChangesNothing() {
+        val saved = store.add("ep", "vendor/model", TtsRoutingSettings()).getOrThrow()
+        val manager = TtsManagerState(store)
+        storage.failWrite = true
+        val failed = runCatching { manager.setPinned(saved, true) }.exceptionOrNull() as TtsException
+        assertEquals(TtsFailureKind.SAVE_FAILED, failed.failure.kind)
+        storage.failWrite = false
+        assertEquals(listOf(saved), store.load().getOrThrow())
+        assertFailure(TtsStorageFailure.NOT_FOUND, store.setPinned("missing", true))
+    }
 }

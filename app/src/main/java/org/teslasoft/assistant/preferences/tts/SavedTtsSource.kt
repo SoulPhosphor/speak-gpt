@@ -27,7 +27,9 @@ data class SavedTtsSource(
     val id: String,
     val endpointId: String,
     val modelId: String,
-    val routing: TtsRoutingSettings = TtsRoutingSettings()
+    val routing: TtsRoutingSettings = TtsRoutingSettings(),
+    /** Pinned favorites are listed first in the voice model picker. */
+    val pinned: Boolean = false
 ) {
     /** Stable Voice Browser provider key, independent of labels or routing edits. */
     val sourceId: String get() = "api-tts:$id"

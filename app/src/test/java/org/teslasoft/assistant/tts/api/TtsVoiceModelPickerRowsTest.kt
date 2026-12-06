@@ -94,6 +94,16 @@ class TtsVoiceModelPickerRowsTest {
             listOf(one.sourceId, null, "api-tts:a", "google", one.sourceId, two.sourceId)))
     }
 
+    @Test fun pinnedFavoritesComeFirstAndViewAllShowsWhichModelsArePinned() {
+        val pinned = listOf(sources[0], sources[1], sources[2].copy(pinned = true))
+        val rows = TtsVoiceModelPickerRows.favorites(pinned, labels, null, "", ::route)
+        assertEquals(listOf("api-tts:c", "api-tts:a", "api-tts:b"), rows.map { it.sourceId })
+        assertEquals(listOf(true, false, false), rows.map { it.pinned })
+        val catalog = TtsModelCatalog(listOf(model("other/voice"), model("vendor/speaker")), true)
+        assertEquals(listOf(true, false), TtsVoiceModelPickerRows.catalog(catalog, "removed-endpoint", "Gone",
+            pinned, null, "").map { it.pinned })
+    }
+
     @Test fun emptyTextExplainsAFailureOrASearchWithNoMatch() {
         val row = TtsVoiceModelPickerRows.favorites(sources, labels, null, "", ::route).first()
         assertEquals("Failed", TtsVoiceModelPickerRows.emptyText(emptyList(), "", false, "Failed", "None"))

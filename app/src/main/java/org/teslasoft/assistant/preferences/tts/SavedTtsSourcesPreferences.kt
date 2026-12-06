@@ -56,6 +56,19 @@ class SavedTtsSourcesPreferences internal constructor(private val storage: TtsSt
             }
         }
 
+    /** Only the pin changes; endpoint, model, routing, ID and list position stay. */
+    fun setPinned(entryId: String, pinned: Boolean): Result<SavedTtsSource> =
+        synchronized(TtsStorageLock) {
+            runCatching {
+                val entries = read()
+                val index = entries.indexOfFirst { it.id == entryId }
+                if (index < 0) throw TtsStorageException(TtsStorageFailure.NOT_FOUND)
+                val updated = entries[index].copy(pinned = pinned)
+                if (updated != entries[index]) write(entries.toMutableList().apply { set(index, updated) })
+                updated
+            }
+        }
+
     fun removeEntryIds(entryIds: Set<String>): Result<Int> = removeWhere { it.id in entryIds }
 
     /** Exact endpoint/model pairs; every matching provider combination is removed together. */
@@ -85,7 +98,9 @@ class SavedTtsSourcesPreferences internal constructor(private val storage: TtsSt
                     selectedProvider = route.strictString("selectedProvider"),
                     providerOrder = route.strictStrings("providerOrder"),
                     allowFallbacks = route.strictBoolean("allowFallbacks")
-                )
+                ),
+                // Entries saved before pinning existed have no "pinned" and are not pinned.
+                pinned = item.has("pinned") && item.strictBoolean("pinned")
             ).also { it.validate() }
         }.also { entries -> require(entries.map { it.id }.distinct().size == entries.size) }
     }
@@ -101,7 +116,8 @@ class SavedTtsSourcesPreferences internal constructor(private val storage: TtsSt
                     .put("mode", entry.routing.mode.key)
                     .put("selectedProvider", entry.routing.selectedProvider)
                     .put("providerOrder", stringsJson(entry.routing.providerOrder))
-                    .put("allowFallbacks", entry.routing.allowFallbacks)))
+                    .put("allowFallbacks", entry.routing.allowFallbacks))
+                .apply { if (entry.pinned) put("pinned", true) })
         }
         writeTts(storage, JSONObject().put("version", 1).put("entries", array).toString())
         changes.forEach { runCatching { it(changedIds) } }
