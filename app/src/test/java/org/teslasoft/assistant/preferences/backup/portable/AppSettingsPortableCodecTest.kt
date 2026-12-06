@@ -115,6 +115,20 @@ class AppSettingsPortableCodecTest {
     }
 
     @Test
+    fun aPinnedSpeechSourceIsBackedUpAndAMalformedPinIsRejected() {
+        fun data(extra: String) = emptyData().copy(savedTtsSourcesJson =
+            "{\"version\":1,\"entries\":[{\"id\":\"tts-1\",\"endpointId\":\"e\",\"modelId\":\"m\",$extra" +
+                "\"routing\":{\"mode\":\"automatic\",\"selectedProvider\":\"\",\"providerOrder\":[],\"allowFallbacks\":true}}]}")
+        val parsed = AppSettingsPortableCodec.parse(AppSettingsPortableCodec.encode(data("\"pinned\":true,")))
+            as AppSettingsPortableCodec.Result.Ok
+        assertTrue(org.json.JSONObject(parsed.data.savedTtsSourcesJson).getJSONArray("entries")
+            .getJSONObject(0).getBoolean("pinned"))
+        assertTrue(runCatching { AppSettingsPortableCodec.encode(data("")) }.isSuccess)
+        assertTrue(runCatching { AppSettingsPortableCodec.encode(data("\"pinned\":\"true\",")) }.isFailure)
+        assertTrue(runCatching { AppSettingsPortableCodec.encode(data("\"unknown\":true,")) }.isFailure)
+    }
+
+    @Test
     fun emptyDefaultSettingsCategoryIsExplicitlyRepresentable() {
         val encoded = AppSettingsPortableCodec.encode(emptyData())
         val parsed = AppSettingsPortableCodec.parse(encoded)

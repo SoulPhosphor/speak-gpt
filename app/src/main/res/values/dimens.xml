@@ -95,6 +95,10 @@
     <dimen name="usage_total_meta_text_size">@dimen/typography_metadata</dimen>
     <dimen name="voice_browser_action_text_size">@dimen/typography_metadata</dimen>
     <dimen name="voice_browser_segment_text_size">@dimen/typography_body_small</dimen>
+    <!-- The Provider line on the Select Voice screen: the screen's side inset and the
+         gap beneath the Provider explanation. -->
+    <dimen name="voice_browser_content_inset">24dp</dimen>
+    <dimen name="voice_browser_provider_line_gap">8dp</dimen>
     <dimen name="voice_identity_dialog_radio_button_text_size">@dimen/typography_body_small</dimen>
 
     <dimen name="drawer_row_padding_start">20dp</dimen>

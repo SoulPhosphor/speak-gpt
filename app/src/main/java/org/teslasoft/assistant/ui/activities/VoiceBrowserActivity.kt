@@ -85,6 +85,11 @@ class VoiceBrowserActivity : SettingsPageActivity() {
     private var shownSavedVoicesFailure: Throwable? = null
     private var activating = false
     private var suppressInitialPermanentNotice = false
+    /** A model chosen in the voice model picker, browsed once the saved sources are reread. */
+    private var pendingBrowse: String? = null
+    private val voiceModelPicker = registerForActivityResult(VoiceModelPickerContract()) { sourceId ->
+        if (sourceId != null) pendingBrowse = sourceId
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         if (Build.VERSION.SDK_INT >= 30) {
@@ -150,6 +155,9 @@ class VoiceBrowserActivity : SettingsPageActivity() {
         voicesList.adapter = adapter
 
         providerDropdown.setOnClickListener { showProviderDropdown() }
+        findViewById<ImageButton>(R.id.btn_voice_models).setOnClickListener {
+            voiceModelPicker.launch(controller.browsedProviderId.takeIf { it != "google" })
+        }
         locationSegments.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (!isChecked) return@addOnButtonCheckedListener
             controller.filterState.location = when (checkedId) {
@@ -238,7 +246,11 @@ class VoiceBrowserActivity : SettingsPageActivity() {
                 }
                 token.deliver {
                     val google = controller.availableProviders.first { it.id == "google" }
-                    val apis = rows.map { row -> SavedApiVoiceProvider(this@VoiceBrowserActivity, row,
+                    // A model chosen in the voice model picker without being made a favorite
+                    // is listed while it is chosen, browsed or holds the selected voice.
+                    val chosen = TtsVoiceModelPickerRows.chosenSources(rows, listOf(pendingBrowse,
+                        controller.browsedProviderId, preferences.getSelectedTtsVoice()?.sourceId))
+                    val apis = (rows + chosen).map { row -> SavedApiVoiceProvider(this@VoiceBrowserActivity, row,
                         endpoints.firstOrNull { it.id == row.endpointId }?.label ?: row.endpointId,
                         preferences, usageChatId = intent.getStringExtra(EXTRA_CHAT_ID).orEmpty()) { failure, retry ->
                             if (controller.browsedProviderId == row.sourceId) showTtsFailure(failure, retry)
@@ -251,6 +263,15 @@ class VoiceBrowserActivity : SettingsPageActivity() {
                         controller.browse(current, ::renderOnMainThread)
                     }
                     firstSourceRefresh = false
+                    pendingBrowse?.let { chosen ->
+                        pendingBrowse = null
+                        if (apis.any { it.id == chosen } && controller.browsedProviderId != chosen) {
+                            notice?.dismiss()
+                            shownLoadFailure = null
+                            adapter.setPreviewing(null, null)
+                            controller.browse(chosen, ::renderOnMainThread)
+                        }
+                    }
                     apis.forEach { it.loadLabel(::renderOnMainThread) }
                 }
                 val recovery = selections.reconcile(token)

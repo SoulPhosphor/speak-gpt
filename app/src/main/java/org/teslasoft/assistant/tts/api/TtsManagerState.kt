@@ -108,6 +108,39 @@ class TtsManagerState(private val store: SavedTtsSourcesPreferences) {
         refresh()
     }
 
+    /**
+     * The voice model picker's favorite: the first source already saved for this endpoint and
+     * model, or a new one with Automatic routing. Repeating it after a failed reread finds the
+     * source that was saved rather than adding a second one.
+     */
+    fun favorite(endpointId: String, modelId: String, validateEndpoint: (TtsTarget) -> Unit): SavedTtsSource {
+        val target = TtsTarget(endpointId, modelId)
+        if (modelId.isBlank()) fail(target, TtsFailureKind.MODEL_REQUIRED)
+        validateEndpoint(target)
+        val existing = store.load().getOrElse { fail(target, TtsFailureKind.STORAGE) }
+            .firstOrNull { it.endpointId == endpointId && it.modelId == modelId }
+        val saved = existing ?: store.add(endpointId, modelId, TtsRoutingSettings()).getOrElse {
+            throw storageFailure(target, it, TtsFailureKind.SAVE_FAILED)
+        }
+        refresh()
+        return saved
+    }
+
+    /** Pins [row] or takes its pin away; its routing and place in the list stay. */
+    fun setPinned(row: SavedTtsSource, pinned: Boolean) {
+        store.setPinned(row.id, pinned).getOrElse {
+            throw storageFailure(row.target(), it, TtsFailureKind.SAVE_FAILED)
+        }
+        refresh()
+    }
+
+    /** Saves the model as a favorite (or reuses the one saved) and pins it. */
+    fun pin(endpointId: String, modelId: String, validateEndpoint: (TtsTarget) -> Unit): SavedTtsSource {
+        val saved = favorite(endpointId, modelId, validateEndpoint)
+        if (!saved.pinned) setPinned(saved, true)
+        return saved.copy(pinned = true)
+    }
+
     fun remove(row: SavedTtsSource) {
         store.removeEntryIds(setOf(row.id)).getOrElse {
             throw storageFailure(row.target(), it, TtsFailureKind.REMOVE_FAILED)

@@ -768,7 +768,7 @@ does this: its icon opens **Best Estimated Usage** (owner wording, Oct 9 2026).
 
 Use for a row that shows the current value of a setting and opens a picker (a dialog or another screen) when tapped. The current value sits at the end, ellipsizing with a marquee. There is no chevron — the value itself is the affordance. The label's typography depends on the variant: the base `Widget.App.Row.Selector.Label` is bold `colorPrimary`, reserved for the Quick Settings card where the compact surface needs the accent; `.Label.Flush` uses ordinary row-title typography (normal weight, `appRowTitleColor`, matching `Widget.App.Row.Title`).
 
-Use the `.Flush` row style (with `.Label.Flush` for its label) on a plain settings screen where the selector should read as an ordinary row rather than a card tile: it drops the tonal pill background and the label's leading inset, and the label matches the screen's other row titles in weight and color, so the row does not stand out mid-list. The screen still supplies its own horizontal padding to match its rows. The base `Widget.App.Row.Selector` (indented, pill-backed, bold-accent label) stays reserved for the Quick Settings card. Current `.Flush` examples: the AI Model row on Select API Voice Models and the language selectors on Voice & Speech.
+Use the `.Flush` row style (with `.Label.Flush` for its label) on a plain settings screen where the selector should read as an ordinary row rather than a card tile: it drops the tonal pill background and the label's leading inset, and the label matches the screen's other row titles in weight and color, so the row does not stand out mid-list. The screen still supplies its own horizontal padding to match its rows. The base `Widget.App.Row.Selector` (indented, pill-backed, bold-accent label) stays reserved for the Quick Settings card. Current `.Flush` examples: the language selectors on Voice & Speech.
 
 Distinct from the Dropdown family, which opens an anchored inline menu in place rather than a separate picker.
 
@@ -1341,6 +1341,13 @@ outline color (`colorOutlineVariant`). Its thickness, dash and gap are the chat 
 `chat_selection_outline_dash_gap`, owner direction), so both cut lines share one
 pattern.
 
+#### Model picker empty state
+
+`Widget.App.ModelPicker.EmptyText` is a centered `Widget.App.Section.Hint`
+inset by `model_picker_gutter`, shown beneath a model picker's cards when the
+list is empty because of a failure or a search with no match. Current user:
+the voice model picker.
+
 #### Compact provider dropdown in a model picker card
 
 `Widget.App.ModelPicker.SubtitleLine` holds a saved model card's subtitle:
@@ -1468,6 +1475,11 @@ The few controls unique to browsing voices use one documented family:
 - `Widget.App.VoiceBrowser.SelectedIcon` — the independent selected-state mark.
 - `Widget.App.VoiceBrowser.Action` — the independent 56dp Preview or Download
   action target. Selection never replaces or absorbs this control.
+- `Widget.App.VoiceBrowser.ProviderLine` — the Provider dropdown
+  (`Widget.App.StackedSelector.Value`) and, after it, a
+  `Widget.App.StackedSelector.Gear` that opens the voice model picker, on one
+  line inset to the screen's content edges (`voice_browser_content_inset`,
+  `voice_browser_provider_line_gap`). The dropdown only chooses what to browse.
 - `Widget.App.VoiceBrowser.Remove` — the small X shown immediately before
   Preview only on a manually saved Voice ID row. Every other row keeps it
   `gone`, so ordinary rows are unchanged and Preview stays at the right edge.

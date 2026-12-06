@@ -43,13 +43,18 @@
             android:layout_marginEnd="24dp"
             android:text="@string/voice_browser_provider_subtitle" />
 
-        <TextView
-            android:id="@+id/provider_dropdown"
-            style="@style/Widget.App.Dropdown.CanonicalValue"
-            android:layout_width="match_parent"
-            android:layout_marginStart="24dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginEnd="24dp" />
+        <LinearLayout
+            android:id="@+id/provider_line"
+            style="@style/Widget.App.VoiceBrowser.ProviderLine">
+            <TextView
+                android:id="@+id/provider_dropdown"
+                style="@style/Widget.App.StackedSelector.Value" />
+            <ImageButton
+                android:id="@+id/btn_voice_models"
+                style="@style/Widget.App.StackedSelector.Gear"
+                android:contentDescription="@string/model_picker_title"
+                android:tooltipText="@string/model_picker_title" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/provider_api_charges_notice"

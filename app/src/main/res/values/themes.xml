@@ -2945,6 +2945,15 @@
         <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
+    <!-- Select Voice's Provider dropdown and the gear that opens the voice model
+         picker (ui-style-guide.md "Voice Browser"): a StackedSelector.ValueLine
+         inset to the screen's content edges. -->
+    <style name="Widget.App.VoiceBrowser.ProviderLine" parent="Widget.App.StackedSelector.ValueLine">
+        <item name="android:layout_marginTop">@dimen/voice_browser_provider_line_gap</item>
+        <item name="android:layout_marginStart">@dimen/voice_browser_content_inset</item>
+        <item name="android:layout_marginEnd">@dimen/voice_browser_content_inset</item>
+    </style>
+
     <style name="Widget.App.VoiceBrowser.Row" parent="">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
@@ -4432,6 +4441,12 @@
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="indicatorSize">@dimen/model_picker_progress_size</item>
+    </style>
+    <!-- A model picker list's empty or failed state, beneath its cards. -->
+    <style name="Widget.App.ModelPicker.EmptyText" parent="Widget.App.Section.Hint">
+        <item name="android:paddingHorizontal">@dimen/model_picker_gutter</item>
+        <item name="android:gravity">center_horizontal</item>
+        <item name="android:textAlignment">center</item>
     </style>
     <style name="Widget.App.ModelPicker.CardInset" parent="">
         <item name="android:layout_width">match_parent</item>

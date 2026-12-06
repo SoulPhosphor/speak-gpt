@@ -524,3 +524,33 @@ All new production files are in
   network tests use synthetic HTTP interceptors; they are not service verification.
 - Catalog-scope references: https://openrouter.ai/docs/guides/overview/models and
   https://developers.openai.com/api/reference/resources/models/methods/list/.
+
+## Voice model picker (replaces Select API Voice Models)
+
+- `ApiVoiceModelsActivity`, `ApiVoiceModelsViewModel` and
+  `activity_api_voice_models.xml` are removed, with their Voice & Speech row.
+- `VoiceModelPickerActivity` opens from the gear beside the Provider dropdown on
+  Select Voice. Favorites lists every saved source (the same store, so the
+  Select Voice dropdown is unchanged); each has its routing gear
+  (`TtsProviderPickerContract`, saved through `TtsManagerState.edit`) and
+  Delete, after the favorite-removal confirmation. View All lists the chosen
+  endpoint's speech models through `TtsDiscoveryClient.models`; its menu has
+  Pin (saves it as a favorite if needed and pins it) and Favorite (saves it
+  with Automatic routing). A favorite's menu has Favorite/Unfavorite (pin or
+  unpin) and Delete; a pinned favorite shows its pin, which unpins it when
+  tapped, and pinned favorites are listed first. The pin is an optional
+  `pinned` key on a saved source entry; entries without it are unpinned.
+- Tapping a favorite returns its source to Select Voice, which browses it.
+  Tapping a View All model returns that model without saving it: if it is
+  already a favorite, the first favorite saved for it; otherwise a chosen-model
+  source (`SavedTtsSource.chosenModel`) whose ID carries the endpoint and
+  model, with Automatic routing. `TtsSourceResolver.saved` resolves that ID,
+  so voice listing, previews and the selected voice work as for a favorite.
+  Select Voice lists a chosen model while it is being opened, browsed, or holds
+  the selected voice (`TtsVoiceModelPickerRows.chosenSources`).
+- The picker never reads or writes chat favorites or a chat's model.
+- Card and empty-state choices are in `TtsVoiceModelPickerRows`
+  (`TtsVoiceModelPickerRowsTest`).
+- API Voice Service (speech-to-text) still uses `TtsModelPickerActivity`
+  unchanged.
+
