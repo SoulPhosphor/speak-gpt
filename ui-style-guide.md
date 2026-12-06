@@ -1767,7 +1767,7 @@ the bar's or the highlights' appearance is set in code.
 
 ### Manual compaction marker
 
-`Widget.App.Chat.CompactionMarker` is the centered **Compacted** title between message units. It inherits the shared section-title typography and owns its spacing and alignment. Both user and assistant row layouts carry the same normally hidden marker slot; the adapter shows exactly one slot at the persisted manual boundary without inserting a synthetic conversation message.
+`Widget.App.Chat.CompactionMarker` is the centered **Compacted** title between message units; while the chat sends its full conversation instead of the compaction it reads **Uncompacted: Full Chat Sent** in the same style. It inherits the shared section-title typography and owns its spacing and alignment. Both user and assistant row layouts carry the same normally hidden marker slot; the adapter shows exactly one slot at the persisted manual boundary without inserting a synthetic conversation message.
 
 ### Result notices
 

@@ -730,11 +730,17 @@ class ConversationSummaryActivity : FragmentActivity(), ConversationPreviewSheet
             SummarizerControllerRegistry.cancel(chatId)
         }
         refreshToggle()
+        if (mode == Mode.COMPACTION) {
+            Toast.makeText(this, R.string.compaction_toast_uncompacted, Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun recompact() {
         preferences?.setUseSummarizedConversationProjection(true)
         refreshToggle()
+        if (mode == Mode.COMPACTION) {
+            Toast.makeText(this, R.string.compaction_toast_compacted, Toast.LENGTH_SHORT).show()
+        }
     }
 
     companion object {

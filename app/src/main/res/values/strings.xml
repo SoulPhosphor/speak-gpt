@@ -3709,6 +3709,9 @@
     <string name="btn_attach_document">Document</string>
     <string name="composer_create_image_action">Create Image</string>
     <string name="manual_compaction_marker">Compacted</string>
+    <string name="manual_compaction_marker_uncompacted">Uncompacted: Full Chat Sent</string>
+    <string name="compaction_toast_compacted">Chat Compacted</string>
+    <string name="compaction_toast_uncompacted">Chat Uncompacted</string>
     <string name="summarizer_boundary_marker">──────── Summarized ────────</string>
     <string name="attach_option_image">Image</string>
 

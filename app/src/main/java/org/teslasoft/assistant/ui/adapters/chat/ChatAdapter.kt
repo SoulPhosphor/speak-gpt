@@ -147,6 +147,8 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
     private var searchTargetPosition = RecyclerView.NO_POSITION
     private var bulkActionMode = false
     private var manualCompactionBoundary = 0
+    /** False while the chat sends its full conversation instead of the compaction. */
+    private var compactionInUse = true
     private var summaryRegenerationLockBoundary = 0
 
     // Summarizer Bookmarks (owner-approved design, Oct 4 2026), by message
@@ -490,11 +492,12 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
      * [boundaryCount] - 1. This is display-only; canonical messages and adapter
      * positions remain unchanged.
      */
-    fun setManualCompactionBoundary(boundaryCount: Int) {
+    fun setManualCompactionBoundary(boundaryCount: Int, compactionInUse: Boolean = this.compactionInUse) {
         val previous = manualCompactionBoundary
         val next = boundaryCount.coerceAtLeast(0)
-        if (previous == next) return
+        if (previous == next && compactionInUse == this.compactionInUse) return
         manualCompactionBoundary = next
+        this.compactionInUse = compactionInUse
         if (previous > 0 && previous <= itemCount) notifyItemChanged(previous - 1)
         if (manualCompactionBoundary > 0 && manualCompactionBoundary <= itemCount) {
             notifyItemChanged(manualCompactionBoundary - 1)
@@ -903,6 +906,9 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
         @SuppressLint("SetTextI18n", "SetJavaScriptEnabled")
         open fun bind(chatMessage: HashMap<String, Any>, position: Int) {
 
+            compactionMarker.setText(
+                org.teslasoft.assistant.ui.chat.CompactionMarkerText.of(compactionInUse)
+            )
             compactionMarker.visibility = if (position + 1 == manualCompactionBoundary) {
                 View.VISIBLE
             } else {

@@ -3030,7 +3030,8 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             adapter = ChatAdapter(messages, selectionMode.entries, this, preferences!!, chatId)
             adapter?.setChatUsername(preferences?.getChatUsername().orEmpty())
             adapter?.setManualCompactionBoundary(
-                preferences?.getManualCompactionBoundary() ?: 0
+                preferences?.getManualCompactionBoundary() ?: 0,
+                compactionInUse = preferences?.getUseSummarizedConversationProjection() != false
             )
             adapter?.setOnUpdateListener(this)
             adapter?.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
@@ -5572,7 +5573,8 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
 
     internal fun refreshManualCompactionMarker() {
         adapter?.setManualCompactionBoundary(
-            preferences?.getManualCompactionBoundary() ?: 0
+            preferences?.getManualCompactionBoundary() ?: 0,
+            compactionInUse = preferences?.getUseSummarizedConversationProjection() != false
         )
     }
 
