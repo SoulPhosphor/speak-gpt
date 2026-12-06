@@ -176,11 +176,9 @@ h2{font-size:18px;margin:28px 0 10px;font-weight:650}
 .dlg .da span{flex:1;text-align:center;padding:10px 0;border-radius:12px;background:var(--btnFill);color:var(--btnText);font-weight:600}
 .dlg .da span.b2{background:var(--btn2Fill);color:var(--btn2Text)}
 /* glowing border, only for Vibrant */
-.gb .bb,.gi .cmp,.gc .mc,.gc .dlg{border:var(--gw) solid transparent;box-shadow:var(--glowShadow)}
-.gb .bb.ai{background:linear-gradient(var(--aiBubble),var(--aiBubble)) padding-box,var(--edge) border-box}
-.gb .bb.me{background:linear-gradient(var(--userBubble),var(--userBubble)) padding-box,var(--edge) border-box}
-.gi .cmp{background:linear-gradient(var(--input),var(--input)) padding-box,var(--edge) border-box}
-.gc .mc,.gc .dlg{background:linear-gradient(var(--raised),var(--raised)) padding-box,var(--edge) border-box}
+.gb .bb,.gi .cmp,.gc .mc,.gc .dlg{position:relative;border:var(--gw) solid transparent;background-clip:padding-box;box-shadow:var(--glowShadow)}
+/* The border is its own masked layer, so a see-through fill shows what is behind it, never the border colors. */
+.gb .bb::before,.gi .cmp::before,.gc .mc::before,.gc .dlg::before{content:"";position:absolute;inset:calc(-1 * var(--gw));padding:var(--gw);border-radius:inherit;background:var(--edge);pointer-events:none;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 .gh .hd{border-bottom:var(--gw) solid;border-image:var(--edge) 1;box-shadow:var(--glowShadow)}
 .gstrip{height:22px;border-radius:11px;border:1px solid var(--line)}
 .gcols{display:flex;flex-wrap:wrap;gap:10px 18px}
@@ -439,8 +437,8 @@ function setColor(k, v, live) {
 function relink(k) {
   change(p => {
     p.unlinked[k] = false;
-    if (k === "header") p.colors.header = headerFrom(p.colors);
-    else { const src = linkedWith(p, k)[0]; if (src) p.colors[k] = p.colors[src]; }
+    if (k !== "header") { const src = linkedWith(p, k)[0]; if (src) p.colors[k] = p.colors[src]; }
+    if (!p.unlinked.header) p.colors.header = headerFrom(p.colors);
   }, false, "l:" + k);
 }
 function syncRows() {
