@@ -5195,10 +5195,8 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
     }
 
     /**
-     * Compact's error box: show the cause, whether any completed batches were
-     * saved, and the AI service's own error when it sent one. Retry continues
-     * from saved partial work; when nothing was saved, the conversation is
-     * explicitly reported as unchanged.
+     * Compact's error box shows the cause and the AI service's own error
+     * when it sent one. Local failures link directly to the Error Log.
      */
     private fun showCompactionFailure(
         state: org.teslasoft.assistant.util.summarizer.SummarizerController.OperationState.Failed
@@ -5267,6 +5265,11 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             startActivity(Intent(this, SummarizerSettingsActivity::class.java))
         }
         dialog.show()
+        if (reason == R.string.compaction_err_unexpected || reason == R.string.compaction_err_save) {
+            org.teslasoft.assistant.ui.util.DialogErrorLogLink.attach(
+                dialog, getString(R.string.compaction_err_log_link), chatId
+            )
+        }
     }
 
     /**
