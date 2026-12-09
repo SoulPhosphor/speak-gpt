@@ -17,6 +17,9 @@ import org.teslasoft.assistant.preferences.MessageCompletionState
 import org.teslasoft.assistant.usage.TokenPricingCatalog
 import java.time.Duration
 import java.util.UUID
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import org.teslasoft.assistant.preferences.ChatPreferences
 
 /** A chat's parallel requests with no screen showing them. */
 @RunWith(RobolectricTestRunner::class)
@@ -25,6 +28,19 @@ import java.util.UUID
 class ParallelReplyRunsTest {
     private val app: Context get() = RuntimeEnvironment.getApplication()
     private fun id() = UUID.randomUUID().toString()
+
+    private fun lookupWhileBackupHoldsStorage(chatId: String): ParallelReplyRuns.Entry? {
+        val renderer = Executors.newSingleThreadExecutor()
+        return try {
+            synchronized(ChatPreferences.CHAT_LIST_LOCK) {
+                renderer.submit<ParallelReplyRuns.Entry?> { ParallelReplyRuns.find(chatId) }
+                    .get(2, TimeUnit.SECONDS)
+            }
+        } finally {
+            renderer.shutdownNow()
+            renderer.awaitTermination(2, TimeUnit.SECONDS)
+        }
+    }
 
     /** Saves fail until [failing] is turned off. */
     private class FlakyStore(group: ResponseGroup) : ParallelGroupPersistence {
@@ -66,6 +82,7 @@ class ParallelReplyRunsTest {
                 release.await()
             } }, { TokenPricingCatalog(it.assignment.modelId) })
         }
+        assertSame(entry, lookupWhileBackupHoldsStorage(chatId))
         val target = ResponseGroupTarget(chatId, group.assistantMessageId, group.groupId)
         val run = runBlocking { entry.coordinator.dispatch(chatId, group) {} }
         // No screen shows the chat; the request's final save fails.
