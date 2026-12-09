@@ -20,7 +20,7 @@ import org.teslasoft.assistant.util.summarizer.SummarizerProgress.Stage
 @ConscryptMode(ConscryptMode.Mode.OFF)
 class SummarizerProgressOwnershipTest {
     @Test fun alreadyCompactedConversationClearsTheFailureBadgeWithoutLosingErrorHistory() {
-        val app = RuntimeEnvironment.getApplication<Application>()
+        val app = RuntimeEnvironment.getApplication()
         val chatId = "already-compacted-${java.util.UUID.randomUUID()}"
         val prefs = org.teslasoft.assistant.preferences.Preferences.getPreferences(app, chatId)
         assertTrue(prefs.ensureSummarizerProjectionCompatibility())
