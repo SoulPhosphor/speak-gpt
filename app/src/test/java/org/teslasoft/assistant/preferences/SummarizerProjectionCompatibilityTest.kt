@@ -108,6 +108,9 @@ class SummarizerProjectionCompatibilityTest {
         val store = FakeSharedPreferences()
         val prefs = preferences(store)
         assertTrue(prefs.ensureSummarizerProjectionCompatibility())
+        prefs.setSummarizerEpisode("UNEXPECTED")
+        prefs.setSummarizerErrors("historical error record")
+        prefs.setSummarizerErrorsUnseen(true)
 
         assertTrue(prefs.commitManualCompaction("compact", 18, true, 18))
 
@@ -116,6 +119,13 @@ class SummarizerProjectionCompatibilityTest {
         assertTrue(prefs.getSummarizerOverLength())
         assertEquals(18, prefs.getManualCompactionBoundary())
         assertEquals("", prefs.getSummarizerEpisode())
+        assertEquals("historical error record", prefs.getSummarizerErrors())
+        assertEquals(
+            org.teslasoft.assistant.util.summarizer.SummarizerErrorBadge.State.HIDDEN,
+            org.teslasoft.assistant.util.summarizer.SummarizerErrorBadge.state(
+                false, 1, prefs.getSummarizerEpisode(), prefs.getSummarizerErrorsUnseen()
+            )
+        )
     }
 
     @Test

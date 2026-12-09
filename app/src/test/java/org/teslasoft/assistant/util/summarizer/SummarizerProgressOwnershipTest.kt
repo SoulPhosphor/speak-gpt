@@ -8,6 +8,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 import org.teslasoft.assistant.util.summarizer.SummarizerController.OperationKind
@@ -18,6 +19,37 @@ import org.teslasoft.assistant.util.summarizer.SummarizerProgress.Stage
 @Config(manifest = Config.NONE, application = Application::class, sdk = [28])
 @ConscryptMode(ConscryptMode.Mode.OFF)
 class SummarizerProgressOwnershipTest {
+    @Test fun alreadyCompactedConversationClearsTheFailureBadgeWithoutLosingErrorHistory() {
+        val app = RuntimeEnvironment.getApplication<Application>()
+        val chatId = "already-compacted-${java.util.UUID.randomUUID()}"
+        val prefs = org.teslasoft.assistant.preferences.Preferences.getPreferences(app, chatId)
+        assertTrue(prefs.ensureSummarizerProjectionCompatibility())
+        assertTrue(prefs.commitManualCompaction("Existing compacted text", 2, false, 2))
+        prefs.setSummarizerEpisode("UNEXPECTED")
+        prefs.setSummarizerErrors("historical error record")
+        prefs.setSummarizerErrorsUnseen(true)
+        val controller = SummarizerController(app) { chatId }
+        var committed = false
+        try {
+            controller.runManualCompaction(
+                SummarizerController.Snapshot(listOf(
+                    SummarizerController.Entry(false, "One"),
+                    SummarizerController.Entry(true, "Two")
+                ), 1), "fixture", { true }, { committed = it }
+            )
+            shadowOf(Looper.getMainLooper()).idle()
+            assertTrue(committed)
+            assertTrue(controller.currentOperationState() is OperationState.Succeeded)
+            assertEquals("", prefs.getSummarizerEpisode())
+            assertEquals("historical error record", prefs.getSummarizerErrors())
+            assertEquals("Existing compacted text", prefs.getSummarizerSummary())
+            assertEquals(SummarizerErrorBadge.State.HIDDEN,
+                SummarizerErrorBadge.state(false, 1, prefs.getSummarizerEpisode(), prefs.getSummarizerErrorsUnseen()))
+        } finally {
+            controller.cancel()
+        }
+    }
+
     // Exercise the controller's private state boundary without changing its public API or storage.
     private fun SummarizerController.state(next: OperationState) {
         javaClass.getDeclaredMethod("setOperationState", OperationState::class.java)
