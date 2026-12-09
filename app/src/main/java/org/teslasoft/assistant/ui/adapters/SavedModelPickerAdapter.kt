@@ -56,7 +56,8 @@ internal class SavedModelPickerAdapter(
          *  providers on a Favorites row, its last five used on a Recent row. */
         val providerOptions: List<String> = emptyList(),
         /** Display names for [providerOptions]. */
-        val providerNames: List<String> = emptyList()
+        val providerNames: List<String> = emptyList(),
+        val defaultProviderUnavailable: Boolean = false
     ) {
         val identity = ModelIdentity(settings.endpointId, settings.modelId)
 
@@ -137,6 +138,9 @@ internal class SavedModelPickerAdapter(
         }
 
         holder.routing.isVisible = providerControls && row.supportsRouting
+        holder.routingFrame.isVisible = providerControls && row.supportsRouting
+        holder.providerWarning.isVisible = source == Source.FAVORITES && row.defaultProviderUnavailable
+        holder.providerWarning.setOnClickListener { onRoute(target) }
         holder.routing.contentDescription = context.getString(R.string.favorite_routing_settings_desc, target.modelId)
         holder.routing.setImageResource(if (routingConfigured) R.drawable.ic_settings else R.drawable.ic_settings_outline)
         holder.routing.setOnClickListener { onRoute(target) }
@@ -186,6 +190,8 @@ internal class SavedModelPickerAdapter(
         val reasoningIndicator: View = view.findViewById(R.id.model_picker_reasoning_indicator)
         val reasoning: ImageButton = view.findViewById(R.id.btn_reasoning_settings)
         val routing: ImageButton = view.findViewById(R.id.btn_routing_settings)
+        val routingFrame: View = view.findViewById(R.id.model_picker_routing_frame)
+        val providerWarning: View = view.findViewById(R.id.model_picker_provider_warning)
         val menu: ImageButton = view.findViewById(R.id.model_picker_menu)
     }
 

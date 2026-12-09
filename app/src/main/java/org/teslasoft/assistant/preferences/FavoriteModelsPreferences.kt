@@ -144,6 +144,34 @@ class FavoriteModelsPreferences private constructor(
     /** Saving from a picker menu must leave an existing model's settings and pin intact. */
     fun addFavoriteIfAbsent(model: FavoriteModelObject) = saveFavoriteModel(model, preserveExisting = true)
 
+    /** Replace a confirmed missing default inside the current favorites transaction. */
+    fun replaceUnavailableProvider(chosen: FavoriteModelObject, available: Set<String>?): Boolean {
+        var replaced = false
+        val saved = state.edit { _, current ->
+            replaced = false
+            current.map { entry ->
+                if (entry["modelId"] != chosen.modelId || entry["endpointId"] != chosen.endpointId) entry
+                else {
+                    val repaired = org.teslasoft.assistant.providers.ProviderRoutingRecovery.replacement(
+                        decodeFavorite(entry), chosen, available
+                    )
+                    if (repaired == null) entry else LinkedHashMap(entry).apply {
+                        put("routingType", repaired.routingType)
+                        put("selectedProvider", repaired.selectedProvider)
+                        put("allowFallbacks", repaired.allowFallbacks.toString())
+                        put("providerOrder", Gson().toJson(repaired.providerOrder))
+                        put("ignoredProviders", Gson().toJson(repaired.ignoredProviders))
+                        put("favoriteProviders", Gson().toJson(repaired.favoriteProviders))
+                        replaced = true
+                    }
+                }
+            }
+        }
+        if (saved && replaced && chosen.routingType == FavoriteModelObject.ROUTING_ONLY)
+            recentOnlyProviders?.record(chosen.endpointId, chosen.modelId, chosen.selectedProvider)
+        return saved && replaced
+    }
+
     private fun saveFavoriteModel(
         model: FavoriteModelObject,
         pin: Boolean = false,

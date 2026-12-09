@@ -2345,6 +2345,11 @@
         <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
+    <style name="Widget.App.Chat.HeaderBadge.Alert" parent="Widget.App.Chat.HeaderBadge">
+        <item name="android:background">@drawable/bg_summarizer_badge_alert</item>
+        <item name="android:textColor">@color/light_red</item>
+    </style>
+
     <!-- The Back/drawer icon at the header's left edge. -->
     <style name="Widget.App.Chat.HeaderAction.Leading">
         <item name="android:layout_marginStart">@dimen/chat_header_action_gap</item>
@@ -4471,6 +4476,13 @@
     </style>
     <style name="Widget.App.ModelPicker.Action.Pin">
         <item name="android:tint">?attr/colorPrimary</item>
+    </style>
+    <style name="Widget.App.ModelPicker.RoutingFrame" parent="">
+        <item name="android:layout_width">@dimen/model_picker_action_size</item>
+        <item name="android:layout_height">@dimen/model_picker_action_size</item>
+    </style>
+    <style name="Widget.App.ModelPicker.ProviderWarning" parent="Widget.App.Chat.HeaderBadge.Alert">
+        <item name="android:layout_gravity">top|end</item>
     </style>
     <style name="Widget.App.ModelPicker.Action.Indicator">
         <item name="android:background">@android:color/transparent</item>

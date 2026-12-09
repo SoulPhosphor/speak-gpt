@@ -466,6 +466,11 @@ explanatory text beneath them is always left-aligned; action buttons are
 right-aligned unless an approved design says otherwise. Every action is a real
 button (an `AppButton.*` style), never a bare text link.
 
+Provider Unavailable uses `App.MaterialAlertDialog` for its centered title and
+`dialog_provider_unavailable_actions.xml`: the three routing actions use
+`DialogActionRow` with `AppButton.Primary.Inline`; Cancel is centered on its
+own bottom line using `AppButton.Primary.Inline.Centered.BelowDialogRow`.
+
 A row of label-sized actions that may not fit on one line uses a
 `DialogActionRow` (`org.teslasoft.assistant.ui.widgets`, styled
 `Widget.App.Dialog.Actions.EndRow`) holding a `Flow` (`flow_wrapMode="chain"`,
@@ -1639,6 +1644,15 @@ indexing runs it turns, one full turn every `chat_indexing_icon_turn_ms`;
 paused, or with the phone's animations off, it is still. Tapping it opens the
 Indexing Conversations progress pop-up (Progress pop-up, above). Owner:
 `ui.conversationindex.ConversationIndexingIcon`.
+
+### Provider availability badges
+
+The Favorites model routing gear can carry `Widget.App.ModelPicker.ProviderWarning`,
+an exclamation badge inheriting `Widget.App.Chat.HeaderBadge.Alert`. It uses the
+same alert drawable, text color, size and font as the compaction error badge.
+`Widget.App.ModelPicker.RoutingFrame` keeps the gear's existing action size;
+the badge sits at its top-end corner. Visibility follows confirmed availability
+of the favorite's saved default, with no discovery requests while binding rows.
 
 ### Error log chat links
 
