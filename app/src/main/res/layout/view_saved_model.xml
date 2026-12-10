@@ -52,10 +52,19 @@
             android:src="@drawable/ic_lightbulb"
             android:contentDescription="@string/reasoning_settings_bulb_desc" />
 
-        <ImageButton
-            android:id="@id/btn_routing_settings"
-            style="@style/Widget.App.ModelPicker.Action"
-            android:src="@drawable/ic_settings_outline" />
+        <FrameLayout
+            android:id="@+id/model_picker_routing_frame"
+            style="@style/Widget.App.ModelPicker.RoutingFrame">
+            <ImageButton
+                android:id="@id/btn_routing_settings"
+                style="@style/Widget.App.ModelPicker.Action"
+                android:src="@drawable/ic_settings_outline" />
+            <TextView
+                android:id="@+id/model_picker_provider_warning"
+                style="@style/Widget.App.ModelPicker.ProviderWarning"
+                android:text="!"
+                android:contentDescription="@string/provider_unavailable_dialog_title" />
+        </FrameLayout>
 
         <ImageButton
             android:id="@+id/model_picker_menu"

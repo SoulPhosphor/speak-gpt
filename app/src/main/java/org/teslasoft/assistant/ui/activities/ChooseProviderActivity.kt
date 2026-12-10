@@ -32,6 +32,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
@@ -237,6 +238,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
     private var zdrRequestNetwork: RequestNetwork? = null
     /** Monotonic guard: a response for an older model/refresh is ignored. */
     private var providerFetchGeneration: Int = 0
+    private var providerCheckStartedAt = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -502,11 +504,13 @@ class ChooseProviderActivity : SettingsPageActivity() {
     private fun updateOrderBox() {
         val rows = rowsPreferredOrder ?: return
         rows.removeAllViews()
-        textPreferredOrder?.visibility = if (orderList.isEmpty()) View.VISIBLE else View.GONE
+        val visibleOrder = orderList.withIndex().filterNot { isUnavailable(it.value) }
+        textPreferredOrder?.visibility = if (visibleOrder.isEmpty()) View.VISIBLE else View.GONE
 
-        for ((index, slug) in orderList.withIndex()) {
+        for ((number, item) in visibleOrder.withIndex()) {
+            val index = item.index
+            val slug = item.value
             val name = displayNames[slug] ?: slug
-            val unavailable = isUnavailable(slug)
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -515,20 +519,20 @@ class ChooseProviderActivity : SettingsPageActivity() {
                 ).apply { if (index > 0) topMargin = dp(6) }
             }
             val label = TextView(this).apply {
-                text = if (unavailable) {
-                    "${index + 1}. $name (${getString(R.string.provider_unavailable)})"
-                } else {
-                    "${index + 1}. $name"
-                }
+                text = "${number + 1}. $name"
                 androidx.core.widget.TextViewCompat.setTextAppearance(this, R.style.TextAppearance_App_BodySmall)
                 setTextColor(
-                    resolveAttrColor(if (unavailable) R.attr.appSubtleTextColor else R.attr.appTextColor)
+                    resolveAttrColor(R.attr.appTextColor)
                 )
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
             row.addView(label)
-            row.addView(orderArrow(name, up = true, enabled = index > 0) { moveInOrder(index, index - 1) })
-            row.addView(orderArrow(name, up = false, enabled = index < orderList.size - 1) { moveInOrder(index, index + 1) })
+            row.addView(orderArrow(name, up = true, enabled = number > 0) {
+                visibleOrder.getOrNull(number - 1)?.let { moveInOrder(index, it.index) }
+            })
+            row.addView(orderArrow(name, up = false, enabled = number < visibleOrder.lastIndex) {
+                visibleOrder.getOrNull(number + 1)?.let { moveInOrder(index, it.index) }
+            })
             row.addView(orderRemove(name, index))
             rows.addView(row)
         }
@@ -594,6 +598,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
         if (host.isBlank() || selectedModel.isBlank()) return
 
         val generation = ++providerFetchGeneration
+        providerCheckStartedAt = System.nanoTime()
         val modelAtStart = selectedModel
         providerEndpoints = null
         availableSlugs = null
@@ -674,6 +679,8 @@ class ChooseProviderActivity : SettingsPageActivity() {
                     } else {
                         null
                     }
+                    org.teslasoft.assistant.providers.ProviderAvailabilityStore.get(this@ChooseProviderActivity)
+                        .remember(endpointId, modelAtStart, host, discoveryPath, availableSlugs, providerCheckStartedAt)
                     parsed.endpoints.forEach { displayNames[it.slug] = it.providerName }
                     renderChart()
                     updateOrderBox()
@@ -750,15 +757,12 @@ class ChooseProviderActivity : SettingsPageActivity() {
     private fun renderChart() {
         val all = providerEndpoints ?: return
 
-        // Saved providers (Only choice, preferred order, ignore list) absent
-        // from the successfully fetched list stay visible as Unavailable rows
-        // — never silently deleted. Their controls keep working so they can be
-        // unselected or removed. If the provider returns on a later fetch, the
-        // label clears automatically and the saved position is preserved.
+        // Confirmed missing references can explain the warning, but are never
+        // offered as rows alongside the providers currently serving the model.
         val unavailableRefs = referencedSlugs().filter { isUnavailable(it) }
             .sortedBy { (displayNames[it] ?: it).lowercase() }
 
-        if (all.isEmpty() && unavailableRefs.isEmpty()) {
+        if (all.isEmpty()) {
             btnProviderFilters?.visibility = View.GONE
             textProviderWarning?.visibility = View.GONE
             chartScroll?.visibility = View.GONE
@@ -784,9 +788,6 @@ class ChooseProviderActivity : SettingsPageActivity() {
         rows.removeAllViews()
         for (endpoint in sorted) {
             rows.addView(buildChartRow(endpoint))
-        }
-        for (slug in unavailableRefs) {
-            rows.addView(buildUnavailableRow(slug))
         }
     }
 
@@ -1083,9 +1084,9 @@ class ChooseProviderActivity : SettingsPageActivity() {
      * - Preferred mode with every listed provider unavailable blocks Save when
      *   Allow Other Providers if Preferred Fail is off (no permitted provider);
      *   with fallbacks on, saving proceeds and automatic fallback applies.
-     * Unavailable slugs stay in the SAVED lists (position preserved for their
-     * return) — they are filtered out of the API order/ignore payloads at
-     * request time, not here.
+     * A confirmed missing favorite default is replaced on Save, rather than
+     * making the newly selected provider a chat-specific trial. Other routing
+     * choices continue through their existing save rules.
      */
     private fun saveAndFinish() {
         if (selectedRoutingType == FavoriteModelObject.ROUTING_ONLY &&
@@ -1122,9 +1123,9 @@ class ChooseProviderActivity : SettingsPageActivity() {
             RecentOnlyProvidersStore.get(this).rememberName(selectedProvider, displayNames[selectedProvider])
         }
 
-        // Saving never makes a model a favorite. A favorite takes the choice
-        // unless it tries a provider that is not one of its favorite providers;
-        // that trial, and any choice for a model that is not a favorite, stays
+        // Saving never makes a model a favorite. A missing default is repaired
+        // first. Otherwise a provider outside its favorite providers is a
+        // trial; that, and any choice for a model that is not a favorite, stays
         // with the chat and the model's Recent entry. When not opened from the
         // routing gear the choices are handed back to the caller instead.
         if (persistDirectly) {
@@ -1136,8 +1137,20 @@ class ChooseProviderActivity : SettingsPageActivity() {
                     providerOrder = ArrayList(orderList)
                     ignoredProviders = ArrayList(ignored)
                 }
-                if (scope.isDedicated) DedicatedModelRouting.of(scope).save(this, routing)
-                else ChatModelRouting.save(this, chatPreferences, routing)
+                val currentEndpoint = ApiEndpointPreferences.getApiEndpointPreferences(this).getApiEndpoint(this, endpointId)
+                val discoveryStillCurrent = currentEndpoint.host.trimEnd('/') == host.trimEnd('/') &&
+                    currentEndpoint.providerDiscoveryPath.ifBlank { ApiEndpointObject.DEFAULT_PROVIDER_DISCOVERY_PATH } == discoveryPath
+                val recovery = org.teslasoft.assistant.preferences.FavoriteProviderRecovery.save(
+                    this, scope, chatPreferences, routing, availableSlugs.takeIf { discoveryStillCurrent }
+                )
+                if (recovery == org.teslasoft.assistant.preferences.FavoriteProviderRecovery.Result.FAILED) {
+                    Toast.makeText(this, R.string.label_sorry_action_failed, Toast.LENGTH_LONG).show()
+                    return
+                }
+                if (recovery == org.teslasoft.assistant.preferences.FavoriteProviderRecovery.Result.NOT_NEEDED) {
+                    if (scope.isDedicated) DedicatedModelRouting.of(scope).save(this, routing)
+                    else ChatModelRouting.save(this, chatPreferences, routing)
+                }
                 persistSelectedRouteToolCapability(selectedRouteToolCapability())
             }
             btnSave?.let { SaveIconFlash.flash(it) }

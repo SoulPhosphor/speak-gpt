@@ -71,7 +71,6 @@ import org.teslasoft.assistant.preferences.DedicatedModelRouting
 import org.teslasoft.assistant.preferences.FavoriteModelParameters
 import org.teslasoft.assistant.preferences.dto.ApiEndpointObject
 import org.teslasoft.assistant.preferences.dto.FavoriteModelObject
-import org.teslasoft.assistant.providers.OnlyProviderAvailability
 import org.teslasoft.assistant.providers.OnlyProviderAvailabilityClient
 import org.teslasoft.assistant.ui.adapters.FavoriteModelListAdapter
 import org.teslasoft.assistant.ui.adapters.ModelListAdapter
@@ -610,18 +609,23 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
         progressBar?.visibility = View.VISIBLE
 
         viewLifecycleOwner.lifecycleScope.launch {
-            val availability = OnlyProviderAvailabilityClient.check(
+            val checkStarted = System.nanoTime()
+            val available = OnlyProviderAvailabilityClient.availableSlugs(
                 endpoint = endpoint,
-                modelId = model,
-                providerSlug = selectedProvider
+                modelId = model
             )
             if (!isAdded || generation != providerAvailabilityGeneration) return@launch
+            org.teslasoft.assistant.providers.ProviderAvailabilityStore.get(requireContext()).remember(
+                endpointId, model, endpoint.host, endpoint.providerDiscoveryPath, available, checkStarted
+            )
 
             checkingProvider = false
             modelList?.isEnabled = true
             progressBar?.visibility = View.GONE
 
-            if (availability == OnlyProviderAvailability.UNAVAILABLE) {
+            if (available != null && selectedProvider.lowercase() !in available) {
+                reloadFavorites()
+                render()
                 showProviderUnavailableDialog(model, endpointId, selectedProvider)
             } else {
                 finishModelSelection(model, endpointId, choice)
@@ -629,20 +633,14 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
         }
     }
 
-    /**
-     * A confirmed unavailable Only provider cannot be ignored: the dialog has no
-     * Cancel/back/outside-tap escape. Each button is a real resolution path.
-     * Change Model simply uncovers this already-open picker, so the user does
-     * not have to return to Quick Settings and tap the model tile again.
-     */
+    /** Cancel and Change Model leave the existing picker open without adopting the invalid route. */
     private fun showProviderUnavailableDialog(model: String, endpointId: String, providerSlug: String) {
         if (!isAdded) return
-        val dialog = MaterialAlertDialogBuilder(requireContext(), R.style.App_MaterialAlertDialog)
-            .setTitle(R.string.provider_unavailable_dialog_title)
-            .setMessage(getString(R.string.provider_unavailable_dialog_message, providerSlug, model))
-            .setPositiveButton(R.string.provider_unavailable_change_provider) { _, _ ->
-                val prefs = apiEndpointPreferences ?: return@setPositiveButton
-                val favPrefs = favoriteModelsPreferences ?: return@setPositiveButton
+        org.teslasoft.assistant.ui.util.ProviderUnavailableDialog.show(
+            requireContext(), model, providerSlug,
+            changeProvider = changeProvider@{
+                val prefs = apiEndpointPreferences ?: return@changeProvider
+                val favPrefs = favoriteModelsPreferences ?: return@changeProvider
                 FavoriteRoutingActions.buildRoutingIntent(
                     requireContext(),
                     prefs,
@@ -657,9 +655,9 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
                     pendingRoutingTarget = ModelIdentity(endpointId, model)
                     chooseProviderLauncher.launch(intent)
                 }
-            }
-            .setNegativeButton(R.string.provider_unavailable_use_automatic) { _, _ ->
-                val favPrefs = favoriteModelsPreferences ?: return@setNegativeButton
+            },
+            useAutomatic = useAutomatic@{
+                val favPrefs = favoriteModelsPreferences ?: return@useAutomatic
                 val routing = favPrefs.getFavorite(model, endpointId)
                     ?: FavoriteModelObject(model, endpointId)
                 // Preserve the remembered selected provider; only the routing
@@ -670,15 +668,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
                 reloadFavorites()
                 finishModelSelection(model, endpointId, RoutingChoice.Keep)
             }
-            .setNeutralButton(R.string.provider_unavailable_change_model) { _, _ ->
-                // The selector is already underneath this dialog. Closing the
-                // warning exposes it immediately; the invalid model was never
-                // applied to the chat.
-            }
-            .setCancelable(false)
-            .create()
-        dialog.setCanceledOnTouchOutside(false)
-        dialog.show()
+        )
     }
 
     private var requestListener: RequestNetwork.RequestListener = object : RequestNetwork.RequestListener {
@@ -1311,6 +1301,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
         }
         savedModels = saved
         val providerNames = RecentOnlyProvidersStore.get(context, scope)
+        val availabilityStore = org.teslasoft.assistant.providers.ProviderAvailabilityStore.get(context)
         val reasoningByEndpoint = mutableMapOf<String, EndpointReasoningCapabilityIndex>()
 
         fun row(settings: FavoriteModelObject): SavedModelPickerAdapter.Row? {
@@ -1332,13 +1323,24 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
             return SavedModelPickerAdapter.Row(
                 settings, endpoint.label.ifBlank { endpoint.host }, route, endpoint.isOpenRouterRouting(),
                 reasoning,
-                saved = entry != null, pinned = entry?.get("pinned") == "true"
+                saved = entry != null, pinned = entry?.get("pinned") == "true",
+                defaultProviderUnavailable = org.teslasoft.assistant.providers.ProviderRoutingRecovery.unavailableDefault(
+                    settings, availabilityStore.known(endpoint.id, settings.modelId, endpoint.host, endpoint.providerDiscoveryPath)
+                )
             )
         }
 
-        fun withProviders(row: SavedModelPickerAdapter.Row, options: List<String>) =
-            if (!row.supportsRouting || options.isEmpty()) row
-            else row.copy(providerOptions = options, providerNames = options.map(providerNames::displayName))
+        fun availableOptions(row: SavedModelPickerAdapter.Row, options: List<String>): List<String> {
+            val endpoint = endpoints[row.identity.endpointId] ?: return options
+            return org.teslasoft.assistant.providers.ProviderRoutingRecovery.visibleProviders(options,
+                availabilityStore.known(endpoint.id, row.identity.modelId, endpoint.host, endpoint.providerDiscoveryPath))
+        }
+
+        fun withProviders(row: SavedModelPickerAdapter.Row, options: List<String>): SavedModelPickerAdapter.Row {
+            val visible = availableOptions(row, options)
+            return if (!row.supportsRouting || visible.isEmpty()) row
+            else row.copy(providerOptions = visible, providerNames = visible.map(providerNames::displayName))
+        }
 
         favoriteRows = saved.values.mapNotNull { entry ->
             val favorite = store.decodeFavorite(entry)
@@ -1354,9 +1356,9 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
                     val favorites = saved[ModelIdentity(recent.endpointId, recent.modelId)]
                         ?.let { store.decodeFavorite(it).favoriteProviders }
                         ?: recent.favoriteProviders
-                    val options = RecentOnlyProviders.quickSettingsOptions(
+                    val options = availableOptions(row, RecentOnlyProviders.quickSettingsOptions(
                         "", favorites, providerNames.recents(recent.endpointId, recent.modelId)
-                    )
+                    ))
                     val inUse = recent.routingType == FavoriteModelObject.ROUTING_ONLY &&
                         options.size == 1 && options.single().equals(recent.selectedProvider, ignoreCase = true)
                     if (!row.supportsRouting || inUse || options.isEmpty()) row

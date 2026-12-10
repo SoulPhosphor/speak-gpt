@@ -4,7 +4,9 @@
  **************************************************************************/
 package org.teslasoft.assistant.util.summarizer
 
+import org.teslasoft.assistant.preferences.includes.ChatInclude
 import org.teslasoft.assistant.preferences.includes.PersistentIncludeContext
+import org.teslasoft.assistant.preferences.includes.StableAttachmentReference
 import org.teslasoft.assistant.ui.adapters.chat.ChatAdapter
 
 /** Durable-prefix guard used after the chat screen has detached. */
@@ -26,7 +28,13 @@ object ManualCompactionStorageGuard {
             Row(
                 isBot = it["isBot"] == true,
                 message = it["message"]?.toString().orEmpty(),
-                includes = it[PersistentIncludeContext.INCLUDES_KEY]?.toString().orEmpty(),
+                // Compaction reads the permanent attachment markers, never
+                // their payloads or removal reminders. Remove saves a local
+                // reminder immediately and can improve it asynchronously;
+                // that does not change the conversation being compacted.
+                includes = StableAttachmentReference.renderUserMessage(
+                    "", ChatInclude.listFromJson(it[PersistentIncludeContext.INCLUDES_KEY]?.toString())
+                ),
                 generatedImage = it["generatedImage"]?.toString().orEmpty()
             )
         }

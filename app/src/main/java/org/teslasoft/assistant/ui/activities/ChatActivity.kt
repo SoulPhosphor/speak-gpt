@@ -5195,10 +5195,8 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
     }
 
     /**
-     * Compact's error box: show the cause, whether any completed batches were
-     * saved, and the AI service's own error when it sent one. Retry continues
-     * from saved partial work; when nothing was saved, the conversation is
-     * explicitly reported as unchanged.
+     * Compact's error box shows the cause and the AI service's own error
+     * when it sent one. Local failures link directly to the Error Log.
      */
     private fun showCompactionFailure(
         state: org.teslasoft.assistant.util.summarizer.SummarizerController.OperationState.Failed
@@ -5267,6 +5265,11 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             startActivity(Intent(this, SummarizerSettingsActivity::class.java))
         }
         dialog.show()
+        if (reason == R.string.compaction_err_unexpected || reason == R.string.compaction_err_save) {
+            org.teslasoft.assistant.ui.util.DialogErrorLogLink.attach(
+                dialog, getString(R.string.compaction_err_log_link), chatId
+            )
+        }
     }
 
     /**
@@ -5284,8 +5287,8 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         preferences?.setChatUseSummarizerRaw(if (enable) "true" else "false")
     }
 
-    /** data_alert (with count badge) while the error log has entries;
-     *  subject while the summarizer is on for this chat (decisions 11/16). */
+    /** Compaction errors stop showing after recovery; automatic Summarizer
+     *  errors keep their historical reminder until the log is cleared. */
     private fun refreshSummarizerIcons() {
         refreshCondensedRegenerationLocks()
         // Summary / Compaction review: only once a summary or compaction has
@@ -5293,6 +5296,12 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         val summaryMode = conversationSummaryMode()
         val errors = org.teslasoft.assistant.util.summarizer.SummarizerErrorLog
             .fromJson(preferences?.getSummarizerErrors())
+        val errorBadgeState = org.teslasoft.assistant.util.summarizer.SummarizerErrorBadge.state(
+            usesSummarizer = preferences?.getChatUseSummarizer() == true,
+            errorCount = errors.size,
+            activeEpisode = preferences?.getSummarizerEpisode().orEmpty(),
+            unseen = preferences?.getSummarizerErrorsUnseen() == true
+        )
         // A compaction that failed before saving anything still shows the
         // compaction icon; it opens the errors instead (owner ruling, Oct 29
         // 2026).
@@ -5321,7 +5330,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         anchorSummarizerErrorBadge(
             if (countOnCompactionIcon) R.id.btn_conversation_summary else R.id.btn_summarizer_errors
         )
-        if (errors.isEmpty()) {
+        if (errorBadgeState == org.teslasoft.assistant.util.summarizer.SummarizerErrorBadge.State.HIDDEN) {
             btnSummarizerErrors?.visibility = View.GONE
             summarizerErrorBadge?.visibility = View.GONE
         } else {
@@ -5333,7 +5342,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             // (owner ruling, Aug 31 2026).
             val badge = summarizerErrorBadge
             if (badge != null) {
-                if (preferences?.getSummarizerErrorsUnseen() == true) {
+                if (errorBadgeState == org.teslasoft.assistant.util.summarizer.SummarizerErrorBadge.State.ALERT) {
                     badge.setBackgroundResource(R.drawable.bg_summarizer_badge_alert)
                     badge.setTextColor(androidx.core.content.ContextCompat.getColor(this, R.color.light_red))
                 } else {

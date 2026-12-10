@@ -12,6 +12,7 @@ import org.teslasoft.assistant.conversation.responsegroups.ResponseGroup
 import org.teslasoft.assistant.conversation.responsegroups.ResponseGroupTarget
 import org.teslasoft.assistant.preferences.ChatHistoryWriteOrder
 import org.teslasoft.assistant.preferences.ChatPreferences
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * The chat screen showing a chat's Parallel Responses. While one is linked,
@@ -41,7 +42,9 @@ internal interface ParallelScreenLink {
  */
 internal object ParallelReplyRuns {
     private val lock get() = ChatPreferences.CHAT_LIST_LOCK
-    private val entries = ArrayList<Entry>()
+    // Membership changes still use the storage lock. Rendering only reads
+    // this small registry and must never wait for backup or encrypted I/O.
+    private val entries = CopyOnWriteArrayList<Entry>()
 
     internal class Entry(context: Context, val chat: ParallelChatScope) {
         /** Request lifetime: independent of every screen. */
@@ -56,7 +59,7 @@ internal object ParallelReplyRuns {
         /** A chat screen shows these requests now. */
         internal var screenOpen = false
         internal val closedScreens = ArrayList<ParallelScreenLink>()
-        internal var retired = false
+        @Volatile internal var retired = false
         /** Each group's latest saved state, by assistant message ID. */
         internal val lastKnown = HashMap<String, ResponseGroup>()
         /** Groups last written with no screen linked: a screen linking later may hold an older copy. */
@@ -141,9 +144,8 @@ internal object ParallelReplyRuns {
     }
 
     /** [chatId]'s requests, or null when it has none. */
-    fun find(chatId: String): Entry? = synchronized(lock) {
+    fun find(chatId: String): Entry? =
         entries.firstOrNull { !it.retired && it.chat.currentId == chatId }
-    }
 
     /**
      * Links [screen] to [chatId]'s requests, after it read the chat. Main

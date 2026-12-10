@@ -920,8 +920,11 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
         recentsCheckedForModel = "$endpointId/$model"
         val endpoint = apiEndpointPreferences?.getApiEndpoint(requireContext(), endpointId) ?: return
         val store = RecentOnlyProvidersStore.get(requireContext())
+        val availabilityStore = org.teslasoft.assistant.providers.ProviderAvailabilityStore.get(requireContext())
         lifecycleScope.launch {
+            val checkStarted = System.nanoTime()
             val available = OnlyProviderAvailabilityClient.availableSlugs(endpoint, model) ?: return@launch
+            availabilityStore.remember(endpointId, model, endpoint.host, endpoint.providerDiscoveryPath, available, checkStarted)
             // The provider may have changed while the lookup ran; keep the one
             // in use now, not the one from before.
             val current = chatRouting(model, endpointId)?.selectedProvider ?: provider
