@@ -84,7 +84,7 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
         }
 
         const val DATABASE_NAME = "companion_memory.db"
-        private const val DATABASE_VERSION = 38
+        private const val DATABASE_VERSION = 39
 
         // Freshness-cooldown source types (rules §10 / Stage 3.3): the
         // composite key (chat_id, source_type, entry_id) keeps ids from
@@ -1023,6 +1023,7 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
         db.execSQL("INSERT INTO meta (key, value) VALUES (?, ?)", arrayOf(META_SCHEMA_VERSION, "1.11.0"))
         // A fresh install is created at the latest schema, so db_migration
         // starts at the current DATABASE_VERSION (never re-runs onUpgrade steps).
+        PendingReviewStorage.create(db)
         db.execSQL("INSERT INTO meta (key, value) VALUES (?, ?)", arrayOf(META_DB_MIGRATION, DATABASE_VERSION.toString()))
         db.execSQL(
             "INSERT INTO meta (key, value) VALUES (?, ?)",
@@ -2240,6 +2241,10 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
                     "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
                 arrayOf(META_DB_MIGRATION, "38")
             )
+        }
+        if (oldVersion < 39) {
+            PendingReviewStorage.create(db)
+            db.execSQL("INSERT INTO meta(key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", arrayOf(META_DB_MIGRATION,"39"))
         }
     }
 
