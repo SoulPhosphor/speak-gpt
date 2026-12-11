@@ -17,7 +17,10 @@ data class PendingPairSnapshot(
     fun holds(current: (String) -> MemoryRecord?, currentLinks: (String) -> Set<String>): Boolean =
         ids.size == 2 && records.all { shown ->
             shown.status == "draft" && current(shown.memoryId)?.let { live ->
-                live.status == "draft" && PendingReview.fingerprint(live) ==
+                // Pair choices compare source fields and identity. Derived-text maintenance
+                // can update the timestamp without changing anything the user reviewed.
+                // Staged reviews still require their full version check at combined Save.
+                live.status == "draft" && PendingReview.fingerprint(live.copy(updatedAt = shown.updatedAt)) ==
                     PendingReview.fingerprint(shown)
             } == true && links[shown.memoryId] == currentLinks(shown.memoryId)
         }
