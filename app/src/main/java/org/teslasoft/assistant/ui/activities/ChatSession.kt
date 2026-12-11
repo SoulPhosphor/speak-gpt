@@ -154,6 +154,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.isActive
@@ -494,6 +495,9 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         if (closed) return
         setHandsFreeEngaged(false)
         pendingScreenDialog.clear()
+        pdfSendConversion?.job?.cancel()
+        pdfSendConversion?.detach()
+        pdfSendConversion = null
         cancelWork()
         closed = true
         screen = null
@@ -532,6 +536,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             pendingScreenDialog.detached(previous)
         }
         screen = shown
+        pdfSendConversion?.show(shown)
         resumedWithoutReload = alreadyRunning
         // A second view replaces its old view, never the conversation's work.
         if (alreadyRunning && previous != null && previous !== shown) previous.finish()
@@ -577,6 +582,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     fun detachScreen(closing: ChatActivity, openChatId: String?) {
         if (screen !== closing) return
         heldComposerText = composerText()
+        pdfSendConversion?.detach()
         pendingScreenDialog.detached(closing)
         screen = null
         keptOpenChatId = openChatId
@@ -4355,6 +4361,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     // killAllProcesses()/cancelAllAiActivity() can cancel it like every other
     // generation path.
     internal var parseMessageScope: CoroutineScope? = null
+    internal var pdfSendConversion: PdfSendConversion? = null
     internal var requestPreparationInProgress = false
     // True while the running reply's terminal state has not been written yet.
     internal var replyTerminalPending = false
@@ -4370,6 +4377,8 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     internal val protectedRequestPdfHashes = HashSet<String>()
     internal val deferredRequestPdfDeletes = LinkedHashMap<String, ChatInclude>()
     internal fun killAllProcesses() {
+        pdfSendConversion?.detach()
+        pdfSendConversion = null
         onSpeechResultsScope?.coroutineContext?.cancel(CancellationException("Killed"))
         // The upload runs as a blocking call, so cancel its socket too.
         sttGate.cancel()
@@ -5977,8 +5986,22 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         disableTurnControlsUnlessTheyAreStops()
         setGenerationProgressVisible(true)
 
-        parseMessageScope = CoroutineScope(Dispatchers.Main + turnFence.element())
-        parseMessageScope?.launch {
+        val preparationScope = CoroutineScope(Dispatchers.Main + turnFence.element())
+        parseMessageScope = preparationScope
+        setProgressStop {
+            if (parseMessageScope === preparationScope && requestPreparationInProgress) {
+                val conversion = pdfSendConversion
+                if (conversion != null) {
+                    conversion.cancel(conversion.files[conversion.progress.fileIndex])
+                    return@setProgressStop
+                }
+                preparationScope.cancel()
+                requestPreparationInProgress = false
+                releaseRequestImagePayloads()
+                restoreUIState()
+            }
+        }
+        preparationScope.launch {
             try {
                 val preparedRequest = try {
                     withContext(Dispatchers.Default) {
@@ -6016,8 +6039,9 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                         )
                     }
                 } finally {
-                    releaseRequestImagePayloads()
+                    if (parseMessageScope === preparationScope && !turnFence.isStale()) releaseRequestImagePayloads()
                 }
+                currentCoroutineContext().ensureActive()
                 val frozen = preparedRequest.first.first
                 if (!preparedRequest.second) {
                     requestPreparationInProgress = false
@@ -6102,7 +6126,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 }
             } catch (_: OutOfMemoryError) {
                 // A request retired by a message deletion reports nothing.
-                if (turnFence.isStale()) return@launch
+                if (parseMessageScope !== preparationScope || turnFence.isStale()) return@launch
                 requestPreparationInProgress = false
                 restoreUIState()
                 showRequestHardBlock(
@@ -6110,11 +6134,13 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                     getString(R.string.request_prepare_failed_body)
                 )
             } catch (e: CancellationException) {
-                if (!turnFence.isStale()) requestPreparationInProgress = false
-                restoreUIState()
+                if (parseMessageScope === preparationScope && !turnFence.isStale()) {
+                    requestPreparationInProgress = false
+                    restoreUIState()
+                }
                 throw e
             } catch (e: PdfPreparationException) {
-                if (turnFence.isStale()) return@launch
+                if (parseMessageScope !== preparationScope || turnFence.isStale()) return@launch
                 requestPreparationInProgress = false
                 restoreUIState()
                 showRequestHardBlock(
@@ -6126,7 +6152,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                     )
                 )
             } catch (e: Exception) {
-                if (turnFence.isStale()) return@launch
+                if (parseMessageScope !== preparationScope || turnFence.isStale()) return@launch
                 requestPreparationInProgress = false
                 restoreUIState()
                 val genError = GenerationErrorClassifier.classify(e)
@@ -6976,6 +7002,11 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             projected.conversation.any { message -> message.inlineIncludes.any { it.hasLivePdfBytes() } }
         val resolvedPdf = if (!snapshotPdfs && endpoint != null && anyLivePdf) resolvePdfCapability(selectedModel) else null
 
+        if (!snapshotPdfs) preparePdfConversions(
+            projected.foldedIncludes.map { it.include } + projected.conversation.flatMap { it.inlineIncludes },
+            resolvedPdf
+        )
+        currentCoroutineContext().ensureActive()
         val folded = projected.foldedIncludes.map { unit ->
             buildUserMessage(
                 IncludeRenderer.segmentsFor("", listOf(unit.include)),
@@ -8893,6 +8924,9 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             run.stopByUser()
         }
         parallelChat?.abandonForDeletion()
+        pdfSendConversion?.job?.cancel()
+        pdfSendConversion?.detach()
+        pdfSendConversion = null
         val generationJobs = listOfNotNull(
             parseMessageScope?.coroutineContext?.get(kotlinx.coroutines.Job),
             onSpeechResultsScope?.coroutineContext?.get(kotlinx.coroutines.Job),
