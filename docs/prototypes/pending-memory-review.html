@@ -11,6 +11,14 @@
 .demo-controls{display:flex;align-items:center;gap:8px;padding:0 2px 15px;color:var(--muted);font-size:12px}.demo-controls button{background:#292432;border:1px solid #574764;color:#c9b8d7;border-radius:8px;padding:8px 11px;cursor:pointer}.demo-controls button.active{background:#553881;color:#fff;border-color:#8c61c4}
 .compact-review{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #45404c;border-radius:12px;padding:12px 13px;background:var(--review);font-size:14px}.compact-review strong{font-size:14px}.compact-add{background:#443354;color:#f7eaff;border:1px solid #79618d;border-radius:9px;min-width:71px;height:34px;font-weight:700;cursor:pointer}
 .picker-screen{background:var(--bg);color:var(--text);position:fixed;inset:0;z-index:30;overflow:auto;padding-bottom:87px}.picker-inner{max-width:448px;margin:0 auto;padding:18px 14px}.picker-header{display:flex;align-items:center;gap:10px;margin-bottom:11px}.picker-header h2{font-size:20px;margin:0}.picker-back{border:0;background:transparent;color:var(--text);font-size:35px;width:32px;height:38px;cursor:pointer;line-height:20px}.picker-explainer{color:var(--muted);line-height:1.5;margin:0 0 18px;font-size:12px}.picker-search{margin-bottom:14px}.picker-filters{display:grid;grid-template-columns:1fr 1fr;gap:10px}.picker-filters select{appearance:auto}.picker-count{padding:17px 0 9px;color:var(--muted);font-size:12px}.picker-results{display:flex;flex-direction:column;gap:10px}.picker-result{border:1px solid var(--border);background:var(--panel);border-radius:13px;padding:12px 11px;cursor:pointer}.picker-result.attached{opacity:.58}.picker-result.selected{border-color:#9a70cb;background:#2d2536}.picker-meta{color:#ad9cc2;font-size:11px;display:flex;justify-content:space-between;align-items:center;gap:8px}.picker-line{display:flex;align-items:flex-start;gap:11px;margin-top:8px}.picker-line input[type=checkbox]{accent-color:#9561d1;flex:none;width:20px;height:20px;margin:2px 0 0}.picker-body{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere}.picker-body strong{display:block;font-size:14px;margin-bottom:8px}.picker-body p{margin:0;color:#d3cbdc;line-height:1.48;font-size:13px}.picker-status{font-size:11px;color:#bda8d2;margin-top:9px}.picker-none{background:var(--panel);border:1px solid var(--border);border-radius:11px;padding:18px;color:var(--muted);font-size:13px;line-height:1.45}.picker-footer{position:fixed;bottom:0;left:0;right:0;background:#1d1a24;border-top:1px solid #494051;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px max(16px,calc((100vw - 432px)/2));z-index:32}.picker-footer button:disabled{opacity:.48;cursor:default}.hint-start{color:#ad9db9;font-size:11px}.picker-demo-notice{margin-top:12px;color:#a99eb3;font-size:11px;text-align:center}
+
+/* Picker layout: independently scrolling results between a stationary header and action footer. */
+.picker-screen{display:flex;flex-direction:column;height:100dvh;overflow:hidden;padding-bottom:0}
+.picker-topbar{flex:none;padding:16px 14px 11px;background:var(--bg);border-bottom:1px solid #3f384a}
+.picker-topbar .picker-header{max-width:420px;margin:0 auto}
+.picker-inner{flex:1;min-height:0;width:100%;overflow-y:auto;overscroll-behavior:contain;padding:15px 14px 22px}
+.picker-footer{position:relative;inset:auto;flex:none;width:100%;padding:12px max(16px,calc((100vw - 432px)/2)) calc(12px + env(safe-area-inset-bottom, 0px));box-shadow:0 -5px 18px #0005}
+.picker-footer .action{flex:1;min-width:0;max-width:208px;padding:0 10px}
 </style>
 </head>
 <body>
@@ -61,8 +69,10 @@
 </div>
 
 <div class="picker-screen hidden" id="pickerScreen" role="dialog" aria-label="Select Memories for Review">
-  <div class="picker-inner">
+  <div class="picker-topbar">
     <div class="picker-header"><button class="picker-back" id="pickerBack" aria-label="Back to pending memory">‹</button><h2>Select Memories for Review</h2></div>
+  </div>
+  <div class="picker-inner">
     <div class="picker-explainer">Choose existing memories to compare with the Pending Memory. This does not link them permanently.</div>
     <label class="fieldlabel" for="pickerSearch">Search Memories</label>
     <input id="pickerSearch" class="control picker-search" type="search" placeholder="Search titles and memory text…" autocomplete="off"/>
