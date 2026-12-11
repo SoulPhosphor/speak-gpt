@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Widget.App.Dialog.Actions">
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_dialog_action" style="@style/AppButton.Destructive.Dialog" />
+</androidx.constraintlayout.widget.ConstraintLayout>
