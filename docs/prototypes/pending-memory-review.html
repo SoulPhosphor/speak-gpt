@@ -73,7 +73,7 @@
     <div class="picker-header"><button class="picker-back" id="pickerBack" aria-label="Back to pending memory">‹</button><h2>Select Memories for Review</h2></div>
   </div>
   <div class="picker-inner">
-    <div class="picker-explainer">Choose existing memories to compare with the Pending Memory. This does not link them permanently.</div>
+    <div class="picker-explainer">Check memories to include in this review, or uncheck ones already included. No permanent link is created.</div>
     <label class="fieldlabel" for="pickerSearch">Search Memories</label>
     <input id="pickerSearch" class="control picker-search" type="search" placeholder="Search titles and memory text…" autocomplete="off"/>
     <div class="picker-filters">
@@ -96,10 +96,9 @@ function mainChanged(){const changed=Object.keys(baseMain).some(k=>$('#'+k).valu
 function addTag(n){const item=document.createElement('span');item.className='tag';item.append(document.createTextNode(n+' '));const b=document.createElement('button');b.className='remove';b.setAttribute('aria-label','Remove '+n+' tag');b.innerHTML='<svg class="ico" viewBox="0 0 24 24"><path d="m18 6-12 12M6 6l12 12"/></svg>';b.onclick=()=>{item.remove();mainChanged()};item.append(b);$('#taglist').append(item)}$('#addTag').onclick=()=>{const n=$('#tagInput').value.trim();if(n&&!$$('#taglist .tag').some(t=>t.textContent.trim().toLowerCase()===n.toLowerCase())){addTag(n);$('#tagInput').value='';mainChanged()}};$('#tagInput').addEventListener('keydown',e=>{if(e.key==='Enter'){$('#addTag').click();e.preventDefault()}});
 $('#vibe').addEventListener('input',()=>{const e=$('#vibe');e.style.height='38px';e.style.height=Math.min(128,Math.max(38,e.scrollHeight))+'px'});
 const helps={keep:'Stays active as its own memory. No lasting link to the new memory is created.',retire:'Choose when the new memory replaces older information. The old version stays in history, but leaves regular chat retrieval.',delete:'Permanently deletes this memory.'};
-function wireCard(card){const title=$('.related-title',card),memory=$('.related-memory',card);function update(){const edited=title.value!==card.dataset.originalTitle||memory.value!==card.dataset.originalMemory;$('.restore-related',card).classList.toggle('hidden',!edited);$('.editednote',card).classList.toggle('hidden',!edited)}title.addEventListener('input',update);memory.addEventListener('input',update);$('.restore-related',card).onclick=()=>dialog('Restore Original Title and Text?','Restore this existing memory’s title and text to their versions from before this review? Other review choices stay unchanged.','Restore',()=>{title.value=card.dataset.originalTitle;memory.value=card.dataset.originalMemory;update()});$$('.segment button',card).forEach(b=>b.onclick=()=>{$$('.segment button',card).forEach(q=>q.classList.toggle('selected',q===b));$('.helptext',card).textContent=helps[b.dataset.value]});$('.full-editor',card).onclick=()=>notice('Full Memory Editor','This pencil represents opening the complete editor for Scope, Type, Tags, Vibe, Importance and other fields. The real app must preserve this review and stage all edits until the Pending Memory is resolved.');$('.unlink',card).onclick=()=>dialog('Remove From Review?','This removes the memory from this comparison only. The original saved memory is unchanged.','Remove',()=>{card.remove();refreshCount()});update()}
+function wireCard(card){const title=$('.related-title',card),memory=$('.related-memory',card);function update(){const edited=title.value!==card.dataset.originalTitle||memory.value!==card.dataset.originalMemory;$('.restore-related',card).classList.toggle('hidden',!edited);$('.editednote',card).classList.toggle('hidden',!edited)}title.addEventListener('input',update);memory.addEventListener('input',update);$('.restore-related',card).onclick=()=>dialog('Restore Original Title and Text?','Restore this existing memory’s title and text to their versions from before this review? Other review choices stay unchanged.','Restore',()=>{title.value=card.dataset.originalTitle;memory.value=card.dataset.originalMemory;update()});$$('.segment button',card).forEach(b=>b.onclick=()=>{$$('.segment button',card).forEach(q=>q.classList.toggle('selected',q===b));$('.helptext',card).textContent=helps[b.dataset.value]});$('.full-editor',card).onclick=()=>notice('Full Memory Editor','This pencil represents opening the complete editor for Scope, Type, Tags, Vibe, Importance and other fields. The real app must preserve this review and stage all edits until the Pending Memory is resolved.');$('.unlink',card).onclick=()=>dialog('Remove From Review?','This removes the memory from this comparison only. The original saved memory is unchanged.','Remove',()=>{card.remove();refreshSection()});update()}
 function refreshCount(){$('#review-count').textContent='('+$$('#reviewcards .reviewcard').length+')'}$$('#reviewcards .reviewcard').forEach(wireCard);
 let expanded=true;$('#toggleReview').onclick=()=>{expanded=!expanded;$('#relatedcontent').classList.toggle('hidden',!expanded);$('#collapseicon').innerHTML=expanded?'<path d="m18 15-6-6-6 6"/>':'<path d="m6 9 6 6 6-6"/>';};
-$('#addReview').onclick=()=>{const present=$$('#reviewcards .reviewcard').some(c=>c.dataset.id==='extra');if(present){notice('Already In Review','The sample third memory has already been added.');return}$('#modal').innerHTML='<h3>Add to Review</h3><p>In the real app, search existing memories and choose which ones to compare. This sample adds another memory.</p><div class="searchResult" id="chooseExtra"><strong>Party Theme Ideas</strong><br><small class="text-muted">The user considered a woodland theme.</small></div><div class="modalbuttons" style="margin-top:16px"><button id="cancelModal">Cancel</button></div>';$('#overlay').classList.remove('hidden');$('#cancelModal').onclick=()=>$('#overlay').classList.add('hidden');$('#chooseExtra').onclick=()=>{const card=$('#reviewcards .reviewcard').cloneNode(true);card.dataset.id='extra';card.dataset.originalTitle='Party Theme Ideas';card.dataset.originalMemory='The user considered a woodland theme for their birthday party.';$('.related-title',card).value=card.dataset.originalTitle;$('.related-memory',card).value=card.dataset.originalMemory;$$('.segment button',card).forEach(b=>b.classList.toggle('selected',b.dataset.value==='keep'));$('.helptext',card).textContent=helps.keep;$('#reviewcards').append(card);wireCard(card);refreshCount();if(!expanded)$('#toggleReview').click();$('#overlay').classList.add('hidden')}};
 $('#save').onclick=()=>notice('Preview: Save Pending Memory','In SpeakGPT, this would confirm any deletions and then apply the pending review together. This design mockup does not change app data.');$('#discard').onclick=()=>dialog('Discard Pending Memory?','Discard the new suggestion and its saved review draft? Existing saved memories remain unchanged.','Discard',()=>notice('Preview Only','No app data was changed.'));
 
 // -------- Review picker: DESIGN DEMONSTRATION ONLY, no app storage is written. --------
@@ -131,7 +130,7 @@ const savedSamples=$$('#reviewcards .reviewcard').map(c=>c.cloneNode(true));
 $('#showEmpty').onclick=()=>{ $('#reviewcards').innerHTML='';refreshSection(); };
 $('#showWithMatches').onclick=()=>{if(!reviewCount()){savedSamples.forEach(c=>{const copy=c.cloneNode(true);$('#reviewcards').append(copy);wireCard(copy)});}refreshSection();};
 function openReviewPicker(){
-  pickerSelected.clear();$('#pickerSearch').value='';$('#pickerScope').value='all';$('#pickerType').value='all';
+  pickerSelected.clear();$('#reviewcards .reviewcard').forEach(c=>pickerSelected.add(c.dataset.id));$('#pickerSearch').value='';$('#pickerScope').value='all';$('#pickerType').value='all';
   $('#app').classList.add('hidden');pickerScreen.classList.remove('hidden');renderPicker();window.scrollTo(0,0);
 }
 function closeReviewPicker(){pickerScreen.classList.add('hidden');$('#app').classList.remove('hidden');window.scrollTo(0,Math.max(0,$('#compactReview').getBoundingClientRect().top+window.scrollY-280));}
@@ -140,29 +139,38 @@ $('#pickerBack').onclick=closeReviewPicker;$('#pickerCancel').onclick=closeRevie
 ['#pickerSearch','#pickerScope','#pickerType'].forEach(sel=>$(sel).addEventListener('input',renderPicker));
 function renderPicker(){
   const query=$('#pickerSearch').value.trim().toLowerCase();const scope=$('#pickerScope').value,type=$('#pickerType').value;
-  const attached=new Set($$('#reviewcards .reviewcard').map(c=>c.dataset.id));
+  const attached=new Set($('#reviewcards .reviewcard').map(c=>c.dataset.id));
+  const additions=[...pickerSelected].filter(id=>!attached.has(id));
+  const removals=[...attached].filter(id=>!pickerSelected.has(id));
   const filtered=availableMemories.filter(m=>(scope==='all'||m.scope===scope)&&(type==='all'||m.type===type)&&(!query||[m.title,m.text,m.scope,m.type].join(' ').toLowerCase().includes(query)));
-  $('#pickerCount').textContent=`${filtered.length} Active ${filtered.length===1?'Memory':'Memories'} · ${pickerSelected.size} Selected`;
+  $('#pickerCount').textContent=`${filtered.length} Active ${filtered.length===1?'Memory':'Memories'} · ${pickerSelected.size} In Review${removals.length?' · '+removals.length+' To Remove':''}`;
   const results=$('#pickerResults');results.replaceChildren();
   if(!filtered.length){const msg=document.createElement('div');msg.className='picker-none';msg.textContent='No memories match this search. Try another word or change the filters.';results.append(msg)}
   for(const m of filtered){
-    const locked=attached.has(m.id),selected=pickerSelected.has(m.id);
-    const card=document.createElement('label');card.className='picker-result'+(locked?' attached':'')+(selected?' selected':'');
+    const already=attached.has(m.id),selected=pickerSelected.has(m.id);
+    const card=document.createElement('label');card.className='picker-result'+(selected?' selected':'');
     const meta=document.createElement('div');meta.className='picker-meta';meta.textContent=`${m.scope} · ${m.type}`;
     const row=document.createElement('div');row.className='picker-line';
-    const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=selected||locked;checkbox.disabled=locked;checkbox.setAttribute('aria-label','Select '+(m.title||'Untitled Memory'));
+    const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=selected;checkbox.setAttribute('aria-label','Select '+(m.title||'Untitled Memory'));
     const body=document.createElement('div');body.className='picker-body';const heading=document.createElement('strong');heading.textContent=m.title||'Untitled Memory';const text=document.createElement('p');text.textContent=m.text;body.append(heading,text);
-    if(locked){const existing=document.createElement('div');existing.className='picker-status';existing.textContent='Already In Review';body.append(existing)}
+    if(already){const existing=document.createElement('div');existing.className='picker-status';existing.textContent=selected?'In Review · Uncheck to Remove':'Marked for Removal · Check to Keep';body.append(existing)}
     row.append(checkbox,body);card.append(meta,row);
     checkbox.addEventListener('change',()=>{if(checkbox.checked)pickerSelected.add(m.id);else pickerSelected.delete(m.id);renderPicker()});
     results.append(card);
   }
-  $('#pickerAdd').textContent=`Add ${pickerSelected.size} to Review`;$('#pickerAdd').disabled=pickerSelected.size===0;
+  $('#pickerAdd').textContent=removals.length?'Update Review':`Add ${additions.length} to Review`;
+  $('#pickerAdd').disabled=additions.length===0&&removals.length===0;
 }
 function escapeAttr(s){return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')}
 $('#pickerAdd').onclick=()=>{
   const base=savedSamples[0];
-  for(const id of pickerSelected){
+  const before=$('#reviewcards .reviewcard');
+  const previousIds=new Set(before.map(c=>c.dataset.id));
+  const added=[...pickerSelected].filter(id=>!previousIds.has(id));
+  // Unchecking a scanner-found suggestion removes it from this Pending review,
+  // not from the underlying saved-memory library or its detection evidence.
+  for(const card of before){if(!pickerSelected.has(card.dataset.id))card.remove()}
+  for(const id of added){
     const m=availableMemories.find(v=>v.id===id);if(!m)continue;
     const card=base.cloneNode(true);
     card.dataset.id=m.id;card.dataset.originalTitle=m.title;card.dataset.originalMemory=m.text;
@@ -171,7 +179,7 @@ $('#pickerAdd').onclick=()=>{
     $('.helptext',card).textContent=helps.keep;
     $('#reviewcards').append(card);wireCard(card);
   }
-  if(!expanded)$('#toggleReview').click();
+  if(added.length&&!expanded)$('#toggleReview').click();
   refreshSection();closeReviewPicker();
 };
 // Clicking a full editor opens a MOCK staged editor, never a real database write.
