@@ -662,7 +662,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     var progressStop: android.view.View.OnClickListener? = null
         private set
 
-    private fun setProgressStop(stop: (android.view.View) -> Unit) {
+    internal fun setProgressStop(stop: (android.view.View) -> Unit) {
         val listener = android.view.View.OnClickListener(stop)
         progressStop = listener
         progress?.setOnClickListener(listener)
@@ -1127,7 +1127,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         get() = screen?.progress
         set(value) { screen?.progress = value }
     /* screen */ private fun refreshConversationButton() { screen?.refreshConversationButton() }
-    private fun restoreUIState() {
+    internal fun restoreUIState() {
         if (turnFence.isStale()) return
         isRecording = false
         transcriptionInProgress = false
@@ -5986,21 +5986,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         disableTurnControlsUnlessTheyAreStops()
         setGenerationProgressVisible(true)
 
-        val preparationScope = CoroutineScope(Dispatchers.Main + turnFence.element())
-        parseMessageScope = preparationScope
-        setProgressStop {
-            if (parseMessageScope === preparationScope && requestPreparationInProgress) {
-                val conversion = pdfSendConversion
-                if (conversion != null) {
-                    conversion.cancel(conversion.files[conversion.progress.fileIndex])
-                    return@setProgressStop
-                }
-                preparationScope.cancel()
-                requestPreparationInProgress = false
-                releaseRequestImagePayloads()
-                restoreUIState()
-            }
-        }
+        val preparationScope = beginRequestPreparation()
         preparationScope.launch {
             try {
                 val preparedRequest = try {

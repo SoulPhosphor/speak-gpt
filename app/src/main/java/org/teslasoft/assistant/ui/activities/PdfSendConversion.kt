@@ -99,3 +99,24 @@ internal suspend fun ChatSession.preparePdfConversions(
         }
     }
 }
+
+/** Install Stop before any preparation work can suspend, replacing the previous reply's action. */
+internal fun ChatSession.beginRequestPreparation(): kotlinx.coroutines.CoroutineScope {
+    requestPreparationInProgress = true
+    val preparationScope = kotlinx.coroutines.CoroutineScope(Dispatchers.Main + turnFence.element())
+    parseMessageScope = preparationScope
+    setProgressStop {
+        if (parseMessageScope === preparationScope && requestPreparationInProgress) {
+            val conversion = pdfSendConversion
+            if (conversion != null) {
+                conversion.cancel(conversion.files[conversion.progress.fileIndex])
+            } else {
+                preparationScope.coroutineContext[Job]?.cancel()
+                requestPreparationInProgress = false
+                releaseRequestImagePayloads()
+                restoreUIState()
+            }
+        }
+    }
+    return preparationScope
+}
