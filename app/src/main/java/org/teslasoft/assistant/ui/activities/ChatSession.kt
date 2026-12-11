@@ -672,7 +672,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
      * stops it, and in a hands-free conversation the conversation ends too,
      * leaving the chat idle with its normal controls.
      */
-    private fun stopReplyFromProgress(stopReply: () -> Unit) {
+    internal fun stopReplyFromProgress(stopReply: () -> Unit) {
         val endsConversation = isHandsFreeEngaged()
         stopReply()
         if (endsConversation) {
@@ -6988,7 +6988,10 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         val resolvedPdf = if (!snapshotPdfs && endpoint != null && anyLivePdf) resolvePdfCapability(selectedModel) else null
 
         if (!snapshotPdfs) preparePdfConversions(
-            projected.foldedIncludes.map { it.include } + projected.conversation.flatMap { it.inlineIncludes },
+            buildList {
+                projected.foldedIncludes.forEach { add(it.include) }
+                projected.conversation.forEach { addAll(it.inlineIncludes) }
+            },
             resolvedPdf
         )
         currentCoroutineContext().ensureActive()

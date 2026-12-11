@@ -47,26 +47,41 @@ class PdfRequestCancellationTest {
         } finally { session.killAllProcesses(); session.close() }
     }
 
-    @Test fun stopDuringConversionUsesTheCurrentFilesCancelAction() {
+    @Test fun stopDuringConversionUsesTheCurrentJobAndEndsAnyHandsFreeConversation() {
+        for (voice in listOf(false, true)) {
+            val session = ChatSession(app)
+            try {
+                session.setHandsFreeEngaged(voice)
+                session.beginRequestPreparation()
+                val files = listOf(pdf("first"), pdf("second"))
+                val job = Job()
+                var removed: String? = null
+                val conversion = PdfSendConversion(files, job) { include ->
+                    removed = include.id
+                    session.cancelPdfConversion(files, include)
+                }
+                conversion.progress = conversion.progress.update(0, 1, 1).update(1, 0, 1)
+                session.pdfSendConversion = conversion
+                session.progressStop!!.onClick(View(app))
+                assertEquals("second", removed)
+                assertTrue(job.isCancelled)
+                assertNull(session.pdfSendConversion)
+                assertFalse(session.requestPreparationInProgress)
+                assertFalse(session.isHandsFreeEngaged())
+                assertFalse(session.providerRequestDispatched)
+            } finally { session.killAllProcesses(); session.close() }
+        }
+    }
+
+    @Test fun stoppingPreparationBeforeThePdfDialogAlsoEndsHandsFree() {
         val session = ChatSession(app)
         try {
-            session.beginRequestPreparation()
-            val files = listOf(pdf("first"), pdf("second"))
-            val job = Job()
-            var removed: String? = null
-            val conversion = PdfSendConversion(files, job) { include ->
-                removed = include.id
-                job.cancel()
-                session.killAllProcesses()
-            }
-            conversion.progress = conversion.progress.update(0, 1, 1).update(1, 0, 1)
-            session.pdfSendConversion = conversion
+            session.setHandsFreeEngaged(true)
+            val preparation = session.beginRequestPreparation()
             session.progressStop!!.onClick(View(app))
-            assertEquals("second", removed)
-            assertTrue(job.isCancelled)
-            assertNull(session.pdfSendConversion)
+            assertTrue(preparation.coroutineContext[Job]!!.isCancelled)
+            assertFalse(session.isHandsFreeEngaged())
             assertFalse(session.requestPreparationInProgress)
-            assertFalse(session.providerRequestDispatched)
         } finally { session.killAllProcesses(); session.close() }
     }
 

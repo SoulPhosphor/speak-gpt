@@ -55,16 +55,7 @@ internal suspend fun ChatSession.preparePdfConversions(
     }
     if (files.isEmpty()) return
     val conversion = PdfSendConversion(files, requireNotNull(currentCoroutineContext()[Job])) { include ->
-        // Cancel only the job that still owns this dialog. Late callbacks from a
-        // closed view must never remove an attachment from a later send.
-        val active = pdfSendConversion
-        if (active != null && active.files === files) {
-            userRequestedStop = true
-            active.job.cancel()
-            killAllProcesses()
-            screen?.removePdfAfterCancelledConversion(include.id)
-            screen?.restoreUIState()
-        }
+        cancelPdfConversion(files, include)
     }
     try {
         withContext(Dispatchers.Main) {
@@ -115,12 +106,28 @@ internal fun ChatSession.beginRequestPreparation(): kotlinx.coroutines.Coroutine
             if (conversion != null) {
                 conversion.cancel(conversion.files[conversion.progress.fileIndex])
             } else {
-                preparationScope.coroutineContext[Job]?.cancel()
-                requestPreparationInProgress = false
-                releaseRequestImagePayloads()
-                restoreUIState()
+                stopReplyFromProgress {
+                    preparationScope.coroutineContext[Job]?.cancel()
+                    requestPreparationInProgress = false
+                    releaseRequestImagePayloads()
+                    restoreUIState()
+                }
             }
         }
     }
     return preparationScope
+}
+
+/** Both the dialog and send-ring Stop use the existing conversation-ending funnel. */
+internal fun ChatSession.cancelPdfConversion(files: List<ChatInclude>, include: ChatInclude) {
+    val active = pdfSendConversion ?: return
+    // An old view never owns an attachment or controls from a later send.
+    if (active.files !== files) return
+    stopReplyFromProgress {
+        userRequestedStop = true
+        active.job.cancel()
+        killAllProcesses()
+        screen?.removePdfAfterCancelledConversion(include.id)
+        restoreUIState()
+    }
 }

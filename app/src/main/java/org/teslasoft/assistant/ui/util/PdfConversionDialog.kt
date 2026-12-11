@@ -32,8 +32,14 @@ class PdfConversionDialog(
             if (stopped) return
             dotsStep = (dotsStep + 1) % 4
             view.findViewById<TextView>(R.id.pdf_conversion_dots).text = ".".repeat(dotsStep)
-            renderTime()
             handler.postDelayed(this, view.resources.getInteger(R.integer.progress_dialog_dots_step_ms).toLong())
+        }
+    }
+    private val timer = object : Runnable {
+        override fun run() {
+            if (stopped) return
+            renderTime()
+            handler.postDelayed(this, 1000L)
         }
     }
     init {
@@ -63,6 +69,7 @@ class PdfConversionDialog(
         if (!dialog.isShowing) {
             dialog.show()
             handler.post(tick)
+            handler.postDelayed(timer, 1000L)
         }
     }
 
@@ -75,6 +82,7 @@ class PdfConversionDialog(
     private fun stopTicking() {
         stopped = true
         handler.removeCallbacks(tick)
+        handler.removeCallbacks(timer)
     }
     fun dismiss() { stopTicking(); dialog.dismiss() }
 }
