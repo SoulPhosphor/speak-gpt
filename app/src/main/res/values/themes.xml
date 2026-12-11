@@ -2258,6 +2258,43 @@
         <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
+    <!-- Dismissible inline explanation. Title is optional: omit it or mark it
+         gone for a body-only hint. Use the existing filled app buttons below
+         the text, Hide This Hint first and Close second; no corner X. -->
+    <style name="Widget.App.HintBox" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:layout_marginTop">@dimen/hint_box_top_gap</item>
+        <item name="android:padding">@dimen/hint_box_padding</item>
+        <item name="android:background">@drawable/bg_hint_box</item>
+    </style>
+
+    <style name="Widget.App.HintBox.Title" parent="Widget.App.Section.Title">
+        <item name="android:paddingTop">0dp</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:accessibilityHeading">true</item>
+    </style>
+
+    <style name="Widget.App.HintBox.Subtext" parent="Widget.App.Screen.Intro">
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+    </style>
+
+    <!-- Only use when a visible title precedes the subtext. -->
+    <style name="Widget.App.HintBox.Subtext.AfterTitle" parent="Widget.App.HintBox.Subtext">
+        <item name="android:layout_marginTop">@dimen/hint_box_text_gap</item>
+    </style>
+
+    <style name="Widget.App.HintBox.Notice" parent="Widget.App.Section.Hint">
+        <item name="android:paddingTop">0dp</item>
+        <item name="android:layout_marginTop">@dimen/hint_box_notice_gap</item>
+        <item name="android:textColor">?attr/colorError</item>
+    </style>
+
+    <style name="Widget.App.HintBox.Actions" parent="Widget.App.Dialog.Actions.EndRow">
+        <item name="android:layout_marginTop">@dimen/hint_box_actions_gap</item>
+    </style>
+
     <!-- Result notices (Stage 6A): sentences reporting what happened to
          named items in the last run, for example the Memory Scanner Tool's
          damaged-chat results. The holder spaces the group from what is above

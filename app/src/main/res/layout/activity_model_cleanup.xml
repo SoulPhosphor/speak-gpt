@@ -38,17 +38,41 @@
             android:orientation="vertical"
             android:paddingHorizontal="20dp">
 
-            <TextView
-                style="@style/Widget.App.Screen.Intro"
-                android:paddingTop="16dp"
-                android:text="@string/model_cleanup_explanation" />
+            <LinearLayout
+                android:id="@+id/model_cleanup_hint"
+                style="@style/Widget.App.HintBox">
 
-            <TextView
-                android:id="@+id/text_unchecked_endpoints"
-                style="@style/Widget.App.Section.Hint"
-                android:layout_marginTop="16dp"
-                android:textColor="?attr/colorError"
-                android:visibility="gone" />
+                <TextView
+                    style="@style/Widget.App.HintBox.Title"
+                    android:text="@string/model_cleanup_hint_title" />
+
+                <TextView
+                    style="@style/Widget.App.HintBox.Subtext.AfterTitle"
+                    android:text="@string/model_cleanup_explanation" />
+
+                <TextView
+                    android:id="@+id/text_unchecked_endpoints"
+                    style="@style/Widget.App.HintBox.Notice"
+                    android:visibility="gone" />
+
+                <org.teslasoft.assistant.ui.widgets.DialogActionRow
+                    style="@style/Widget.App.HintBox.Actions">
+
+                    <androidx.constraintlayout.helper.widget.Flow
+                        style="@style/Widget.App.Dialog.Actions.EndRowFlow"
+                        app:constraint_referenced_ids="btn_hide_model_cleanup_hint,btn_close_model_cleanup_hint" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_hide_model_cleanup_hint"
+                        style="@style/AppButton.Primary.Inline"
+                        android:text="@string/hint_box_hide" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_close_model_cleanup_hint"
+                        style="@style/AppButton.Primary.Inline"
+                        android:text="@string/btn_close" />
+                </org.teslasoft.assistant.ui.widgets.DialogActionRow>
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/text_report_generated"

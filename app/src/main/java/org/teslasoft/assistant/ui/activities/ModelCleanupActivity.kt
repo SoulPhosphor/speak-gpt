@@ -101,6 +101,7 @@ class ModelCleanupActivity : SettingsPageActivity() {
     private var screenData: ScreenData? = null
     private var scanning = false
     private var refreshGeneration = 0
+    private var hintClosedForVisit = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -108,6 +109,8 @@ class ModelCleanupActivity : SettingsPageActivity() {
         setContentView(R.layout.activity_model_cleanup)
         reportStore = ModelCleanupReportStore.get(this)
         bindViews()
+        hintClosedForVisit = savedInstanceState?.getBoolean(STATE_HINT_CLOSED) ?: false
+        configureHint()
         ttsCleanup = ViewModelProvider(this)[TtsModelCleanupViewModel::class.java]
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -140,6 +143,32 @@ class ModelCleanupActivity : SettingsPageActivity() {
 
         // Local-only reconciliation. This is intentionally not a scan.
         refreshFromLocal()
+    }
+
+    private fun configureHint() {
+        val hint = findViewById<View>(R.id.model_cleanup_hint)
+        val preferences = getSharedPreferences(PREFS_UI_HINTS, MODE_PRIVATE)
+        hint.visibility = if (hintClosedForVisit || preferences.getBoolean(KEY_HINT_HIDDEN, false)) {
+            View.GONE
+        } else {
+            View.VISIBLE
+        }
+        findViewById<MaterialButton>(R.id.btn_close_model_cleanup_hint).setOnClickListener {
+            hintClosedForVisit = true
+            hint.visibility = View.GONE
+        }
+        findViewById<MaterialButton>(R.id.btn_hide_model_cleanup_hint).setOnClickListener {
+            preferences.edit().putBoolean(KEY_HINT_HIDDEN, true).apply()
+            hintClosedForVisit = true
+            hint.visibility = View.GONE
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        // Rotation/process recreation is still the same screen visit. A new
+        // entry starts without this state, so Close only lasts for this visit.
+        outState.putBoolean(STATE_HINT_CLOSED, hintClosedForVisit)
     }
 
     private fun bindViews() {
@@ -566,5 +595,11 @@ class ModelCleanupActivity : SettingsPageActivity() {
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private companion object {
+        const val PREFS_UI_HINTS = "ui_hints"
+        const val KEY_HINT_HIDDEN = "model_cleanup_hint_hidden"
+        const val STATE_HINT_CLOSED = "model_cleanup_hint_closed_for_visit"
+    }
 
 }

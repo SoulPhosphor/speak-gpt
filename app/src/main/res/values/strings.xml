@@ -2102,6 +2102,8 @@
 
     <!-- User-triggered Model Cleanup. -->
     <string name="model_cleanup_title">Clean Up Models</string>
+    <string name="model_cleanup_hint_title">Keep Your Model Lists Up to Date</string>
+    <string name="hint_box_hide">Hide This Hint</string>
     <string name="model_cleanup_settings_subtitle">Checks for unavailable models in Favorites, Recent, Model Rules, and saved voice models</string>
     <string name="model_cleanup_explanation">This check looks at your Favorites, Recent models, Model Rules, and TTS models to see whether their models are currently available from their saved API endpoints.\n\nA model marked unavailable was not available when this report was generated. This does not necessarily mean the model has been permanently removed.\n\nYou can delete unavailable items or leave them as they are. Items you keep will remain marked as unavailable until a future check finds the model available again. Availability can change, and a provider may not always return complete or reliable model information.</string>
     <string name="model_cleanup_check">Check Available Models</string>

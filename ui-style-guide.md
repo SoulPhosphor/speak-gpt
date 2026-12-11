@@ -2032,6 +2032,32 @@ the plain line style. Spacing and text size live in `source_*`. Current user:
 the memory editor's User, Companion, Date, Last Message Date and Source
 Conversation lines under Tags.
 
+## Dismissible inline hints
+
+`Widget.App.HintBox` is a rounded, non-modal explanation on the page, using
+`bg_hint_box` and the `hint_box_*` dimensions. Its surface resolves
+`colorSurfaceContainerHigh`; `HintBox.Title` uses `colorOnSurface` and
+`HintBox.Subtext` uses `colorOnSurfaceVariant`. These are theme roles, not
+fixed screenshot colors. Both text styles inherit the shared typography.
+
+The title is optional: omit it or set it gone for a body-only box, using
+`HintBox.Subtext` with no leading gap. When a title is visible, follow it
+with `HintBox.Subtext.AfterTitle`. Optional live notices use `HintBox.Notice`
+before the actions.
+
+Place existing `AppButton.Primary.Inline` buttons at the bottom, **Hide This
+Hint** first and **Close** to its right. Use `DialogActionRow` with
+`HintBox.Actions` and the shared `Dialog.Actions.EndRowFlow` so the pair
+can wrap on narrow screens or with large text. There is no corner X.
+Close lasts for the screen visit (including configuration recreation);
+Hide This Hint persists across future visits and app restarts. The screen
+owns dismissal state and its preference key.
+
+Current user: Clean Up Models. Its full existing explanation and live
+unchecked-endpoint notice sit inside the hint; the report timestamp and
+Check Available Models button stay below it. This introduces shared styles;
+the screen's layout and dismissal behavior remain local.
+
 ## Clean Up Models result sections
 
 Each result section on Clean Up Models is a `Widget.App.Section.Title` heading,

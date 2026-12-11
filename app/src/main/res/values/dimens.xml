@@ -240,6 +240,13 @@
     <!-- How faint a control is while it cannot be used (a row with nothing
          selected yet). -->
     <item name="disabled_control_alpha" format="float" type="dimen">0.38</item>
+    <!-- Dismissible inline explanations (Widget.App.HintBox.*). -->
+    <dimen name="hint_box_corner_radius">20dp</dimen>
+    <dimen name="hint_box_padding">16dp</dimen>
+    <dimen name="hint_box_top_gap">16dp</dimen>
+    <dimen name="hint_box_text_gap">8dp</dimen>
+    <dimen name="hint_box_notice_gap">16dp</dimen>
+    <dimen name="hint_box_actions_gap">12dp</dimen>
     <!-- Clean Up Models result sections (Widget.App.ModelCleanup.*). -->
     <dimen name="model_cleanup_none_gap">8dp</dimen>
     <dimen name="model_cleanup_delete_gap">12dp</dimen>
