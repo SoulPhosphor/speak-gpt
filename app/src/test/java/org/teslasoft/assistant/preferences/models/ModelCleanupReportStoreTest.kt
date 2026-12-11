@@ -16,14 +16,14 @@ import org.robolectric.annotation.ConscryptMode
 class ModelCleanupReportStoreTest {
     @Test fun providerSnapshotsRoundTripAndPruneWithoutLosingTheModelReport() {
         val context = RuntimeEnvironment.getApplication()
-        val store = ModelCleanupReportStore.get(context)
+        val store = ModelCleanupReportStore.createForTest(context)
         val target = ModelIdentity("profile", "vendor/model")
         val snapshot = ProviderCleanupSnapshot("https://openrouter.ai/api/v1", "/models/{model}/endpoints",
             mapOf("venice" to "Venice", "other" to "Other Provider"))
         val report = ModelCleanupReport(generatedAtMillis = 123L, providerSnapshots = mapOf(target to snapshot),
             uncheckedProviderTargets = setOf(target), endpointLabels = mapOf("profile" to "My Profile"))
         store.save(report)
-        assertEquals(report, store.load())
+        assertEquals(report, ModelCleanupReportStore.createForTest(context).load())
         store.update { ModelCleanupPolicy.prune(it, setOf(target)) }
         assertEquals(report, store.load())
         store.update { ModelCleanupPolicy.prune(it, emptySet<ModelIdentity>()) }
@@ -39,7 +39,7 @@ class ModelCleanupReportStoreTest {
                 "unavailable":[{"endpoint_id":"ep","model_id":"vendor/model"}],
                 "provider_snapshots":[{"endpoint_id":"ep","model_id":"vendor/model","providers":null}]}""")
             .commit()
-        val report = ModelCleanupReportStore.get(context).load()
+        val report = ModelCleanupReportStore.createForTest(context).load()
         assertEquals(setOf(ModelIdentity("ep", "vendor/model")), report.unavailable)
         assertTrue(report.providerSnapshots.isEmpty())
         assertEquals(42L, report.generatedAtMillis)
@@ -52,7 +52,7 @@ class ModelCleanupReportStoreTest {
                 "unavailable":[{"endpoint_id":"ep","model_id":"vendor/speech"}],
                 "unchecked_endpoints":["ep"],"endpoint_labels":[{"endpoint_id":"ep","label":"Speech"}]}""")
             .commit()
-        val store = ModelCleanupReportStore.get(context)
+        val store = ModelCleanupReportStore.createForTest(context)
         val target = ModelIdentity("ep", "vendor/speech")
         val report = store.load()
         assertEquals(setOf(target), report.unavailable)

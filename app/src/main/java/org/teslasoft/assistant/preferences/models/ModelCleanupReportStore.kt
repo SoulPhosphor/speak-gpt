@@ -95,6 +95,8 @@ class ModelCleanupReportStore private constructor(context: Context) {
     companion object {
         private const val KEY_REPORT = "latest_report"
 
+        internal fun createForTest(context: Context): ModelCleanupReportStore = ModelCleanupReportStore(context)
+
         @Volatile private var instance: ModelCleanupReportStore? = null
 
         fun get(context: Context): ModelCleanupReportStore = instance ?: synchronized(this) {
