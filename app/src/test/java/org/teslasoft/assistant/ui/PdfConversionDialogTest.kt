@@ -66,10 +66,16 @@ class PdfConversionDialogTest {
             assertEquals(oldTime, dialog.findViewById<TextView>(R.id.pdf_conversion_total_time).text.toString())
             val reopened = PdfConversionDialog(activity, startedAt) { cancels++ }
             try {
+                val elapsedWhenReopened = SystemClock.elapsedRealtime() - startedAt
+                assertTrue("Reopening must include time while the dialog was closed", elapsedWhenReopened >= 5_000L)
                 reopened.render(PdfConversionProgress(listOf(8)))
                 val nextDialog = ShadowDialog.getLatestDialog()
                 assertEquals("Processing PDF", nextDialog.findViewById<TextView>(R.id.pdf_conversion_status).text.toString())
-                assertTrue(nextDialog.findViewById<TextView>(R.id.pdf_conversion_total_time).text.toString().contains("5s"))
+                assertEquals(
+                    activity.getString(R.string.summarizer_progress_total_time,
+                        org.teslasoft.assistant.util.summarizer.SummarizerProgress.duration(elapsedWhenReopened)),
+                    nextDialog.findViewById<TextView>(R.id.pdf_conversion_total_time).text.toString()
+                )
             } finally { reopened.dismiss() }
         } finally { renderer.dismiss(); owner.pause().stop().destroy() }
     }
