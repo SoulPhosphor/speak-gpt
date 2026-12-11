@@ -11,7 +11,7 @@ internal object GeminiPdfWire {
 
     data class Request(val url: String, val body: String, val streaming: Boolean)
 
-    fun prepare(url: String, body: String): Request? {
+    fun prepare(url: String, body: String, includeThoughts: Boolean = false): Request? {
         val uri = URI(url)
         if (!uri.host.equals(HOST, true)) return null
         val root = JSONObject(body)
@@ -57,7 +57,7 @@ internal object GeminiPdfWire {
                     callNames[id] = fn.getString("name")
                     parts.put(JSONObject().put("functionCall", JSONObject()
                         .put("id", id).put("name", fn.getString("name"))
-                        .put("args", JSONObject(fn.optString("arguments").ifBlank { "{}" })))
+                        .put("args", JSONObject(fn.optString("arguments").ifBlank { "{}" }))))
                     message.optJSONArray("reasoning_details")?.let { details ->
                         for (d in 0 until details.length()) {
                             val detail = details.getJSONObject(d)
@@ -116,6 +116,11 @@ internal object GeminiPdfWire {
             }) else thinking.put("thinkingLevel", effort)
             config.put("thinkingConfig", thinking)
         }
+        if (includeThoughts) {
+            val thinking = config.optJSONObject("thinkingConfig") ?: JSONObject()
+            thinking.put("includeThoughts", true)
+            config.put("thinkingConfig", thinking)
+        }
         if (config.length() > 0) native.put("generationConfig", config)
         root.optJSONArray("tools")?.takeIf { it.length() > 0 }?.let { tools ->
             val declarations = JSONArray()
@@ -152,8 +157,8 @@ internal object GeminiPdfWire {
 
     /** One mapper per HTTP response; streamed function-call indexes remain stable. */
     class Response(private val model: String) {
-        private var toolIndex = 0
-        private var hadTools = false
+        private val toolIndexes = mutableMapOf<Int, Int>()
+        private val candidatesWithTools = mutableSetOf<Int>()
         fun convert(body: String, streaming: Boolean): String {
             val root = JSONObject(body)
             if (root.has("error")) return root.toString()
@@ -164,6 +169,7 @@ internal object GeminiPdfWire {
             root.optJSONArray("candidates")?.let { candidates ->
                 for (i in 0 until candidates.length()) {
                     val candidate = candidates.getJSONObject(i)
+                    val candidateIndex = candidate.optInt("index", i)
                     val node = JSONObject()
                     if (!streaming) node.put("role", "assistant")
                     val text = StringBuilder()
@@ -175,7 +181,8 @@ internal object GeminiPdfWire {
                             val p = parts.getJSONObject(j)
                             if (p.has("text")) (if (p.optBoolean("thought")) thoughts else text).append(p.getString("text"))
                             p.optJSONObject("functionCall")?.let { fn ->
-                                val index = toolIndex++
+                                val index = toolIndexes.getOrDefault(candidateIndex, 0)
+                                toolIndexes[candidateIndex] = index + 1
                                 val call = JSONObject().put("id", fn.optString("id").ifBlank { "gemini-call-$index" })
                                     .put("type", "function").put("function", JSONObject().put("name", fn.getString("name"))
                                         .put("arguments", fn.optJSONObject("args")?.toString() ?: "{}"))
@@ -185,7 +192,7 @@ internal object GeminiPdfWire {
                                     signatures.put(JSONObject().put("type", "gemini.signature")
                                         .put("id", call.getString("id")).put("signature", it))
                                 }
-                                calls.put(call); hadTools = true
+                                calls.put(call); candidatesWithTools += candidateIndex
                             }
                         }
                     }
@@ -194,13 +201,16 @@ internal object GeminiPdfWire {
                     if (calls.length() > 0) node.put("tool_calls", calls)
                     if (signatures.length() > 0) node.put("reasoning_details", signatures)
                     val finish = candidate.optString("finishReason")
-                    choices.put(JSONObject().put("index", candidate.optInt("index", i))
+                    choices.put(JSONObject().put("index", candidateIndex)
                         .put(if (streaming) "delta" else "message", node)
                         .put("finish_reason", when {
                             finish.isBlank() -> JSONObject.NULL
                             finish == "MAX_TOKENS" -> "length"
-                            finish == "STOP" -> if (hadTools) "tool_calls" else "stop"
-                            else -> "content_filter"
+                            finish == "STOP" -> if (candidateIndex in candidatesWithTools) "tool_calls" else "stop"
+                            finish in setOf("SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII",
+                                "IMAGE_SAFETY", "IMAGE_PROHIBITED_CONTENT", "IMAGE_RECITATION") -> "content_filter"
+                            else -> throw IOException("Gemini ended the document request: $finish" +
+                                candidate.optString("finishMessage").takeIf { it.isNotBlank() }?.let { ": $it" }.orEmpty())
                         }))
                 }
             }

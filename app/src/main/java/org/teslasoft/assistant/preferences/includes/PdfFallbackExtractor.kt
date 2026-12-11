@@ -67,44 +67,44 @@ object PdfFallbackExtractor {
                     PdfRenderer(descriptor).use { renderer ->
                         onProgress(0, renderer.pageCount)
                         withEmbeddedReader(context, file) { readEmbedded ->
-                        for (index in 0 until renderer.pageCount) {
-                            coroutineContext.ensureActive()
-                            val nativeText = readEmbedded(index).trim()
-                            val pageText = if (isMeaningful(nativeText)) {
-                                usedEmbedded = true
-                                nativeText
-                            } else {
-                                usedOcr = true
-                                val pageRecognizer = recognizer ?: TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).also { recognizer = it }
-                                renderer.openPage(index).use { page ->
-                                    val scale = renderScale(page.width, page.height)
-                                    val bitmap = Bitmap.createBitmap(
-                                        max(1, (page.width * scale).toInt()),
-                                        max(1, (page.height * scale).toInt()),
-                                        Bitmap.Config.ARGB_8888
-                                    )
-                                    try {
-                                        // PdfRenderer draws only the page content onto
-                                        // the bitmap; an unfilled bitmap is transparent,
-                                        // which the recognizer reads as black, hiding
-                                        // dark text. Give the page a white background.
-                                        bitmap.eraseColor(Color.WHITE)
-                                        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                                        // ML Kit cannot cancel an in-flight page. Keep its bitmap
-                                        // alive until that task finishes; the caller can already
-                                        // cancel the send and use the composer meanwhile.
-                                        kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
-                                            pageRecognizer.process(InputImage.fromBitmap(bitmap, 0)).await().text.trim()
+                            for (index in 0 until renderer.pageCount) {
+                                coroutineContext.ensureActive()
+                                val nativeText = readEmbedded(index).trim()
+                                val pageText = if (isMeaningful(nativeText)) {
+                                    usedEmbedded = true
+                                    nativeText
+                                } else {
+                                    usedOcr = true
+                                    val pageRecognizer = recognizer ?: TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).also { recognizer = it }
+                                    renderer.openPage(index).use { page ->
+                                        val scale = renderScale(page.width, page.height)
+                                        val bitmap = Bitmap.createBitmap(
+                                            max(1, (page.width * scale).toInt()),
+                                            max(1, (page.height * scale).toInt()),
+                                            Bitmap.Config.ARGB_8888
+                                        )
+                                        try {
+                                            // PdfRenderer draws only the page content onto
+                                            // the bitmap; an unfilled bitmap is transparent,
+                                            // which the recognizer reads as black, hiding
+                                            // dark text. Give the page a white background.
+                                            bitmap.eraseColor(Color.WHITE)
+                                            page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                                            // ML Kit cannot cancel an in-flight page. Keep its bitmap
+                                            // alive until that task finishes; the caller can already
+                                            // cancel the send and use the composer meanwhile.
+                                            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                                                pageRecognizer.process(InputImage.fromBitmap(bitmap, 0)).await().text.trim()
+                                            }
+                                        } finally {
+                                            bitmap.recycle()
                                         }
-                                    } finally {
-                                        bitmap.recycle()
                                     }
                                 }
+                                coroutineContext.ensureActive()
+                                output += pageBlock(index + 1, pageText)
+                                onProgress(index + 1, renderer.pageCount)
                             }
-                            coroutineContext.ensureActive()
-                            output += pageBlock(index + 1, pageText)
-                            onProgress(index + 1, renderer.pageCount)
-                        }
                         }
                     }
                 }

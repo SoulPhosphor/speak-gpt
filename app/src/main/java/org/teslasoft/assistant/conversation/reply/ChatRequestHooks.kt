@@ -308,7 +308,8 @@ internal class ChatRequestHooks(context: Context, val state: ChatRequestState) {
                         // before dispatch and reaches the normal readable
                         // failed-request path.
                         augmentRequestWithNativePdfs(request)
-                        org.teslasoft.assistant.providers.gemini.GeminiPdfTransport.prepare(request)
+                        org.teslasoft.assistant.providers.gemini.GeminiPdfTransport.prepare(request,
+                            request.attributes.getOrNull(reasoningObservationAttribute)?.showReasoning == true)
                         proceed(request)
                     }
                 })
@@ -633,10 +634,11 @@ internal class ChatRequestHooks(context: Context, val state: ChatRequestState) {
         // hidden fixed paths avoid an unnecessary split-stream copy.
         val wantLearning = capability.support ==
             org.teslasoft.assistant.reasoning.ReasoningSupport.UNKNOWN
-        val wantDisplay = resolved.showReasoning &&
-            (capability.canReturnVisibleReasoning || wantLearning)
         val nativeGeminiPdf = request.url.host == org.teslasoft.assistant.providers.gemini.GeminiPdfWire.HOST &&
             state.requestContext.get()?.nativePdfs?.isNotEmpty() == true
+        val wantDisplay = resolved.showReasoning &&
+            (capability.canReturnVisibleReasoning || wantLearning ||
+                (nativeGeminiPdf && capability.isReasoningCapable))
         val wantContinuationState = (isOpenRouter || nativeGeminiPdf) && bodyHasTools &&
             capability.support != org.teslasoft.assistant.reasoning.ReasoningSupport.ABSENT
         val owner = if (request.attributes.contains(generationOwnerAttribute))

@@ -22,10 +22,10 @@ internal object GeminiPdfTransport {
     private data class Owner(val streaming: Boolean, val model: String)
     private val owner = AttributeKey<Owner>("GeminiPdfResponse")
 
-    fun prepare(request: HttpRequestBuilder) {
+    fun prepare(request: HttpRequestBuilder, includeThoughts: Boolean = false) {
         if (request.attributes.contains(owner)) return
         val text = (request.body as? TextContent)?.text ?: return
-        val native = GeminiPdfWire.prepare(request.url.buildString(), text) ?: return
+        val native = GeminiPdfWire.prepare(request.url.buildString(), text, includeThoughts) ?: return
         val key = request.headers[HttpHeaders.Authorization]?.removePrefix("Bearer ")
             ?: request.headers["x-api-key"] ?: request.headers["api-key"] ?: request.headers["x-goog-api-key"]
             ?: error("Gemini API key is missing")
@@ -36,6 +36,7 @@ internal object GeminiPdfTransport {
         request.attributes.put(owner, Owner(native.streaming, JSONObject(text).getString("model")))
     }
 
+    @OptIn(InternalAPI::class)
     fun install(config: HttpClientConfig<*>) {
         config.install("GeminiPdfResponses") {
             receivePipeline.intercept(HttpReceivePipeline.Before) { response ->

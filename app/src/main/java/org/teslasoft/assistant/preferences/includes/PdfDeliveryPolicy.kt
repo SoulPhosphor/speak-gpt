@@ -27,7 +27,7 @@ package org.teslasoft.assistant.preferences.includes
  * UNKNOWN or UNSUPPORTED capability always means local text.
  */
 object PdfDeliveryPolicy {
-    /** OpenAI and OpenRouter receive the PDF inline in the request body. */
+    /** Bound inline allocation on the phone, including the native Gemini adapter. */
     const val MAX_INLINE_BYTES = 20L * 1024L * 1024L
 
     fun hasNativeTransport(provider: PdfCapabilityProvider?): Boolean = maxNativeBytes(provider) > 0
@@ -47,8 +47,10 @@ object PdfDeliveryPolicy {
     fun useNative(
         provider: PdfCapabilityProvider?,
         capability: PdfCapability,
-        byteSize: Long
+        byteSize: Long,
+        pageCount: Int = 0
     ): Boolean = capability == PdfCapability.SUPPORTED &&
+        (provider != PdfCapabilityProvider.GEMINI || pageCount <= 1000) &&
         hasNativeTransport(provider) &&
         PdfRequestSerializer.canInline(byteSize, maxNativeBytes(provider))
 }

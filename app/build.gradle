@@ -274,6 +274,7 @@ dependencies {
 
     // JVM unit tests (app/src/test); run in CI via "gradlew test".
     testImplementation 'junit:junit:4.13.2'
+    testImplementation 'io.ktor:ktor-client-mock:2.3.12'
     // Exercise composer reparenting and synchronous Android focus callbacks,
     // including the API 36 screen-restore crash, without an arm64 emulator.
     testImplementation 'org.robolectric:robolectric:4.16'

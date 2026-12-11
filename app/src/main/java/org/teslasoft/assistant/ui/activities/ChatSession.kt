@@ -7079,7 +7079,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                         val useNative = PdfDeliveryPolicy.useNative(
                             provider,
                             resolvedPdf?.capability ?: PdfCapability.UNKNOWN,
-                            file.length()
+                            file.length(), include.pdfPageCount
                         )
                         if (useNative || snapshotPdfs) {
                             nativePdfs += if (snapshotPdfs) NativePdfPayload(include.id, include.fileName, "", file.length(), include.pdfPageCount)

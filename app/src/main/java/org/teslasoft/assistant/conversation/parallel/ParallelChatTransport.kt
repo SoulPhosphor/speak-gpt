@@ -34,7 +34,8 @@ internal class ParallelChatTransport(
         val chatBody = ParallelChatSnapshot.body(request)
         val path = a.parameters.getValue("parallel_chat_path").trimStart('/')
         val chatUrl = a.endpoint.trimEnd('/') + "/" + path
-        val nativePdf = org.teslasoft.assistant.providers.gemini.GeminiPdfWire.prepare(chatUrl, chatBody)
+        val nativePdf = org.teslasoft.assistant.providers.gemini.GeminiPdfWire.prepare(chatUrl, chatBody,
+            a.parameters[ParallelChatSnapshot.SHOW_REASONING] != "false")
         val nativeMapper = nativePdf?.let { org.teslasoft.assistant.providers.gemini.GeminiPdfWire.Response(a.modelId) }
         val body = nativePdf?.body ?: chatBody
         val key = credential(a)
