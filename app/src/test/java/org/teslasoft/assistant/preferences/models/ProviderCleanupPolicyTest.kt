@@ -7,6 +7,23 @@ import org.teslasoft.assistant.preferences.dto.FavoriteModelObject
 class ProviderCleanupPolicyTest {
     private fun only() = FavoriteModelObject("vendor/model", "profile", FavoriteModelObject.ROUTING_ONLY, "gone")
 
+    @Test fun choosingAutomaticRepairsRoutingButExplicitlyRemovingTheLastPinnedProviderStillDeletes() {
+        val draft = only().apply {
+            routingType = FavoriteModelObject.ROUTING_AUTOMATIC
+            favoriteProviders = listOf("gone")
+            providerOrder = listOf("gone")
+            reasoningEffort = "high"
+        }
+        val repaired = ProviderCleanupPolicy.fromEditor(draft, setOf("live"))!!
+        assertEquals(FavoriteModelObject.ROUTING_AUTOMATIC, repaired.routingType)
+        assertTrue(repaired.selectedProvider.isEmpty())
+        assertTrue(repaired.providerOrder.isEmpty())
+        assertTrue(repaired.favoriteProviders.isEmpty())
+        assertEquals("high", repaired.reasoningEffort)
+        assertNull(ProviderCleanupPolicy.withoutUnavailable(draft, setOf("live")))
+        assertEquals("gone", draft.selectedProvider)
+    }
+
     @Test fun onlyModeKeepsOtherSavedProvidersAndRepairsTheMissingDefault() {
         val original = only().apply {
             favoriteProviders = listOf("Gone", "live", "backup")

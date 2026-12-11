@@ -2089,6 +2089,9 @@ Provider edits reuse Choose Provider in its cleanup-only draft mode, scoped
 to the exact favorite and job. Saving applies provider changes; backing out
 does not write them. Removal of the final saved provider also removes that
 favorite, using the same confirmation as an individual model removal.
+Explicitly saving Automatic routing repairs and retains the favorite even
+without pinned providers; it is distinct from pressing Remove Unavailable
+Provider to remove the last saved provider.
 
 `ModelCleanupRemovalDialog` uses the existing two-button Cancel / Okay
 layout and hint-toggle row, no message/subtext, with the title

@@ -667,7 +667,7 @@ class ModelCleanupActivity : SettingsPageActivity() {
             result.getStringExtra(ChooseProviderActivity.EXTRA_DISCOVERY_PATH).orEmpty(),
             available.associateWith(names::displayName))
         val scoped = ProviderCleanupFavorite(ModelPickerScope.from(result.getStringExtra(ChooseProviderActivity.EXTRA_SCOPE)), expected)
-        val updated = ProviderCleanupPolicy.withoutUnavailable(draft, snapshot.available)
+        val updated = ProviderCleanupPolicy.fromEditor(draft, snapshot.available)
         val save = { saveProviderChange(scoped, updated, snapshot, null) }
         if (updated == null) ModelCleanupRemovalDialog.show(this, expected.modelId, save) else save()
     }

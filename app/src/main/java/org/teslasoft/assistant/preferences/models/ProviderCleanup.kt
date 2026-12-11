@@ -51,6 +51,21 @@ object ProviderCleanupPolicy {
     fun missing(favorite: FavoriteModelObject, available: Set<String>): List<String> =
         selected(favorite).filter { slug -> available.none { it.equals(slug, true) } }
 
+    /** Choosing Automatic in the editor explicitly permits the live provider
+     *  pool; it repairs routing even with no pinned providers. The Remove
+     *  Unavailable Provider button still uses the separate removal policy. */
+    fun fromEditor(favorite: FavoriteModelObject, available: Set<String>): FavoriteModelObject? {
+        if (favorite.routingType != FavoriteModelObject.ROUTING_AUTOMATIC) {
+            return withoutUnavailable(favorite, available)
+        }
+        return favorite.copy().also { updated ->
+            updated.selectedProvider = ""
+            updated.providerOrder = emptyList()
+            updated.favoriteProviders = updated.favoriteProviders.filter { slug -> available.any { it.equals(slug, true) } }
+            updated.ignoredProviders = updated.ignoredProviders.filter { slug -> available.any { it.equals(slug, true) } }
+        }
+    }
+
     /** Null explicitly means removing this favorite after confirmation. */
     fun withoutUnavailable(favorite: FavoriteModelObject, available: Set<String>): FavoriteModelObject? {
         val removed = missing(favorite, available)

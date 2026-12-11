@@ -8,6 +8,22 @@ import org.teslasoft.assistant.preferences.models.ProviderCleanupPolicy
 class ProviderCleanupPersistenceTest {
     private fun only(provider: String) = FavoriteModelObject("model", "profile", FavoriteModelObject.ROUTING_ONLY, provider)
 
+    @Test fun savingAutomaticKeepsTheFavoriteAndItsSettingsWithoutRequiringPinnedProviders() {
+        val preferences = FakeSharedPreferences()
+        val favorites = FavoriteModelsPreferences.createSeparateForTest(preferences, { setOf("profile") })
+        favorites.addFavoriteModel(only("gone").apply { reasoningEffort = "high"; temperature = 0.6f })
+        val expected = favorites.getFavorite("model", "profile")!!
+        val draft = expected.copy().apply { routingType = FavoriteModelObject.ROUTING_AUTOMATIC }
+        val replacement = ProviderCleanupPolicy.fromEditor(draft, setOf("live"))!!
+        assertTrue(favorites.applyProviderCleanup(expected, replacement))
+        val reopened = FavoriteModelsPreferences.createSeparateForTest(preferences, { setOf("profile") })
+        val saved = reopened.getFavorite("model", "profile")!!
+        assertEquals(FavoriteModelObject.ROUTING_AUTOMATIC, saved.routingType)
+        assertTrue(saved.selectedProvider.isEmpty())
+        assertEquals("high", saved.reasoningEffort)
+        assertEquals(0.6f, saved.temperature)
+    }
+
     @Test fun cleanupPersistsProvidersWithoutErasingPinsOrUnrelatedSettingsSavedDuringEditing() {
         val preferences = FakeSharedPreferences()
         val favorites = FavoriteModelsPreferences.createSeparateForTest(preferences, { setOf("profile") })
