@@ -575,7 +575,8 @@ object MemorySeedCodec {
             memoryTypes = memoryTypes,
             analysisBookmarks = analysisBookmarks,
             scanProgress = scanProgress,
-            memoryHandlingPreferences = memoryHandling
+            memoryHandlingPreferences = memoryHandling,
+            pendingReviews = each(root, "pending_reviews").map { PendingReviewCodec.decode(it.toString()) }
         )
     }
 
@@ -674,6 +675,9 @@ object MemorySeedCodec {
             }
         })
 
+        root.put("pending_reviews", JSONArray().apply {
+            data.pendingReviews.forEach { put(JSONObject(PendingReviewCodec.encode(it))) }
+        })
         root.put("memories", JSONArray().apply {
             data.memories.forEach { m ->
                 put(JSONObject().apply {

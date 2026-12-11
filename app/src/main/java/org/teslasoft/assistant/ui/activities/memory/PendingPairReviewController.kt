@@ -119,6 +119,14 @@ internal class PendingPairReviewController(
         running = true
         refresh()
         runWork {
+            if (action == PendingPairAction.SAVE && record != null &&
+                PendingReviewStorage(MemoryStore.getInstance(activity)).read(record.memoryId) != null) {
+                activity.runOnUiThread {
+                    PendingReviewApproval.save(activity,record.memoryId,
+                        lock = { value -> running = value; refresh() }, refresh = reload, pair = snapshot, success = finish)
+                }
+                return@runWork
+            }
             val input = when (action) {
                 PendingPairAction.EDIT -> record?.let { MemoryTokenBudget.Input.forEdit(it, content.orEmpty(), it.tagsJson) }
                 PendingPairAction.SAVE -> record?.let { MemoryTokenBudget.Input.from(it) }

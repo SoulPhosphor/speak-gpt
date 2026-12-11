@@ -1,0 +1,18 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/Widget.App.PendingReview.Panel">
+    <LinearLayout style="@style/Widget.App.PendingReview.Row">
+        <TextView android:id="@+id/review_member_status" style="@style/Widget.App.PendingReview.Heading" />
+        <ImageButton android:id="@+id/review_restore_member" style="@style/Widget.App.PendingReview.Icon" android:src="@drawable/ic_history" android:contentDescription="@string/pending_review_restore_text" />
+        <ImageButton android:id="@+id/review_edit_member" style="@style/Widget.App.PendingReview.Icon" android:contentDescription="@string/pending_review_edit" />
+        <ImageButton android:id="@+id/review_remove_member" style="@style/Widget.App.PendingReview.Icon" android:src="@drawable/ic_link_off" android:contentDescription="@string/pending_review_remove" />
+    </LinearLayout>
+    <TextView style="@style/Widget.App.PendingReview.Label" android:text="@string/memory_field_title" android:labelFor="@+id/review_member_title" />
+    <EditText android:id="@id/review_member_title" style="@style/Widget.App.PendingReview.TitleField" android:inputType="textCapSentences|textMultiLine" />
+    <TextView style="@style/Widget.App.PendingReview.Label" android:text="@string/mem_edit_label_content" android:labelFor="@+id/review_member_body" />
+    <EditText android:id="@id/review_member_body" style="@style/Widget.App.PendingReview.Text" android:inputType="textCapSentences|textMultiLine" />
+    <org.teslasoft.assistant.ui.widgets.SegmentedPill android:id="@+id/review_decisions" style="@style/Widget.App.PendingReview.Pill">
+        <TextView android:id="@+id/review_keep" style="@style/Widget.App.PendingReview.Option" android:text="@string/pending_review_keep" />
+        <TextView android:id="@+id/review_middle" style="@style/Widget.App.PendingReview.Option" />
+        <TextView android:id="@+id/review_delete" style="@style/Widget.App.PendingReview.Option" android:text="@string/pending_review_delete" />
+    </org.teslasoft.assistant.ui.widgets.SegmentedPill>
+    <TextView android:id="@+id/review_decision_help" style="@style/Widget.App.PendingReview.Hint" />
+</LinearLayout>

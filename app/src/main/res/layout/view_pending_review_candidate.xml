@@ -1,0 +1,11 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/Widget.App.PendingReview.PickerResult">
+    <TextView android:id="@+id/review_candidate_meta" style="@style/Widget.App.Field.Hint" />
+    <LinearLayout style="@style/Widget.App.PendingReview.Row">
+        <com.google.android.material.checkbox.MaterialCheckBox android:id="@+id/review_candidate_check" style="@style/Widget.App.MemoryBrowser.SelectionCheckBox" />
+        <LinearLayout style="@style/Widget.App.PendingReview.Column">
+            <TextView android:id="@+id/review_candidate_title" style="@style/Widget.App.Field.Label" />
+            <TextView android:id="@+id/review_candidate_body" style="@style/Widget.App.Section.Hint" />
+            <TextView android:id="@+id/review_candidate_status" style="@style/Widget.App.PendingReview.Hint" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

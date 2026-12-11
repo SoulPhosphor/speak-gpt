@@ -94,6 +94,7 @@ class MemoryRowAdapter(
 ) : BaseAdapter() {
 
     interface OnRowListener {
+        fun editablePendingCard(row: MemoryRow, parent: ViewGroup?): View? = null
         fun onSelectionToggle(row: MemoryRow) {}
         fun onClick(row: MemoryRow)
         fun onAction(row: MemoryRow, anchor: View)
@@ -193,6 +194,7 @@ class MemoryRowAdapter(
         }
 
         if (rows[position].pendingCard) {
+            listener?.editablePendingCard(rows[position], parent)?.let { return it }
             return bindPendingCard(rows[position], convertView, parent)
         }
 

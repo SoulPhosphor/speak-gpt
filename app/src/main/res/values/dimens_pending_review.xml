@@ -1,0 +1,7 @@
+<resources>
+    <dimen name="pending_review_padding">12dp</dimen>
+    <dimen name="pending_review_gap">8dp</dimen>
+    <dimen name="pending_review_section_gap">16dp</dimen>
+    <dimen name="pending_review_divider">1dp</dimen>
+    <dimen name="pending_review_touch_target">48dp</dimen>
+</resources>

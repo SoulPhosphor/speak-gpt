@@ -1,0 +1,37 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/Widget.App.PendingReview.Stack">
+    <LinearLayout style="@style/Widget.App.PendingReview.Row">
+        <LinearLayout style="@style/Widget.App.PendingReview.Column">
+            <TextView style="@style/Widget.App.Dropdown.CanonicalLabel" android:text="@string/mem_edit_label_scope" android:labelFor="@+id/review_scope" />
+            <TextView android:id="@id/review_scope" style="@style/Widget.App.Dropdown.CanonicalValue" android:layout_width="match_parent" />
+        </LinearLayout>
+        <LinearLayout style="@style/Widget.App.PendingReview.Column.Following">
+            <TextView style="@style/Widget.App.Dropdown.CanonicalLabel" android:text="@string/mem_edit_label_type" android:labelFor="@+id/review_type" />
+            <TextView android:id="@id/review_type" style="@style/Widget.App.Dropdown.CanonicalValue" android:layout_width="match_parent" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/review_targets_section" style="@style/Widget.App.PendingReview.Stack">
+        <TextView style="@style/Widget.App.PendingReview.Label" android:text="@string/pending_review_associated" android:labelFor="@+id/review_targets" />
+        <TextView android:id="@id/review_targets" style="@style/Widget.App.Dropdown.CanonicalValue" android:layout_width="match_parent" android:text="@string/mem_dropdown_select" />
+        <com.google.android.material.chip.ChipGroup android:id="@+id/review_target_chips" style="@style/Widget.App.Chip.Group" />
+    </LinearLayout>
+    <TextView style="@style/Widget.App.PendingReview.Label" android:text="@string/memory_field_title" android:labelFor="@+id/review_title" />
+    <EditText android:id="@id/review_title" style="@style/Widget.App.PendingReview.TitleField" android:inputType="textCapSentences|textMultiLine" />
+    <TextView style="@style/Widget.App.PendingReview.Label" android:text="@string/mem_edit_label_content" android:labelFor="@+id/review_body" />
+    <EditText android:id="@id/review_body" style="@style/Widget.App.PendingReview.Text" android:inputType="textCapSentences|textMultiLine" />
+    <TextView style="@style/Widget.App.PendingReview.Label" android:text="@string/pending_review_tags" />
+    <com.google.android.material.chip.ChipGroup android:id="@+id/review_tags" style="@style/Widget.App.Chip.Group" />
+    <LinearLayout style="@style/Widget.App.TagEntry.Row">
+        <FrameLayout style="@style/Widget.App.TagEntry.Frame">
+            <EditText android:id="@+id/review_tag_input" style="@style/Widget.App.TagEntry.Input" android:hint="@string/pending_review_add_tag" android:inputType="textCapWords" />
+        </FrameLayout>
+        <com.google.android.material.button.MaterialButton android:id="@+id/review_add_tag" style="@style/AppButton.Primary.TagEntry" android:text="@string/btn_add" />
+    </LinearLayout>
+    <LinearLayout style="@style/Widget.App.PendingReview.Actions">
+        <TextView style="@style/Widget.App.PendingReview.Heading" android:text="@string/pending_review_vibe" android:labelFor="@+id/review_vibe" />
+        <LinearLayout android:id="@+id/review_importance_row" style="@style/Widget.App.PendingReview.Row" android:layout_width="wrap_content">
+            <TextView style="@style/Widget.App.PendingReview.ImportanceLabel" android:text="@string/mem_edit_label_importance" android:labelFor="@+id/review_importance" />
+            <TextView android:id="@id/review_importance" style="@style/Widget.App.PendingReview.Importance" />
+        </LinearLayout>
+    </LinearLayout>
+    <EditText android:id="@id/review_vibe" style="@style/Widget.App.PendingReview.VibeField" android:inputType="textCapSentences|textMultiLine" />
+</LinearLayout>

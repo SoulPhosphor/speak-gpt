@@ -2463,6 +2463,41 @@ The map action opens a read-only Icon Legend using `App.MaterialAlertDialog`,
 shared Row.Icon/Title typography, and a single right-aligned
 `AppButton.Primary.DialogAction` in `Widget.App.Dialog.Actions.EndRow`.
 
+### Pending review form and selection
+
+Pending review uses native `view_pending_review_card.xml` and the shared
+`view_pending_review_fields.xml` form. Normal Memories/Archived browser rows
+retain their existing layout. Specialized roleplay Pending/card placement and
+Pending-pair controls remain in their own workflows.
+
+| Component | Shared family / necessary placement variant |
+| --- | --- |
+| Outer card | `MemoryBrowser.Card` via `PendingReview.Card` |
+| Scope, Type, targets | `Dropdown.CanonicalLabel` / `CanonicalValue`, opened by `AppDropdown`; stacked controls fill their column |
+| Title and Memory | `Field.Label.AfterRow`, `Field.Box.MemoryTitle`, `Field.Box`; Pending variants make the title initially one line and the complete body grow |
+| Tags and target chips | `Chip.Group`, `Chip.Removable`, `TagEntry.*`, `AppButton.Primary.TagEntry` |
+| Vibe and Importance | `Field.Box.MemoryVibe` variant grows from one to five lines, then scrolls; canonical signed Importance dropdown shares the Vibe heading |
+| Save / Discard | `AppButton.Primary.Inline` / `AppButton.Destructive.Inline`, immediately after the form and before review cards |
+| Related card | `PendingReview.Panel`, theme `colorSurfaceContainer` with the existing outline/corners, without stripes |
+| Decisions | `SegmentedPill` / `.Option` with wrapping/touch-target variants; explanation below the current selection |
+| Restore / pencil / removal | `QuickTile.EditButton` variant with 48dp touch targets and no filled icon background |
+| Picker | Shared `ActionBar`, scrolling RecyclerView controls/results, stationary themed footer with Primary/Destructive buttons |
+
+Active cards use **Keep / Retire / Delete**. Archived and Retired cards use
+**Keep / Connect / Delete**, retaining inactive status and previous history.
+The interface calls stored Superseded records **Retired**. Keep is always the
+default and adds no new history connection. Restore on a related card resets
+only its title/text. Full-editor changes remain staged with the Pending record.
+No word/token meters appear in this form or picker; full-input validation still
+runs before the atomic save. The Importance setting hides its control without
+changing the stored rating. No default-expansion preference is introduced.
+
+`styles_pending_review.xml` owns the new structural variants and theme surfaces;
+`dimens_pending_review.xml` owns their spacing. JVM layout and presentation tests
+and Android review UI/store tests cover the controls, draft restoration, atomic
+mixed decisions and picker interactions. Physical Pixel 8 visual review remains
+separate from automated layout checks.
+
 ### Memory token usage
 
 `Widget.App.MemoryTokens` is the shared vertical word/token/bar meter.
