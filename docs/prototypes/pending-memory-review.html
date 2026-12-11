@@ -19,6 +19,7 @@
 .picker-inner{flex:1;min-height:0;width:100%;overflow-y:auto;overscroll-behavior:contain;padding:15px 14px 22px}
 .picker-footer{position:relative;inset:auto;flex:none;width:100%;padding:12px max(16px,calc((100vw - 432px)/2)) calc(12px + env(safe-area-inset-bottom, 0px));box-shadow:0 -5px 18px #0005}
 .picker-footer .action{flex:1;min-width:0;max-width:208px;padding:0 10px}
+.pending-save-hint{font-size:11px;line-height:1.4;color:var(--muted);margin-top:8px;text-align:center}
 </style>
 </head>
 <body>
@@ -37,6 +38,9 @@
   <div class="field"><div class="fieldlabel">Tags</div><div class="tag-list" id="taglist"><span class="tag">Birthday <button class="remove" aria-label="Remove Birthday tag" onclick="this.parentElement.remove();mainChanged()"><svg class="ico" viewBox="0 0 24 24"><path d="m18 6-12 12M6 6l12 12"/></svg></button></span><span class="tag">Celebrations <button class="remove" aria-label="Remove Celebrations tag" onclick="this.parentElement.remove();mainChanged()"><svg class="ico" viewBox="0 0 24 24"><path d="m18 6-12 12M6 6l12 12"/></svg></button></span></div><div class="addtag"><input class="control" id="tagInput" placeholder="Add a tag..."/><button class="sm-outline" id="addTag"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add</button></div></div>
   <div class="viberow"><label class="fieldlabel" for="vibe" style="margin:0">Vibe</label><div class="impgroup"><label class="fieldlabel" for="importance">Importance</label><div class="select-wrap"><select id="importance" class="control"><option>-2</option><option>-1</option><option>0</option><option selected>+1</option><option>+2</option><option>+3</option></select><svg class="ico" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div></div></div>
   <textarea class="control vibe-control trackmain" id="vibe" rows="1">Happy and nostalgic.</textarea>
+  <!-- These actions resolve the Pending Memory AND all its staged review decisions. -->
+  <div class="bottom" id="pendingActions"><button id="discard" class="action discard">Discard</button><button id="save" class="action save">Save</button></div>
+  <div class="pending-save-hint hidden" id="pendingSaveHint">Save also applies the review decisions below.</div>
   <hr class="divider"/>
   <div id="compactReview" class="compact-review hidden"><strong>Compare Existing Memories</strong><button class="compact-add" id="addEmpty" type="button" aria-label="Add memories to review">+ Add</button></div>
   <div class="reviewsection" id="reviewSection">
@@ -63,7 +67,6 @@
     <button id="addReview" class="addreview"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add to Review</button>
     <div class="reviewfoot">Review choices and edits stay with this Pending Memory until you save or discard it.</div>
   </div>
-  <div class="bottom"><button id="discard" class="action discard">Discard</button><button id="save" class="action save">Save</button></div>
 </section>
 <div class="banner">Design mockup · Example data only · No memories are changed</div>
 </div>
@@ -122,6 +125,7 @@ function refreshSection(){
   $('#compactReview').classList.toggle('hidden',count!==0);
   $('#reviewSection').classList.toggle('hidden',count===0);
   $('#review-count').textContent='('+count+')';
+  $('#pendingSaveHint').classList.toggle('hidden',count===0);
   $('#showEmpty').classList.toggle('active',count===0);
   $('#showWithMatches').classList.toggle('active',count>0);
 }
