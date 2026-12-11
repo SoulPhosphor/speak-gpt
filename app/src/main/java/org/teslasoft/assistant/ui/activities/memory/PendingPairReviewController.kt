@@ -31,7 +31,8 @@ internal class PendingPairReviewController(
     private class Editor(val record: MemoryRecord, val panel: View, val field: EditText,
         val meter: MemoryTokenMeter, val save: View, val cancel: View)
 
-    fun bindCard(card: LinearLayout, record: MemoryRecord) {
+    fun bindCard(card: LinearLayout, source: MemoryRecord) {
+        val record=snapshot.displayed(source)
         val actions = activity.layoutInflater.inflate(R.layout.view_pending_pair_actions, card, false)
         card.addView(actions)
         val editor = Editor(record, actions.findViewById(R.id.pair_editor), actions.findViewById(R.id.pair_content),

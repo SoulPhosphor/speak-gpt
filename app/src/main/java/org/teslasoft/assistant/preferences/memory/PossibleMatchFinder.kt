@@ -110,9 +110,10 @@ object PossibleMatchFinder {
             )
         }
 
-        val doc = RetrievalDocument.semanticDocument(
-            draft.content, draft.embeddingText, parseTags(draft.tagsJson)
-        )
+        val current = store.getMemory(draftId)
+        val comparison = draft.copy(embeddingText = if (current != null) current.embeddingText else draft.embeddingText)
+        val doc = org.teslasoft.assistant.preferences.memory.librarian.MemoryTokenBudget.Input
+            .forEdit(current, comparison).document()
         val queryVec = librarian.embedComparisonCached(doc)
             ?: run {
                 return Result(

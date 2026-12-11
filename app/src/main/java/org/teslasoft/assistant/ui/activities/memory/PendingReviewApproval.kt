@@ -19,7 +19,7 @@ internal object PendingReviewApproval {
                 val drafts = PendingReviewStorage(store)
                 val review = drafts.read(id)
                 if (review == null) { activity.runOnUiThread { lock(false); refresh() }; return@run }
-                if (!drafts.sourcesHold(review) || pair != null && !pair.holds(store::getMemory) { key -> store.relationshipHintsForDraft(key).map { it.memoryId }.toSet() }) {
+                if (!drafts.sourcesHold(review) || pair != null && (!pair.holds(store::getMemory) { key -> store.relationshipHintsForDraft(key).map { it.memoryId }.toSet() } || !pair.holdsDrafts(drafts::read))) {
                     activity.runOnUiThread { lock(false); stale(activity, id, refresh) }; return@run
                 }
                 val version = drafts.libraryVersion()
@@ -38,8 +38,11 @@ internal object PendingReviewApproval {
                 if (next.revision != review.revision) {
                     activity.runOnUiThread { lock(false); refresh() }; return@run
                 }
-                val prepared = listOf(review.original to review.edited) + review.members
-                    .filter { it.decision != ReviewDecision.DELETE }.map { it.original to it.edited }
+                val prepared = (listOf(review.original to review.edited) + review.members
+                    .filter { it.decision != ReviewDecision.DELETE }.map { it.original to it.edited }).map { (original,edited) ->
+                        val current=store.getMemory(original.memoryId) ?: original
+                        current to edited.copy(embeddingText=current.embeddingText)
+                    }
                 if (prepared.any { it.second.content.isBlank() }) {
                     activity.runOnUiThread { lock(false); android.widget.Toast.makeText(activity,R.string.mem_edit_required,android.widget.Toast.LENGTH_LONG).show() }; return@run
                 }
@@ -57,8 +60,9 @@ internal object PendingReviewApproval {
                                     fits = { m ->
                                         // An embedding model switch during confirmation invalidates the measured allowance.
                                         check(EmbeddingTokenCounter.reader(activity)?.modelKey == reader?.modelKey)
-                                        prepared.any { (_, edited) -> edited.memoryId == m.memoryId &&
-                                            edited.content == m.content && edited.tagsJson == m.tagsJson }
+                                        // Derived hints may change without a source edit.
+                                        // Measure the exact commit document inside this transaction.
+                                        reader?.measure(MemoryTokenBudget.Input.forEdit(store.getMemory(m.memoryId),m))?.fits != false
                                     }, expectedPair = pair)
                                 activity.runOnUiThread {
                                     lock(false)

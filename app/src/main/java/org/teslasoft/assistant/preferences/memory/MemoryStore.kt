@@ -7807,7 +7807,9 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
             val related = getMemory(relatedId)?.takeIf { it.status == "draft" } ?: return null
             val result = PendingPairSnapshot(proposal, related, listOf(proposalId, relatedId).associateWith {
                 relationshipHintsForDraft(it).map { hint -> hint.memoryId }.toSet()
-            })
+            }, listOf(proposalId, relatedId).mapNotNull { id ->
+                PendingReviewStorage(this).read(id)?.let { id to it }
+            }.toMap())
             db.setTransactionSuccessful()
             return result
         } finally { db.endTransaction() }
@@ -7819,7 +7821,8 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
         snapshot: PendingPairSnapshot,
         action: PendingPairAction,
         chosenId: String? = null,
-        content: String? = null
+        content: String? = null,
+        importance: Int? = null
     ): ResolutionResult {
         val db = writableDatabase
         db.beginTransaction()
@@ -7827,12 +7830,24 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
             if (!snapshot.holds(::getMemory) { id -> relationshipHintsForDraft(id).map { it.memoryId }.toSet() }) {
                 return ResolutionResult.StaleSelection
             }
+            val reviews=PendingReviewStorage(this)
+            if (!snapshot.holdsDrafts(reviews::read)) return ResolutionResult.StaleSelection
             if (action != PendingPairAction.KEEP_BOTH && chosenId !in snapshot.ids) return ResolutionResult.StaleSelection
+            // A staged review owns the complete approval; this legacy pair
+            // operation must never activate only its unedited source record.
+            if (action == PendingPairAction.SAVE && chosenId in snapshot.reviewDrafts) return ResolutionResult.StaleSelection
             when (action) {
                 PendingPairAction.KEEP_BOTH -> Unit
                 PendingPairAction.EDIT -> {
-                    require(!content.isNullOrBlank())
-                    updateMemory(getMemory(chosenId!!)!!.copy(content = content), null)
+                    require(content?.isNotBlank() != false && (content != null || importance != null))
+                    require(importance == null || importance in -2..3)
+                    val review=snapshot.reviewDrafts[chosenId]
+                    if (review != null) reviews.write(review.copy(edited=review.edited.copy(
+                        content=content ?: review.edited.content, importance=importance ?: review.edited.importance)))
+                    else {
+                        val prior=getMemory(chosenId!!)!!
+                        updateMemory(prior.copy(content=content ?: prior.content,importance=importance ?: prior.importance),null)
+                    }
                 }
                 PendingPairAction.DISCARD -> deleteMemoryTx(db, chosenId!!)
                 PendingPairAction.SAVE -> if (!activateProposalTx(db, chosenId!!)) return ResolutionResult.StaleSelection
@@ -7924,7 +7939,8 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
         db.beginTransaction()
         try {
             val reviews = PendingReviewStorage(this)
-            if (expectedPair != null && !expectedPair.holds(::getMemory) { id -> relationshipHintsForDraft(id).map { it.memoryId }.toSet() }) return ResolutionResult.StaleSelection
+            if (expectedPair != null && (!expectedPair.holds(::getMemory) { id -> relationshipHintsForDraft(id).map { it.memoryId }.toSet() } ||
+                !expectedPair.holdsDrafts(reviews::read))) return ResolutionResult.StaleSelection
             val stored = reviews.read(shown.id) ?: return ResolutionResult.StaleProposal
             if (stored != shown || reviews.libraryVersion() != libraryVersion) return ResolutionResult.StaleSelection
             val parent = getMemory(shown.id)?.takeIf { it.status == "draft" } ?: return ResolutionResult.StaleProposal
@@ -8029,6 +8045,7 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
         val db = writableDatabase
         db.beginTransaction()
         try {
+            if (PendingReviewStorage(this).read(proposalId) != null) return ResolutionResult.StaleSelection
             if (!reviewSnapshotHolds(expected)) return ResolutionResult.StaleSelection
             if (editedOld != null && !resolutionTargetsAreFiled(listOf(editedOld.memoryId), proposalId)) return ResolutionResult.StaleSelection
             if (!activateProposalTx(db, proposalId)) return ResolutionResult.StaleProposal
@@ -8080,6 +8097,7 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
         val db = writableDatabase
         db.beginTransaction()
         try {
+            if (PendingReviewStorage(this).read(proposalId) != null) return ResolutionResult.StaleSelection
             if (!reviewSnapshotHolds(expected)) return ResolutionResult.StaleSelection
             if (!resolutionTargetsAreFiled(oldMemoryIds, proposalId)) return ResolutionResult.StaleSelection
             if (!activateProposalTx(db, proposalId)) return ResolutionResult.StaleProposal
@@ -8111,6 +8129,7 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
         val db = writableDatabase
         db.beginTransaction()
         try {
+            if (PendingReviewStorage(this).read(proposalId) != null) return ResolutionResult.StaleSelection
             if (!reviewSnapshotHolds(expected)) return ResolutionResult.StaleSelection
             if (!resolutionTargetsAreFiled(oldMemoryIds, proposalId)) return ResolutionResult.StaleSelection
             if (!activateProposalTx(db, proposalId)) return ResolutionResult.StaleProposal

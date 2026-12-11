@@ -93,6 +93,8 @@ class MemoryPossibleMatchReviewActivity : SettingsPageActivity() {
     private var preferences: Preferences? = null
     private var chatId: String = ""
     private var draftId: String = ""
+    private var shownReview: org.teslasoft.assistant.preferences.memory.PendingReview? = null
+    private var shownPairSnapshot: PendingPairSnapshot? = null
 
     private var actionBar: ConstraintLayout? = null
     private var btnBack: ImageButton? = null
@@ -201,6 +203,7 @@ class MemoryPossibleMatchReviewActivity : SettingsPageActivity() {
             val pair = openedNow?.selected?.takeIf { it.reviewOnly }?.let {
                 store.capturePendingPair(draftId, it.memoryId)
             }
+            val review=pair?.reviewDrafts?.get(draftId) ?: org.teslasoft.assistant.preferences.memory.PendingReviewStorage(store).read(draftId)
             // Match metadata must describe the exact wordings displayed.
             val raced = openedNow?.selected?.reviewOnly == true && (pair == null ||
                 PendingMatchPresentation.reviewFingerprint(pair.proposal) != PendingMatchPresentation.reviewFingerprint(proposal) ||
@@ -229,7 +232,7 @@ class MemoryPossibleMatchReviewActivity : SettingsPageActivity() {
                 requestedRelatedId = opened.selected.memoryId
                 val scrollAdditional = firstLoad && scrollToAdditional
                 firstLoad = false
-                buildUi(proposal, opened, loaded.records, scrollAdditional, pair)
+                buildUi(proposal, opened, loaded.records, scrollAdditional, pair, review)
             }
         }
     }
@@ -239,8 +242,11 @@ class MemoryPossibleMatchReviewActivity : SettingsPageActivity() {
         opened: PendingMatchPresentation.Opened,
         records: Map<String, MemoryRecord>,
         scrollAdditional: Boolean,
-        pair: PendingPairSnapshot?
+        pair: PendingPairSnapshot?,
+        review: org.teslasoft.assistant.preferences.memory.PendingReview?
     ) {
+        shownPairSnapshot=pair
+        shownReview=review
         val c = container ?: return
         c.removeAllViews()
         matchHolders.clear()
@@ -257,11 +263,14 @@ class MemoryPossibleMatchReviewActivity : SettingsPageActivity() {
         addIntro(c)
         if (pair != null) c.addView(layoutInflater.inflate(R.layout.view_pending_pair_intro, c, false))
         addHeader(c, getString(R.string.mem_review_proposed_header))
-        val proposalHolder = addMemoryCard(c, proposal, match = null, checked = false)
+        val proposalHolder = addMemoryCard(c, review?.comparison ?: pair?.displayed(proposal) ?: proposal, match = null, checked = false)
         pendingPair?.bindCard(proposalHolder.card, proposal)
         addHeader(c, getString(R.string.mem_match_related_header))
         val preselected = if (substituted) emptySet() else opened.preselected
-        val relatedHolder = addMatch(c, opened.selected, records, preselected)
+        val displayedRecords = records.mapValues { (_, record) ->
+            review?.members?.firstOrNull { it.id == record.memoryId }?.edited ?: pair?.displayed(record) ?: record
+        }
+        val relatedHolder = addMatch(c, opened.selected, displayedRecords, preselected)
         if (pair != null && relatedHolder != null) {
             pendingPair?.bindCard(relatedHolder.card, pair.related)
             pendingPair?.addKeepBoth(c)
@@ -270,7 +279,7 @@ class MemoryPossibleMatchReviewActivity : SettingsPageActivity() {
         if (opened.additional.isNotEmpty()) {
             additionalHeader = addHeader(c, getString(R.string.mem_match_additional_header))
             for (m in opened.additional) {
-                val holder = addMatch(c, m, records, preselected)
+                val holder = addMatch(c, m, displayedRecords, preselected)
                 if (m.reviewOnly && holder != null) {
                     val open = {
                         intent.putExtra(EXTRA_RELATED_ID, m.memoryId)
@@ -376,7 +385,8 @@ class MemoryPossibleMatchReviewActivity : SettingsPageActivity() {
         }
         card.findViewById<MaterialButton>(R.id.review_importance).apply {
             importanceControls.add(this)
-            if (preferences?.getUseImportanceRatings() ?: true) {
+            val canStage=shownReview == null || record.status == "draft" || shownReview!!.members.any { it.id == record.memoryId }
+            if ((preferences?.getUseImportanceRatings() ?: true) && canStage) {
                 visibility = View.VISIBLE
                 text = getString(R.string.mem_importance_value_fmt, importanceLabel(record.importance))
                 setOnClickListener { showImportancePicker(record) }
@@ -415,13 +425,27 @@ class MemoryPossibleMatchReviewActivity : SettingsPageActivity() {
             .setSingleChoiceItems(labels, selected) { dialog, which ->
                 val picked = values[which]
                 dialog.dismiss()
+                val pair=shownPairSnapshot
+                val review=shownReview
                 runOffThread {
                     val store = MemoryStore.getInstance(this)
-                    val live = store.getMemory(record.memoryId) ?: return@runOffThread
-                    store.updateMemory(
-                        live.copy(importance = picked),
-                        getString(R.string.memory_change_edited)
-                    )
+                    if (pair != null && record.memoryId in pair.ids) {
+                        val result=store.resolvePendingPair(pair,org.teslasoft.assistant.preferences.memory.PendingPairAction.EDIT,
+                            record.memoryId,importance=picked)
+                        runOnUiThread {
+                            if (result !is MemoryStore.ResolutionResult.Applied) Toast.makeText(this,R.string.mem_review_stale,Toast.LENGTH_LONG).show()
+                            load()
+                        }
+                        return@runOffThread
+                    }
+                    if (review != null) {
+                        org.teslasoft.assistant.preferences.memory.PendingReviewStorage(store).write(
+                            if (record.memoryId == review.id) review.copy(edited=review.edited.copy(importance=picked))
+                            else review.copy(members=review.members.map { if (it.id == record.memoryId) it.copy(edited=it.edited.copy(importance=picked)) else it }))
+                    } else {
+                        val live = store.getMemory(record.memoryId) ?: return@runOffThread
+                        store.updateMemory(live.copy(importance = picked),getString(R.string.memory_change_edited))
+                    }
                     runOnUiThread { load() }
                 }
             }

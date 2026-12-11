@@ -187,4 +187,23 @@ class PendingReviewInstrumentedTest {
         assertEquals("Original original",reopened.getMemory("original")!!.content)
         assertEquals(39,reopened.readableDatabase.version);assertTrue(PendingReviewStorage(reopened).all().isEmpty())
     }
+    @Test fun aDerivedHintChangedDuringConfirmationIsValidatedFromTheActualCommitRecord() {
+        val s=store();val p=record("p","draft").copy(embeddingText="small document")
+        s.insertMemory(p);val reviews=PendingReviewStorage(s);val shown=reviews.open("p")!!
+        val version=reviews.libraryVersion()
+        s.writableDatabase.update("memories",ContentValues().apply { put("embedding_text","over reading limit") },"memory_id = ?",arrayOf("p"))
+        assertEquals(version,reviews.libraryVersion())
+        var measuredCurrent=false
+        try {
+            s.resolvePendingReview(shown,version,emptySet(),emptySet(),fits={ current ->
+                measuredCurrent=current.embeddingText == "over reading limit"
+                false
+            })
+            fail("current document must be refused")
+        } catch(_:IllegalArgumentException) { }
+        assertTrue(measuredCurrent);assertEquals("draft",s.getMemory("p")!!.status)
+        assertEquals("over reading limit",s.getMemory("p")!!.embeddingText)
+        assertEquals(shown,reviews.read("p"))
+    }
+
 }

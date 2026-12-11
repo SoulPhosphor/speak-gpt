@@ -65,6 +65,7 @@
         <item name="android:padding">@dimen/pending_review_padding</item><item name="android:background">?attr/colorSurfaceContainerHigh</item>
     </style>
     <style name="Widget.App.PendingReview.FooterButton" parent="AppButton.Primary">
+        <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_width">0dp</item><item name="android:layout_weight">1</item><item name="android:layout_marginStart">@dimen/pending_review_gap</item>
     </style>
     <style name="Widget.App.PendingReview.PickerResult" parent="Widget.App.PendingReview.Card">

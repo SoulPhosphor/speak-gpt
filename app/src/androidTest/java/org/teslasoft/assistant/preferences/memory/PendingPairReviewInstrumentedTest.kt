@@ -131,4 +131,38 @@ class PendingPairReviewInstrumentedTest {
             }
         }
     }
+    @Test fun pairEditsStayInTheReviewDraftAndPreserveEveryOtherStagedField() {
+        val(store,initial)=pair()
+        val reviews=PendingReviewStorage(store)
+        val opened=reviews.open("a")!!
+        val staged=reviews.write(opened.copy(edited=opened.edited.copy(title="Staged title",tagsJson="[\"staged tag\"]",
+            scope="real_life",vibe="Preserve this note",importance=3,content="Staged starting text")))
+        val shown=store.capturePendingPair("a","b")!!
+        assertEquals(staged.comparison,shown.displayed(shown.proposal))
+        assertTrue(store.resolvePendingPair(shown,PendingPairAction.EDIT,"a","Pair correction") is MemoryStore.ResolutionResult.Applied)
+        val edited=reviews.read("a")!!
+        assertEquals(staged.edited.copy(content="Pair correction"),edited.edited)
+        assertEquals(initial.proposal,store.getMemory("a"));assertTrue(reviews.sourcesHold(edited))
+        assertEquals(MemoryStore.ResolutionResult.StaleSelection,store.resolvePendingPair(shown,PendingPairAction.EDIT,"a","Obsolete edit"))
+        val refreshed=store.capturePendingPair("a","b")!!
+        assertTrue(store.resolvePendingPair(refreshed,PendingPairAction.EDIT,"a",importance=-2) is MemoryStore.ResolutionResult.Applied)
+        assertEquals(edited.edited.copy(importance=-2),reviews.read("a")!!.edited)
+        assertEquals(initial.proposal,store.getMemory("a"))
+        val ready=store.capturePendingPair("a","b")!!
+        assertEquals(MemoryStore.ResolutionResult.StaleSelection,store.resolvePendingPair(ready,PendingPairAction.SAVE,"a"))
+        assertEquals("draft",store.getMemory("a")!!.status)
+    }
+    @Test fun aChangedReviewOnEitherPendingSideRejectsAnOlderPairAction() {
+        for(changed in listOf("a","b")) {
+            val(store,_)=pair();val reviews=PendingReviewStorage(store)
+            reviews.open("a");reviews.open("b")
+            val shown=store.capturePendingPair("a","b")!!
+            reviews.mutate(changed) { it.copy(edited=it.edited.copy(title="New staged title")) }
+            val before=reviews.all()
+            assertEquals(MemoryStore.ResolutionResult.StaleSelection,store.resolvePendingPair(shown,PendingPairAction.EDIT,"a","must not apply"))
+            assertEquals(MemoryStore.ResolutionResult.StaleSelection,store.resolvePendingPair(shown,PendingPairAction.DISCARD,"b"))
+            assertEquals(before,reviews.all());assertNotNull(store.getMemory("a"));assertNotNull(store.getMemory("b"))
+        }
+    }
+
 }
