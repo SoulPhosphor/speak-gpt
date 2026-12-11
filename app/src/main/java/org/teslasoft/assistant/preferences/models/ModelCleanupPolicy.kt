@@ -38,7 +38,9 @@ data class ModelCleanupReport(
     val generatedAtMillis: Long = 0L,
     val unavailable: Set<ModelIdentity> = emptySet(),
     val uncheckedEndpointIds: Set<String> = emptySet(),
-    val endpointLabels: Map<String, String> = emptyMap()
+    val endpointLabels: Map<String, String> = emptyMap(),
+    val providerSnapshots: Map<ModelIdentity, ProviderCleanupSnapshot> = emptyMap(),
+    val uncheckedProviderTargets: Set<ModelIdentity> = emptySet()
 ) {
     val hasReport: Boolean get() = generatedAtMillis > 0L
 
@@ -98,6 +100,8 @@ object ModelCleanupPolicy {
             generatedAtMillis = generatedAtMillis,
             unavailable = unavailable,
             uncheckedEndpointIds = unchecked,
+            providerSnapshots = previous.providerSnapshots.filterKeys { it in currentTargets },
+            uncheckedProviderTargets = previous.uncheckedProviderTargets.intersect(currentTargets),
             endpointLabels = labels.filterKeys { endpointId ->
                 currentTargets.any { it.endpointId == endpointId }
             }
@@ -119,6 +123,8 @@ object ModelCleanupPolicy {
         currentTargets: Set<ModelIdentity>
     ): ModelCleanupReport = report.copy(
         unavailable = report.unavailable.intersect(currentTargets),
+        providerSnapshots = report.providerSnapshots.filterKeys { it in currentTargets },
+        uncheckedProviderTargets = report.uncheckedProviderTargets.intersect(currentTargets),
         uncheckedEndpointIds = report.uncheckedEndpointIds.filterTo(LinkedHashSet()) { endpointId ->
             currentTargets.any { it.endpointId == endpointId }
         },

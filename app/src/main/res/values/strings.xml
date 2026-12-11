@@ -2102,9 +2102,44 @@
 
     <!-- User-triggered Model Cleanup. -->
     <string name="model_cleanup_title">Clean Up Models</string>
-    <string name="model_cleanup_settings_subtitle">Checks for unavailable models in Favorites, Recent, Model Rules, and saved voice models</string>
-    <string name="model_cleanup_explanation">This check looks at your Favorites, Recent models, Model Rules, and TTS models to see whether their models are currently available from their saved API endpoints.\n\nA model marked unavailable was not available when this report was generated. This does not necessarily mean the model has been permanently removed.\n\nYou can delete unavailable items or leave them as they are. Items you keep will remain marked as unavailable until a future check finds the model available again. Availability can change, and a provider may not always return complete or reliable model information.</string>
-    <string name="model_cleanup_check">Check Available Models</string>
+    <string name="model_cleanup_hint_title">Keep Your Model Lists Up to Date</string>
+    <string name="model_cleanup_providers_heading">Favorites with Unavailable Providers</string>
+    <string name="model_cleanup_edit_provider_preferences">Edit Provider Preferences</string>
+    <string name="model_cleanup_remove_one_title">Remove %1$s Model?</string>
+    <string name="model_cleanup_remove_one_desc">Remove %1$s Model</string>
+    <string name="model_cleanup_hide_removal_session">Hide this pop up for the remainder of this session.</string>
+    <string name="model_cleanup_deleted_favorite">%1$s deleted from favorites.</string>
+    <string name="model_cleanup_deleted_model">%1$s has been removed.</string>
+    <string name="model_cleanup_deleted_all_models">All models have been removed.</string>
+    <string name="model_cleanup_deleted_provider">Provider %1$s has been removed.</string>
+    <string name="model_cleanup_deleted_all_providers">All providers have been removed.</string>
+    <string name="model_cleanup_providers_updated">Provider preferences saved.</string>
+    <string name="model_cleanup_provider_unchecked">Provider availability for %1$s could not be checked. Last confirmed results are shown when available.</string>
+    <string name="model_cleanup_provider_context">%1$s · %2$s</string>
+    <string name="model_cleanup_scope_chat">Chat</string>
+    <string name="model_cleanup_scope_summarizer">Summarizer</string>
+    <string name="model_cleanup_scope_scanner">Memory Scanner</string>
+    <string name="model_cleanup_scope_context_helper">Memory Context Helper</string>
+    <plurals name="model_cleanup_unavailable_providers">
+        <item quantity="one">Unavailable Provider: %1$s</item>
+        <item quantity="other">Unavailable Providers: %1$s</item>
+    </plurals>
+    <plurals name="model_cleanup_available_providers">
+        <item quantity="one">Available Provider: %1$s</item>
+        <item quantity="other">Available Providers: %1$s</item>
+    </plurals>
+    <plurals name="model_cleanup_remove_providers">
+        <item quantity="one">Remove Unavailable Provider</item>
+        <item quantity="other">Remove Unavailable Providers</item>
+    </plurals>
+    <plurals name="model_cleanup_edit_preferred">
+        <item quantity="one">Edit Preferred Provider</item>
+        <item quantity="other">Edit Preferred Providers</item>
+    </plurals>
+    <string name="hint_box_hide">Hide This Hint</string>
+    <string name="model_cleanup_settings_subtitle">Checks for unavailable models and saved providers</string>
+    <string name="model_cleanup_explanation">This check looks at your favorites, recent models, model rules, and TTS models to see whether their models are currently available from their saved API endpoints.\n\nFor models with saved provider choices, it also checks whether those providers still serve the model. A missing selected provider is listed separately while the model remains available through other providers.\n\nA model marked unavailable was not available when this report was generated. This does not necessarily mean the model has been permanently removed.\n\nYou can delete unavailable items or leave them as they are. Items you keep will remain marked as unavailable until a future check finds them available again. Availability can change, and a provider may not always return complete or reliable information.</string>
+    <string name="model_cleanup_check">Check Available Models and Providers</string>
     <string name="model_cleanup_check_failed">Couldn’t check saved models. Try again later.</string>
     <string name="model_cleanup_unavailable">Unavailable</string>
     <string name="model_cleanup_report_generated">Report generated: %1$s</string>

@@ -6957,14 +6957,17 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             onSend()
             return
         }
-        val suppress = MaterialCheckBox(this).apply {
+        val toggleRow = layoutInflater.inflate(R.layout.view_dialog_hint_toggle, null)
+        val suppress = toggleRow.findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.switch_hint_toggle)
+            .apply { isChecked = false }
+        toggleRow.findViewById<TextView>(R.id.text_hint_toggle).apply {
             setText(R.string.image_model_unknown_dont_show_again)
-            setPadding(dpToPx(20), 0, dpToPx(20), 0)
+            setOnClickListener { suppress.toggle() }
         }
         val dialog = MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
             .setTitle(R.string.image_model_unknown_title)
             .setMessage(R.string.image_model_unknown_body)
-            .setView(suppress)
+            .setView(toggleRow)
             .setPositiveButton(R.string.send_anyway) { _, _ ->
                 if (suppress.isChecked && check.endpoint.id.isNotBlank()) {
                     ImageCapabilityWarningStore.suppress(

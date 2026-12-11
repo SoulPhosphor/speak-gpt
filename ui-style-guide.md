@@ -2032,6 +2032,32 @@ the plain line style. Spacing and text size live in `source_*`. Current user:
 the memory editor's User, Companion, Date, Last Message Date and Source
 Conversation lines under Tags.
 
+## Dismissible inline hints
+
+`Widget.App.HintBox` is a rounded, non-modal explanation on the page, using
+`bg_hint_box` and the `hint_box_*` dimensions. Its surface resolves
+`colorSurfaceContainerHigh`; `HintBox.Title` uses `colorOnSurface` and
+`HintBox.Subtext` uses `colorOnSurfaceVariant`. These are theme roles, not
+fixed screenshot colors. Both text styles inherit the shared typography.
+
+The title is optional: omit it or set it gone for a body-only box, using
+`HintBox.Subtext` with no leading gap. When a title is visible, follow it
+with `HintBox.Subtext.AfterTitle`. Optional live notices use `HintBox.Notice`
+before the actions.
+
+Place existing `AppButton.Primary.Inline` buttons at the bottom, **Hide This
+Hint** first and **Close** to its right. Use `DialogActionRow` with
+`HintBox.Actions` and the shared `Dialog.Actions.EndRowFlow` so the pair
+can wrap on narrow screens or with large text. There is no corner X.
+Close lasts for the screen visit (including configuration recreation);
+Hide This Hint persists across future visits and app restarts. The screen
+owns dismissal state and its preference key.
+
+Current user: Clean Up Models. Its full existing explanation and live
+unchecked-endpoint notice sit inside the hint; the report timestamp and
+Check Available Models button stay below it. This introduces shared styles;
+the screen's layout and dismissal behavior remain local.
+
 ## Clean Up Models result sections
 
 Each result section on Clean Up Models is a `Widget.App.Section.Title` heading,
@@ -2039,6 +2065,52 @@ a `Widget.App.ModelCleanup.Results` list, a `Widget.App.ModelCleanup.None`
 "None" line, and (where items can be deleted) a `Widget.App.ModelCleanup.DeleteAll`
 button. Cleared Selected Models lists one `Widget.App.ModelCleanup.ClearedLine`
 per cleared job model. Spacing lives in `model_cleanup_*`.
+
+The screen reorders entire section containers, keeping headings, result rows,
+empty messages and bulk actions together. Populated sections retain their
+original order; all empty sections follow them. Favorites with Unavailable
+Providers follows Unavailable TTS Models in that original order.
+
+`view_model_cleanup_model.xml` uses `ModelCleanup.ModelRow` / `ModelName`
+and a trailing `ModelCleanup.Remove` trash icon with a 48dp touch area. The
+name retains the previous model-list subtitle typography. Endpoint headings
+use `ModelCleanup.EndpointHeading`, inheriting `Row.Title`. Delete All stays
+available alongside individual removals.
+
+`view_model_cleanup_providers.xml` uses that same endpoint-heading style for
+the actual model name and `ModelCleanup.ProviderText` (the old model-list
+subtitle font) for its profile/scope and provider details. Provider labels
+and removal buttons use quantity resources. Omit the available-provider line
+when no selected provider remains available. The bottom action row reuses
+`DialogActionRow` / `Dialog.Actions.EndRowFlow` and existing primary inline
+buttons; its spacing lives in `ModelCleanup.ProviderActions`.
+
+Provider edits reuse Choose Provider in its cleanup-only draft mode, scoped
+to the exact favorite and job. Saving applies provider changes; backing out
+does not write them. Removal of the final saved provider also removes that
+favorite, using the same confirmation as an individual model removal.
+Explicitly saving Automatic routing repairs and retains the favorite even
+without pinned providers; it is distinct from pressing Remove Unavailable
+Provider to remove the last saved provider.
+
+`ModelCleanupRemovalDialog` uses the existing two-button Cancel / Okay
+layout and hint-toggle row, no message/subtext, with the title
+"Remove {name} Model?". Its switch reads "Hide this pop up for the remainder
+of this session." (sentence case, off by default). The choice is temporary
+for the current app task/process, shared by individual removals and
+last-provider removals; bulk removal confirmations remain separate. Closing
+the task or restarting the process restores confirmations. The image
+capability warning also uses the shared hint-toggle row, explicitly off by
+default, preserving its existing suppression scope and send/cancel actions.
+
+Provider availability is based on complete discovery only, saved alongside
+the model report with the profile's host/discovery-path identity. Failed or
+partial discovery does not manufacture missing providers. Opening cleanup
+reads local state; Check Available Models and Providers performs discovery.
+The provider category concerns saved providers of a still-available model;
+it does not convert a missing selected provider into a missing base model.
+Regression coverage includes policy, persistence, confirmation behavior and
+layout inflation. Physical-device visual verification remains pending.
 
 ## Plain parameter list
 

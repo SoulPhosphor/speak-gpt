@@ -16,6 +16,7 @@
 
 package org.teslasoft.assistant.providers
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -69,7 +70,14 @@ object OnlyProviderAvailabilityClient {
     suspend fun availableSlugs(
         endpoint: ApiEndpointObject,
         modelId: String
-    ): Set<String>? = withContext(Dispatchers.IO) {
+    ): Set<String>? = availableProviders(endpoint, modelId)?.endpoints
+        ?.mapTo(HashSet()) { it.slug.lowercase() }
+
+    /** Complete provider records, also used by the manual cleanup report. */
+    suspend fun availableProviders(
+        endpoint: ApiEndpointObject,
+        modelId: String
+    ): ProviderDiscoveryResult? = withContext(Dispatchers.IO) {
         if (!endpoint.isOpenRouterRouting() || modelId.isBlank()) {
             return@withContext null
         }
@@ -112,7 +120,9 @@ object OnlyProviderAvailabilityClient {
 
             val result = parsed ?: return@withContext null
             if (!result.authoritative) return@withContext null
-            result.endpoints.mapTo(HashSet()) { it.slug.lowercase() }
+            result
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             null
         }

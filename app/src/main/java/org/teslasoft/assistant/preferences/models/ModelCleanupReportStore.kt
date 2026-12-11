@@ -27,6 +27,7 @@ class ModelCleanupReportStore private constructor(context: Context) {
         Context.MODE_PRIVATE
     )
 
+    @Synchronized
     fun load(): ModelCleanupReport {
         val raw = preferences.getString(KEY_REPORT, null) ?: return ModelCleanupReport()
         return try {
@@ -50,13 +51,24 @@ class ModelCleanupReportStore private constructor(context: Context) {
                 generatedAtMillis = root.optLong("generated_at_millis", 0L),
                 unavailable = unavailable,
                 uncheckedEndpointIds = unchecked,
-                endpointLabels = labels
+                endpointLabels = labels,
+                providerSnapshots = runCatching {
+                    ProviderCleanupSnapshotCodec.decode(root.optJSONArray("provider_snapshots"))
+                }.getOrDefault(emptyMap()),
+                uncheckedProviderTargets = ModelIdentityCodec.decode(root.optJSONArray("unchecked_providers")?.toString()).toSet()
             )
         } catch (_: Exception) {
             ModelCleanupReport()
         }
     }
 
+    /** Local reconciliation and editor results merge into the latest report,
+     *  rather than writing a snapshot read before another operation finished. */
+    @Synchronized
+    fun update(transform: (ModelCleanupReport) -> ModelCleanupReport): ModelCleanupReport =
+        transform(load()).also(::save)
+
+    @Synchronized
     fun save(report: ModelCleanupReport) {
         val root = JSONObject()
             .put("generated_at_millis", report.generatedAtMillis)
@@ -70,6 +82,8 @@ class ModelCleanupReportStore private constructor(context: Context) {
                 }
             })
             .put("unchecked_endpoints", JSONArray(report.uncheckedEndpointIds.toList()))
+            .put("provider_snapshots", ProviderCleanupSnapshotCodec.encode(report.providerSnapshots))
+            .put("unchecked_providers", JSONArray(ModelIdentityCodec.encode(report.uncheckedProviderTargets)))
             .put("endpoint_labels", JSONArray().apply {
                 report.endpointLabels.forEach { (endpointId, label) ->
                     put(JSONObject().put("endpoint_id", endpointId).put("label", label))
@@ -80,6 +94,8 @@ class ModelCleanupReportStore private constructor(context: Context) {
 
     companion object {
         private const val KEY_REPORT = "latest_report"
+
+        internal fun createForTest(context: Context): ModelCleanupReportStore = ModelCleanupReportStore(context)
 
         @Volatile private var instance: ModelCleanupReportStore? = null
 

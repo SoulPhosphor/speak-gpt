@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Widget.App.ModelCleanup.ModelRow">
+
+    <TextView
+        android:id="@+id/cleanup_model_name"
+        style="@style/Widget.App.ModelCleanup.ModelName" />
+
+    <ImageButton
+        android:id="@+id/cleanup_remove_model"
+        style="@style/Widget.App.ModelCleanup.Remove" />
+</LinearLayout>
