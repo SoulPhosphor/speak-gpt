@@ -712,6 +712,8 @@ class MemoryEditorActivity : SettingsPageActivity() {
         val typeId = currentTypeId
         val tagsJson = textToTagsJson(findViewById<TextInputEditText>(R.id.field_mem_tags)?.text?.toString().orEmpty())
         val targets = selectedTargets.keys.toList()
+        val stagedScope = currentScope
+        val stagedImportance = currentImportance
 
         val companionIds = if (currentScope == "companion") targets else emptyList()
         val projectIds = if (currentScope == "project") targets else emptyList()
@@ -738,8 +740,8 @@ class MemoryEditorActivity : SettingsPageActivity() {
                 val reviews = org.teslasoft.assistant.preferences.memory.PendingReviewStorage(store)
                 reviews.open(prior.memoryId)
                 reviews.mutate(prior.memoryId) { review -> review.copy(edited = review.edited.copy(
-                    scope = currentScope, typeId = typeId, content = content, title = title, vibe = vibe,
-                    importance = currentImportance, tagsJson = tagsJson, worldIds = worldIds,
+                    scope = stagedScope, typeId = typeId, content = content, title = title, vibe = vibe,
+                    importance = stagedImportance, tagsJson = tagsJson, worldIds = worldIds,
                     roleplayCharacterIds = rpIds, campaignIds = campaignIds, projectIds = projectIds,
                     companionIds = companionIds)) }
                 runOnUiThread {

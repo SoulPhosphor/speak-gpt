@@ -32,9 +32,11 @@ object PendingMatchLoader {
         val records: Map<String, MemoryRecord>
     )
 
-    fun load(context: Context, draftId: String): Loaded {
+    fun load(context: Context, draftId: String, comparison: MemoryRecord? = null): Loaded {
+        require(comparison == null || comparison.memoryId == draftId)
         val store = MemoryStore.getInstance(context)
-        val matches = PossibleMatchFinder.find(context, draftId).matches
+        val matches = (if (comparison == null) PossibleMatchFinder.find(context,draftId)
+            else PossibleMatchFinder.find(context,comparison)).matches
         val records = HashMap<String, MemoryRecord>()
         for (m in matches) store.getMemory(m.memoryId)?.let { records[m.memoryId] = it }
         val ordered = PendingMatchPresentation.order(

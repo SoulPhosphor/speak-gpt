@@ -198,14 +198,16 @@ class MemoryPossibleMatchReviewActivity : SettingsPageActivity() {
             }
             // Fresh detection — the same finder the browser used, recomputed here
             // so Review always reflects the current library.
-            val loaded = PendingMatchLoader.load(this, draftId)
+            val initialReview=org.teslasoft.assistant.preferences.memory.PendingReviewStorage(store).read(draftId)
+            val loaded = PendingMatchLoader.load(this, draftId, initialReview?.comparison)
             val openedNow = PendingMatchPresentation.open(loaded.ordered, requested)
             val pair = openedNow?.selected?.takeIf { it.reviewOnly }?.let {
                 store.capturePendingPair(draftId, it.memoryId)
             }
-            val review=pair?.reviewDrafts?.get(draftId) ?: org.teslasoft.assistant.preferences.memory.PendingReviewStorage(store).read(draftId)
+            val review=pair?.reviewDrafts?.get(draftId) ?: initialReview
             // Match metadata must describe the exact wordings displayed.
             val raced = openedNow?.selected?.reviewOnly == true && (pair == null ||
+                pair.reviewDrafts[draftId] != initialReview ||
                 PendingMatchPresentation.reviewFingerprint(pair.proposal) != PendingMatchPresentation.reviewFingerprint(proposal) ||
                 PendingMatchPresentation.reviewFingerprint(pair.related) != loaded.records[openedNow.selected.memoryId]?.let {
                     PendingMatchPresentation.reviewFingerprint(it)
@@ -302,7 +304,9 @@ class MemoryPossibleMatchReviewActivity : SettingsPageActivity() {
             .mapNotNull { records[it.memoryId] })
             .associate { it.memoryId to PendingMatchPresentation.reviewFingerprint(it) }
 
-        resolution?.visibility = View.VISIBLE
+        // Mixed review decisions live on the Pending card. This specialized
+        // pair screen must not offer legacy whole-group approvals alongside it.
+        resolution?.visibility = if (review == null) View.VISIBLE else View.GONE
         refreshResolutionButtons()
         if (scrollAdditional && additionalHeader != null) {
             val header = additionalHeader
@@ -362,7 +366,7 @@ class MemoryPossibleMatchReviewActivity : SettingsPageActivity() {
         match: PendingMatchPresentation.Presented?,
         checked: Boolean
     ): MatchHolder {
-        val withCheckbox = match != null && !match.reviewOnly
+        val withCheckbox = match != null && !match.reviewOnly && shownReview == null
         val card = layoutInflater.inflate(R.layout.view_review_memory_card, parent, false)
         val meter = card.findViewById<MemoryTokenMeter>(R.id.memory_length_meter)
         meter.bind(record)
@@ -381,7 +385,11 @@ class MemoryPossibleMatchReviewActivity : SettingsPageActivity() {
         card.findViewById<TextView>(R.id.review_content).text = record.content
         card.findViewById<TextView>(R.id.review_match_detail).apply {
             if (match == null) visibility = View.GONE
-            else { visibility = View.VISIBLE; text = PendingMatchText.detail(this@MemoryPossibleMatchReviewActivity, match) }
+            else {
+                visibility = View.VISIBLE
+                val status=if (shownReview != null && match.status == "superseded") getString(R.string.pending_review_status_retired) else null
+                text = PendingMatchText.detail(this@MemoryPossibleMatchReviewActivity,match,status)
+            }
         }
         card.findViewById<MaterialButton>(R.id.review_importance).apply {
             importanceControls.add(this)

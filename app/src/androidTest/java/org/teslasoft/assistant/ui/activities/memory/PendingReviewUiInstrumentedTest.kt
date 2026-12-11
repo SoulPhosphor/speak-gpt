@@ -120,4 +120,31 @@ class PendingReviewUiInstrumentedTest {
         assertTrue(after.members.isEmpty());assertEquals(setOf(active,inactive),after.excluded.keys)
         assertEquals("active",store.getMemory(active)!!.status);assertEquals("archived",store.getMemory(inactive)!!.status)
     }
+    @Test fun pairEditorKeepsTheParentDraftAndDoesNotOfferPartialLegacyApprovals() {
+        val other=record("draft").copy(content="A separate Pending target $marker");store.insertMemory(other)
+        val reviews=PendingReviewStorage(store)
+        reviews.mutate(pending) { review -> review.copy(edited=review.edited.copy(
+            title="Keep this title",content=other.content,vibe="Keep this vibe",importance=2)) }
+        val original=store.getMemory(pending)!!
+        ActivityScenario.launch<MemoryPossibleMatchReviewActivity>(Intent(context,MemoryPossibleMatchReviewActivity::class.java)
+            .putExtra("draftId",pending).putExtra(MemoryPossibleMatchReviewActivity.EXTRA_RELATED_ID,other.memoryId)).use { scenario ->
+            await { var ready=false;scenario.onActivity { a ->
+                ready=a.findViewById<View>(R.id.pair_edit)?.isEnabled==true
+            };ready }
+            scenario.onActivity { a ->
+                assertEquals(View.GONE,a.findViewById<View>(R.id.review_resolution).visibility)
+                a.findViewById<View>(R.id.pair_edit).performClick()
+                assertEquals(other.content,a.findViewById<EditText>(R.id.pair_content).text.toString())
+                a.findViewById<EditText>(R.id.pair_content).setText("Pair editor correction")
+                a.findViewById<View>(R.id.pair_edit_save).performClick()
+            }
+            await { reviews.read(pending)?.edited?.content=="Pair editor correction" }
+            val edited=reviews.read(pending)!!
+            assertEquals("Keep this title",edited.edited.title);assertEquals("Keep this vibe",edited.edited.vibe)
+            assertEquals(2,edited.edited.importance);assertEquals(original,store.getMemory(pending))
+            assertTrue(reviews.sourcesHold(edited))
+            assertEquals("active",store.getMemory(active)!!.status);assertEquals("archived",store.getMemory(inactive)!!.status)
+        }
+    }
+
 }

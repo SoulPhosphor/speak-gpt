@@ -72,5 +72,6 @@ class PendingReviewLayoutTest {
         root.measure(View.MeasureSpec.makeMeasureSpec(390,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(780,View.MeasureSpec.EXACTLY))
         root.layout(0,0,390,780)
         assertTrue(list.bottom<=footer.top);assertTrue(list.top>=header.bottom)
+        assertTrue(root.findViewById<TextView>(R.id.activity_title).width>0)
     }
 }
