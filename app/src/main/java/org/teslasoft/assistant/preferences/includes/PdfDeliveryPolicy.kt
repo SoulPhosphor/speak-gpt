@@ -18,7 +18,7 @@ package org.teslasoft.assistant.preferences.includes
  * - OpenRouter: documented `file` content parts, with the native PDF engine.
  * - Anthropic: its OpenAI-compatible endpoint documents `file` parts as
  *   ignored, which would silently drop the PDF.
- * - Gemini: its OpenAI-compatible endpoint rejects `file` parts.
+ * - Gemini: original PDFs use its native generateContent transport adapter.
  * - xAI: its Chat Completions accepts a `file` part referencing a PDF
  *   uploaded to its Files API ([XaiPdfFiles]), up to 50 MB.
  * - NanoGPT: its PDF request format for this endpoint is not verified.
@@ -34,7 +34,8 @@ object PdfDeliveryPolicy {
 
     /** The largest PDF this route can carry natively; zero when it cannot. */
     fun maxNativeBytes(provider: PdfCapabilityProvider?): Long = when (provider) {
-        PdfCapabilityProvider.OPENAI, PdfCapabilityProvider.OPENROUTER -> MAX_INLINE_BYTES
+        PdfCapabilityProvider.OPENAI, PdfCapabilityProvider.OPENROUTER,
+        PdfCapabilityProvider.GEMINI -> MAX_INLINE_BYTES
         PdfCapabilityProvider.XAI -> XaiPdfFiles.MAX_BYTES
         else -> 0L
     }

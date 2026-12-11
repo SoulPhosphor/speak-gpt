@@ -31,7 +31,12 @@ internal class ParallelChatTransport(
         if (request.assignment.protocol != "chat_completions" || request.assignment.modelId.contains(":ft") ||
             request.assignment.modelId.contains("ft:")) throw ParallelTransportFailure("protocol_preparation_required")
         val a = request.assignment
-        val body = ParallelChatSnapshot.body(request)
+        val chatBody = ParallelChatSnapshot.body(request)
+        val path = a.parameters.getValue("parallel_chat_path").trimStart('/')
+        val chatUrl = a.endpoint.trimEnd('/') + "/" + path
+        val nativePdf = org.teslasoft.assistant.providers.gemini.GeminiPdfWire.prepare(chatUrl, chatBody)
+        val nativeMapper = nativePdf?.let { org.teslasoft.assistant.providers.gemini.GeminiPdfWire.Response(a.modelId) }
+        val body = nativePdf?.body ?: chatBody
         val key = credential(a)
         val auth = a.capabilities.getValue("parallel_auth_type")
         val client = OkHttpClient.Builder().retryOnConnectionFailure(false).followRedirects(false).followSslRedirects(false)
@@ -39,15 +44,14 @@ internal class ParallelChatTransport(
             .readTimeout(ApiEndpointObject.coerceResponseTimeoutSeconds(a.parameters.getValue("parallel_response_seconds").toInt()).toLong(), TimeUnit.SECONDS)
             .writeTimeout(ApiEndpointObject.coerceResponseTimeoutSeconds(a.parameters.getValue("parallel_response_seconds").toInt()).toLong(), TimeUnit.SECONDS)
             .build()
-        val path = a.parameters.getValue("parallel_chat_path").trimStart('/')
-        val builder = Request.Builder().url(a.endpoint.trimEnd('/') + "/" + path)
+        val builder = Request.Builder().url(nativePdf?.url ?: chatUrl)
             .post(body.toRequestBody("application/json".toMediaType())).header("Accept", "application/json, text/event-stream")
-        if (key.isNotBlank()) builder.header(when (auth) {
+        if (key.isNotBlank()) builder.header(if (nativePdf != null) "x-goog-api-key" else when (auth) {
             ApiEndpointObject.AUTH_X_API_KEY -> "x-api-key"
             ApiEndpointObject.AUTH_API_KEY -> "api-key"
             ApiEndpointObject.AUTH_BEARER -> "Authorization"
             else -> throw ParallelTransportFailure("unsupported_auth_type")
-        }, if (auth == ApiEndpointObject.AUTH_BEARER) "Bearer $key" else key)
+        }, if (nativePdf == null && auth == ApiEndpointObject.AUTH_BEARER) "Bearer $key" else key)
         request.usage.noteOutboundFieldNames(JsonParser.parseString(body).asJsonObject.keySet().toList())
         val call = client.newCall(builder.build())
         val cancelWatch = launch(start = CoroutineStart.UNDISPATCHED) {
@@ -118,14 +122,14 @@ internal class ParallelChatTransport(
                     throw ParallelTransportFailure(if (JsonParser.parseString(body).asJsonObject.has("tools") &&
                         org.teslasoft.assistant.imagegen.ToolSupportClassifier.isToolsNotSupportedError(raw)) "tools_not_supported" else "http_error")
                 }
-                val streaming = JsonParser.parseString(body).asJsonObject.get("stream")?.asBoolean == true
+                val streaming = nativePdf?.streaming ?: (JsonParser.parseString(body).asJsonObject.get("stream")?.asBoolean == true)
                 if (streaming) {
                     inspectingStream = true
                     val source = it.body?.source() ?: throw ParallelTransportFailure("empty_response")
                     val event = StringBuilder()
                     suspend fun consume() {
                         if (event.isEmpty()) return
-                        val payload = event.toString(); event.setLength(0)
+                        val payload = nativeMapper?.convert(event.toString(), true) ?: event.toString(); event.setLength(0)
                         inspector.acceptLine("data: $payload")
                         if (payload == "[DONE]") { terminal = true; doneEvent = true; return }
                         val root = try { JsonParser.parseString(payload).asJsonObject }
@@ -156,7 +160,8 @@ internal class ParallelChatTransport(
                     if (!terminal || !sawChoice) throw ParallelTransportFailure("incomplete_stream")
                 } else {
                     recorder?.markNonStreamingResponse()
-                    val raw = it.body?.string() ?: throw ParallelTransportFailure("empty_response")
+                    val upstream = it.body?.string() ?: throw ParallelTransportFailure("empty_response")
+                    val raw = nativeMapper?.convert(upstream, false) ?: upstream
                     val observation = ReportedProviderParser.observeCompletedBody(raw)
                         ?: throw ParallelTransportFailure("malformed_response")
                     request.usage.noteRawObservation(observation)

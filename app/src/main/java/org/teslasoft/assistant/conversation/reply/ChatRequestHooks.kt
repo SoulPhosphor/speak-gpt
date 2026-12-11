@@ -133,6 +133,7 @@ internal class ChatRequestHooks(context: Context, val state: ChatRequestState) {
 
     /** Installs the response observer and the send hook on a chat client. */
     fun install(config: HttpClientConfig<*>) {
+        org.teslasoft.assistant.providers.gemini.GeminiPdfTransport.install(config)
         with(config) {
                 install(ResponseObserver) {
                     filter { call ->
@@ -307,6 +308,7 @@ internal class ChatRequestHooks(context: Context, val state: ChatRequestState) {
                         // before dispatch and reaches the normal readable
                         // failed-request path.
                         augmentRequestWithNativePdfs(request)
+                        org.teslasoft.assistant.providers.gemini.GeminiPdfTransport.prepare(request)
                         proceed(request)
                     }
                 })
@@ -633,7 +635,9 @@ internal class ChatRequestHooks(context: Context, val state: ChatRequestState) {
             org.teslasoft.assistant.reasoning.ReasoningSupport.UNKNOWN
         val wantDisplay = resolved.showReasoning &&
             (capability.canReturnVisibleReasoning || wantLearning)
-        val wantContinuationState = isOpenRouter && bodyHasTools &&
+        val nativeGeminiPdf = request.url.host == org.teslasoft.assistant.providers.gemini.GeminiPdfWire.HOST &&
+            state.requestContext.get()?.nativePdfs?.isNotEmpty() == true
+        val wantContinuationState = (isOpenRouter || nativeGeminiPdf) && bodyHasTools &&
             capability.support != org.teslasoft.assistant.reasoning.ReasoningSupport.ABSENT
         val owner = if (request.attributes.contains(generationOwnerAttribute))
             request.attributes[generationOwnerAttribute] else null
@@ -668,7 +672,7 @@ internal class ChatRequestHooks(context: Context, val state: ChatRequestState) {
         //    OpenRouter. Independent of Show Reasoning; never surfaced in the UI.
         var newBody = afterParam
         var continuationAttached = false
-        if (isOpenRouter) {
+        if (isOpenRouter || nativeGeminiPdf) {
             val withState = org.teslasoft.assistant.reasoning.ReasoningContinuationSerializer
                 .attachToToolCallMessage(newBody, owner?.reasoningAccumulator?.reasoningDetails())
             if (withState != newBody) {
