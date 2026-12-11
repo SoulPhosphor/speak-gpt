@@ -104,6 +104,17 @@ class PdfRequestCancellationTest {
         } finally { session.close() }
     }
 
+    @Test fun aConversionWaitsForANewScreensThemeAndWindowBeforeShowing() {
+        val activity = org.robolectric.Robolectric.buildActivity(ChatActivity::class.java).get()
+        val conversion = PdfSendConversion(listOf(pdf("test")), Job()) { error("not cancelled") }
+        try {
+            // attachScreen runs before super.onCreate and before palette application.
+            // Showing a Material dialog here would use an unprepared window/theme.
+            conversion.show(activity)
+            assertNull(org.robolectric.shadows.ShadowDialog.getLatestDialog())
+        } finally { conversion.detach(); conversion.job.cancel() }
+    }
+
     private fun pdf(id: String) = org.teslasoft.assistant.preferences.includes.ChatInclude(
         id = id, fileName = "$id.pdf", kind = org.teslasoft.assistant.preferences.includes.IncludeKind.PDF,
         form = org.teslasoft.assistant.preferences.includes.IncludeForm.FULL, fullText = "",

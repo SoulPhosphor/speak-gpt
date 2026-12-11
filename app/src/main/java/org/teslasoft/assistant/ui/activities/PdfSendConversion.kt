@@ -26,7 +26,11 @@ internal class PdfSendConversion(
     private var dialog: PdfConversionDialog? = null
     private var activity: ChatActivity? = null
     fun show(screen: ChatActivity?) {
-        if (screen == null || screen.isFinishing || screen.isDestroyed) { detach(); return }
+        if (screen == null || screen.isFinishing || screen.isDestroyed ||
+            !screen.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+            detach()
+            return
+        }
         if (activity !== screen) {
             detach()
             activity = screen

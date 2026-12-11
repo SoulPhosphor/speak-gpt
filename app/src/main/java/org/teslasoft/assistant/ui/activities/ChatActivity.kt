@@ -1592,6 +1592,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
     }
     override fun onPause() {
         super.onPause()
+        if (session.screen === this) session.pdfSendConversion?.detach()
         detachHeldDialogs()
     }
     override fun onNewIntent(intent: Intent) {
@@ -1612,6 +1613,9 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         if (PortableRestoreProcessGate.blocksCurrentProcess(this)) return
         if (chatStartupComplete && PortableRestoreOutcomeFlow.showIfPending(this)) return
         UsernameFillNoticeDialog.showIfPending(this)
+        window.decorView.post {
+            if (session.screen === this) session.pdfSendConversion?.show(this)
+        }
 
         preloadAmoled()
         reloadAmoled()

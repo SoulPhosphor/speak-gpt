@@ -536,7 +536,6 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             pendingScreenDialog.detached(previous)
         }
         screen = shown
-        pdfSendConversion?.show(shown)
         resumedWithoutReload = alreadyRunning
         // A second view replaces its old view, never the conversation's work.
         if (alreadyRunning && previous != null && previous !== shown) previous.finish()
