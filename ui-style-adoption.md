@@ -177,6 +177,7 @@ need the audit before any status is promoted.
 | Chats List tab | `fragment_chats_list.xml` | N/A | Chat rows (`view_chat_name*.xml`), search, FABs | Unconverted | Row design is reused by the future drawer — convert together with the drawer work. |
 | Playground tab / embedded panel | `fragment_playground.xml` | N/A | The same fragment and shared request runner serve both hosts; mode-selector appearance belongs to `Widget.App.ConversationModeSelector` in the Chat host | Unconverted | Playground fields and action controls retain their existing local appearance; Phase 5 changes hosting and request reuse, not their visual system. |
 | Settings tile | `fragment_tile.xml` | N/A | The tile component used by tile grids | Unconverted | The redesign plan replaces tiles with rows/cards in its Phase 5; convert or retire with that decision. |
+| PDF Conversion Progress | `dialog_pdf_conversion.xml`, `dialog_single_cancel.xml` | N/A | Shared progress content/title/explanation/bar/status/dots/timer, small spinner variant, semantic single Cancel | Shared component | Total page count chooses spinner versus bar; multiple files show the current file number. Reuses theme roles; physical-phone appearance pending. |
 | Add Chat dialog | `fragment_add_chat.xml` | N/A | Fields, action buttons | Unconverted | — |
 | Message Edit dialog | `fragment_message_edit.xml` | N/A | Field, action buttons | Unconverted | — |
 | Report Content sheet | `fragment_report_content.xml` | N/A | Five stock-styled buttons, field | Unconverted | — |

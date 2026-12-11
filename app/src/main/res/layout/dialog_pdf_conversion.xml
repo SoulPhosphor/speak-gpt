@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <LinearLayout style="@style/Widget.App.ProgressDialog.Content">
+        <LinearLayout style="@style/Widget.App.ProgressDialog.HeaderRow">
+            <TextView style="@style/Widget.App.ProgressDialog.Title" android:text="@string/pdf_conversion_title" />
+        </LinearLayout>
+        <TextView style="@style/Widget.App.ProgressDialog.Explanation" android:text="@string/pdf_conversion_explanation" />
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/pdf_conversion_bar" style="@style/Widget.App.ProgressDialog.Bar" />
+        <LinearLayout style="@style/Widget.App.PdfConversion.StatusRow">
+            <com.google.android.material.progressindicator.CircularProgressIndicator
+                android:id="@+id/pdf_conversion_spinner" style="@style/Widget.App.PdfConversion.Spinner" />
+            <TextView android:id="@+id/pdf_conversion_status" style="@style/Widget.App.ProgressDialog.Status" />
+            <TextView android:id="@+id/pdf_conversion_dots" style="@style/Widget.App.ProgressDialog.Dots" />
+        </LinearLayout>
+        <TextView android:id="@+id/pdf_conversion_total_time" style="@style/Widget.App.PdfConversion.TotalTime" />
+    </LinearLayout>
+    <include layout="@layout/dialog_single_cancel" />
+</LinearLayout>

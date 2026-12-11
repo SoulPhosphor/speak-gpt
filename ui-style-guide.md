@@ -591,6 +591,23 @@ Use `DiscardChangesDialog.show(context) { onDiscard }` for a full-screen editor 
 
 Do not rebuild or reword this dialog at individual call sites.
 
+### PDF conversion progress
+
+`dialog_pdf_conversion.xml` uses `ProgressDialog.Content`, `HeaderRow`/`Title`,
+`Explanation` immediately under the title, `Bar`, `Status`/`Dots`, and `Model`
+(via `PdfConversion.TotalTime`) for the elapsed timer. `PdfConversion.StatusRow`
+adds vertical centering, and `PdfConversion.Spinner` uses Material's extra-small
+circular indicator. Both variants share the same title and explanatory text.
+A single page in a single uncached local PDF shows the spinner and converting
+label. Multiple pages across one or more PDFs use the large shared bar without
+percentage text; several files also show the current file number. Completed
+pages across all converting files fill the bar. Native and cached PDFs do not
+join the conversion job. The clock starts with the job, survives screen
+reattachment, and stops with its view. Success dismisses automatically and the
+existing send checks continue. The sole action is Cancel, using
+`dialog_single_cancel.xml`, `Widget.App.Dialog.Actions`, and
+`AppButton.Destructive.Dialog`. Existing compaction views/styles are unchanged.
+
 ### Ordinary text-button dialogs
 
 Ordinary Yes/No or similar dialogs may use the text action buttons supplied by `App.MaterialAlertDialog`.

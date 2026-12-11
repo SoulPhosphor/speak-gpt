@@ -588,6 +588,30 @@
         <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
+    <!-- Conversion variants inherit all palette roles from the shared progress family. -->
+    <style name="Widget.App.PdfConversion.StatusRow" parent="Widget.App.ProgressDialog.StatusRow">
+        <item name="android:gravity">center_vertical</item>
+    </style>
+    <style name="Widget.App.PdfConversion.Spinner" parent="Widget.Material3.CircularProgressIndicator.ExtraSmall">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginEnd">@dimen/progress_dialog_percent_gap</item>
+        <item name="android:indeterminate">true</item>
+    </style>
+    <style name="Widget.App.PdfConversion.TotalTime" parent="Widget.App.ProgressDialog.Model">
+        <item name="android:visibility">visible</item>
+    </style>
+    <style name="AppButton.Destructive.Dialog" parent="AppButton.Destructive">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="layout_constraintWidth_default">percent</item>
+        <item name="layout_constraintWidth_percent">0.6</item>
+        <item name="layout_constraintStart_toStartOf">parent</item>
+        <item name="layout_constraintEnd_toEndOf">parent</item>
+        <item name="layout_constraintTop_toTopOf">parent</item>
+        <item name="layout_constraintBottom_toBottomOf">parent</item>
+    </style>
+
     <style name="Widget.App.ProgressDialog.Percent" parent="">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>

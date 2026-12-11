@@ -15,6 +15,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.ensureActive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -99,4 +100,27 @@ class PdfFallbackExtractorInstrumentedTest {
 
         assertFalse(cacheFile(include).exists())
     }
+    @Test fun cancellingAfterOnePageLeavesNoCacheAndTheNextConversionWorks() = runBlocking {
+        val include = attach(PdfTestDocuments.mixed(context, "First page words", "SECOND PAGE"))
+        val completed = arrayListOf<Int>()
+        val job = async(Dispatchers.Default) {
+            PdfFallbackExtractor.extract(context, chatId, include) { done, total ->
+                assertEquals(2, total)
+                completed += done
+                if (done == 1) {
+                    kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job]!!.cancel()
+                    kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                }
+            }
+        }
+        try { job.await(); fail("Cancelled conversion must not send a result") }
+        catch (_: CancellationException) { }
+        assertEquals(listOf(0, 1), completed)
+        assertFalse(cacheFile(include).exists())
+        val next = PdfFallbackExtractor.extract(context, chatId, include)
+        assertEquals(2, next.pageCount)
+        assertTrue(cacheFile(include).exists())
+        assertTrue(next.text.contains("First page words"))
+    }
+
 }

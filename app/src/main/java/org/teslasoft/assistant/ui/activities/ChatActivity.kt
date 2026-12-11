@@ -1592,6 +1592,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
     }
     override fun onPause() {
         super.onPause()
+        if (session.screen === this) session.pdfSendConversion?.detach()
         detachHeldDialogs()
     }
     override fun onNewIntent(intent: Intent) {
@@ -1612,6 +1613,9 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         if (PortableRestoreProcessGate.blocksCurrentProcess(this)) return
         if (chatStartupComplete && PortableRestoreOutcomeFlow.showIfPending(this)) return
         UsernameFillNoticeDialog.showIfPending(this)
+        window.decorView.post {
+            if (session.screen === this) session.pdfSendConversion?.show(this)
+        }
 
         preloadAmoled()
         reloadAmoled()
@@ -4010,7 +4014,13 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         dialog.show()
     }
 
-    private fun removeConfirmedInclude(include: ChatInclude) {
+    internal fun removePdfAfterCancelledConversion(includeId: String) {
+        val include = findIncludeById(includeId) ?: return
+        if (include.kind != IncludeKind.PDF || !include.hasLivePdfBytes()) return
+        removeConfirmedInclude(include, createReminder = false)
+    }
+
+    private fun removeConfirmedInclude(include: ChatInclude, createReminder: Boolean = true) {
         val pendingIndex = pendingIncludes.indexOfFirst { it.id == include.id }
         if (pendingIndex >= 0) {
             // It was never sent, so detaching it must leave no model-facing
@@ -4068,6 +4078,10 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             // fallback when/if it arrives. A FULL PDF has no stored text, so
             // its bytes are released only after the reminder has read them.
             artifactJobs.remove(include.id)?.cancel()
+            if (!createReminder) {
+                maybeDeletePdfBytes(include)
+                return
+            }
             val pdfInclude = include
             val job = CoroutineScope(Dispatchers.Main).launch {
                 val written = try {

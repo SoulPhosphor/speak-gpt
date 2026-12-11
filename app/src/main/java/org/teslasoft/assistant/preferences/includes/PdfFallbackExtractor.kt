@@ -43,13 +43,20 @@ object PdfFallbackExtractor {
         val cacheHit: Boolean
     )
 
-    suspend fun extract(context: Context, chatId: String, include: ChatInclude): Completed =
+    fun hasCachedText(context: Context, chatId: String, include: ChatInclude): Boolean =
+        include.pdfFileHash?.let { readCache(context, chatId, it) } != null
+
+    suspend fun extract(
+        context: Context, chatId: String, include: ChatInclude,
+        onProgress: suspend (completedPages: Int, totalPages: Int) -> Unit = { _, _ -> }
+    ): Completed =
         withContext(Dispatchers.IO) {
             val hash = requireNotNull(include.pdfFileHash) { "PDF bytes are no longer live" }
             readCache(context, chatId, hash)?.let { return@withContext it.copy(cacheHit = true) }
             val file = PdfAttachmentStore.pdfFile(context, chatId, include)
                 ?.takeIf { it.isFile } ?: error("The original PDF is unavailable")
 
+            coroutineContext.ensureActive()
             val embedded = embeddedPages(context, file, include.pdfPageCount)
             val pageCount = max(include.pdfPageCount, embedded.size)
             val output = ArrayList<String>(pageCount)
@@ -59,6 +66,7 @@ object PdfFallbackExtractor {
             try {
                 ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
                     PdfRenderer(descriptor).use { renderer ->
+                        onProgress(0, renderer.pageCount)
                         for (index in 0 until renderer.pageCount) {
                             coroutineContext.ensureActive()
                             val nativeText = embedded.getOrNull(index).orEmpty().trim()
@@ -81,13 +89,20 @@ object PdfFallbackExtractor {
                                         // dark text. Give the page a white background.
                                         bitmap.eraseColor(Color.WHITE)
                                         page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                                        recognizer.process(InputImage.fromBitmap(bitmap, 0)).await().text.trim()
+                                        // ML Kit cannot cancel an in-flight page. Keep its bitmap
+                                        // alive until that task finishes; the caller can already
+                                        // cancel the send and use the composer meanwhile.
+                                        kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                                            recognizer.process(InputImage.fromBitmap(bitmap, 0)).await().text.trim()
+                                        }
                                     } finally {
                                         bitmap.recycle()
                                     }
                                 }
                             }
+                            coroutineContext.ensureActive()
                             output += pageBlock(index + 1, pageText)
+                            onProgress(index + 1, renderer.pageCount)
                         }
                     }
                 }
@@ -103,6 +118,7 @@ object PdfFallbackExtractor {
                 error("No readable text was found in the PDF")
             }
             val completed = Completed(output.joinToString("\n\n"), provenance, output.size, false)
+            coroutineContext.ensureActive()
             writeCacheAtomically(context, chatId, hash, completed)
             completed
         }
