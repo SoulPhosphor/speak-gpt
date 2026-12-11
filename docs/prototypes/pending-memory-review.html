@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Pending Memory With Memories in Review - SpeakGPT UI Mockup</title>
+<style>
+:root{color-scheme:dark;--bg:#101015;--panel:#1e1c24;--inset:#28242f;--inner:#322d3b;--field:#24212b;--border:#484150;--sep:#393440;--text:#f5f1f8;--muted:#aaa1b4;--lav:#c5a6ee;--purple:#9e67dd;--chip:#40344e;--btn:#8b58ca;--review:#2b2533}
+*{box-sizing:border-box} body{background:var(--bg);margin:0;font-family:Roboto,'Arial',sans-serif;color:var(--text);font-size:14px;-webkit-font-smoothing:antialiased} .phone{width:448px;max-width:100%;padding:19px 14px 25px;margin:auto} .screenhead{font-size:20px;font-weight:700;margin:3px 2px 17px;letter-spacing:-.35px} .maincard{border:1px solid var(--border);border-radius:18px;background:var(--panel);padding:16px 14px 15px;box-shadow:0 6px 24px #0003} .toprow{display:flex;align-items:center;justify-content:space-between;gap:10px}.toprow h2{font-size:16px;letter-spacing:-.2px;line-height:22px;margin:0;font-weight:700}.toprow .heading-left{display:flex;gap:9px;align-items:center}.hint-status{color:var(--muted);font-size:11px;font-weight:500}.ico{height:19px;width:19px;display:inline-block;vertical-align:middle;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.text-muted{color:var(--muted)}.spacer{height:17px}.fieldrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{margin-top:15px}.fieldlabel{font-size:12px;color:#c7bfce;font-weight:600;display:block;margin:0 0 6px;line-height:17px}.control{background:var(--field);color:var(--text);border:1px solid #51495b;border-radius:9px;min-height:38px;width:100%;padding:9px 10px;font:inherit;font-size:14px;outline:none;appearance:none;transition:border-color .15s}.control:focus{border-color:var(--lav);box-shadow:0 0 0 2px #ae80e337}.select-wrap{position:relative}.select-wrap .ico{position:absolute;right:9px;top:11px;width:15px;height:15px;pointer-events:none;color:#b9afc7}.select-wrap select{padding-right:30px} textarea.control{resize:vertical;line-height:1.48;display:block;overflow-y:auto}.main-memory{min-height:94px}.vibe-control{min-height:38px;max-height:128px;resize:none;overflow-y:auto}.tag-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:3px}.tag{display:flex;gap:8px;align-items:center;padding:6px 5px 6px 10px;background:var(--chip);border-radius:8px;color:#efdefd;font-size:12px}.tag .remove{width:18px;height:18px;background:transparent;color:#d9c7ea;border:0;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center}.tag .ico{height:13px;width:13px}.addtag{display:flex;gap:8px;margin-top:10px}.addtag input{flex:1;min-width:0}.sm-outline{display:flex;align-items:center;gap:5px;justify-content:center;background:#292331;color:#ddc8f0;border:1px solid #65556f;border-radius:9px;padding:0 10px;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}.sm-outline .ico{width:15px;height:15px}.viberow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px}.impgroup{display:flex;align-items:center;gap:7px}.impgroup .fieldlabel{margin:0}.impgroup .select-wrap{width:85px}.impgroup select{min-height:33px;padding:6px 24px 6px 9px}.impgroup .select-wrap .ico{top:8px}.divider{border:0;border-top:1px solid var(--sep);margin:18px 0}.reviewsection{border-radius:13px;background:var(--review);border:1px solid #3f384a;padding:13px 11px 12px}.reviewtitle{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;letter-spacing:-.2px}.reviewtitle .ico{color:#c9a6f1}.collapse{background:transparent;border:0;color:#cbbfd2;display:flex;align-items:center;justify-content:center;cursor:pointer;width:28px;height:30px}.collapse .ico{width:18px;height:18px}.reviewdesc{font-size:12px;line-height:1.45;color:#b6a9c3;margin:4px 0 12px}.reviewcards{display:flex;flex-direction:column;gap:10px}.reviewcard{background:var(--inner);border:1px solid #50475c;border-radius:11px;padding:12px 11px 11px}.card-head{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:10px}.card-status{font-size:11px;letter-spacing:.35px;text-transform:uppercase;color:#bdafcb;font-weight:650}.card-actions{display:flex;gap:3px;align-items:center}.iconbtn{height:30px;width:30px;display:inline-flex;align-items:center;justify-content:center;border:1px solid transparent;border-radius:8px;background:transparent;color:#d9c5ed;cursor:pointer}.iconbtn:hover,.iconbtn:focus-visible{background:#4d3d60;border-color:#705684}.iconbtn .ico{width:18px;height:18px}.reviewcard .field{margin-top:9px}.reviewcard .fieldlabel{font-size:11px;margin-bottom:5px}.reviewcard .control{background:#292432;border-color:#5a4e66;padding:8px 9px}.reviewcard textarea.control{min-height:74px}.segment{display:flex;width:100%;border:1px solid #655471;border-radius:10px;overflow:hidden;background:#25212e;margin-top:13px;padding:3px;gap:3px}.segment button{flex:1;min-width:0;height:34px;border:0;border-radius:7px;font-size:13px;font-weight:650;color:#c8bcd0;background:transparent;cursor:pointer}.segment button.selected{color:#ffffff;background:#8b58ca;box-shadow:0 2px 4px #0003}.help{font-size:11.8px;line-height:1.5;color:#c4b9d0;display:flex;gap:7px;align-items:flex-start;min-height:36px;margin-top:9px}.help .ico{width:15px;height:15px;margin-top:1px;color:#bfa1de}.addreview{width:100%;height:39px;background:#3b3047;border:1px solid #715a82;border-radius:9px;margin-top:11px;color:#f0ddff;font-weight:650;font-size:13px;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer}.addreview .ico{width:16px;height:16px}.reviewfoot{font-size:11px;color:#ac9db7;margin:10px 1px 0;line-height:1.45}.bottom{display:flex;justify-content:space-between;gap:10px;margin-top:15px}.action{height:43px;padding:0 26px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer}.action.discard{background:transparent;border:1px solid #6b606f;color:#f0e8f5}.action.save{background:#9362cf;border:1px solid #a97de0;color:white;min-width:128px}.banner{font-size:11px;color:#a89cb6;margin:12px 4px 0;text-align:center}.editednote{font-size:10px;letter-spacing:0;color:#dac2f1;font-weight:500;text-transform:none}.hidden{display:none!important}.overlay{position:fixed;inset:0;background:#08050acc;display:flex;align-items:center;justify-content:center;padding:17px;z-index:50}.modal{max-height:92vh;overflow-y:auto;max-width:390px;width:100%;background:#26202e;border:1px solid #6b577c;border-radius:16px;padding:20px;box-shadow:0 15px 60px #000a}.modal h3{margin:0 0 9px;font-size:17px}.modal p{font-size:13px;color:#ccc0d3;line-height:1.55;margin:0 0 20px}.modalbuttons{display:flex;justify-content:flex-end;gap:10px}.modalbuttons button{border:1px solid #746583;border-radius:9px;background:transparent;padding:10px 15px;color:white;font-weight:700;cursor:pointer}.modalbuttons button.primary{background:#8b58ca;border-color:#a074d3}.modal .control{margin-top:9px}.searchResult{padding:12px;border:1px solid #665879;border-radius:8px;cursor:pointer;margin-top:8px}.searchResult:hover{background:#3b2b4b}.subhint{font-size:11px;color:#b7a8bf;margin-top:7px}.restore-main{display:none}.restore-main.visible{display:flex}@media(max-width:450px){.phone{padding:13px 10px 22px}.maincard{padding:14px 11px}.reviewsection{padding:11px 9px}.control{font-size:14px}}
+
+.demo-controls{display:flex;align-items:center;gap:8px;padding:0 2px 15px;color:var(--muted);font-size:12px}.demo-controls button{background:#292432;border:1px solid #574764;color:#c9b8d7;border-radius:8px;padding:8px 11px;cursor:pointer}.demo-controls button.active{background:#553881;color:#fff;border-color:#8c61c4}
+.compact-review{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #45404c;border-radius:12px;padding:12px 13px;background:var(--review);font-size:14px}.compact-review strong{font-size:14px}.compact-add{background:#443354;color:#f7eaff;border:1px solid #79618d;border-radius:9px;min-width:71px;height:34px;font-weight:700;cursor:pointer}
+.picker-screen{background:var(--bg);color:var(--text);position:fixed;inset:0;z-index:30;overflow:auto;padding-bottom:87px}.picker-inner{max-width:448px;margin:0 auto;padding:18px 14px}.picker-header{display:flex;align-items:center;gap:10px;margin-bottom:11px}.picker-header h2{font-size:20px;margin:0}.picker-back{border:0;background:transparent;color:var(--text);font-size:35px;width:32px;height:38px;cursor:pointer;line-height:20px}.picker-explainer{color:var(--muted);line-height:1.5;margin:0 0 18px;font-size:12px}.picker-search{margin-bottom:14px}.picker-filters{display:grid;grid-template-columns:1fr 1fr;gap:10px}.picker-filters select{appearance:auto}.picker-count{padding:17px 0 9px;color:var(--muted);font-size:12px}.picker-results{display:flex;flex-direction:column;gap:10px}.picker-result{border:1px solid var(--border);background:var(--panel);border-radius:13px;padding:12px 11px;cursor:pointer}.picker-result.attached{opacity:.58}.picker-result.selected{border-color:#9a70cb;background:#2d2536}.picker-meta{color:#ad9cc2;font-size:11px;display:flex;justify-content:space-between;align-items:center;gap:8px}.picker-line{display:flex;align-items:flex-start;gap:11px;margin-top:8px}.picker-line input[type=checkbox]{accent-color:#9561d1;flex:none;width:20px;height:20px;margin:2px 0 0}.picker-body{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere}.picker-body strong{display:block;font-size:14px;margin-bottom:8px}.picker-body p{margin:0;color:#d3cbdc;line-height:1.48;font-size:13px}.picker-status{font-size:11px;color:#bda8d2;margin-top:9px}.picker-none{background:var(--panel);border:1px solid var(--border);border-radius:11px;padding:18px;color:var(--muted);font-size:13px;line-height:1.45}.picker-footer{position:fixed;bottom:0;left:0;right:0;background:#1d1a24;border-top:1px solid #494051;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px max(16px,calc((100vw - 432px)/2));z-index:32}.picker-footer button:disabled{opacity:.48;cursor:default}.hint-start{color:#ad9db9;font-size:11px}.picker-demo-notice{margin-top:12px;color:#a99eb3;font-size:11px;text-align:center}
+</style>
+</head>
+<body>
+<div class="phone" id="app">
+<div class="screenhead">Pending Memories</div>
+<div class="demo-controls"><span>Preview:</span><button id="showEmpty" type="button">No Matches</button><button id="showWithMatches" type="button" class="active">With Matches</button></div>
+<section class="maincard">
+  <div class="toprow"><div class="heading-left"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><h2>Pending Memory</h2></div><div style="display:flex;align-items:center;gap:4px"><span class="hint-status">New Suggestion</span><button id="restore-main" class="iconbtn restore-main" aria-label="Restore Pending Memory" title="Restore original pending suggestion"><svg class="ico" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.6 6.4"/><path d="M3 4v7h7"/></svg></button></div></div>
+  <div class="fieldrow">
+    <div class="field"><label class="fieldlabel" for="scope">Scope</label><div class="select-wrap"><select id="scope" class="control"><option>Global</option><option>Real Life</option><option>Companion</option><option>Project</option><option>World</option><option>Campaign</option><option>RP Character</option></select><svg class="ico" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div></div>
+    <div class="field"><label class="fieldlabel" for="type">Type</label><div class="select-wrap"><select id="type" class="control"><option>Event</option><option>Fact</option><option>Preference</option><option>Status</option><option>Instruction</option><option>Inside Joke</option><option>No Type</option></select><svg class="ico" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div></div>
+  </div>
+  <div class="field hidden" id="targetWrap"><label class="fieldlabel" for="target">Associated With</label><input id="target" class="control trackmain" placeholder="Choose a saved target…"/><div class="subhint">Prototype placeholder. In the app, use its real multi-target chooser.</div></div>
+  <div class="field"><label class="fieldlabel" for="title">Title</label><input class="control trackmain" id="title" value="Birthday Celebration"/></div>
+  <div class="field"><label class="fieldlabel" for="memory">Memory</label><textarea class="control main-memory trackmain" id="memory">The user celebrated their birthday with friends. They enjoyed chocolate cake, and the decorations were blue instead of the originally planned purple.</textarea></div>
+  <div class="field"><div class="fieldlabel">Tags</div><div class="tag-list" id="taglist"><span class="tag">Birthday <button class="remove" aria-label="Remove Birthday tag" onclick="this.parentElement.remove();mainChanged()"><svg class="ico" viewBox="0 0 24 24"><path d="m18 6-12 12M6 6l12 12"/></svg></button></span><span class="tag">Celebrations <button class="remove" aria-label="Remove Celebrations tag" onclick="this.parentElement.remove();mainChanged()"><svg class="ico" viewBox="0 0 24 24"><path d="m18 6-12 12M6 6l12 12"/></svg></button></span></div><div class="addtag"><input class="control" id="tagInput" placeholder="Add a tag..."/><button class="sm-outline" id="addTag"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add</button></div></div>
+  <div class="viberow"><label class="fieldlabel" for="vibe" style="margin:0">Vibe</label><div class="impgroup"><label class="fieldlabel" for="importance">Importance</label><div class="select-wrap"><select id="importance" class="control"><option>-2</option><option>-1</option><option>0</option><option selected>+1</option><option>+2</option><option>+3</option></select><svg class="ico" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div></div></div>
+  <textarea class="control vibe-control trackmain" id="vibe" rows="1">Happy and nostalgic.</textarea>
+  <hr class="divider"/>
+  <div id="compactReview" class="compact-review hidden"><strong>Compare Existing Memories</strong><button class="compact-add" id="addEmpty" type="button" aria-label="Add memories to review">+ Add</button></div>
+  <div class="reviewsection" id="reviewSection">
+    <div class="toprow"><div class="reviewtitle"><svg class="ico" viewBox="0 0 24 24"><path d="M8 11.5c1 0 1.8-.4 2.5-1.1l3.2-3.2a4 4 0 0 1 5.7 5.6l-3 3a4 4 0 0 1-5.7 0"/><path d="M16 12.5a4 4 0 0 1-5.7 0 4 4 0 0 0-5.7 0l-1 1a4 4 0 1 0 5.7 5.6l3.2-3.2"/></svg>Memories in Review <span id="review-count">(2)</span></div><button id="toggleReview" class="collapse" aria-label="Collapse memories in review"><svg id="collapseicon" class="ico" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg></button></div>
+    <p class="reviewdesc">Compare existing memories before saving the new one.</p>
+    <div id="relatedcontent">
+      <div class="reviewcards" id="reviewcards">
+        <div class="reviewcard" data-id="plan" data-original-title="Birthday Party Planning" data-original-memory="The user is planning a birthday party and wants chocolate cake and purple decorations.">
+          <div class="card-head"><div class="card-status">Active Memory <span class="editednote hidden">· Edited in Review</span></div><div class="card-actions"><button class="iconbtn restore-related hidden" aria-label="Restore original title and text" title="Restore title and text"><svg class="ico" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.6 6.4"/><path d="M3 4v7h7"/></svg></button><button class="iconbtn full-editor" aria-label="Open full editor" title="Edit all memory fields"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L9 17l-4 1 1-4Z"/></svg></button><button class="iconbtn unlink" aria-label="Remove from review" title="Remove from review (does not delete memory)"><svg class="ico" viewBox="0 0 24 24"><path d="M8 11.5a4 4 0 0 1 5.7 0l.6.6M16 12.5l2.2-2.2a4 4 0 0 0-5.7-5.7l-2 2M8 11.5l-2 2a4 4 0 0 0 5.7 5.7l2-2M3 3l18 18"/></svg></button></div></div>
+          <div class="field"><label class="fieldlabel">Title</label><input class="control related-title" value="Birthday Party Planning"/></div>
+          <div class="field"><label class="fieldlabel">Memory</label><textarea rows="3" class="control related-memory">The user is planning a birthday party and wants chocolate cake and purple decorations.</textarea></div>
+          <div class="segment" aria-label="Memory review choice"><button class="selected" data-value="keep">Keep</button><button data-value="retire">Retire</button><button data-value="delete">Delete</button></div>
+          <div class="help"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.1"/></svg><span class="helptext">Stays active as its own memory. No lasting link to the new memory is created.</span></div>
+        </div>
+        <div class="reviewcard" data-id="cake" data-original-title="Favorite Birthday Cake" data-original-memory="The user loves chocolate cake, especially dark chocolate.">
+          <div class="card-head"><div class="card-status">Active Memory <span class="editednote">· Edited in Review</span></div><div class="card-actions"><button class="iconbtn restore-related" aria-label="Restore original title and text" title="Restore title and text"><svg class="ico" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.6 6.4"/><path d="M3 4v7h7"/></svg></button><button class="iconbtn full-editor" aria-label="Open full editor" title="Edit all memory fields"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L9 17l-4 1 1-4Z"/></svg></button><button class="iconbtn unlink" aria-label="Remove from review" title="Remove from review (does not delete memory)"><svg class="ico" viewBox="0 0 24 24"><path d="M8 11.5a4 4 0 0 1 5.7 0l.6.6M16 12.5l2.2-2.2a4 4 0 0 0-5.7-5.7l-2 2M8 11.5l-2 2a4 4 0 0 0 5.7 5.7l2-2M3 3l18 18"/></svg></button></div></div>
+          <div class="field"><label class="fieldlabel">Title</label><input class="control related-title" value="Favorite Birthday Cake"/></div>
+          <div class="field"><label class="fieldlabel">Memory</label><textarea rows="3" class="control related-memory">The user loves chocolate cake, especially dark chocolate.</textarea></div>
+          <div class="segment" aria-label="Memory review choice"><button class="selected" data-value="keep">Keep</button><button data-value="retire">Retire</button><button data-value="delete">Delete</button></div>
+          <div class="help"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.1"/></svg><span class="helptext">Stays active as its own memory. No lasting link to the new memory is created.</span></div>
+        </div>
+      </div>
+    </div>
+    <button id="addReview" class="addreview"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add to Review</button>
+    <div class="reviewfoot">Review choices and edits stay with this Pending Memory until you save or discard it.</div>
+  </div>
+  <div class="bottom"><button id="discard" class="action discard">Discard</button><button id="save" class="action save">Save</button></div>
+</section>
+<div class="banner">Design mockup · Example data only · No memories are changed</div>
+</div>
+
+<div class="picker-screen hidden" id="pickerScreen" role="dialog" aria-label="Select Memories for Review">
+  <div class="picker-inner">
+    <div class="picker-header"><button class="picker-back" id="pickerBack" aria-label="Back to pending memory">‹</button><h2>Select Memories for Review</h2></div>
+    <div class="picker-explainer">Choose existing memories to compare with the Pending Memory. This does not link them permanently.</div>
+    <label class="fieldlabel" for="pickerSearch">Search Memories</label>
+    <input id="pickerSearch" class="control picker-search" type="search" placeholder="Search titles and memory text…" autocomplete="off"/>
+    <div class="picker-filters">
+      <div><label class="fieldlabel" for="pickerScope">Scope</label><select id="pickerScope" class="control"><option value="all">All Scopes</option><option>Global</option><option>Real Life</option><option>Companion</option><option>Project</option><option>World</option><option>Campaign</option><option>RP Character</option></select></div>
+      <div><label class="fieldlabel" for="pickerType">Type</label><select id="pickerType" class="control"><option value="all">All Types</option><option>Event</option><option>Fact</option><option>Preference</option><option>Status</option><option>Instruction</option><option>Inside Joke</option></select></div>
+    </div>
+    <div class="picker-count" id="pickerCount">Active Memories</div>
+    <div id="pickerResults" class="picker-results"></div>
+  </div>
+  <div class="picker-footer"><button id="pickerCancel" class="action discard" type="button">Cancel</button><button id="pickerAdd" class="action save" type="button" disabled>Add 0 to Review</button></div>
+</div>
+<div class="overlay hidden" id="overlay"><div class="modal" id="modal"></div></div>
+<script>
+const $=(s,root=document)=>root.querySelector(s);const $$=(s,root=document)=>[...root.querySelectorAll(s)];
+const baseMain={scope:$('#scope').value,type:$('#type').value,title:$('#title').value,memory:$('#memory').value,vibe:$('#vibe').value,importance:$('#importance').value};
+function dialog(heading,body,confirmLabel,onConfirm){$('#modal').innerHTML=`<h3>${heading}</h3><p>${body}</p><div class="modalbuttons"><button id="cancelModal">Cancel</button><button id="confirmModal" class="primary">${confirmLabel}</button></div>`;$('#overlay').classList.remove('hidden');$('#cancelModal').onclick=()=>$('#overlay').classList.add('hidden');$('#confirmModal').onclick=()=>{onConfirm();$('#overlay').classList.add('hidden')};}
+function notice(heading,body){$('#modal').innerHTML=`<h3>${heading}</h3><p>${body}</p><div class="modalbuttons"><button class="primary" id="closeModal">Close</button></div>`;$('#overlay').classList.remove('hidden');$('#closeModal').onclick=()=>$('#overlay').classList.add('hidden')}
+function mainChanged(){const changed=Object.keys(baseMain).some(k=>$('#'+k).value!==baseMain[k])||$$('#taglist .tag').map(t=>t.innerText.trim()).join('|')!=='Birthday|Celebrations';$('#restore-main').classList.toggle('visible',changed)}
+['#scope','#type','#title','#memory','#vibe','#importance'].forEach(s=>$(s).addEventListener('input',mainChanged));$('#restore-main').onclick=()=>dialog('Restore Original Pending Memory?','Restore the fields of this Pending Memory to their original suggested values?','Restore',()=>{for(const k in baseMain)$('#'+k).value=baseMain[k];$('#taglist').innerHTML='';for(const name of ['Birthday','Celebrations']) addTag(name); mainChanged()});
+function addTag(n){const item=document.createElement('span');item.className='tag';item.append(document.createTextNode(n+' '));const b=document.createElement('button');b.className='remove';b.setAttribute('aria-label','Remove '+n+' tag');b.innerHTML='<svg class="ico" viewBox="0 0 24 24"><path d="m18 6-12 12M6 6l12 12"/></svg>';b.onclick=()=>{item.remove();mainChanged()};item.append(b);$('#taglist').append(item)}$('#addTag').onclick=()=>{const n=$('#tagInput').value.trim();if(n&&!$$('#taglist .tag').some(t=>t.textContent.trim().toLowerCase()===n.toLowerCase())){addTag(n);$('#tagInput').value='';mainChanged()}};$('#tagInput').addEventListener('keydown',e=>{if(e.key==='Enter'){$('#addTag').click();e.preventDefault()}});
+$('#vibe').addEventListener('input',()=>{const e=$('#vibe');e.style.height='38px';e.style.height=Math.min(128,Math.max(38,e.scrollHeight))+'px'});
+const helps={keep:'Stays active as its own memory. No lasting link to the new memory is created.',retire:'Choose when the new memory replaces older information. The old version stays in history, but leaves regular chat retrieval.',delete:'Permanently deletes this memory.'};
+function wireCard(card){const title=$('.related-title',card),memory=$('.related-memory',card);function update(){const edited=title.value!==card.dataset.originalTitle||memory.value!==card.dataset.originalMemory;$('.restore-related',card).classList.toggle('hidden',!edited);$('.editednote',card).classList.toggle('hidden',!edited)}title.addEventListener('input',update);memory.addEventListener('input',update);$('.restore-related',card).onclick=()=>dialog('Restore Original Title and Text?','Restore this existing memory’s title and text to their versions from before this review? Other review choices stay unchanged.','Restore',()=>{title.value=card.dataset.originalTitle;memory.value=card.dataset.originalMemory;update()});$$('.segment button',card).forEach(b=>b.onclick=()=>{$$('.segment button',card).forEach(q=>q.classList.toggle('selected',q===b));$('.helptext',card).textContent=helps[b.dataset.value]});$('.full-editor',card).onclick=()=>notice('Full Memory Editor','This pencil represents opening the complete editor for Scope, Type, Tags, Vibe, Importance and other fields. The real app must preserve this review and stage all edits until the Pending Memory is resolved.');$('.unlink',card).onclick=()=>dialog('Remove From Review?','This removes the memory from this comparison only. The original saved memory is unchanged.','Remove',()=>{card.remove();refreshCount()});update()}
+function refreshCount(){$('#review-count').textContent='('+$$('#reviewcards .reviewcard').length+')'}$$('#reviewcards .reviewcard').forEach(wireCard);
+let expanded=true;$('#toggleReview').onclick=()=>{expanded=!expanded;$('#relatedcontent').classList.toggle('hidden',!expanded);$('#collapseicon').innerHTML=expanded?'<path d="m18 15-6-6-6 6"/>':'<path d="m6 9 6 6 6-6"/>';};
+$('#addReview').onclick=()=>{const present=$$('#reviewcards .reviewcard').some(c=>c.dataset.id==='extra');if(present){notice('Already In Review','The sample third memory has already been added.');return}$('#modal').innerHTML='<h3>Add to Review</h3><p>In the real app, search existing memories and choose which ones to compare. This sample adds another memory.</p><div class="searchResult" id="chooseExtra"><strong>Party Theme Ideas</strong><br><small class="text-muted">The user considered a woodland theme.</small></div><div class="modalbuttons" style="margin-top:16px"><button id="cancelModal">Cancel</button></div>';$('#overlay').classList.remove('hidden');$('#cancelModal').onclick=()=>$('#overlay').classList.add('hidden');$('#chooseExtra').onclick=()=>{const card=$('#reviewcards .reviewcard').cloneNode(true);card.dataset.id='extra';card.dataset.originalTitle='Party Theme Ideas';card.dataset.originalMemory='The user considered a woodland theme for their birthday party.';$('.related-title',card).value=card.dataset.originalTitle;$('.related-memory',card).value=card.dataset.originalMemory;$$('.segment button',card).forEach(b=>b.classList.toggle('selected',b.dataset.value==='keep'));$('.helptext',card).textContent=helps.keep;$('#reviewcards').append(card);wireCard(card);refreshCount();if(!expanded)$('#toggleReview').click();$('#overlay').classList.add('hidden')}};
+$('#save').onclick=()=>notice('Preview: Save Pending Memory','In SpeakGPT, this would confirm any deletions and then apply the pending review together. This design mockup does not change app data.');$('#discard').onclick=()=>dialog('Discard Pending Memory?','Discard the new suggestion and its saved review draft? Existing saved memories remain unchanged.','Discard',()=>notice('Preview Only','No app data was changed.'));
+
+// -------- Review picker: DESIGN DEMONSTRATION ONLY, no app storage is written. --------
+const availableMemories=[
+ {id:'plan',scope:'Global',type:'Event',title:'Birthday Party Planning',text:'The user is planning a birthday party and wants chocolate cake and purple decorations.',origin:'Scanner'},
+ {id:'cake',scope:'Global',type:'Preference',title:'Favorite Birthday Cake',text:'The user loves chocolate cake, especially dark chocolate.',origin:'User'},
+ {id:'theme',scope:'Global',type:'Event',title:'Party Theme Ideas',text:'The user considered a woodland theme for their birthday party.',origin:'User'},
+ {id:'invites',scope:'Global',type:'Event',title:'Birthday Invitations',text:'The user planned to invite close friends and family, keeping the gathering small.',origin:'Scanner'},
+ {id:'party-time',scope:'Real Life',type:'Status',title:'Birthday Party Schedule',text:'The birthday party was scheduled for Saturday afternoon, with guests arriving around two.',origin:'User'},
+ {id:'project',scope:'Project',type:'Fact',title:'SpeakGPT Memory Search',text:'SpeakGPT searches saved memories using meaning and keywords, then sends relevant memories to the AI.',origin:'User'},
+ {id:'style',scope:'Global',type:'Preference',title:'Conversation Style',text:'The user prefers a witty conversational tone and explanations with practical reasoning.',origin:'Scanner'},
+ {id:'untitled',scope:'Real Life',type:'Fact',title:'',text:'The user keeps their favorite cake recipe in a notebook on the kitchen shelf.',origin:'User'},
+ {id:'comfort',scope:'Companion',type:'Inside Joke',title:'Penguin Nightclub',text:'A penguin nightclub is a running joke from the winter survival conversation.',origin:'User'}
+];
+let fromEmptyPreview=false;
+const pickerSelected=new Set();
+const pickerScreen=$('#pickerScreen');
+function reviewCount(){return $$('#reviewcards .reviewcard').length}
+function refreshSection(){
+  const count=reviewCount();
+  $('#compactReview').classList.toggle('hidden',count!==0);
+  $('#reviewSection').classList.toggle('hidden',count===0);
+  $('#review-count').textContent='('+count+')';
+  $('#showEmpty').classList.toggle('active',count===0);
+  $('#showWithMatches').classList.toggle('active',count>0);
+}
+// Keep model's active drafts when leaving a screen. In the real app this is persisted in encrypted review storage.
+const savedSamples=$$('#reviewcards .reviewcard').map(c=>c.cloneNode(true));
+$('#showEmpty').onclick=()=>{ $('#reviewcards').innerHTML='';refreshSection(); };
+$('#showWithMatches').onclick=()=>{if(!reviewCount()){savedSamples.forEach(c=>{const copy=c.cloneNode(true);$('#reviewcards').append(copy);wireCard(copy)});}refreshSection();};
+function openReviewPicker(){
+  pickerSelected.clear();$('#pickerSearch').value='';$('#pickerScope').value='all';$('#pickerType').value='all';
+  $('#app').classList.add('hidden');pickerScreen.classList.remove('hidden');renderPicker();window.scrollTo(0,0);
+}
+function closeReviewPicker(){pickerScreen.classList.add('hidden');$('#app').classList.remove('hidden');window.scrollTo(0,Math.max(0,$('#compactReview').getBoundingClientRect().top+window.scrollY-280));}
+$('#addReview').onclick=openReviewPicker;$('#addEmpty').onclick=openReviewPicker;
+$('#pickerBack').onclick=closeReviewPicker;$('#pickerCancel').onclick=closeReviewPicker;
+['#pickerSearch','#pickerScope','#pickerType'].forEach(sel=>$(sel).addEventListener('input',renderPicker));
+function renderPicker(){
+  const query=$('#pickerSearch').value.trim().toLowerCase();const scope=$('#pickerScope').value,type=$('#pickerType').value;
+  const attached=new Set($$('#reviewcards .reviewcard').map(c=>c.dataset.id));
+  const filtered=availableMemories.filter(m=>(scope==='all'||m.scope===scope)&&(type==='all'||m.type===type)&&(!query||[m.title,m.text,m.scope,m.type].join(' ').toLowerCase().includes(query)));
+  $('#pickerCount').textContent=`${filtered.length} Active ${filtered.length===1?'Memory':'Memories'} · ${pickerSelected.size} Selected`;
+  const results=$('#pickerResults');results.replaceChildren();
+  if(!filtered.length){const msg=document.createElement('div');msg.className='picker-none';msg.textContent='No memories match this search. Try another word or change the filters.';results.append(msg)}
+  for(const m of filtered){
+    const locked=attached.has(m.id),selected=pickerSelected.has(m.id);
+    const card=document.createElement('label');card.className='picker-result'+(locked?' attached':'')+(selected?' selected':'');
+    const meta=document.createElement('div');meta.className='picker-meta';meta.textContent=`${m.scope} · ${m.type}`;
+    const row=document.createElement('div');row.className='picker-line';
+    const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=selected||locked;checkbox.disabled=locked;checkbox.setAttribute('aria-label','Select '+(m.title||'Untitled Memory'));
+    const body=document.createElement('div');body.className='picker-body';const heading=document.createElement('strong');heading.textContent=m.title||'Untitled Memory';const text=document.createElement('p');text.textContent=m.text;body.append(heading,text);
+    if(locked){const existing=document.createElement('div');existing.className='picker-status';existing.textContent='Already In Review';body.append(existing)}
+    row.append(checkbox,body);card.append(meta,row);
+    checkbox.addEventListener('change',()=>{if(checkbox.checked)pickerSelected.add(m.id);else pickerSelected.delete(m.id);renderPicker()});
+    results.append(card);
+  }
+  $('#pickerAdd').textContent=`Add ${pickerSelected.size} to Review`;$('#pickerAdd').disabled=pickerSelected.size===0;
+}
+function escapeAttr(s){return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')}
+$('#pickerAdd').onclick=()=>{
+  const base=savedSamples[0];
+  for(const id of pickerSelected){
+    const m=availableMemories.find(v=>v.id===id);if(!m)continue;
+    const card=base.cloneNode(true);
+    card.dataset.id=m.id;card.dataset.originalTitle=m.title;card.dataset.originalMemory=m.text;
+    $('.related-title',card).value=m.title;$('.related-memory',card).value=m.text;
+    $$('.segment button',card).forEach(b=>b.classList.toggle('selected',b.dataset.value==='keep'));
+    $('.helptext',card).textContent=helps.keep;
+    $('#reviewcards').append(card);wireCard(card);
+  }
+  if(!expanded)$('#toggleReview').click();
+  refreshSection();closeReviewPicker();
+};
+// Clicking a full editor opens a MOCK staged editor, never a real database write.
+function openStagedFullEditor(card){
+  const title=$('.related-title',card),memory=$('.related-memory',card);
+  const d=card.dataset;
+  const old=d.fullDraft?JSON.parse(d.fullDraft):{scope:'Global',type:'Event',tags:'',vibe:'',importance:'0'};
+  $('#modal').innerHTML=`<h3>Edit Memory · Review Draft</h3><p>Changes stay with this Pending Memory until its review is completed.</p>
+    <label class="fieldlabel" for="fullTitle">Title</label><input id="fullTitle" class="control"/>
+    <label class="fieldlabel" for="fullBody">Memory</label><textarea id="fullBody" class="control" rows="3"></textarea>
+    <label class="fieldlabel" for="fullScope">Scope</label><select id="fullScope" class="control"><option>Global</option><option>Real Life</option><option>Companion</option><option>Project</option><option>World</option><option>Campaign</option><option>RP Character</option></select>
+    <label class="fieldlabel" for="fullType">Type</label><select id="fullType" class="control"><option>Event</option><option>Fact</option><option>Preference</option><option>Status</option><option>Instruction</option><option>Inside Joke</option><option>No Type</option></select>
+    <label class="fieldlabel" for="fullTags">Tags</label><input id="fullTags" class="control" placeholder="Comma-separated tags"/>
+    <label class="fieldlabel" for="fullVibe">Vibe</label><textarea id="fullVibe" class="control" rows="1"></textarea>
+    <label class="fieldlabel" for="fullImportance">Importance</label><select id="fullImportance" class="control"><option>-2</option><option>-1</option><option>0</option><option>+1</option><option>+2</option><option>+3</option></select>
+    <div class="modalbuttons" style="margin-top:18px"><button id="fullCancel">Cancel</button><button id="fullDone" class="primary">Done</button></div>`;
+  $('#fullTitle').value=title.value;$('#fullBody').value=memory.value;
+  for(const id of ['Scope','Type','Tags','Vibe']) $('#full'+id).value=old[id.toLowerCase()]??'';
+  $('#fullImportance').value=old.importance.startsWith('+')?old.importance:old.importance;
+  $('#overlay').classList.remove('hidden');
+  $('#fullCancel').onclick=()=>$('#overlay').classList.add('hidden');
+  $('#fullDone').onclick=()=>{
+    title.value=$('#fullTitle').value;memory.value=$('#fullBody').value;
+    d.fullDraft=JSON.stringify({scope:$('#fullScope').value,type:$('#fullType').value,tags:$('#fullTags').value,vibe:$('#fullVibe').value,importance:$('#fullImportance').value});
+    title.dispatchEvent(new Event('input'));memory.dispatchEvent(new Event('input'));
+    $('#overlay').classList.add('hidden')
+  }
+}
+// Override earlier per-card pencil demo with a working staged full editor.
+const originalWireCard=wireCard;
+wireCard=function(card){originalWireCard(card);$('.full-editor',card).onclick=()=>openStagedFullEditor(card);$('.unlink',card).onclick=()=>dialog('Remove From Review?','This removes the memory from this comparison only. Its saved memory stays unchanged.','Remove',()=>{card.remove();refreshSection()})};
+$$('#reviewcards .reviewcard').forEach(c=>{$('.full-editor',c).onclick=()=>openStagedFullEditor(c);$('.unlink',c).onclick=()=>dialog('Remove From Review?','This removes the memory from this comparison only. Its saved memory stays unchanged.','Remove',()=>{c.remove();refreshSection()})});
+function toggleTarget(){const s=$('#scope').value;$('#targetWrap').classList.toggle('hidden',!['Companion','Project','World','Campaign','RP Character'].includes(s))}
+$('#scope').addEventListener('change',toggleTarget);toggleTarget();
+refreshSection();
+</script>
+</body></html>
