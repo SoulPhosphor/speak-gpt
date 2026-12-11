@@ -100,22 +100,25 @@ class GeminiPdfWireTest {
         }
     }
 
-    @Test fun protocolFailuresKeepTheirCauseInsteadOfBeingLabeledAsFiltering() {
+    @Test fun protocolFailuresKeepTheirCauseAndBilledUsageInsteadOfBeingLabeledAsFiltering() {
         for (reason in listOf("MISSING_THOUGHT_SIGNATURE", "MALFORMED_FUNCTION_CALL", "OTHER", "CONTINUATION")) {
-            try {
-                val input = JSONObject().put("candidates", JSONArray().put(JSONObject()
-                    .put("finishReason", reason).put("finishMessage", "Details from Google")))
-                GeminiPdfWire.Response("gemini-3-pro").convert(input.toString(), true)
-                fail("Protocol failure must be surfaced")
-            } catch (e: java.io.IOException) {
-                assertTrue(e.message.orEmpty().contains(reason))
-                assertTrue(e.message.orEmpty().contains("Details from Google"))
-            }
+            val input = JSONObject().put("candidates", JSONArray().put(JSONObject()
+                .put("finishReason", reason).put("finishMessage", "Details from Google")))
+                .put("usageMetadata", JSONObject().put("promptTokenCount", 12).put("candidatesTokenCount", 3))
+            val result = JSONObject(GeminiPdfWire.Response("gemini-3-pro").convert(input.toString(), true))
+            assertEquals("error", result.getJSONArray("choices").getJSONObject(0).getString("finish_reason"))
+            assertTrue(result.getJSONObject("error").getString("message").contains(reason))
+            assertTrue(result.getJSONObject("error").getString("message").contains("Details from Google"))
+            assertEquals(12, result.getJSONObject("usage").getInt("prompt_tokens"))
+            assertEquals(3, result.getJSONObject("usage").getInt("completion_tokens"))
         }
     }
 
-    @Test(expected = java.io.IOException::class) fun blockedRequestIsAnExplicitFailure() {
-        GeminiPdfWire.Response("gemini-3-pro").convert("""{"promptFeedback":{"blockReason":"SAFETY"}}""", false)
+    @Test fun blockedRequestIsAnExplicitFailure() {
+        val input = JSONObject().put("promptFeedback", JSONObject().put("blockReason", "SAFETY"))
+        val result = JSONObject(GeminiPdfWire.Response("gemini-3-pro").convert(input.toString(), false))
+        assertEquals("error", result.getJSONArray("choices").getJSONObject(0).getString("finish_reason"))
+        assertEquals("SAFETY", result.getJSONObject("error").getString("code"))
     }
 
     @Test(expected = IllegalStateException::class) fun unrecognizedFileShapeCannotSilentlyDropThePdf() {

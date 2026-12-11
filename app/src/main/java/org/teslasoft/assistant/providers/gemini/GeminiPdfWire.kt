@@ -2,7 +2,6 @@ package org.teslasoft.assistant.providers.gemini
 
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.IOException
 import java.net.URI
 
 /** Native Gemini is used only when the frozen chat contains original PDF bytes. */
@@ -161,9 +160,9 @@ internal object GeminiPdfWire {
         private val candidatesWithTools = mutableSetOf<Int>()
         fun convert(body: String, streaming: Boolean): String {
             val root = JSONObject(body)
-            if (root.has("error")) return root.toString()
+            var failure = root.optJSONObject("error")
             root.optJSONObject("promptFeedback")?.optString("blockReason")?.takeIf { it.isNotBlank() }?.let {
-                throw IOException("Gemini rejected the document request: $it")
+                failure = JSONObject().put("message", "Gemini rejected the document request: $it").put("code", it)
             }
             val choices = JSONArray()
             root.optJSONArray("candidates")?.let { candidates ->
@@ -209,8 +208,12 @@ internal object GeminiPdfWire {
                             finish == "STOP" -> if (candidateIndex in candidatesWithTools) "tool_calls" else "stop"
                             finish in setOf("SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII",
                                 "IMAGE_SAFETY", "IMAGE_PROHIBITED_CONTENT", "IMAGE_RECITATION") -> "content_filter"
-                            else -> throw IOException("Gemini ended the document request: $finish" +
-                                candidate.optString("finishMessage").takeIf { it.isNotBlank() }?.let { ": $it" }.orEmpty())
+                            else -> {
+                                failure = JSONObject().put("code", finish).put("message",
+                                    "Gemini ended the document request: $finish" +
+                                        candidate.optString("finishMessage").takeIf { it.isNotBlank() }?.let { ": $it" }.orEmpty())
+                                "error"
+                            }
                         }))
                 }
             }
@@ -224,6 +227,14 @@ internal object GeminiPdfWire {
                     .put("total_tokens", usage.optLong("totalTokenCount", input + output))
                     .put("prompt_tokens_details", JSONObject().put("cached_tokens", usage.optLong("cachedContentTokenCount")))
                     .put("completion_tokens_details", JSONObject().put("reasoning_tokens", usage.optLong("thoughtsTokenCount"))))
+            }
+            failure?.let { error ->
+                // Keep billed usage on the terminal event. ReplyRun records typed usage
+                // before failing on finish_reason=error; raw observers retain the cause.
+                out.put("error", error)
+                if (choices.length() == 0) choices.put(JSONObject().put("index", 0)
+                    .put(if (streaming) "delta" else "message", JSONObject().put("role", "assistant").put("content", ""))
+                    .put("finish_reason", "error"))
             }
             return out.toString()
         }
