@@ -41,7 +41,7 @@ On a phone, display the explanation under the selected segment, not only on hove
 - Search memory **title and full text**, using the existing browser behavior as a starting point. Search must operate across the eligible library, not just records loaded on screen.
 - Scope and Type filters are visible. Pull Type choices dynamically from user-owned memory types. Only eligible existing **Active** memories are selectable in the initial design; Pending pairs require their existing specialized handling.
 - Show each candidate's **Scope · Type**, title (or visual-only "Untitled Memory" placeholder when absent), **complete memory text**, and one checkbox. No word/token meters, no tag clutter, no unrelated card actions.
-- Multiple memories can be checked; a sticky bottom bar shows **Cancel** and **Add N to Review**. Closing the picker without adding does not alter the pending review.
+- Multiple memories can be checked; the picker has a **stationary header** and a **stationary bottom action bar** with **Cancel** and **Add N to Review**. Only the picker content between them scrolls, so the user can confirm a memory immediately after finding it, even in a huge library. The buttons must remain visible above Android's bottom safe area and while search/filter results change. **Add N to Review** updates its count (including **Add 1 to Review**), and is disabled when nothing new is selected. Closing the picker without adding does not alter the pending review.
 - Already-added records display **Already In Review** and cannot be added twice. They remain managed from the related-memory accordion.
 - Search, filters and paging must handle large libraries without requiring scrolling through hundreds of full cards. The current browser uses `browseMemories(null, true, 1000)` and applies filters in memory, so blindly reusing that strategy would silently omit records beyond the first thousand. Provide a scalable query/paging strategy in production.
 - The existing `ManualMemorySelection` has a **five-item limit for a different workflow**. Do not reuse that cap for the review picker. Any review-specific resource limit must be explicitly designed and approved, not silently imposed.
@@ -56,6 +56,8 @@ On a phone, display the explanation under the selected segment, not only on hove
 - The existing Possible Match check can be Loading, None, Conflict, or Failed. Never bypass it or its stale-data safeguards just because the new UI is inline. The existing dedicated Pending-pair logic must also be preserved or consciously integrated.
 - If a related record is edited or deleted elsewhere while a review is open, show the change, keep the rest of the review safe, and require a deliberate revalidation/review before committing stale decisions.
 - **Remove From Review** only removes the review relationship. It must not modify the existing memory, and a mistaken removal should be reversible or confirmable.
+
+**Scope boundary:** This picker is only opened from the **Add** action of a Pending Memory for comparing existing memories. It does **not** replace or redesign the ordinary Memories browser. After choosing memories, return to the same Pending card, preserve its in-progress edits and review decisions, and leave the ordinary browser unchanged.
 
 ## Normal Memories browser: follow-up design
 
