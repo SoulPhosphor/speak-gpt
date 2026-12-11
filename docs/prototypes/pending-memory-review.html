@@ -130,7 +130,7 @@ const savedSamples=$$('#reviewcards .reviewcard').map(c=>c.cloneNode(true));
 $('#showEmpty').onclick=()=>{ $('#reviewcards').innerHTML='';refreshSection(); };
 $('#showWithMatches').onclick=()=>{if(!reviewCount()){savedSamples.forEach(c=>{const copy=c.cloneNode(true);$('#reviewcards').append(copy);wireCard(copy)});}refreshSection();};
 function openReviewPicker(){
-  pickerSelected.clear();$('#reviewcards .reviewcard').forEach(c=>pickerSelected.add(c.dataset.id));$('#pickerSearch').value='';$('#pickerScope').value='all';$('#pickerType').value='all';
+  pickerSelected.clear();$$('#reviewcards .reviewcard').forEach(c=>pickerSelected.add(c.dataset.id));$('#pickerSearch').value='';$('#pickerScope').value='all';$('#pickerType').value='all';
   $('#app').classList.add('hidden');pickerScreen.classList.remove('hidden');renderPicker();window.scrollTo(0,0);
 }
 function closeReviewPicker(){pickerScreen.classList.add('hidden');$('#app').classList.remove('hidden');window.scrollTo(0,Math.max(0,$('#compactReview').getBoundingClientRect().top+window.scrollY-280));}
@@ -139,7 +139,7 @@ $('#pickerBack').onclick=closeReviewPicker;$('#pickerCancel').onclick=closeRevie
 ['#pickerSearch','#pickerScope','#pickerType'].forEach(sel=>$(sel).addEventListener('input',renderPicker));
 function renderPicker(){
   const query=$('#pickerSearch').value.trim().toLowerCase();const scope=$('#pickerScope').value,type=$('#pickerType').value;
-  const attached=new Set($('#reviewcards .reviewcard').map(c=>c.dataset.id));
+  const attached=new Set($$('#reviewcards .reviewcard').map(c=>c.dataset.id));
   const additions=[...pickerSelected].filter(id=>!attached.has(id));
   const removals=[...attached].filter(id=>!pickerSelected.has(id));
   const filtered=availableMemories.filter(m=>(scope==='all'||m.scope===scope)&&(type==='all'||m.type===type)&&(!query||[m.title,m.text,m.scope,m.type].join(' ').toLowerCase().includes(query)));
@@ -164,7 +164,7 @@ function renderPicker(){
 function escapeAttr(s){return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')}
 $('#pickerAdd').onclick=()=>{
   const base=savedSamples[0];
-  const before=$('#reviewcards .reviewcard');
+  const before=$$('#reviewcards .reviewcard');
   const previousIds=new Set(before.map(c=>c.dataset.id));
   const added=[...pickerSelected].filter(id=>!previousIds.has(id));
   // Unchecking a scanner-found suggestion removes it from this Pending review,
