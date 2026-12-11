@@ -271,7 +271,11 @@ class MemoryEditorActivity : SettingsPageActivity() {
             store.getPartyMembers(includeArchived = false)
                 .forEach { loreCards.add(Triple(CardType.PARTY_MEMBER, it.partyMemberId, it.name)) }
 
-            val record = memoryId?.let { store.getMemory(it) }
+            val savedRecord = memoryId?.let { store.getMemory(it) }
+            val stagedReview = savedRecord?.takeIf { it.status == "draft" }?.let {
+                org.teslasoft.assistant.preferences.memory.PendingReviewStorage(store).read(it.memoryId)
+            }
+            val record = stagedReview?.edited ?: savedRecord
             runOnUiThread {
                 existing = record
                 if (record != null) {
@@ -306,7 +310,7 @@ class MemoryEditorActivity : SettingsPageActivity() {
                         // picking a card + section makes approval MOVE the
                         // memory onto the card (owner ruling — it leaves the
                         // browser and lives with the card).
-                        if (MemoryScopeGrouping.isRoleplayGroup(record.scope)) {
+                        if (MemoryScopeGrouping.isRoleplayGroup(record.scope) && stagedReview == null) {
                             isRoleplayDraft = true
                             wireLinkCardDropdowns()
                             // A Memory Assistant placement suggestion
@@ -708,6 +712,8 @@ class MemoryEditorActivity : SettingsPageActivity() {
         val typeId = currentTypeId
         val tagsJson = textToTagsJson(findViewById<TextInputEditText>(R.id.field_mem_tags)?.text?.toString().orEmpty())
         val targets = selectedTargets.keys.toList()
+        val stagedScope = currentScope
+        val stagedImportance = currentImportance
 
         val companionIds = if (currentScope == "companion") targets else emptyList()
         val projectIds = if (currentScope == "project") targets else emptyList()
@@ -726,6 +732,37 @@ class MemoryEditorActivity : SettingsPageActivity() {
                 }
                 return@runOffThread
             }
+            // A Pending review may also be opened through older editor doors.
+            // Those doors stage the same form instead of bypassing its mixed Save.
+            if (prior?.status == "draft" &&
+                (!MemoryScopeGrouping.isRoleplayGroup(prior.scope) ||
+                    org.teslasoft.assistant.preferences.memory.PendingReviewStorage(store).read(prior.memoryId) != null)) {
+                val reviews = org.teslasoft.assistant.preferences.memory.PendingReviewStorage(store)
+                reviews.open(prior.memoryId)
+                reviews.mutate(prior.memoryId) { review -> review.copy(edited = review.edited.copy(
+                    scope = stagedScope, typeId = typeId, content = content, title = title, vibe = vibe,
+                    importance = stagedImportance, tagsJson = tagsJson, worldIds = worldIds,
+                    roleplayCharacterIds = rpIds, campaignIds = campaignIds, projectIds = projectIds,
+                    companionIds = companionIds)) }
+                runOnUiThread {
+                    if (activate) PendingReviewApproval.save(this,prior.memoryId,
+                        lock = { locked ->
+                            btnSave?.isEnabled = !locked; btnHeaderSave?.isEnabled = !locked
+                            fun setInputs(view: View) {
+                                view.isEnabled = !locked
+                                if (view is android.view.ViewGroup) for (i in 0 until view.childCount) setInputs(view.getChildAt(i))
+                            }
+                            setInputs(findViewById(R.id.scroll))
+                            btnBack?.isEnabled = !locked
+                        }, refresh = { finish() }, success = { finish() })
+                    else {
+                        btnHeaderSave?.let { SaveIconFlash.flash(it) }
+                        Toast.makeText(this, R.string.mem_edit_saved_toast, Toast.LENGTH_SHORT).show()
+                    }
+                }
+                return@runOffThread
+            }
+
             // Approving a roleplay draft with a Lore Card picked MOVES it onto
             // the card (owner ruling, July 8 2026 evening): the edited content
             // becomes the entry, and the memory row is gone for good.

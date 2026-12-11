@@ -48,8 +48,8 @@ object PendingMatchText {
     )
 
     /** "Active · Similarity Match · 0.91 Similarity", or without the score. */
-    fun detail(context: Context, match: PendingMatchPresentation.Presented): String {
-        val status = statusLabel(context, match.status)
+    fun detail(context: Context, match: PendingMatchPresentation.Presented, statusOverride: String? = null): String {
+        val status = statusOverride ?: statusLabel(context, match.status)
         val method = methodLabel(context, match.method)
         val score = match.score
         return if (match.method == PendingMatchPresentation.Method.SIMILARITY && score != null) {

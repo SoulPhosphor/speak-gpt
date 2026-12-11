@@ -1,0 +1,13 @@
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent">
+    <androidx.constraintlayout.widget.ConstraintLayout android:id="@+id/action_bar" style="@style/Widget.App.ActionBar">
+        <ImageButton android:id="@+id/btn_back" style="@style/Widget.App.ActionBar.BackButton" />
+        <TextView android:id="@+id/activity_title" style="@style/Widget.App.ActionBar.Title.NearBack" app:layout_constraintEnd_toEndOf="parent" android:text="@string/pending_review_editor_title" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
+    <ScrollView android:id="@+id/scroll" style="@style/Widget.App.PendingReview.List" app:layout_constraintTop_toBottomOf="@id/action_bar" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintBottom_toBottomOf="parent">
+        <LinearLayout style="@style/Widget.App.Page.Content">
+            <TextView style="@style/Widget.App.PendingReview.Hint" android:text="@string/pending_review_editor_hint" />
+            <include android:id="@+id/review_fields" layout="@layout/view_pending_review_fields" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/review_editor_done" style="@style/AppButton.Primary.Inline" android:text="@string/pending_review_done" />
+        </LinearLayout>
+    </ScrollView>
+</androidx.constraintlayout.widget.ConstraintLayout>

@@ -53,6 +53,10 @@ object MemorySharedRestoreRowFormat {
         Spec("memory_supersessions", listOf("new_memory_id", "old_memory_id")),
         Spec("memory_possible_match_hints", listOf("draft_memory_id", "existing_memory_id")),
         Spec("memory_sources", listOf("source_id")),
+        Spec("pending_memory_reviews", listOf("pending_id")),
+        Spec("pending_review_members", listOf("pending_id", "member_id")),
+        Spec("pending_review_exclusions", listOf("pending_id", "member_id")),
+        Spec("pending_review_pickers", listOf("session_id")),
         Spec("change_log", listOf("memory_id", "at", "actor", "action")),
         Spec("modes", listOf("mode_id")),
         Spec("directives", listOf("directive_id")),
@@ -86,7 +90,7 @@ object MemorySharedRestoreRowFormat {
         .mapTo(LinkedHashSet(), MemoryPortableRowFormat.Spec::table)
 
     val memoryAuxiliaryTables: Set<String> = linkedSetOf(
-        "generated_pending_drafts", "embeddings", "import_conflicts", "injection_cooldowns"
+        "generated_pending_drafts", "embeddings", "import_conflicts", "injection_cooldowns", "pending_review_pickers"
     )
 
     fun empty(): MemorySharedRestoreRows = MemorySharedRestoreRows(
@@ -198,7 +202,7 @@ object MemorySharedRestoreRowFormat {
             // tables; those are read below for the scanner migration only.
             val stagedTables = tablesJson.keys().asSequence().toSet() -
                 MemoryPortableRowFormat.legacyTables +
-                MemoryPortableRowFormat.tablesAddedLater.filter { it in tableNames }
+                (MemoryPortableRowFormat.tablesAddedLater + "pending_review_pickers").filter { it in tableNames }
             if (stagedTables != tableNames) {
                 reject?.invoke("staged rows have a different table set")
                 return null

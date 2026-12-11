@@ -1,0 +1,11 @@
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent">
+    <androidx.constraintlayout.widget.ConstraintLayout android:id="@+id/action_bar" style="@style/Widget.App.ActionBar">
+        <ImageButton android:id="@+id/btn_back" style="@style/Widget.App.ActionBar.BackButton" />
+        <TextView android:id="@+id/activity_title" style="@style/Widget.App.ActionBar.Title.NearBack" app:layout_constraintEnd_toEndOf="parent" android:text="@string/pending_review_picker_title" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
+    <androidx.recyclerview.widget.RecyclerView android:id="@+id/review_picker_list" style="@style/Widget.App.PendingReview.List" app:layout_constraintTop_toBottomOf="@id/action_bar" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintBottom_toTopOf="@+id/review_picker_footer" />
+    <LinearLayout android:id="@id/review_picker_footer" style="@style/Widget.App.PendingReview.Footer" android:layout_width="0dp" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintBottom_toBottomOf="parent">
+        <com.google.android.material.button.MaterialButton android:id="@+id/review_picker_cancel" style="@style/AppButton.Destructive.Inline" android:text="@string/btn_cancel" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/review_picker_apply" style="@style/Widget.App.PendingReview.FooterButton" android:text="@string/pending_review_update" />
+    </LinearLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>

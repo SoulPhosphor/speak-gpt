@@ -84,7 +84,7 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
         }
 
         const val DATABASE_NAME = "companion_memory.db"
-        private const val DATABASE_VERSION = 38
+        private const val DATABASE_VERSION = 39
 
         // Freshness-cooldown source types (rules §10 / Stage 3.3): the
         // composite key (chat_id, source_type, entry_id) keeps ids from
@@ -1023,6 +1023,7 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
         db.execSQL("INSERT INTO meta (key, value) VALUES (?, ?)", arrayOf(META_SCHEMA_VERSION, "1.11.0"))
         // A fresh install is created at the latest schema, so db_migration
         // starts at the current DATABASE_VERSION (never re-runs onUpgrade steps).
+        PendingReviewStorage.create(db)
         db.execSQL("INSERT INTO meta (key, value) VALUES (?, ?)", arrayOf(META_DB_MIGRATION, DATABASE_VERSION.toString()))
         db.execSQL(
             "INSERT INTO meta (key, value) VALUES (?, ?)",
@@ -2241,6 +2242,10 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
                 arrayOf(META_DB_MIGRATION, "38")
             )
         }
+        if (oldVersion < 39) {
+            PendingReviewStorage.create(db)
+            db.execSQL("INSERT INTO meta(key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", arrayOf(META_DB_MIGRATION,"39"))
+        }
     }
 
     /**
@@ -3130,6 +3135,35 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
                 }
             }
 
+            for (link in data.memoryHistoryLinks) {
+                val newer=MemoryIdRemap.resolve(memoryIdResolution,link.newId).value ?: continue
+                val older=MemoryIdRemap.resolve(memoryIdResolution,link.oldId).value ?: continue
+                if (newer == older || !rowExists(db,"memories","memory_id",newer) || !rowExists(db,"memories","memory_id",older)) continue
+                db.insertWithOnConflict("memory_supersessions",null,ContentValues().apply {
+                    put("new_memory_id",newer);put("old_memory_id",older);put("at",link.at)
+                    put("records_retirement",if(link.recordsRetirement)1 else 0)
+                },SQLiteDatabase.CONFLICT_IGNORE)
+            }
+            val reviewStorage = PendingReviewStorage(this)
+            for (review in data.pendingReviews) {
+                fun remapId(id: String): String? = MemoryIdRemap.resolve(memoryIdResolution, id).value
+                fun remapRecord(m: MemoryRecord): MemoryRecord? = remapId(m.memoryId)?.let { id ->
+                    m.copy(memoryId = id, supersedes = m.supersedes?.let(::remapId))
+                }
+                val original = remapRecord(review.original) ?: continue
+                val edited = remapRecord(review.edited) ?: continue
+                val members = review.members.mapNotNull { member ->
+                    val old = remapRecord(member.original) ?: return@mapNotNull null
+                    val draft = remapRecord(member.edited) ?: return@mapNotNull null
+                    member.copy(original = old, edited = draft)
+                }
+                // Never replace a live user's review. Imported snapshots retain
+                // their original source/version checks; a changed restore needs
+                // deliberate re-review before any action can be applied.
+                reviewStorage.importReview(review.copy(original = original, edited = edited, members = members,
+                    excluded = review.excluded.mapNotNull { (id, stamp) -> remapId(id)?.let { it to stamp } }.toMap()))
+            }
+
             // Model rules (§11 Revision 6): targets, legacy strings, tags, and
             // links between them. Each is id-keyed and de-duped on import.
             for (r in data.modelRules) {
@@ -3191,6 +3225,15 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
 
     fun exportData(): MemoryStoreData {
         val db = readableDatabase
+        db.beginTransaction()
+        try {
+            val data=exportDataTx(db)
+            db.setTransactionSuccessful()
+            return data
+        } finally { db.endTransaction() }
+    }
+
+    private fun exportDataTx(db: SQLiteDatabase): MemoryStoreData {
 
         var owner: OwnerProfile? = null
         db.query("owner_profile", null, "id = 1", null, null, null, null).use {
@@ -3452,7 +3495,11 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
             memoryTypes = getMemoryTypes(),
             scanProgress = allScanProgress().values.sortedBy { it.chatId }
                 .map { it.copy(claimRunId = null) },
-            memoryHandlingPreferences = storedMemoryHandlingPreferences(db)
+            memoryHandlingPreferences = storedMemoryHandlingPreferences(db),
+            pendingReviews = PendingReviewStorage(this).all(),
+            memoryHistoryLinks = db.rawQuery("SELECT new_memory_id,old_memory_id,at,records_retirement FROM memory_supersessions ORDER BY new_memory_id,old_memory_id",emptyArray<String>()).use { c ->
+                buildList { while(c.moveToNext())add(MemoryHistoryLink(c.getString(0),c.getString(1),c.getString(2),c.getInt(3)!=0)) }
+            }
         )
     }
 
@@ -7605,11 +7652,16 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
      */
     fun deterministicMatchesForDraft(draftId: String): List<MemoryMatch.Match> {
         val m = getMemory(draftId) ?: return emptyList()
+        return deterministicMatchesForReview(m)
+    }
+
+    fun deterministicMatchesForReview(m: MemoryRecord): List<MemoryMatch.Match> {
         if (m.status != "draft") return emptyList()
+        val draftId = m.memoryId
         val candidate = MemoryMatch.Candidate(m.content, m.scope, m.typeId, unionTargets(m))
-        return when (val o = MemoryMatch.classify(candidate, loadComparableLibrary(m.scope, excludeId = draftId))) {
-            is MemoryMatch.Outcome.Possible -> o.matches
-            else -> emptyList()
+        return loadComparableLibrary(m.scope, excludeId = draftId).mapNotNull { existing ->
+            MemoryMatch.relate(candidate, existing).takeIf { it != MemoryMatch.Relation.NONE }
+                ?.let { MemoryMatch.Match(existing.memoryId, it) }
         }
     }
 
@@ -7639,6 +7691,11 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
      *  index. Excludes the draft itself; empty for a non-existent draft. */
     fun comparableActiveMemoryIds(draftId: String): List<String> {
         val m = getMemory(draftId) ?: return emptyList()
+        return comparableActiveMemoryIds(m)
+    }
+
+    fun comparableActiveMemoryIds(m: MemoryRecord): List<String> {
+        val draftId = m.memoryId
         val cTargets = unionTargets(m)
         val db = readableDatabase
         val out = ArrayList<String>()
@@ -7666,6 +7723,11 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
      *  untouched. Excludes the draft; empty for a non-existent draft. */
     fun comparableInactiveDocsForDraft(draftId: String): List<MemoryComparisonDoc> {
         val m = getMemory(draftId) ?: return emptyList()
+        return comparableInactiveDocsForReview(m)
+    }
+
+    fun comparableInactiveDocsForReview(m: MemoryRecord): List<MemoryComparisonDoc> {
+        val draftId = m.memoryId
         val cTargets = unionTargets(m)
         val db = readableDatabase
         val out = ArrayList<MemoryComparisonDoc>()
@@ -7705,7 +7767,7 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
     /** The exact recorded relationship timestamp for an old Superseded memory.
      * A defensive MAX handles a history imported with more than one newer row. */
     fun supersededAt(oldMemoryId: String): String? = readableDatabase.rawQuery(
-        "SELECT MAX(at) FROM memory_supersessions WHERE old_memory_id = ?",
+        "SELECT MAX(at) FROM memory_supersessions WHERE old_memory_id = ? AND records_retirement = 1",
         arrayOf(oldMemoryId)
     ).use { c ->
         if (c.moveToFirst() && !c.isNull(0)) c.getString(0) else null
@@ -7745,7 +7807,9 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
             val related = getMemory(relatedId)?.takeIf { it.status == "draft" } ?: return null
             val result = PendingPairSnapshot(proposal, related, listOf(proposalId, relatedId).associateWith {
                 relationshipHintsForDraft(it).map { hint -> hint.memoryId }.toSet()
-            })
+            }, listOf(proposalId, relatedId).mapNotNull { id ->
+                PendingReviewStorage(this).read(id)?.let { id to it }
+            }.toMap())
             db.setTransactionSuccessful()
             return result
         } finally { db.endTransaction() }
@@ -7757,7 +7821,8 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
         snapshot: PendingPairSnapshot,
         action: PendingPairAction,
         chosenId: String? = null,
-        content: String? = null
+        content: String? = null,
+        importance: Int? = null
     ): ResolutionResult {
         val db = writableDatabase
         db.beginTransaction()
@@ -7765,12 +7830,24 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
             if (!snapshot.holds(::getMemory) { id -> relationshipHintsForDraft(id).map { it.memoryId }.toSet() }) {
                 return ResolutionResult.StaleSelection
             }
+            val reviews=PendingReviewStorage(this)
+            if (!snapshot.holdsDrafts(reviews::read)) return ResolutionResult.StaleSelection
             if (action != PendingPairAction.KEEP_BOTH && chosenId !in snapshot.ids) return ResolutionResult.StaleSelection
+            // A staged review owns the complete approval; this legacy pair
+            // operation must never activate only its unedited source record.
+            if (action == PendingPairAction.SAVE && chosenId in snapshot.reviewDrafts) return ResolutionResult.StaleSelection
             when (action) {
                 PendingPairAction.KEEP_BOTH -> Unit
                 PendingPairAction.EDIT -> {
-                    require(!content.isNullOrBlank())
-                    updateMemory(getMemory(chosenId!!)!!.copy(content = content), null)
+                    require(content?.isNotBlank() != false && (content != null || importance != null))
+                    require(importance == null || importance in -2..3)
+                    val review=snapshot.reviewDrafts[chosenId]
+                    if (review != null) reviews.write(review.copy(edited=review.edited.copy(
+                        content=content ?: review.edited.content, importance=importance ?: review.edited.importance)))
+                    else {
+                        val prior=getMemory(chosenId!!)!!
+                        updateMemory(prior.copy(content=content ?: prior.content,importance=importance ?: prior.importance),null)
+                    }
                 }
                 PendingPairAction.DISCARD -> deleteMemoryTx(db, chosenId!!)
                 PendingPairAction.SAVE -> if (!activateProposalTx(db, chosenId!!)) return ResolutionResult.StaleSelection
@@ -7833,6 +7910,127 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
         }, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
+    /** Discard owns only the proposal; related changes cannot block or be
+     * changed by it. A concurrent activation must never be deleted. */
+    fun discardPendingReview(shown: PendingReview): Boolean {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val current = getMemory(shown.id) ?: return false
+            if (current.status != "draft" || PendingReview.fingerprint(current) != PendingReview.fingerprint(shown.original) ||
+                PendingReviewStorage(this).read(shown.id)?.revision != shown.revision) return false
+            deleteMemoryTx(db, shown.id)
+            db.setTransactionSuccessful()
+            return true
+        } finally { db.endTransaction() }
+    }
+
+    /** One mixed review, one transaction. Comparison and token-counting waits
+     * cannot authorize writes after the source library or draft has changed. */
+    fun resolvePendingReview(
+        shown: PendingReview,
+        libraryVersion: Long,
+        comparedIds: Set<String>,
+        confirmedDeletes: Set<String>,
+        fits: (MemoryRecord) -> Boolean,
+        expectedPair: PendingPairSnapshot? = null
+    ): ResolutionResult {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val reviews = PendingReviewStorage(this)
+            if (expectedPair != null && (!expectedPair.holds(::getMemory) { id -> relationshipHintsForDraft(id).map { it.memoryId }.toSet() } ||
+                !expectedPair.holdsDrafts(reviews::read))) return ResolutionResult.StaleSelection
+            val stored = reviews.read(shown.id) ?: return ResolutionResult.StaleProposal
+            if (stored != shown || reviews.libraryVersion() != libraryVersion) return ResolutionResult.StaleSelection
+            val parent = getMemory(shown.id)?.takeIf { it.status == "draft" } ?: return ResolutionResult.StaleProposal
+            if (PendingReview.fingerprint(parent) != PendingReview.fingerprint(shown.original) ||
+                reviews.relationships(shown.id) != shown.parentRelationships) return ResolutionResult.StaleSelection
+            if (shown.members.map { it.id }.distinct().size != shown.members.size) return ResolutionResult.StaleSelection
+            // This exact check runs inside the transaction even when the user
+            // removed a scanner suggestion from the review UI.
+            if (deterministicMatchesForReview(shown.edited).any { it.memoryId !in comparedIds }) return ResolutionResult.StaleSelection
+            val originals = shown.members.associate { member ->
+                val current = getMemory(member.id) ?: return ResolutionResult.StaleSelection
+                if (member.id == shown.id || current.status !in setOf("active", "archived", "superseded") ||
+                    PendingReview.fingerprint(current) != PendingReview.fingerprint(member.original) ||
+                    reviews.relationships(member.id) != member.relationships) return ResolutionResult.StaleSelection
+                if (member.decision == ReviewDecision.RETIRE && current.status != "active" ||
+                    member.decision == ReviewDecision.CONNECT && current.status == "active") return ResolutionResult.StaleSelection
+                member.id to current
+            }
+            if (shown.members.filter { it.decision == ReviewDecision.DELETE }.any { it.id !in confirmedDeletes }) return ResolutionResult.StaleSelection
+            val editedParent = reviewFields(parent, shown.edited)
+            validateReviewFields(editedParent)
+            require(fits(editedParent)) { "Memory exceeds the reading limit" }
+            val edits = shown.members.filter { it.decision != ReviewDecision.DELETE }.associate { member ->
+                val edited = reviewFields(originals.getValue(member.id), member.edited)
+                validateReviewFields(edited)
+                require(fits(edited)) { "Memory exceeds the reading limit" }
+                member.id to edited
+            }
+            // All checks precede the first write. Nested edit transactions use
+            // this outer SQLCipher transaction; any exception rolls back all rows.
+            updateMemory(editedParent, null)
+            if (!activateProposalTx(db, shown.id)) return ResolutionResult.StaleProposal
+            val reindex = arrayListOf(shown.id)
+            for (member in shown.members) {
+                if (member.decision == ReviewDecision.DELETE) {
+                    deleteMemoryTx(db, member.id)
+                    continue
+                }
+                val original = originals.getValue(member.id)
+                val edit = edits.getValue(member.id)
+                if (edit != original) updateMemory(edit, null)
+                when (member.decision) {
+                    ReviewDecision.KEEP -> if (original.status == "active" && edit != original) reindex.add(member.id)
+                    ReviewDecision.RETIRE -> supersedeMemoryTx(db, member.id, shown.id)
+                    ReviewDecision.CONNECT -> {
+                        // Inactive stays inactive. Multiple historical connections
+                        // are additive; earlier replacement links are never removed.
+                        db.insertWithOnConflict("memory_supersessions", null, ContentValues().apply {
+                            put("new_memory_id", shown.id); put("old_memory_id", member.id); put("at", nowIso()); put("records_retirement",0)
+                        }, SQLiteDatabase.CONFLICT_IGNORE)
+                        logChange(db, member.id, "user", "connected", null, snapshotMemoryJson(original))
+                    }
+                    ReviewDecision.DELETE -> Unit
+                }
+            }
+            val history = shown.members.filter { it.decision in setOf(ReviewDecision.RETIRE, ReviewDecision.CONNECT) }
+            if (history.size == 1) db.execSQL("UPDATE memories SET supersedes = ? WHERE memory_id = ?", arrayOf(history.single().id, shown.id))
+            db.delete("pending_memory_reviews", "pending_id = ?", arrayOf(shown.id))
+            db.setTransactionSuccessful()
+            return ResolutionResult.Applied(reindex.distinct())
+        } finally { db.endTransaction() }
+    }
+
+    private fun reviewFields(prior: MemoryRecord, edited: MemoryRecord): MemoryRecord {
+        require(prior.memoryId == edited.memoryId)
+        return prior.copy(title = edited.title, content = edited.content, vibe = edited.vibe,
+            tagsJson = edited.tagsJson, scope = edited.scope, typeId = edited.typeId, importance = edited.importance,
+            companionIds = edited.companionIds, projectIds = edited.projectIds, worldIds = edited.worldIds,
+            campaignIds = edited.campaignIds, roleplayCharacterIds = edited.roleplayCharacterIds)
+    }
+
+    private fun validateReviewFields(m: MemoryRecord) {
+        require(m.content.isNotBlank() && m.importance in -2..3)
+        require(m.scope in setOf("global","real_life","companion","project","world","campaign","rp_character"))
+        require(m.typeId == null || rowExists(readableDatabase,"memory_types","type_id",m.typeId))
+        val tags = org.json.JSONArray(m.tagsJson)
+        repeat(tags.length()) { require(tags.get(it) is String) }
+        val placements = listOf(
+            Triple("companion", m.companionIds, "companions" to "companion_id"),
+            Triple("project", m.projectIds, "projects" to "project_id"),
+            Triple("world", m.worldIds, "worlds" to "world_id"),
+            Triple("campaign", m.campaignIds, "campaigns" to "campaign_id"),
+            Triple("rp_character", m.roleplayCharacterIds, "roleplay_characters" to "roleplay_character_id"))
+        for ((scope, ids, table) in placements) {
+            require(ids.isEmpty() || m.scope == scope)
+            require(ids.distinct().size == ids.size)
+            require(ids.all { rowExists(readableDatabase, table.first, table.second, it) })
+        }
+    }
+
     /**
      * **Save & Edit Old Memory** (single match): save the proposal as active and
      * keep the old memory active, applying the user's edits to it. Pass the
@@ -7847,6 +8045,7 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
         val db = writableDatabase
         db.beginTransaction()
         try {
+            if (PendingReviewStorage(this).read(proposalId) != null) return ResolutionResult.StaleSelection
             if (!reviewSnapshotHolds(expected)) return ResolutionResult.StaleSelection
             if (editedOld != null && !resolutionTargetsAreFiled(listOf(editedOld.memoryId), proposalId)) return ResolutionResult.StaleSelection
             if (!activateProposalTx(db, proposalId)) return ResolutionResult.StaleProposal
@@ -7898,6 +8097,7 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
         val db = writableDatabase
         db.beginTransaction()
         try {
+            if (PendingReviewStorage(this).read(proposalId) != null) return ResolutionResult.StaleSelection
             if (!reviewSnapshotHolds(expected)) return ResolutionResult.StaleSelection
             if (!resolutionTargetsAreFiled(oldMemoryIds, proposalId)) return ResolutionResult.StaleSelection
             if (!activateProposalTx(db, proposalId)) return ResolutionResult.StaleProposal
@@ -7929,6 +8129,7 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
         val db = writableDatabase
         db.beginTransaction()
         try {
+            if (PendingReviewStorage(this).read(proposalId) != null) return ResolutionResult.StaleSelection
             if (!reviewSnapshotHolds(expected)) return ResolutionResult.StaleSelection
             if (!resolutionTargetsAreFiled(oldMemoryIds, proposalId)) return ResolutionResult.StaleSelection
             if (!activateProposalTx(db, proposalId)) return ResolutionResult.StaleProposal

@@ -77,6 +77,25 @@ object MemoryCategoryPlanner {
             tables["memory_types"] = withBuiltInTypes(
                 tables.getValue("memory_types"), current.tables.getValue("memory_types")
             )
+            // A draft and all its child rows are one user-owned review. A
+            // merge must never append backup decisions into a live review.
+            val currentReviews=ids(current.tables,"pending_memory_reviews","pending_id")
+            if(mode == PortableRestoreMode.MERGE) {
+                for(table in listOf("pending_review_members","pending_review_exclusions")) {
+                    tables[table]=current.tables.getValue(table).filter { it["pending_id"] in currentReviews } +
+                        backup.tables.getValue(table).filter { it["pending_id"] !in currentReviews }
+                }
+            }
+            val pendingIds=tables.getValue("memories").filter { it["status"] == "draft" }.mapNotNull { it["memory_id"] as? String }.toSet()
+            val parents=tables.getValue("pending_memory_reviews")
+            tables["pending_memory_reviews"]=parents.filter { it["pending_id"] in pendingIds }
+            cleared += parents.size-tables.getValue("pending_memory_reviews").size
+            val reviewIds=ids(tables,"pending_memory_reviews","pending_id")
+            for(table in listOf("pending_review_members","pending_review_exclusions")) {
+                val before=tables.getValue(table)
+                tables[table]=before.filter { it["pending_id"] in reviewIds }
+                cleared += before.size-tables.getValue(table).size
+            }
             val memoryIds = ids(tables, "memories", "memory_id")
             val entityIds = ids(tables, "entities", "entity_id")
             val projectIds = ids(tables, "projects", "project_id")

@@ -575,7 +575,11 @@ object MemorySeedCodec {
             memoryTypes = memoryTypes,
             analysisBookmarks = analysisBookmarks,
             scanProgress = scanProgress,
-            memoryHandlingPreferences = memoryHandling
+            memoryHandlingPreferences = memoryHandling,
+            pendingReviews = each(root, "pending_reviews").map { PendingReviewCodec.decode(it.toString()) },
+            memoryHistoryLinks = each(root,"memory_history_links").map {
+                MemoryHistoryLink(it.reqStr("new_memory_id"),it.reqStr("old_memory_id"),it.reqStr("at"),it.optBoolean("records_retirement",true))
+            }
         )
     }
 
@@ -674,6 +678,14 @@ object MemorySeedCodec {
             }
         })
 
+        root.put("memory_history_links",JSONArray().apply {
+            data.memoryHistoryLinks.forEach { link -> put(JSONObject().apply {
+                put("new_memory_id",link.newId);put("old_memory_id",link.oldId);put("at",link.at);put("records_retirement",link.recordsRetirement)
+            }) }
+        })
+        root.put("pending_reviews", JSONArray().apply {
+            data.pendingReviews.forEach { put(JSONObject(PendingReviewCodec.encode(it))) }
+        })
         root.put("memories", JSONArray().apply {
             data.memories.forEach { m ->
                 put(JSONObject().apply {

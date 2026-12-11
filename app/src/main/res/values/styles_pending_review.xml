@@ -1,0 +1,80 @@
+<resources>
+    <style name="Widget.App.PendingReview.Stack" parent="">
+        <item name="android:layout_width">match_parent</item><item name="android:layout_height">wrap_content</item><item name="android:orientation">vertical</item>
+    </style>
+    <style name="Widget.App.PendingReview.Row" parent="Widget.App.Field.InlineRow" />
+    <style name="Widget.App.PendingReview.Column" parent="Widget.App.PendingReview.Stack">
+        <item name="android:layout_width">0dp</item><item name="android:layout_weight">1</item>
+    </style>
+    <style name="Widget.App.PendingReview.Column.Following" parent="Widget.App.PendingReview.Column">
+        <item name="android:layout_marginStart">@dimen/pending_review_gap</item>
+    </style>
+    <style name="Widget.App.PendingReview.Card" parent="Widget.App.MemoryBrowser.Card">
+        <item name="android:padding">@dimen/pending_review_padding</item><item name="android:orientation">vertical</item>
+        <item name="android:descendantFocusability">afterDescendants</item>
+    </style>
+    <style name="Widget.App.PendingReview.Panel" parent="Widget.App.PendingReview.Card">
+        <item name="android:background">@drawable/bg_pending_review_panel</item>
+        <item name="android:layout_marginHorizontal">0dp</item><item name="android:layout_marginVertical">@dimen/pending_review_gap</item>
+    </style>
+    <style name="Widget.App.PendingReview.Heading" parent="Widget.App.Field.Label">
+        <item name="android:layout_width">0dp</item><item name="android:layout_weight">1</item>
+    </style>
+    <style name="Widget.App.PendingReview.Icon" parent="Widget.App.QuickTile.EditButton">
+        <item name="android:layout_width">@dimen/pending_review_touch_target</item><item name="android:layout_height">@dimen/pending_review_touch_target</item>
+        <item name="android:layout_marginEnd">0dp</item>
+    </style>
+    <style name="Widget.App.PendingReview.Label" parent="Widget.App.Field.Label.AfterRow" />
+    <style name="Widget.App.PendingReview.Text" parent="Widget.App.Field.Box">
+        <item name="android:gravity">top|start</item><item name="android:minLines">3</item>
+        <item name="android:textColor">?attr/appTextColor</item><item name="android:fontFamily">?attr/appFontFamily</item>
+    </style>
+    <style name="Widget.App.PendingReview.TitleField" parent="Widget.App.Field.Box.MemoryTitle">
+        <item name="android:minLines">1</item>
+    </style>
+    <style name="Widget.App.PendingReview.VibeField" parent="Widget.App.Field.Box.MemoryVibe">
+        <item name="android:minLines">1</item><item name="android:maxLines">5</item>
+    </style>
+    <style name="Widget.App.PendingReview.Actions" parent="Widget.App.Page.ControlRow">
+        <item name="android:gravity">center_vertical|end</item>
+    </style>
+    <style name="Widget.App.PendingReview.Spacer" parent="">
+        <item name="android:layout_width">0dp</item><item name="android:layout_height">0dp</item><item name="android:layout_weight">1</item>
+    </style>
+    <style name="Widget.App.PendingReview.Divider" parent="">
+        <item name="android:layout_width">match_parent</item><item name="android:layout_height">@dimen/pending_review_divider</item>
+        <item name="android:layout_marginVertical">@dimen/pending_review_section_gap</item><item name="android:background">?attr/colorOutlineVariant</item>
+    </style>
+    <style name="Widget.App.PendingReview.Hint" parent="Widget.App.Field.Hint">
+        <item name="android:layout_marginTop">@dimen/pending_review_gap</item>
+    </style>
+    <style name="Widget.App.PendingReview.ImportanceLabel" parent="Widget.App.Dropdown.CanonicalLabel">
+        <item name="android:maxLines">2</item><item name="android:layout_width">wrap_content</item>
+    </style>
+    <style name="Widget.App.PendingReview.Importance" parent="Widget.App.Dropdown.CanonicalValue">
+        <item name="android:layout_marginStart">@dimen/pending_review_gap</item>
+    </style>
+    <style name="Widget.App.PendingReview.Pill" parent="Widget.App.SegmentedPill">
+        <item name="android:layout_height">wrap_content</item><item name="android:minHeight">@dimen/pending_review_touch_target</item>
+        <item name="android:layout_marginTop">@dimen/pending_review_gap</item>
+    </style>
+    <style name="Widget.App.PendingReview.Option" parent="Widget.App.SegmentedPill.Option">
+        <item name="android:layout_height">wrap_content</item><item name="android:minHeight">@dimen/pending_review_touch_target</item><item name="android:maxLines">2</item>
+    </style>
+    <style name="Widget.App.PendingReview.Footer" parent="Widget.App.PendingReview.Row">
+        <item name="android:padding">@dimen/pending_review_padding</item><item name="android:background">?attr/colorSurfaceContainerHigh</item>
+    </style>
+    <style name="Widget.App.PendingReview.FooterButton" parent="AppButton.Primary">
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_width">0dp</item><item name="android:layout_weight">1</item><item name="android:layout_marginStart">@dimen/pending_review_gap</item>
+    </style>
+    <style name="Widget.App.PendingReview.PickerResult" parent="Widget.App.PendingReview.Card">
+        <item name="android:layout_marginHorizontal">0dp</item>
+    </style>
+    <style name="Widget.App.PendingReview.List" parent="">
+        <item name="android:layout_width">0dp</item><item name="android:layout_height">0dp</item><item name="android:clipToPadding">false</item>
+    </style>
+    <style name="Widget.App.PendingReview.Search" parent="Widget.App.Field.Box">
+        <item name="android:inputType">text</item><item name="android:singleLine">true</item><item name="android:textColor">?attr/appTextColor</item>
+    </style>
+</resources>

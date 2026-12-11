@@ -1496,6 +1496,19 @@ class MemoryStoreInstrumentedTest {
                 "supersedes TEXT, origin TEXT NOT NULL DEFAULT 'user', " +
                 "suggested_card_type TEXT, suggested_card_id TEXT, suggested_section TEXT, source_chat_id TEXT)"
         )
+        // These tables also existed on genuine v20 stores. The review
+        // migration installs change-detection triggers on them; this minimal
+        // historical fixture must include their original identity/link shape.
+        for ((table,key) in listOf("companions" to "companion_id", "projects" to "project_id",
+            "worlds" to "world_id", "campaigns" to "campaign_id", "roleplay_characters" to "roleplay_character_id")) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS $table ($key TEXT PRIMARY KEY)")
+        }
+        for ((table,key) in listOf("memory_companions" to "companion_id", "memory_entities" to "entity_id",
+            "memory_worlds" to "world_id", "memory_campaigns" to "campaign_id", "memory_roleplay_characters" to "roleplay_character_id",
+            "memory_projects" to "project_id")) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS $table (memory_id TEXT NOT NULL,$key TEXT NOT NULL,PRIMARY KEY(memory_id,$key))")
+        }
+        db.execSQL("CREATE TABLE IF NOT EXISTS memory_supersessions(new_memory_id TEXT NOT NULL,old_memory_id TEXT NOT NULL,at TEXT NOT NULL,PRIMARY KEY(new_memory_id,old_memory_id))")
         fill(db)
         db.version = 20
         db.close()

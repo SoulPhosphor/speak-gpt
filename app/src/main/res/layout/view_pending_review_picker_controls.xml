@@ -1,0 +1,16 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/Widget.App.Page.Content">
+    <TextView style="@style/Widget.App.PendingReview.Hint" android:text="@string/pending_review_picker_hint" />
+    <TextView style="@style/Widget.App.PendingReview.Label" android:text="@string/pending_review_search" android:labelFor="@+id/review_picker_search" />
+    <EditText android:id="@id/review_picker_search" style="@style/Widget.App.PendingReview.Search" android:hint="@string/pending_review_search_hint" />
+    <LinearLayout style="@style/Widget.App.PendingReview.Actions">
+        <LinearLayout style="@style/Widget.App.PendingReview.Column">
+            <TextView style="@style/Widget.App.Dropdown.CanonicalLabel" android:text="@string/mem_edit_label_scope" android:labelFor="@+id/review_picker_scope" />
+            <TextView android:id="@id/review_picker_scope" style="@style/Widget.App.Dropdown.CanonicalValue" android:layout_width="match_parent" />
+        </LinearLayout>
+        <LinearLayout style="@style/Widget.App.PendingReview.Column.Following">
+            <TextView style="@style/Widget.App.Dropdown.CanonicalLabel" android:text="@string/mem_edit_label_type" android:labelFor="@+id/review_picker_type" />
+            <TextView android:id="@id/review_picker_type" style="@style/Widget.App.Dropdown.CanonicalValue" android:layout_width="match_parent" />
+        </LinearLayout>
+    </LinearLayout>
+    <TextView android:id="@+id/review_picker_count" style="@style/Widget.App.PendingReview.Hint" />
+</LinearLayout>

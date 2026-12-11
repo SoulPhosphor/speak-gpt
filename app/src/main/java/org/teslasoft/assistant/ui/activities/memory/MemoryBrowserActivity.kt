@@ -108,6 +108,14 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
      *  once when the list is shown again (first visible row, its top offset). */
     private var returnPosition: Pair<Int, Int>? = null
     private var currentAdapter: MemoryRowAdapter? = null
+    private val editablePending = LinkedHashMap<String, PendingReviewCard>()
+    override fun editablePendingCard(row: MemoryRow, parent: android.view.ViewGroup?): View =
+        editablePending.getOrPut(row.id) { PendingReviewCard(this,row.id,chatId,parent) { reload() } }.view
+
+    override fun onDestroy() {
+        editablePending.values.forEach { it.dispose() }
+        super.onDestroy()
+    }
 
     /** Set when launching a screen that may change the library (the editor, the
      *  Review screen), so the match cache is refreshed on return. */
@@ -265,6 +273,7 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
             invalidateMatchesOnResume = false
         }
         super.onResume()
+        editablePending.values.forEach { it.refresh() }
         findViewById<android.widget.ImageButton>(R.id.btn_embedding_warning).apply {
             visibility = if (EmbeddingModelStorage.activeModel(this@MemoryBrowserActivity) == null) View.VISIBLE else View.GONE
             setOnClickListener { showEmbeddingWarning() }
@@ -478,6 +487,7 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
 
     override fun onClick(row: MemoryRow) {
         if (pickingMemories) { memorySelection.toggle(row.id); return }
+        if (row.pendingCard) return
         openEditor(row.id)
     }
 
@@ -648,6 +658,10 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
     // Capture the live adapter so a late match result can refresh the visible
     // cards (notifyDataSetChanged re-binds from [matchState], keyed by draft id).
     override fun buildListAdapter(rows: List<MemoryRow>): android.widget.ListAdapter {
+        memoryListView()?.itemsCanFocus = rows.any { it.pendingCard }
+        val liveIds = rows.filter { it.pendingCard }.map { it.id }.toSet()
+        val removed = editablePending.keys - liveIds
+        removed.forEach { editablePending.remove(it)?.dispose() }
         val adapter = MemoryRowAdapter(rows, this)
         if (pickingMemories) adapter.setSelectedMemoryIds(memorySelection.ids())
         adapter.setOnRowListener(this)

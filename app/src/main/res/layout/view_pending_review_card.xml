@@ -1,0 +1,23 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/Widget.App.PendingReview.Card">
+    <LinearLayout style="@style/Widget.App.PendingReview.Row">
+        <TextView style="@style/Widget.App.PendingReview.Heading" android:text="@string/pending_review_title" />
+        <ImageButton android:id="@+id/review_restore_parent" style="@style/Widget.App.PendingReview.Icon" android:src="@drawable/ic_history" android:contentDescription="@string/pending_review_restore" />
+        <ImageButton android:id="@+id/review_info" style="@style/Widget.App.PendingReview.Icon" android:src="@drawable/ic_info" android:contentDescription="@string/mem_info_action" />
+    </LinearLayout>
+    <include android:id="@+id/review_fields" layout="@layout/view_pending_review_fields" />
+    <LinearLayout android:id="@+id/review_parent_actions" style="@style/Widget.App.PendingReview.Actions">
+        <com.google.android.material.button.MaterialButton android:id="@+id/review_discard" style="@style/AppButton.Destructive.Inline" android:text="@string/memory_discard_confirm_button" />
+        <View style="@style/Widget.App.PendingReview.Spacer" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/review_save" style="@style/AppButton.Primary.Inline" android:text="@string/btn_save" />
+    </LinearLayout>
+    <TextView android:id="@+id/review_save_hint" style="@style/Widget.App.PendingReview.Hint" android:text="@string/pending_review_save_hint" />
+    <View style="@style/Widget.App.PendingReview.Divider" />
+    <TextView android:id="@+id/review_match_status" style="@style/Widget.App.PendingReview.Hint" />
+    <com.google.android.material.button.MaterialButton android:id="@+id/review_match_action" style="@style/AppButton.Primary.Inline" />
+    <LinearLayout style="@style/Widget.App.PendingReview.Row">
+        <TextView android:id="@+id/review_section_heading" style="@style/Widget.App.PendingReview.Heading" />
+        <ImageButton android:id="@+id/review_expand" style="@style/Widget.App.PendingReview.Icon" android:src="@drawable/ic_chevron_up" android:contentDescription="@string/pending_review_expand" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/review_add" style="@style/AppButton.Primary.Inline" android:text="@string/pending_review_add" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/review_members" style="@style/Widget.App.PendingReview.Stack" />
+</LinearLayout>

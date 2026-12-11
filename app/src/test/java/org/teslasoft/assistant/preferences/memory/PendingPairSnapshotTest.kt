@@ -29,6 +29,12 @@ class PendingPairSnapshotTest {
     @Test fun backgroundDerivedTextDoesNotInvalidateTheChoice() {
         assertTrue(holds(mapOf("a" to a.copy(embeddingText="derived",updatedAt="later"),"b" to b)))
     }
+    @Test fun restoredIdentityOrChangedPlacementStillInvalidatesTheChoice() {
+        for (changed in listOf(a.copy(createdAt="2026-02-01T00:00:00Z"),
+            a.copy(suggestedCardId="another-card"), a.copy(protectionJson="{\"protected\":true}"))) {
+            assertFalse(holds(mapOf("a" to changed,"b" to b)))
+        }
+    }
     @Test fun selfPairsAndAlreadyActiveShownRecordsCannotAuthorizeActions() {
         assertFalse(PendingPairSnapshot(a,a,links).holds({a},{links[it].orEmpty()}))
         assertFalse(PendingPairSnapshot(a.copy(status="active"),b,links).holds({if(it=="a")a else b},{links[it].orEmpty()}))

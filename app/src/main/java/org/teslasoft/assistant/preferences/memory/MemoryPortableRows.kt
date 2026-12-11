@@ -34,6 +34,9 @@ object MemoryPortableRowFormat {
         Spec("memory_supersessions", listOf("new_memory_id", "old_memory_id")),
         Spec("memory_possible_match_hints", listOf("draft_memory_id", "existing_memory_id")),
         Spec("memory_sources", listOf("source_id")),
+        Spec("pending_memory_reviews", listOf("pending_id")),
+        Spec("pending_review_members", listOf("pending_id", "member_id")),
+        Spec("pending_review_exclusions", listOf("pending_id", "member_id")),
         Spec("change_log", listOf("memory_id", "at", "actor", "action")),
         Spec("modes", listOf("mode_id")),
         Spec("directives", listOf("directive_id")),
@@ -59,7 +62,7 @@ object MemoryPortableRowFormat {
      * reads as having none of its rows, never as an error.
      */
     val tablesAddedLater: Set<String> = setOf(
-        "memory_sources", "memory_handling_preferences", "scan_chat_progress"
+        "memory_sources", "memory_handling_preferences", "scan_chat_progress", "pending_memory_reviews", "pending_review_members", "pending_review_exclusions"
     )
 
     /**

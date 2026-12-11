@@ -92,7 +92,13 @@ object PossibleMatchFinder {
         val draft = store.getMemory(draftId)?.takeIf { it.status == "draft" }
             ?: return Result(emptyList(), semanticAvailable = false)
 
-        val deterministic = store.deterministicMatchesForDraft(draftId)
+        return find(context, draft)
+    }
+
+    fun find(context: Context, draft: MemoryRecord): Result {
+        val store = MemoryStore.getInstance(context)
+        val draftId = draft.memoryId
+        val deterministic = store.deterministicMatchesForReview(draft)
         val relationshipHints = store.relationshipHintsForDraft(draftId)
 
         val librarian = Librarian.getInstance(context)
@@ -104,9 +110,10 @@ object PossibleMatchFinder {
             )
         }
 
-        val doc = RetrievalDocument.semanticDocument(
-            draft.content, draft.embeddingText, parseTags(draft.tagsJson)
-        )
+        val current = store.getMemory(draftId)
+        val comparison = draft.copy(embeddingText = if (current != null) current.embeddingText else draft.embeddingText)
+        val doc = org.teslasoft.assistant.preferences.memory.librarian.MemoryTokenBudget.Input
+            .forEdit(current, comparison).document()
         val queryVec = librarian.embedComparisonCached(doc)
             ?: run {
                 return Result(
@@ -122,7 +129,7 @@ object PossibleMatchFinder {
         // re-embedding). An active memory missing its vector — a transiently
         // incomplete index — is simply absent here, exactly as it would be
         // absent from chat retrieval until the repair job re-embeds it.
-        val activeIds = store.comparableActiveMemoryIds(draftId).filter { it !in alreadyMatched }
+        val activeIds = store.comparableActiveMemoryIds(draft).filter { it !in alreadyMatched }
         val activeVectors = store.embeddingsForMemories(activeIds, RetrievalDocument.effectiveKey(tag))
         for ((id, blob) in activeVectors) {
             val score = VectorMath.cosine(queryVec, VectorMath.fromBlob(blob))
@@ -134,7 +141,7 @@ object PossibleMatchFinder {
         // Archived / superseded comparable memories: no stored vector exists, so
         // regenerate one ON DEMAND from the same semantic document and compare.
         // Nothing is persisted; these memories remain barred from chat retrieval.
-        for (cmp in store.comparableInactiveDocsForDraft(draftId)) {
+        for (cmp in store.comparableInactiveDocsForReview(draft)) {
             if (cmp.memoryId in alreadyMatched) continue
             val text = RetrievalDocument.semanticDocument(cmp.content, cmp.embeddingText, parseTags(cmp.tagsJson))
             val vec = librarian.embedComparisonCached(text) ?: continue

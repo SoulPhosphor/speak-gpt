@@ -1,0 +1,1 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/Widget.App.Page.Content"><EditText android:id="@+id/review_project_name" style="@style/Widget.App.PendingReview.Search" android:inputType="textCapWords" /></LinearLayout>
