@@ -251,6 +251,12 @@
     <dimen name="model_cleanup_none_gap">8dp</dimen>
     <dimen name="model_cleanup_delete_gap">12dp</dimen>
     <dimen name="model_cleanup_cleared_line_gap">8dp</dimen>
+    <dimen name="model_cleanup_endpoint_top_gap">16dp</dimen>
+    <dimen name="model_cleanup_endpoint_bottom_gap">4dp</dimen>
+    <dimen name="model_cleanup_model_indent">12dp</dimen>
+    <dimen name="model_cleanup_model_padding_vertical">5dp</dimen>
+    <dimen name="model_cleanup_remove_touch_size">48dp</dimen>
+    <dimen name="model_cleanup_provider_actions_gap">8dp</dimen>
     <!-- Plain parameter list (Widget.App.PlainParameter.*). -->
     <dimen name="plain_parameter_inset">@dimen/quick_settings_segment_padding_horizontal</dimen>
     <dimen name="plain_parameter_gap">24dp</dimen>

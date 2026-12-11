@@ -16,6 +16,7 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.view.View
@@ -25,7 +26,9 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.constraintlayout.widget.ConstraintLayout
+import com.google.gson.Gson
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
@@ -47,6 +50,7 @@ import org.teslasoft.assistant.preferences.ModelPickerScope
 import org.teslasoft.assistant.preferences.RecentModelsPreferences
 import org.teslasoft.assistant.preferences.models.ClearedSelectedModels
 import org.teslasoft.assistant.preferences.dto.ApiEndpointObject
+import org.teslasoft.assistant.preferences.dto.FavoriteModelObject
 import org.teslasoft.assistant.preferences.memory.MemoryStore
 import org.teslasoft.assistant.preferences.models.EndpointCatalogCheck
 import org.teslasoft.assistant.preferences.models.ModelCleanupPolicy
@@ -56,6 +60,12 @@ import org.teslasoft.assistant.preferences.models.ModelCleanupReport
 import org.teslasoft.assistant.preferences.models.ModelCleanupReportStore
 import org.teslasoft.assistant.preferences.models.ModelIdentity
 import org.teslasoft.assistant.providers.ModelCatalogAvailabilityClient
+import org.teslasoft.assistant.providers.ProviderCleanupScanner
+import org.teslasoft.assistant.providers.RecentOnlyProvidersStore
+import org.teslasoft.assistant.preferences.models.ProviderCleanupFavorite
+import org.teslasoft.assistant.preferences.models.ProviderCleanupPolicy
+import org.teslasoft.assistant.preferences.models.ProviderCleanupSnapshot
+import org.teslasoft.assistant.ui.util.ModelCleanupRemovalDialog
 import org.teslasoft.assistant.theme.ThemeManager
 import java.time.Instant
 import java.time.ZoneId
@@ -71,7 +81,9 @@ class ModelCleanupActivity : SettingsPageActivity() {
         val report: ModelCleanupReport,
         val endpointLabels: Map<String, String>,
         /** Jobs' selected models the latest check found unavailable and cleared. */
-        val cleared: List<ClearedSelectedModels.Entry> = emptyList()
+        val cleared: List<ClearedSelectedModels.Entry> = emptyList(),
+        val providerFavorites: List<ProviderCleanupFavorite> = emptyList(),
+        val endpoints: Map<String, ApiEndpointObject> = emptyMap()
     )
 
     private var actionBar: ConstraintLayout? = null
@@ -102,6 +114,16 @@ class ModelCleanupActivity : SettingsPageActivity() {
     private var scanning = false
     private var refreshGeneration = 0
     private var hintClosedForVisit = false
+    private var modifying = false
+    private val rowActions = ArrayList<View>()
+    private enum class Category { FAVORITES, RECENTS, RULES, TTS }
+
+    private val providerEditor = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == RESULT_OK) result.data?.let(::applyProviderEditorResult)
+        refreshFromLocal()
+    }
+
+    private fun isBusy() = scanning || modifying || ttsCleanup.ui.value.busy
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -115,14 +137,12 @@ class ModelCleanupActivity : SettingsPageActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 ttsCleanup.ui.collect { state ->
-                    setScanningUi(scanning || state.busy)
+                    setScanningUi(scanning || modifying || state.busy)
                     state.result?.let { result ->
                         ttsCleanup.consumeResult()
                         val removed = result.getOrNull()
                         if (removed != null) {
-                            Toast.makeText(this@ModelCleanupActivity,
-                                resources.getQuantityString(R.plurals.model_cleanup_removed_tts,
-                                    removed.removed, removed.removed), Toast.LENGTH_SHORT).show()
+                            if (removed.removed > 0) showModelRemovalToast(Category.TTS, state.targets)
                             refreshFromLocal()
                             removed.recoveryFailure?.let { showTtsFailure(it) }
                         } else {
@@ -200,15 +220,18 @@ class ModelCleanupActivity : SettingsPageActivity() {
             try {
                 val data = withContext(Dispatchers.IO) {
                     val references = ModelCleanupReferencesLoader.load(this@ModelCleanupActivity)
-                    val saved = reportStore.load()
-                    val pruned = ModelCleanupPolicy.prune(saved, references)
-                    if (references.isComplete) reportStore.save(pruned)
+                    val pruned = if (references.isComplete) reportStore.update {
+                        ModelCleanupPolicy.prune(it, references)
+                    } else reportStore.load()
+                    val endpoints = ApiEndpointPreferences.getApiEndpointPreferences(this@ModelCleanupActivity)
+                        .getApiEndpointsList(this@ModelCleanupActivity).associateBy { it.id }
                     ScreenData(
                         references, pruned, currentEndpointLabels(),
-                        ClearedSelectedModels.get(this@ModelCleanupActivity).load()
+                        ClearedSelectedModels.get(this@ModelCleanupActivity).load(),
+                        ProviderCleanupFavorite.load(this@ModelCleanupActivity), endpoints
                     )
                 }
-                if (generation != refreshGeneration || ttsCleanup.ui.value.busy) return@launch
+                if (generation != refreshGeneration || isBusy()) return@launch
                 screenData = data
                 render(data)
                 if (!data.references.ttsReadable) showTtsFailure(ttsFailure(TtsFailureKind.STORAGE))
@@ -258,7 +281,8 @@ class ModelCleanupActivity : SettingsPageActivity() {
     }
 
     private fun runScan() {
-        if (scanning || ttsCleanup.ui.value.busy) return
+        if (isBusy()) return
+        ++refreshGeneration
         scanning = true
         setScanningUi(true)
         lifecycleScope.launch {
@@ -292,22 +316,31 @@ class ModelCleanupActivity : SettingsPageActivity() {
                             }
                         }.awaitAll().toMap()
                     }
-                    val report = ModelCleanupPolicy.update(
+                    val providerFavorites = ProviderCleanupFavorite.load(this@ModelCleanupActivity)
+                    val modelReport = ModelCleanupPolicy.update(
                         previous = previous,
                         currentTargets = references.allTargets,
                         checks = checks,
                         endpointLabels = labels,
                         generatedAtMillis = System.currentTimeMillis()
                     )
+                    val report = ProviderCleanupScanner.scan(this@ModelCleanupActivity, modelReport, providerFavorites, endpoints)
                     reportStore.save(report)
+                    val confirmedRoutes = report.providerSnapshots.keys - report.uncheckedProviderTargets
+                    val effectiveChecks = checks.mapValues { (endpointId, check) ->
+                        if (check is EndpointCatalogCheck.Checked) check.copy(modelIds = check.modelIds +
+                            confirmedRoutes.filter { it.endpointId == endpointId }.map { it.modelId })
+                        else check
+                    }
                     // A job's selected model that is unavailable is cleared,
                     // so the user chooses a new one (owner ruling, Nov 8 2026).
-                    val cleared = ClearedSelectedModels.findUnavailable(references.selectedTargets, checks)
+                    val cleared = ClearedSelectedModels.findUnavailable(references.selectedTargets, effectiveChecks)
+                        .filter { it.target in report.unavailable }
                     ClearedSelectedModels.get(this@ModelCleanupActivity)
                         .clearAndRemember(this@ModelCleanupActivity, cleared)
                     val textEndpointIds = references.textTargets.map { it.endpointId }.toSet()
-                    purgeStaleReasoningLearning(endpoints, checks.filterKeys { it in textEndpointIds })
-                    ScreenData(references, report, labels, cleared)
+                    purgeStaleReasoningLearning(endpoints, effectiveChecks.filterKeys { it in textEndpointIds })
+                    ScreenData(references, report, labels, cleared, providerFavorites, endpoints)
                 }
                 screenData = data
                 render(data)
@@ -319,7 +352,7 @@ class ModelCleanupActivity : SettingsPageActivity() {
                 showCheckFailed()
             } finally {
                 scanning = false
-                setScanningUi(ttsCleanup.ui.value.busy)
+                setScanningUi(modifying || ttsCleanup.ui.value.busy)
             }
         }
     }
@@ -329,6 +362,7 @@ class ModelCleanupActivity : SettingsPageActivity() {
     }
 
     private fun render(data: ScreenData) {
+        rowActions.clear()
         val report = data.report
         textGenerated?.text = if (report.hasReport) {
             getString(R.string.model_cleanup_report_generated, formatReportTime(report.generatedAtMillis))
@@ -342,21 +376,25 @@ class ModelCleanupActivity : SettingsPageActivity() {
                 displayLabel(endpointId, data)
             )
         }
+        val providerNotes = report.uncheckedProviderTargets.map { target ->
+            getString(R.string.model_cleanup_provider_unchecked, target.modelId)
+        }
         textUnchecked?.apply {
-            visibility = if (uncheckedNotes.isEmpty()) View.GONE else View.VISIBLE
-            text = uncheckedNotes.joinToString("\n\n")
+            val notes = uncheckedNotes + providerNotes
+            visibility = if (notes.isEmpty()) View.GONE else View.VISIBLE
+            text = notes.joinToString("\n\n")
         }
         renderCleared(data)
         val unavailableRecents = data.references.recentTargets.intersect(report.unavailable)
-        renderGroups(recentsContainer, unavailableRecents, data)
+        renderGroups(recentsContainer, unavailableRecents, data, Category.RECENTS)
         noRecents?.visibility = if (unavailableRecents.isEmpty()) View.VISIBLE else View.GONE
         btnDeleteRecents?.visibility = if (unavailableRecents.isEmpty()) View.GONE else View.VISIBLE
         val unavailableFavorites = data.references.favorites.intersect(report.unavailable)
         val unavailableRules = data.references.ruleTargets.intersect(report.unavailable)
         val unavailableTts = data.references.ttsTargets.intersect(report.unavailable)
-        renderGroups(favoritesContainer, unavailableFavorites, data)
-        renderGroups(rulesContainer, unavailableRules, data)
-        renderGroups(ttsContainer, unavailableTts, data)
+        renderGroups(favoritesContainer, unavailableFavorites, data, Category.FAVORITES)
+        renderGroups(rulesContainer, unavailableRules, data, Category.RULES)
+        renderGroups(ttsContainer, unavailableTts, data, Category.TTS)
         noTts?.visibility = if (data.references.ttsReadable && unavailableTts.isEmpty()) View.VISIBLE else View.GONE
         btnDeleteTts?.visibility = if (unavailableTts.isEmpty()) View.GONE else View.VISIBLE
         btnDeleteTts?.isEnabled = data.references.isComplete && !scanning && !ttsCleanup.ui.value.busy
@@ -364,12 +402,28 @@ class ModelCleanupActivity : SettingsPageActivity() {
         noRules?.visibility = if (unavailableRules.isEmpty()) View.VISIBLE else View.GONE
         btnDeleteFavorites?.visibility = if (unavailableFavorites.isEmpty()) View.GONE else View.VISIBLE
         btnDeleteRules?.visibility = if (unavailableRules.isEmpty()) View.GONE else View.VISIBLE
+        val providerCount = renderProviders(data)
+        val sections = listOf(
+            R.id.section_cleanup_cleared to data.cleared.isNotEmpty(),
+            R.id.section_cleanup_favorites to unavailableFavorites.isNotEmpty(),
+            R.id.section_cleanup_recents to unavailableRecents.isNotEmpty(),
+            R.id.section_cleanup_rules to unavailableRules.isNotEmpty(),
+            R.id.section_cleanup_tts to unavailableTts.isNotEmpty(),
+            R.id.section_cleanup_providers to (providerCount > 0)
+        ).map { (id, populated) -> findViewById<View>(id) to populated }
+        findViewById<LinearLayout>(R.id.model_cleanup_sections).apply {
+            removeAllViews()
+            sections.filter { it.second }.forEach { addView(it.first) }
+            sections.filterNot { it.second }.forEach { addView(it.first) }
+        }
+        setScanningUi(isBusy())
     }
 
     private fun renderGroups(
         container: LinearLayout?,
         targets: Set<ModelIdentity>,
-        data: ScreenData
+        data: ScreenData,
+        category: Category
     ) {
         val parent = container ?: return
         parent.removeAllViews()
@@ -377,54 +431,132 @@ class ModelCleanupActivity : SettingsPageActivity() {
             .toList()
             .sortedBy { (endpointId, _) -> displayLabel(endpointId, data).lowercase(Locale.getDefault()) }
             .forEach { (endpointId, models) ->
-                parent.addView(TextView(this, null, 0, R.style.Widget_App_Row_Title).apply {
+                parent.addView(TextView(this, null, 0, R.style.Widget_App_ModelCleanup_EndpointHeading).apply {
                     text = displayLabel(endpointId, data)
-                    setPadding(0, dp(16), 0, dp(4))
                 })
                 models.sortedBy { it.modelId.lowercase(Locale.getDefault()) }.forEach { target ->
-                    parent.addView(TextView(this, null, 0, R.style.Widget_App_Row_Subtitle).apply {
-                        text = target.modelId
-                        setPadding(dp(12), dp(5), 0, dp(5))
-                    })
+                    val row = layoutInflater.inflate(R.layout.view_model_cleanup_model, parent, false)
+                    row.findViewById<TextView>(R.id.cleanup_model_name).text = target.modelId
+                    row.findViewById<ImageButton>(R.id.cleanup_remove_model).apply {
+                        contentDescription = getString(R.string.model_cleanup_remove_one_desc, target.modelId)
+                        setOnClickListener {
+                            if (!isBusy()) ModelCleanupRemovalDialog.show(this@ModelCleanupActivity, target.modelId) {
+                                deleteModels(category, setOf(target))
+                            }
+                        }
+                        rowActions.add(this)
+                    }
+                    parent.addView(row)
                 }
             }
     }
 
-    private fun confirmDeleteFavorites() {
+    private fun targetsFor(category: Category, data: ScreenData): Set<ModelIdentity> = when (category) {
+        Category.FAVORITES -> data.references.favorites
+        Category.RECENTS -> data.references.recentTargets
+        Category.RULES -> data.references.ruleTargets
+        Category.TTS -> data.references.ttsTargets
+    }.intersect(data.report.unavailable)
+
+    private fun confirmDeleteFavorites() = confirmDeleteAll(Category.FAVORITES,
+        R.string.model_cleanup_delete_favorites_confirm_title, R.string.model_cleanup_delete_favorites_confirm_message)
+
+    private fun confirmDeleteRecents() = confirmDeleteAll(Category.RECENTS,
+        R.string.model_cleanup_delete_recents_confirm_title, R.string.model_cleanup_delete_recents_confirm_message)
+
+    private fun confirmDeleteRuleTargets() = confirmDeleteAll(Category.RULES,
+        R.string.model_cleanup_delete_rules_confirm_title, R.string.model_cleanup_delete_rules_confirm_message)
+
+    private fun confirmDeleteTts() = confirmDeleteAll(Category.TTS,
+        R.string.model_cleanup_delete_tts_confirm_title, R.string.model_cleanup_delete_tts_confirm_message)
+
+    private fun confirmDeleteAll(category: Category, title: Int, message: Int) {
         val data = screenData ?: return
-        val targets = data.references.favorites.intersect(data.report.unavailable)
+        if (isBusy() || !data.references.isComplete) return
+        val targets = targetsFor(category, data)
         if (targets.isEmpty()) return
-        MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
-            .setTitle(R.string.model_cleanup_delete_favorites_confirm_title)
-            .setMessage(R.string.model_cleanup_delete_favorites_confirm_message)
-            .setPositiveButton(R.string.model_cleanup_delete_all) { _, _ ->
-                lifecycleScope.launch {
-                    // Removed from every list that holds it (chat, Summarizer,
-                    // Memory Scanner); counted once per model.
-                    val removed = withContext(Dispatchers.IO) {
-                        val removedAny = ModelPickerScope.entries
-                            .filter { it != ModelPickerScope.IMAGE_GENERATION }
-                            .sumOf { scope ->
-                                FavoriteModelsPreferences.getPreferences(this@ModelCleanupActivity, scope)
-                                    .removeFavoriteModels(targets)
-                            }
-                        if (removedAny > 0) targets.size else 0
-                    }
-                    Toast.makeText(
-                        this@ModelCleanupActivity,
-                        resources.getQuantityString(
-                            R.plurals.model_cleanup_removed_favorites,
-                            removed,
-                            removed
-                        ),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    refreshFromLocal()
-                }
-            }
-            .setNegativeButton(R.string.btn_cancel) { _, _ -> }
-            .show()
+        val actions = layoutInflater.inflate(R.layout.dialog_two_actions_cancel_first, null)
+        val dialog = MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
+            .setTitle(title).setMessage(message).setView(actions).create()
+        actions.findViewById<MaterialButton>(R.id.btn_dialog_destructive_action).apply {
+            setText(R.string.btn_cancel)
+            setOnClickListener { dialog.dismiss() }
+        }
+        actions.findViewById<MaterialButton>(R.id.btn_dialog_primary_action).apply {
+            setText(R.string.model_cleanup_delete_all)
+            setOnClickListener { dialog.dismiss(); deleteModels(category, targets) }
+        }
+        dialog.show()
     }
+
+    private fun deleteModels(category: Category, requested: Set<ModelIdentity>) {
+        val data = screenData ?: return
+        if (isBusy() || !data.references.isComplete) return
+        val targets = requested.intersect(targetsFor(category, data))
+        if (targets.isEmpty()) return
+        if (category == Category.TTS) {
+            ttsCleanup.remove(targets)
+            return
+        }
+        modifying = true
+        ++refreshGeneration
+        setScanningUi(true)
+        lifecycleScope.launch {
+            try {
+                val removed = withContext(Dispatchers.IO) {
+                    val current = ModelCleanupReferencesLoader.load(this@ModelCleanupActivity)
+                    check(current.isComplete)
+                    val eligible = targets.intersect(reportStore.load().unavailable)
+                    val removedTargets = LinkedHashSet<ModelIdentity>()
+                    when (category) {
+                        Category.FAVORITES -> ModelPickerScope.entries
+                            .filter { it != ModelPickerScope.IMAGE_GENERATION }.forEach { scope ->
+                                val store = FavoriteModelsPreferences.getPreferences(this@ModelCleanupActivity, scope)
+                                val present = eligible.filterTo(LinkedHashSet()) { store.isFavorite(it.modelId, it.endpointId) }
+                                if (store.removeFavoriteModels(present) > 0) removedTargets.addAll(present)
+                            }
+                        Category.RECENTS -> ModelPickerScope.entries
+                            .filter { it != ModelPickerScope.IMAGE_GENERATION }.forEach { scope ->
+                                val store = RecentModelsPreferences(this@ModelCleanupActivity, scope)
+                                val before = store.models().map { ModelIdentity(it.endpointId, it.modelId) }.toSet()
+                                eligible.intersect(before).forEach { target ->
+                                    store.remove(target)
+                                    if (store.models().none { it.modelId == target.modelId && it.endpointId == target.endpointId }) {
+                                        removedTargets.add(target)
+                                    }
+                                }
+                            }
+                        Category.RULES -> if (MemoryStore.isProvisioned(this@ModelCleanupActivity)) {
+                            val present = eligible.intersect(current.ruleTargets)
+                            if (MemoryStore.getInstance(this@ModelCleanupActivity).removeModelTargets(present).removedTargets > 0) {
+                                removedTargets.addAll(present)
+                            }
+                        }
+                        Category.TTS -> Unit
+                    }
+                    removedTargets
+                }
+                if (removed.isNotEmpty()) showModelRemovalToast(category, removed) else showActionFailed()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                showActionFailed()
+            } finally {
+                modifying = false
+                setScanningUi(scanning || ttsCleanup.ui.value.busy)
+                refreshFromLocal()
+            }
+        }
+    }
+
+    private fun showModelRemovalToast(category: Category, removed: Set<ModelIdentity>) {
+        val text = if (removed.size > 1) getString(R.string.model_cleanup_deleted_all_models)
+            else getString(if (category == Category.FAVORITES) R.string.model_cleanup_deleted_favorite
+                else R.string.model_cleanup_deleted_model, removed.single().modelId)
+        Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun showActionFailed() = Toast.makeText(this, R.string.label_sorry_action_failed, Toast.LENGTH_LONG).show()
 
     private fun renderCleared(data: ScreenData) {
         val container = clearedContainer ?: return
@@ -445,93 +577,153 @@ class ModelCleanupActivity : SettingsPageActivity() {
         noCleared?.visibility = if (data.cleared.isEmpty()) View.VISIBLE else View.GONE
     }
 
-    /** Removes every listed unavailable model from every job's Recent list. */
-    private fun confirmDeleteRecents() {
-        // Never against an old report while a new check is running.
-        if (scanning || ttsCleanup.ui.value.busy) return
-        val data = screenData ?: return
-        val targets = data.references.recentTargets.intersect(data.report.unavailable)
-        if (targets.isEmpty()) return
-        MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
-            .setTitle(R.string.model_cleanup_delete_recents_confirm_title)
-            .setMessage(R.string.model_cleanup_delete_recents_confirm_message)
-            .setPositiveButton(R.string.model_cleanup_delete_all) { _, _ ->
-                if (scanning) return@setPositiveButton
-                lifecycleScope.launch {
-                    val removed = withContext(Dispatchers.IO) {
-                        ModelPickerScope.entries
-                            .filter { it != ModelPickerScope.IMAGE_GENERATION }
-                            .forEach { scope ->
-                                val recents = RecentModelsPreferences(this@ModelCleanupActivity, scope)
-                                targets.forEach(recents::remove)
-                            }
-                        targets.size
-                    }
-                    Toast.makeText(
-                        this@ModelCleanupActivity,
-                        resources.getQuantityString(R.plurals.model_cleanup_removed_recents, removed, removed),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    refreshFromLocal()
-                }
+    private fun renderProviders(data: ScreenData): Int {
+        val parent = findViewById<LinearLayout>(R.id.container_unavailable_providers)
+        parent.removeAllViews()
+        val affected = data.providerFavorites.mapNotNull { scoped ->
+            if (scoped.target in data.report.unavailable) return@mapNotNull null
+            val endpoint = data.endpoints[scoped.target.endpointId] ?: return@mapNotNull null
+            val snapshot = data.report.providerSnapshots[scoped.target]?.takeIf { it.matches(endpoint) }
+                ?: return@mapNotNull null
+            if (ProviderCleanupPolicy.missing(scoped.favorite, snapshot.available).isEmpty()) null
+                else scoped to snapshot
+        }.sortedWith(compareBy({ it.first.favorite.modelId.lowercase(Locale.getDefault()) },
+            { it.first.favorite.endpointId }, { it.first.scope.ordinal }))
+        val names = RecentOnlyProvidersStore.get(this)
+        affected.forEach { (scoped, snapshot) ->
+            val favorite = scoped.favorite
+            val missing = ProviderCleanupPolicy.missing(favorite, snapshot.available)
+            val available = ProviderCleanupPolicy.selected(favorite).filter { slug ->
+                snapshot.available.any { it.equals(slug, true) }
             }
-            .setNegativeButton(R.string.btn_cancel) { _, _ -> }
-            .show()
+            fun providerName(slug: String) = snapshot.providers[slug.lowercase()] ?: names.displayName(slug)
+            val row = layoutInflater.inflate(R.layout.view_model_cleanup_providers, parent, false)
+            row.findViewById<TextView>(R.id.cleanup_provider_model_name).text = favorite.modelId
+            row.findViewById<TextView>(R.id.cleanup_provider_context).text = getString(
+                R.string.model_cleanup_provider_context, displayLabel(favorite.endpointId, data),
+                getString(when (scoped.scope) {
+                    ModelPickerScope.SUMMARIZER -> R.string.model_cleanup_scope_summarizer
+                    ModelPickerScope.MEMORY_SCANNER -> R.string.model_cleanup_scope_scanner
+                    ModelPickerScope.MEMORY_CONTEXT_HELPER -> R.string.model_cleanup_scope_context_helper
+                    else -> R.string.model_cleanup_scope_chat
+                })
+            )
+            row.findViewById<TextView>(R.id.cleanup_unavailable_providers).text = resources.getQuantityString(
+                R.plurals.model_cleanup_unavailable_providers, missing.size, missing.joinToString(", ", transform = ::providerName))
+            row.findViewById<TextView>(R.id.cleanup_available_providers).apply {
+                visibility = if (available.isEmpty()) View.GONE else View.VISIBLE
+                if (available.isNotEmpty()) text = resources.getQuantityString(
+                    R.plurals.model_cleanup_available_providers, available.size, available.joinToString(", ", transform = ::providerName))
+            }
+            row.findViewById<MaterialButton>(R.id.cleanup_edit_providers).apply {
+                text = if (favorite.routingType == FavoriteModelObject.ROUTING_PREFERRED)
+                    resources.getQuantityString(R.plurals.model_cleanup_edit_preferred, ProviderCleanupPolicy.selected(favorite).size)
+                    else getString(R.string.model_cleanup_edit_provider_preferences)
+                setOnClickListener { if (!isBusy()) openProviderEditor(scoped, data.endpoints.getValue(favorite.endpointId)) }
+                rowActions.add(this)
+            }
+            row.findViewById<MaterialButton>(R.id.cleanup_remove_providers).apply {
+                text = resources.getQuantityString(R.plurals.model_cleanup_remove_providers, missing.size)
+                setOnClickListener {
+                    if (!isBusy()) {
+                        val updated = ProviderCleanupPolicy.withoutUnavailable(favorite, snapshot.available)
+                        val remove = { saveProviderChange(scoped, updated, snapshot, missing) }
+                        if (updated == null) ModelCleanupRemovalDialog.show(this@ModelCleanupActivity, favorite.modelId, remove)
+                        else remove()
+                    }
+                }
+                rowActions.add(this)
+            }
+            parent.addView(row)
+        }
+        findViewById<View>(R.id.text_no_unavailable_providers).visibility = if (affected.isEmpty()) View.VISIBLE else View.GONE
+        return affected.size
     }
 
-    private fun confirmDeleteRuleTargets() {
-        val data = screenData ?: return
-        val targets = data.references.ruleTargets.intersect(data.report.unavailable)
-        if (targets.isEmpty()) return
-        MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
-            .setTitle(R.string.model_cleanup_delete_rules_confirm_title)
-            .setMessage(R.string.model_cleanup_delete_rules_confirm_message)
-            .setPositiveButton(R.string.model_cleanup_delete_all) { _, _ ->
-                lifecycleScope.launch {
-                    val removed = withContext(Dispatchers.IO) {
-                        if (!MemoryStore.isProvisioned(this@ModelCleanupActivity)) 0
-                        else MemoryStore.getInstance(this@ModelCleanupActivity)
-                            .removeModelTargets(targets)
-                            .removedTargets
-                    }
-                    Toast.makeText(
-                        this@ModelCleanupActivity,
-                        resources.getQuantityString(
-                            R.plurals.model_cleanup_removed_rule_targets,
-                            removed,
-                            removed
-                        ),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    refreshFromLocal()
-                }
-            }
-            .setNegativeButton(R.string.btn_cancel) { _, _ -> }
-            .show()
+    private fun openProviderEditor(scoped: ProviderCleanupFavorite, endpoint: ApiEndpointObject) {
+        providerEditor.launch(withSettingsPageMotion(Intent(this, ChooseProviderActivity::class.java)
+            .putExtra(ChooseProviderActivity.EXTRA_CLEANUP_EDIT, true)
+            .putExtra(ChooseProviderActivity.EXTRA_CLEANUP_ORIGINAL, Gson().toJson(scoped.favorite))
+            .putExtra(ChooseProviderActivity.EXTRA_SCOPE, scoped.scope.name)
+            .putExtra(ChooseProviderActivity.EXTRA_ENDPOINT_ID, endpoint.id)
+            .putExtra(ChooseProviderActivity.EXTRA_MODEL, scoped.favorite.modelId)
+            .putExtra(ChooseProviderActivity.EXTRA_ROUTING_TYPE, scoped.favorite.routingType)
+            .putExtra(ChooseProviderActivity.EXTRA_HOST, endpoint.host)
+            .putExtra(ChooseProviderActivity.EXTRA_API_KEY, endpoint.apiKey)
+            .putExtra(ChooseProviderActivity.EXTRA_AUTH_TYPE, endpoint.authType)
+            .putExtra(ChooseProviderActivity.EXTRA_DISCOVERY_PATH, endpoint.providerDiscoveryPath)))
     }
 
-    private fun confirmDeleteTts() {
-        val data = screenData ?: return
-        if (!data.references.isComplete || scanning || ttsCleanup.ui.value.busy) return
-        val targets = data.references.ttsTargets.intersect(data.report.unavailable)
-        if (targets.isEmpty()) return
-        val actions = layoutInflater.inflate(R.layout.dialog_two_actions_cancel_first, null)
-        val dialog = MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
-            .setTitle(R.string.model_cleanup_delete_tts_confirm_title)
-            .setMessage(R.string.model_cleanup_delete_tts_confirm_message)
-            .setView(actions).create()
-        actions.findViewById<MaterialButton>(R.id.btn_dialog_destructive_action).apply {
-            setText(R.string.btn_cancel)
-            setOnClickListener { dialog.dismiss() }
-        }
-        actions.findViewById<MaterialButton>(R.id.btn_dialog_primary_action).apply {
-            setText(R.string.btn_ok)
-            setOnClickListener {
-                dialog.dismiss()
-                ttsCleanup.remove(targets)
+    private fun applyProviderEditorResult(result: Intent) {
+        val expected = runCatching { Gson().fromJson(result.getStringExtra(ChooseProviderActivity.EXTRA_CLEANUP_ORIGINAL),
+            FavoriteModelObject::class.java) }.getOrNull() ?: return
+        val draft = runCatching { Gson().fromJson(result.getStringExtra(ChooseProviderActivity.EXTRA_CLEANUP_UPDATED),
+            FavoriteModelObject::class.java) }.getOrNull() ?: return
+        if (expected.endpointId != draft.endpointId || expected.modelId != draft.modelId) return
+        val available = result.getStringArrayListExtra(ChooseProviderActivity.EXTRA_CLEANUP_AVAILABLE)?.toSet() ?: return
+        if (available.isEmpty()) return
+        val names = RecentOnlyProvidersStore.get(this)
+        val snapshot = ProviderCleanupSnapshot(result.getStringExtra(ChooseProviderActivity.EXTRA_HOST).orEmpty(),
+            result.getStringExtra(ChooseProviderActivity.EXTRA_DISCOVERY_PATH).orEmpty(),
+            available.associateWith(names::displayName))
+        val scoped = ProviderCleanupFavorite(ModelPickerScope.from(result.getStringExtra(ChooseProviderActivity.EXTRA_SCOPE)), expected)
+        val updated = ProviderCleanupPolicy.withoutUnavailable(draft, snapshot.available)
+        val save = { saveProviderChange(scoped, updated, snapshot, null) }
+        if (updated == null) ModelCleanupRemovalDialog.show(this, expected.modelId, save) else save()
+    }
+
+    private fun saveProviderChange(
+        scoped: ProviderCleanupFavorite,
+        updated: FavoriteModelObject?,
+        snapshot: ProviderCleanupSnapshot,
+        removedProviders: List<String>?
+    ) {
+        if (isBusy()) return
+        modifying = true
+        ++refreshGeneration
+        setScanningUi(true)
+        lifecycleScope.launch {
+            try {
+                val saved = withContext(Dispatchers.IO) {
+                    val endpoint = ApiEndpointPreferences.getApiEndpointPreferences(this@ModelCleanupActivity)
+                        .getApiEndpoint(this@ModelCleanupActivity, scoped.favorite.endpointId)
+                    check(snapshot.matches(endpoint))
+                    val favorites = FavoriteModelsPreferences.getPreferences(this@ModelCleanupActivity, scoped.scope)
+                    val changed = favorites.applyProviderCleanup(scoped.favorite, updated)
+                    if (changed) {
+                        // Keep the saved cleanup report aligned with the editor's
+                        // fresh discovery; no extra network request is needed.
+                        reportStore.update { report ->
+                            report.copy(providerSnapshots = report.providerSnapshots + (scoped.target to snapshot),
+                                uncheckedProviderTargets = report.uncheckedProviderTargets - scoped.target,
+                                unavailable = report.unavailable - scoped.target)
+                        }
+                        RecentOnlyProvidersStore.get(this@ModelCleanupActivity, scoped.scope).dropUnavailable(
+                            scoped.target.endpointId, scoped.target.modelId, updated?.selectedProvider.orEmpty(), snapshot.available)
+                    }
+                    changed
+                }
+                if (!saved) showActionFailed()
+                else if (updated == null) showModelRemovalToast(Category.FAVORITES, setOf(scoped.target))
+                else {
+                    val text = when {
+                        removedProviders == null -> getString(R.string.model_cleanup_providers_updated)
+                        removedProviders.size > 1 -> getString(R.string.model_cleanup_deleted_all_providers)
+                        else -> getString(R.string.model_cleanup_deleted_provider,
+                            RecentOnlyProvidersStore.get(this@ModelCleanupActivity).displayName(removedProviders.single()))
+                    }
+                    Toast.makeText(this@ModelCleanupActivity, text, Toast.LENGTH_SHORT).show()
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                showActionFailed()
+            } finally {
+                modifying = false
+                setScanningUi(scanning || ttsCleanup.ui.value.busy)
+                refreshFromLocal()
             }
         }
-        dialog.show()
     }
 
     private fun ttsFailure(kind: TtsFailureKind) = TtsFailure(TtsOperation.MODELS, TtsTarget(""), "", kind)
@@ -542,9 +734,11 @@ class ModelCleanupActivity : SettingsPageActivity() {
 
     private fun setScanningUi(active: Boolean) {
         btnCheck?.isEnabled = !active
-        btnDeleteFavorites?.isEnabled = !active
-        btnDeleteRules?.isEnabled = !active
-        btnDeleteRecents?.isEnabled = !active
+        val editable = !active && screenData?.references?.isComplete == true
+        btnDeleteFavorites?.isEnabled = editable
+        btnDeleteRules?.isEnabled = editable
+        btnDeleteRecents?.isEnabled = editable
+        rowActions.forEach { it.isEnabled = editable }
         btnDeleteTts?.isEnabled = !active && screenData?.references?.isComplete == true
         progress?.visibility = if (active) View.VISIBLE else View.GONE
     }

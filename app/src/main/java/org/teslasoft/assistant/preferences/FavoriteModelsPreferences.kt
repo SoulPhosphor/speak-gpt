@@ -335,6 +335,37 @@ class FavoriteModelsPreferences private constructor(
         return saved && found
     }
 
+    /** Cleanup changes only provider choices, preserving pins, reasoning and
+     *  sampling fields. A stale editor/report cannot overwrite newer choices. */
+    fun applyProviderCleanup(expected: FavoriteModelObject, replacement: FavoriteModelObject?): Boolean {
+        var changed = false
+        val saved = state.edit { _, current ->
+            changed = false
+            current.mapNotNull { entry ->
+                if (entry["modelId"] != expected.modelId || entry["endpointId"] != expected.endpointId ||
+                    !org.teslasoft.assistant.preferences.models.ProviderCleanupPolicy.sameChoices(decodeFavorite(entry), expected)) {
+                    entry
+                } else {
+                    changed = true
+                    replacement?.let { updated -> LinkedHashMap(entry).apply {
+                        put("routingType", updated.routingType)
+                        put("selectedProvider", updated.selectedProvider)
+                        put("allowFallbacks", updated.allowFallbacks.toString())
+                        put("providerOrder", Gson().toJson(updated.providerOrder))
+                        put("ignoredProviders", Gson().toJson(updated.ignoredProviders))
+                        put("favoriteProviders", Gson().toJson(updated.favoriteProviders))
+                    } }
+                }
+            }
+        }
+        if (saved && changed) {
+            if (replacement == null) recentOnlyProviders?.clear(expected.endpointId, expected.modelId)
+            else if (replacement.routingType == FavoriteModelObject.ROUTING_ONLY)
+                recentOnlyProviders?.record(expected.endpointId, expected.modelId, replacement.selectedProvider)
+        }
+        return saved && changed
+    }
+
     /** Removes a favorite's saved sampling parameters, so the model goes back
      *  to its API profile's defaults. */
     fun clearSamplingParameters(modelId: String, endpointId: String): Boolean =

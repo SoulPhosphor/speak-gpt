@@ -98,96 +98,134 @@
                 android:layout_marginTop="8dp"
                 android:visibility="gone" />
 
-            <!-- Background jobs' selected models a check found unavailable
-                 and cleared (owner ruling, Nov 8 2026). -->
-            <TextView
-                style="@style/Widget.App.Section.Title"
-                android:text="@string/model_cleanup_cleared_heading" />
-
+            <!-- Reorder whole sections so headings, rows and actions stay together. -->
             <LinearLayout
-                android:id="@+id/container_cleared_selected"
-                style="@style/Widget.App.ModelCleanup.Results" />
+                android:id="@+id/model_cleanup_sections"
+                style="@style/Widget.App.ModelCleanup.Results">
+                <LinearLayout
+                    android:id="@+id/section_cleanup_cleared"
+                    style="@style/Widget.App.ModelCleanup.Results">
+                    <TextView
+                        style="@style/Widget.App.Section.Title"
+                        android:text="@string/model_cleanup_cleared_heading" />
 
-            <TextView
-                android:id="@+id/text_no_cleared_selected"
-                style="@style/Widget.App.ModelCleanup.None"
-                android:text="@string/model_cleanup_none" />
+                    <LinearLayout
+                        android:id="@+id/container_cleared_selected"
+                        style="@style/Widget.App.ModelCleanup.Results" />
 
-            <TextView
-                style="@style/Widget.App.Section.Title"
-                android:text="@string/model_cleanup_favorites_heading" />
+                    <TextView
+                        android:id="@+id/text_no_cleared_selected"
+                        style="@style/Widget.App.ModelCleanup.None"
+                        android:text="@string/model_cleanup_none" />
+                </LinearLayout>
 
-            <LinearLayout
-                android:id="@+id/container_unavailable_favorites"
-                style="@style/Widget.App.ModelCleanup.Results" />
+                <LinearLayout
+                    android:id="@+id/section_cleanup_favorites"
+                    style="@style/Widget.App.ModelCleanup.Results">
+                    <TextView
+                        style="@style/Widget.App.Section.Title"
+                        android:text="@string/model_cleanup_favorites_heading" />
 
-            <TextView
-                android:id="@+id/text_no_unavailable_favorites"
-                style="@style/Widget.App.ModelCleanup.None"
-                android:text="@string/model_cleanup_none" />
+                    <LinearLayout
+                        android:id="@+id/container_unavailable_favorites"
+                        style="@style/Widget.App.ModelCleanup.Results" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_delete_all_favorites"
-                style="@style/Widget.App.ModelCleanup.DeleteAll"
-                android:text="@string/model_cleanup_delete_all"
-                android:visibility="gone" />
+                    <TextView
+                        android:id="@+id/text_no_unavailable_favorites"
+                        style="@style/Widget.App.ModelCleanup.None"
+                        android:text="@string/model_cleanup_none" />
 
-            <TextView
-                style="@style/Widget.App.Section.Title"
-                android:text="@string/model_cleanup_recents_heading" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_delete_all_favorites"
+                        style="@style/Widget.App.ModelCleanup.DeleteAll"
+                        android:text="@string/model_cleanup_delete_all"
+                        android:visibility="gone" />
+                </LinearLayout>
 
-            <LinearLayout
-                android:id="@+id/container_unavailable_recents"
-                style="@style/Widget.App.ModelCleanup.Results" />
+                <LinearLayout
+                    android:id="@+id/section_cleanup_recents"
+                    style="@style/Widget.App.ModelCleanup.Results">
+                    <TextView
+                        style="@style/Widget.App.Section.Title"
+                        android:text="@string/model_cleanup_recents_heading" />
 
-            <TextView
-                android:id="@+id/text_no_unavailable_recents"
-                style="@style/Widget.App.ModelCleanup.None"
-                android:text="@string/model_cleanup_none" />
+                    <LinearLayout
+                        android:id="@+id/container_unavailable_recents"
+                        style="@style/Widget.App.ModelCleanup.Results" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_delete_all_recents"
-                style="@style/Widget.App.ModelCleanup.DeleteAll"
-                android:text="@string/model_cleanup_delete_all"
-                android:visibility="gone" />
+                    <TextView
+                        android:id="@+id/text_no_unavailable_recents"
+                        style="@style/Widget.App.ModelCleanup.None"
+                        android:text="@string/model_cleanup_none" />
 
-            <TextView
-                style="@style/Widget.App.Section.Title"
-                android:text="@string/model_cleanup_rules_heading" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_delete_all_recents"
+                        style="@style/Widget.App.ModelCleanup.DeleteAll"
+                        android:text="@string/model_cleanup_delete_all"
+                        android:visibility="gone" />
+                </LinearLayout>
 
-            <LinearLayout
-                android:id="@+id/container_unavailable_rules"
-                style="@style/Widget.App.ModelCleanup.Results" />
+                <LinearLayout
+                    android:id="@+id/section_cleanup_rules"
+                    style="@style/Widget.App.ModelCleanup.Results">
+                    <TextView
+                        style="@style/Widget.App.Section.Title"
+                        android:text="@string/model_cleanup_rules_heading" />
 
-            <TextView
-                android:id="@+id/text_no_unavailable_rules"
-                style="@style/Widget.App.ModelCleanup.None"
-                android:text="@string/model_cleanup_none" />
+                    <LinearLayout
+                        android:id="@+id/container_unavailable_rules"
+                        style="@style/Widget.App.ModelCleanup.Results" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_delete_all_rules"
-                style="@style/Widget.App.ModelCleanup.DeleteAll"
-                android:text="@string/model_cleanup_delete_all"
-                android:visibility="gone" />
+                    <TextView
+                        android:id="@+id/text_no_unavailable_rules"
+                        style="@style/Widget.App.ModelCleanup.None"
+                        android:text="@string/model_cleanup_none" />
 
-            <TextView
-                style="@style/Widget.App.Section.Title"
-                android:text="@string/model_cleanup_tts_heading" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_delete_all_rules"
+                        style="@style/Widget.App.ModelCleanup.DeleteAll"
+                        android:text="@string/model_cleanup_delete_all"
+                        android:visibility="gone" />
+                </LinearLayout>
 
-            <LinearLayout
-                android:id="@+id/container_unavailable_tts"
-                style="@style/Widget.App.ModelCleanup.Results" />
+                <LinearLayout
+                    android:id="@+id/section_cleanup_tts"
+                    style="@style/Widget.App.ModelCleanup.Results">
+                    <TextView
+                        style="@style/Widget.App.Section.Title"
+                        android:text="@string/model_cleanup_tts_heading" />
 
-            <TextView
-                android:id="@+id/text_no_unavailable_tts"
-                style="@style/Widget.App.ModelCleanup.None"
-                android:text="@string/model_cleanup_none" />
+                    <LinearLayout
+                        android:id="@+id/container_unavailable_tts"
+                        style="@style/Widget.App.ModelCleanup.Results" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_delete_all_tts"
-                style="@style/Widget.App.ModelCleanup.DeleteAll"
-                android:text="@string/model_cleanup_delete_all"
-                android:visibility="gone" />
+                    <TextView
+                        android:id="@+id/text_no_unavailable_tts"
+                        style="@style/Widget.App.ModelCleanup.None"
+                        android:text="@string/model_cleanup_none" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_delete_all_tts"
+                        style="@style/Widget.App.ModelCleanup.DeleteAll"
+                        android:text="@string/model_cleanup_delete_all"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/section_cleanup_providers"
+                    style="@style/Widget.App.ModelCleanup.Results">
+                    <TextView
+                        style="@style/Widget.App.Section.Title"
+                        android:text="@string/model_cleanup_providers_heading" />
+                    <LinearLayout
+                        android:id="@+id/container_unavailable_providers"
+                        style="@style/Widget.App.ModelCleanup.Results" />
+                    <TextView
+                        android:id="@+id/text_no_unavailable_providers"
+                        style="@style/Widget.App.ModelCleanup.None"
+                        android:text="@string/model_cleanup_none" />
+                </LinearLayout>
+            </LinearLayout>
         </LinearLayout>
     </ScrollView>
 </androidx.constraintlayout.widget.ConstraintLayout>

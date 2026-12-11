@@ -3373,6 +3373,37 @@
         <item name="android:paddingTop">@dimen/model_cleanup_cleared_line_gap</item>
     </style>
 
+    <style name="Widget.App.ModelCleanup.EndpointHeading" parent="Widget.App.Row.Title">
+        <item name="android:paddingTop">@dimen/model_cleanup_endpoint_top_gap</item>
+        <item name="android:paddingBottom">@dimen/model_cleanup_endpoint_bottom_gap</item>
+    </style>
+
+    <style name="Widget.App.ModelCleanup.ModelRow" parent="Widget.App.ModelCleanup.Results">
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+    </style>
+
+    <style name="Widget.App.ModelCleanup.ProviderText" parent="Widget.App.Row.Subtitle">
+        <item name="android:paddingStart">@dimen/model_cleanup_model_indent</item>
+        <item name="android:paddingTop">@dimen/model_cleanup_model_padding_vertical</item>
+        <item name="android:paddingBottom">@dimen/model_cleanup_model_padding_vertical</item>
+    </style>
+
+    <style name="Widget.App.ModelCleanup.ModelName" parent="Widget.App.ModelCleanup.ProviderText">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+    </style>
+
+    <style name="Widget.App.ModelCleanup.Remove" parent="Widget.App.RemovableList.Remove">
+        <item name="android:layout_width">@dimen/model_cleanup_remove_touch_size</item>
+        <item name="android:layout_height">@dimen/model_cleanup_remove_touch_size</item>
+        <item name="android:src">@drawable/ic_delete</item>
+    </style>
+
+    <style name="Widget.App.ModelCleanup.ProviderActions" parent="Widget.App.Dialog.Actions.EndRow">
+        <item name="android:layout_marginTop">@dimen/model_cleanup_provider_actions_gap</item>
+    </style>
+
     <!-- Plain parameter list (owner ruling, Nov 8 2026): model parameters
          shown as plain title-and-control pairs on the screen background, no
          card boxes. Used by Model Settings and the Summarizer's default

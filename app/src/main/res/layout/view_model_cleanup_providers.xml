@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.App.ModelCleanup.Results">
+
+    <TextView
+        android:id="@+id/cleanup_provider_model_name"
+        style="@style/Widget.App.ModelCleanup.EndpointHeading" />
+
+    <TextView
+        android:id="@+id/cleanup_provider_context"
+        style="@style/Widget.App.ModelCleanup.ProviderText" />
+
+    <TextView
+        android:id="@+id/cleanup_unavailable_providers"
+        style="@style/Widget.App.ModelCleanup.ProviderText" />
+
+    <TextView
+        android:id="@+id/cleanup_available_providers"
+        style="@style/Widget.App.ModelCleanup.ProviderText" />
+
+    <org.teslasoft.assistant.ui.widgets.DialogActionRow
+        style="@style/Widget.App.ModelCleanup.ProviderActions">
+        <androidx.constraintlayout.helper.widget.Flow
+            style="@style/Widget.App.Dialog.Actions.EndRowFlow"
+            app:constraint_referenced_ids="cleanup_edit_providers,cleanup_remove_providers" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/cleanup_edit_providers"
+            style="@style/AppButton.Primary.Inline" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/cleanup_remove_providers"
+            style="@style/AppButton.Primary.Inline" />
+    </org.teslasoft.assistant.ui.widgets.DialogActionRow>
+</LinearLayout>
