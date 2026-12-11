@@ -61,9 +61,11 @@ On a phone, display the explanation under the selected segment, not only on hove
 
 **Scope boundary:** This picker is only opened from the **Add** action of a Pending Memory for comparing existing memories. It does **not** replace or redesign the ordinary Memories browser. After choosing memories, return to the same Pending card, preserve its in-progress edits and review decisions, and leave the ordinary browser unchanged.
 
-## Pending Save and Discard placement: proposal for owner discussion
+## Pending Save and Discard placement: approved
 
-**Not decided or implemented in this prototype.** Pending card Save/Discard currently sit after the expanded review cards. The owner suggested moving those actions immediately after the complete new Pending Memory fields, **above Memories in Review**, to avoid scrolling past numerous related cards. This is a strong candidate because it keeps the Pending Memory's primary actions in a predictable place. However, **Save resolves the entire Pending review**, not only the parent memory, so visually adjacent text or a short choice summary should make that clear; irreversible deletion still requires confirmation. Do not move the controls until the owner confirms the placement and wording. Do not implement a global sticky Save/Discard footer on the multi-card Memories browser, where it would be ambiguous which Pending card it operates on.
+**Owner decision:** Put the Pending Memory's **Discard** and **Save** actions immediately after its complete editable fields (Scope, Type, optional Associated With, Title, Memory, Tags, Vibe, Importance), **before** the compact Compare Existing Memories row or expanded Memories in Review accordion. Do not force the user to scroll past dozens of related cards to save a Pending Memory. These actions apply to **the whole Pending Memory and every staged Keep, Retire, Delete, and text/title/full-editor edit** in its review. When the review is nonempty, show a concise inline hint: "Save also applies the review decisions below." Destructive deletion still requires confirmation. Place these actions **inside their specific Pending card**, not as a global sticky footer on the Memories list.
+
+In the separate full-screen **Select Memories for Review** picker, keep **Cancel** and **Add N to Review / Update Review** stationary at the **bottom of that picker screen**. The picker action row is not the Pending card's Save/Discard row, and the two must not be confused.
 
 ## Normal Memories browser: follow-up design
 
