@@ -2109,7 +2109,8 @@ partial discovery does not manufacture missing providers. Opening cleanup
 reads local state; Check Available Models and Providers performs discovery.
 The provider category concerns saved providers of a still-available model;
 it does not convert a missing selected provider into a missing base model.
-Implementation source reviewed; tests/build/device verification pending.
+Regression coverage includes policy, persistence, confirmation behavior and
+layout inflation. Physical-device visual verification remains pending.
 
 ## Plain parameter list
 
