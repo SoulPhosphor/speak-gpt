@@ -483,7 +483,7 @@ class ModelCleanupActivity : SettingsPageActivity() {
             setOnClickListener { dialog.dismiss() }
         }
         actions.findViewById<MaterialButton>(R.id.btn_dialog_primary_action).apply {
-            setText(R.string.model_cleanup_delete_all)
+            setText(if (category == Category.TTS) R.string.btn_ok else R.string.model_cleanup_delete_all)
             setOnClickListener { dialog.dismiss(); deleteModels(category, targets) }
         }
         dialog.show()

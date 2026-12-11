@@ -236,7 +236,7 @@ class TtsPickerStateTest {
 
     private fun source(relative: String): File = listOf(File("src/main/$relative"), File("app/src/main/$relative"))
         .first { it.isFile }
-    @Test fun cleanupAddsLastCategoryAndOnlyOkayStartsTtsDeletion() {
+    @Test fun cleanupKeepsTtsBeforeProviderProblemsAndOnlyOkayStartsTtsDeletion() {
         val document = DocumentBuilderFactory.newInstance().newDocumentBuilder()
             .parse(source("res/layout/activity_model_cleanup.xml"))
         val elements = document.getElementsByTagName("*")
@@ -244,18 +244,24 @@ class TtsPickerStateTest {
         val headings = nodes.map { it.getAttribute("android:text") }.filter { it.endsWith("_heading") }
         assertEquals(listOf("@string/model_cleanup_cleared_heading", "@string/model_cleanup_favorites_heading",
             "@string/model_cleanup_recents_heading", "@string/model_cleanup_rules_heading",
-            "@string/model_cleanup_tts_heading"), headings)
+            "@string/model_cleanup_tts_heading", "@string/model_cleanup_providers_heading"), headings)
         assertEquals(1, document.getElementsByTagName("ScrollView").length)
         val activity = source("java/org/teslasoft/assistant/ui/activities/ModelCleanupActivity.kt").readChatSource()
-        val confirmation = activity.substringAfter("private fun confirmDeleteTts()").substringBefore("private fun ttsFailure")
+        val ttsEntry = activity.substringAfter("private fun confirmDeleteTts()").substringBefore("private fun confirmDeleteAll")
+        assertTrue(ttsEntry.contains("confirmDeleteAll(Category.TTS"))
+        val confirmation = activity.substringAfter("private fun confirmDeleteAll(").substringBefore("private fun deleteModels(")
         assertTrue(confirmation.contains("R.layout.dialog_two_actions_cancel_first"))
         val cancel = confirmation.substringAfter("R.id.btn_dialog_destructive_action").substringBefore("R.id.btn_dialog_primary_action")
         assertTrue(cancel.contains("R.string.btn_cancel"))
         assertTrue(cancel.contains("dialog.dismiss()"))
-        assertFalse(cancel.contains("ttsCleanup.remove"))
+        assertFalse(cancel.contains("deleteModels("))
         val okay = confirmation.substringAfter("R.id.btn_dialog_primary_action")
         assertTrue(okay.contains("R.string.btn_ok"))
-        assertTrue(okay.contains("ttsCleanup.remove(targets)"))
+        assertTrue(okay.contains("category == Category.TTS"))
+        assertTrue(okay.contains("deleteModels(category, targets)"))
+        val removal = activity.substringAfter("private fun deleteModels(").substringBefore("private fun showModelRemovalToast")
+        assertTrue(removal.contains("if (category == Category.TTS)"))
+        assertTrue(removal.contains("ttsCleanup.remove(targets)"))
         assertFalse(confirmation.contains("ModelCatalogAvailabilityClient"))
         assertTrue(activity.contains("TtsVoiceDialogs.show(this, \"\", failure, retry)"))
         val strings = source("res/values/strings.xml").readChatSource()
