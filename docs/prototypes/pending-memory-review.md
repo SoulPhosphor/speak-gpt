@@ -3,6 +3,7 @@
 **Status:** Interactive design reference for discussion, **not production implementation**.  
 **Base:** `origin/main`. No application code or behavior changes in this branch.  
 **Prototype:** [`pending-memory-review.html`](pending-memory-review.html). All demonstration data is invented and nothing writes to SpeakGPT's databases.
+**Coding bot implementation assignment:** [`pending-memory-review-implementation-brief.md`](pending-memory-review-implementation-brief.md). It includes the current approved placement, staging, persistence, existing styles, test matrix, review, and merge requirements.
 
 ## Main idea
 
