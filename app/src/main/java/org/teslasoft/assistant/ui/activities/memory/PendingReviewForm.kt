@@ -157,13 +157,15 @@ internal class PendingReviewForm(
                         val text = name.text.toString().trim()
                         if (text.isNotEmpty()) {
                             PendingReviewIo.run {
-                                val store = MemoryStore.getInstance(context)
-                                val id = MemoryStore.newId("proj-")
-                                store.upsertProject(ProjectRecord(id, text, "active", MemoryStore.nowIso(), null))
-                                view.post {
-                                    options.targets.getValue("project")[id] = text
-                                    if (record.scope == "project") { update(withTargets(record, targets() + id)); refreshControls() }
-                                }
+                                try {
+                                    val store = MemoryStore.getInstance(context)
+                                    val id = MemoryStore.newId("proj-")
+                                    store.upsertProject(ProjectRecord(id, text, "active", MemoryStore.nowIso(), null))
+                                    view.post {
+                                        options.targets.getValue("project")[id] = text
+                                        if (record.scope == "project") { update(withTargets(record, targets() + id)); refreshControls() }
+                                    }
+                                } catch (_: Exception) { view.post { android.widget.Toast.makeText(context,R.string.pending_review_error,android.widget.Toast.LENGTH_LONG).show() } }
                             }
                         }
                     }.show()

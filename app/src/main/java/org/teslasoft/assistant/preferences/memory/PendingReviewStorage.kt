@@ -7,6 +7,12 @@ import net.zetetic.database.sqlcipher.SQLiteDatabase
 class PendingReviewStorage(private val store: MemoryStore) {
     companion object {
         internal fun create(db: SQLiteDatabase) {
+            val hasKind=db.rawQuery("PRAGMA table_info(memory_supersessions)",emptyArray<String>()).use { c ->
+                var found=false
+                while(c.moveToNext()) if(c.getString(c.getColumnIndexOrThrow("name")) == "records_retirement")found=true
+                found
+            }
+            if(!hasKind)db.execSQL("ALTER TABLE memory_supersessions ADD COLUMN records_retirement INTEGER NOT NULL DEFAULT 1 CHECK(records_retirement IN (0,1))")
             db.execSQL("CREATE TABLE IF NOT EXISTS pending_memory_reviews (pending_id TEXT PRIMARY KEY REFERENCES memories(memory_id) ON DELETE CASCADE, revision INTEGER NOT NULL, draft_json TEXT NOT NULL)")
             db.execSQL("CREATE TABLE IF NOT EXISTS pending_review_members (pending_id TEXT NOT NULL REFERENCES pending_memory_reviews(pending_id) ON DELETE CASCADE, member_id TEXT NOT NULL, position INTEGER NOT NULL, member_json TEXT NOT NULL, PRIMARY KEY(pending_id,member_id))")
             db.execSQL("CREATE TABLE IF NOT EXISTS pending_review_exclusions (pending_id TEXT NOT NULL REFERENCES pending_memory_reviews(pending_id) ON DELETE CASCADE, member_id TEXT NOT NULL, fingerprint TEXT NOT NULL, PRIMARY KEY(pending_id,member_id))")
@@ -161,8 +167,8 @@ class PendingReviewStorage(private val store: MemoryStore) {
     internal fun relationships(id: String): String {
         val db = store.readableDatabase
         val parts = ArrayList<String>()
-        db.rawQuery("SELECT new_memory_id,old_memory_id,at FROM memory_supersessions WHERE new_memory_id = ? OR old_memory_id = ? ORDER BY new_memory_id,old_memory_id", arrayOf(id,id)).use {
-            while(it.moveToNext()) parts.add(listOf(it.getString(0),it.getString(1),it.getString(2)).joinToString("\u0000"))
+        db.rawQuery("SELECT new_memory_id,old_memory_id,at,records_retirement FROM memory_supersessions WHERE new_memory_id = ? OR old_memory_id = ? ORDER BY new_memory_id,old_memory_id", arrayOf(id,id)).use {
+            while(it.moveToNext()) parts.add(listOf(it.getString(0),it.getString(1),it.getString(2),it.getInt(3).toString()).joinToString("\u0000"))
         }
         db.rawQuery("SELECT draft_memory_id,existing_memory_id,created_at FROM memory_possible_match_hints WHERE draft_memory_id = ? OR existing_memory_id = ? ORDER BY draft_memory_id,existing_memory_id", arrayOf(id,id)).use {
             while(it.moveToNext()) parts.add(listOf(it.getString(0),it.getString(1),it.getString(2)).joinToString("\u0000"))

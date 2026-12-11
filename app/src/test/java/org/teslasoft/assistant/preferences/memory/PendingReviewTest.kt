@@ -55,4 +55,12 @@ class PendingReviewTest {
         assertEquals(ReviewDecision.RETIRE,ReviewMember(original).middleDecision)
         assertEquals(ReviewDecision.CONNECT,ReviewMember(original.copy(status="superseded")).middleDecision)
     }
+    @Test fun stagedComparisonsUseTheSameSourceTextAsTheCommittedIndex() {
+        val original=memory("p","draft")
+        assertEquals("derived",PendingReview(original,original.copy(title="Retitled")).comparison.embeddingText)
+        assertNull(PendingReview(original,original.copy(content="Corrected wording")).comparison.embeddingText)
+        assertNull(PendingReview(original,original.copy(tagsJson="[\"new tag\"]")).comparison.embeddingText)
+        assertEquals(original,PendingReview(original).comparison)
+    }
+
 }

@@ -746,7 +746,12 @@ class MemoryEditorActivity : SettingsPageActivity() {
                     if (activate) PendingReviewApproval.save(this,prior.memoryId,
                         lock = { locked ->
                             btnSave?.isEnabled = !locked; btnHeaderSave?.isEnabled = !locked
-                            findViewById<View>(R.id.scroll).isEnabled = !locked
+                            fun setInputs(view: View) {
+                                view.isEnabled = !locked
+                                if (view is android.view.ViewGroup) for (i in 0 until view.childCount) setInputs(view.getChildAt(i))
+                            }
+                            setInputs(findViewById(R.id.scroll))
+                            btnBack?.isEnabled = !locked
                         }, refresh = { finish() }, success = { finish() })
                     else {
                         btnHeaderSave?.let { SaveIconFlash.flash(it) }

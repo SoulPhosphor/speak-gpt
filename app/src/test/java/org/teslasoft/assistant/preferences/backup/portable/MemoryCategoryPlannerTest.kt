@@ -209,4 +209,20 @@ class MemoryCategoryPlannerTest {
         "content" to content,
         "world_id" to world
     )
+    @Test fun `merging backup review children never changes a live review`() {
+        val current=rows(MemoryPortableGroup.MEMORIES,mapOf(
+            "memories" to listOf(memory("p","Pending").apply { put("status","draft") }),
+            "pending_memory_reviews" to listOf(mapOf("pending_id" to "p","revision" to 1L,"draft_json" to "current")),
+            "pending_review_members" to listOf(mapOf("pending_id" to "p","member_id" to "old","member_json" to "current"))
+        ))
+        val backup=rows(MemoryPortableGroup.MEMORIES,mapOf(
+            "memories" to listOf(memory("p","Pending").apply { put("status","draft") }),
+            "pending_memory_reviews" to listOf(mapOf("pending_id" to "p","revision" to 2L,"draft_json" to "backup")),
+            "pending_review_members" to listOf(mapOf("pending_id" to "p","member_id" to "extra","member_json" to "backup"))
+        ))
+        val planned=MemoryCategoryPlanner.plan(MemoryPortableGroup.MEMORIES,current,backup,PortableRestoreMode.MERGE) as MemoryCategoryPlanner.Result.Ready
+        assertEquals(current.tables.getValue("pending_memory_reviews"),planned.rows.tables.getValue("pending_memory_reviews"))
+        assertEquals(current.tables.getValue("pending_review_members"),planned.rows.tables.getValue("pending_review_members"))
+    }
+
 }

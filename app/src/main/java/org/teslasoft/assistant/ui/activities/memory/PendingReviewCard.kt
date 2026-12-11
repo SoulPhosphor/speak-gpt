@@ -82,7 +82,8 @@ internal class PendingReviewCard(
         }
         v<View>(R.id.review_expand).setOnClickListener {
             val current = review ?: return@setOnClickListener
-            update(current.copy(expanded = !current.expanded)) { it.copy(expanded = !it.expanded) }
+            val expanded=!current.expanded
+            update(current.copy(expanded=expanded)) { it.copy(expanded=expanded) }
             renderSection()
         }
         v<View>(R.id.review_match_action).setOnClickListener {
@@ -160,7 +161,7 @@ internal class PendingReviewCard(
             try {
                 val saved=storage().read(id) ?: return@run
                 val version=storage().libraryVersion()
-                val found=PossibleMatchFinder.find(activity,saved.edited)
+                val found=PossibleMatchFinder.find(activity,saved.comparison)
                 val records=found.matches.mapNotNull { store().getMemory(it.memoryId) }.associateBy { it.memoryId }
                 check(version == storage().libraryVersion())
                 val ordered=PendingMatchPresentation.order(found.matches,{ records[it]?.status }) { key ->
@@ -251,7 +252,9 @@ internal class PendingReviewCard(
             confirm(R.string.pending_review_remove,R.string.pending_review_remove_message,R.string.pending_review_remove) {
                 val old=review ?: return@confirm
                 val ids=old.members.filter { it.id!=member.id }.map { it.id }.toSet()
-                update(old.withSelection(ids,emptyMap())) { it.withSelection(ids,emptyMap()) }; renderSection()
+                update(old.withSelection(ids,emptyMap())) { r ->
+                    r.withSelection(r.members.filter { it.id!=member.id }.map { it.id }.toSet(),emptyMap())
+                }; renderSection()
             }
         }
         f<View>(R.id.review_edit_member).setOnClickListener { barrier {

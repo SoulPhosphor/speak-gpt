@@ -17,12 +17,13 @@ internal object PendingReviewApproval {
             try {
                 val store = MemoryStore.getInstance(activity)
                 val drafts = PendingReviewStorage(store)
-                val review = drafts.read(id) ?: run { activity.runOnUiThread { lock(false); refresh() }; return@run }
+                val review = drafts.read(id)
+                if (review == null) { activity.runOnUiThread { lock(false); refresh() }; return@run }
                 if (!drafts.sourcesHold(review) || pair != null && !pair.holds(store::getMemory) { key -> store.relationshipHintsForDraft(key).map { it.memoryId }.toSet() }) {
                     activity.runOnUiThread { lock(false); stale(activity, id, refresh) }; return@run
                 }
                 val version = drafts.libraryVersion()
-                val found = PossibleMatchFinder.find(activity, review.edited)
+                val found = PossibleMatchFinder.find(activity, review.comparison)
                 val ids = found.matches.map { it.memoryId }.toSet()
                 if (drafts.libraryVersion() != version) {
                     activity.runOnUiThread { lock(false); stale(activity,id,refresh) }; return@run

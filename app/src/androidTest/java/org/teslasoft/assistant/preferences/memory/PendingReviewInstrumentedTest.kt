@@ -54,6 +54,8 @@ class PendingReviewInstrumentedTest {
         assertEquals("archived",s.getMemory("archive")!!.status);assertEquals("superseded",s.getMemory("old")!!.status)
         assertEquals(setOf("retire","retire2","archive","old"),s.supersededMemoryIds("p").toSet())
         assertEquals(listOf("old"),s.supersededMemoryIds("earlier-new"))
+        assertEquals("2026-01-02T00:00:00Z",s.supersededAt("old"))
+        assertNull(s.supersededAt("archive"))
         assertFalse("keep" in s.supersededMemoryIds("p"));assertNull(s.getMemory("delete"))
         assertNotNull(s.getMemory("earlier-new"));assertNull(PendingReviewStorage(s).read("p"))
     }
@@ -167,6 +169,10 @@ class PendingReviewInstrumentedTest {
         assertEquals(r.edited.content,imported.edited.content)
         assertEquals(r.members.map { it.decision },imported.members.map { it.decision })
         assertEquals("draft",restored.getMemory(imported.id)!!.status)
+        val earlier=restored.exportData().memories.first { it.title == "Title earlier-new" }
+        val older=restored.exportData().memories.first { it.title == "Title old" }
+        assertEquals(listOf(older.memoryId),restored.supersededMemoryIds(earlier.memoryId))
+        assertEquals("2026-01-02T00:00:00Z",restored.supersededAt(older.memoryId))
         assertEquals("Original keep",restored.getMemory(imported.members.first { it.original.title=="Title keep" }.id)!!.content)
     }
     @Test fun additiveUpgradeFromVersion38KeepsOriginalRecordsAndCreatesEmptyDraftTables() {

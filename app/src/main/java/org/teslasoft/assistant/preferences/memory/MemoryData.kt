@@ -757,6 +757,8 @@ data class CommittedChatOutputs(
     val lorebookSuggestionIds: List<String>
 )
 
+data class MemoryHistoryLink(val newId: String, val oldId: String, val at: String, val recordsRetirement: Boolean = true)
+
 data class MemoryStoreData(
     val schemaVersion: String,
     val ownerProfile: OwnerProfile?,
@@ -801,7 +803,8 @@ data class MemoryStoreData(
     // Memory Handling Preferences (memory plan Phase 2). Null when the store
     // has never saved them, or the backup predates them: the defaults apply.
     val memoryHandlingPreferences: MemoryHandlingPreferences? = null,
-    val pendingReviews: List<PendingReview> = emptyList()
+    val pendingReviews: List<PendingReview> = emptyList(),
+    val memoryHistoryLinks: List<MemoryHistoryLink> = emptyList()
 )
 
 /**

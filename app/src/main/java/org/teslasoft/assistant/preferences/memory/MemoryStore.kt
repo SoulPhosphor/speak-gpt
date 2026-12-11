@@ -3135,6 +3135,15 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
                 }
             }
 
+            for (link in data.memoryHistoryLinks) {
+                val newer=MemoryIdRemap.resolve(memoryIdResolution,link.newId).value ?: continue
+                val older=MemoryIdRemap.resolve(memoryIdResolution,link.oldId).value ?: continue
+                if (newer == older || !rowExists(db,"memories","memory_id",newer) || !rowExists(db,"memories","memory_id",older)) continue
+                db.insertWithOnConflict("memory_supersessions",null,ContentValues().apply {
+                    put("new_memory_id",newer);put("old_memory_id",older);put("at",link.at)
+                    put("records_retirement",if(link.recordsRetirement)1 else 0)
+                },SQLiteDatabase.CONFLICT_IGNORE)
+            }
             val reviewStorage = PendingReviewStorage(this)
             for (review in data.pendingReviews) {
                 fun remapId(id: String): String? = MemoryIdRemap.resolve(memoryIdResolution, id).value
@@ -3487,7 +3496,10 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
             scanProgress = allScanProgress().values.sortedBy { it.chatId }
                 .map { it.copy(claimRunId = null) },
             memoryHandlingPreferences = storedMemoryHandlingPreferences(db),
-            pendingReviews = PendingReviewStorage(this).all()
+            pendingReviews = PendingReviewStorage(this).all(),
+            memoryHistoryLinks = db.rawQuery("SELECT new_memory_id,old_memory_id,at,records_retirement FROM memory_supersessions ORDER BY new_memory_id,old_memory_id",emptyArray<String>()).use { c ->
+                buildList { while(c.moveToNext())add(MemoryHistoryLink(c.getString(0),c.getString(1),c.getString(2),c.getInt(3)!=0)) }
+            }
         )
     }
 
@@ -7755,7 +7767,7 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
     /** The exact recorded relationship timestamp for an old Superseded memory.
      * A defensive MAX handles a history imported with more than one newer row. */
     fun supersededAt(oldMemoryId: String): String? = readableDatabase.rawQuery(
-        "SELECT MAX(at) FROM memory_supersessions WHERE old_memory_id = ?",
+        "SELECT MAX(at) FROM memory_supersessions WHERE old_memory_id = ? AND records_retirement = 1",
         arrayOf(oldMemoryId)
     ).use { c ->
         if (c.moveToFirst() && !c.isNull(0)) c.getString(0) else null
@@ -7961,7 +7973,7 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
                         // Inactive stays inactive. Multiple historical connections
                         // are additive; earlier replacement links are never removed.
                         db.insertWithOnConflict("memory_supersessions", null, ContentValues().apply {
-                            put("new_memory_id", shown.id); put("old_memory_id", member.id); put("at", nowIso())
+                            put("new_memory_id", shown.id); put("old_memory_id", member.id); put("at", nowIso()); put("records_retirement",0)
                         }, SQLiteDatabase.CONFLICT_IGNORE)
                         logChange(db, member.id, "user", "connected", null, snapshotMemoryJson(original))
                     }

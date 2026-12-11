@@ -68,7 +68,8 @@ class PendingReviewPickerActivity : SettingsPageActivity() {
         })
         PendingReviewIo.run {
             try {
-                val review=repo().read(pendingId) ?: run { runOnUiThread { finish() };return@run }
+                val review=repo().read(pendingId)
+                if(review==null) { runOnUiThread { finish() };return@run }
                 val saved=if(savedInstanceState!=null) repo().readPicker(session) else null
                 val allTypes=MemoryStore.getInstance(this).getMemoryTypes()
                 runOnUiThread {

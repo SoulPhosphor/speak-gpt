@@ -33,6 +33,8 @@ data class PendingReview(
     val parentRelationships: String = ""
 ) {
     val id: String get() = original.memoryId
+    val comparison: MemoryRecord get() = edited.copy(embeddingText =
+        if (MemorySourceText.changed(original,edited.content,edited.tagsJson)) null else edited.embeddingText)
     fun withSelection(ids: Set<String>, records: Map<String, ReviewMember>): PendingReview {
         val existing = members.associateBy { it.id }
         val additions = ids - existing.keys
