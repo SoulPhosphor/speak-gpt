@@ -74,4 +74,25 @@ class PendingReviewLayoutTest {
         assertTrue(list.bottom<=footer.top);assertTrue(list.top>=header.bottom)
         assertTrue(root.findViewById<TextView>(R.id.activity_title).width>0)
     }
+    @Test fun sourceLinkWaitsForEditsToBeSavedBeforeOpeningTheConversation() {
+        val activity=Robolectric.buildActivity(Activity::class.java).setup().get()
+        activity.setTheme(R.style.UI_Material)
+        val container=android.widget.LinearLayout(activity)
+        var continueAfterSave:(()->Unit)?=null
+        MemorySourceLines.render(activity,container,listOf(listOf(
+            MemorySourceLines.Line.Open("source-chat","Conversation Title")
+        )),beforeOpen={ open -> continueAfterSave=open })
+        val group=container.getChildAt(1) as ViewGroup
+        val link=group.getChildAt(0) as TextView
+        assertEquals("Source and Origin",(container.getChildAt(0) as TextView).text.toString())
+        assertEquals("Conversation: Conversation Title",link.text.toString())
+        link.performClick()
+        assertNotNull(continueAfterSave)
+        assertNull(org.robolectric.Shadows.shadowOf(activity).nextStartedActivity)
+        continueAfterSave!!.invoke()
+        val opened=org.robolectric.Shadows.shadowOf(activity).nextStartedActivity
+        assertEquals("source-chat",opened.getStringExtra("chatId"))
+        assertEquals("Conversation Title",opened.getStringExtra("name"))
+    }
+
 }

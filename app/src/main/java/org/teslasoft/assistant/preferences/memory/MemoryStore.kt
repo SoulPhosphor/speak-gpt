@@ -2255,6 +2255,13 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
                     db.execSQL("ALTER TABLE memory_sources ADD COLUMN $column TEXT")
                 }
             }
+            // Preserve known scanner authorship on older generated drafts even
+            // when their original conversation was never recorded. This source
+            // remains attached when the draft becomes active.
+            db.execSQL("INSERT INTO memory_sources(source_id,memory_id,kind,attached_at,attached_by) " +
+                "SELECT 'src-' || lower(hex(randomblob(16))),m.memory_id,'conversation',m.created_at,'memory_assistant' " +
+                "FROM memories m JOIN generated_pending_drafts g ON g.memory_id=m.memory_id " +
+                "WHERE NOT EXISTS (SELECT 1 FROM memory_sources s WHERE s.memory_id=m.memory_id)")
             db.execSQL("INSERT INTO meta(key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", arrayOf(META_DB_MIGRATION,"40"))
         }
     }

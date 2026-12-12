@@ -185,7 +185,7 @@ class PendingReviewInstrumentedTest {
         val name=opened.first { it.first===s }.second;s.close()
         val reopened=MemoryStore.openForTest(context,name,"review-test-key".toByteArray()).also { opened.add(it to name) }
         assertEquals("Original original",reopened.getMemory("original")!!.content)
-        assertEquals(39,reopened.readableDatabase.version);assertTrue(PendingReviewStorage(reopened).all().isEmpty())
+        assertEquals(40,reopened.readableDatabase.version);assertTrue(PendingReviewStorage(reopened).all().isEmpty())
     }
     @Test fun aDerivedHintChangedDuringConfirmationIsValidatedFromTheActualCommitRecord() {
         val s=store();val p=record("p","draft").copy(embeddingText="small document")
@@ -204,6 +204,53 @@ class PendingReviewInstrumentedTest {
         assertTrue(measuredCurrent);assertEquals("draft",s.getMemory("p")!!.status)
         assertEquals("over reading limit",s.getMemory("p")!!.embeddingText)
         assertEquals(shown,reviews.read("p"))
+    }
+
+    @Test fun scanSourceSnapshotSurvivesApprovalEditingAndBothBackupFormats() {
+        val s=store()
+        val pending=record("scanned","draft")
+        val source=MemorySourceRules.conversationOnly("scan-source",pending.memoryId,"chat-id",
+            "2026-12-06T12:00:00Z", scannerModel="scan-model",scannedAt="2026-12-05T12:00:00Z",
+            conversationName="Scanned Conversation",conversationStartedAt="2026-11-01T12:00:00Z",
+            conversationEndedAt="2026-12-04T12:00:00Z")
+        // The scanner files sources in the same transaction as the Pending row.
+        s.insertMemory(pending)
+        s.writableDatabase.delete("memory_sources","memory_id = ?",arrayOf(pending.memoryId))
+        val values=ContentValues().apply {
+            put("source_id",source.sourceId);put("memory_id",source.memoryId);put("kind",source.kind)
+            put("chat_id",source.chatId);put("attached_at",source.attachedAt);put("attached_by",source.attachedBy)
+            put("scanner_model",source.scannerModel);put("scanned_at",source.scannedAt)
+            put("conversation_name",source.conversationName);put("conversation_started_at",source.conversationStartedAt)
+            put("conversation_ended_at",source.conversationEndedAt)
+        }
+        s.writableDatabase.insertOrThrow("memory_sources",null,values)
+        val repo=PendingReviewStorage(s);val review=repo.open(pending.memoryId)!!
+        assertTrue(s.resolvePendingReview(review,repo.libraryVersion(),emptySet(),emptySet(),{true}) is MemoryStore.ResolutionResult.Applied)
+        assertEquals("active",s.getMemory(pending.memoryId)!!.status)
+        s.updateMemory(s.getMemory(pending.memoryId)!!.copy(title="Edited after approval"),null)
+        assertEquals(listOf(source),s.memorySources(pending.memoryId))
+        val portable=s.exportPortableRows(MemoryPortableGroup.MEMORIES)
+        assertTrue(s.replacePortableRows(MemoryPortableGroup.MEMORIES,portable))
+        assertEquals(listOf(source),s.memorySources(pending.memoryId))
+        val restored=store();restored.importData(MemorySeedCodec.parse(MemorySeedCodec.serialize(s.exportData())),true)
+        val imported=restored.exportData().memories.single()
+        assertEquals("active",imported.status)
+        assertEquals(source.copy(memoryId=imported.memoryId),imported.sources.single())
+    }
+    @Test fun upgradeFrom39PreservesSourceRowsAndAddsNullableScanSnapshotColumns() {
+        val s=store();s.insertMemory(record("hand-entry"))
+        val before=s.memorySources("hand-entry").single()
+        // Rebuild the actual v39 shape, retaining the source entry.
+        val db=s.writableDatabase
+        db.execSQL("ALTER TABLE memory_sources RENAME TO memory_sources_new")
+        db.execSQL("CREATE TABLE memory_sources AS SELECT source_id,memory_id,kind,chat_id,message_id,speaker,speaker_name,speaker_profile_kind,speaker_profile_id,glamour_id,glamour_name,stated_at,attached_at,attached_by FROM memory_sources_new")
+        db.execSQL("DROP TABLE memory_sources_new")
+        db.version=39
+        val name=opened.first { it.first===s }.second;s.close()
+        val reopened=MemoryStore.openForTest(context,name,"review-test-key".toByteArray()).also { opened.add(it to name) }
+        assertEquals(40,reopened.readableDatabase.version)
+        assertEquals(listOf(before),reopened.memorySources("hand-entry"))
+        assertEquals("Original hand-entry",reopened.getMemory("hand-entry")!!.content)
     }
 
 }

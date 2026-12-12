@@ -131,7 +131,11 @@ class MemorySeedCodecTest {
                 speaker = MemorySource.SPEAKER_USER, speakerName = "Lena",
                 glamourId = "gl-1", glamourName = "Midnight",
                 statedAt = "2025-11-10T15:00:00Z", attachedAt = "2026-11-16T00:00:00Z",
-                attachedBy = MemorySource.ATTACHED_MEMORY_ASSISTANT
+                attachedBy = MemorySource.ATTACHED_MEMORY_ASSISTANT,
+                scannerModel = "scan-model", scannedAt = "2026-11-16T00:00:00Z",
+                conversationName = "Original Conversation",
+                conversationStartedAt = "2025-11-10T15:00:00Z",
+                conversationEndedAt = "2026-11-15T12:00:00Z"
             ),
             MemorySourceRules.userEntry("src-2", original.memoryId, "2026-11-16T09:00:00Z")
         )
