@@ -54,7 +54,7 @@ internal class PendingReviewCard(
             }
         }
         v<View>(R.id.review_info).setOnClickListener {
-            review?.let { MemoryInfoDialog.show(activity,it.original) }
+            review?.let { MemoryInfoDialog.show(activity,it.original, beforeOpen = { open -> barrier(open) }) }
         }
         v<View>(R.id.review_discard).setOnClickListener {
             confirm(R.string.memory_discard_confirm_title,R.string.pending_review_discard_message,R.string.memory_discard_confirm_button) {
@@ -93,6 +93,10 @@ internal class PendingReviewCard(
             else if (checking) Unit
             else if (matches.isEmpty()) checkMatches()
             else showEvidence()
+        }
+        (view as org.teslasoft.assistant.ui.widgets.PendingReviewSwipeLayout).onSwipe = { right ->
+            val button = v<View>(if (right) R.id.review_save else R.id.review_discard)
+            if (!busy && !failedWrite && review != null && button.isEnabled) button.performClick()
         }
         refresh()
     }

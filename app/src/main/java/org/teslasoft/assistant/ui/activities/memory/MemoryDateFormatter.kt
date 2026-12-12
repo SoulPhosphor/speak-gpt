@@ -32,6 +32,13 @@ object MemoryDateFormatter {
             iso
         }
 
+    fun formatNumericDay(iso: String?, zoneId: ZoneId = ZoneId.systemDefault()): String? =
+        try {
+            iso?.takeIf { it.isNotBlank() }?.let {
+                DateTimeFormatter.ofPattern("M/d/yy", Locale.US).withZone(zoneId).format(Instant.parse(it))
+            }
+        } catch (_: Exception) { null }
+
     /**
      * A date fully spelled out: month name, day, comma, four-digit year
      * ("November 10, 2025"). Null when [iso] is not a readable time.

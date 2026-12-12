@@ -20,7 +20,7 @@ package org.teslasoft.assistant.preferences.memory
  * Where a memory came from (memory provenance, development plan M.3): the
  * conversation the Memory Scanner read, or the user's own entry. Stored in
  * `memory_sources`, removed with its memory. The message, speaker, Glamour
- * and time fields are kept available for later use and are not filled now:
+ * fields are kept available for later use and are not filled now:
  * the scanner is not asked which message a memory came from.
  *
  * Sources are metadata for the Memory Browser only: never sent to an AI model
@@ -48,7 +48,14 @@ data class MemorySource(
     val statedAt: String? = null,
     val attachedAt: String,
     /** [ATTACHED_MEMORY_ASSISTANT], [ATTACHED_CARRIED], [ATTACHED_USER_ENTRY] or [ATTACHED_IMPORT]. */
-    val attachedBy: String
+    val attachedBy: String,
+    /** Scanner identity and conversation bounds frozen when this source was filed.
+     * Null on sources recorded before these fields were introduced. */
+    val scannerModel: String? = null,
+    val scannedAt: String? = null,
+    val conversationName: String? = null,
+    val conversationStartedAt: String? = null,
+    val conversationEndedAt: String? = null
 ) {
     companion object {
         const val KIND_CHAT_MESSAGE = "chat_message"
@@ -78,14 +85,24 @@ data class MemorySource(
 object MemorySourceRules {
 
     /** The Memory Scanner's source: the whole conversation it read. */
-    fun conversationOnly(sourceId: String, memoryId: String, chatId: String, now: String) =
+    fun conversationOnly(
+        sourceId: String, memoryId: String, chatId: String, now: String,
+        scannerModel: String? = null, scannedAt: String? = null,
+        conversationName: String? = null, conversationStartedAt: String? = null,
+        conversationEndedAt: String? = null
+    ) =
         MemorySource(
             sourceId = sourceId,
             memoryId = memoryId,
             kind = MemorySource.KIND_CONVERSATION,
             chatId = chatId,
             attachedAt = now,
-            attachedBy = MemorySource.ATTACHED_MEMORY_ASSISTANT
+            attachedBy = MemorySource.ATTACHED_MEMORY_ASSISTANT,
+            scannerModel = scannerModel,
+            scannedAt = scannedAt,
+            conversationName = conversationName,
+            conversationStartedAt = conversationStartedAt,
+            conversationEndedAt = conversationEndedAt
         )
 
     /** A memory the user typed in: no conversation, dated at creation. */

@@ -581,4 +581,6 @@
     <dimen name="chat_reading_surface_corner_radius">16dp</dimen>
     <dimen name="chat_composer_input_padding_horizontal">8dp</dimen>
     <dimen name="chat_composer_input_padding_vertical">13dp</dimen>
+    <!-- About three lines of clear space, following the user's font size. -->
+    <dimen name="pending_memory_separation">64sp</dimen>
 </resources>

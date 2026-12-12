@@ -179,6 +179,11 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
     // Count line under the toggle: "One Memory Pending" / "N Memories
     // Pending", hidden when nothing is pending (owner wording).
     override fun onRowsRendered() {
+        memoryListView()?.let { list ->
+            list.divider = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
+            list.dividerHeight = if (mode == MemoryBrowserViews.PENDING)
+                resources.getDimensionPixelSize(R.dimen.pending_memory_separation) else 0
+        }
         updateModeToggle(mode, pendingCountLine())
         // The filter icon sits after the view dropdown while any filter
         // narrows the current view (sort order is not a filter).

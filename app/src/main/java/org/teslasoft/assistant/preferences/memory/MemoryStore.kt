@@ -84,7 +84,7 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
         }
 
         const val DATABASE_NAME = "companion_memory.db"
-        private const val DATABASE_VERSION = 39
+        private const val DATABASE_VERSION = 40
 
         // Freshness-cooldown source types (rules §10 / Stage 3.3): the
         // composite key (chat_id, source_type, entry_id) keeps ids from
@@ -2246,6 +2246,17 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
             PendingReviewStorage.create(db)
             db.execSQL("INSERT INTO meta(key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", arrayOf(META_DB_MIGRATION,"39"))
         }
+        if (oldVersion < 40) {
+            // Source snapshots are additive. Existing sources remain honest
+            // about scan details that were never recorded.
+            for (column in listOf("scanner_model", "scanned_at", "conversation_name",
+                "conversation_started_at", "conversation_ended_at")) {
+                if (!hasColumn(db, "memory_sources", column)) {
+                    db.execSQL("ALTER TABLE memory_sources ADD COLUMN $column TEXT")
+                }
+            }
+            db.execSQL("INSERT INTO meta(key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", arrayOf(META_DB_MIGRATION,"40"))
+        }
     }
 
     /**
@@ -2327,7 +2338,9 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
                 "glamour_name TEXT, " +
                 "stated_at TEXT, " +
                 "attached_at TEXT NOT NULL, " +
-                "attached_by TEXT NOT NULL)"
+                "attached_by TEXT NOT NULL, " +
+                "scanner_model TEXT, scanned_at TEXT, conversation_name TEXT, " +
+                "conversation_started_at TEXT, conversation_ended_at TEXT)"
         )
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_memory_sources_memory ON memory_sources(memory_id)")
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_memory_sources_chat ON memory_sources(chat_id)")
@@ -7544,6 +7557,11 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
         put("stated_at", s.statedAt)
         put("attached_at", s.attachedAt)
         put("attached_by", s.attachedBy)
+        put("scanner_model", s.scannerModel)
+        put("scanned_at", s.scannedAt)
+        put("conversation_name", s.conversationName)
+        put("conversation_started_at", s.conversationStartedAt)
+        put("conversation_ended_at", s.conversationEndedAt)
     }
 
     private fun insertMemorySourceTx(db: SQLiteDatabase, s: MemorySource) {
@@ -7572,7 +7590,12 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
                         glamourName = c.getStringOrNull("glamour_name"),
                         statedAt = c.getStringOrNull("stated_at"),
                         attachedAt = c.getString(c.getColumnIndexOrThrow("attached_at")),
-                        attachedBy = c.getString(c.getColumnIndexOrThrow("attached_by"))
+                        attachedBy = c.getString(c.getColumnIndexOrThrow("attached_by")),
+                        scannerModel = c.getStringOrNull("scanner_model"),
+                        scannedAt = c.getStringOrNull("scanned_at"),
+                        conversationName = c.getStringOrNull("conversation_name"),
+                        conversationStartedAt = c.getStringOrNull("conversation_started_at"),
+                        conversationEndedAt = c.getStringOrNull("conversation_ended_at")
                     )
                 )
             }

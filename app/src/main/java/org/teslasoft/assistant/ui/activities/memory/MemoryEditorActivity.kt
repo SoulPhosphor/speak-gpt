@@ -347,27 +347,16 @@ class MemoryEditorActivity : SettingsPageActivity() {
         }
     }
 
-    /** The memory's source lines under Tags (M.3). The last indexed details
-     *  show at once; a chat not indexed yet is prepared and the lines redrawn,
-     *  and any later index change redraws them too. Never blocks the editor. */
+    /** Sources remain attached to the stored memory after approval and editing. */
     private fun loadSources(id: String) {
         runOffThread {
-            // Source lines are a reminder only: if they cannot be read, the
-            // editor works as before and the lines stay hidden.
-            val store = try { MemoryStore.getInstance(this) } catch (_: Exception) { return@runOffThread }
-            var shown: List<List<MemorySourceLines.Line>>? = null
-            for (prepareMissing in listOf(false, true)) {
-                val groups = try {
-                    MemorySourceLines.load(this, store, id, prepareMissing)
-                } catch (_: Exception) {
-                    emptyList()
-                }
-                if (groups == shown) continue
-                shown = groups
-                runOnUiThread {
-                    findViewById<android.widget.LinearLayout>(R.id.section_memory_sources)?.let {
-                        MemorySourceLines.render(this, it, groups)
-                    }
+            val groups = MemorySourceLines.load(this, MemoryStore.getInstance(this), id)
+            runOnUiThread {
+                if (isFinishing || isDestroyed || memoryId != id) return@runOnUiThread
+                findViewById<android.widget.LinearLayout>(R.id.section_memory_sources)?.let {
+                    MemorySourceLines.render(this, it, groups, beforeOpen = { open ->
+                        save(activate = false, afterSave = open)
+                    })
                 }
             }
         }
@@ -693,7 +682,7 @@ class MemoryEditorActivity : SettingsPageActivity() {
 
     /* ------------------------------ save ------------------------------ */
 
-    private fun save(activate: Boolean) {
+    private fun save(activate: Boolean, afterSave: (() -> Unit)? = null) {
         if (!ready) {
             btnHeaderSave?.let { SaveIconFlash.flashError(it) }
             Toast.makeText(this, R.string.mem_edit_still_loading, Toast.LENGTH_SHORT).show()
@@ -758,6 +747,7 @@ class MemoryEditorActivity : SettingsPageActivity() {
                     else {
                         btnHeaderSave?.let { SaveIconFlash.flash(it) }
                         Toast.makeText(this, R.string.mem_edit_saved_toast, Toast.LENGTH_SHORT).show()
+                        afterSave?.invoke()
                     }
                 }
                 return@runOffThread
@@ -826,6 +816,7 @@ class MemoryEditorActivity : SettingsPageActivity() {
                     }
                     btnHeaderSave?.let { SaveIconFlash.flash(it) }
                     Toast.makeText(this, R.string.mem_edit_saved_toast, Toast.LENGTH_SHORT).show()
+                        afterSave?.invoke()
                 }
             }
         }
