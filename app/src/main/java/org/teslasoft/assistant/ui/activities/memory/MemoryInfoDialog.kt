@@ -16,26 +16,35 @@
 
 package org.teslasoft.assistant.ui.activities.memory
 
-import android.content.Context
+import android.app.Activity
+import android.widget.LinearLayout
+import android.widget.ScrollView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import org.teslasoft.assistant.R
 import org.teslasoft.assistant.preferences.memory.MemoryRecord
+import org.teslasoft.assistant.preferences.memory.MemoryStore
 
 object MemoryInfoDialog {
-
-    fun show(context: Context, m: MemoryRecord) {
-        val lines = ArrayList<String>()
-        lines.add(context.getString(R.string.mem_info_source, sourceLabel(context, m)))
-        lines.add(context.getString(R.string.mem_info_none))
-
-        MaterialAlertDialogBuilder(context, R.style.App_MaterialAlertDialog)
-            .setTitle(R.string.mem_info_title)
-            .setMessage(lines.joinToString("\n\n"))
-            .setPositiveButton(R.string.btn_ok) { d, _ -> d.dismiss() }
-            .show()
+    fun show(activity: Activity, memory: MemoryRecord, beforeOpen: ((() -> Unit) -> Unit)? = null) {
+        Thread {
+            val groups = runCatching {
+                MemorySourceLines.load(activity, MemoryStore.getInstance(activity), memory.memoryId)
+            }.getOrElse {
+                listOf(listOf(MemorySourceLines.Line.Labeled(MemorySourceLines.Label.SOURCE, null)))
+            }
+            activity.runOnUiThread {
+                if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
+                val content = LinearLayout(activity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    val padding = (24 * resources.displayMetrics.density).toInt()
+                    setPadding(padding, 0, padding, padding)
+                }
+                MemorySourceLines.render(activity, content, groups, includeHeading = false, beforeOpen = beforeOpen)
+                MaterialAlertDialogBuilder(activity, R.style.App_MaterialAlertDialog)
+                    .setTitle(R.string.memory_source_origin)
+                    .setView(ScrollView(activity).apply { addView(content) })
+                    .setPositiveButton(R.string.btn_ok, null).show()
+            }
+        }.start()
     }
-
-    private fun sourceLabel(context: Context, m: MemoryRecord): String = context.getString(
-        if (m.origin == "archivist") R.string.mem_source_learned else R.string.mem_source_hand
-    )
 }

@@ -1,4 +1,4 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/Widget.App.PendingReview.Card">
+<org.teslasoft.assistant.ui.widgets.PendingReviewSwipeLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/Widget.App.PendingReview.Card">
     <LinearLayout style="@style/Widget.App.PendingReview.Row">
         <TextView style="@style/Widget.App.PendingReview.Heading" android:text="@string/pending_review_title" />
         <ImageButton android:id="@+id/review_restore_parent" style="@style/Widget.App.PendingReview.Icon" android:src="@drawable/ic_history" android:contentDescription="@string/pending_review_restore" />
@@ -20,4 +20,4 @@
         <com.google.android.material.button.MaterialButton android:id="@+id/review_add" style="@style/AppButton.Primary.Inline" android:text="@string/pending_review_add" />
     </LinearLayout>
     <LinearLayout android:id="@+id/review_members" style="@style/Widget.App.PendingReview.Stack" />
-</LinearLayout>
+</org.teslasoft.assistant.ui.widgets.PendingReviewSwipeLayout>

@@ -78,6 +78,9 @@ class RestoreServiceStartInstrumentedTest {
         val failed = UnifiedPortableRestoreCoordinator.snapshot() as UnifiedPortableRestoreCoordinator.State.StartFailed
         assertTrue("classified as Android's refusal, not an unexpected failure", failed.androidRefused)
         assertFalse(UnifiedPortableRestoreCoordinator.isActive())
+        // Failure is published before cleanup outside the coordinator lock.
+        // Observe the cleanup's own completion instead of racing that callback.
+        waitFor("the staged backup is removed") { !decode.exists() }
         assertFalse("the staged backup is removed", decode.exists())
 
         val added = Logger.getCrashLog(app).removePrefix(logBefore)

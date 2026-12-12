@@ -134,6 +134,11 @@ object MemorySeedCodec {
         putIfNotNull("stated_at", s.statedAt)
         put("attached_at", s.attachedAt)
         put("attached_by", s.attachedBy)
+        putIfNotNull("scanner_model", s.scannerModel)
+        putIfNotNull("scanned_at", s.scannedAt)
+        putIfNotNull("conversation_name", s.conversationName)
+        putIfNotNull("conversation_started_at", s.conversationStartedAt)
+        putIfNotNull("conversation_ended_at", s.conversationEndedAt)
     }
 
     /** One stored source, or null when it lacks the fields every source has. */
@@ -154,7 +159,12 @@ object MemorySeedCodec {
             glamourName = o.str("glamour_name"),
             statedAt = o.str("stated_at"),
             attachedAt = attachedAt,
-            attachedBy = o.str("attached_by") ?: MemorySource.ATTACHED_IMPORT
+            attachedBy = o.str("attached_by") ?: MemorySource.ATTACHED_IMPORT,
+            scannerModel = o.str("scanner_model"),
+            scannedAt = o.str("scanned_at"),
+            conversationName = o.str("conversation_name"),
+            conversationStartedAt = o.str("conversation_started_at"),
+            conversationEndedAt = o.str("conversation_ended_at")
         )
     }
 

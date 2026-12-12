@@ -122,7 +122,11 @@ object Archivist {
      *  storage section by section and never saved (Stage 6A). */
     data class Conversation(
         val chatId: String,
-        val chatName: String
+        val chatName: String,
+        val scannerModel: String? = null,
+        val scannedAt: String? = null,
+        val startedAt: String? = null,
+        val endedAt: String? = null
     )
 
     /** How an in-process stop ends the run (Stage 6A requirements, "Four
@@ -1544,7 +1548,13 @@ object Archivist {
         } else ids.indexOf(bookmarkEnd.id)
         val newBookmark = ScanPosition.anchors(ids, endIndexInChat)
         val sourceRange = ScanSourceRanges.Range(chatId, range.startAnchors, newBookmark)
-        val conversation = Conversation(chatId, chatName)
+        val conversation = Conversation(
+            chatId, chatName, scannerModel = model, scannedAt = MemoryStore.nowIso(),
+            startedAt = messages.firstOrNull()?.startedAt,
+            // The frozen conversation end includes its last message even if
+            // an unfinished reply keeps the processed bookmark earlier.
+            endedAt = inRange.lastOrNull()?.startedAt
+        )
         val sourceModel = inRange.lastOrNull { it.model != null }?.model
         val commit = try {
             if (lorebookMode) {
@@ -2546,7 +2556,12 @@ object Archivist {
                     sources[splitRecord.memoryId] = listOf(
                         org.teslasoft.assistant.preferences.memory.MemorySourceRules.conversationOnly(
                             MemoryStore.newId(org.teslasoft.assistant.preferences.memory.MemorySource.ID_PREFIX),
-                            splitRecord.memoryId, conversation.chatId, MemoryStore.nowIso()
+                            splitRecord.memoryId, conversation.chatId, MemoryStore.nowIso(),
+                            scannerModel = conversation.scannerModel,
+                            scannedAt = conversation.scannedAt,
+                            conversationName = conversation.chatName,
+                            conversationStartedAt = conversation.startedAt,
+                            conversationEndedAt = conversation.endedAt
                         )
                     )
                 }

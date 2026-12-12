@@ -320,9 +320,8 @@
                     android:singleLine="true" />
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Where the memory came from (memory provenance): User, Companion,
-                 Date, Last Message Date and Source Conversation lines, filled in code.
-                 Hidden when the memory has no recorded source. -->
+            <!-- Source and Origin: the same stored scan snapshot shown in Pending.
+                 Hand-entered memories show only their source and entry date. -->
             <LinearLayout
                 android:id="@+id/section_memory_sources"
                 style="@style/Widget.App.SourceLines"

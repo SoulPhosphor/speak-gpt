@@ -2323,7 +2323,7 @@
          placement spec). Icon-only controls carry accessible labels; the
          caution icon has NO visible label beside it (this string is only its
          screen-reader description). -->
-    <string name="mem_info_action">Source and evidence</string>
+    <string name="mem_info_action">Source and Origin</string>
     <string name="mem_pending_caution_desc">Possible match found — review before saving</string>
     <string name="mem_pending_checking">Checking for possible matches</string>
     <string name="mem_pending_save">Approve suggestion</string>
@@ -4934,4 +4934,12 @@
     <string name="pdf_conversion_converting">Converting PDF...</string>
     <string name="pdf_conversion_processing">Processing PDF</string>
     <string name="pdf_conversion_processing_file">Processing PDF %1$d of %2$d</string>
+    <string name="memory_source_origin">Source and Origin</string>
+    <string name="memory_source_label">Source</string>
+    <string name="memory_source_scanner">Memory Scanner</string>
+    <string name="memory_source_scanned">Scanned</string>
+    <string name="memory_source_chat_label">Conversation</string>
+    <string name="memory_source_conversation_start">Conversation Start Date</string>
+    <string name="memory_source_conversation_end">Conversation End Date During Scan</string>
+    <string name="memory_source_hand_entered">Entered by Hand</string>
 </resources>
