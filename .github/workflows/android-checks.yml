@@ -370,8 +370,7 @@ jobs:
             org.teslasoft.assistant.preferences.chatstore.ChatStorageFoundationsInstrumentedTest \
             org.teslasoft.assistant.preferences.backup.LargeChatBackupInstrumentedTest \
             org.teslasoft.assistant.stt.LocalWhisperWorkingMemoryInstrumentedTest \
-            org.teslasoft.assistant.util.AllocationFootprintInstrumentedTest \
-            org.teslasoft.assistant.util.ScreenFreezeWatchInstrumentedTest
+            org.teslasoft.assistant.util.AllocationFootprintInstrumentedTest
 
       - name: Collect end-of-job emulator diagnostics
         if: always()

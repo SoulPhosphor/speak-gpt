@@ -14,10 +14,13 @@ internal class DrawerMotionRecovery {
     private var requested: Target? = null
     private var awaitingMotion = false
     private var moving = false
+    private var visibleFraction = 0f
 
     fun requested(target: Target) {
         requested = target
-        awaitingMotion = true
+        // A reversed command can replace a settle without producing another
+        // state callback because DrawerLayout was already moving.
+        awaitingMotion = !moving
     }
 
     /** DrawerLayout reports a new moving state synchronously when a request starts. */
@@ -26,7 +29,8 @@ internal class DrawerMotionRecovery {
         awaitingMotion = false
     }
 
-    fun stateChanged(state: Int) {
+    /** Only an animation may time out; a user may hold a drag as long as they want. */
+    fun stateChanged(state: Int): Boolean {
         moving = state != DrawerLayout.STATE_IDLE
         if (moving) {
             awaitingMotion = false
@@ -34,16 +38,21 @@ internal class DrawerMotionRecovery {
             requested = null
             awaitingMotion = false
         }
+        return state == DrawerLayout.STATE_SETTLING
+    }
+
+    fun slid(offset: Float) {
+        visibleFraction = offset.coerceIn(0f, 1f)
     }
 
     /**
      * The requested endpoint wins for button-driven motion. A gesture has no
      * request, so finish toward the nearer endpoint from its visible position.
      */
-    fun recoveryTarget(drawerLeft: Int, drawerWidth: Int, visible: Boolean): Target? {
+    fun recoveryTarget(visible: Boolean): Target? {
         if (!moving) return null
         requested?.let { return it }
-        if (!visible || drawerWidth <= 0) return Target.CLOSED
-        return if (drawerLeft >= -(drawerWidth / 2)) Target.OPEN else Target.CLOSED
+        if (!visible) return Target.CLOSED
+        return if (visibleFraction >= 0.5f) Target.OPEN else Target.CLOSED
     }
 }

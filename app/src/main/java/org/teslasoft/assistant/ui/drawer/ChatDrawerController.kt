@@ -139,13 +139,19 @@ class ChatDrawerController private constructor(
         }
         drawer.addDrawerListener(object : DrawerLayout.SimpleDrawerListener() {
             override fun onDrawerStateChanged(newState: Int) {
-                motionRecovery.stateChanged(newState)
+                val shouldTimeOut = motionRecovery.stateChanged(newState)
                 updates.setMoving(newState != DrawerLayout.STATE_IDLE)
-                if (newState == DrawerLayout.STATE_IDLE) {
-                    drawer.removeCallbacks(settleInterruptedMotion)
-                } else {
+                if (shouldTimeOut) {
                     scheduleMotionRecovery()
+                } else {
+                    // A finger may legitimately hold STATE_DRAGGING for longer
+                    // than an animation. Resume still checks an abandoned drag.
+                    drawer.removeCallbacks(settleInterruptedMotion)
                 }
+            }
+
+            override fun onDrawerSlide(drawerView: View, slideOffset: Float) {
+                motionRecovery.slid(slideOffset)
             }
 
             override fun onDrawerOpened(drawerView: View) {
@@ -187,8 +193,6 @@ class ChatDrawerController private constructor(
     /** Restart only a motion that outlived twice its normal animation allowance. */
     private fun settleInterruptedMotion() {
         val target = motionRecovery.recoveryTarget(
-            drawerLeft = panel.left,
-            drawerWidth = panel.width,
             visible = drawer.isDrawerVisible(GravityCompat.START)
         ) ?: return
         // A non-unlocked mode makes DrawerLayout cancel the stale touch gesture,
