@@ -12,15 +12,28 @@ internal class DrawerMotionRecovery {
     enum class Target { OPEN, CLOSED }
 
     private var requested: Target? = null
+    private var awaitingMotion = false
     private var moving = false
 
     fun requested(target: Target) {
         requested = target
+        awaitingMotion = true
+    }
+
+    /** DrawerLayout reports a new moving state synchronously when a request starts. */
+    fun requestDispatched() {
+        if (awaitingMotion) requested = null
+        awaitingMotion = false
     }
 
     fun stateChanged(state: Int) {
         moving = state != DrawerLayout.STATE_IDLE
-        if (!moving) requested = null
+        if (moving) {
+            awaitingMotion = false
+        } else {
+            requested = null
+            awaitingMotion = false
+        }
     }
 
     /**

@@ -20,7 +20,7 @@ class DrawerMotionRecoveryTest {
     fun aRequestThatStartedNoMotionDoesNotAffectTheNextGesture() {
         val recovery = DrawerMotionRecovery()
         recovery.requested(DrawerMotionRecovery.Target.OPEN)
-        recovery.stateChanged(DrawerLayout.STATE_IDLE)
+        recovery.requestDispatched()
         recovery.stateChanged(DrawerLayout.STATE_DRAGGING)
 
         assertEquals(
@@ -34,6 +34,7 @@ class DrawerMotionRecoveryTest {
         val recovery = DrawerMotionRecovery()
         recovery.requested(DrawerMotionRecovery.Target.OPEN)
         recovery.stateChanged(DrawerLayout.STATE_SETTLING)
+        recovery.requestDispatched()
         assertEquals(
             DrawerMotionRecovery.Target.OPEN,
             recovery.recoveryTarget(-900, 1_000, visible = true)

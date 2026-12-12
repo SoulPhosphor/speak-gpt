@@ -165,7 +165,7 @@ class ChatDrawerController private constructor(
         motionRecovery.requested(DrawerMotionRecovery.Target.OPEN)
         drawer.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED, GravityCompat.START)
         drawer.openDrawer(GravityCompat.START, true)
-        motionRecovery.stateChanged(drawer.drawerState)
+        motionRecovery.requestDispatched()
         scheduleMotionRecovery()
         refresh()
     }
@@ -174,7 +174,7 @@ class ChatDrawerController private constructor(
         motionRecovery.requested(DrawerMotionRecovery.Target.CLOSED)
         drawer.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED, GravityCompat.START)
         drawer.closeDrawer(GravityCompat.START, true)
-        motionRecovery.stateChanged(drawer.drawerState)
+        motionRecovery.requestDispatched()
         scheduleMotionRecovery()
     }
 
