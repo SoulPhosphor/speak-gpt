@@ -1551,7 +1551,9 @@ object Archivist {
         val conversation = Conversation(
             chatId, chatName, scannerModel = model, scannedAt = MemoryStore.nowIso(),
             startedAt = messages.firstOrNull()?.startedAt,
-            endedAt = messages.getOrNull(endIndexInChat)?.startedAt
+            // The frozen conversation end includes its last message even if
+            // an unfinished reply keeps the processed bookmark earlier.
+            endedAt = inRange.lastOrNull()?.startedAt
         )
         val sourceModel = inRange.lastOrNull { it.model != null }?.model
         val commit = try {

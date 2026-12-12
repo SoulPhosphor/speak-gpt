@@ -2323,7 +2323,7 @@
          placement spec). Icon-only controls carry accessible labels; the
          caution icon has NO visible label beside it (this string is only its
          screen-reader description). -->
-    <string name="mem_info_action">Source and evidence</string>
+    <string name="mem_info_action">Source and Origin</string>
     <string name="mem_pending_caution_desc">Possible match found — review before saving</string>
     <string name="mem_pending_checking">Checking for possible matches</string>
     <string name="mem_pending_save">Approve suggestion</string>

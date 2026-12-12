@@ -239,6 +239,7 @@ class PendingReviewInstrumentedTest {
     }
     @Test fun upgradeFrom39PreservesSourceRowsAndAddsNullableScanSnapshotColumns() {
         val s=store();s.insertMemory(record("hand-entry"))
+        s.insertPendingMemory(record("older-generated","draft"),generated=true)
         val before=s.memorySources("hand-entry").single()
         // Rebuild the actual v39 shape, retaining the source entry.
         val db=s.writableDatabase
@@ -251,6 +252,11 @@ class PendingReviewInstrumentedTest {
         assertEquals(40,reopened.readableDatabase.version)
         assertEquals(listOf(before),reopened.memorySources("hand-entry"))
         assertEquals("Original hand-entry",reopened.getMemory("hand-entry")!!.content)
+        val generated=reopened.memorySources("older-generated").single()
+        assertEquals(MemorySource.ATTACHED_MEMORY_ASSISTANT,generated.attachedBy)
+        assertNull(generated.chatId);assertNull(generated.scannerModel)
+        reopened.setMemoryStatus("older-generated","active",null)
+        assertEquals(listOf(generated),reopened.memorySources("older-generated"))
     }
 
 }
