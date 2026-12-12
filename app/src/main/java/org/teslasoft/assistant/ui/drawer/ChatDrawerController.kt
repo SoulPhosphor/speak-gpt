@@ -55,6 +55,8 @@ class ChatDrawerController private constructor(
     private var lockFolders = false
     private var separateFolders = false
     private val updates = DrawerUpdateDispatcher()
+    private val motionRecovery = DrawerMotionRecovery()
+    private val settleInterruptedMotion = Runnable { settleInterruptedMotion() }
     // A chat is already being opened from this drawer; further taps wait for it.
     private var opening = false
     private val rowActions = DrawerRowActions(activity, deleteCurrentChat = { id ->
@@ -97,9 +99,11 @@ class ChatDrawerController private constructor(
             // Back to this screen without the chat having opened.
             override fun onResume(owner: LifecycleOwner) {
                 opening = false
+                drawer.post(settleInterruptedMotion)
             }
 
             override fun onDestroy(owner: LifecycleOwner) {
+                drawer.removeCallbacks(settleInterruptedMotion)
                 foldersLauncher.unregister()
                 ChatListIndex.removeListener(indexListener)
             }
@@ -135,7 +139,13 @@ class ChatDrawerController private constructor(
         }
         drawer.addDrawerListener(object : DrawerLayout.SimpleDrawerListener() {
             override fun onDrawerStateChanged(newState: Int) {
+                motionRecovery.stateChanged(newState)
                 updates.setMoving(newState != DrawerLayout.STATE_IDLE)
+                if (newState == DrawerLayout.STATE_IDLE) {
+                    drawer.removeCallbacks(settleInterruptedMotion)
+                } else {
+                    scheduleMotionRecovery()
+                }
             }
 
             override fun onDrawerOpened(drawerView: View) {
@@ -152,14 +162,48 @@ class ChatDrawerController private constructor(
     }
 
     fun open() {
+        motionRecovery.requested(DrawerMotionRecovery.Target.OPEN)
         drawer.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED, GravityCompat.START)
         drawer.openDrawer(GravityCompat.START, true)
+        scheduleMotionRecovery()
         refresh()
     }
 
     fun close() {
+        motionRecovery.requested(DrawerMotionRecovery.Target.CLOSED)
         drawer.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED, GravityCompat.START)
         drawer.closeDrawer(GravityCompat.START, true)
+        scheduleMotionRecovery()
+    }
+
+    private fun scheduleMotionRecovery() {
+        drawer.removeCallbacks(settleInterruptedMotion)
+        val normalMotionMs = activity.resources.getInteger(R.integer.drawer_slide_duration).toLong()
+        drawer.postDelayed(settleInterruptedMotion, normalMotionMs * 2)
+    }
+
+    /** Restart only a motion that outlived twice its normal animation allowance. */
+    private fun settleInterruptedMotion() {
+        val target = motionRecovery.recoveryTarget(
+            drawerLeft = panel.left,
+            drawerWidth = panel.width,
+            visible = drawer.isDrawerVisible(GravityCompat.START)
+        ) ?: return
+        // A non-unlocked mode makes DrawerLayout cancel the stale touch gesture,
+        // then its own open/close call replaces the interrupted settle animation.
+        when (target) {
+            DrawerMotionRecovery.Target.OPEN -> drawer.setDrawerLockMode(
+                DrawerLayout.LOCK_MODE_LOCKED_OPEN,
+                GravityCompat.START
+            )
+            DrawerMotionRecovery.Target.CLOSED -> drawer.setDrawerLockMode(
+                DrawerLayout.LOCK_MODE_LOCKED_CLOSED,
+                GravityCompat.START
+            )
+        }
+        // If Android interrupts the replacement too, keep the recovery bounded
+        // instead of leaving the drawer able to swallow touches indefinitely.
+        scheduleMotionRecovery()
     }
 
     fun moveCurrentChatToFolder() {

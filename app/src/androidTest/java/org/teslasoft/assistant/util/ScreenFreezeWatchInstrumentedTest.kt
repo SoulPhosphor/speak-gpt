@@ -151,9 +151,14 @@ class ScreenFreezeWatchInstrumentedTest {
                 true.takeIf { ready }
             }
             assertDrawerOpensAndCloses(screen)
+            tap(screen, R.id.btn_back)
+            // Reproduce the risky path: background the chat while the full-width
+            // drawer is still settling, then require the resumed drawer to finish
+            // opening and accept its close-button tap.
             screen.moveToState(Lifecycle.State.CREATED)
             screen.moveToState(Lifecycle.State.RESUMED)
-            assertDrawerOpensAndCloses(screen)
+            awaitDrawerOpen(screen)
+            closeDrawer(screen)
         } finally {
             release.countDown()
             owner.join(5_000)
@@ -167,6 +172,11 @@ class ScreenFreezeWatchInstrumentedTest {
 
     private fun assertDrawerOpensAndCloses(screen: ActivityScenario<ChatActivity>) {
         tap(screen, R.id.btn_back)
+        awaitDrawerOpen(screen)
+        closeDrawer(screen)
+    }
+
+    private fun awaitDrawerOpen(screen: ActivityScenario<ChatActivity>) {
         awaitValue("the drawer opening") {
             var open = false
             screen.onActivity {
@@ -175,6 +185,9 @@ class ScreenFreezeWatchInstrumentedTest {
             }
             true.takeIf { open }
         }
+    }
+
+    private fun closeDrawer(screen: ActivityScenario<ChatActivity>) {
         tap(screen, R.id.drawer_close)
         awaitValue("the drawer closing") {
             var closed = false
