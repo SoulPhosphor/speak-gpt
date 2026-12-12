@@ -1,5 +1,6 @@
 package org.teslasoft.assistant.providers.gemini
 
+import android.app.Application
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
@@ -11,6 +12,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.ConscryptMode
 import org.teslasoft.assistant.conversation.reply.ChatRequestHooks
 import org.teslasoft.assistant.conversation.reply.ChatRequestState
 import org.teslasoft.assistant.conversation.reply.GenerationRequestContext
@@ -19,7 +21,8 @@ import org.teslasoft.assistant.preferences.includes.NativePdfPayload
 import org.teslasoft.assistant.reasoning.ReasoningStreamAccumulator
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [28])
+@Config(manifest = Config.NONE, application = Application::class, sdk = [28])
+@ConscryptMode(ConscryptMode.Mode.OFF)
 class GeminiPdfHooksTest {
     @Test fun nativePdfReasoningIsObservedEvenWhenCompatibilityPathCannotReturnIt() {
         for (nativePdf in listOf(false, true)) {
