@@ -12,11 +12,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.ConscryptMode
 import org.robolectric.annotation.Config
 import org.teslasoft.assistant.ui.widgets.PendingReviewSwipeLayout
 
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest=Config.NONE, application=Application::class, sdk=[28,36])
+@ConscryptMode(ConscryptMode.Mode.OFF)
 class PendingMemorySwipeTest {
     private fun layout(): PendingReviewSwipeLayout {
         val activity=Robolectric.buildActivity(Activity::class.java).setup().get()
@@ -41,7 +43,7 @@ class PendingMemorySwipeTest {
         gesture(view,50f,30f,350f,30f)
         gesture(view,350f,30f,50f,30f)
         assertEquals(listOf(true,false),actions)
-        assertEquals(0f,view.translationX)
+        assertEquals(0f,view.translationX,0f)
     }
     @Test fun scrollsShortDragsCancelledAndDisabledGesturesNeverResolveAMemory() {
         val view=layout();val actions=ArrayList<Boolean>();view.onSwipe={ actions.add(it) }
@@ -50,7 +52,7 @@ class PendingMemorySwipeTest {
         gesture(view,50f,30f,350f,30f,cancelled=true)
         view.isEnabled=false
         gesture(view,50f,30f,350f,30f)
-        assertTrue(actions.isEmpty());assertEquals(0f,view.translationX)
+        assertTrue(actions.isEmpty());assertEquals(0f,view.translationX,0f)
     }
     @Test fun draggingInsideTheEditableTextDoesNotAcceptOrDeleteTheMemory() {
         val view=layout();val actions=ArrayList<Boolean>();view.onSwipe={ actions.add(it) }

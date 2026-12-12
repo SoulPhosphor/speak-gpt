@@ -110,7 +110,7 @@ class ScannerComparisonCacheInstrumentedTest {
         val migration = after.readableDatabase.rawQuery(
             "SELECT value FROM meta WHERE key = 'db_migration'", null
         ).use { it.moveToFirst(); it.getString(0) }
-        assertEquals("39", migration)
+        assertEquals("40", migration)
     }
 
     @Test
