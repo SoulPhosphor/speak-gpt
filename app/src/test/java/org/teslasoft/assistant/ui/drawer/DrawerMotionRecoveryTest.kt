@@ -17,6 +17,19 @@ class DrawerMotionRecoveryTest {
     }
 
     @Test
+    fun aRequestThatStartedNoMotionDoesNotAffectTheNextGesture() {
+        val recovery = DrawerMotionRecovery()
+        recovery.requested(DrawerMotionRecovery.Target.OPEN)
+        recovery.stateChanged(DrawerLayout.STATE_IDLE)
+        recovery.stateChanged(DrawerLayout.STATE_DRAGGING)
+
+        assertEquals(
+            DrawerMotionRecovery.Target.CLOSED,
+            recovery.recoveryTarget(-600, 1_000, visible = true)
+        )
+    }
+
+    @Test
     fun anInterruptedButtonMotionFinishesAtItsRequestedEndpoint() {
         val recovery = DrawerMotionRecovery()
         recovery.requested(DrawerMotionRecovery.Target.OPEN)
