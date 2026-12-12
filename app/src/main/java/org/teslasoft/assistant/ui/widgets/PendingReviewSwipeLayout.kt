@@ -30,14 +30,9 @@ class PendingReviewSwipeLayout @JvmOverloads constructor(
                 downX = event.rawX; downY = event.rawY
                 tracking = isEnabled && !overTextField(this, event.x, event.y)
             }
-            MotionEvent.ACTION_MOVE -> if (tracking) {
-                val dx = abs(event.rawX - downX); val dy = abs(event.rawY - downY)
-                if (dy > slop && dy >= dx) tracking = false
-                else if (dx > slop && dx > dy * 2) {
-                    dragging = true
-                    parent?.requestDisallowInterceptTouchEvent(true)
-                    return true
-                }
+            MotionEvent.ACTION_MOVE -> {
+                trackMovement(event)
+                if (dragging) return true
             }
             MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_UP -> reset()
         }
@@ -47,8 +42,11 @@ class PendingReviewSwipeLayout @JvmOverloads constructor(
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (!tracking && !dragging) return super.onTouchEvent(event)
         when (event.actionMasked) {
-            MotionEvent.ACTION_MOVE -> if (dragging) {
-                translationX = (event.rawX - downX).coerceIn(-width * .35f, width * .35f)
+            MotionEvent.ACTION_MOVE -> {
+                // A blank part of the card owns DOWN itself, so ViewGroup no
+                // longer calls onInterceptTouchEvent for its later events.
+                trackMovement(event)
+                if (dragging) translationX = (event.rawX - downX).coerceIn(-width * .35f, width * .35f)
             }
             MotionEvent.ACTION_UP -> {
                 val distance = event.rawX - downX
@@ -63,6 +61,16 @@ class PendingReviewSwipeLayout @JvmOverloads constructor(
     }
 
     override fun performClick(): Boolean = super.performClick()
+
+    private fun trackMovement(event: MotionEvent) {
+        if (!tracking || dragging) return
+        val dx = abs(event.rawX - downX); val dy = abs(event.rawY - downY)
+        if (dy > slop && dy >= dx) tracking = false
+        else if (dx > slop && dx > dy * 2) {
+            dragging = true
+            parent?.requestDisallowInterceptTouchEvent(true)
+        }
+    }
 
     private fun reset() {
         translationX = 0f

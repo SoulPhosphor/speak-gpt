@@ -176,10 +176,11 @@ class MemoryRowAdapter(
 
     // Distinct view types keep ListView recycling from handing one layout's
     // view to a different bind: 0 normal row, 1 header, 2 pending card, 3 browser row.
-    override fun getViewTypeCount(): Int = 4
+    override fun getViewTypeCount(): Int = 5
     override fun getItemViewType(position: Int): Int = when {
         rows[position].isHeader -> 1
         rows[position].pendingCard -> 2
+        rows[position].pendingActions -> 4
         rows[position].browserCard -> 3
         else -> 0
     }
@@ -198,7 +199,8 @@ class MemoryRowAdapter(
             return bindPendingCard(rows[position], convertView, parent)
         }
 
-        val view = convertView ?: LayoutInflater.from(context).inflate(
+        val swipe = convertView as? org.teslasoft.assistant.ui.widgets.PendingReviewSwipeLayout
+        val view = swipe?.getChildAt(0) ?: convertView ?: LayoutInflater.from(context).inflate(
             if (rows[position].browserCard) R.layout.view_memory_browser_row else normalRowLayoutRes,
             parent, false
         )
@@ -318,6 +320,18 @@ class MemoryRowAdapter(
             if (row.hasAction) { listener?.onAction(row, it); true } else false
         }
 
+        if (row.pendingActions) {
+            val wrapper = swipe ?: org.teslasoft.assistant.ui.widgets.PendingReviewSwipeLayout(context).apply {
+                layoutParams = android.widget.AbsListView.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                addView(view, android.widget.LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            }
+            wrapper.onSwipe = { right ->
+                listener?.onPendingAction(row, if (right) ACTION_ACCEPT else ACTION_DELETE)
+            }
+            return wrapper
+        }
         return view
     }
 

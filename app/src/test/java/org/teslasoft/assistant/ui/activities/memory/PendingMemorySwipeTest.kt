@@ -61,4 +61,29 @@ class PendingMemorySwipeTest {
         gesture(view,50f,60f,350f,60f)
         assertTrue(actions.isEmpty())
     }
+    @Test fun roleplayPendingRowsKeepTheirButtonsAndSwipeTheCurrentlyBoundMemoryAfterRecycling() {
+        val activity=Robolectric.buildActivity(Activity::class.java).setup().get()
+        activity.setTheme(org.teslasoft.assistant.R.style.UI_Material)
+        val parent=FrameLayout(activity)
+        val rows=listOf("first","second").map { org.teslasoft.assistant.ui.adapters.memory.MemoryRow(
+            id=it,title=it,pendingActions=true,browserCard=true) }
+        val actions=ArrayList<Pair<String,String>>()
+        val adapter=org.teslasoft.assistant.ui.adapters.memory.MemoryRowAdapter(rows,activity)
+        adapter.setOnRowListener(object:org.teslasoft.assistant.ui.adapters.memory.MemoryRowAdapter.OnRowListener {
+            override fun onClick(row:org.teslasoft.assistant.ui.adapters.memory.MemoryRow) {}
+            override fun onAction(row:org.teslasoft.assistant.ui.adapters.memory.MemoryRow,anchor:View) {}
+            override fun onPendingAction(row:org.teslasoft.assistant.ui.adapters.memory.MemoryRow,action:String) { actions.add(row.id to action) }
+        })
+        val first=adapter.getView(0,null,parent)
+        first.findViewById<View>(org.teslasoft.assistant.R.id.action_accept).performClick()
+        first.findViewById<View>(org.teslasoft.assistant.R.id.action_delete).performClick()
+        val recycled=adapter.getView(1,first,parent)
+        assertSame(first,recycled)
+        recycled.measure(View.MeasureSpec.makeMeasureSpec(400,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(600,View.MeasureSpec.EXACTLY))
+        recycled.layout(0,0,400,600)
+        gesture(recycled,50f,30f,350f,30f)
+        gesture(recycled,350f,30f,50f,30f)
+        assertEquals(listOf("first" to "accept","first" to "delete","second" to "accept","second" to "delete"),actions)
+    }
+
 }
