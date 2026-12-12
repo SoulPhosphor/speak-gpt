@@ -50,7 +50,7 @@ internal suspend fun ChatSession.preparePdfConversions(
         include.hasLivePdfBytes() &&
             !PdfDeliveryPolicy.useNative(resolved?.routing?.provider,
                 resolved?.capability ?: PdfCapability.UNKNOWN,
-                PdfAttachmentStore.pdfFile(this, chatId, include)?.length() ?: 0L) &&
+                PdfAttachmentStore.pdfFile(this, chatId, include)?.length() ?: 0L, include.pdfPageCount) &&
             !PdfFallbackExtractor.hasCachedText(this, chatId, include)
     }
     if (files.isEmpty()) return

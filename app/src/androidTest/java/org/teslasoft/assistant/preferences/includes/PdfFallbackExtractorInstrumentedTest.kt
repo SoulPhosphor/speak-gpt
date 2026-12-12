@@ -71,6 +71,25 @@ class PdfFallbackExtractorInstrumentedTest {
         assertTrue(result.text.substring(second).uppercase().contains("SECOND"))
     }
 
+    @Test fun eightOcrPagesReportEveryCompletionInOrderAndReuseTheCompletedCache() = runBlocking {
+        val include = attach(PdfTestDocuments.manyShapePages(context, 8))
+        val completed = arrayListOf<Int>()
+        val started = android.os.SystemClock.elapsedRealtime()
+        val result = PdfFallbackExtractor.extract(context, chatId, include) { done, total ->
+            assertEquals(8, total)
+            completed += done
+            println("PDF OCR benchmark: completed $done of $total pages after ${android.os.SystemClock.elapsedRealtime() - started} ms")
+        }
+        assertEquals((0..8).toList(), completed)
+        assertEquals(PdfFallbackProvenance.OCR, result.provenance)
+        assertEquals(8, result.pageCount)
+        val cached = PdfFallbackExtractor.extract(context, chatId, include) { _, _ ->
+            fail("A cache hit must not render or recognize pages again")
+        }
+        assertTrue(cached.cacheHit)
+        assertEquals(result.text, cached.text)
+    }
+
     @Test fun savedExtractionIsReusedWithoutTheOriginal() = runBlocking {
         val include = attach(PdfTestDocuments.embeddedText(context, "Cache this text"))
         val first = PdfFallbackExtractor.extract(context, chatId, include)

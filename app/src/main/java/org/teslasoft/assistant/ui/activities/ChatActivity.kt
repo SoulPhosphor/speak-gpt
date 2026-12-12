@@ -4416,7 +4416,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                 val nativePdf = resolvedPdf != null && pdfFile != null && PdfDeliveryPolicy.useNative(
                     resolvedPdf.routing.provider,
                     resolvedPdf.capability,
-                    pdfFile.length()
+                    pdfFile.length(), include.pdfPageCount
                 )
                 val sourceInclude = if (include.kind == IncludeKind.PDF && !nativePdf) {
                     val fallback = PdfFallbackExtractor.extract(this@ChatActivity, chatId, include)

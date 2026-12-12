@@ -136,7 +136,7 @@ internal object ParallelTurnPreparation {
                 val file = PdfAttachmentStore.pdfFile(context, chatId, include)?.takeIf { it.isFile }
                     ?: throw ParallelPreparationRefused(context.getString(R.string.parallel_prepare_failed))
                 val ref = pdfReferences.getOrPut(pdf.includeId) { descriptor("pdf", file, "application/pdf") }
-                val useNative = PdfDeliveryPolicy.useNative(pdfRouting.provider, pdfCapability, file.length())
+                val useNative = PdfDeliveryPolicy.useNative(pdfRouting.provider, pdfCapability, file.length(), include.pdfPageCount)
                 val replacement = if (useNative) {
                     nativeDocuments += FrozenNativeDocumentPayload((pdf.originalByteSize + 2L) / 3L * 4L,
                         maxOf(pdf.pageCount.toLong().coerceAtLeast(1) * 1_500L, (pdf.originalByteSize + 3L) / 4L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt())

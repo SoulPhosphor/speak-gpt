@@ -53,11 +53,16 @@ class PdfDeliveryPolicyTest {
         assertFalse(PdfDeliveryPolicy.useNative(PdfCapabilityProvider.GENERIC, PdfCapability.SUPPORTED, 1))
     }
 
-    @Test fun `OpenAI-compatible Anthropic and Gemini endpoints never drop a PDF into an unsupported part`() {
-        // The model can read PDFs, but these endpoints ignore or reject the
-        // file part, so the PDF must arrive as local text instead.
+    @Test fun `Anthropic keeps local text and Gemini uses its native adapter`() {
+        // Only Gemini has a native adapter; Anthropic still needs local text.
         assertFalse(native("https://api.anthropic.com/v1", "claude-sonnet-4"))
-        assertFalse(native("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3-pro"))
+        assertTrue(native("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3-pro"))
+        assertFalse(native("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3-pro", limit + 1))
+    }
+
+    @Test fun `Gemini documents beyond its page limit retain local conversion`() {
+        assertTrue(PdfDeliveryPolicy.useNative(PdfCapabilityProvider.GEMINI, PdfCapability.SUPPORTED, 1000, 1000))
+        assertFalse(PdfDeliveryPolicy.useNative(PdfCapabilityProvider.GEMINI, PdfCapability.SUPPORTED, 1000, 1001))
     }
 
     @Test fun `confirmed xAI file-capable model uploads the original PDF up to 50 MB`() {

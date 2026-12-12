@@ -14,6 +14,7 @@ import android.os.ParcelFileDescriptor
 import androidx.pdf.SandboxedPdfLoader
 import com.google.android.gms.tasks.Task
 import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognizer
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import kotlinx.coroutines.Dispatchers
@@ -57,57 +58,58 @@ object PdfFallbackExtractor {
                 ?.takeIf { it.isFile } ?: error("The original PDF is unavailable")
 
             coroutineContext.ensureActive()
-            val embedded = embeddedPages(context, file, include.pdfPageCount)
-            val pageCount = max(include.pdfPageCount, embedded.size)
-            val output = ArrayList<String>(pageCount)
+            val output = ArrayList<String>(include.pdfPageCount)
             var usedEmbedded = false
             var usedOcr = false
-            val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+            var recognizer: TextRecognizer? = null
             try {
                 ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
                     PdfRenderer(descriptor).use { renderer ->
                         onProgress(0, renderer.pageCount)
-                        for (index in 0 until renderer.pageCount) {
-                            coroutineContext.ensureActive()
-                            val nativeText = embedded.getOrNull(index).orEmpty().trim()
-                            val pageText = if (isMeaningful(nativeText)) {
-                                usedEmbedded = true
-                                nativeText
-                            } else {
-                                usedOcr = true
-                                renderer.openPage(index).use { page ->
-                                    val scale = renderScale(page.width, page.height)
-                                    val bitmap = Bitmap.createBitmap(
-                                        max(1, (page.width * scale).toInt()),
-                                        max(1, (page.height * scale).toInt()),
-                                        Bitmap.Config.ARGB_8888
-                                    )
-                                    try {
-                                        // PdfRenderer draws only the page content onto
-                                        // the bitmap; an unfilled bitmap is transparent,
-                                        // which the recognizer reads as black, hiding
-                                        // dark text. Give the page a white background.
-                                        bitmap.eraseColor(Color.WHITE)
-                                        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                                        // ML Kit cannot cancel an in-flight page. Keep its bitmap
-                                        // alive until that task finishes; the caller can already
-                                        // cancel the send and use the composer meanwhile.
-                                        kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
-                                            recognizer.process(InputImage.fromBitmap(bitmap, 0)).await().text.trim()
+                        withEmbeddedReader(context, file) { readEmbedded ->
+                            for (index in 0 until renderer.pageCount) {
+                                coroutineContext.ensureActive()
+                                val nativeText = readEmbedded(index).trim()
+                                val pageText = if (isMeaningful(nativeText)) {
+                                    usedEmbedded = true
+                                    nativeText
+                                } else {
+                                    usedOcr = true
+                                    val pageRecognizer = recognizer ?: TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).also { recognizer = it }
+                                    renderer.openPage(index).use { page ->
+                                        val scale = renderScale(page.width, page.height)
+                                        val bitmap = Bitmap.createBitmap(
+                                            max(1, (page.width * scale).toInt()),
+                                            max(1, (page.height * scale).toInt()),
+                                            Bitmap.Config.ARGB_8888
+                                        )
+                                        try {
+                                            // PdfRenderer draws only the page content onto
+                                            // the bitmap; an unfilled bitmap is transparent,
+                                            // which the recognizer reads as black, hiding
+                                            // dark text. Give the page a white background.
+                                            bitmap.eraseColor(Color.WHITE)
+                                            page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                                            // ML Kit cannot cancel an in-flight page. Keep its bitmap
+                                            // alive until that task finishes; the caller can already
+                                            // cancel the send and use the composer meanwhile.
+                                            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                                                pageRecognizer.process(InputImage.fromBitmap(bitmap, 0)).await().text.trim()
+                                            }
+                                        } finally {
+                                            bitmap.recycle()
                                         }
-                                    } finally {
-                                        bitmap.recycle()
                                     }
                                 }
+                                coroutineContext.ensureActive()
+                                output += pageBlock(index + 1, pageText)
+                                onProgress(index + 1, renderer.pageCount)
                             }
-                            coroutineContext.ensureActive()
-                            output += pageBlock(index + 1, pageText)
-                            onProgress(index + 1, renderer.pageCount)
                         }
                     }
                 }
             } finally {
-                recognizer.close()
+                recognizer?.close()
             }
             val provenance = when {
                 usedEmbedded && usedOcr -> PdfFallbackProvenance.MIXED
@@ -140,26 +142,26 @@ object PdfFallbackExtractor {
             MAX_RENDER_EDGE.toFloat() / max(width, height).coerceAtLeast(1)
         )
 
-    private suspend fun embeddedPages(context: Context, file: File, expected: Int): List<String> {
-        val out = MutableList(expected.coerceAtLeast(0)) { "" }
-        return try {
-            val loader = SandboxedPdfLoader(context, Dispatchers.IO)
-            loader.openDocument(Uri.fromFile(file), null).use { document ->
-                while (out.size < document.pageCount) out += ""
-                for (index in 0 until document.pageCount) {
-                    coroutineContext.ensureActive()
-                    out[index] = document.getPageContent(index)?.textContents
-                        ?.joinToString("\n") { it.text }.orEmpty()
-                }
+    /** Keep one sandbox document open, but read only the page currently being processed.
+     * This avoids retaining a second whole-document text copy or delaying all OCR/progress
+     * until every embedded page has been read. Rendering resolution remains unchanged.
+     */
+    private suspend fun <T> withEmbeddedReader(
+        context: Context, file: File, block: suspend (suspend (Int) -> String) -> T
+    ): T {
+        val document = try {
+            SandboxedPdfLoader(context, Dispatchers.IO).openDocument(Uri.fromFile(file), null)
+        } catch (e: CancellationException) { throw e }
+        catch (_: Exception) { null }
+        try {
+            return block { index ->
+                coroutineContext.ensureActive()
+                try {
+                    document?.getPageContent(index)?.textContents?.joinToString("\n") { it.text }.orEmpty()
+                } catch (e: CancellationException) { throw e }
+                catch (_: Exception) { "" } // Older platform extensions still use OCR.
             }
-            out
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            // Page-content APIs require a sufficiently new platform extension.
-            // OCR remains the correct local fallback on older supported devices.
-            out
-        }
+        } finally { document?.close() }
     }
 
     private fun readCache(context: Context, chatId: String, hash: String): Completed? {

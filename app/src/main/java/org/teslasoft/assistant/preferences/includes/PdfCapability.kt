@@ -53,7 +53,7 @@ enum class PdfCapabilityProvider {
                 host == "api.featherless.ai" -> FEATHERLESS
                 host == "api.openai.com" || label == "openai" -> OPENAI
                 host == "api.anthropic.com" || label == "anthropic" -> ANTHROPIC
-                host.endsWith("generativelanguage.googleapis.com") || label == "gemini" -> GEMINI
+                host == "generativelanguage.googleapis.com" -> GEMINI
                 host == "api.x.ai" || label == "xai" || label == "x.ai" -> XAI
                 else -> GENERIC
             }

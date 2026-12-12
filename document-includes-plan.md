@@ -1,5 +1,15 @@
 # Document & Image Includes — Build Plan
 
+
+## Current PDF Delivery
+
+Direct Gemini PDF requests use the native generateContent/streamGenerateContent API through the existing chat-client boundary. The original PDF is sent inline with ordered text/image attachments, system instructions, supported generation settings and tool calls. Replies are normalized for the existing streaming, reasoning, usage and failure observers. Parallel replies use the same wire adapter. Text-only requests keep their existing transport. Gemini classification requires Google's exact API hostname; a provider display label does not select this transport.
+
+Inline PDFs retain the app's 20 MiB allocation bound. Gemini PDFs beyond 1,000 pages, oversized files, and routes without native support use local text conversion. The existing conversion dialog, multi-file/page progress, elapsed timer and Cancel action remain in place for that local path; native Gemini requests use normal request activity because Google does not provide page-level conversion progress.
+
+Local conversion reads embedded text one page at a time and initializes ML Kit only when a page needs OCR. OCR rendering resolution, output order, cache format and cancellation ownership are unchanged. The eight-page instrumentation regression reports page completion timings, verifies all progress callbacks and confirms cache reuse. Runtime speedups require device measurements; no specific speed multiplier is established.
+
+
 Status: **Step 3 in progress.** Steps 1 and 2 are complete. Step 3 data
 model, image importer, capability store, kind-aware UI wording, and legacy
 vision-path deletion have landed and are CI-green (all tests pass, debug APK
