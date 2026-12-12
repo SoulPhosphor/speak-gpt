@@ -178,6 +178,7 @@ class ChatDrawerController private constructor(
     }
 
     fun open() {
+        recoveringTo = null
         motionRecovery.requested(DrawerMotionRecovery.Target.OPEN)
         drawer.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED, GravityCompat.START)
         drawer.openDrawer(GravityCompat.START, true)
@@ -187,6 +188,7 @@ class ChatDrawerController private constructor(
     }
 
     fun close() {
+        recoveringTo = null
         motionRecovery.requested(DrawerMotionRecovery.Target.CLOSED)
         drawer.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED, GravityCompat.START)
         drawer.closeDrawer(GravityCompat.START, true)
