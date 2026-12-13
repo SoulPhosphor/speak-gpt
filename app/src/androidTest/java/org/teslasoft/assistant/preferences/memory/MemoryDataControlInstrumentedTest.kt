@@ -79,7 +79,7 @@ class MemoryDataControlInstrumentedTest {
         val migration = after.readableDatabase.rawQuery(
             "SELECT value FROM meta WHERE key = 'db_migration'", null
         ).use { it.moveToFirst(); it.getString(0) }
-        assertEquals("36", migration)
+        assertEquals("41", migration)
     }
 
     @Test

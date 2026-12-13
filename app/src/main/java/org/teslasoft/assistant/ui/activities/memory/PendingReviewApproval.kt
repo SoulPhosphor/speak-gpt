@@ -19,6 +19,15 @@ internal object PendingReviewApproval {
                 val drafts = PendingReviewStorage(store)
                 val review = drafts.read(id)
                 if (review == null) { activity.runOnUiThread { lock(false); refresh() }; return@run }
+                if ((listOf(review.edited) + review.members.filter { it.decision != ReviewDecision.DELETE }.map { it.edited }).any {
+                        it.scope == "companion" && it.companionIds.isEmpty()
+                    }) {
+                    activity.runOnUiThread {
+                        lock(false)
+                        android.widget.Toast.makeText(activity, R.string.sharing_required, android.widget.Toast.LENGTH_LONG).show()
+                    }
+                    return@run
+                }
                 if (!drafts.sourcesHold(review) || pair != null && (!pair.holds(store::getMemory) { key -> store.relationshipHintsForDraft(key).map { it.memoryId }.toSet() } || !pair.holdsDrafts(drafts::read))) {
                     activity.runOnUiThread { lock(false); stale(activity, id, refresh) }; return@run
                 }

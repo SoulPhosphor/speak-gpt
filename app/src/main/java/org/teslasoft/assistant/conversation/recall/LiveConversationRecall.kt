@@ -86,6 +86,14 @@ object LiveConversationRecall {
     } catch (e: java.util.concurrent.CancellationException) { throw e }
       catch (_: Exception) { false }
 
+    private fun viewer(app: Context, chatId: String): RecallCompanion? {
+        val persona = Preferences.getPreferences(app, chatId).getPersonaId()
+        val linked = if (persona.isBlank() || !MemoryStore.isProvisioned(app)) null
+            else MemoryStore.getInstance(app).findCompanionByAppCharacterId(persona)
+        if (linked != null && (linked.status == "draft" || linked.memoryParticipation != "full")) return null
+        return RecallCompanion(persona, linked?.companionId)
+    }
+
     fun prepare(
         context: Context, chatId: String, message: String,
         sentMessageIds: Set<String>, currentMessageId: String?,
@@ -96,6 +104,7 @@ object LiveConversationRecall {
         val app = context.applicationContext
         if (experimental || !enabled(app, chatId) || deadline.remainingMillis() <= 0) return LiveRecallDelivery()
         return try {
+            val active = viewer(app, chatId) ?: return LiveRecallDelivery()
             val configuration = MemoryConfiguration.read(app)
             val budget = RecallBudget.forSend(handsFree, deadline, configuration.recallTuning)
             val source = OneSendChatReads(IndexChatRecallMessages(SavedChatIndexSource(app), SavedChatWaitingSave(app)))
@@ -113,7 +122,7 @@ object LiveConversationRecall {
             val queryReader = Librarian.getInstance(app).recallQueryReader(model.embeddingTag)
             org.teslasoft.assistant.preferences.memory.librarian.EmbeddingRuntimeDiagnostics.shared.recallMode(
                 if (queryReader == null) "keywords-model-not-ready" else "hybrid")
-            val result = RecallEngine(StoreRecallIndex(store), source,
+            val result = RecallEngine(StoreRecallIndex(store, active), source,
                 queryReader,
                 configuration.recallTuning).search(
                 RecallRequest(chatId, message, currentMessageId, System.currentTimeMillis(),
@@ -121,7 +130,7 @@ object LiveConversationRecall {
                     SentInFull.Messages(sentMessageIds),
                     mode = mode, helperQuery = assistance.helperQuery,
                     carriedExchangeIds = if (mode == RecallMode.CODE_BASED) RecallContinuity.shared.carried(chatId) else emptyList(),
-                    memorySubjectChanged = assistance.memorySubjectChanged),
+                    memorySubjectChanged = assistance.memorySubjectChanged, companion = active),
                 budget
             )
             if (result !is RecallResult.Found || budget.expired() || !enabled(app, chatId) ||
@@ -131,7 +140,7 @@ object LiveConversationRecall {
                 configuration.preferences.conversationRecall, fits)
             if (budget.expired() || source.changedSince(chatId, current)) return LiveRecallDelivery()
             LiveRecallDelivery(assembly, chatId) {
-                enabled(app, chatId) &&
+                enabled(app, chatId) && viewer(app, chatId) == active &&
                     EmbeddingModelStorage.activeModel(app)?.embeddingTag == model.embeddingTag &&
                     MemoryConfiguration.read(app).preferences.conversationRecall == configuration.preferences.conversationRecall &&
                     LiveConversationRecall.mode(Preferences.getPreferences(app, chatId)) == mode

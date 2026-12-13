@@ -947,7 +947,7 @@ class Librarian private constructor(private val appContext: Context) {
     ): List<ScoredMemory> {
         if (!MemoryStore.isProvisioned(appContext)) return emptyList()
         val store = MemoryStore.getInstance(appContext)
-        val candidates = store.activeMemoriesForScope(scope)
+        val candidates = store.activeMemoriesForScope(scope, includeShared = !reconciliation)
         if (candidates.isEmpty()) return emptyList()
 
         // Context boosts (§12 ladder + selected project + tag hints) are
@@ -959,7 +959,7 @@ class Librarian private constructor(private val appContext: Context) {
         val queryLower = query.lowercase()
         val tagsById = candidates.associate { it.memoryId to parseTags(it.tagsJson) }
         val aliasesById: Map<String, List<String>> = try {
-            store.activeMemoryTargetNames()
+            store.activeMemoryTargetNames(scope = scope, includeShared = !reconciliation)
         } catch (_: Exception) { emptyMap() }
         val recency = freshness(candidates)
 
@@ -1131,7 +1131,7 @@ class Librarian private constructor(private val appContext: Context) {
         val store = MemoryStore.getInstance(appContext)
         val candidates = store.activeMemoriesForScope(scope)
         val aliasesById: Map<String, List<String>> = try {
-            store.activeMemoryTargetNames()
+            store.activeMemoryTargetNames(scope = scope, includeShared = true)
         } catch (_: Exception) { emptyMap() }
         val m = ensureModel()
         var indexFailureCause: String? = null

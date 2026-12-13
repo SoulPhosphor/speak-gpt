@@ -21,7 +21,13 @@ internal object ScannerEvaluationFixtures {
             id, "$id-${index + 1}", (index + 1).toLong(), if (index % 2 == 0) "user" else "assistant",
             0, text.length, text, "2026-01-10T12:00:00Z", "fixture-model", companionId = companion) }
         val protocol get() = ArchivistRuntimeProtocol.create(scene, existing, targets, working, texts.joinToString("\n"))
-        fun recordedRequest(): JSONObject = request(originalSystem)
+        fun recordedRequest(): JSONObject {
+            val types = listOf("fact" to "Fact", "decision" to "Decision")
+            val recorded = ArchivistPrompt.withCurrentTypes(originalSystem, types) +
+                "\n\n" + ArchivistRuntimeProtocol.render(protocol)
+            return JSONObject().put("system", recorded)
+                .put("user", ArchivistPrompt.userMessage(id, companion, rows).text)
+        }
         fun currentRequest(): JSONObject = request(ArchivistPrompt.SYSTEM)
         private fun request(base: String): JSONObject = JSONObject().put("system", ArchivistPrompt.withRuntimeProtocol(
             base, listOf("fact" to "Fact", "decision" to "Decision"), protocol

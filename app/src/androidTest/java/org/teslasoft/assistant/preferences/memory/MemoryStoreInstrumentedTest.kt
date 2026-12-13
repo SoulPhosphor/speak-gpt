@@ -812,6 +812,41 @@ class MemoryStoreInstrumentedTest {
     /* --------------- Phase 2: companion memory isolation (item 5) ----------- */
 
     @Test
+    fun readersGetAttributionButNeverOwnershipOrScannerAccess() {
+        val store = open(freshDbName())
+        store.insertCompanion(companion("a", "Ash"))
+        store.insertCompanion(companion("b", "Blue"))
+        store.insertCompanion(companion("c", "Cedar"))
+        val card = mem("nickname", "companion", companionIds = listOf("a")).copy(
+            content = "Ash called the user Badger during a game. The user liked it.",
+            sharing = CompanionSharing("history", "selected", listOf("b")))
+        store.insertMemory(card)
+        fun read(id: String) = store.activeMemoriesForScope(RetrievalScope(id, null, null, null))
+            .singleOrNull { it.memoryId == card.memoryId }
+        assertNotNull(read("a"))
+        val visible = requireNotNull(read("b"))
+        val assembled = org.teslasoft.assistant.preferences.memory.enforcer.ManualMemoryPriority.assemble(visible, 1f, 1f)
+        val line = org.teslasoft.assistant.preferences.memory.enforcer.PromptAssembler.renderMemoryLine(assembled)
+        assertTrue(line.contains("Ash") && line.contains("shared with you") && line.contains("Badger"))
+        assertNull(read("c"))
+        assertEquals(listOf("a"), store.getMemory(card.memoryId)!!.companionIds)
+        assertTrue(store.scannerComparableMemories(RetrievalScope("b", null, null, null)).isEmpty())
+        assertTrue(store.activeMemoriesForScope(RetrievalScope("b", null, null, null), includeShared = false).isEmpty())
+        assertTrue(store.activeMemoriesForScope(RetrievalScope("b", "world", null, null)).isEmpty())
+        val restored = open(freshDbName())
+        restored.importData(MemorySeedCodec.parse(MemorySeedCodec.serialize(store.exportData())), overwriteSingletons = true)
+        assertEquals(card.sharing, restored.getMemory(card.memoryId)!!.sharing)
+        store.updateMemory(card.copy(sharing = CompanionSharing("profile", "all")), null)
+        store.insertCompanion(companion("future", "Fern"))
+        assertTrue(read("future")!!.attribution.contains("profile"))
+        assertTrue(store.activeMemoriesForScope(RetrievalScope.NONE).isEmpty())
+        store.updateMemory(card.copy(sharing = CompanionSharing()), null)
+        assertNull(read("b"))
+        assertNull(read("future"))
+        assertNotNull(read("a"))
+    }
+
+    @Test
     fun aCompanionMemoryIsRetrievableOnlyByItsOwnCompanion() {
         // Test 10 (retrieval side). A memory filed for companion A is eligible in
         // A's chat and NOT in B's chat — the scope gate lives in the query.

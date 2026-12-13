@@ -5016,9 +5016,9 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
      *
      * Draft/archived/superseded rows are never eligible (§9): status='active'.
      */
-    fun activeMemoriesForScope(scope: RetrievalScope): List<RetrievableMemory> {
+    fun activeMemoriesForScope(scope: RetrievalScope, includeShared: Boolean = true): List<RetrievableMemory> {
         val out = ArrayList<RetrievableMemory>()
-        val (branches, args) = scopeEligibilityBranches(scope, includeShared = true)
+        val (branches, args) = scopeEligibilityBranches(scope, includeShared)
         val sql = "SELECT m.memory_id, m.scope, m.content, m.embedding_text, " +
             "m.importance, m.created_at, m.updated_at, m.world_id, " +
             "m.protection_json, m.type_id, m.tags_json, m.vibe, m.companion_category, " +
@@ -5290,14 +5290,16 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
     fun activeMemoryTargetNames(
         /** Memory statuses to include; Active only unless the scanner asks
          *  for Pending and Archived too (Stage 6B.3). */
-        statuses: Collection<String> = listOf("active")
+        statuses: Collection<String> = listOf("active"),
+        scope: RetrievalScope? = null,
+        includeShared: Boolean = false
     ): Map<String, List<String>> {
         val statusArgs = statuses.distinct().toTypedArray()
         if (statusArgs.isEmpty()) return emptyMap()
         val statusList = statusArgs.joinToString(",") { "?" }
         val out = HashMap<String, ArrayList<String>>()
-        fun scan(sql: String) {
-            readableDatabase.rawQuery(sql, statusArgs).use {
+        fun scan(sql: String, params: Array<String> = statusArgs) {
+            readableDatabase.rawQuery(sql, params).use {
                 while (it.moveToNext()) {
                     val name = it.getString(1) ?: continue
                     if (name.isNotBlank()) out.getOrPut(it.getString(0)) { ArrayList() }.add(name)
@@ -5319,11 +5321,15 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
                 "JOIN roleplay_characters rc ON rc.roleplay_character_id = mrc.roleplay_character_id " +
                 "JOIN memories m ON m.memory_id = mrc.memory_id WHERE m.status IN ($statusList)"
         )
-        scan(
-            "SELECT mco.memory_id, co.current_name FROM memory_companions mco " +
-                "JOIN companions co ON co.companion_id = mco.companion_id " +
-                "JOIN memories m ON m.memory_id = mco.memory_id WHERE m.status IN ($statusList)"
-        )
+        if (scope == null || (scope.companionId != null && (!scope.isRoleplay || scope.allowCompanionInRoleplay))) {
+            val gate = if (scope == null) "" else " AND " + CompanionAccess.branch(includeShared)
+            scan(
+                "SELECT mco.memory_id, co.current_name FROM memory_companions mco " +
+                    "JOIN companions co ON co.companion_id = mco.companion_id " +
+                    "JOIN memories m ON m.memory_id = mco.memory_id WHERE m.status IN ($statusList)$gate",
+                if (scope == null) statusArgs else statusArgs + requireNotNull(scope.companionId)
+            )
+        }
         scan(
             "SELECT mp.memory_id, p.name FROM memory_projects mp " +
                 "JOIN projects p ON p.project_id = mp.project_id " +
@@ -7166,6 +7172,17 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
 
     /* -------- memories (full editor CRUD) -------- */
 
+    /** A deliberate manual attachment may cross audiences. Give it the same
+     * owner attribution as automatic recall without changing the saved text. */
+    fun memoryForAttachment(memoryId: String, personaId: String): MemoryRecord? {
+        val card = getMemory(memoryId) ?: return null
+        if (card.scope != "companion") return card
+        val owners = card.companionIds.mapNotNull { getCompanion(it) }
+        val label = CompanionAccess.label(owners.joinToString(", ") { it.currentName }.ifBlank { "Unknown companion" },
+            card.sharing.category, personaId.isNotBlank() && owners.any { it.appCharacterId == personaId })
+        return card.copy(content = label + card.content)
+    }
+
     fun getMemory(memoryId: String): MemoryRecord? {
         val db = readableDatabase
         db.query("memories", null, "memory_id = ?", arrayOf(memoryId), null, null, null).use {
@@ -8087,6 +8104,7 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
 
     private fun validateReviewFields(m: MemoryRecord) {
         require(m.content.isNotBlank() && m.importance in -2..3)
+        require(m.scope != "companion" || m.companionIds.isNotEmpty())
         require(m.scope in setOf("global","real_life","companion","project","world","campaign","rp_character"))
         require(m.typeId == null || rowExists(readableDatabase,"memory_types","type_id",m.typeId))
         val tags = org.json.JSONArray(m.tagsJson)
@@ -8653,6 +8671,7 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
             // longer resolves is removed. The memory rows themselves are
             // untouched. project links/mirrors are not re-checked — projects
             // are outside this backup and were not replaced.
+            db.execSQL("DELETE FROM memory_readers WHERE companion_id NOT IN (SELECT companion_id FROM companions)")
             db.execSQL("DELETE FROM memory_companions WHERE companion_id NOT IN (SELECT companion_id FROM companions)")
             db.execSQL("DELETE FROM memory_worlds WHERE world_id NOT IN (SELECT world_id FROM worlds)")
             db.execSQL("DELETE FROM memory_campaigns WHERE campaign_id NOT IN (SELECT campaign_id FROM campaigns)")

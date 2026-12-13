@@ -67,7 +67,8 @@ data class RecallRequest(
      * one ID of every group. Each group is the permanent IDs one name in the
      * question resolves to (two identities can share a name).
      */
-    val identityFilter: List<Set<String>>? = null
+    val identityFilter: List<Set<String>>? = null,
+    val companion: RecallCompanion? = null
 )
 
 /** One passage's numbers against one search (retrieval stages 4 and 5). */

@@ -131,11 +131,13 @@ object PendingMatchPresentation {
      */
     fun reviewFingerprint(record: MemoryRecord): String = listOf(
         record.status, record.content, record.scope, record.typeId.orEmpty(),
-        record.tagsJson, record.importance.toString(), record.title, record.vibe, record.sharing.normalized().toString(),
+        record.tagsJson, record.importance.toString(), record.title, record.vibe,
         record.worldIds.sorted().joinToString(","),
         record.roleplayCharacterIds.sorted().joinToString(","),
         record.campaignIds.sorted().joinToString(","),
         record.projectIds.sorted().joinToString(","),
         record.companionIds.sorted().joinToString(",")
-    ).joinToString("\u0000")
+    ).joinToString("\u0000") + record.sharing.normalized().let {
+        if (it == CompanionSharing()) "" else "\u0000$it"
+    }
 }

@@ -1733,13 +1733,13 @@ object Archivist {
                         "(${d.eligible} eligible; ${d.withVector} current vectors)"
                 )
             }
-            val targetNames = store.activeMemoryTargetNames(MemoryDependencies.COVERING_STATUSES)
+            val targetNames = store.activeMemoryTargetNames(MemoryDependencies.COVERING_STATUSES, retrievalScope)
             val typeNames = memoryTypes.associate { it.first to it.second }
             // Memories this section's replies actually used are clues (Stage
             // 6B.2): those still Active and eligible here join the results.
             val clueIds = rows.flatMap { it.usedMemoryIds }.distinct()
             val clues = if (clueIds.isEmpty()) emptyList() else {
-                val eligible = store.activeMemoriesForScope(retrievalScope).associateBy { it.memoryId }
+                val eligible = store.activeMemoriesForScope(retrievalScope, includeShared = false).associateBy { it.memoryId }
                 clueIds.mapNotNull { eligible[it] }
             }
             // Pending and Archived matches join the list with their status

@@ -17,7 +17,6 @@
 package org.teslasoft.assistant.ui.activities
 
 import org.teslasoft.assistant.preferences.memory.CompanionSharingDefaults
-import org.teslasoft.assistant.preferences.memory.CompanionSharing
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

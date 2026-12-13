@@ -44,6 +44,21 @@ class ScannerEndToEndEvaluationTest {
         }
     }
 
+    @Test fun companionProposalsUseTheStampedOwnerAndPreserveCategoryAcrossResume() {
+        val protocol = ArchivistRuntimeProtocol.create(ArchivistSceneContext("a", null, null, null, null),
+            emptyList(), listOf(ArchivistTarget("a", "companion", "Ash", "active")))
+        val result = ArchivistResponseParser.parse("""{"memories":[
+            {"scope":"companion","content":"Ash called the user Badger and the user liked it.","audience":"all"},
+            {"scope":"companion","content":"Ash enjoys storytelling.","companion_category":"profile"}]}""", protocol)
+        assertEquals(listOf("history", "profile"), result.memories.map { it.companionCategory })
+        for (draft in result.memories) {
+            assertEquals(listOf("a"), draft.targetIds)
+            val payload = ArchivistCandidateBoundary.payload(draft)
+            assertFalse(payload.contains("audience"))
+            assertEquals(draft, ArchivistCandidateBoundary.memoryFromPayload(payload))
+        }
+    }
+
     @Test fun allIndependentResponsesPassTheProductionParserWithoutRepair() {
         assertEquals(13, ScannerEvaluationFixtures.cases.size)
         val export = System.getenv("SCANNER_EVALUATION_EXPORT")?.let(::File)?.apply { mkdirs() }

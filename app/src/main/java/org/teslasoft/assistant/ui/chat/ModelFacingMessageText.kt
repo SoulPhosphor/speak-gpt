@@ -74,7 +74,8 @@ object ModelFacingMessageText {
             isBot = isBot,
             text = conversationText(context, message),
             includes = if (isBot) emptyList() else ChatInclude.listFromJson(message[INCLUDES_KEY]?.toString()),
-            messageId = MessageIdentity.idOf(message)
+            messageId = MessageIdentity.idOf(message),
+            memoryScope = org.teslasoft.assistant.preferences.memory.scan.ScanMessageScope.read(message)
         )
     }
 

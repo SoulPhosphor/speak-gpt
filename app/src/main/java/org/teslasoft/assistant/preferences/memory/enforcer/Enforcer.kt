@@ -166,7 +166,9 @@ class Enforcer private constructor(private val appContext: Context) {
     fun assembleTurnWithAttribution(input: TurnInput): AssemblyResult? {
         val store = MemoryStore.getInstance(appContext)
         val notes = ArrayList<String>()
-        val manualMemories = ManualMemoryPriority.resolve(input.manualMemoryIds, store::getMemory)
+        val manualMemories = ManualMemoryPriority.resolve(input.manualMemoryIds) {
+            store.memoryForAttachment(it, input.personaId)
+        }
             .map { toAssembled(it, 1f, 1f) }
         if (!input.automaticMemoryEnabled) return manualOnlyAssembly(input, manualMemories)
 

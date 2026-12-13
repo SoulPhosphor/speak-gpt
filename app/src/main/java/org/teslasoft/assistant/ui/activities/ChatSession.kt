@@ -7013,7 +7013,12 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         }
         // Memory recall reads recent turns as words plus attachment markers,
         // never attachment contents.
-        val memoryContext = projected.conversation.map { message ->
+        // Only the contiguous recent turns from this companion can guide
+        // memory search. The new user turn is not stamped until completion.
+        val viewer = org.teslasoft.assistant.conversation.recall.RecallCompanion(preferences?.getPersonaId().orEmpty())
+        val history = projected.conversation
+        val recent = history.dropLast(1).takeLastWhile { viewer.allows(it.memoryScope) }
+        val memoryContext = (recent + history.takeLast(1)).map { message ->
             if (message.isBot) {
                 ChatMessage(role = ChatRole.Assistant, content = message.text)
             } else {
@@ -7273,9 +7278,11 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                     messages.lastOrNull { it["isBot"] != true && !MessageVisibility.isHidden(it) }
                 )
                 val manualAttachment = if (manualIds.isEmpty()) null else withContext(Dispatchers.IO) {
-                    org.teslasoft.assistant.preferences.memory.enforcer.ManualMemoryPriority.render(
-                        manualIds, MemoryStore.getInstance(this@ChatSession)::getMemory
-                    )
+                    val store = MemoryStore.getInstance(this@ChatSession)
+                    val viewerPersona = preferences?.getPersonaId().orEmpty()
+                    org.teslasoft.assistant.preferences.memory.enforcer.ManualMemoryPriority.render(manualIds) {
+                        store.memoryForAttachment(it, viewerPersona)
+                    }
                 }
                 putMessage("", true)
                 manualAttachment?.let {
@@ -8246,7 +8253,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                                 chatId = chatId,
                                 personaId = personaId,
                                 userMessage = lastUserMessageForLore,
-                                recentContext = if (legacyExperimental) "" else recentTurnsContext(),
+                                recentContext = if (legacyExperimental) "" else recentTurnsContext(legacyConversationProjection?.memoryContext.orEmpty()),
                                 modelTag = model,
                                 // Lore is its own request layer below, as on
                                 // typed sending; the enforcer only drops
@@ -8260,10 +8267,10 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                                 manualMemoryIds = manualMemoryIds,
                                 automaticMemoryEnabled = preferences?.getChatMemoryEnabled() == true,
                                 earlierUserMessages = if (legacyExperimental) emptyList() else
-                                    EarlierUserMessages.from(chatMessages),
+                                    EarlierUserMessages.from(legacyConversationProjection?.memoryContext.orEmpty()),
                                 useContextAssistance = !legacyExperimental,
                                 conversation = if (legacyExperimental) emptyList() else
-                                    HelperConversation.turnsBefore(chatMessages),
+                                    HelperConversation.turnsBefore(legacyConversationProjection?.memoryContext.orEmpty()),
                                 handsFree = isHandsFreeEngaged(),
                                 onContextHelperOutcome = ::onContextHelperOutcome,
                                 onRecallContext = { recallContext = it }

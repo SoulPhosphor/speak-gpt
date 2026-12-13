@@ -138,6 +138,12 @@ class RecallEngine(
             if (!m.isBot) exchange = m.messageId.takeIf { it.isNotBlank() }
             all.add(Stored(m, position, exchange ?: m.messageId.takeIf { it.isNotBlank() }))
         }
+        // Treat a mixed exchange as indivisible. A regenerated answer may have
+        // a different stamp than the question, even within the same chat.
+        request.companion?.let { viewer ->
+            val blocked = all.filterNot { viewer.allows(it.message.scope) }.mapTo(HashSet()) { it.exchangeKey }
+            all.removeAll { it.exchangeKey in blocked }
+        }
         val eligibleNow = HashMap<String, Stored>()
         for (s in all) if (s.eligible && s.message.messageId !in eligibleNow) eligibleNow[s.message.messageId] = s
         val members = all.filter { it.exchangeKey != null && it.message.messageId.isNotBlank() }.groupBy { it.exchangeKey!! }

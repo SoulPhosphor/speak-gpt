@@ -185,7 +185,7 @@ class PendingReviewInstrumentedTest {
         val name=opened.first { it.first===s }.second;s.close()
         val reopened=MemoryStore.openForTest(context,name,"review-test-key".toByteArray()).also { opened.add(it to name) }
         assertEquals("Original original",reopened.getMemory("original")!!.content)
-        assertEquals(40,reopened.readableDatabase.version);assertTrue(PendingReviewStorage(reopened).all().isEmpty())
+        assertEquals(41,reopened.readableDatabase.version);assertTrue(PendingReviewStorage(reopened).all().isEmpty())
     }
     @Test fun aDerivedHintChangedDuringConfirmationIsValidatedFromTheActualCommitRecord() {
         val s=store();val p=record("p","draft").copy(embeddingText="small document")
@@ -249,7 +249,7 @@ class PendingReviewInstrumentedTest {
         db.version=39
         val name=opened.first { it.first===s }.second;s.close()
         val reopened=MemoryStore.openForTest(context,name,"review-test-key".toByteArray()).also { opened.add(it to name) }
-        assertEquals(40,reopened.readableDatabase.version)
+        assertEquals(41,reopened.readableDatabase.version)
         assertEquals(listOf(before),reopened.memorySources("hand-entry"))
         assertEquals("Original hand-entry",reopened.getMemory("hand-entry")!!.content)
         val generated=reopened.memorySources("older-generated").single()

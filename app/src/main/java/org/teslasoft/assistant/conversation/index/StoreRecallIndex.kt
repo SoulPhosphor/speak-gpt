@@ -16,7 +16,13 @@ import org.teslasoft.assistant.preferences.memory.librarian.VectorMath
  * is running or waiting is not waited for, since recall must not hold a
  * message back: the read fails and recall hands on nothing for that message.
  */
-class StoreRecallIndex(private val store: ConversationIndexStore) : RecallIndex {
+class StoreRecallIndex(
+    private val store: ConversationIndexStore,
+    companion: org.teslasoft.assistant.conversation.recall.RecallCompanion? = null
+) : RecallIndex {
+    private val filter = companion?.sql()
+    private val clause = filter?.first.orEmpty()
+    private val args = filter?.second ?: emptyArray<String>()
 
     private class Reading<T>(val value: T)
 
@@ -29,8 +35,8 @@ class StoreRecallIndex(private val store: ConversationIndexStore) : RecallIndex 
             "SELECT row_id, message_id, passage_order, text_start, text_end, exchange_id, speaker, speaker_title, " +
                 "time_millis, chat_position, text_fingerprint, vector_model, vector_dimensions, scope_known, " +
                 "scope_companion_persona, scope_companion, scope_character, scope_user_persona " +
-                "FROM passages WHERE chat_id = ? ORDER BY row_id",
-            arrayOf(chatId)
+                "FROM passages p WHERE chat_id = ?$clause ORDER BY row_id",
+            arrayOf(chatId) + args
         ).use { c ->
             buildList {
                 while (c.moveToNext()) {
@@ -68,8 +74,8 @@ class StoreRecallIndex(private val store: ConversationIndexStore) : RecallIndex 
         return read {
             store.readableDatabase.rawQuery(
                 "SELECT p.row_id FROM passage_keywords JOIN passages p ON p.row_id = passage_keywords.rowid " +
-                    "WHERE passage_keywords MATCH ? AND p.chat_id = ?",
-                arrayOf(words.joinToString(" OR ") { "\"" + it.replace("\"", "\"\"") + "\"" }, chatId)
+                    "WHERE passage_keywords MATCH ? AND p.chat_id = ?$clause",
+                arrayOf(words.joinToString(" OR ") { "\"" + it.replace("\"", "\"\"") + "\"" }, chatId) + args
             ).use { c -> buildSet { while (c.moveToNext()) add(c.getLong(0)) } }
         }
     }
@@ -86,8 +92,8 @@ class StoreRecallIndex(private val store: ConversationIndexStore) : RecallIndex 
                 "ON v.search_fingerprint = p.search_fingerprint AND v.vector_model = p.vector_model " +
                 "AND v.vector_dimensions = p.vector_dimensions " +
                 "WHERE p.chat_id = ? AND p.vector_model = ? AND p.vector_dimensions = ? AND v.state = 'made' " +
-                "AND v.vector IS NOT NULL AND p.row_id > ? ORDER BY p.row_id LIMIT ?",
-            arrayOf(chatId, vectorModel, vectorDimensions.toString(), afterRowId.toString(), limit.toString())
+                "AND v.vector IS NOT NULL AND p.row_id > ?$clause ORDER BY p.row_id LIMIT ?",
+            arrayOf(chatId, vectorModel, vectorDimensions.toString(), afterRowId.toString()) + args + limit.toString()
         ).use { c ->
             buildList {
                 while (c.moveToNext()) add(RecallIndex.RowVector(c.getLong(0), VectorMath.fromBlob(c.getBlob(1))))

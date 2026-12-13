@@ -72,6 +72,7 @@ Keep the advance notice condition with the preference.
     {
       "content": "one self-contained memory in prose",
       "scope": "global | real_life | companion | project | world | campaign | rp_character",
+      "companion_category": "only for companion scope: history or profile",
       "type_id": "optional: the id of ONE Memory Type from the current list provided below, or omit this field entirely for No Type",
       "tags": ["optional", "short", "labels"],
       "target_refs": ["optional request-local target reference supplied by the app"],
@@ -158,7 +159,10 @@ Only when the user repeatedly corrected the SAME habit of the AI model in this c
         types: List<Pair<String, String>>,
         protocol: ArchivistRequestProtocol
     ): String = withCurrentTypes(base, types) +
-        "\n\n" + ArchivistRuntimeProtocol.render(protocol)
+        "\n\n" + ArchivistRuntimeProtocol.render(protocol) +
+        if (protocol.targets.any { it.target.kind == "companion" })
+            "\nFor companion proposals only, include companion_category (history or profile). Use history for shared experiences and accepted nicknames. Never set sharing permissions."
+        else ""
 
     /** A conversation's optional, user-authored extraction guidance. It stays
      * inside the request only: it is never copied into a proposal, provenance,
