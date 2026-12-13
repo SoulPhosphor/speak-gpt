@@ -44,8 +44,12 @@ class LogExportTest {
         val records = listOf(-1_800_001L, -1_800_000L, -1L, 0L, 1L).mapIndexed { index, delta ->
             ExportRecord(if (index % 2 == 0) "event" else "crash", index, now.plusMillis(delta), "r$index")
         } + ExportRecord("event", 6, null, "undated")
-        assertEquals(listOf("r1", "r2", "r3"), LogExport.matching(records, options(), now).map { it.raw })
-        assertEquals(6, LogExport.matching(records, options().copy(allRecords = true, duration = "invalid"), now).size)
+        // Event ends one millisecond before crash. r0 is exactly on its own lower
+        // boundary. Both earlier entries and the future r4 must be excluded.
+        val outside = records + ExportRecord("event", 7, now.minusMillis(1_800_002), "before-event") +
+            ExportRecord("crash", 8, now.minusMillis(1_800_001), "before-crash")
+        assertEquals(listOf("r0", "r1", "r2", "r3"), LogExport.matching(outside, options(), now).map { it.raw })
+        assertEquals(8, LogExport.matching(outside, options().copy(allRecords = true, duration = "invalid"), now).size)
     }
 
     @Test fun idleSourcesUseSeparateLastActivityBeforeFiltering() {
@@ -162,8 +166,15 @@ class LogExportTest {
         assertTrue(text.contains(stack))
         assertTrue(text.contains("stable-id"))
         assertTrue(rows.getJSONObject(1).getJSONObject("fields").getJSONArray("chats").getJSONObject(0).getBoolean("irreparable"))
-        assertEquals(1_800_000L, java.time.Duration.between(
-            Instant.parse(json.getJSONObject("metadata").getJSONObject("range").getString("from_inclusive")), now).toMillis())
+        val range = json.getJSONObject("metadata").getJSONObject("range")
+        assertFalse(range.has("from_inclusive"))
+        for (record in records) {
+            val window = range.getJSONObject("by_log").getJSONObject(record.source)
+            val end = Instant.parse(window.getString("to_inclusive"))
+            assertEquals(record.timestamp, end)
+            assertEquals(end.minusSeconds(1800), Instant.parse(window.getString("from_inclusive")))
+            assertTrue(text.contains(end.minusSeconds(1800).toString()))
+        }
     }
 
     @Test fun deletedCredentialSentinelsDoNotRedactDiagnosticNulls() {
