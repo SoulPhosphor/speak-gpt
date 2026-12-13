@@ -237,7 +237,8 @@ object ScanComparisonRequest {
     /** A malformed batch must take the same linked-review path as a
      * transport failure. No early "covered" survives a missing or conflicting answer. */
     fun completeDecisions(raw: String, rendered: Rendered, sent: Set<Pair<Int, String>>): Set<Pair<Int, String>> {
-        val json = ArchivistResponseParser.checkedObject(raw, setOf("decisions"))
+        ArchivistResponseParser.checkEnvelope(raw, setOf("decisions"))
+        val json = JSONObject(raw)
         return decisions(json, rendered, sent, requireComplete = true)
     }
 

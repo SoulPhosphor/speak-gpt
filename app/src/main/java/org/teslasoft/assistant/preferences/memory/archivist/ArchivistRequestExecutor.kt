@@ -53,7 +53,7 @@ internal object ArchivistRequestExecutor {
     private const val REPAIR_PROTOCOL = """
 
 ## App-Owned Output Repair — mandatory
-The previous response was incomplete or invalid. Include every valid item and correct rejected rows. Analyze the
+The previous response was incomplete or invalid. Keep valid items verbatim and correct rejected rows. Analyze the
 same delimited data again and return exactly one JSON object in the app-owned
 schema. Do not add prose or Markdown fences. This is the final repair attempt.
 """
@@ -169,9 +169,7 @@ schema. Do not add prose or Markdown fences. This is the final repair attempt.
             )
             try {
                 val result = parse(raw)
-                partial?.let { first ->
-                    require(result.memories.size >= first.memories && result.rules.size >= first.rules)
-                }
+                partial?.let { require(it.preservedBy(result)) }
                 return result
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
@@ -182,7 +180,7 @@ schema. Do not add prose or Markdown fences. This is the final repair attempt.
         }
         throw TaggedArchivistException(
             if (partial == null) ArchivistFailure.UNREADABLE else ArchivistFailure.INCOMPLETE,
-            partial ?: IllegalArgumentException("unreadable Archivist response")
+            IllegalArgumentException(partial?.counts ?: "unreadable Archivist response")
         )
     }
 }

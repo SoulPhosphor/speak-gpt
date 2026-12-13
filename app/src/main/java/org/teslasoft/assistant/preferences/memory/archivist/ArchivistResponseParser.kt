@@ -152,7 +152,7 @@ object ArchivistResponseParser {
 
     /** Android JSONObject silently overwrites repeated keys and accepts trailing
      * values. Check the wire envelope before normalizing any rows. */
-    internal fun checkedObject(raw: String, allowed: Set<String>): JSONObject {
+    internal fun checkEnvelope(raw: String, allowed: Set<String>) {
         val names = HashSet<String>()
         JsonReader(raw.reader()).use { reader ->
             reader.setStrictness(Strictness.STRICT)
@@ -165,7 +165,6 @@ object ArchivistResponseParser {
             reader.endObject()
             require(names.isNotEmpty() && reader.peek() == JsonToken.END_DOCUMENT)
         }
-        return JSONObject(raw)
     }
 
     /** The live scanner requires an all-or-retry response. The standalone
@@ -173,30 +172,64 @@ object ArchivistResponseParser {
     internal fun complete(
         raw: String, protocol: ArchivistRequestProtocol, messageNumbers: Set<Long>?
     ): Parsed {
-        val json = checkedObject(raw, streams)
+        val json = JSONObject(extractJsonObject(raw))
         val parsed = parseObject(json, protocol)
-        if (parsed.dropped > 0) throw PartialResponse(
-            json.optJSONArray("memories")?.length() ?: 0, json.optJSONArray("model_rules")?.length() ?: 0,
-            parsed.dropped
-        )
-        require(parsed.memories.all { draft ->
-            !draft.unresolvedTargetReference && (draft.scope != "companion" ||
-                (draft.targetIds.size == 1 && draft.targetIds.single() == protocol.scene.companionId))
-        })
-        val covered = json.optJSONArray("already_covered")
-        require(parsed.alreadyCovered.size == (covered?.length() ?: 0))
-        parsed.alreadyCovered.forEachIndexed { index, entry ->
-            require(entry.memoryRef in protocol.memoryIdByAlias)
-            require(entry.messages.size == covered!!.getJSONObject(index).getJSONArray("messages").length())
-            require(messageNumbers == null || entry.messages.all { it in messageNumbers })
+        try {
+            checkEnvelope(raw, streams)
+            require(parsed.dropped == 0)
+            require(parsed.memories.all { draft ->
+                !draft.unresolvedTargetReference && (draft.scope != "companion" ||
+                    (draft.targetIds.size == 1 && draft.targetIds.single() == protocol.scene.companionId))
+            })
+            val covered = json.optJSONArray("already_covered")
+            require(parsed.alreadyCovered.size == (covered?.length() ?: 0))
+            parsed.alreadyCovered.forEachIndexed { index, entry ->
+                require(entry.memoryRef in protocol.memoryIdByAlias)
+                require(entry.messages.size == covered!!.getJSONObject(index).getJSONArray("messages").length())
+                require(messageNumbers == null || entry.messages.all { it in messageNumbers })
+            }
+            require(parsed.draftEdits.size == (json.optJSONArray("draft_edits")?.length() ?: 0))
+            require(parsed.withdrawnDrafts.size == (json.optJSONArray("withdrawn_drafts")?.length() ?: 0))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // A malformed sibling must not make valid rows disappear on repair.
+            if (json.keys().asSequence().any { (json.optJSONArray(it)?.length() ?: 0) > 0 }) {
+                val validCoverage = parsed.alreadyCovered.filter { claim ->
+                    claim.memoryRef in protocol.memoryIdByAlias &&
+                        (messageNumbers == null || claim.messages.all { it in messageNumbers })
+                }
+                throw PartialResponse(parsed.copy(alreadyCovered = validCoverage),
+                    json.optJSONArray("memories")?.length() ?: 0, json.optJSONArray("model_rules")?.length() ?: 0)
+            }
+            throw e
         }
-        require(parsed.draftEdits.size == (json.optJSONArray("draft_edits")?.length() ?: 0))
-        require(parsed.withdrawnDrafts.size == (json.optJSONArray("withdrawn_drafts")?.length() ?: 0))
         return parsed
     }
 
-    internal class PartialResponse(val memories: Int, val rules: Int, dropped: Int) :
-        IllegalArgumentException("Incomplete scanner response (memories=$memories, rules=$rules, rejected=$dropped)")
+    /** Only held across one repair. Neither this object nor its rows leave the executor. */
+    internal class PartialResponse(
+        private val first: Parsed, private val memories: Int, private val rules: Int
+    ) : IllegalArgumentException("Incomplete scanner response") {
+        val counts = "memories=$memories, rules=$rules, rejected=${first.dropped}"
+
+        fun preservedBy(next: Parsed): Boolean {
+            if (next.memories.size < memories || next.rules.size < rules) return false
+            if (next.memories.isEmpty() && next.rules.isEmpty() && next.draftEdits.isEmpty() &&
+                next.withdrawnDrafts.isEmpty() && next.alreadyCovered.isEmpty()) return false
+            return first.memories.all { original ->
+                next.memories.any { repaired ->
+                    original.content == repaired.content && original.scope == repaired.scope &&
+                        (original.unresolvedTargetReference || original.targetIds == repaired.targetIds) &&
+                        original.companionCategory == repaired.companionCategory &&
+                        repaired.relatedExistingMemoryIds.containsAll(original.relatedExistingMemoryIds)
+                }
+            } && next.rules.containsAll(first.rules) &&
+                next.draftEdits.containsAll(first.draftEdits) &&
+                next.withdrawnDrafts.containsAll(first.withdrawnDrafts) &&
+                next.alreadyCovered.containsAll(first.alreadyCovered)
+        }
+    }
 
     private fun parseObject(json: JSONObject, protocol: ArchivistRequestProtocol?): Parsed {
         var dropped = 0

@@ -709,4 +709,29 @@ class ArchivistRequestExecutorTest {
         assertEquals(2, calls)
         assertEquals(listOf(12L), result.alreadyCovered.single().messages)
     }
+
+    @Test fun mixedResponsesCannotLoseValidOutputDuringRepair() = runBlocking {
+        val protocol = ArchivistRuntimeProtocol.create(emptyScene, emptyList(), emptyList())
+        val row = """{"content":"Tea only on Sundays","scope":"real_life"}"""
+        for (issue in listOf(
+            """"already_covered":[{"messages":[1],"memory_ref":"M9"}]""",
+            """"model_rules":null""",
+            """"unexpected":[]"""
+        )) {
+            val mixed = """{"memories":[$row],$issue}"""
+            for (replacement in listOf("", row.replace("only on Sundays", "every day"))) {
+                val failure = runCatching {
+                    execute(protocol, "tea") {
+                        if (it.attempt == 1) mixed else """{"memories":[$replacement]}"""
+                    }
+                }.exceptionOrNull() as TaggedArchivistException
+                assertEquals(ArchivistFailure.INCOMPLETE, failure.failure)
+                assertFalse(failure.toString().contains("Sundays"))
+            }
+            val repaired = execute(protocol, "tea") {
+                if (it.attempt == 1) mixed else """{"memories":[$row]}"""
+            }
+            assertEquals("Tea only on Sundays", repaired.memories.single().content)
+        }
+    }
 }
