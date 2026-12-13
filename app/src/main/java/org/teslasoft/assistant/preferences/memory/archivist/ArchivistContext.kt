@@ -172,6 +172,10 @@ data class ArchivistRequestProtocol(
 }
 
 object ArchivistRuntimeProtocol {
+    internal const val OUTPUT_CONTRACT =
+        "Return at least one of these arrays and no other top-level fields. Omit unused arrays. " +
+            "If nothing qualifies, return {\"memories\":[]}. An empty object is invalid. " +
+            "Use at most 40 memories and 5 model rules per answer."
     /** Owner-approved AI-facing wording (Stage 6B.3, 2026-11-22): what the
      *  status of each supplied existing memory means. */
     const val EXISTING_STATUS_INSTRUCTION =
@@ -345,7 +349,7 @@ Return exactly one JSON object with this Associative Memory shape:
   "already_covered": [{ "messages": [12, 14], "memory_ref": "M3" }]
 }
 
-Every array may be empty or omitted.
+${OUTPUT_CONTRACT}
 
 Use only target_refs supplied below and only when each target kind matches the proposal scope. Do not return target names as references. If no supplied target is correct, leave target_refs empty. Use related_existing_memory_refs when a new proposal updates, contradicts, narrows, extends, or meaningfully continues a supplied existing memory. ${EXISTING_STATUS_INSTRUCTION}
 

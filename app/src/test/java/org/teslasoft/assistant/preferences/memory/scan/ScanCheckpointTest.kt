@@ -62,4 +62,17 @@ class ScanCheckpointTest {
         assertTrue(ScanCheckpoint.decode("not json").isEmpty)
         assertEquals(0 to 0, ScanCheckpoint().nextUnread(chat))
     }
+
+    @Test fun aResumedPartialMessageStillDependsOnTheEarlierLineSentWithIt() {
+        val range = chat.drop(1)
+        val saved = ScanCheckpoint(earlierFingerprints = mapOf("m1" to chat.first().fingerprint))
+            .advancedTo(range, 0, 7).encode()
+        assertFalse(saved.contains("first"))
+        val restored = ScanCheckpoint.decode(saved)
+        assertEquals(0 to 7, restored.nextUnread(range))
+        assertTrue(restored.stillValid(range, chat))
+        assertFalse(restored.stillValid(range, range))
+        assertFalse(restored.stillValid(range, listOf(msg("m1", "wrong person")) + range))
+        assertFalse(restored.stillValid(range, listOf(msg("m1", "first", eligible = false)) + range))
+    }
 }

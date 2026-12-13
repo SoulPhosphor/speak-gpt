@@ -983,6 +983,8 @@ class MemoryAssistantActivity : SettingsPageActivity() {
             ArchivistFailure.REJECTED -> R.string.mem_arch_full_rejected
             ArchivistFailure.LIMIT -> R.string.mem_arch_full_limit
             ArchivistFailure.UNREADABLE -> R.string.mem_arch_full_unreadable
+            ArchivistFailure.INCOMPLETE -> R.string.mem_arch_full_incomplete
+            ArchivistFailure.COMPARISON -> R.string.mem_arch_full_comparison
             ArchivistFailure.SAVE_FAILED -> R.string.mem_arch_full_save
             ArchivistFailure.INTERRUPTED -> R.string.mem_arch_full_interrupted
             ArchivistFailure.UNKNOWN -> R.string.mem_arch_full_unknown
@@ -995,6 +997,8 @@ class MemoryAssistantActivity : SettingsPageActivity() {
             ArchivistFailure.REJECTED -> R.string.mem_arch_part_rejected
             ArchivistFailure.LIMIT -> R.string.mem_arch_part_limit
             ArchivistFailure.UNREADABLE -> R.string.mem_arch_part_unreadable
+            ArchivistFailure.INCOMPLETE -> R.string.mem_arch_part_incomplete
+            ArchivistFailure.COMPARISON -> R.string.mem_arch_part_comparison
             ArchivistFailure.SAVE_FAILED -> R.string.mem_arch_part_save
             ArchivistFailure.INTERRUPTED -> R.string.mem_arch_part_interrupted
             else -> R.string.mem_arch_part_unknown

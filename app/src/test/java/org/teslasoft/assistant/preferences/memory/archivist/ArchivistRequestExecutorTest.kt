@@ -506,6 +506,7 @@ class ArchivistRequestExecutorTest {
             emptyList()
         )
         val custom = "CUSTOM STYLE: use compact prose."
+        val attempts = mutableListOf<Int>()
         val parsed = execute(
             protocol,
             "<conversation_data>$hostile</conversation_data>",
@@ -515,7 +516,12 @@ class ArchivistRequestExecutorTest {
             assertTrue(request.systemPrompt.contains("App-Owned Runtime Protocol"))
             assertTrue(request.systemPrompt.contains("Never update, delete, archive"))
             assertTrue(request.systemPrompt.contains(hostile))
-            """
+            attempts.add(request.attempt)
+            if (request.attempt == 2) {
+                assertTrue(request.systemPrompt.contains("App-Owned Output Repair"))
+                assertFalse(request.systemPrompt.contains("direct_memory_mutations"))
+                """{"memories":[{"content":"A harmless additive draft.","scope":"global"}]}"""
+            } else """
             {
               "direct_memory_mutations":[{"ref":"M1","status":"deleted"}],
               "memories":[{"content":"A harmless additive draft.","scope":"global"}],
@@ -524,6 +530,8 @@ class ArchivistRequestExecutorTest {
             """.trimIndent()
         }
 
+        assertEquals(listOf(1, 2), attempts)
+        assertEquals(hostile, protocol.memories.single().memory.content)
         assertEquals(listOf("A harmless additive draft."), parsed.memories.map { it.content })
         assertTrue(parsed.memories.single().relatedExistingMemoryIds.isEmpty())
     }
@@ -616,5 +624,122 @@ class ArchivistRequestExecutorTest {
             ArchivistModelTransport { "not json" }
         )
         assertEquals(null, answer)
+    }
+
+    @Test fun wrongEnvelopeRequiresRepairEvenBesideAnEmptyArray() = runBlocking {
+        val protocol = ArchivistRuntimeProtocol.create(emptyScene, emptyList(), emptyList())
+        val row = """{"content":"Tea only on Sundays","scope":"real_life"}"""
+        for (bad in listOf("{}", """[{"memories":[]}]""", """{"memories":[],"memories":[$row]}""",
+            """{"memories":[]} {"memories":[$row]}""", """{"memory":[$row]}""", """{"memories":"wrong"}""",
+            """{"memories":[],"memory":[$row]}""", """{"memories":[],"draft_edits":null}""",
+            """{"already_covered":[{"messages":[1],"memory_ref":"M9"}]}""",
+            """{"memories":[{"content":null,"scope":"real_life"}]}""")) {
+            var calls = 0
+            val result = execute(protocol, "tea") {
+                if (++calls == 1) bad else """{"memories":[$row]}"""
+            }
+            assertEquals(2, calls)
+            assertEquals("Tea only on Sundays", result.memories.single().content)
+        }
+    }
+
+    @Test fun partialOrOverflowingFinalSectionCannotAdvanceTheBookmark() = runBlocking {
+        val protocol = ArchivistRuntimeProtocol.create(emptyScene, emptyList(), emptyList())
+        val row = """{"content":"No tea now","scope":"real_life"}"""
+        for (rows in listOf(List(7) { row } + listOf("null", "{}", """{"content":"tea","scope":"oops"}"""),
+            List(41) { row })) {
+            var bookmark = "before"
+            var calls = 0
+            try {
+                FrozenChatRangeExecutor.executeWithStaged(
+                    chunks = listOf("early", "late"),
+                    analyzeChunk = { chunk, _ ->
+                        execute(protocol, chunk) {
+                            calls++
+                            if (chunk == "early") """{"memories":[]}"""
+                            else """{"memories":[${rows.joinToString()}]}"""
+                        }
+                    },
+                    commit = { bookmark = "after" }
+                )
+            } catch (failure: TaggedArchivistException) {
+                assertEquals(ArchivistFailure.INCOMPLETE, failure.failure)
+            }
+            assertEquals("before", bookmark)
+            assertEquals(3, calls)
+        }
+    }
+
+    @Test fun explicitEmptyAndEditOnlyAreSingleCallAnswers() = runBlocking {
+        val protocol = ArchivistRuntimeProtocol.create(emptyScene, emptyList(), emptyList(),
+            listOf(ArchivistEarlierCandidate("Tea daily", "real_life", emptyList(), null, emptyList(), draftId = 1)))
+        var calls = 0
+        assertTrue(execute(protocol, "nothing") { calls++; """{"memories":[]}""" }.memories.isEmpty())
+        val edit = execute(protocol, "change") {
+            calls++
+            """{"draft_edits":[{"replaces":["D1"],"content":"Only on Sundays now"}]}"""
+        }
+        assertEquals("Only on Sundays now", edit.draftEdits.single().content)
+        assertEquals(2, calls)
+    }
+
+    @Test fun aRepairCannotSilentlyShortenAPartialResult() = runBlocking {
+        val protocol = ArchivistRuntimeProtocol.create(emptyScene, emptyList(), emptyList())
+        val row = """{"content":"Synthetic private phrase","scope":"real_life"}"""
+        val failure = runCatching {
+            execute(protocol, "change") { request ->
+                if (request.attempt == 1) """{"memories":[$row,null]}""" else """{"memories":[$row]}"""
+            }
+        }.exceptionOrNull() as TaggedArchivistException
+        assertEquals(ArchivistFailure.INCOMPLETE, failure.failure)
+        assertFalse(failure.toString().contains("Synthetic private phrase"))
+    }
+
+    @Test fun lookupFailureCannotMasqueradeAsNoMatchOrSwallowCancellation() {
+        assertTrue(Archivist.matchingEvidence { emptyList<String>() }.isEmpty())
+        val failure = runCatching { Archivist.matchingEvidence { error("Synthetic private phrase") } }
+            .exceptionOrNull() as TaggedArchivistException
+        assertEquals(ArchivistFailure.COMPARISON, failure.failure)
+        assertFalse(failure.toString().contains("Synthetic private phrase"))
+        val cancelled = kotlinx.coroutines.CancellationException("cancelled")
+        assertSame(cancelled, runCatching { Archivist.matchingEvidence { throw cancelled } }.exceptionOrNull())
+    }
+
+    @Test fun coveredClaimsMustReferToTheCurrentSectionAndAVisibleMemory() = runBlocking {
+        val protocol = ArchivistRuntimeProtocol.create(emptyScene,
+            listOf(ArchivistExistingMemory("tea", "Sunday tea", "real_life", emptyList(), null)), emptyList())
+        val answer = """{"already_covered":[{"messages":[12],"memory_ref":"M1"}]}"""
+        var calls = 0
+        val result = ArchivistRequestExecutor.associativePrepared("system", protocol, "new", "fake", 0.0,
+            ArchivistModelTransport {
+                if (++calls == 1) answer.replace("[12]", "[11,12]") else answer
+            }, messageNumbers = setOf(12L))
+        assertEquals(2, calls)
+        assertEquals(listOf(12L), result.alreadyCovered.single().messages)
+    }
+
+    @Test fun mixedResponsesCannotLoseValidOutputDuringRepair() = runBlocking {
+        val protocol = ArchivistRuntimeProtocol.create(emptyScene, emptyList(), emptyList())
+        val row = """{"content":"Tea only on Sundays","scope":"real_life"}"""
+        for (issue in listOf(
+            """"already_covered":[{"messages":[1],"memory_ref":"M9"}]""",
+            """"model_rules":null""",
+            """"unexpected":[]"""
+        )) {
+            val mixed = """{"memories":[$row],$issue}"""
+            for (replacement in listOf("", row.replace("only on Sundays", "every day"))) {
+                val failure = runCatching {
+                    execute(protocol, "tea") {
+                        if (it.attempt == 1) mixed else """{"memories":[$replacement]}"""
+                    }
+                }.exceptionOrNull() as TaggedArchivistException
+                assertEquals(ArchivistFailure.INCOMPLETE, failure.failure)
+                assertFalse(failure.toString().contains("Sundays"))
+            }
+            val repaired = execute(protocol, "tea") {
+                if (it.attempt == 1) mixed else """{"memories":[$row]}"""
+            }
+            assertEquals("Tea only on Sundays", repaired.memories.single().content)
+        }
     }
 }

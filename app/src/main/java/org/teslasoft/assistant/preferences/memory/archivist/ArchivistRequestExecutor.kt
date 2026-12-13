@@ -53,7 +53,7 @@ internal object ArchivistRequestExecutor {
     private const val REPAIR_PROTOCOL = """
 
 ## App-Owned Output Repair — mandatory
-The previous response was not readable as the required JSON object. Analyze the
+The previous response was incomplete or invalid. Keep valid items verbatim and correct rejected rows. Analyze the
 same delimited data again and return exactly one JSON object in the app-owned
 schema. Do not add prose or Markdown fences. This is the final repair attempt.
 """
@@ -130,24 +130,25 @@ schema. Do not add prose or Markdown fences. This is the final repair attempt.
         conversationData: String,
         model: String,
         temperature: Double,
-        transport: ArchivistModelTransport
+        transport: ArchivistModelTransport,
+        messageNumbers: Set<Long>? = null
     ): ArchivistResponseParser.Parsed = executeParsed(
         systemPrompt = systemPrompt,
         conversationData = conversationData,
         model = model,
         temperature = temperature,
         transport = transport
-    ) { raw -> ArchivistResponseParser.parse(raw, protocol) }
+    ) { raw -> ArchivistResponseParser.complete(raw, protocol, messageNumbers) }
 
-    private suspend fun <T> executeParsed(
+    private suspend fun executeParsed(
         systemPrompt: String,
         conversationData: String,
         model: String,
         temperature: Double,
         transport: ArchivistModelTransport,
-        parse: (String) -> T
-    ): T {
-        var lastParseFailure: Exception? = null
+        parse: (String) -> ArchivistResponseParser.Parsed
+    ): ArchivistResponseParser.Parsed {
+        var partial: ArchivistResponseParser.PartialResponse? = null
         for (attempt in 1..MAX_PARSE_ATTEMPTS) {
             val effectivePrompt = if (attempt == 1) {
                 systemPrompt
@@ -167,14 +168,19 @@ schema. Do not add prose or Markdown fences. This is the final repair attempt.
                 )
             )
             try {
-                return parse(raw)
+                val result = parse(raw)
+                partial?.let { require(it.preservedBy(result)) }
+                return result
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
-                lastParseFailure = e
+                // Parser exceptions can quote private output. Only propagate counts.
+                if (e is ArchivistResponseParser.PartialResponse) partial = e
             }
         }
         throw TaggedArchivistException(
-            ArchivistFailure.UNREADABLE,
-            lastParseFailure ?: IllegalArgumentException("unreadable Archivist response")
+            if (partial == null) ArchivistFailure.UNREADABLE else ArchivistFailure.INCOMPLETE,
+            IllegalArgumentException(partial?.counts ?: "unreadable Archivist response")
         )
     }
 }

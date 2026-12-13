@@ -75,7 +75,8 @@ object ArchivistFailureCategory {
         // Archivist-specific tags win: the model answered but the result was
         // unusable, or produced suggestions the app could not store.
         when (reason) {
-            ArchivistFailure.UNREADABLE -> return INVALID_RESULT
+            ArchivistFailure.UNREADABLE, ArchivistFailure.INCOMPLETE -> return INVALID_RESULT
+            ArchivistFailure.COMPARISON -> return PROCESS_LOCAL
             ArchivistFailure.SAVE_FAILED -> return SAVE_FAILED
             else -> { /* fall through to the transport/provider signal */ }
         }

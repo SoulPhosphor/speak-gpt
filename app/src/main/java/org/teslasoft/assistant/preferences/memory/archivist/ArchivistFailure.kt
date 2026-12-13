@@ -32,6 +32,8 @@ enum class ArchivistFailure(val key: String, val settingsRelated: Boolean) {
     REJECTED("rejected", true),          // B — access rejected (endpoint/key/model)
     LIMIT("limit", false),               // C — usage limit reached
     UNREADABLE("unreadable", false),     // D — response could not be read
+    INCOMPLETE("incomplete", false),
+    COMPARISON("comparison", false),
     SAVE_FAILED("save_failed", false),   // E — drafts could not be saved
     INTERRUPTED("interrupted", false),   // F — run interrupted
     UNKNOWN("unknown", false);           // G — anything else

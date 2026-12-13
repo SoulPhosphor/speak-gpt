@@ -5,6 +5,12 @@
 package org.teslasoft.assistant.preferences.memory
 
 import android.content.Context
+import kotlinx.coroutines.runBlocking
+import org.teslasoft.assistant.preferences.memory.archivist.ArchivistRequestExecutor
+import org.teslasoft.assistant.preferences.memory.archivist.ArchivistRuntimeProtocol
+import org.teslasoft.assistant.preferences.memory.archivist.ArchivistSceneContext
+import org.teslasoft.assistant.preferences.memory.archivist.TaggedArchivistException
+import org.teslasoft.assistant.preferences.memory.scan.ScanCheckpoint
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
@@ -62,11 +68,12 @@ class ScanFilingInstrumentedTest {
     }
 
     /** A scanner range ready to file, as a rerun holds it. */
-    private fun range(store: MemoryStore): ScanRangeRecord {
+    private fun range(store: MemoryStore, kind: String = ScanRangeRecord.KIND_RERUN,
+                      start: List<String> = emptyList()): ScanRangeRecord {
         val runId = MemoryStore.newId("run-")
         val range = ScanRangeRecord(
-            MemoryStore.newId("range-"), runId, "source-chat", 0, ScanRangeRecord.KIND_RERUN,
-            emptyList(), emptyList()
+            MemoryStore.newId("range-"), runId, "source-chat", 0, kind,
+            start, emptyList()
         )
         store.beginScanRun(
             ArchivistRunRecord(
@@ -143,5 +150,42 @@ class ScanFilingInstrumentedTest {
         )
         assertEquals(listOf("june"), store.relationshipHintsForDraft("april").map { it.memoryId })
         assertEquals(listOf("april"), store.relationshipHintsForDraft("june").map { it.memoryId })
+    }
+
+    @Test fun malformedFinalSectionLeavesThePriorBookmarkAfterReopening() = runBlocking {
+        val store = open()
+        val prior = listOf("previous")
+        store.commitScanRange(range(store, ScanRangeRecord.KIND_SCAN), prior, emptyList(), emptyList(), emptyList())
+        val pending = range(store, ScanRangeRecord.KIND_SCAN, prior)
+        val checkpoint = ScanCheckpoint(linkedMapOf("early" to "fingerprint"), sectionsDone = 1)
+        store.saveScanSection(pending.rangeId, 1, emptyList(), checkpoint.encode())
+        store.close()
+        val resumed = MemoryStore.openForTest(ctx, dbNames.single(), key)
+        val held = checkNotNull(resumed.scanRange(pending.rangeId))
+        assertEquals(checkpoint, ScanCheckpoint.decode(held.checkpointJson))
+        val protocol = ArchivistRuntimeProtocol.create(ArchivistSceneContext(null, null, null, null, null),
+            emptyList(), emptyList())
+        var calls = 0
+        try {
+            ArchivistRequestExecutor.associative("instructions", emptyList(), protocol, "later", "fake", 0.0) {
+                calls++
+                """{"memory":[{"content":"Only on Sunday","scope":"real_life"}]}"""
+            }
+            resumed.commitScanRange(held, listOf("later"), emptyList(), emptyList(), emptyList())
+            fail("Malformed section reached filing")
+        } catch (_: TaggedArchivistException) {
+            resumed.releaseScanRange(held.rangeId)
+        }
+        resumed.close()
+        val reopened = MemoryStore.openForTest(ctx, dbNames.single(), key)
+        try {
+            assertEquals(2, calls)
+            val progress = checkNotNull(reopened.scanProgress(held.chatId))
+            assertEquals(prior, progress.bookmarkAnchors)
+            assertNull(progress.claimRunId)
+            assertNull(reopened.scanRange(held.rangeId))
+        } finally {
+            reopened.close()
+        }
     }
 }

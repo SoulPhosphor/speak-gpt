@@ -1310,15 +1310,26 @@ object Archivist {
         // Retellings the scanner AI left out because a saved memory covers
         // them (Stage 6B.3), saved with the checkpoint.
         var covered: List<CoveredEntry> = emptyList()
-        if (checkpoint.stillValid(inRange)) {
+        if (checkpoint.stillValid(inRange, messages)) {
             val saved = store.stagedScanCandidates(range.rangeId)
-            staged.add(restoreStaged(saved))
+            val restored = restoreStaged(saved)
+            staged.add(restored)
             working = WorkingDrafts.restore(
                 saved.filter { it.stream == "memory" }.map { it.payloadJson }, checkpoint.nextDraftId
             )
-            covered = CoveredEntries.merge(
-                saved.filter { it.stream == CoveredEntries.STREAM }.mapNotNull { CoveredEntries.fromPayload(it.payloadJson) }
-            )
+            val entries = saved.filter { it.stream == CoveredEntries.STREAM }
+                .mapNotNull { CoveredEntries.fromPayload(it.payloadJson) }
+            covered = CoveredEntries.merge(entries)
+            // Never pair a recovered position with only part of its output.
+            if (checkpoint.isEmpty && saved.isNotEmpty() ||
+                working.drafts.size + restored.rules.size + restored.loreEntries.size + entries.size != saved.size
+            ) {
+                store.restartScanRange(range.rangeId)
+                checkpoint = ScanCheckpoint()
+                staged.clear()
+                working = WorkingDrafts()
+                covered = emptyList()
+            }
         } else {
             store.restartScanRange(range.rangeId)
             checkpoint = ScanCheckpoint()
@@ -1377,7 +1388,15 @@ object Archivist {
                             minOf(earlierBudget.maximum, earlierCeiling)
                         ),
                         sectionMatches
-                    ) { lastEarlierTokens = it }
+                    ) { sent ->
+                        lastEarlierTokens = sent.sumOf { IncludeTextPolicy.estimateTokens(it.text) }
+                        if (sent.isNotEmpty() && range.startAnchors.isNotEmpty()) {
+                            val ids = sent.mapTo(HashSet()) { it.messageId }
+                            val used = chatNow.asSequence().takeWhile { it.id != inRange.firstOrNull()?.id }
+                                .filter { it.id in ids }.associate { it.id to it.fingerprint }
+                            checkpoint = checkpoint.copy(earlierFingerprints = used + checkpoint.earlierFingerprints)
+                        }
+                    }
                 },
                 shouldShrink = { error ->
                     ArchivistRetryPolicy.isVerifiedContextRejection(error, capturedErrorBody)
@@ -1455,7 +1474,7 @@ object Archivist {
             val traversedStart = inRange.indexOfFirst { it.id == traversedBefore.first().first }
             val traversedAfter = if (traversedStart < 0 || endIndex < traversedStart) emptyList()
                 else inRange.subList(traversedStart, endIndex + 1).map { it.id to it.fingerprint }
-            if (!checkpoint.stillValid(inRange) || endIndex < 0 || !sectionMessagesUnchanged ||
+            if (!checkpoint.stillValid(inRange, messages) || endIndex < 0 || !sectionMessagesUnchanged ||
                 traversedAfter != traversedBefore
             ) {
                 restart()
@@ -1484,7 +1503,7 @@ object Archivist {
         // Publication check: nothing read may have changed since.
         messages = readRangeSource(context, store, chatId)
         inRange = rangeMessages(messages, range)
-        if (!checkpoint.stillValid(inRange)) {
+        if (!checkpoint.stillValid(inRange, messages)) {
             restart()
             continue@reading
         }
@@ -1536,9 +1555,13 @@ object Archivist {
             // Every draft is looked up again before filing, against the
             // memories as they are now (including any saved while the scan
             // was paused); a draft never compared is never treated as having
-            // no match. If the lookup fails, the earlier evidence is kept.
-            matching?.let { m -> matchingEvidence { m.completeLookups(ScannerMatching.withoutProposalEvidence(working), stillActive) } }
-                ?.let { working = it }
+            // no match. Never fall back to stale evidence after an exception.
+            working = matchingEvidence {
+                checkNotNull(matching).completeLookups(working, stillActive)
+            }
+            val limited = working.drafts.count { it.evidence?.proposal?.unexamined?.let { n -> n > 0 } == true }
+            if (limited > 0) MemoryLog.log(context, "Archivist", "info",
+                "chat=$chatId: $limited proposal(s) with limited semantic comparison")
         }
 
         val ids = messages.map { it.id }
@@ -1582,9 +1605,10 @@ object Archivist {
                 }
                 // The filing requests took time: the chat is checked again so
                 // an edit made meanwhile is read before anything is filed.
-                val chatNow = rangeMessages(readRangeSource(context, store, chatId), range)
+                val latest = readRangeSource(context, store, chatId)
+                val chatNow = rangeMessages(latest, range)
                 val unreadNow = checkpoint.nextUnread(chatNow)
-                if (!checkpoint.stillValid(chatNow)) throw SourceChangedDuringFilingException(alreadyRead = true)
+                if (!checkpoint.stillValid(chatNow, latest)) throw SourceChangedDuringFilingException(alreadyRead = true)
                 if (unreadNow != null &&
                     ScanSourceRows.build(chatId, chatNow, unreadNow.first, unreadNow.second, resolveScope).isNotEmpty()
                 ) throw SourceChangedDuringFilingException(alreadyRead = false)
@@ -1627,6 +1651,8 @@ object Archivist {
                 "chat=$chatId: ${e.memoryIds.size} suggestion(s) rechecked because a matched memory changed during the scan")
             if (filingAttempts > MAX_FILING_ATTEMPTS) throw e
             continue@publish
+        } catch (e: TaggedArchivistException) {
+            throw e
         } catch (e: Exception) {
             throw TaggedArchivistException(ArchivistFailure.SAVE_FAILED, e)
         }
@@ -1635,14 +1661,15 @@ object Archivist {
         }
     }
 
-    /** Match evidence is never allowed to stop a scan: a lookup that fails
-     *  leaves its drafts' evidence missing, which marks it deferred. */
-    private inline fun <T> matchingEvidence(lookup: () -> T): T? = try {
+    /** A failed lookup is distinct from a successful lexical fallback or
+     * an empty match list. Never leak exception text from the memory store. */
+    internal inline fun <T> matchingEvidence(lookup: () -> T): T = try {
         lookup()
     } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
     } catch (_: Exception) {
-        null
+        throw TaggedArchivistException(ArchivistFailure.COMPARISON,
+            IllegalStateException("Scanner comparison could not complete"))
     }
 
     /** Recorded scope as the scanner applies it: the companion resolved to
@@ -1699,8 +1726,8 @@ object Archivist {
         /** What the section's lookup found (Stage 6B.2); its Pending and
          *  Archived matches are shown to the AI (Stage 6B.3). */
         sectionMatches: List<ScannerMatch> = emptyList(),
-        /** Told how many tokens of earlier text this request carries. */
-        earlierSent: (Int) -> Unit = {}
+        /** Earlier rows actually included after the request budget check. */
+        earlierSent: (List<ScanSourceRow>) -> Unit = {}
     ): ParsedChunk {
         val rows = requestChunk.rows
         val chatId = rows.first().chatId
@@ -1719,13 +1746,15 @@ object Archivist {
         } else {
             val retrievalScope = reconciliationScope(store, prefs, scene)
             var retrievalDiag: Librarian.RetrievalDiagnostics? = null
-            val retrieved = Librarian.getInstance(context).searchForReconciliation(
-                scope = retrievalScope,
-                queryWindows = ArchivistPrompt.retrievalWindows(rows),
-                candidateCeiling = ArchivistRuntimeProtocol.MAX_RETRIEVAL_CANDIDATES,
-                selectedProjectId = scene.projectId?.takeIf { !scene.isRoleplay },
-                diag = { retrievalDiag = it }
-            )
+            val retrieved = matchingEvidence {
+                Librarian.getInstance(context).searchForReconciliation(
+                    scope = retrievalScope,
+                    queryWindows = ArchivistPrompt.retrievalWindows(rows),
+                    candidateCeiling = ArchivistRuntimeProtocol.MAX_RETRIEVAL_CANDIDATES,
+                    selectedProjectId = scene.projectId?.takeIf { !scene.isRoleplay },
+                    diag = { retrievalDiag = it }
+                )
+            }
             retrievalDiag?.takeIf { !it.semantic }?.let { d ->
                 MemoryLog.log(
                     context, "Archivist", "info",
@@ -1838,7 +1867,7 @@ object Archivist {
             rendered = sectionOnly
             renderedTranscriptTokens = IncludeTextPolicy.estimateTokens(rendered.text)
         }
-        earlierSent(if (rendered === sectionOnly) 0 else earlier.sumOf { IncludeTextPolicy.estimateTokens(it.text) })
+        earlierSent(if (rendered === sectionOnly) emptyList() else earlier)
         if (verifiedContextTokens != null && renderedTranscriptTokens > safeTranscriptTarget) {
             throw ArchivistShrinkRequiredException(
                 nextTargetTokens = safeTranscriptTarget,
@@ -1874,12 +1903,9 @@ object Archivist {
                     conversationData = rendered.text + protocolText,
                     model = model,
                     temperature = temperature,
-                    transport = modelTransport
+                    transport = modelTransport,
+                    messageNumbers = rows.mapNotNull { it.messageNumber }.toSet()
                 )
-                if (parsed.dropped > 0) {
-                    MemoryLog.log(context, "Archivist", "warn",
-                        "chat=$chatId: ${parsed.dropped} proposal(s) failed validation and were dropped")
-                }
                 val unresolvedIds = HashSet<Int>()
                 val (operations, unresolved) = WorkingDraftEdits.resolve(
                     parsed.draftEdits, parsed.withdrawnDrafts, protocol.draftIdByRef,
@@ -1896,6 +1922,12 @@ object Archivist {
                     },
                     unresolvedIds = unresolvedIds
                 )
+                // A preserved alternative can still be reviewed. A lost edit
+                // or withdrawal cannot be counted as a successful section.
+                if (unresolved.second > unresolved.first.size) {
+                    throw TaggedArchivistException(ArchivistFailure.INCOMPLETE,
+                        IllegalArgumentException("Unresolved scanner operations: ${unresolved.second}"))
+                }
                 ParsedChunk(
                     drafts = SectionDraftChanges(
                         operations = operations,
@@ -1908,7 +1940,7 @@ object Archivist {
                     ),
                     rules = parsed.rules,
                     covered = CoveredEntries.validate(parsed.alreadyCovered, protocol.memoryIdByAlias, rows) { id ->
-                        shownRecords[id]?.let { MemoryDependencies.of(it, MemoryStore.draftRejectionHash(it.content)) }
+                        checkNotNull(shownRecords[id]).let { MemoryDependencies.of(it, MemoryStore.draftRejectionHash(it.content)) }
                     }
                 )
             }
@@ -2294,7 +2326,7 @@ object Archivist {
                         ArchivistRequestExecutor.COMPARISON_ATTEMPT
                     )
                 )
-                ScanComparisonRequest.coveredPairs(raw, rendered, pairs.map { it.draftId to it.memoryId }.toSet())
+                ScanComparisonRequest.completeDecisions(raw, rendered, pairs.map { it.draftId to it.memoryId }.toSet())
             },
             rank = { units, limit ->
                 val raw = transport.complete(
@@ -2317,14 +2349,17 @@ object Archivist {
         val prepared = filed.prepared
         val filedUnits = filed.units
         val keptForReview = filedUnits.count { unit ->
-            unit.size > 1 || unit.any { v -> drafts[v.index].let { it.unresolvedEdit || it.alternativeOf.isNotEmpty() } }
+            unit.size > 1 || unit.any { v ->
+                val draft = drafts[v.index]
+                draft.unresolvedEdit || draft.alternativeOf.isNotEmpty() || draft.id in plan.failedComparisonIds
+            }
         }
         val logLines = buildList {
             if (plan.covered.isNotEmpty()) {
                 add("${plan.covered.size} repeated suggestion(s) not filed; already covered by saved memories")
             }
             if (plan.comparisonFailedDrafts > 0) {
-                add("comparison request failed; ${plan.comparisonFailedDrafts} suggestion(s) filed for review with their matches")
+                add("comparison incomplete for ${plan.comparisonFailedDrafts} suggestion(s); retained for review subject to the suggestion limit")
             }
             if (plan.rankingFailed) add("ranking request failed; suggestions ranked on the device")
         }
@@ -2338,7 +2373,7 @@ object Archivist {
     /**
      * Validates proposals for filing, in order: placement and Type resolved,
      * exact duplicates of existing memories and of earlier proposals counted,
-     * previously discarded wording and malformed candidates left out.
+     * previously discarded wording left out. Invalid candidates abort filing.
      */
     private fun validateMemoryDrafts(
         context: Context,
@@ -2459,15 +2494,9 @@ object Archivist {
                 )
             }
             when (filingResult) {
-                is CandidateResult.Invalid -> {
-                    // A malformed candidate (e.g. a companion-scoped draft with no
-                    // resolvable companion target) is quarantined, never filed as
-                    // the wrong kind of memory (item 5).
-                    MemoryLog.log(
-                        context, "Archivist", "info",
-                        "chat=${conversation.chatId}: candidate quarantined (${filingResult.error}) — not filed"
-                    )
-                }
+                is CandidateResult.Invalid -> throw TaggedArchivistException(
+                    ArchivistFailure.INCOMPLETE, IllegalArgumentException("Invalid scanner candidate: ${filingResult.error}")
+                )
                 is CandidateResult.Valid -> valid.add(ValidDraft(index, d, candidate, filingResult.candidate))
             }
         }
