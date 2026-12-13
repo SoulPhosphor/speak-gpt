@@ -617,4 +617,59 @@ class ArchivistRequestExecutorTest {
         )
         assertEquals(null, answer)
     }
+
+    @Test fun wrongEnvelopeRequiresRepairEvenBesideAnEmptyArray() = runBlocking {
+        val protocol = ArchivistRuntimeProtocol.create(emptyScene, emptyList(), emptyList())
+        val row = """{"content":"Tea only on Sundays","scope":"real_life"}"""
+        for (bad in listOf("{}", """{"memory":[$row]}""", """{"memories":"wrong"}""",
+            """{"memories":[],"memory":[$row]}""", """{"memories":[],"draft_edits":null}""",
+            """{"already_covered":[{"messages":[1],"memory_ref":"M9"}]}""",
+            """{"memories":[{"content":null,"scope":"real_life"}]}""")) {
+            var calls = 0
+            val result = execute(protocol, "tea") {
+                if (++calls == 1) bad else """{"memories":[$row]}"""
+            }
+            assertEquals(2, calls)
+            assertEquals("Tea only on Sundays", result.memories.single().content)
+        }
+    }
+
+    @Test fun partialOrOverflowingFinalSectionCannotAdvanceTheBookmark() = runBlocking {
+        val protocol = ArchivistRuntimeProtocol.create(emptyScene, emptyList(), emptyList())
+        val row = """{"content":"No tea now","scope":"real_life"}"""
+        for (rows in listOf(List(7) { row } + listOf("null", "{}", """{"content":"tea","scope":"oops"}"""),
+            List(41) { row })) {
+            var bookmark = "before"
+            var calls = 0
+            try {
+                FrozenChatRangeExecutor.executeWithStaged(
+                    chunks = listOf("early", "late"),
+                    analyzeChunk = { chunk, _ ->
+                        execute(protocol, chunk) {
+                            calls++
+                            if (chunk == "early") """{"memories":[]}"""
+                            else """{"memories":[${rows.joinToString()}]}"""
+                        }
+                    },
+                    commit = { bookmark = "after" }
+                )
+            } catch (failure: TaggedArchivistException) {
+                assertEquals(ArchivistFailure.UNREADABLE, failure.failure)
+            }
+            assertEquals("before", bookmark)
+            assertEquals(3, calls)
+        }
+    }
+
+    @Test fun explicitEmptyAndEditOnlyAreSingleCallAnswers() = runBlocking {
+        val protocol = ArchivistRuntimeProtocol.create(emptyScene, emptyList(), emptyList())
+        var calls = 0
+        assertTrue(execute(protocol, "nothing") { calls++; """{"memories":[]}""" }.memories.isEmpty())
+        val edit = execute(protocol, "change") {
+            calls++
+            """{"draft_edits":[{"replaces":["D1"],"content":"Only on Sundays now"}]}"""
+        }
+        assertEquals("Only on Sundays now", edit.draftEdits.single().content)
+        assertEquals(2, calls)
+    }
 }
