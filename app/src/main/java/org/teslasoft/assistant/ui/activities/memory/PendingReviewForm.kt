@@ -1,5 +1,7 @@
 package org.teslasoft.assistant.ui.activities.memory
 
+import org.teslasoft.assistant.preferences.memory.CompanionSharingDefaults
+import org.teslasoft.assistant.preferences.memory.CompanionSharing
 import android.view.View
 import android.widget.EditText
 import android.widget.TextView
@@ -75,7 +77,9 @@ internal class PendingReviewForm(
         scope.setOnClickListener {
             AppDropdown.show(scope, ReviewFormOptions.scopes.map { context.getString(ReviewFormOptions.scopeLabel(it)) },
                 ReviewFormOptions.scopes.indexOf(record.scope)) { i ->
-                update(withTargets(record.copy(scope = ReviewFormOptions.scopes[i]), emptyList()))
+                val next = ReviewFormOptions.scopes[i]
+                if (next != record.scope) update(withTargets(record.copy(scope = next,
+                    sharing = if (next == "companion") CompanionSharingDefaults.read(context) else CompanionSharing()), emptyList()))
                 refreshControls()
             }
         }
@@ -120,6 +124,14 @@ internal class PendingReviewForm(
         importance.text = signed(record.importance)
         AppDropdown.sizeToOptions(importance, (-2..3).map(::signed)) { view.width }
         field<View>(R.id.review_targets_section).visibility = if (record.scope in options.targets) View.VISIBLE else View.GONE
+        val section = field<View>(R.id.sharing_section)
+        val owned = record.scope == "companion"
+        field<TextView>(R.id.review_owner_heading).setText(if (owned) R.string.sharing_belongs else R.string.pending_review_associated)
+        field<View>(R.id.review_targets).visibility = if (owned && targets().isNotEmpty()) View.GONE else View.VISIBLE
+        if (owned) CompanionSharingForm.bind(section, record.sharing,
+            options.targets["companion"].orEmpty().filterKeys { it !in options.unavailableCompanions },
+            record.companionIds) { update(record.copy(sharing = it)) }
+        else section.visibility = View.GONE
         val group = field<ChipGroup>(R.id.review_target_chips)
         group.removeAllViews()
         targets().forEach { id ->
@@ -135,6 +147,7 @@ internal class PendingReviewForm(
         "campaign" -> record.campaignIds; "rp_character" -> record.roleplayCharacterIds; else -> emptyList()
     }
     private fun withTargets(m: MemoryRecord, ids: List<String>) = m.copy(
+        sharing = m.sharing.copy(readers = m.sharing.readers - ids.toSet()),
         companionIds = if (m.scope == "companion") ids else emptyList(),
         projectIds = if (m.scope == "project") ids else emptyList(),
         worldIds = if (m.scope == "world") ids else emptyList(),

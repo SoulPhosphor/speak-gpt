@@ -437,6 +437,19 @@ data class MemoryTypeRecord(
     val createdAt: String
 )
 
+/** Owners stay in memory_companions. A reader never becomes an owner. */
+data class CompanionSharing(
+    val category: String = "history",
+    val audience: String = "private",
+    val readers: List<String> = emptyList()
+) {
+    fun normalized() = CompanionSharing(
+        if (category == "profile") "profile" else "history",
+        audience.takeIf { it == "selected" || it == "all" } ?: "private",
+        if (audience == "selected") readers.filter { it.isNotBlank() }.distinct().sorted() else emptyList()
+    )
+}
+
 data class MemoryRecord(
     val memoryId: String,
     // Primary scope category (owner_approved_rules §1/§2): global | real_life |
@@ -484,7 +497,8 @@ data class MemoryRecord(
      *  [MemoryStore.exportData] and backup parsing so sources ride the memory
      *  backup; ordinary reads load them separately with
      *  [MemoryStore.memorySources]. Never sent to a model or embedded. */
-    val sources: List<MemorySource> = emptyList()
+    val sources: List<MemorySource> = emptyList(),
+    val sharing: CompanionSharing = CompanionSharing()
 )
 
 data class ModeRecord(
@@ -868,7 +882,8 @@ data class RetrievableMemory(
     // creation — a corrected memory must outrank its obsolete peers.
     val updatedAt: String? = null,
     /** The memory's vibe, sent with it to the AI. Never used for matching. */
-    val vibe: String = ""
+    val vibe: String = "",
+    val attribution: String = ""
 )
 
 /**

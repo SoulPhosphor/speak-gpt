@@ -76,7 +76,8 @@ object ArchivistResponseParser {
          * can never silently fall through to a different target. */
         val unresolvedTargetReference: Boolean = false,
         /** The exact stamped scene of the request that produced this draft. */
-        val scene: ArchivistSceneContext? = null
+        val scene: ArchivistSceneContext? = null,
+        val companionCategory: String = "history"
     )
 
     data class DraftRule(val text: String)
@@ -212,6 +213,7 @@ object ArchivistResponseParser {
                         content = content,
                         scope = scope,
                         typeIdSuggestion = typeIdSuggestion,
+                        companionCategory = if (scope == "companion" && o.optString("companion_category") == "profile") "profile" else "history",
                         tags = tags,
                         targetName = legacyTargetName,
                         targetIds = resolvedTargets,

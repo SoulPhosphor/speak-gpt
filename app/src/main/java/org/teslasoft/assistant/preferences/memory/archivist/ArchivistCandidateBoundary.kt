@@ -106,6 +106,7 @@ object ArchivistCandidateBoundary {
         put("content", draft.content)
         put("scope", draft.scope)
         put("type_id", draft.typeIdSuggestion)
+        if (draft.scope == "companion") put("companion_category", draft.companionCategory)
         put("tags", JSONArray(draft.tags))
         put("target_ids", JSONArray(draft.targetIds))
         put("related_existing_memory_ids", JSONArray(draft.relatedExistingMemoryIds))
@@ -140,6 +141,7 @@ object ArchivistCandidateBoundary {
         ArchivistResponseParser.DraftMemory(
             content = o.getString("content"),
             scope = o.getString("scope"),
+            companionCategory = if (o.optString("companion_category") == "profile") "profile" else "history",
             typeIdSuggestion = o.optString("type_id", "").takeIf { it.isNotBlank() && it != "null" },
             tags = strings(o.optJSONArray("tags")),
             targetName = o.optString("target_name", "").takeIf { it.isNotBlank() },

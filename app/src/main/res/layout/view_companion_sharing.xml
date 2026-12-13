@@ -1,0 +1,20 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/sharing_section" style="@style/Widget.App.PendingReview.Stack"
+    android:layout_marginTop="12dp" android:visibility="gone">
+    <LinearLayout android:id="@+id/sharing_kind_section" style="@style/Widget.App.PendingReview.Stack">
+        <TextView style="@style/Widget.App.Dropdown.CanonicalLabel" android:text="@string/sharing_category" android:labelFor="@+id/sharing_kind" />
+        <TextView android:id="@id/sharing_kind" style="@style/Widget.App.Dropdown.CanonicalValue" android:layout_width="match_parent" />
+    </LinearLayout>
+    <TextView android:id="@+id/sharing_description" style="@style/Widget.App.Screen.Intro" />
+    <TextView android:id="@+id/sharing_heading" style="@style/Widget.App.Dropdown.CanonicalLabel" android:text="@string/sharing_available" android:labelFor="@+id/sharing_mode" />
+    <TextView android:id="@id/sharing_mode" style="@style/Widget.App.Dropdown.CanonicalValue" android:layout_width="match_parent" />
+    <TextView android:id="@+id/sharing_explanation" style="@style/Widget.App.Screen.Intro" />
+    <LinearLayout android:id="@+id/sharing_selected_section" style="@style/Widget.App.PendingReview.Stack">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+            <TextView android:id="@+id/sharing_picker" style="@style/Widget.App.Dropdown.CanonicalValue" android:layout_width="0dp" android:layout_weight="1" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/sharing_add_button" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="@string/sharing_add" android:textAllCaps="false" />
+        </LinearLayout>
+        <com.google.android.material.chip.ChipGroup android:id="@+id/sharing_chips" style="@style/Widget.App.Chip.Group" />
+    </LinearLayout>
+</LinearLayout>

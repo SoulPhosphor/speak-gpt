@@ -10,10 +10,11 @@
         </LinearLayout>
     </LinearLayout>
     <LinearLayout android:id="@+id/review_targets_section" style="@style/Widget.App.PendingReview.Stack">
-        <TextView style="@style/Widget.App.PendingReview.Label" android:text="@string/pending_review_associated" android:labelFor="@+id/review_targets" />
+        <TextView style="@style/Widget.App.PendingReview.Label" android:id="@+id/review_owner_heading" android:text="@string/pending_review_associated" android:labelFor="@+id/review_targets" />
         <TextView android:id="@id/review_targets" style="@style/Widget.App.Dropdown.CanonicalValue" android:layout_width="match_parent" android:text="@string/mem_dropdown_select" />
         <com.google.android.material.chip.ChipGroup android:id="@+id/review_target_chips" style="@style/Widget.App.Chip.Group" />
     </LinearLayout>
+            <include layout="@layout/view_companion_sharing" />
     <TextView style="@style/Widget.App.PendingReview.Label" android:text="@string/memory_field_title" android:labelFor="@+id/review_title" />
     <EditText android:id="@id/review_title" style="@style/Widget.App.PendingReview.TitleField" android:inputType="textCapSentences|textMultiLine" />
     <TextView style="@style/Widget.App.PendingReview.Label" android:text="@string/mem_edit_label_content" android:labelFor="@+id/review_body" />

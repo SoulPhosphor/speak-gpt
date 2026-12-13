@@ -109,6 +109,7 @@ object MemoryCategoryPlanner {
                 clearMissing("supersedes", memoryIds) { cleared++ }
             } }
             cleared += filterJoin(tables, "memory_companions", "memory_id", memoryIds, "companion_id", references.companions)
+            cleared += filterJoin(tables, "memory_readers", "memory_id", memoryIds, "companion_id", references.companions)
             cleared += filterJoin(tables, "memory_entities", "memory_id", memoryIds, "entity_id", entityIds)
             cleared += filterJoin(tables, "memory_worlds", "memory_id", memoryIds, "world_id", references.worlds)
             cleared += filterJoin(tables, "memory_campaigns", "memory_id", memoryIds, "campaign_id", references.campaigns)

@@ -56,7 +56,7 @@ object ManualMemoryPriority {
         }
         return AssembledMemory(
             memoryId = m.memoryId,
-            content = m.content,
+            content = m.attribution + m.content,
             handling = handling,
             neverAssume = neverAssume,
             score = score,

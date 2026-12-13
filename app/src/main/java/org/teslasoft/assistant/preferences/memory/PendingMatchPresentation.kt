@@ -131,7 +131,7 @@ object PendingMatchPresentation {
      */
     fun reviewFingerprint(record: MemoryRecord): String = listOf(
         record.status, record.content, record.scope, record.typeId.orEmpty(),
-        record.tagsJson, record.importance.toString(), record.title, record.vibe,
+        record.tagsJson, record.importance.toString(), record.title, record.vibe, record.sharing.normalized().toString(),
         record.worldIds.sorted().joinToString(","),
         record.roleplayCharacterIds.sorted().joinToString(","),
         record.campaignIds.sorted().joinToString(","),
