@@ -812,6 +812,32 @@ class MemoryStoreInstrumentedTest {
     /* --------------- Phase 2: companion memory isolation (item 5) ----------- */
 
     @Test
+    fun reviewingADraftChangesItsAudienceOnlyWhenApproved() {
+        val store = open(freshDbName())
+        store.insertCompanion(companion("a", "Ash"))
+        store.insertCompanion(companion("b", "Blue"))
+        val pending = mem("pending-name", "companion", status = "draft", companionIds = listOf("a"))
+        store.insertPendingMemory(pending, generated = true)
+        val review = PendingReviewStorage(store)
+        val initial = requireNotNull(review.open(pending.memoryId))
+        assertEquals(CompanionSharing(), initial.edited.sharing)
+        val selection = CompanionSharing("profile", "selected", listOf("b"))
+        val edited = review.write(initial.copy(edited = initial.edited.copy(sharing = selection)))
+        assertEquals(edited, PendingReviewStorage(store).read(pending.memoryId))
+        val scope = RetrievalScope("b", null, null, null)
+        assertTrue(store.activeMemoriesForScope(scope).isEmpty())
+        assertEquals(CompanionSharing(), store.getMemory(pending.memoryId)!!.sharing)
+        assertTrue(store.resolvePendingReview(edited, review.libraryVersion(), emptySet(), emptySet(),
+            fits = { true }) is MemoryStore.ResolutionResult.Applied)
+        assertEquals(selection, store.getMemory(pending.memoryId)!!.sharing)
+        assertEquals(pending.memoryId, store.activeMemoriesForScope(scope).single().memoryId)
+        store.deleteCompanion("b", deleteMemories = true)
+        val retained = requireNotNull(store.getMemory(pending.memoryId))
+        assertTrue(retained.sharing.readers.isEmpty())
+        assertEquals(listOf("a"), retained.companionIds)
+    }
+
+    @Test
     fun readersGetAttributionButNeverOwnershipOrScannerAccess() {
         val store = open(freshDbName())
         store.insertCompanion(companion("a", "Ash"))
