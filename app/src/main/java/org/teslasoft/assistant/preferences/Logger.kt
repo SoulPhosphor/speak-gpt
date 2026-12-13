@@ -47,9 +47,10 @@ class Logger {
             Thread(task, "encrypted-log-writer")
         }
 
-        /**
-         * Get crash log
-         * */
+        private val diagnosticRedactor by lazy {
+            org.teslasoft.assistant.logexport.LogExportRedactor(emptyList())
+        }
+
         fun getCrashLog(context: Context) : String {
             return readLog(context, "crash")
         }
@@ -153,9 +154,8 @@ class Logger {
         /**
          * Memory Usage Log — the app-wide memory-footprint heartbeat and
          * trim/low-memory lines, split out of the old shared Performance Log
-         * (owner spec, July 23 2026) into its own channel. Fed only while
-         * "Memory usage logging" is on. Same no-migration note as the Whisper
-         * channel above.
+         * into its own channel. Low-memory kills are reported even when
+         * periodic sampling is off.
          * */
         fun getMemoryUsageLog(context: Context) : String {
             return readLog(context, "memory_usage")
@@ -531,7 +531,7 @@ class Logger {
                 "Provider Error Type: ${providerErrorType ?: "Not Reported"}\n" +
                 "Content Filter Side: ${contentFilterSide ?: "Not Reported"}\n" +
                 "Attempt ID: ${attemptId ?: "Not Reported"}\n\n\n"
-            retentionFor(context, "provider_fail")?.let { DiagnosticLogs.append(context, "provider_fail", entry, it) }
+            retentionFor(context, "provider_fail")?.let { DiagnosticLogs.append(context, "provider_fail", diagnosticRedactor.text(entry), it) }
         }
 
         /**
@@ -546,7 +546,7 @@ class Logger {
         fun logResponseLifecycle(context: Context, body: String) {
             val timestamp = LocalDateTime.now().format(LOG_TIME_FORMAT)
             val entry = "[$timestamp]\n$body\n\n\n"
-            retentionFor(context, "response_lifecycle")?.let { DiagnosticLogs.append(context, "response_lifecycle", entry, it) }
+            retentionFor(context, "response_lifecycle")?.let { DiagnosticLogs.append(context, "response_lifecycle", diagnosticRedactor.text(entry), it) }
         }
 
         /**
@@ -678,6 +678,31 @@ class Logger {
             return entries.mapIndexed { i, entry ->
                 keys[i]?.let { joinedByMinute.getValue(it) } ?: entry
             }
+        }
+
+        /** Collapse exact repeated reports only in the viewer. Distinct traces, IDs
+         * and timestamps must remain independently visible and exportable. */
+        internal fun repeatedRows(entries: List<String>, visible: List<Int>): List<Pair<Int, Int>> {
+            val counts = linkedMapOf<String, Pair<Int, Int>>()
+            for (index in visible) {
+                val entry = entries[index]
+                val previous = counts[entry]
+                counts[entry] = if (previous == null) index to 1 else previous.first to previous.second + 1
+            }
+            return counts.values.toList()
+        }
+
+        private val errorStart = Regex("""^\[[^\r\n\]]+] \[[^\r\n\]]+] \[ERROR] +""")
+
+        internal fun errorHeadline(entry: String): IntRange? {
+            val line = entry.substringBefore('\n')
+            val kill = "killed by the system to free memory"
+            if ("[ProcessExit]" in line) {
+                val start = line.indexOf(kill)
+                if (start >= 0) return start until start + kill.length
+            }
+            val start = errorStart.find(line)?.value?.length ?: return null
+            return (start until line.length).takeUnless { it.isEmpty() }
         }
 
         private val SECONDS_FIELD = Regex("""(\d{1,2}:\d{2}):\d{2}""")
@@ -857,13 +882,13 @@ class Logger {
          * The persistent channels one ProcessExit report is written to, in
          * order. The lifecycle record goes to System Logs only while that log
          * is on — never to the Voice Debug Log any more. An app-breaking exit
-         * ALSO goes to the Error Log regardless of the toggle, exactly as
-         * before. Pure so the routing is unit-tested.
+         * goes to Memory Usage for a low-memory kill, otherwise Error,
+         * regardless of the toggle.
          */
-        internal fun processExitChannels(systemLogging: Boolean, appBreaking: Boolean): List<String> {
+        internal fun processExitChannels(systemLogging: Boolean, appBreaking: Boolean, lowMemory: Boolean = false): List<String> {
             val channels = ArrayList<String>(2)
             if (systemLogging) channels.add(SYSTEM_LOG_TYPE)
-            if (appBreaking) channels.add("crash")
+            if (appBreaking) channels.add(if (lowMemory) "memory_usage" else "crash")
             return channels
         }
 
@@ -993,7 +1018,7 @@ class Logger {
             val level = if (isAbnormalExitReason(info.reason)) "warning" else "info"
             val appBreaking = isAppBreakingExit(info.reason)
             val channels = processExitChannels(
-                Preferences.getPreferences(context, "").getSystemLogging(), appBreaking
+                Preferences.getPreferences(context, "").getSystemLogging(), appBreaking, info.reason == ApplicationExitInfo.REASON_LOW_MEMORY
             )
             if (SYSTEM_LOG_TYPE in channels) {
                 // This runs on the launch after the exit, so "now" is the
@@ -1015,7 +1040,7 @@ class Logger {
             // deliberately NOT copied here — CrashHandler already writes those
             // with a full stack trace, so duplicating them would only bury the
             // Error Log.
-            if ("crash" in channels) {
+            if (appBreaking) {
                 val errorLevel = when (info.reason) {
                     // Memory / resource kills are environmental, not code
                     // faults, so they are warnings; a freeze or native crash
@@ -1026,7 +1051,15 @@ class Logger {
                 }
                 val trace = readMainThreadTrace(info)
                 val errorMessage = if (trace != null) "$message\nMain thread at termination:\n$trace" else message
-                log(context, "crash", "ProcessExit", errorLevel, errorMessage)
+                if ("memory_usage" in channels) {
+                    // Keep the kill beside the last samples even after an hours-later restart.
+                    retentionFor(context, "memory_usage")?.let { retention ->
+                        DiagnosticLogs.append(context, "memory_usage",
+                            "[$whenStr] [ProcessExit] [WARNING] $errorMessage\n", retention)
+                    }
+                } else {
+                    log(context, "crash", "ProcessExit", errorLevel, errorMessage)
+                }
             }
         }
 

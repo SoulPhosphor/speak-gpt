@@ -25,6 +25,21 @@ import java.time.ZoneId
 /** The memory lines added to a "killed by the system to free memory" entry. */
 class LoggerMemoryKillTest {
 
+    @Test fun memoryKillAndErrorHeadlineStandOutWithoutColoringTheTrace() {
+        assertEquals(listOf("memory_usage"), Logger.processExitChannels(false, true, true))
+        assertEquals(listOf(Logger.SYSTEM_LOG_TYPE, "memory_usage"), Logger.processExitChannels(true, true, true))
+        val kill = "[2026-12-01 3:00 PM] [ProcessExit] [WARNING] previous exit: killed by the system to free memory\nSamples"
+        assertEquals("killed by the system to free memory", kill.substring(Logger.errorHeadline(kill)!!))
+        val freeze = "[2026-12-01 3:00 PM] [ScreenFreeze] [ERROR] Screen stopped responding\nStack"
+        assertEquals("Screen stopped responding", freeze.substring(Logger.errorHeadline(freeze)!!))
+        assertNull(Logger.errorHeadline(freeze.replace("[ERROR]", "[INFO]")))
+    }
+
+    @Test fun onlyIdenticalReportsCollapseForDisplay() {
+        val entries = listOf("[3:00] failed", "[3:00] failed\ntrace", "[3:00] failed", "[3:01] failed")
+        assertEquals(listOf(0 to 2, 1 to 1, 3 to 1), Logger.repeatedRows(entries, entries.indices.toList()))
+    }
+
     private val zone = ZoneId.of("America/Detroit")
     private fun ms(text: String) = LocalDateTime.parse(text).atZone(zone).toInstant().toEpochMilli()
     private val snapshot = "uptime=28m pss=1525MB heap=137/256/256MB native=1552/1596MB | whisper=small.en handsFreeService=true"

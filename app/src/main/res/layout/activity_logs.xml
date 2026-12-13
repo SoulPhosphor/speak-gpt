@@ -131,50 +131,36 @@
         app:layout_constraintStart_toEndOf="@+id/btn_clear_log"
         app:layout_constraintTop_toTopOf="@+id/btn_clear_log" />
 
-    <ScrollView
+    <LinearLayout
+        android:id="@+id/row_newest_first"
+        style="@style/Widget.App.Row.Toggle"
+        android:layout_marginHorizontal="24dp"
+        android:layout_width="0dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/log_search_panel">
+
+        <LinearLayout style="@style/Widget.App.Row.TextColumn">
+
+            <TextView
+                android:id="@+id/newest_first_title"
+                style="@style/Widget.App.Row.Title"
+                android:text="@string/logs_newest_first" />
+        </LinearLayout>
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switch_newest_first"
+            style="@style/Widget.App.Row.Switch" />
+    </LinearLayout>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/log_entries"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_marginTop="16dp"
+        android:layout_marginHorizontal="24dp"
         android:layout_marginBottom="16dp"
-        app:layout_constraintBottom_toTopOf="@+id/btn_clear_log"
+        app:layout_constraintBottom_toTopOf="@id/btn_clear_log"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/log_search_panel">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
-
-            <!-- Log ordering control. A toggle-row line (title + switch, no
-                 subtitle) that scrolls away with the log rather than pinning to
-                 the top. On = newest entry first (the default); the choice is
-                 remembered app-wide. -->
-            <LinearLayout
-                android:id="@+id/row_newest_first"
-                style="@style/Widget.App.Row.Toggle"
-                android:layout_marginHorizontal="24dp">
-
-                <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
-                    <TextView
-                        android:id="@+id/newest_first_title"
-                        style="@style/Widget.App.Row.Title"
-                        android:text="@string/logs_newest_first" />
-                </LinearLayout>
-
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/switch_newest_first"
-                    style="@style/Widget.App.Row.Switch" />
-            </LinearLayout>
-
-            <!-- One view_log_entry per log entry, built by LogsActivity. -->
-            <LinearLayout
-                android:id="@+id/log_entries"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="24dp"
-                android:orientation="vertical" />
-        </LinearLayout>
-    </ScrollView>
+        app:layout_constraintTop_toBottomOf="@id/row_newest_first" />
 </androidx.constraintlayout.widget.ConstraintLayout>

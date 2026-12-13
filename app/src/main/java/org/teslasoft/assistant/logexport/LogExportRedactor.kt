@@ -39,5 +39,5 @@ class LogExportRedactor(secrets: Collection<String>) {
         else -> value
     }
     fun record(record: ExportRecord) = record.copy(raw = record.raw?.let(::text),
-        tag = record.tag?.let(::text), fields = record.fields?.let(::json))
+        originalTimestamp = record.originalTimestamp?.let(::text), tag = record.tag?.let(::text), fields = record.fields?.let(::json))
 }

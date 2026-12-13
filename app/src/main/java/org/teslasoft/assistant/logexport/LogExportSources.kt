@@ -2,7 +2,7 @@ package org.teslasoft.assistant.logexport
 
 import android.content.Context
 import org.json.JSONArray
-import org.json.JSONObject
+import org.teslasoft.assistant.preferences.ModelEndpointStateGenerationStore
 import org.teslasoft.assistant.R
 import org.teslasoft.assistant.preferences.EncryptedPreferences
 import org.teslasoft.assistant.preferences.Logger
@@ -62,10 +62,17 @@ object LogExportSources {
         return Capture(records, unavailable)
     }
 
+    class CredentialUnavailable : Exception()
+
     /** Exact stored credentials supplement credential-shaped redaction, including nonstandard keys. */
     fun redactor(context: Context): LogExportRedactor {
-        val endpoints = EncryptedPreferences.snapshotStrings(context, "api_endpoint")
-        val legacy = EncryptedPreferences.snapshotStrings(context, "api")
-        return LogExportRedactor(endpoints.filterKeys { it.endsWith("_api_key") }.values + listOfNotNull(legacy["api_key"]))
+        // EncryptedSharedPreferences.all tries to decrypt plaintext endpoint definitions too.
+        val ids = ModelEndpointStateGenerationStore.get(context).credentialIdsForExport()
+        return redactor(ids) { file, key ->
+            EncryptedPreferences.getEncryptedPreferenceOrNull(context, file, key) ?: throw CredentialUnavailable()
+        }
     }
+
+    internal fun redactor(ids: Set<String>, read: (String, String) -> String): LogExportRedactor =
+        LogExportRedactor(ids.map { read("api_endpoint", it + "_api_key") } + read("api", "api_key"))
 }

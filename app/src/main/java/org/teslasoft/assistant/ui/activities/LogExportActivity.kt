@@ -28,6 +28,7 @@ import java.util.Locale
 class LogExportActivity : SettingsPageActivity() {
     private lateinit var model: LogExportViewModel
     private var rendering = false
+    private var errorDialog: Dialog? = null
     private var readyDialog: Dialog? = null
     private val choices = mutableMapOf<String, MaterialCheckBox>()
     private val units = listOf(R.string.export_minutes, R.string.export_hours, R.string.export_days)
@@ -62,6 +63,9 @@ class LogExportActivity : SettingsPageActivity() {
         findViewById<RadioGroup>(R.id.export_range_choices).setOnCheckedChangeListener { _, id ->
             if (!rendering) model.update(model.current.options.copy(allRecords = id == R.id.export_all))
         }
+        findViewById<EditText>(R.id.export_filter).doAfterTextChanged {
+            if (!rendering) model.update(model.current.options.copy(filter = it.toString()))
+        }
         findViewById<EditText>(R.id.export_duration).doAfterTextChanged { text ->
             if (!rendering) model.update(model.current.options.copy(duration = text.toString()))
         }
@@ -92,8 +96,13 @@ class LogExportActivity : SettingsPageActivity() {
         model.state.observe(this, ::render)
     }
 
-    override fun onResume() { super.onResume(); if (::model.isInitialized) model.refresh() }
-    override fun onDestroy() { readyDialog?.dismiss(); readyDialog = null; super.onDestroy() }
+
+    override fun onRestart() {
+        super.onRestart()
+        if (model.current.notice == null) model.refresh()
+    }
+
+    override fun onDestroy() { errorDialog?.dismiss(); readyDialog?.dismiss(); readyDialog = null; super.onDestroy() }
 
     private fun render(state: LogExportViewModel.State) {
         rendering = true
@@ -101,6 +110,8 @@ class LogExportActivity : SettingsPageActivity() {
         choices.forEach { (id, box) -> box.isChecked = id in o.sources; box.isEnabled = !state.busy }
         findViewById<RadioGroup>(R.id.export_range_choices).check(if (o.allRecords) R.id.export_all else R.id.export_recent)
         findViewById<View>(R.id.export_period).visibility = if (o.allRecords) View.GONE else View.VISIBLE
+        val filter = findViewById<EditText>(R.id.export_filter)
+        if (filter.text.toString() != o.filter) filter.setText(o.filter)
         val duration = findViewById<EditText>(R.id.export_duration)
         if (duration.text.toString() != o.duration) duration.setText(o.duration)
         duration.error = if (!o.allRecords && o.durationMillis() == null) getString(R.string.export_invalid_duration) else null
@@ -122,6 +133,7 @@ class LogExportActivity : SettingsPageActivity() {
             }).joinToString("\n")
         val reason = LogExport.blockingReason(o, state.count)
         val notice = state.notice?.let { when (it) {
+            LogExportViewModel.Notice.EMPTY -> R.string.export_empty
             LogExportViewModel.Notice.READ_FAILED -> R.string.export_read_failed
             LogExportViewModel.Notice.EXPORT_FAILED -> R.string.export_failed
             LogExportViewModel.Notice.SAVE_FAILED -> R.string.export_save_failed
@@ -147,9 +159,22 @@ class LogExportActivity : SettingsPageActivity() {
             visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
         }
         setControlsEnabled(findViewById(R.id.export_configuration), !state.busy)
-        findViewById<MaterialButton>(R.id.export_action).isEnabled = !state.busy && !state.loading && reason == null &&
-            state.notice != LogExportViewModel.Notice.READ_FAILED && state.files.isEmpty()
+        findViewById<MaterialButton>(R.id.export_action).isEnabled = !state.busy && !state.loading &&
+            (reason == null || reason == LogExport.Block.EMPTY) &&
+            state.files.isEmpty()
         rendering = false
+        if (notice != null && state.detail != null && errorDialog == null && !isFinishing) {
+            val builder = MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
+                .setTitle(R.string.export_logs)
+                .setMessage(listOf(getString(notice), state.detail).filter { it.isNotBlank() }.joinToString("\n\n"))
+                .setPositiveButton(R.string.btn_ok) { _, _ -> model.acknowledge() }
+                .setOnCancelListener { model.acknowledge() }
+            if (state.notice == LogExportViewModel.Notice.READ_FAILED) {
+                builder.setNegativeButton(R.string.export_retry) { _, _ -> model.acknowledge(); model.refresh() }
+            }
+            errorDialog = builder.show().apply { setOnDismissListener { errorDialog = null } }
+            return
+        }
         if (state.files.isNotEmpty() && !state.busy && !state.picker && readyDialog == null) showFiles(state)
     }
 
@@ -177,7 +202,7 @@ class LogExportActivity : SettingsPageActivity() {
                     .addCategory(Intent.CATEGORY_OPENABLE).setType(LogExportFiles.mime(state.files.single()))
                     .putExtra(Intent.EXTRA_TITLE, state.files.single().name)
                 else Intent(Intent.ACTION_OPEN_DOCUMENT_TREE))
-            } catch (_: Exception) { model.pickerFailed() }
+            } catch (e: Exception) { model.pickerFailed(e) }
         }
         view.findViewById<MaterialButton>(R.id.export_ready_share).setOnClickListener {
             dialog.dismiss()
@@ -185,7 +210,7 @@ class LogExportActivity : SettingsPageActivity() {
             try {
                 startActivity(Intent.createChooser(LogExportFiles.share(this, state.files), getString(R.string.export_share_files)))
                 model.clearFiles() // A chooser launch is never reported as a successful delivery.
-            } catch (_: Exception) { model.shareFailed() }
+            } catch (e: Exception) { model.shareFailed(e) }
         }
         view.findViewById<MaterialButton>(R.id.export_ready_cancel).setOnClickListener {
             dialog.dismiss()

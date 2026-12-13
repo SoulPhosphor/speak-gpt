@@ -40,12 +40,46 @@ class LogExportTest {
         assertNull(options().copy(duration = "9223372036854775807", unit = ExportUnit.DAYS).durationMillis())
     }
 
-    @Test fun inclusiveBoundariesShareOneClockAcrossSources() {
+    @Test fun inclusiveBoundariesExcludeFutureTimes() {
         val records = listOf(-1_800_001L, -1_800_000L, -1L, 0L, 1L).mapIndexed { index, delta ->
             ExportRecord(if (index % 2 == 0) "event" else "crash", index, now.plusMillis(delta), "r$index")
         } + ExportRecord("event", 6, null, "undated")
-        assertEquals(listOf("r1", "r2", "r3"), LogExport.matching(records, options(), now).map { it.raw })
-        assertEquals(6, LogExport.matching(records, options().copy(allRecords = true, duration = "invalid"), now).size)
+        // Event ends one millisecond before crash. r0 is exactly on its own lower
+        // boundary. Both earlier entries and the future r4 must be excluded.
+        val outside = records + ExportRecord("event", 7, now.minusMillis(1_800_002), "before-event") +
+            ExportRecord("crash", 8, now.minusMillis(1_800_001), "before-crash")
+        assertEquals(listOf("r0", "r1", "r2", "r3"), LogExport.matching(outside, options(), now).map { it.raw })
+        assertEquals(8, LogExport.matching(outside, options().copy(allRecords = true, duration = "invalid"), now).size)
+    }
+
+    @Test fun idleSourcesUseSeparateLastActivityBeforeFiltering() {
+        val records = LogExport.parse("crash", """
+            [2026-12-01 2:59 PM] [ScreenFreeze] [ERROR] too early
+            [2026-12-01 3:00 PM] [ScreenFreeze] [ERROR] keep
+              stack line
+            [2026-12-01 3:30 PM] [Other] [INFO] end
+        """.trimIndent(), zone) + LogExport.parse("event", "[2026-12-01 8:30 AM] [Voice] [WARNING] keep", zone)
+        val later = Instant.parse("2026-12-01T18:00:00Z")
+        val options = options().copy(filter = "screenfreeze, [warning]")
+        val selected = LogExport.matching(records, options, later)
+        assertEquals(listOf("event", "crash"), selected.map { it.source })
+        assertTrue(selected.last().raw!!.contains("stack line"))
+        val snapshot = LogExport.Snapshot(later, options, selected, ids.associateWith { it }, zone,
+            "beta", "test", LogExport.latest(records, later))
+        val output = StringWriter()
+        LogExport.write(snapshot, ExportFormat.JSON, output)
+        val range = JSONObject(output.toString()).getJSONObject("metadata").getJSONObject("range").getJSONObject("by_log")
+        assertEquals("2026-12-01T15:00:00Z", range.getJSONObject("crash").getString("from_inclusive"))
+        assertEquals("2026-12-01T08:30:00Z", range.getJSONObject("event").getString("to_inclusive"))
+    }
+
+    @Test fun redactionReadsOnlyCredentialSlotsAndKeepsProfileLabels() {
+        val slots = mapOf("api_endpoint" to "work_api_key", "api" to "api_key")
+        val redact = LogExportSources.redactor(setOf("work")) { file, key ->
+            assertEquals(slots.getValue(file), key)
+            if (file == "api") "old-value" else "private-value"
+        }
+        assertEquals("Work [redacted] [redacted]", redact.text("Work private-value old-value"))
     }
 
     @Test fun localIsoAndLegacyHeadersPreserveAllBytesIncludingOrphansAndStackTraces() {
@@ -132,8 +166,15 @@ class LogExportTest {
         assertTrue(text.contains(stack))
         assertTrue(text.contains("stable-id"))
         assertTrue(rows.getJSONObject(1).getJSONObject("fields").getJSONArray("chats").getJSONObject(0).getBoolean("irreparable"))
-        assertEquals(1_800_000L, java.time.Duration.between(
-            Instant.parse(json.getJSONObject("metadata").getJSONObject("range").getString("from_inclusive")), now).toMillis())
+        val range = json.getJSONObject("metadata").getJSONObject("range")
+        assertFalse(range.has("from_inclusive"))
+        for (record in records) {
+            val window = range.getJSONObject("by_log").getJSONObject(record.source)
+            val end = Instant.parse(window.getString("to_inclusive"))
+            assertEquals(record.timestamp, end)
+            assertEquals(end.minusSeconds(1800), Instant.parse(window.getString("from_inclusive")))
+            assertTrue(text.contains(end.minusSeconds(1800).toString()))
+        }
     }
 
     @Test fun deletedCredentialSentinelsDoNotRedactDiagnosticNulls() {

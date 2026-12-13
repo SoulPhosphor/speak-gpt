@@ -38,9 +38,46 @@ class LogExportStateTest {
         assertEquals(1, reads.get()) // Changing a format reuses the newly loaded records.
     }
 
+    @Test fun previewOnlyReadsSelectedLogsAndEmptyExportsExplainWhy() {
+        val reads = mutableListOf<Set<String>>()
+        val model = LogExportViewModel(RuntimeEnvironment.getApplication(), SavedStateHandle()) { _, _, ids ->
+            reads.add(ids)
+            LogExportSources.Capture(emptyList(), emptySet())
+        }
+        model.initialize(null)
+        awaitPreview(model)
+        assertTrue(reads.isEmpty())
+        model.update(ExportOptions(setOf("memory_usage", "crash")))
+        awaitPreview(model)
+        model.update(model.current.options.copy(filter = "ScreenFreeze"))
+        awaitPreview(model)
+        assertEquals(listOf(setOf("crash", "memory_usage")), reads)
+        model.export()
+        awaitPreview(model)
+        assertEquals(2, reads.size)
+        assertEquals(LogExportViewModel.Notice.EMPTY, model.current.notice)
+    }
+
+    @Test fun recordsClearedBetweenPreviewAndExportStillProduceAnEmptyDialog() {
+        val reads = java.util.concurrent.atomic.AtomicInteger()
+        val model = LogExportViewModel(RuntimeEnvironment.getApplication(), SavedStateHandle()) { _, _, _ ->
+            val records = if (reads.incrementAndGet() == 1)
+                listOf(ExportRecord("crash", 0, java.time.Instant.EPOCH, "error")) else emptyList()
+            LogExportSources.Capture(records, emptySet())
+        }
+        model.initialize("crash")
+        awaitPreview(model)
+        assertEquals(1, model.current.count)
+        model.export()
+        awaitPreview(model)
+        assertEquals(LogExportViewModel.Notice.EMPTY, model.current.notice)
+        assertNotNull(model.current.detail)
+        assertTrue(model.current.files.isEmpty())
+    }
+
     private fun awaitPreview(model: LogExportViewModel) {
         val deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(10)
-        while (model.current.loading && System.nanoTime() < deadline) {
+        while ((model.current.loading || model.current.busy) && System.nanoTime() < deadline) {
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(200))
             Thread.sleep(10)
         }

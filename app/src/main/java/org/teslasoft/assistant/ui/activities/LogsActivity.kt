@@ -24,6 +24,12 @@ import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowInsets
+import android.view.ViewGroup
+import android.view.View
+import androidx.recyclerview.widget.RecyclerView
+import androidx.recyclerview.widget.LinearLayoutManager
+import kotlinx.coroutines.Job
+import org.teslasoft.assistant.logexport.LogExportSources
 import android.widget.ImageButton
 import android.widget.TextView
 import android.widget.Toast
@@ -174,44 +180,81 @@ class LogsActivity : SettingsPageActivity() {
         else -> ""
     }
 
-    /**
-     * Render the current log into the view: split and order its entries
-     * (newest or oldest first) through [Logger.entriesForDisplay], then give
-     * each entry its own view with the per-log color pass (Error Log health
-     * headers, Response Lifecycle failed outcomes) and, while Show Copy Button
-     * on Logs is on, a Copy that copies every entry from that entry's minute.
-     * One path used by the initial load, the ordering toggle, and clearing, so
-     * all three stay consistent.
-     */
+    private var renderJob: Job? = null
+    private var stored = emptyList<String>()
+    private var showCopy = true
+
     private fun renderLog() {
-        val entries = Logger.entriesForDisplay(rawForType(), newestFirst)
-            // Chat link markers are hidden everywhere the log is shown or copied.
-            .map { if (logType == "crash") ErrorLogChatLinks.parse(it).first else it }
-        val linkedEntries = if (logType == "crash") {
-            Logger.entriesForDisplay(rawForType(), newestFirst)
-        } else entries
-        displayedLog = entries.joinToString("\n\n")
-        val showCopy = preferences?.getShowLogCopyButtons() ?: true
-        // Each entry's Copy takes every entry of this log written in the same
-        // minute, so a burst of related lines is copied in one tap. Worked
-        // out over the whole log, so a search never changes what Copy takes.
-        val copyText = Logger.sameMinuteCopyText(entries)
-        logEntries?.removeAllViews()
-        // While searching, only entries containing the text are shown.
-        for (index in LogSearch.matchingIndices(entries, searchBar?.query.orEmpty())) {
+        renderJob?.cancel()
+        val source = stored
+        val newest = newestFirst
+        val query = searchBar?.query.orEmpty()
+        val links = logType == "crash"
+        renderJob = lifecycleScope.launch {
+            val rows = withContext(Dispatchers.Default) {
+                val ordered = if (newest) source.asReversed() else source
+                val plain = ordered.map { if (links && "[chat:" in it) ErrorLogChatLinks.parse(it).first else it }
+                val visible = LogSearch.matchingIndices(plain, query)
+                Rows(ordered, plain, Logger.repeatedRows(ordered, visible))
+            }
+            displayed = rows.plain
+            logEntries?.adapter = rows
+            btnCopyLog?.isEnabled = true
+        }
+    }
+
+    private class Holder(view: View) : RecyclerView.ViewHolder(view) {
+        val text: TextView = view.findViewById(R.id.log_entry_text)
+        val movement = text.movementMethod
+        val copy: MaterialButton = view.findViewById(R.id.btn_log_entry_copy)
+    }
+
+    private inner class Rows(val entries: List<String>, val plain: List<String>, val visible: List<Pair<Int, Int>>) :
+        RecyclerView.Adapter<Holder>() {
+        override fun getItemCount() = visible.size
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
+            Holder(layoutInflater.inflate(R.layout.view_log_entry, parent, false))
+
+        override fun onBindViewHolder(holder: Holder, position: Int) {
+            val (index, copies) = visible[position]
             val entry = entries[index]
-            val row = layoutInflater.inflate(R.layout.view_log_entry, logEntries, false)
-            val text = row.findViewById<TextView>(R.id.log_entry_text)
-            text.text = when (logType) {
-                "crash" -> renderErrorLog(linkedEntries[index], text)
+            holder.text.movementMethod = holder.movement
+            val rendered = when (logType) {
+                "crash" -> renderErrorLog(entry, holder.text)
                 "response_lifecycle" -> renderLifecycleLog(entry)
                 else -> entry
             }
-            row.findViewById<MaterialButton>(R.id.btn_log_entry_copy).apply {
-                visibility = if (showCopy) android.view.View.VISIBLE else android.view.View.GONE
-                setOnClickListener { copyToClipboard(copyText[index]) }
+            holder.text.text = highlightHeadline(rendered)
+            if (copies > 1) holder.text.append("\n× $copies")
+            holder.copy.visibility = if (showCopy) View.VISIBLE else View.GONE
+            holder.copy.setOnClickListener {
+                copyEntries(plain, index)
             }
-            logEntries?.addView(row)
+        }
+    }
+
+    private fun highlightHeadline(text: CharSequence): CharSequence {
+        val range = Logger.errorHeadline(text.toString()) ?: return text
+        val red = com.google.android.material.color.MaterialColors.getColor(
+            this, R.attr.appLogErrorTextColor, "appLogErrorTextColor")
+        return android.text.SpannableString(text).apply {
+            setSpan(android.text.style.ForegroundColorSpan(red), range.first, range.last + 1,
+                android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+    }
+
+    private fun copyEntries(entries: List<String>, index: Int? = null) {
+        lifecycleScope.launch {
+            val content = withContext(Dispatchers.Default) {
+                val key = index?.let { Logger.entryMinuteKey(entries[it]) }
+                when {
+                    index == null -> entries.joinToString("\n\n")
+                    key == null -> entries[index]
+                    else -> entries.filter { Logger.entryMinuteKey(it) == key }.joinToString("\n\n")
+                }
+            }
+            if (content.isBlank()) Toast.makeText(this@LogsActivity, R.string.label_log_empty, Toast.LENGTH_SHORT).show()
+            else if (!copyToClipboard(content)) openExport()
         }
     }
 
@@ -245,8 +288,8 @@ class LogsActivity : SettingsPageActivity() {
     private var btnLogSearch: ImageButton? = null
     private var searchBar: LogSearchBar? = null
     private var switchNewestFirst: MaterialSwitch? = null
-    private var logEntries: android.widget.LinearLayout? = null
-    private var displayedLog = ""
+    private var logEntries: RecyclerView? = null
+    private var displayed = emptyList<String>()
     private var logType = ""
     private var newestFirst = true
     private var root: ConstraintLayout? = null
@@ -269,117 +312,87 @@ class LogsActivity : SettingsPageActivity() {
         btnLogSearch = findViewById(R.id.btn_log_search)
         switchNewestFirst = findViewById(R.id.switch_newest_first)
         logEntries = findViewById(R.id.log_entries)
+        logEntries?.layoutManager = LinearLayoutManager(this)
+        val source = LogExportSources.all.firstOrNull { it.id == logType }
+        if (source == null) { finish(); return }
+        setHeader(source.title)
+        btnBack?.setOnClickListener { finish() }
+        btnClearLog?.isEnabled = false
+        btnCopyLog?.isEnabled = false
+        btnCopyLog?.setOnClickListener { copyEntries(displayed) }
+        switchNewestFirst?.isEnabled = false
+        if (logType == "event") {
+            btnVoiceAdvanced?.visibility = View.VISIBLE
+            btnVoiceAdvanced?.setOnClickListener {
+                startActivity(Intent(this, VoiceAdvancedSettingsActivity::class.java))
+            }
+        }
         root = findViewById(R.id.root)
         searchBar = LogSearchBar(
             findViewById(R.id.root),
             findViewById(R.id.log_search_panel),
             findViewById(R.id.log_search_field)
-        ) { renderLog() }
+        ) { if (preferences != null) renderLog() }
         btnLogSearch?.setOnClickListener { searchBar?.toggle() }
         findViewById<ImageButton>(R.id.btn_export_logs).setOnClickListener { openExport() }
 
-        Thread {
-            val extras = intent.extras
-            var chatId = ""
-
-            if (extras != null) {
-                chatId = extras.getString("chatId", "")
+        val chatId = intent.getStringExtra("chatId").orEmpty()
+        lifecycleScope.launch {
+            val prefs = withContext(Dispatchers.IO) {
+                val prefs = Preferences.getPreferences(this@LogsActivity, chatId)
+                val entries = Logger.entriesForDisplay(rawForType(), false)
+                Triple(prefs, entries, prefs.getLogsNewestFirst())
             }
+            preferences = prefs.first
+            stored = prefs.second
+            newestFirst = prefs.third
+            showCopy = preferences?.getShowLogCopyButtons() ?: true
+            switchNewestFirst?.isChecked = newestFirst
+            switchNewestFirst?.isEnabled = true
+            switchNewestFirst?.setOnCheckedChangeListener { _, checked ->
+                newestFirst = checked
+                preferences?.setLogsNewestFirst(checked)
+                renderLog()
+            }
+            reloadAmoled()
+            renderLog()
+            btnClearLog?.isEnabled = true
+            wireClear()
+        }
+    }
 
-            preferences = Preferences.getPreferences(this, chatId)
-
-            runOnUiThread {
-                try {
-                    logType = intent.extras?.getString("type").toString()
-
-                    when (logType) {
-                        // Every log's header has the Search icon; the Voice
-                        // Debug log also shows its jump to Advanced Voice
-                        // settings, chained before Search.
-                        "crash" -> setHeader(R.string.title_crash_log)
-                        "event" -> {
-                            setHeader(R.string.title_event_log)
-                            // The voice pipeline writes its diagnostics here, so
-                            // offer a direct hop to the screen that tunes it.
-                            btnVoiceAdvanced?.visibility = android.view.View.VISIBLE
-                            btnVoiceAdvanced?.setOnClickListener {
-                                startActivity(Intent(this, VoiceAdvancedSettingsActivity::class.java))
+    private fun wireClear() {
+        btnClearLog?.setOnClickListener {
+            MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
+                .setTitle(R.string.label_clear_log)
+                .setMessage(R.string.msg_clear_log_confirm)
+                .setPositiveButton(R.string.yes) { _, _ ->
+                    lifecycleScope.launch {
+                        withContext(Dispatchers.IO) {
+                            when (logType) {
+                                "crash" -> Logger.clearCrashLog(this@LogsActivity)
+                                "event" -> Logger.clearEventLog(this@LogsActivity)
+                                "memory" -> Logger.clearMemoryLog(this@LogsActivity)
+                                "performance" -> Logger.clearPerformanceLog(this@LogsActivity)
+                                "whisper_perf" -> Logger.clearWhisperPerfLog(this@LogsActivity)
+                                "memory_usage" -> Logger.clearMemoryUsageLog(this@LogsActivity)
+                                "provider_fail" -> Logger.clearProviderFailLog(this@LogsActivity)
+                                "response_lifecycle" -> Logger.clearResponseLifecycleLog(this@LogsActivity)
+                                "image_gen_errors" -> Logger.clearImageGenErrorsLog(this@LogsActivity)
+                                "image_gen" -> Logger.clearImageGenLog(this@LogsActivity)
+                                "tts_lifecycle" -> Logger.clearTtsLifecycleLog(this@LogsActivity)
+                                Logger.SYSTEM_LOG_TYPE -> Logger.clearSystemLog(this@LogsActivity)
+                                Logger.INDEXING_LOG_TYPE -> Logger.clearIndexingLog(this@LogsActivity)
                             }
-                        }
-                        "memory" -> setHeader(R.string.title_memory_log)
-                        "performance" -> setHeader(R.string.title_performance_log)
-                        "whisper_perf" -> setHeader(R.string.title_whisper_perf_log)
-                        "memory_usage" -> setHeader(R.string.title_memory_usage_log)
-                        "provider_fail" -> setHeader(R.string.title_provider_fail_log)
-                        "response_lifecycle" -> setHeader(R.string.title_response_lifecycle_log)
-                        "image_gen_errors" -> setHeader(R.string.title_image_gen_errors_log)
-                        "image_gen" -> setHeader(R.string.title_image_gen_log)
-                        "tts_lifecycle" -> setHeader(R.string.title_tts_lifecycle_log)
-                        Logger.SYSTEM_LOG_TYPE -> setHeader(R.string.system_logs_title)
-                        Logger.INDEXING_LOG_TYPE -> setHeader(R.string.title_indexing_log)
-                        else -> {
-                            finish()
-                            return@runOnUiThread
-                        }
-                    }
-
-                    // Restore the remembered ordering and wire the toggle. Set
-                    // the switch state before its listener so seeding it never
-                    // counts as a user flip.
-                    newestFirst = preferences?.getLogsNewestFirst() ?: true
-                    switchNewestFirst?.isChecked = newestFirst
-                    switchNewestFirst?.setOnCheckedChangeListener { _, checked ->
-                        newestFirst = checked
-                        preferences?.setLogsNewestFirst(checked)
+                            Logger.entriesForDisplay(rawForType(), false)
+                        }.let { stored = it }
                         renderLog()
                     }
-
-                    renderLog()
-                } catch (_: Exception) {
-                    finish()
                 }
+                .setNegativeButton(R.string.no) { _, _ -> }
+                .show()
+        }
 
-                btnClearLog?.setOnClickListener {
-                    MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
-                        .setTitle(R.string.label_clear_log)
-                        .setMessage(R.string.msg_clear_log_confirm)
-                        .setPositiveButton(R.string.yes) { _, _ ->
-                            when (logType) {
-                                "crash" -> Logger.clearCrashLog(this)
-                                "event" -> Logger.clearEventLog(this)
-                                "memory" -> Logger.clearMemoryLog(this)
-                                "performance" -> Logger.clearPerformanceLog(this)
-                                "whisper_perf" -> Logger.clearWhisperPerfLog(this)
-                                "memory_usage" -> Logger.clearMemoryUsageLog(this)
-                                "provider_fail" -> Logger.clearProviderFailLog(this)
-                                "response_lifecycle" -> Logger.clearResponseLifecycleLog(this)
-                                "image_gen_errors" -> Logger.clearImageGenErrorsLog(this)
-                                "image_gen" -> Logger.clearImageGenLog(this)
-                                "tts_lifecycle" -> Logger.clearTtsLifecycleLog(this)
-                                Logger.SYSTEM_LOG_TYPE -> Logger.clearSystemLog(this)
-                                Logger.INDEXING_LOG_TYPE -> Logger.clearIndexingLog(this)
-                            }
-                            renderLog()
-                        }
-                        .setNegativeButton(R.string.no) { _, _ -> }
-                        .show()
-                }
-
-                btnCopyLog?.setOnClickListener {
-                    if (displayedLog.isBlank()) {
-                        Toast.makeText(this, R.string.label_log_empty, Toast.LENGTH_SHORT).show()
-                    } else if (!copyToClipboard(displayedLog)) {
-                        openExport()
-                    }
-                }
-
-                btnBack?.setOnClickListener {
-                    finish()
-                }
-
-                reloadAmoled()
-            }
-        }.start()
     }
 
     override fun onResume() {

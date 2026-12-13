@@ -28,14 +28,13 @@ class LogExportViewModel @JvmOverloads constructor(
     data class State(val options: ExportOptions = ExportOptions(), val loading: Boolean = true,
         val busy: Boolean = false, val count: Int = 0, val undated: Int = 0,
         val files: List<File> = emptyList(), val picker: Boolean = false,
-        val notice: Notice? = null)
-    enum class Notice { READ_FAILED, EXPORT_FAILED, SAVE_FAILED, SAVED, CANCELLED, SHARE_FAILED }
+        val notice: Notice? = null, val detail: String? = null)
+    enum class Notice { EMPTY, READ_FAILED, EXPORT_FAILED, SAVE_FAILED, SAVED, CANCELLED, SHARE_FAILED }
     private val mutable = MutableLiveData(State())
     val state: LiveData<State> = mutable
     private var records = emptyList<ExportRecord>()
-    private var preview: Job? = null
     private var readJob: Job? = null
-    private var unavailable = emptySet<String>()
+    private var loaded: Set<String>? = null
     private var zone = ZoneId.systemDefault()
     val current: State get() = mutable.value!!
 
@@ -46,6 +45,7 @@ class LogExportViewModel @JvmOverloads constructor(
         if (saved.get<Boolean>("initialized") == true) {
             val options = ExportOptions(
                 sources = saved.get<ArrayList<String>>("sources")?.toSet().orEmpty().intersect(LogExportSources.ids),
+                filter = saved["filter"] ?: "",
                 allRecords = saved["all"] ?: false, duration = saved["duration"] ?: "30",
                 unit = ExportUnit.entries.firstOrNull { it.name == saved.get<String>("unit") } ?: ExportUnit.MINUTES,
                 formats = saved.get<ArrayList<String>>("formats")?.mapNotNull { name ->
@@ -56,87 +56,125 @@ class LogExportViewModel @JvmOverloads constructor(
             mutable.value = current.copy(options = options, files = files, picker = picker, busy = picker)
         } else {
             saved["initialized"] = true
-            update(LogExportSources.ids.let { ExportOptions.initial(source, it) })
+            update(ExportOptions.initial(source, LogExportSources.ids))
+            return
         }
         refresh()
     }
 
     fun update(options: ExportOptions) {
         if (current.busy) return
+        saved["filter"] = options.filter
         saved["sources"] = ArrayList(options.sources)
         saved["all"] = options.allRecords; saved["duration"] = options.duration
         saved["unit"] = options.unit.name; saved["formats"] = ArrayList(options.formats.map { it.name })
-        mutable.value = current.copy(options = options, count = 0, loading = true, notice = null)
+        mutable.value = current.copy(options = options, count = 0, undated = 0, notice = null, detail = null)
         calculate()
     }
 
     fun refresh() {
-        if (readJob?.isActive == true || current.busy) return
+        if (current.busy || current.files.isNotEmpty()) return
+        loaded = null
+        calculate()
+    }
+
+    private fun sourceNames(ids: Set<String>) = LogExportSources.all.filter { it.id in ids }
+        .associate { it.id to getApplication<Application>().getString(it.title) }
+
+    private fun calculate() {
+        readJob?.cancel()
+        val options = current.options
+        mutable.value = current.copy(loading = true)
         readJob = viewModelScope.launch {
-            mutable.value = current.copy(loading = true)
+            delay(150)
             try {
-                zone = ZoneId.systemDefault()
-                val capture = withContext(Dispatchers.IO) { sourceReader(getApplication(), zone, LogExportSources.ids) }
-                records = capture.records
-                unavailable = capture.unavailable
-                calculate()
+                if (loaded != options.sources || zone != ZoneId.systemDefault()) {
+                    zone = ZoneId.systemDefault()
+                    records = emptyList()
+                    loaded = null
+                    if (options.sources.isNotEmpty()) {
+                        val capture = withContext(Dispatchers.IO) { sourceReader(getApplication(), zone, options.sources) }
+                        if (capture.unavailable.isNotEmpty()) {
+                            fail(Notice.READ_FAILED, sourceNames(capture.unavailable).values.joinToString())
+                            return@launch
+                        }
+                        records = capture.records
+                    }
+                    loaded = options.sources
+                }
+                val snapshot = records
+                val result = withContext(Dispatchers.Default) {
+                    LogExport.matching(snapshot, options, Instant.now(), sort = false).size to
+                        snapshot.count { it.source in options.sources && it.timestamp == null }
+                }
+                mutable.value = current.copy(loading = false, count = result.first, undated = result.second,
+                    notice = current.notice?.takeUnless { it == Notice.READ_FAILED })
             } catch (e: CancellationException) { throw e }
-            catch (_: Exception) {
-                unavailable = LogExportSources.ids
-                mutable.value = current.copy(loading = false, count = 0, notice = Notice.READ_FAILED)
-            }
+            catch (e: Exception) { fail(Notice.READ_FAILED, e.javaClass.simpleName) }
         }
     }
 
-    private fun calculate() {
-        preview?.cancel()
-        preview = viewModelScope.launch {
-            delay(120)
-            val options = current.options
-            val result = withContext(Dispatchers.Default) {
-                LogExport.matching(records, options, Instant.now()) to records.count {
-                    it.source in options.sources && it.timestamp == null
-                }
-            }
-            mutable.value = current.copy(loading = readJob?.isActive == true,
-                count = result.first.size, undated = result.second,
-                notice = if (options.sources.any { it in unavailable }) Notice.READ_FAILED else current.notice?.takeUnless { it == Notice.READ_FAILED })
-        }
+    private fun fail(notice: Notice, detail: String) {
+        mutable.value = current.copy(busy = false, loading = false, notice = notice, detail = detail)
     }
 
     fun export() {
         val state = current
-        if (state.busy || state.loading || LogExport.blockingReason(state.options, state.count) != null) return
-        preview?.cancel()
-        mutable.value = state.copy(busy = true, notice = null)
+        if (state.busy || state.loading) return
+        if (state.notice == Notice.READ_FAILED) { refresh(); return }
+        when (LogExport.blockingReason(state.options, state.count)) {
+            // A record may have arrived since a zero-count preview.
+            LogExport.Block.EMPTY, null -> Unit
+            else -> return
+        }
+        // Release the preview before taking a fresh snapshot of the selected logs.
+        records = emptyList()
+        loaded = null
+        mutable.value = state.copy(busy = true, notice = null, detail = null)
         viewModelScope.launch {
+            var stage = "Reading selected logs"
             try {
                 val options = state.options
-                val names = LogExportSources.all.filter { it.id in options.sources }
-                    .associate { it.id to getApplication<Application>().getString(it.title) }
+                val names = sourceNames(options.sources)
+                val exportZone = ZoneId.systemDefault()
+                val capture = withContext(Dispatchers.IO) { sourceReader(getApplication(), exportZone, options.sources) }
+                if (capture.unavailable.isNotEmpty()) {
+                    fail(Notice.READ_FAILED, sourceNames(capture.unavailable).values.joinToString())
+                    return@launch
+                }
                 val files = withContext(Dispatchers.IO) {
-                    val reference = Instant.now() // One boundary for all sources and both formats.
-                    val exportZone = ZoneId.systemDefault()
+                    val reference = Instant.now()
+                    val ends = LogExport.latest(capture.records, reference)
+                    val matches = LogExport.matching(capture.records, options, reference, ends)
+                    if (matches.isEmpty()) return@withContext emptyList<File>()
+                    stage = "Checking saved credentials for redaction"
                     val redactor = LogExportSources.redactor(getApplication())
-                    val capture = sourceReader(getApplication(), exportZone, options.sources)
-                    check(capture.unavailable.isEmpty())
-                    val selected = LogExport.matching(capture.records, options, reference).map(redactor::record)
-                    if (selected.isEmpty()) return@withContext emptyList<java.io.File>()
+                    stage = "Removing private data"
+                    val selected = matches.map(redactor::record)
+                    stage = "Writing temporary export files"
                     val snapshot = LogExport.Snapshot(reference, options, selected, names, exportZone,
-                        BuildConfig.VERSION_NAME, "${BuildConfig.GIT_SHA} (${BuildConfig.BUILD_DATE}) ${BuildConfig.BUILD_TYPE}")
+                        BuildConfig.VERSION_NAME, "${BuildConfig.GIT_SHA} (${BuildConfig.BUILD_DATE}) ${BuildConfig.BUILD_TYPE}", ends)
                     val context = coroutineContext
                     LogExportFiles.create(getApplication(), snapshot) { context.ensureActive() }
                 }
                 if (files.isEmpty()) {
-                    mutable.value = current.copy(busy = false, count = 0, notice = null)
-                    refresh() // Retention or Clear may have removed every match since the preview.
+                    records = capture.records
+                    loaded = options.sources
+                    zone = exportZone
+                    mutable.value = current.copy(busy = false, count = 0, notice = Notice.EMPTY, detail = "")
+                    calculate()
                     return@launch
                 }
                 saved["files"] = ArrayList(files.map { it.absolutePath })
                 mutable.value = current.copy(busy = false, files = files)
             } catch (e: CancellationException) { throw e }
-            catch (_: Exception) { mutable.value = current.copy(busy = false, notice = Notice.EXPORT_FAILED) }
+            catch (e: Exception) { fail(Notice.EXPORT_FAILED, "$stage — ${failureReason(e)}") }
         }
+    }
+
+    fun acknowledge() {
+        val failedRead = current.notice == Notice.READ_FAILED
+        mutable.value = current.copy(notice = if (failedRead) Notice.READ_FAILED else null, detail = null)
     }
 
     fun beginPicker() { saved["picker"] = true; mutable.value = current.copy(picker = true, busy = true) }
@@ -153,7 +191,7 @@ class LogExportViewModel @JvmOverloads constructor(
                 }
                 clearFiles(Notice.SAVED)
             } catch (e: CancellationException) { throw e }
-            catch (_: Exception) { mutable.value = current.copy(busy = false, notice = Notice.SAVE_FAILED) }
+            catch (e: Exception) { fail(Notice.SAVE_FAILED, failureReason(e)) }
         }
     }
     fun clearFiles(notice: Notice? = null) {
@@ -162,9 +200,21 @@ class LogExportViewModel @JvmOverloads constructor(
         mutable.value = current.copy(files = emptyList(), busy = false, picker = false, notice = notice)
         refresh() // A restored picker may have deferred the screen's first retained-record read.
     }
-    fun pickerFailed() {
+    fun pickerFailed(error: Exception? = null) {
         saved["picker"] = false
-        mutable.value = current.copy(picker = false, busy = false, notice = Notice.SAVE_FAILED)
+        mutable.value = current.copy(picker = false, busy = false, notice = Notice.SAVE_FAILED, detail = error?.let(::failureReason))
     }
-    fun shareFailed() { mutable.value = current.copy(notice = Notice.SHARE_FAILED) }
+    fun shareFailed(error: Exception) { fail(Notice.SHARE_FAILED, failureReason(error)) }
+
+    // Never echo raw exception messages, which can contain keys, paths or log content.
+    private fun failureReason(e: Exception): String = when {
+        e is LogExportSources.CredentialUnavailable ->
+            "Android could not open saved API keys. Export stopped to protect private data."
+        e is org.json.JSONException -> "Invalid stored JSON (${e.javaClass.simpleName})"
+        e is SecurityException -> "Access denied (${e.javaClass.simpleName})"
+        e is android.content.ActivityNotFoundException -> "No compatible app is installed."
+        e is java.io.FileNotFoundException -> "File or destination unavailable."
+        e.message?.contains("ENOSPC") == true -> "Not enough storage space."
+        else -> e.javaClass.simpleName
+    }
 }
