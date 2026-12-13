@@ -164,16 +164,25 @@ class LocalWhisperEngine private constructor() {
     // call keeps running — so without this a user who gives up and
     // re-records would kick off a second concurrent whisper_full. A context
     // is only ever freed while no transcription is using it.
+    private val memoryWork = WhisperMemoryWork()
+
+    internal fun memoryFields(): String = memoryWork.fields(
+        SystemClock.elapsedRealtime(), isCapturing, capturedCount, WhisperActivity.shared.searchModelHold
+    )
+
     private val modelContext = WhisperModelContext(object : WhisperModelContext.NativeOps {
         override fun libraryReady(): Boolean = LocalWhisperNative.ensureLoaded()
 
         override fun init(modelId: String, path: String): Long {
             val startedAt = SystemClock.elapsedRealtime()
             val handle = try {
+                memoryWork.loading(modelId)
                 LocalWhisperNative.initContextNative(path)
             } catch (t: Throwable) {
                 Log.w(TAG, "initContextNative threw", t)
                 0L
+            } finally {
+                memoryWork.loading(null)
             }
             if (handle == 0L) {
                 Log.w(TAG, "initContextNative returned 0 for $path")
@@ -315,7 +324,7 @@ class LocalWhisperEngine private constructor() {
     // ArrayList<Short> would box every sample. Use a growable array of
     // short via mutableListOf<ShortArray>-of-chunks to stay primitive.
     private val capturedChunks = ArrayList<ShortArray>()
-    private var capturedCount: Int = 0
+    @Volatile private var capturedCount: Int = 0
     private val chunkLock = Any()
 
     /** True iff there's a recording session in progress. */
@@ -988,11 +997,21 @@ class LocalWhisperEngine private constructor() {
                     }
                     nativeBeforeDecodeMb = ResourceDiagnostics.nativeHeapMb()
                     val out = WhisperNativeResult.newOutArray()
-                    val text = LocalWhisperNative.transcribeNative(
-                        handle, samples, SAMPLE_RATE, language,
-                        useBeam, beamSize, temperature,
-                        suppressBlank, singleSegment, noContext, initialPrompt, out
-                    )
+                    val work = WhisperMemoryWork.Decode(captureTurn, audioMs, nativeStartedAtMs, nativeBeforeDecodeMb)
+                    memoryWork.decoding(work)
+                    val text = try {
+                        if (work.needsCheckpoint) {
+                            (appContext as? org.teslasoft.assistant.app.MainApplication)
+                                ?.scheduleWhisperSample(memoryWork, work)
+                        }
+                        LocalWhisperNative.transcribeNative(
+                            handle, samples, SAMPLE_RATE, language,
+                            useBeam, beamSize, temperature,
+                            suppressBlank, singleSegment, noContext, initialPrompt, out
+                        )
+                    } finally {
+                        memoryWork.decoding(null)
+                    }
                     nativeMs = SystemClock.elapsedRealtime() - nativeStartedAtMs
                     val result = WhisperNativeResult.read(out, text)
                     stateBuildMs = result.stateBuildMs

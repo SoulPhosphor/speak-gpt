@@ -17,6 +17,7 @@
 package org.teslasoft.assistant.app
 
 import android.app.Application
+import org.teslasoft.assistant.stt.WhisperMemoryWork
 import android.content.ComponentCallbacks2
 import android.content.res.Configuration
 import android.os.Handler
@@ -415,6 +416,21 @@ class MainApplication : Application() {
     override fun onLowMemory() {
         super.onLowMemory()
         recordMemoryPressure("onLowMemory")
+    }
+
+    /** A long decode can end in a process kill before its performance line is written.
+     * Sample once after native allocation, without holding audio or blocking inference. */
+    internal fun scheduleWhisperSample(tracker: WhisperMemoryWork, work: WhisperMemoryWork.Decode) {
+        try {
+            memSampleHandler?.postDelayed({
+                try {
+                    if (!tracker.isCurrent(work)) return@postDelayed
+                    val sample = "activity=whisper:decode | ${MemoryDiagnostics.snapshotFull(this)} | " +
+                        org.teslasoft.assistant.util.ResourceDiagnostics.fields()
+                    if (tracker.isCurrent(work)) Logger.saveMemoryCheckpointAsync(this, sample)
+                } catch (_: Throwable) { /* best effort, like the regular sampler */ }
+            }, 2_000L)
+        } catch (_: Throwable) { /* a stopped sampler must not affect transcription */ }
     }
 
     private fun recordMemoryPressure(event: String) {
