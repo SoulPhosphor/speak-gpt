@@ -62,12 +62,14 @@ object LogExportSources {
         return Capture(records, unavailable)
     }
 
+    class CredentialUnavailable : Exception()
+
     /** Exact stored credentials supplement credential-shaped redaction, including nonstandard keys. */
     fun redactor(context: Context): LogExportRedactor {
         // EncryptedSharedPreferences.all tries to decrypt plaintext endpoint definitions too.
         val ids = ModelEndpointStateGenerationStore.get(context).credentialIdsForExport()
         return redactor(ids) { file, key ->
-            checkNotNull(EncryptedPreferences.getEncryptedPreferenceOrNull(context, file, key))
+            EncryptedPreferences.getEncryptedPreferenceOrNull(context, file, key) ?: throw CredentialUnavailable()
         }
     }
 

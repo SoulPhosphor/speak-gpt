@@ -28,6 +28,20 @@ import org.teslasoft.assistant.preferences.dto.FavoriteModelObject
 import org.teslasoft.assistant.preferences.models.ModelIdentity
 
 class ModelEndpointStateGenerationStoreTest {
+    @Test fun exportFindsLegacyAndRestoredCredentialSlotsWithoutMigratingOrDecryptingPlainSettings() {
+        val preferences = FakeSharedPreferences()
+        preferences.edit().putString("legacy_label", "Legacy").putString("unrelated", "ordinary text").apply()
+        val state = ModelEndpointStateGenerationStore.createForTest(preferences)
+        val before = preferences.all
+        assertEquals(setOf("legacy"), state.credentialIdsForExport())
+        assertEquals(before, preferences.all)
+        for (id in listOf("first", "second")) {
+            assertTrue(state.install(ModelEndpointPortableCodec.Data(
+                listOf(endpoint(id, "Profile", "model-a")), emptyList())))
+        }
+        assertEquals(setOf("legacy", "first", "second"), state.credentialIdsForExport())
+    }
+
     @Test
     fun recentFavoriteAndPinKeepHistoryWhileRecentDeleteKeepsTheFavorite() {
         val preferences = FakeSharedPreferences()

@@ -97,6 +97,11 @@ class LogExportActivity : SettingsPageActivity() {
     }
 
 
+    override fun onRestart() {
+        super.onRestart()
+        if (model.current.notice == null) model.refresh()
+    }
+
     override fun onDestroy() { errorDialog?.dismiss(); readyDialog?.dismiss(); readyDialog = null; super.onDestroy() }
 
     private fun render(state: LogExportViewModel.State) {

@@ -41,16 +41,21 @@ internal class ModelEndpointStateGenerationStore private constructor(
     }
 
     /** Backup restores can hide endpoints whose credentials still exist. */
-    fun credentialIdsForExport(): Set<String> = synchronized(LOCK) {
-        val ids = checkNotNull(readActiveLocked()).endpoints.mapTo(mutableSetOf()) { it.id }
-        for ((name, value) in statePreferences.all) {
+    fun credentialIdsForExport(): Set<String> {
+        // Take a read-only snapshot. Never trigger migration or hold the shared
+        // endpoint lock while inspecting older definitions.
+        val snapshot = statePreferences.all
+        val active = snapshot[ACTIVE_GENERATION_KEY]
+        if (active != null) check(active is String && snapshot.containsKey(generationKey(active)))
+        val ids = mutableSetOf<String>()
+        for ((name, value) in snapshot) {
             if (name.endsWith("_label")) ids.add(name.removeSuffix("_label"))
             if (name.startsWith(GENERATION_PREFIX)) {
                 val endpoints = org.json.JSONObject(value as String).getJSONArray("endpoints")
                 for (i in 0 until endpoints.length()) ids.add(endpoints.getJSONObject(i).getString("id"))
             }
         }
-        ids
+        return ids
     }
 
     fun activeGenerationId(): String? = synchronized(LOCK) {

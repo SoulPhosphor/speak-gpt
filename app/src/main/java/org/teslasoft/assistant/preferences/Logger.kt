@@ -154,9 +154,8 @@ class Logger {
         /**
          * Memory Usage Log — the app-wide memory-footprint heartbeat and
          * trim/low-memory lines, split out of the old shared Performance Log
-         * (owner spec, July 23 2026) into its own channel. Fed only while
-         * "Memory usage logging" is on. Same no-migration note as the Whisper
-         * channel above.
+         * into its own channel. Low-memory kills are reported even when
+         * periodic sampling is off.
          * */
         fun getMemoryUsageLog(context: Context) : String {
             return readLog(context, "memory_usage")
@@ -1052,7 +1051,15 @@ class Logger {
                 }
                 val trace = readMainThreadTrace(info)
                 val errorMessage = if (trace != null) "$message\nMain thread at termination:\n$trace" else message
-                log(context, channels.last(), "ProcessExit", errorLevel, errorMessage)
+                if ("memory_usage" in channels) {
+                    // Keep the kill beside the last samples even after an hours-later restart.
+                    retentionFor(context, "memory_usage")?.let { retention ->
+                        DiagnosticLogs.append(context, "memory_usage",
+                            "[$whenStr] [ProcessExit] [WARNING] $errorMessage\n", retention)
+                    }
+                } else {
+                    log(context, "crash", "ProcessExit", errorLevel, errorMessage)
+                }
             }
         }
 

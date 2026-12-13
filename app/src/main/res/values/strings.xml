@@ -1990,13 +1990,13 @@
          default, both writing to the dedicated Performance Log (kept separate
          from the Voice Debug and Error logs so they stay readable). -->
     <string name="whisper_perf_logging_title">Whisper performance logging</string>
-    <string name="whisper_perf_logging_desc">Write one line per on-device transcription to the Performance Log: how long the recording was, how long the model took to load, and how long it took to transcribe — plus a snapshot of memory use. Off by default; turn on to find out why Whisper is suddenly slow.</string>
+    <string name="whisper_perf_logging_desc">Record audio length, model load time, transcription time, and memory use in the Whisper performance log for each on-device transcription. Off by default.</string>
     <string name="tile_log_chat_failures_title">Log Chat Failures</string>
     <string name="tile_log_chat_failures_desc">Save each failed reply\'s provider and the raw server error to the Provider Failure Log. This does not change what appears in chat — failures always show there. Off by default.</string>
     <string name="tile_response_lifecycle_title">Response Lifecycle</string>
     <string name="tile_response_lifecycle_desc">Records completion status, token usage, request limits, and how each AI response ended for troubleshooting.</string>
     <string name="memory_usage_logging_title">Memory usage logging</string>
-    <string name="memory_usage_logging_desc">Write the app\'s memory use to the Performance Log about once a minute (and whenever the system asks the app to free memory). Off by default; leave it on across a long session to spot a memory leak — a steadily rising figure is the tell-tale sign.</string>
+    <string name="memory_usage_logging_desc">Record RAM use in the memory usage log about once a minute during chats and for five minutes afterward, plus Android memory warnings. The app records low-memory kills even when sampling is off.</string>
 
     <!-- Memory system Phase 4: engine tier, per-chat scene picker, assembly debug.
          (Engine picker title, "needs model" toast and endpoint infra strings are

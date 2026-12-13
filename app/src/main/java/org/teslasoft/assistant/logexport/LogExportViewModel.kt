@@ -123,11 +123,14 @@ class LogExportViewModel @JvmOverloads constructor(
         if (state.busy || state.loading) return
         if (state.notice == Notice.READ_FAILED) { refresh(); return }
         when (LogExport.blockingReason(state.options, state.count)) {
-            LogExport.Block.EMPTY -> { fail(Notice.EMPTY, ""); return }
-            null -> Unit
+            // A record may have arrived since a zero-count preview.
+            LogExport.Block.EMPTY, null -> Unit
             else -> return
         }
-        mutable.value = state.copy(busy = true, notice = null)
+        // Release the preview before taking a fresh snapshot of the selected logs.
+        records = emptyList()
+        loaded = null
+        mutable.value = state.copy(busy = true, notice = null, detail = null)
         viewModelScope.launch {
             var stage = "Reading selected logs"
             try {
@@ -155,8 +158,11 @@ class LogExportViewModel @JvmOverloads constructor(
                     LogExportFiles.create(getApplication(), snapshot) { context.ensureActive() }
                 }
                 if (files.isEmpty()) {
-                    mutable.value = current.copy(busy = false, count = 0, notice = Notice.EMPTY)
-                    refresh() // Retention or Clear may have removed every match since the preview.
+                    records = capture.records
+                    loaded = options.sources
+                    zone = exportZone
+                    mutable.value = current.copy(busy = false, count = 0, notice = Notice.EMPTY, detail = "")
+                    calculate()
                     return@launch
                 }
                 saved["files"] = ArrayList(files.map { it.absolutePath })
@@ -202,6 +208,9 @@ class LogExportViewModel @JvmOverloads constructor(
 
     // Never echo raw exception messages, which can contain keys, paths or log content.
     private fun failureReason(e: Exception): String = when {
+        e is LogExportSources.CredentialUnavailable ->
+            "Android could not open saved API keys. Export stopped to protect private data."
+        e is org.json.JSONException -> "Invalid stored JSON (${e.javaClass.simpleName})"
         e is SecurityException -> "Access denied (${e.javaClass.simpleName})"
         e is android.content.ActivityNotFoundException -> "No compatible app is installed."
         e is java.io.FileNotFoundException -> "File or destination unavailable."
