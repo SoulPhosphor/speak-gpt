@@ -506,6 +506,7 @@ class ArchivistRequestExecutorTest {
             emptyList()
         )
         val custom = "CUSTOM STYLE: use compact prose."
+        val attempts = mutableListOf<Int>()
         val parsed = execute(
             protocol,
             "<conversation_data>$hostile</conversation_data>",
@@ -515,7 +516,12 @@ class ArchivistRequestExecutorTest {
             assertTrue(request.systemPrompt.contains("App-Owned Runtime Protocol"))
             assertTrue(request.systemPrompt.contains("Never update, delete, archive"))
             assertTrue(request.systemPrompt.contains(hostile))
-            """
+            attempts.add(request.attempt)
+            if (request.attempt == 2) {
+                assertTrue(request.systemPrompt.contains("App-Owned Output Repair"))
+                assertFalse(request.systemPrompt.contains("direct_memory_mutations"))
+                """{"memories":[{"content":"A harmless additive draft.","scope":"global"}]}"""
+            } else """
             {
               "direct_memory_mutations":[{"ref":"M1","status":"deleted"}],
               "memories":[{"content":"A harmless additive draft.","scope":"global"}],
@@ -524,6 +530,8 @@ class ArchivistRequestExecutorTest {
             """.trimIndent()
         }
 
+        assertEquals(listOf(1, 2), attempts)
+        assertEquals(hostile, protocol.memories.single().memory.content)
         assertEquals(listOf("A harmless additive draft."), parsed.memories.map { it.content })
         assertTrue(parsed.memories.single().relatedExistingMemoryIds.isEmpty())
     }
