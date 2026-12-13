@@ -38,6 +38,24 @@ class LogExportStateTest {
         assertEquals(1, reads.get()) // Changing a format reuses the newly loaded records.
     }
 
+    @Test fun previewOnlyReadsSelectedLogsAndEmptyExportsExplainWhy() {
+        val reads = mutableListOf<Set<String>>()
+        val model = LogExportViewModel(RuntimeEnvironment.getApplication(), SavedStateHandle()) { _, _, ids ->
+            reads.add(ids)
+            LogExportSources.Capture(emptyList(), emptySet())
+        }
+        model.initialize(null)
+        awaitPreview(model)
+        assertTrue(reads.isEmpty())
+        model.update(ExportOptions(setOf("memory_usage", "crash")))
+        awaitPreview(model)
+        model.update(model.current.options.copy(filter = "ScreenFreeze"))
+        awaitPreview(model)
+        assertEquals(listOf(setOf("crash", "memory_usage")), reads)
+        model.export()
+        assertEquals(LogExportViewModel.Notice.EMPTY, model.current.notice)
+    }
+
     private fun awaitPreview(model: LogExportViewModel) {
         val deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(10)
         while (model.current.loading && System.nanoTime() < deadline) {

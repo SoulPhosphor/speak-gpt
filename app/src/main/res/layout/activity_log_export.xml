@@ -38,6 +38,13 @@
                     android:contentDescription="@string/export_unit" />
             </LinearLayout>
             <TextView style="@style/Widget.App.Section.Hint" android:text="@string/export_legacy_note" />
+            <TextView style="@style/Widget.App.Section.Title" android:text="@string/export_filter" />
+            <TextView style="@style/Widget.App.Section.Hint" android:text="@string/export_filter_hint" />
+            <EditText android:id="@+id/export_filter" style="@style/Widget.App.Field.Box"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:inputType="textNoSuggestions" android:maxLength="256" android:singleLine="true"
+                android:hint="@string/export_example" android:contentDescription="@string/export_filter"
+                android:importantForAutofill="no" android:imeOptions="actionDone" />
             <TextView style="@style/Widget.App.Section.Title" android:text="@string/export_format" />
             <com.google.android.material.checkbox.MaterialCheckBox android:id="@+id/export_txt"
                 style="@style/Widget.App.LogExport.CheckBox" android:text="@string/export_txt" />

@@ -32,7 +32,8 @@ data class ExportOptions(
     val allRecords: Boolean = false,
     val duration: String = "30",
     val unit: ExportUnit = ExportUnit.MINUTES,
-    val formats: Set<ExportFormat> = setOf(ExportFormat.TXT)
+    val formats: Set<ExportFormat> = setOf(ExportFormat.TXT),
+    val filter: String = ""
 ) {
     /** Decimal durations are allowed; reject overflow and sub-millisecond windows. */
     fun durationMillis(): Long? = try {
@@ -83,8 +84,10 @@ object LogExport {
     }
 
     private fun timestamp(value: String, zone: ZoneId, formats: List<DateTimeFormatter>): Instant? {
-        runCatching { Instant.parse(value) }.getOrNull()?.let { return it }
-        runCatching { java.time.OffsetDateTime.parse(value).toInstant() }.getOrNull()?.let { return it }
+        if (value.getOrNull(10) == 'T') {
+            runCatching { Instant.parse(value) }.getOrNull()?.let { return it }
+            return runCatching { java.time.OffsetDateTime.parse(value).toInstant() }.getOrNull()
+        }
         for (format in formats) {
             val local = runCatching { LocalDateTime.parse(value, format) }.getOrNull() ?: continue
             // An ambiguous DST overlap or nonexistent local time cannot identify an instant.
@@ -94,11 +97,33 @@ object LogExport {
         return null
     }
 
-    fun matching(records: List<ExportRecord>, options: ExportOptions, reference: Instant): List<ExportRecord> {
+    fun latest(records: List<ExportRecord>, reference: Instant): Map<String, Instant> {
+        val ends = mutableMapOf<String, Instant>()
+        for (record in records) {
+            val time = record.timestamp ?: continue
+            val last = ends[record.source]
+            if (time <= reference && (last == null || time > last)) ends[record.source] = time
+        }
+        return ends
+    }
+
+    fun matching(records: List<ExportRecord>, options: ExportOptions, reference: Instant,
+        ends: Map<String, Instant> = latest(records, reference), sort: Boolean = true): List<ExportRecord> {
         val duration = if (options.allRecords) null else options.durationMillis() ?: return emptyList()
-        val cutoff = duration?.let { reference.minusMillis(it) }
-        return records.filter { r -> r.source in options.sources &&
-            (options.allRecords || (r.timestamp != null && !r.timestamp.isBefore(cutoff!!) && !r.timestamp.isAfter(reference))) }
+        val starts = duration?.let { ms -> ends.mapValues { it.value.minusMillis(ms) } }
+        val terms = options.filter.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+        val selected = records.filter { r ->
+            if (r.source !in options.sources) return@filter false
+            if (starts != null) {
+                val time = r.timestamp ?: return@filter false
+                val start = starts[r.source] ?: return@filter false
+                if (time < start || time > ends.getValue(r.source)) return@filter false
+            }
+            if (terms.isEmpty()) return@filter true
+            val body = r.raw ?: r.fields?.toString().orEmpty()
+            terms.any { body.contains(it, ignoreCase = true) }
+        }
+        return if (!sort) selected else selected
             .sortedWith(compareBy<ExportRecord> { it.timestamp == null }.thenBy { it.timestamp }
                 .thenBy { it.source }.thenBy { it.ordinal })
     }
@@ -114,7 +139,8 @@ object LogExport {
 
     data class Snapshot(val reference: Instant, val options: ExportOptions,
         val records: List<ExportRecord>, val sourceNames: Map<String, String>,
-        val zone: ZoneId, val appVersion: String, val build: String)
+        val zone: ZoneId, val appVersion: String, val build: String,
+        val ends: Map<String, Instant> = latest(records, reference))
 
     private fun metadata(s: Snapshot) = JSONObject().apply {
         put("schema_version", 1)
@@ -122,12 +148,23 @@ object LogExport {
         put("app_version", s.appVersion)
         put("build", s.build)
         put("selected_logs", JSONObject(s.sourceNames))
+        put("text_filter_applied", s.options.filter.isNotBlank())
         put("record_count", s.records.size)
         put("range", JSONObject().apply {
             put("type", if (s.options.allRecords) "all_retained" else "recent_time_period")
             if (!s.options.allRecords) {
-                put("from_inclusive", s.reference.minusMillis(s.options.durationMillis()!!).toString())
-                put("to_inclusive", s.reference.toString())
+                val duration = s.options.durationMillis()!!
+                put("by_log", JSONObject().apply {
+                    s.ends.forEach { (id, end) ->
+                        put(id, JSONObject().put("from_inclusive", end.minusMillis(duration).toString())
+                            .put("to_inclusive", end.toString()))
+                    }
+                })
+                if (s.ends.values.distinct().size == 1) {
+                    val end = s.ends.values.first()
+                    put("from_inclusive", end.minusMillis(duration).toString())
+                    put("to_inclusive", end.toString())
+                }
             }
         })
         put("legacy_timestamp_zone_assumption", s.zone.id)

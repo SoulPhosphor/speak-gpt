@@ -7,7 +7,7 @@
     <string name="export_select_all">Select All</string>
     <string name="export_deselect_all">Deselect All</string>
     <string name="export_range">Record Range</string>
-    <string name="export_range_hint">Choose how much history to include from the selected logs.</string>
+    <string name="export_range_hint">Recent periods count back from the latest dated entry in each selected log, before filtering.</string>
     <string name="export_all_records">All Records</string>
     <string name="export_recent">Recent Time Period</string>
     <string name="export_last">Last</string>
@@ -16,6 +16,10 @@
     <string name="export_minutes">Minutes</string>
     <string name="export_hours">Hours</string>
     <string name="export_days">Days</string>
+    <string name="export_filter">Filter Entries</string>
+    <string name="export_filter_hint">Match any tag or phrase, separated by commas. Leave blank for all entries. Each match includes the full record.</string>
+    <string name="export_example">ScreenFreeze, ProcessExit, [ERROR]</string>
+    <string name="export_retry">Retry</string>
     <string name="export_format">File Format</string>
     <string name="export_txt">Plain Text (.txt)</string>
     <string name="export_txt_hint">Readable diagnostic report</string>
@@ -30,13 +34,13 @@
     <string name="export_no_logs">Select at least one log.</string>
     <string name="export_choose_format">Select at least one file format.</string>
     <string name="export_invalid_duration">Enter a positive duration within the supported range.</string>
-    <string name="export_empty">No records match these selections.</string>
+    <string name="export_empty">No logs available for export.</string>
     <string name="export_undated">%1$d undated records are excluded from recent periods; choose All Records to include them.</string>
     <string name="export_reading">Counting retained records…</string>
     <string name="export_working">Processing export…</string>
-    <string name="export_read_failed">Could not read the retained logs. Go back and reopen Export Logs to retry.</string>
-    <string name="export_failed">Could not prepare the export. Please try again.</string>
-    <string name="export_save_failed">Could not save all requested files. Please try again.</string>
+    <string name="export_read_failed">Unable to read these logs. Check that the device is unlocked and retry.</string>
+    <string name="export_failed">Export preparation failed.</string>
+    <string name="export_save_failed">Saving the export failed.</string>
     <string name="export_saved">Export saved.</string>
     <string name="export_cancelled">Save cancelled. Your prepared files are still available.</string>
     <string name="export_share_failed">Could not open a sharing app. Please try saving the files.</string>
