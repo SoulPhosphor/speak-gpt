@@ -234,13 +234,24 @@ object ScanComparisonRequest {
         )
     }
 
+    /** A malformed batch must take the same linked-review path as a
+     * transport failure. No early "covered" survives a missing or conflicting answer. */
+    fun completeDecisions(raw: String, rendered: Rendered, sent: Set<Pair<Int, String>>): Set<Pair<Int, String>> {
+        val json = ArchivistResponseParser.checkedObject(raw, setOf("decisions"))
+        return decisions(json, rendered, sent, requireComplete = true)
+    }
+
     /**
      * The pairs the reply answered "covered", as (draft ID, memory ID). Only
      * pairs that were sent count; anything else, unreadable or missing, is
      * not "covered". Throws when the reply holds no JSON object.
      */
     fun coveredPairs(raw: String, rendered: Rendered, sent: Set<Pair<Int, String>>): Set<Pair<Int, String>> {
-        val json = JSONObject(ReferencedEdits.jsonObjectIn(raw))
+        return decisions(JSONObject(ReferencedEdits.jsonObjectIn(raw)), rendered, sent, requireComplete = false)
+    }
+
+    private fun decisions(json: JSONObject, rendered: Rendered, sent: Set<Pair<Int, String>>,
+                          requireComplete: Boolean): Set<Pair<Int, String>> {
         val arr = json.optJSONArray("decisions") ?: return emptySet()
         val decided = HashMap<Pair<Int, String>, String>()
         for (i in 0 until arr.length()) {
@@ -255,6 +266,7 @@ object ScanComparisonRequest {
             // allowed to turn it into "covered".
             decided.putIfAbsent(key, decision)
         }
+        if (requireComplete) require(arr.length() == sent.size && decided.keys == sent)
         return decided.filterValues { it == "covered" }.keys
     }
 }
@@ -380,9 +392,11 @@ data class FilingPlan(
     /** The decisions that depend on saved memories, rechecked at commit. */
     val dependencies: List<MemoryDependency>,
     /** Proposals filed for review because the comparison request failed. */
-    val comparisonFailedDrafts: Int,
+    val failedComparisonIds: Set<Int>,
     val rankingFailed: Boolean
-)
+) {
+    val comparisonFailedDrafts: Int get() = failedComparisonIds.size
+}
 
 /**
  * Reconciliation for one conversation (Stage 6B.3, "When to spend another
@@ -465,6 +479,7 @@ class ScanFilingPlanner(
                 // An answer is about this proposal, these source words and
                 // this memory version; a change to any of them asks again.
                 val sourceWording = wordingOf(d.draftId, ScanComparisonRequest.MAX_WORDING_TOKENS_PER_PROPOSAL)
+                if (sourceWording.isBlank()) continue
                 val key = Triple(
                     Hash.hash(d.content + "\u0000" + sourceWording), memoryId,
                     MemoryDependencies.fingerprint(current.record)
@@ -485,6 +500,7 @@ class ScanFilingPlanner(
                 val wording = if (perDraft == 0) wordingOf(d.draftId, wordingTokens).also {
                     wordingBudget -= IncludeTextPolicy.estimateTokens(it)
                 } else pairs.last { it.draftId == d.draftId }.wording
+                if (wording.isBlank()) continue
                 pairs.add(ComparisonPair(d.draftId, memoryId, d.content, label, current.record.content, wording))
                 pairKeys[d.draftId to memoryId] = key
                 pairDependencies[d.draftId to memoryId] = MemoryDependencies.of(current.record, current.wordingHash)
@@ -492,7 +508,7 @@ class ScanFilingPlanner(
             }
         }
 
-        var comparisonFailedDrafts = 0
+        var failedComparisonIds = emptySet<Int>()
         if (pairs.isNotEmpty()) {
             memo.comparisonSent = true
             val sent = pairs.map { it.draftId to it.memoryId }.toSet()
@@ -505,7 +521,7 @@ class ScanFilingPlanner(
             }
             if (answer == null) {
                 // Nothing is lost: each proposal is filed, linked for review.
-                comparisonFailedDrafts = pairs.map { it.draftId }.filter { it !in covered }.distinct().size
+                failedComparisonIds = pairs.map { it.draftId }.toSet() - covered
             } else {
                 for (key in sent) {
                     val isCovered = key in answer
@@ -551,7 +567,7 @@ class ScanFilingPlanner(
             memoryLinks = links.filterKeys { it !in covered }.mapValues { it.value.toList() },
             covered = covered,
             dependencies = dependencies.distinctBy { it.memoryId to it.fingerprint },
-            comparisonFailedDrafts = comparisonFailedDrafts,
+            failedComparisonIds = failedComparisonIds,
             rankingFailed = rankingFailed
         )
     }

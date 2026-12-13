@@ -67,7 +67,8 @@ class ScannerMatching(
         before: WorkingDrafts,
         after: WorkingDrafts,
         section: MatchEvidence?,
-        checkActive: () -> Unit
+        checkActive: () -> Unit,
+        lookupLimit: Int = MAX_PROPOSAL_LOOKUPS_PER_SECTION
     ): WorkingDrafts {
         val embedder = librarian.scannerEmbedder()
         val vectors = embedder?.let(::Vectors)
@@ -82,8 +83,9 @@ class ScannerMatching(
             val self = draftRecord(draft)
             val key = lookupKey(draft, self)
             if (evidence.needsLookup(key, vectors?.modelKey) &&
-                lookups < MAX_PROPOSAL_LOOKUPS_PER_SECTION
+                lookups < lookupLimit
             ) {
+                checkActive()
                 lookups++
                 val scope = draft.memory.scene?.let(scopeFor) ?: RetrievalScope.NONE
                 val filed = filedByScope.getOrPut(scope) { filedRecords(scope) }
@@ -107,18 +109,14 @@ class ScannerMatching(
     /**
      * [working] with every deferred draft lookup run (Stage 6B.3: a draft
      * whose own lookup is missing or out of date has not been compared and
-     * is never treated as "no match"). Bounded passes of [afterSection].
+     * is never treated as "no match"). One pass shares scoped reads and
+     * vector caches. A lexical fallback must not starve later proposals by
+     * repeatedly retrying the first twenty unavailable vectors.
      */
     fun completeLookups(working: WorkingDrafts, checkActive: () -> Unit): WorkingDrafts {
-        var current = working
-        repeat(MAX_COMPLETION_PASSES) {
-            val modelKey = librarian.scannerEmbedder()?.modelKey
-            if (current.drafts.none { (it.evidence ?: DraftMatchEvidence()).needsLookup(lookupKey(it), modelKey) }) {
-                return current
-            }
-            current = afterSection(current, current, null, checkActive)
-        }
-        return current
+        if (working.drafts.isEmpty()) return working
+        val fresh = withoutProposalEvidence(working)
+        return afterSection(fresh, fresh, null, checkActive, lookupLimit = fresh.drafts.size)
     }
 
     private fun filedRecords(scope: RetrievalScope): List<ComparisonRecord> =
@@ -207,9 +205,6 @@ class ScannerMatching(
     companion object {
         /** Draft lookups after one section; the rest are deferred. */
         const val MAX_PROPOSAL_LOOKUPS_PER_SECTION = 20
-
-        /** Passes of deferred lookups before filing (20 drafts each). */
-        const val MAX_COMPLETION_PASSES = 10
 
         /** [working] with every draft's own lookup marked out of date, so
          *  [completeLookups] compares each one with the current memories. */

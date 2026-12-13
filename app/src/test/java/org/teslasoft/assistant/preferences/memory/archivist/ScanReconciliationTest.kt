@@ -596,4 +596,36 @@ class ScanReconciliationTest {
         assertEquals("", ScanFilingWording.keepEnd("ab\uD83D\uDE00", 1))
         assertEquals("\uD83D\uDE00", ScanFilingWording.keepEnd("ab \uD83D\uDE00", 2))
     }
+
+    @Test fun incompleteOrConflictingComparisonsCannotSuppressUpdates() = runBlocking {
+        val saved = memory("m1", "The booking is confirmed for Friday at 10.")
+        val proposals = listOf("The booking is not confirmed for Friday at 10.",
+            "The booking is confirmed only if the deposit clears.",
+            "The booking is now on Monday at 11.").mapIndexed { i, text ->
+            draft(i + 1, text, listOf(meaning("m1", 1f)))
+        }
+        val decision = """{"proposal_ref":"P1","memory_ref":"M1","decision":"covered"}"""
+        for (answer in listOf("{}", """{"decisions":[$decision]}""",
+            """{"decisions":[$decision,${decision.replace("covered", "new")}]}""")) {
+            val plan = planner(mapOf("m1" to saved), compare = { pairs ->
+                ScanComparisonRequest.completeDecisions(answer, ScanComparisonRequest.render(pairs),
+                    pairs.map { it.draftId to it.memoryId }.toSet())
+            }).plan(proposals, 0)
+            assertEquals(3, plan.comparisonFailedDrafts)
+            assertTrue(plan.covered.isEmpty())
+            assertEquals(listOf(1, 2, 3), plan.units.flatten())
+            assertTrue(plan.units.flatten().all { plan.memoryLinks[it] == listOf("m1") })
+        }
+    }
+
+    @Test fun missingSourceCannotJustifyAComparisonOrSuppression() = runBlocking {
+        val saved = memory("m1", "Daily calls are welcome.")
+        val plan = ScanFilingPlanner(
+            currentMemory = { CurrentMemory(saved, "hash") }, wordingOf = { _, _ -> "" },
+            compare = { error("Missing evidence") }, rank = { _, _ -> emptyList() }
+        ).plan(listOf(draft(1, "Sunday calls only.", listOf(meaning("m1", 1f)))), 0)
+        assertEquals(0, plan.comparisonFailedDrafts)
+        assertEquals(listOf(listOf(1)), plan.units)
+        assertEquals(listOf("m1"), plan.memoryLinks[1])
+    }
 }

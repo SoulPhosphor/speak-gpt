@@ -69,7 +69,9 @@ data class ScanCheckpoint(
     val sectionsDone: Int = 0,
     /** The next scan-local working-draft ID (Stage 6B.1), so an ID is never
      *  reused within the range, even after a pause or interruption. */
-    val nextDraftId: Int = 1
+    val nextDraftId: Int = 1,
+    /** Context used from before the bookmark. Never advances the read position. */
+    val earlierFingerprints: Map<String, String> = emptyMap()
 ) {
     val isEmpty: Boolean get() = readFingerprints.isEmpty() && partialMessageId == null
 
@@ -77,7 +79,10 @@ data class ScanCheckpoint(
      * True while everything already read is still exactly what was read:
      * no read message was edited, regenerated, hidden, shown or deleted.
      */
-    fun stillValid(rangeMessages: List<ScanMessage>): Boolean {
+    fun stillValid(rangeMessages: List<ScanMessage>, chat: List<ScanMessage> = rangeMessages): Boolean {
+        if (earlierFingerprints.isNotEmpty() &&
+            chat.count { earlierFingerprints[it.id] == it.fingerprint } != earlierFingerprints.size
+        ) return false
         val byId = rangeMessages.associateBy { it.id }
         for ((id, fingerprint) in readFingerprints) {
             if (byId[id]?.fingerprint != fingerprint) return false
@@ -120,7 +125,7 @@ data class ScanCheckpoint(
                 read[message.id] = message.fingerprint
             }
         }
-        return ScanCheckpoint(read, partialId, partialAt, partialFp, sectionsDone + 1, nextDraftId)
+        return ScanCheckpoint(read, partialId, partialAt, partialFp, sectionsDone + 1, nextDraftId, earlierFingerprints)
     }
 
     fun encode(): String = JSONObject().apply {
@@ -134,6 +139,7 @@ data class ScanCheckpoint(
         }
         put("sections", sectionsDone)
         put("next_draft", nextDraftId)
+        put("earlier", JSONObject(earlierFingerprints))
     }.toString()
 
     companion object {
@@ -153,7 +159,10 @@ data class ScanCheckpoint(
                     partialOffset = o.optInt("offset", 0),
                     partialFingerprint = o.optString("partialFingerprint", "").takeIf { it.isNotBlank() },
                     sectionsDone = o.optInt("sections", 0),
-                    nextDraftId = o.optInt("next_draft", 1).coerceAtLeast(1)
+                    nextDraftId = o.optInt("next_draft", 1).coerceAtLeast(1),
+                    earlierFingerprints = o.optJSONObject("earlier")?.let { earlier ->
+                        earlier.keys().asSequence().associateWith { earlier.getString(it) }
+                    }.orEmpty()
                 )
             } catch (_: Exception) {
                 ScanCheckpoint()

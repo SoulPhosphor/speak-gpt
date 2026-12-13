@@ -25,6 +25,7 @@ internal object ScannerEvaluationFixtures {
             val types = listOf("fact" to "Fact", "decision" to "Decision")
             val recorded = ArchivistPrompt.withCurrentTypes(originalSystem, types) +
                 "\n\n" + ArchivistRuntimeProtocol.render(protocol)
+                    .replace(ArchivistRuntimeProtocol.OUTPUT_CONTRACT, "Every array may be empty or omitted.")
             return JSONObject().put("system", recorded)
                 .put("user", ArchivistPrompt.userMessage(id, companion, rows).text)
         }

@@ -16,6 +16,9 @@
 
 package org.teslasoft.assistant.preferences.memory.archivist
 
+import com.google.gson.Strictness
+import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonToken
 import org.json.JSONObject
 import org.teslasoft.assistant.util.edits.ReferencedEdit
 import org.teslasoft.assistant.util.edits.ReferencedEdits
@@ -43,8 +46,8 @@ object ArchivistResponseParser {
     val SCOPES = setOf("global", "real_life", "companion", "project", "world", "campaign", "rp_character")
 
     /** Defensive bound per conversation so a runaway model can't flood the
-     *  Pending queue; overflow is counted in [Parsed.dropped] and logged by
-     *  the runner — never a silent cap. */
+     *  Pending queue; overflow is counted in [Parsed.dropped] and prevents
+     *  the section from being checkpointed. */
     const val MAX_MEMORIES_PER_CONVERSATION = 40
     const val MAX_RULES_PER_CONVERSATION = 5
     private const val MAX_TAGS_PER_MEMORY = 8
@@ -142,7 +145,57 @@ object ArchivistResponseParser {
      * maps used for that call. Unknown aliases are never treated as ids or
      * resolved by display-name guessing. */
     fun parse(raw: String, protocol: ArchivistRequestProtocol?): Parsed {
-        val json = JSONObject(extractJsonObject(raw))
+        return parseObject(JSONObject(extractJsonObject(raw)), protocol)
+    }
+
+    private val streams = setOf("memories", "model_rules", "draft_edits", "withdrawn_drafts", "already_covered")
+
+    /** Android JSONObject silently overwrites repeated keys and accepts trailing
+     * values. Check the wire envelope before normalizing any rows. */
+    internal fun checkedObject(raw: String, allowed: Set<String>): JSONObject {
+        val names = HashSet<String>()
+        JsonReader(raw.reader()).use { reader ->
+            reader.setStrictness(Strictness.STRICT)
+            reader.beginObject()
+            while (reader.hasNext()) {
+                val name = reader.nextName()
+                require(name in allowed && names.add(name) && reader.peek() == JsonToken.BEGIN_ARRAY)
+                reader.skipValue()
+            }
+            reader.endObject()
+            require(names.isNotEmpty() && reader.peek() == JsonToken.END_DOCUMENT)
+        }
+        return JSONObject(raw)
+    }
+
+    /** The live scanner requires an all-or-retry response. The standalone
+     * parser can still inspect individual rejected rows in recorded data. */
+    internal fun complete(
+        raw: String, protocol: ArchivistRequestProtocol, messageNumbers: Set<Long>?
+    ): Parsed {
+        val json = checkedObject(raw, streams)
+        val parsed = parseObject(json, protocol)
+        if (parsed.dropped > 0) throw PartialResponse(parsed.memories.size, parsed.rules.size, parsed.dropped)
+        require(parsed.memories.all { draft ->
+            !draft.unresolvedTargetReference && (draft.scope != "companion" ||
+                (draft.targetIds.size == 1 && draft.targetIds.single() == protocol.scene.companionId))
+        })
+        val covered = json.optJSONArray("already_covered")
+        require(parsed.alreadyCovered.size == (covered?.length() ?: 0))
+        parsed.alreadyCovered.forEachIndexed { index, entry ->
+            require(entry.memoryRef in protocol.memoryIdByAlias)
+            require(entry.messages.size == covered!!.getJSONObject(index).getJSONArray("messages").length())
+            require(messageNumbers == null || entry.messages.all { it in messageNumbers })
+        }
+        require(parsed.draftEdits.size == (json.optJSONArray("draft_edits")?.length() ?: 0))
+        require(parsed.withdrawnDrafts.size == (json.optJSONArray("withdrawn_drafts")?.length() ?: 0))
+        return parsed
+    }
+
+    internal class PartialResponse(val memories: Int, val rules: Int, dropped: Int) :
+        IllegalArgumentException("Incomplete scanner response (memories=$memories, rules=$rules, rejected=$dropped)")
+
+    private fun parseObject(json: JSONObject, protocol: ArchivistRequestProtocol?): Parsed {
         var dropped = 0
 
         val memories = ArrayList<DraftMemory>()
@@ -151,7 +204,7 @@ object ArchivistResponseParser {
             for (i in 0 until memArray.length()) {
                 val o = memArray.optJSONObject(i)
                 if (o == null) { dropped++; continue }
-                val content = o.optString("content").trim()
+                val content = (o.opt("content") as? String)?.trim().orEmpty()
                 val scope = o.optString("scope").trim().lowercase()
                 // The Type suggestion is the stable id of a current Type, optional
                 // and never a gate: an absent or unrecognized id becomes No Type at
@@ -230,7 +283,7 @@ object ArchivistResponseParser {
         if (ruleArray != null) {
             for (i in 0 until ruleArray.length()) {
                 val o = ruleArray.optJSONObject(i)
-                val text = o?.optString("text")?.trim().orEmpty()
+                val text = (o?.opt("text") as? String)?.trim().orEmpty()
                 if (text.isEmpty()) { dropped++; continue }
                 if (rules.size >= MAX_RULES_PER_CONVERSATION) { dropped++; continue }
                 rules.add(DraftRule(text))
@@ -287,7 +340,7 @@ object ArchivistResponseParser {
                 edits.add(
                     RawDraftEdit(
                         refs = refs,
-                        content = o.optString("content").trim(),
+                        content = (o.opt("content") as? String)?.trim().orEmpty(),
                         // A copied example's blank Type or empty tags never
                         // clear what the draft already has.
                         typeId = o.optString("type_id").trim().ifEmpty { null }?.takeIf { it != "null" },

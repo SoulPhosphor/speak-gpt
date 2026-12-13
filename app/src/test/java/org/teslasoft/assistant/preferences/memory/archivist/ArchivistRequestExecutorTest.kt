@@ -654,7 +654,7 @@ class ArchivistRequestExecutorTest {
                     commit = { bookmark = "after" }
                 )
             } catch (failure: TaggedArchivistException) {
-                assertEquals(ArchivistFailure.UNREADABLE, failure.failure)
+                assertEquals(ArchivistFailure.INCOMPLETE, failure.failure)
             }
             assertEquals("before", bookmark)
             assertEquals(3, calls)
