@@ -97,6 +97,23 @@ class StoreRecallIndexInstrumentedTest {
 
     private fun engine(index: RecallIndex = StoreRecallIndex(store)) = RecallEngine(index, source, null)
 
+    @Test fun companionFilterAppliesToPassagesKeywordsAndVectorBlobs() {
+        val mine = org.teslasoft.assistant.preferences.memory.scan.ScanMessageScope(companionPersonaId = "a")
+        save("garden", listOf(
+            user("mine", "cedar fence").copy(scope = mine),
+            user("other", "cedar gate").copy(scope = mine.copy(companionPersonaId = "b")),
+            user("legacy", "cedar tree").copy(scope = mine.copy(companionPersonaId = null, companionId = "ash")),
+            user("unknown", "cedar mulch"),
+            user("conflict", "cedar wood").copy(scope = mine.copy(companionId = "other"))))
+        makeVectors()
+        val index = StoreRecallIndex(store, RecallCompanion("a", "ash"))
+        val passages = index.passages("garden")
+        assertEquals(setOf("mine", "legacy"), passages.map { it.messageId }.toSet())
+        val allowed = passages.map { it.rowId }.toSet()
+        assertEquals(allowed, index.rowsWithTerm("garden", "cedar"))
+        assertEquals(allowed, index.vectors("garden", MODEL, DIMS, Long.MIN_VALUE, 100).map { it.rowId }.toSet())
+    }
+
     @Test fun theIndexIsReadWithoutTextAndOnlyMadeVectorsOfTheModelAreCompared() {
         save("garden", garden())
         save("other", listOf(user("o", "cedar in another chat")))

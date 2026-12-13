@@ -23,6 +23,76 @@ class PendingReviewInstrumentedTest {
     private fun record(id:String,status:String="active")=MemoryRecord(id,"global","Original $id",null,"[]",0,
         emptyList(),emptyList(),emptyList(),emptyList(),null,"[]","2026-01-01T00:00:00Z",null,status,null,
         emptyList(),emptyList(),emptyList(),title="Title $id")
+    private fun companion(id: String, name: String) = CompanionRecord(
+        companionId = id, currentName = name, essence = "e", relationshipNotes = null,
+        memoryParticipation = "full", hardLimitsJson = "[]", appCharacterId = null,
+        mirrorText = null, mirrorSyncedAt = null, modelAdaptationsJson = "[]",
+        createdAt = "2026-08-04T00:00:00Z", status = "active", nameHistory = emptyList()
+    )
+
+    @Test
+    fun reviewingADraftChangesItsAudienceOnlyWhenApproved() {
+        val store = this.store()
+        store.insertCompanion(companion("a", "Ash"))
+        store.insertCompanion(companion("b", "Blue"))
+        val pending = record(MemoryId.generate(MemoryId.Type.ASSOCIATIVE), "draft")
+            .copy(scope = "companion", companionIds = listOf("a"))
+        store.insertPendingMemory(pending, generated = true)
+        val review = PendingReviewStorage(store)
+        val initial = requireNotNull(review.open(pending.memoryId))
+        assertEquals(CompanionSharing(), initial.edited.sharing)
+        val selection = CompanionSharing("profile", "selected", listOf("b"))
+        val edited = review.write(initial.copy(edited = initial.edited.copy(sharing = selection)))
+        assertEquals(edited, PendingReviewStorage(store).read(pending.memoryId))
+        val scope = RetrievalScope("b", null, null, null)
+        assertTrue(store.activeMemoriesForScope(scope).isEmpty())
+        assertEquals(CompanionSharing(), store.getMemory(pending.memoryId)!!.sharing)
+        assertTrue(store.resolvePendingReview(edited, review.libraryVersion(), emptySet(), emptySet(),
+            fits = { true }) is MemoryStore.ResolutionResult.Applied)
+        assertEquals(selection, store.getMemory(pending.memoryId)!!.sharing)
+        assertEquals(pending.memoryId, store.activeMemoriesForScope(scope).single().memoryId)
+        store.deleteCompanion("b", deleteMemories = true)
+        val retained = requireNotNull(store.getMemory(pending.memoryId))
+        assertTrue(retained.sharing.readers.isEmpty())
+        assertEquals(listOf("a"), retained.companionIds)
+    }
+
+    @Test
+    fun readersGetAttributionButNeverOwnershipOrScannerAccess() {
+        val store = this.store()
+        store.insertCompanion(companion("a", "Ash"))
+        store.insertCompanion(companion("b", "Blue"))
+        store.insertCompanion(companion("c", "Cedar"))
+        val card = record(MemoryId.generate(MemoryId.Type.ASSOCIATIVE)).copy(
+            scope = "companion", companionIds = listOf("a"),
+            content = "Ash called the user Badger during a game. The user liked it.",
+            sharing = CompanionSharing("history", "selected", listOf("b")))
+        store.insertMemory(card)
+        fun read(id: String) = store.activeMemoriesForScope(RetrievalScope(id, null, null, null))
+            .singleOrNull { it.memoryId == card.memoryId }
+        assertNotNull(read("a"))
+        val visible = requireNotNull(read("b"))
+        val assembled = org.teslasoft.assistant.preferences.memory.enforcer.ManualMemoryPriority.assemble(visible, 1f, 1f)
+        val line = org.teslasoft.assistant.preferences.memory.enforcer.PromptAssembler.renderMemoryLine(assembled)
+        assertTrue(line.contains("Ash") && line.contains("shared with you") && line.contains("Badger"))
+        assertNull(read("c"))
+        assertEquals(listOf("a"), store.getMemory(card.memoryId)!!.companionIds)
+        assertTrue(store.scannerComparableMemories(RetrievalScope("b", null, null, null)).isEmpty())
+        assertTrue(store.activeMemoriesForScope(RetrievalScope("b", null, null, null), includeShared = false).isEmpty())
+        assertTrue(store.activeMemoriesForScope(RetrievalScope("b", "world", null, null)).isEmpty())
+        val restored = this.store()
+        restored.importData(MemorySeedCodec.parse(MemorySeedCodec.serialize(store.exportData())), overwriteSingletons = true)
+        assertEquals(card.sharing, restored.getMemory(card.memoryId)!!.sharing)
+        store.updateMemory(card.copy(sharing = CompanionSharing("profile", "all")), null)
+        store.insertCompanion(companion("future", "Fern"))
+        assertTrue(read("future")!!.attribution.contains("profile"))
+        assertTrue(store.activeMemoriesForScope(RetrievalScope.NONE).isEmpty())
+        store.updateMemory(card.copy(sharing = CompanionSharing()), null)
+        assertNull(read("b"))
+        assertNull(read("future"))
+        assertNotNull(read("a"))
+    }
+
     private fun fixture():Pair<MemoryStore,PendingReview> {
         val s=store()
         listOf(record("p","draft"),record("keep"),record("retire"),record("retire2"),record("delete"),
