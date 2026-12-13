@@ -16,6 +16,13 @@
 
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.preferences.memory.CompanionSharingDefaults
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.teslasoft.assistant.ui.activities.memory.CompanionSharingForm
+import org.teslasoft.assistant.preferences.memory.MemoryStore
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
@@ -83,6 +90,23 @@ class MemoryControlsActivity : SettingsPageActivity() {
         preferences = Preferences.getPreferences(this, chatId)
 
         bindViews()
+        lifecycleScope.launch {
+            val names = withContext(Dispatchers.IO) {
+                runCatching {
+                    if (!MemoryStore.isProvisioned(this@MemoryControlsActivity)) emptyMap()
+                    else MemoryStore.getInstance(this@MemoryControlsActivity).getCompanions()
+                        .filter { it.status != "draft" }.associate { it.companionId to it.currentName }
+                }
+            }.getOrElse {
+                android.widget.Toast.makeText(this@MemoryControlsActivity, R.string.sharing_load_failed,
+                    android.widget.Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            CompanionSharingForm.bind(findViewById(R.id.sharing_section),
+                CompanionSharingDefaults.read(this@MemoryControlsActivity), names, emptyList(), defaults = true) {
+                CompanionSharingDefaults.save(this@MemoryControlsActivity, it)
+            }
+        }
         org.teslasoft.assistant.ui.conversationindex.ConversationRecallSettingsSection(this) { conversationIndexSection?.refresh() }
         applyTheme()
         initLogic()

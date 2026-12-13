@@ -1733,13 +1733,13 @@ object Archivist {
                         "(${d.eligible} eligible; ${d.withVector} current vectors)"
                 )
             }
-            val targetNames = store.activeMemoryTargetNames(MemoryDependencies.COVERING_STATUSES)
+            val targetNames = store.activeMemoryTargetNames(MemoryDependencies.COVERING_STATUSES, retrievalScope)
             val typeNames = memoryTypes.associate { it.first to it.second }
             // Memories this section's replies actually used are clues (Stage
             // 6B.2): those still Active and eligible here join the results.
             val clueIds = rows.flatMap { it.usedMemoryIds }.distinct()
             val clues = if (clueIds.isEmpty()) emptyList() else {
-                val eligible = store.activeMemoriesForScope(retrievalScope).associateBy { it.memoryId }
+                val eligible = store.activeMemoriesForScope(retrievalScope, includeShared = false).associateBy { it.memoryId }
                 clueIds.mapNotNull { eligible[it] }
             }
             // Pending and Archived matches join the list with their status
@@ -1784,6 +1784,8 @@ object Archivist {
                 archivedRecords.map { existing(it, ArchivistExistingMemory.STATUS_ARCHIVED) }
             shownRecords = retrievedRecords.associateBy { it.memoryId }
             val earlierMemoryCandidates = working.drafts
+                .filter { it.memory.scope != "companion" ||
+                    org.teslasoft.assistant.preferences.memory.matching.ScannerDraftEligibility.eligible(it.memory, retrievalScope) }
                 .map { draft -> earlierCandidateForPrompt(store, typeNames, draft.memory).copy(draftId = draft.id) }
             val earlierRuleCandidates = earlierRules
                 .distinctBy { MemoryMatch.normalizeContent(it.text) }
@@ -2516,7 +2518,13 @@ object Archivist {
                         org.teslasoft.assistant.preferences.memory.MemoryId
                             .generate(org.teslasoft.assistant.preferences.memory.MemoryId.Type.ASSOCIATIVE),
                         MemoryStore.nowIso()
-                    )
+                    ).let { draft ->
+                        if (draft.scope != "companion") draft else {
+                            val template = org.teslasoft.assistant.preferences.memory.CompanionSharingDefaults.read(context)
+                            draft.copy(sharing = template.copy(category = d.companionCategory,
+                                readers = template.readers - draft.companionIds.toSet()))
+                        }
+                    }
                 // The cap counts original proposals. All parts of an accepted
                 // proposal are filed, with no second cap.
                 val parts = if (tokenReader == null) {

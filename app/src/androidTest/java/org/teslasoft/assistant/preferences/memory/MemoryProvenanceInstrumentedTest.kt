@@ -111,7 +111,7 @@ class MemoryProvenanceInstrumentedTest {
         val migration = after.readableDatabase.rawQuery(
             "SELECT value FROM meta WHERE key = 'db_migration'", null
         ).use { it.moveToFirst(); it.getString(0) }
-        assertEquals("35", migration)
+        assertEquals("41", migration)
     }
 
     @Test

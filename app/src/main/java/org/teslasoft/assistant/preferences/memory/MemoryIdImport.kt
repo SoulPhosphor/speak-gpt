@@ -91,7 +91,8 @@ object MemoryIdImport {
         val campaignIds: List<String>,
         val projectIds: List<String>,
         val title: String = "",
-        val vibe: String = ""
+        val vibe: String = "",
+        val sharing: CompanionSharing = CompanionSharing()
     )
 
     /** Build the comparable [Substance] of a memory record. The JSON-valued
@@ -114,7 +115,7 @@ object MemoryIdImport {
         campaignIds = m.campaignIds.sorted(),
         projectIds = m.projectIds.sorted(),
         title = m.title,
-        vibe = m.vibe
+        vibe = m.vibe, sharing = m.sharing.normalized()
     )
 
     private fun normalizeJson(s: String): String = s.filterNot { it.isWhitespace() }

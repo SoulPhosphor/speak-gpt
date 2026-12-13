@@ -18,11 +18,12 @@ class ScannerEndToEndEvaluationTest {
         .bufferedReader().use { it.readText() }
     private fun replay(id: String): ArchivistResponseParser.Parsed = runBlocking {
         val c = fixture(id)
+        val recorded = c.recordedRequest()
         var calls = 0
-        val result = ArchivistRequestExecutor.associativePrepared(c.request().getString("system"), c.protocol,
-            c.request().getString("user"), "fixture-model", 0.3, ArchivistModelTransport { request ->
+        val result = ArchivistRequestExecutor.associativePrepared(recorded.getString("system"), c.protocol,
+            recorded.getString("user"), "fixture-model", 0.3, ArchivistModelTransport { request ->
                 calls++
-                assertEquals(c.request().getString("user"), request.conversationData)
+                assertEquals(recorded.getString("user"), request.conversationData)
                 assertEquals(1, request.attempt)
                 response(id)
             })
@@ -30,17 +31,45 @@ class ScannerEndToEndEvaluationTest {
         assertEquals("$id loses no rows to parsing", 0, result.dropped)
         result
     }
+    @Test fun newRequestsUseFocusedGuidanceWithoutRelabelingRecordedResponses() {
+        for (case in ScannerEvaluationFixtures.cases) {
+            val recorded = case.recordedRequest()
+            val current = case.currentRequest()
+            assertEquals(recorded.getString("user"), current.getString("user"))
+            val system = current.getString("system")
+            assertTrue(system.startsWith(ArchivistPrompt.SYSTEM))
+            assertTrue(system.contains("one future question"))
+            assertTrue(system.contains("Keep the reason, exception or condition"))
+            assertFalse(recorded.getString("system").startsWith(ArchivistPrompt.SYSTEM))
+        }
+    }
+
+    @Test fun companionProposalsUseTheStampedOwnerAndPreserveCategoryAcrossResume() {
+        val protocol = ArchivistRuntimeProtocol.create(ArchivistSceneContext("a", null, null, null, null),
+            emptyList(), listOf(ArchivistTarget("a", "companion", "Ash", "active")))
+        val result = ArchivistResponseParser.parse("""{"memories":[
+            {"scope":"companion","content":"Ash called the user Badger and the user liked it.","audience":"all"},
+            {"scope":"companion","content":"Ash enjoys storytelling.","companion_category":"profile"}]}""", protocol)
+        assertEquals(listOf("history", "profile"), result.memories.map { it.companionCategory })
+        for (draft in result.memories) {
+            assertEquals(listOf("a"), draft.targetIds)
+            val payload = ArchivistCandidateBoundary.payload(draft)
+            assertFalse(payload.contains("audience"))
+            assertEquals(draft, ArchivistCandidateBoundary.memoryFromPayload(payload))
+        }
+    }
+
     @Test fun allIndependentResponsesPassTheProductionParserWithoutRepair() {
         assertEquals(13, ScannerEvaluationFixtures.cases.size)
         val export = System.getenv("SCANNER_EVALUATION_EXPORT")?.let(::File)?.apply { mkdirs() }
         for (c in ScannerEvaluationFixtures.cases) {
-            ScannerEvaluationRequests.assertCurrent(c.id,c.request())
+            val request = c.recordedRequest()
+            ScannerEvaluationRequests.assertCurrent(c.id, request)
             val parsed = replay(c.id)
             assertTrue(parsed.rules.isEmpty())
-            export?.resolve("${c.id}.json")?.writeText(c.request().toString(2))
-            val request = c.request()
+            export?.resolve("${c.id}.json")?.writeText(c.currentRequest().toString(2))
             val input = IncludeTextPolicy.estimateTokens(request.getString("system")) + IncludeTextPolicy.estimateTokens(request.getString("user"))
-            println("scanner_evaluation case=${c.id} extraction_requests=1 estimated_input_tokens=$input " +
+            println("scanner_evaluation prompt=original case=${c.id} extraction_requests=1 estimated_input_tokens=$input " +
                 "estimated_output_tokens=${IncludeTextPolicy.estimateTokens(response(c.id))} provider_usage=Not_Reported provider_cost=Not_Reported")
         }
     }

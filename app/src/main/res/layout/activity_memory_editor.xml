@@ -167,6 +167,7 @@
                     android:layout_marginTop="8dp" />
             </LinearLayout>
 
+            <include layout="@layout/view_companion_sharing" />
             <!-- Persistent inline note (owner ruling, July 9 2026): an
                  untargeted roleplay draft "Needs roleplay target." — it
                  cannot be linked to a card until a target is assigned via

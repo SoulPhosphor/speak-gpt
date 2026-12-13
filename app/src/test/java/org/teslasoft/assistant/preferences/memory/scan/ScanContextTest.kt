@@ -22,6 +22,17 @@ class ScanContextTest {
         start = start, end = end, text = message.text.substring(start, end), startedAt = null, modelTag = null
     )
 
+    @Test fun earlierContextStopsAtACompanionSwitchEvenWhenBothPersonasAreUnmapped() {
+        val ash = ScanMessageScope(companionPersonaId = "ash")
+        val chat = listOf(
+            msg("1", 1, "private story").copy(scope = ash.copy(companionPersonaId = "blue")),
+            msg("2", 2, "nickname").copy(scope = ash),
+            msg("3", 3, "section").copy(scope = ash))
+        val earlier = ScanContext.earlierExcerpts(chat, row(chat.last(), 0, 7),
+            { ScanSourceRows.GENERAL }, estimate = chars)
+        assertEquals(listOf("2"), earlier.map { it.messageId })
+    }
+
     @Test fun partsAreNumberedAcrossTheWholeMessageWhereverASectionStarts() {
         val long = msg("m12", 12, "aaaa bbbb cccc dddd eeee ")
         val pieces = ScanTextSplitter.split(long.text, 10, chars)

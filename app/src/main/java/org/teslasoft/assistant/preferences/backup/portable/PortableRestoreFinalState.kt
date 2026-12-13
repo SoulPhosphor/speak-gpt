@@ -426,6 +426,7 @@ class PortableRestoreFinalState private constructor(
                 }
             }
             joins("memory_companions", "memory_id", "companion_id", "companion")
+            joins("memory_readers", "memory_id", "companion_id", "companion")
             joins("memory_worlds", "memory_id", "world_id", "world")
             joins("memory_campaigns", "memory_id", "campaign_id", "campaign")
             joins(

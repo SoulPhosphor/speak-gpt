@@ -50,6 +50,24 @@ class ConversationRecallReliabilityTest {
             RecallRequest("chat", question, null, now, ZoneOffset.UTC, "fixture", 2,
                 SentInFull.Messages(emptySet())), budget) as RecallResult.Found
 
+    @Test fun keywordRecallRejectsUnstampedForeignAndMixedExchangesEvenWithAnUnfilteredIndex() {
+        val mine = org.teslasoft.assistant.preferences.memory.scan.ScanMessageScope(companionPersonaId = "a")
+        val other = mine.copy(companionPersonaId = "b")
+        val f = indexed(listOf(
+            user("unknown", "flamingo"),
+            user("other", "flamingo").copy(scope = other),
+            user("mixed", "flamingo").copy(scope = mine),
+            reply("reply", "flamingo").copy(scope = other),
+            user("mine", "flamingo").copy(scope = mine)))
+        val viewer = RecallCompanion("a", "linked")
+        assertTrue(viewer.allows(mine.copy(companionPersonaId = null, companionId = "linked")))
+        assertFalse(viewer.allows(mine.copy(companionId = "wrong")))
+        val found = RecallEngine(f.index, f.source, null).search(
+            RecallRequest("chat", "flamingo", null, now, ZoneOffset.UTC, null, 2,
+                SentInFull.Messages(emptySet()), companion = viewer), RecallBudget.unlimited()) as RecallResult.Found
+        assertEquals(listOf("mine"), found.exchanges.map { it.exchangeId })
+    }
+
     @Test fun wordFormsFindTheSameIndexedPassageInBothDirectionsWithoutPrefixCollisions() {
         for ((a, b) in listOf("squeaky" to "squeaking", "run" to "running", "rename" to "renaming", "fix" to "fixed")) {
             for ((stored, query) in listOf(a to b, b to a)) {

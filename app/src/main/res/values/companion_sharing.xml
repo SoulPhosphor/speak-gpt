@@ -1,0 +1,22 @@
+<resources>
+    <string name="sharing_category">Companion Category</string>
+    <string name="sharing_profile">Companion Profile</string>
+    <string name="sharing_history">Shared History &amp; Lore</string>
+    <string name="sharing_profile_hint">General traits or interests of this companion. This does not change their personality settings.</string>
+    <string name="sharing_history_hint">Conversations, nicknames, jokes and imagined adventures you shared with this companion.</string>
+    <string name="sharing_belongs">Belongs To</string>
+    <string name="sharing_available">Available To</string>
+    <string name="sharing_default">Companion Memories Automatically Apply To</string>
+    <string name="sharing_default_hint">Applies to new companion profiles and shared history, including scanner drafts. Existing memories keep their settings. You can change each card.</string>
+    <string name="sharing_private">This Companion Only</string>
+    <string name="sharing_selected">Selected Companions</string>
+    <string name="sharing_all">All Companions</string>
+    <string name="sharing_private_hint">Only the listed owners can recall this memory automatically.</string>
+    <string name="sharing_selected_hint">Owners are always included. Add others below to let them recall this memory as someone else’s history.</string>
+    <string name="sharing_all_hint">Includes all current and future companions that use companion memories.</string>
+    <string name="sharing_choose">Select Companion</string>
+    <string name="sharing_add">Add</string>
+    <string name="sharing_required">Choose an owner for this companion memory.</string>
+    <string name="sharing_empty">No Other Companions Available</string>
+    <string name="sharing_load_failed">Could not load companion sharing settings.</string>
+</resources>

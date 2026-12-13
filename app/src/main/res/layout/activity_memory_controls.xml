@@ -73,6 +73,7 @@
                 android:paddingTop="16dp"
                 android:text="@string/memory_controls_intro" />
 
+            <include layout="@layout/view_companion_sharing" />
             <!-- ============ Memory Defaults ============ -->
             <TextView
                 style="@style/Widget.App.Section.Title"

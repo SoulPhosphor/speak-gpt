@@ -26,6 +26,8 @@ import org.teslasoft.assistant.ui.widgets.MemoryTokenMeter
 import org.teslasoft.assistant.preferences.memory.librarian.EmbeddingTokenCounter
 import org.teslasoft.assistant.preferences.memory.librarian.MemoryTokenBudget
 
+import org.teslasoft.assistant.preferences.memory.CompanionSharingDefaults
+import org.teslasoft.assistant.preferences.memory.CompanionSharing
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.os.Build
@@ -116,6 +118,7 @@ class MemoryEditorActivity : SettingsPageActivity() {
     // picker cannot represent. Full Type CRUD / dynamic picker are Phase 2.
     private var memTypes: List<org.teslasoft.assistant.preferences.memory.MemoryTypeRecord> = emptyList()
     private var currentImportance: Int = 0
+    private var sharing = CompanionSharing()
     private var currentScope: String = "global"
 
     /** "Link to Lore Card:" pick (roleplay drafts only, owner design July 8
@@ -231,6 +234,7 @@ class MemoryEditorActivity : SettingsPageActivity() {
 
         refreshType()
         refreshImportance()
+        sharing = CompanionSharingDefaults.read(this)
         refreshScope()
 
         loadEverything()
@@ -290,6 +294,7 @@ class MemoryEditorActivity : SettingsPageActivity() {
                     currentTypeId = record.typeId
                     // Preserve the stored importance unchanged; range is 0..5 (§7).
                     currentImportance = record.importance.coerceIn(-2, 3)
+                    sharing = record.sharing
                     currentScope = record.scope.takeIf { it in SCOPE_KEYS } ?: "global"
                     selectedTargets.clear()
                     targetsForScope(currentScope, record).forEach { id ->
@@ -519,7 +524,7 @@ class MemoryEditorActivity : SettingsPageActivity() {
         // "Associated Companion" / "Associated World" / … — the owner's label
         // pattern applied to the approved scope names.
         if (hasTargets) {
-            targetsHeading?.text = getString(R.string.mem_edit_associated_fmt, scopeLabel(currentScope))
+            targetsHeading?.text = if (currentScope == "companion") getString(R.string.sharing_belongs) else getString(R.string.mem_edit_associated_fmt, scopeLabel(currentScope))
         }
         renderChips()
     }
@@ -532,6 +537,7 @@ class MemoryEditorActivity : SettingsPageActivity() {
             val picked = SCOPE_KEYS[which]
             if (picked != currentScope) {
                 currentScope = picked
+                sharing = CompanionSharingDefaults.read(this)
                 // Targets belong to one category; switching clears them.
                 selectedTargets.clear()
                 refreshScope()
@@ -545,6 +551,12 @@ class MemoryEditorActivity : SettingsPageActivity() {
     // corners, never pills) with the × at the far right to remove; the
     // ChipGroup container is kept only as the wrapping flow layout.
     private fun renderChips() {
+        dropdownTargets?.visibility = if (currentScope == "companion" && selectedTargets.isNotEmpty()) View.GONE else View.VISIBLE
+        val section = findViewById<View>(R.id.sharing_section)
+        if (currentScope == "companion") {
+            sharing = sharing.copy(readers = sharing.readers - selectedTargets.keys)
+            CompanionSharingForm.bind(section, sharing, companionItems, selectedTargets.keys) { sharing = it }
+        } else section.visibility = View.GONE
         val group = chipsTargets ?: return
         group.removeAllViews()
         val pad = (10 * resources.displayMetrics.density).toInt()
@@ -594,6 +606,7 @@ class MemoryEditorActivity : SettingsPageActivity() {
      *  (owner_approved_rules §4) as the dropdown's last entry. */
     private fun showTargetDropdown(anchor: View) {
         val items = itemsForScope(currentScope)
+        if (currentScope == "companion" && selectedTargets.isNotEmpty()) return
         val available = items.entries.filter { it.key !in selectedTargets }
         val menu = android.widget.PopupMenu(this, anchor)
         available.forEachIndexed { i, entry -> menu.menu.add(0, i, i, entry.value) }
@@ -701,6 +714,11 @@ class MemoryEditorActivity : SettingsPageActivity() {
         val typeId = currentTypeId
         val tagsJson = textToTagsJson(findViewById<TextInputEditText>(R.id.field_mem_tags)?.text?.toString().orEmpty())
         val targets = selectedTargets.keys.toList()
+        if (currentScope == "companion" && targets.isEmpty()) {
+            Toast.makeText(this, R.string.sharing_required, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val savedSharing = if (currentScope == "companion") sharing else CompanionSharing()
         val stagedScope = currentScope
         val stagedImportance = currentImportance
 
@@ -732,7 +750,7 @@ class MemoryEditorActivity : SettingsPageActivity() {
                     scope = stagedScope, typeId = typeId, content = content, title = title, vibe = vibe,
                     importance = stagedImportance, tagsJson = tagsJson, worldIds = worldIds,
                     roleplayCharacterIds = rpIds, campaignIds = campaignIds, projectIds = projectIds,
-                    companionIds = companionIds)) }
+                    sharing = savedSharing, companionIds = companionIds)) }
                 runOnUiThread {
                     if (activate) PendingReviewApproval.save(this,prior.memoryId,
                         lock = { locked ->
@@ -782,7 +800,7 @@ class MemoryEditorActivity : SettingsPageActivity() {
                     projectIds = projectIds,
                     protectionJson = null, modeHintsJson = "[]",
                     createdAt = MemoryStore.nowIso(), updatedAt = null, status = "active",
-                    supersedes = null, companionIds = companionIds, entityRefs = emptyList(),
+                    supersedes = null, sharing = savedSharing, companionIds = companionIds, entityRefs = emptyList(),
                     changeLog = emptyList(), origin = "user"
                 )
                 store.insertMemory(record)
@@ -793,7 +811,7 @@ class MemoryEditorActivity : SettingsPageActivity() {
                     scope = currentScope, typeId = typeId, content = content, title = title,
                     vibe = vibe, importance = currentImportance, tagsJson = tagsJson,
                     worldIds = worldIds, roleplayCharacterIds = rpIds, campaignIds = campaignIds,
-                    projectIds = projectIds, companionIds = companionIds,
+                    projectIds = projectIds, sharing = savedSharing, companionIds = companionIds,
                     // Save keeps a draft a draft (§14); Accept activates it.
                     status = if (activate) "active" else prior.status
                 )

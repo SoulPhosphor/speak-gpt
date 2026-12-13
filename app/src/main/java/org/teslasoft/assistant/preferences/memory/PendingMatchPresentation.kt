@@ -137,5 +137,7 @@ object PendingMatchPresentation {
         record.campaignIds.sorted().joinToString(","),
         record.projectIds.sorted().joinToString(","),
         record.companionIds.sorted().joinToString(",")
-    ).joinToString("\u0000")
+    ).joinToString("\u0000") + record.sharing.normalized().let {
+        if (it == CompanionSharing()) "" else "\u0000$it"
+    }
 }

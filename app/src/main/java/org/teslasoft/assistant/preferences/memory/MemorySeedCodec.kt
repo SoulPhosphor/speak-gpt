@@ -255,6 +255,8 @@ object MemorySeedCodec {
                 supersedes = m.str("supersedes"),
                 origin = m.str("origin") ?: "user",
                 companionIds = m.strList("companion_ids"),
+                sharing = CompanionSharing(m.str("companion_category") ?: "history",
+                    m.str("companion_audience") ?: "private", m.strList("reader_ids")).normalized(),
                 entityRefs = m.strList("entity_refs"),
                 changeLog = each(m, "change_log").map { l ->
                     ChangeLogEntry(
@@ -701,6 +703,11 @@ object MemorySeedCodec {
                 put(JSONObject().apply {
                     put("memory_id", m.memoryId)
                     put("scope", m.scope)
+                    if (m.scope == "companion") {
+                        put("companion_category", m.sharing.category)
+                        put("companion_audience", m.sharing.audience)
+                        put("reader_ids", JSONArray(m.sharing.normalized().readers))
+                    }
                     if (m.companionIds.isNotEmpty()) put("companion_ids", JSONArray(m.companionIds))
                     if (m.worldIds.isNotEmpty()) put("world_ids", JSONArray(m.worldIds))
                     if (m.roleplayCharacterIds.isNotEmpty()) put("roleplay_character_ids", JSONArray(m.roleplayCharacterIds))

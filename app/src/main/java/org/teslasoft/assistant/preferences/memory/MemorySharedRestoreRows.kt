@@ -45,6 +45,7 @@ object MemorySharedRestoreRowFormat {
         Spec("memory_types", listOf("type_id")),
         Spec("memories", listOf("memory_id")),
         Spec("memory_companions", listOf("memory_id", "companion_id")),
+        Spec("memory_readers", listOf("memory_id", "companion_id")),
         Spec("memory_entities", listOf("memory_id", "entity_id")),
         Spec("memory_worlds", listOf("memory_id", "world_id")),
         Spec("memory_campaigns", listOf("memory_id", "campaign_id")),

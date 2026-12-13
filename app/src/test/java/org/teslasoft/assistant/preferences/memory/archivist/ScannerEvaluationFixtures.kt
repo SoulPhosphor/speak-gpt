@@ -5,6 +5,13 @@ import org.teslasoft.assistant.preferences.memory.scan.ScanSourceRow
 
 /** Synthetic inputs. Expected outcomes are never supplied to the extracting model. */
 internal object ScannerEvaluationFixtures {
+    // Keep the original responses tied to their actual prompt and fingerprint.
+    // New evaluations must use the current default and collect fresh responses.
+    private val originalSystem by lazy {
+        checkNotNull(javaClass.classLoader!!.getResourceAsStream("scanner_evaluation/original-system.txt"))
+            .bufferedReader().use { it.readText().trim() }
+    }
+
     data class Case(val id: String, val texts: List<String>,
         val existing: List<ArchivistExistingMemory> = emptyList(),
         val working: List<ArchivistEarlierCandidate> = emptyList(),
@@ -14,8 +21,16 @@ internal object ScannerEvaluationFixtures {
             id, "$id-${index + 1}", (index + 1).toLong(), if (index % 2 == 0) "user" else "assistant",
             0, text.length, text, "2026-01-10T12:00:00Z", "fixture-model", companionId = companion) }
         val protocol get() = ArchivistRuntimeProtocol.create(scene, existing, targets, working, texts.joinToString("\n"))
-        fun request(): JSONObject = JSONObject().put("system", ArchivistPrompt.withRuntimeProtocol(
-            ArchivistPrompt.SYSTEM, listOf("fact" to "Fact", "decision" to "Decision"), protocol
+        fun recordedRequest(): JSONObject {
+            val types = listOf("fact" to "Fact", "decision" to "Decision")
+            val recorded = ArchivistPrompt.withCurrentTypes(originalSystem, types) +
+                "\n\n" + ArchivistRuntimeProtocol.render(protocol)
+            return JSONObject().put("system", recorded)
+                .put("user", ArchivistPrompt.userMessage(id, companion, rows).text)
+        }
+        fun currentRequest(): JSONObject = request(ArchivistPrompt.SYSTEM)
+        private fun request(base: String): JSONObject = JSONObject().put("system", ArchivistPrompt.withRuntimeProtocol(
+            base, listOf("fact" to "Fact", "decision" to "Decision"), protocol
         )).put("user", ArchivistPrompt.userMessage(id, companion, rows).text)
     }
     private val telescope = "The user joined the Cedar Observatory volunteer team and chose Saturday mornings because weekday evenings conflict with choir."

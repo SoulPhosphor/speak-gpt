@@ -37,7 +37,8 @@ data class CanonicalConversationMessage(
     val isBot: Boolean,
     val text: String,
     val includes: List<ChatInclude> = emptyList(),
-    val messageId: String = ""
+    val messageId: String = "",
+    val memoryScope: org.teslasoft.assistant.preferences.memory.scan.ScanMessageScope? = null
 )
 
 /** One model-facing conversation-layer message. */
@@ -46,7 +47,8 @@ data class ProjectedConversationMessage(
     val text: String,
     /** The attachments this user message owns, in attachment order. Each is
      *  delivered right after the message's own words, in its current form. */
-    val inlineIncludes: List<ChatInclude> = emptyList()
+    val inlineIncludes: List<ChatInclude> = emptyList(),
+    val memoryScope: org.teslasoft.assistant.preferences.memory.scan.ScanMessageScope? = null
 )
 
 /** One attachment whose owning message was folded into the summary. */
@@ -96,7 +98,7 @@ object SummarizerSafeIncludeProjectionBuilder {
             val message = messages[messageIndex]
             if (message.isBot) {
                 if (message.text.isNotBlank()) {
-                    conversation.add(ProjectedConversationMessage(true, message.text))
+                    conversation.add(ProjectedConversationMessage(true, message.text, memoryScope = message.memoryScope))
                 }
                 continue
             }
@@ -104,7 +106,7 @@ object SummarizerSafeIncludeProjectionBuilder {
                 ownerById[include.id]?.first == messageIndex
             }
             if (message.text.isBlank() && ownedHere.isEmpty()) continue
-            conversation.add(ProjectedConversationMessage(false, message.text, ownedHere))
+            conversation.add(ProjectedConversationMessage(false, message.text, ownedHere, message.memoryScope))
         }
 
         return SummarizerSafeIncludeProjection(folded, conversation.toList())

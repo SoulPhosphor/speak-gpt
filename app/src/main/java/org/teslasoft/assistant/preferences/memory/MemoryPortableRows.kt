@@ -26,6 +26,7 @@ object MemoryPortableRowFormat {
         Spec("memory_types", listOf("type_id")),
         Spec("memories", listOf("memory_id")),
         Spec("memory_companions", listOf("memory_id", "companion_id")),
+        Spec("memory_readers", listOf("memory_id", "companion_id")),
         Spec("memory_entities", listOf("memory_id", "entity_id")),
         Spec("memory_worlds", listOf("memory_id", "world_id")),
         Spec("memory_campaigns", listOf("memory_id", "campaign_id")),
@@ -62,7 +63,7 @@ object MemoryPortableRowFormat {
      * reads as having none of its rows, never as an error.
      */
     val tablesAddedLater: Set<String> = setOf(
-        "memory_sources", "memory_handling_preferences", "scan_chat_progress", "pending_memory_reviews", "pending_review_members", "pending_review_exclusions"
+        "memory_readers", "memory_sources", "memory_handling_preferences", "scan_chat_progress", "pending_memory_reviews", "pending_review_members", "pending_review_exclusions"
     )
 
     /**

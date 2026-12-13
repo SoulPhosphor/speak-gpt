@@ -246,6 +246,8 @@ object CompanionMemoryRestorePlanner {
         val tables = source.tables.mapValuesTo(LinkedHashMap()) { (_, rows) ->
             rows.map(::copyRow)
         }
+        tables["memory_readers"] = tables["memory_readers"].orEmpty()
+            .filter { (it["companion_id"] as? String) in references.companions }
         tables["memory_companions"] = tables.getValue("memory_companions")
             .filter { (it["companion_id"] as? String) in references.companions }
         tables["memory_worlds"] = tables.getValue("memory_worlds")

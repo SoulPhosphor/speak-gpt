@@ -78,7 +78,9 @@ object ScanContext {
         )
         /** False once nothing more may be added. */
         fun take(message: ScanMessage, end: Int): Boolean {
-            val scope = resolveScope(message.scope) as? ScanScopeResolution.Read ?: return true
+            val scope = resolveScope(message.scope) as? ScanScopeResolution.Read ?: return false
+            if (scope.companionId != first.companionId ||
+                message.scope?.companionPersonaId != chatMessages[at].scope?.companionPersonaId) return false
             if (end <= 0 || message.text.substring(0, end).isBlank()) return true
             val whole = estimate(message.text.substring(0, end))
             if (used + whole <= ceiling) {
