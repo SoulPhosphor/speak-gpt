@@ -1556,13 +1556,8 @@ object Archivist {
             // memories as they are now (including any saved while the scan
             // was paused); a draft never compared is never treated as having
             // no match. Never fall back to stale evidence after an exception.
-            working = try {
+            working = matchingEvidence {
                 checkNotNull(matching).completeLookups(working, stillActive)
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                throw TaggedArchivistException(ArchivistFailure.COMPARISON,
-                    IllegalStateException("Scanner comparison failed for ${working.drafts.size} proposal(s)"))
             }
             val limited = working.drafts.count { it.evidence?.proposal?.unexamined?.let { n -> n > 0 } == true }
             if (limited > 0) MemoryLog.log(context, "Archivist", "info",
@@ -1666,13 +1661,15 @@ object Archivist {
         }
     }
 
-    /** Opportunistic section lookups may defer to the mandatory final lookup. */
-    private inline fun <T> matchingEvidence(lookup: () -> T): T? = try {
+    /** A failed lookup is distinct from a successful lexical fallback or
+     * an empty match list. Never leak exception text from the memory store. */
+    internal inline fun <T> matchingEvidence(lookup: () -> T): T = try {
         lookup()
     } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
     } catch (_: Exception) {
-        null
+        throw TaggedArchivistException(ArchivistFailure.COMPARISON,
+            IllegalStateException("Scanner comparison could not complete"))
     }
 
     /** Recorded scope as the scanner applies it: the companion resolved to
@@ -1729,7 +1726,7 @@ object Archivist {
         /** What the section's lookup found (Stage 6B.2); its Pending and
          *  Archived matches are shown to the AI (Stage 6B.3). */
         sectionMatches: List<ScannerMatch> = emptyList(),
-        /** Told how many tokens of earlier text this request carries. */
+        /** Earlier rows actually included after the request budget check. */
         earlierSent: (List<ScanSourceRow>) -> Unit = {}
     ): ParsedChunk {
         val rows = requestChunk.rows
@@ -1749,13 +1746,15 @@ object Archivist {
         } else {
             val retrievalScope = reconciliationScope(store, prefs, scene)
             var retrievalDiag: Librarian.RetrievalDiagnostics? = null
-            val retrieved = Librarian.getInstance(context).searchForReconciliation(
-                scope = retrievalScope,
-                queryWindows = ArchivistPrompt.retrievalWindows(rows),
-                candidateCeiling = ArchivistRuntimeProtocol.MAX_RETRIEVAL_CANDIDATES,
-                selectedProjectId = scene.projectId?.takeIf { !scene.isRoleplay },
-                diag = { retrievalDiag = it }
-            )
+            val retrieved = matchingEvidence {
+                Librarian.getInstance(context).searchForReconciliation(
+                    scope = retrievalScope,
+                    queryWindows = ArchivistPrompt.retrievalWindows(rows),
+                    candidateCeiling = ArchivistRuntimeProtocol.MAX_RETRIEVAL_CANDIDATES,
+                    selectedProjectId = scene.projectId?.takeIf { !scene.isRoleplay },
+                    diag = { retrievalDiag = it }
+                )
+            }
             retrievalDiag?.takeIf { !it.semantic }?.let { d ->
                 MemoryLog.log(
                     context, "Archivist", "info",

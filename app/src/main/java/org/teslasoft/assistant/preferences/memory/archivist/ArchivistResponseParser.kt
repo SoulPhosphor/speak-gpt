@@ -175,7 +175,10 @@ object ArchivistResponseParser {
     ): Parsed {
         val json = checkedObject(raw, streams)
         val parsed = parseObject(json, protocol)
-        if (parsed.dropped > 0) throw PartialResponse(parsed.memories.size, parsed.rules.size, parsed.dropped)
+        if (parsed.dropped > 0) throw PartialResponse(
+            json.optJSONArray("memories")?.length() ?: 0, json.optJSONArray("model_rules")?.length() ?: 0,
+            parsed.dropped
+        )
         require(parsed.memories.all { draft ->
             !draft.unresolvedTargetReference && (draft.scope != "companion" ||
                 (draft.targetIds.size == 1 && draft.targetIds.single() == protocol.scene.companionId))
