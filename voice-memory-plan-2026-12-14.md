@@ -16,12 +16,30 @@ December 14, 2026 · Based on main at `775ccb7` · Investigation and proposed wo
 | 5 | Voice phases 2 and 3 | Test recording ownership and model release independently. Do not wait for new personal logs |
 | Later | Voice phases 4 and 5 | Separate quality and latency experiments. Do not silently change settings |
 
+### Test Scope and Stop Rules
+
+**Apply this section to every work item below.** The examples and test names are a menu of evidence for different risks. Select the ones relevant to the assigned change. The priority table is a backlog. Do not take on every row in one session.
+
+- **Start small.** State the symptom, the behavior that must remain intact and the smallest check that can distinguish success from failure. Reuse existing fixtures and results that still cover the code. Extend an existing test when it misses the actual failure. Avoid a second test harness or tests that only check spelling or source layout.
+- **Keep the repair local.** Prefer the smallest change that fixes the cause and preserves existing behavior. Add an abstraction, cache, background worker, dependency or instrumentation only for a specific need demonstrated by the change. Record unrelated discoveries for separate work. An unsafe dependency in the current fix must still be handled.
+- **Expand for a reason.** Run broader checks when a failure points outside the edited path, the changed code is shared, the evidence conflicts, or the consequence warrants it. Save ordering, deletion, encrypted storage, recovery, threading and native model ownership can justify broader failure and interruption tests up front. Preserve required checks and review. There is no fixed test count or time cutoff.
+- **Avoid repeat runs.** Before repeating a check, identify what changed or which uncertainty another run can resolve. For a suspected race, control the event order. For a noisy benchmark, repeat comparable measurements until the decision is supported or report the uncertainty. Diagnose a failure before retrying. A documented infrastructure fault can justify rerunning the affected job. Never rerun an unexplained failure until it happens to pass.
+- **Use GitHub once per ready revision.** Android Checks runs on pull requests into main and again on main after merge. A new push to the same pull request can cancel its current run. Batch related corrections. Use focused checks while editing and reuse the automated results for the final code. Avoid triggering a duplicate full run locally or manually on GitHub without a concrete reason. Let the existing review cover code changes. No Codex review for documentation alone.
+- **Finish.** Once the targeted behavior and affected safeguards are verified, required checks and review are satisfied, and no material failure remains, stop testing. Report evidence and remaining limits. If blocked, record the exact failure, what was tried and the next useful check. If only remote checks remain, follow the repository's handoff rules with a link to the active run. A later agent should resume there.
+
+| Example Change | Start With | Expand When |
+| --- | --- | --- |
+| Search fingerprint formatting | Exact output compatibility and the existing save benchmark | Encoded bytes differ or indexing behavior changes |
+| Closing a chat during backup | Hold the lock and exercise unlink with no entry, then verify live reply ownership | Link, ownership, rename, deletion or backup consistency changes |
+| Queued save and attachment cleanup | Delay a write, check recovery after interruption and verify successful completion | Shared ordering changes require coverage of retries, superseding saves and affected callers |
+| Documentation only | Inspect the diff, links and preserved text | A referenced command or workflow also changed |
+
 ### Instructions for the Next Agent
 
 1. Read this file from the documentation branch and [the storage checkpoint](chat-storage-and-backup-plan.md). Fetch current origin/main for code. Verify symbols again and record any intervening fixes before editing. Paths below are relative to app/src/main/java/org/teslasoft/assistant unless stated otherwise.
-2. Take one work item per change. Start with one reproducible test and record the pre-fix result. Use synthetic chats, local audio, fake reply flows, dummy credentials and disposable test storage. Never send a paid request or exercise recovery on an owner's files. No additional production logging is assumed.
+2. Keep each change focused. Reuse a relevant reproduction or baseline when available. Use synthetic chats, local audio, fake reply flows, dummy credentials and disposable test storage. Never send a paid request or exercise recovery on an owner's files. No additional production logging is assumed.
 3. Keep the current Beta identity, existing chat design, encryption, chat and message IDs, scanner evidence and correction protections, draft ownership, cancellation and restore guards. Avoid a bulk rewrite of ChatActivity or ChatSession. Extract a small helper only when the test demonstrates its responsibility.
-4. Re-run the same scenario plus adjacent regression tests. List what actually ran, failures, unresolved risks and before/after measurements. Label each finding confirmed, disproved or still open and add the relevant commit. Keep the device, fixture and build comparable. A passing short emulator test cannot establish Pixel performance while gaming.
+4. Verify the fix and the affected safeguards using the scope rules above. List what actually ran, failures, unresolved risks and before/after measurements. Label each finding confirmed, disproved or still open and add the relevant commit. Keep the device, fixture and build comparable. A passing short emulator test cannot establish Pixel performance while gaming.
 
 ### First Priority — A Queued Save Can Look Like a Completed Save
 
@@ -40,7 +58,7 @@ December 14, 2026 · Based on main at `775ccb7` · Investigation and proposed wo
 2. In B attach a synthetic document and select a memory, then exercise the actual transfer path with dispatch stopped before networking. Inspect durable history and pending storage while B is queued. Avoid getChatByIdResult as the durability oracle because beforeRead can retry a write or return the in-memory copy. Verify again in a fresh test process with no surviving queue. At least one recoverable representation must retain the attachment and selection. Verify a single sent copy after success.
 3. Separately force B's sent PDF update to wait or fail. The last durable history must never reference missing bytes. Test writer failure, retry, replacement, cancellation, withdrawal, rename, simultaneous chats and a newer draft entered before completion. Never delete real files. Check the pre-fix behavior before implementing a change.
 4. If reproduced, tie cleanup to successful persistence of the intended state, including replacement by a newer snapshot. Check current IDs again before clearing or deleting. Keep the main thread free. Do not block it on the shared lock, disable retries, or shorten the recovery window. Existing awaitSaved alone does not prove the intended mutation remains present after replacement.
-5. Re-run ChatHistoryWriteOrderTest, ReplyHandOffInstrumentedTest, ChatSessionContinuityInstrumentedTest, ChatMessageDeleteInstrumentedTest, PdfRequestCancellationTest and relevant PDF storage and memory attachment tests. Report separately whether ordering and recovery both passed.
+5. Use ChatHistoryWriteOrderTest for queue semantics. Select PdfRequestCancellationTest and attachment storage tests for cleanup changes, ReplyHandOffInstrumentedTest or ChatSessionContinuityInstrumentedTest for ownership changes, and ChatMessageDeleteInstrumentedTest for deletion interactions. Reuse matching CI results. Report what establishes ordering and recovery separately.
 
 ## Chat Opening and Closing — Source Findings
 
@@ -99,7 +117,7 @@ Use existing automated tests and ordinary use. No dedicated paid sessions. The c
 
 First use the existing memory usage, Whisper performance, system, voice event and error records. Match the time of the interruption to the actual exit time, accounting for the next launch and the age of the last snapshot. Distinguish a missing reply, microphone stop, frozen screen and killed process. Check the existing two-second decode checkpoint in MainApplication. Avoid continuous extra logging, audio retention or collecting the names of other apps.
 
-Compare repeated short, five-minute and seven-minute turns with the app visible, a game on screen and the screen locked. Start with no embedding model. Include game launch during speech, switching back, repeated turns, readback, stopping mid-turn and idle time after hands-free ends. Compare cold and warm starts. Also open logs and long chats without voice to isolate unrelated peaks.
+For a full voice performance study, select representative cases from short, five-minute and seven-minute turns with the app visible, a game on screen and the screen locked. Start with no embedding model. Include game launch during speech, switching back, repeated turns, readback, stopping mid-turn and idle time after hands-free ends. Compare cold and warm starts. Also open logs and long chats without voice to isolate unrelated peaks.
 
 Record the longest and typical wait after speaking, dropped audio, game stutter, heat, battery use over equal sessions, peak and settled memory, and whether the next turn works. Separate the app heap, native allocations, physical footprint and remaining phone memory. If a peak still lacks an activity, propose a small event-based measurement before changing model settings. Android reports the [last sampled footprint](https://developer.android.com/reference/android/app/ApplicationExitInfo#getPss()), which can predate an exit.
 
@@ -134,7 +152,7 @@ Measure the remaining audio backlog at the end of speech. Overlap and repeated s
 
 ## Decision Before Release
 
-Use the existing Whisper working-memory, continuity, capture, idle-release and search-model-yield tests alongside real phone comparisons. Reject any lost speech, duplicate submission, broken cancellation or regression in conversation continuity. Report any measurable quality or performance cost before changing defaults. Keep the whole-turn path available if the experiment fails. Address the memory protections independently of the speed experiment.
+Choose relevant coverage from the existing Whisper working-memory, continuity, capture, idle-release and search-model-yield tests. Reserve phone comparisons for device-specific claims. Reject any lost speech, duplicate submission, broken cancellation or regression in conversation continuity. Report any measurable quality or performance cost before changing defaults. Keep the whole-turn path available if the experiment fails. Address the memory protections independently of the speed experiment.
 
 ## Cross-Feature Audit — December 14, 2026
 
@@ -205,9 +223,9 @@ ChatMessageDeleteInstrumentedTest already launches a real ChatActivity and scrol
 - Closing: ChatActivity.onDestroy calls parallelChat.close even when the user has no parallel request. ParallelChatController.close calls ParallelReplyRuns.unlink. That method enters the same synchronized block before filtering entries. An empty registry can therefore block closing a screen. The foreground screen can be a different activity by the time the old chat is destroyed.
 - Opening: ChatActivity.initSettings calls attachRunning. ParallelReplyRuns.link takes the same lock even to determine there is no entry. Verify both fresh and continuing sessions. The opening risk is a source finding requiring its own test.
 
-Use the existing lookup test's lock-holder pattern with deterministic latches, a separate test caller, bounded waits and guaranteed release in finally. Test unlink and link independently for no entries, an unrelated chat, same chat with a live reply, replacement screen, rename, withdrawal and retained hands-free ownership. Include a screen that keeps deleted rows until writes settle. Verify an unrelated or absent entry cannot stall the screen and that stale observations never install old rows or detach a newer screen. Repeat using a disposable backup fixture and a real activity transition. Measure lock wait separately from backup duration.
+Use the existing lookup test's lock-holder pattern with deterministic latches, a separate test caller, bounded waits and guaranteed release in finally. Test unlink and link independently for no entries, an unrelated chat, same chat with a live reply, replacement screen, rename, withdrawal and retained hands-free ownership. Include a screen that keeps deleted rows until writes settle. Verify an unrelated or absent entry cannot stall the screen and that stale observations never install old rows or detach a newer screen. Use a disposable backup fixture and real activity transition if the isolated check leaves integration behavior uncertain. Measure lock wait separately from backup duration.
 
-Do not remove backup consistency locking, move view callbacks blindly to a worker, or skip the readIsCurrent check. Preserve writtenWithoutScreen, unsaved targets, image approvals, old screen identity and closedScreens cleanup. A lookup fix alone does not address membership changes. Re-run ParallelControllerInstrumentedTest and backup consistency tests.
+Do not remove backup consistency locking, move view callbacks blindly to a worker, or skip the readIsCurrent check. Preserve writtenWithoutScreen, unsaved targets, image approvals, old screen identity and closedScreens cleanup. A lookup fix alone does not address membership changes. Use ParallelControllerInstrumentedTest for controller changes and backup consistency tests when the backup or its locking guarantees are affected.
 
 ### I — Model Catalog Updates Return to the Screen Thread
 
