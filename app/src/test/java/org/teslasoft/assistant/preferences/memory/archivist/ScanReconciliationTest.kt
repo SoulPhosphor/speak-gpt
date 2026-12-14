@@ -162,7 +162,7 @@ class ScanReconciliationTest {
         assertTrue(calls.comparisons.isEmpty())
     }
 
-    @Test fun theSameWordingInAnotherPlacementOrOnlyInTheArchiveIsComparedNotSuppressed() {
+    @Test fun onlyTheArchiveInTheSamePlacementCanBeComparedForCoverage() {
         val archived = memory("m1", "Plays the cello.", status = "archived")
         val project = memory("m2", "Plays the cello.", scope = "project", projectIds = listOf("p1"))
         val calls = Calls()
@@ -174,7 +174,40 @@ class ScanReconciliationTest {
                 ))), cap = 0)
         }
         assertTrue(plan.covered.isEmpty())
-        assertEquals(setOf("m1", "m2"), calls.comparisons.single().map { it.memoryId }.toSet())
+        assertEquals(setOf("m1"), calls.comparisons.single().map { it.memoryId }.toSet())
+        assertEquals(setOf("m1", "m2"), plan.memoryLinks.getValue(1).toSet())
+    }
+
+    @Test fun coverageCannotLeakBetweenProjectsEvenOnARetry() = runBlocking {
+        val saved = memory("m1", "The launch is on Monday.", scope = "project", projectIds = listOf("a"))
+        val calls = Calls()
+        val planner = planner(mapOf("m1" to saved), calls, compare = { setOf(1 to "m1") })
+        fun proposal(project: String) = draft(1, "Monday is launch day.", listOf(meaning("m1", 1f)),
+            placement = MemoryMatch.placementKey("project", listOf(project)))
+        assertEquals(setOf(1), planner.plan(listOf(proposal("a")), 0).covered)
+        val other = planner.plan(listOf(proposal("b")), 0)
+        assertEquals(listOf(listOf(1)), other.units)
+        assertEquals(listOf("m1"), other.memoryLinks[1])
+        assertTrue(other.dependencies.isEmpty())
+        assertEquals(1, calls.comparisons.size)
+    }
+
+    @Test fun aReturnAndAChangedTimeSurviveEvenPerfectSimilarity() = runBlocking {
+        val saved = mapOf(
+            "old" to memory("old", "Prefers tea.", status = "archived"),
+            "now" to memory("now", "Prefers coffee."),
+            "time" to memory("time", "The appointment is at 10.", status = "draft")
+        )
+        val calls = Calls()
+        val plan = planner(saved, calls, compare = { emptySet() }).plan(listOf(
+            draft(1, "Prefers tea again.", listOf(meaning("old", 1f, MatchStatus.ARCHIVED), meaning("now", 1f))),
+            draft(2, "The appointment is at 11.", listOf(meaning("time", 1f, MatchStatus.PENDING))),
+            draft(3, "The appointment is cancelled.", listOf(keyword("time")))
+        ), 0)
+        assertEquals(3, calls.comparisons.single().size)
+        assertEquals(listOf(listOf(1), listOf(2), listOf(3)), plan.units)
+        assertEquals(setOf("old", "now"), plan.memoryLinks.getValue(1).toSet())
+        assertEquals(listOf("time"), plan.memoryLinks[2])
     }
 
     @Test fun aMatchedMemoryThatNoLongerExistsOrIsSupersededIsNeitherComparedNorLinked() {
