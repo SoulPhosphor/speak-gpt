@@ -630,7 +630,7 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
             else -> error("Unsupported chat message view type: $viewType")
         }
         val view = LayoutInflater.from(parent.context).inflate(layoutId, parent, false)
-        return ViewHolder(view, context)
+        return ViewHolder(view)
     }
 
     override fun onViewRecycled(holder: RecyclerView.ViewHolder) {
@@ -755,11 +755,16 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
         if (position < 0 || position >= dataArray.size) return
         dataArray.removeAt(position)
         notifyItemRemoved(position)
-        if (position > 0) {
-            notifyItemRangeChanged(position - 1, itemCount)
-        } else {
-            notifyItemRangeChanged(position, itemCount)
-        }
+        // The preceding row can become the last message and gain retry controls.
+        val start = (position - 1).coerceAtLeast(0)
+        if (start < itemCount) notifyItemRangeChanged(start, itemCount - start)
+    }
+
+    internal fun notifyReplyChanged() {
+        val size = itemCount
+        // Keep the existing single-row update for the first turn.
+        if (size >= 3) notifyItemRangeChanged(size - 3, 3)
+        else if (size > 0) notifyItemChanged(size - 1)
     }
 
     override fun getItemCount(): Int {
@@ -779,7 +784,7 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
         listener?.onBulkSelectionChanged(position, selected)
     }
 
-    open inner class ViewHolder(itemView: View, private val debugContext: Context) : RecyclerView.ViewHolder(itemView) {
+    open inner class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         // The message this row currently shows. A Message Details popup that
         // waits on the user-token estimate opens only if the row still shows
         // the same message, since scrolling can rebind the row meanwhile.
@@ -1063,15 +1068,9 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
                 boundGeneratedImagePath = null
                 boundGeneratedImageKey = null
                 Glide.with(context).clear(generatedImage)
-                (debugContext as FragmentActivity).runOnUiThread {
-                    applyMarkdown(display)
-                }
-
-                Handler(Looper.getMainLooper()).postDelayed({
-                    debugContext.runOnUiThread {
-                        applyMarkdown(display)
-                    }
-                }, 100)
+                // RecyclerView binds on main. PortraitAwareMessageTextView adjusts
+                // wrapping after layout using its current text, even after reuse.
+                applyMarkdown(display)
 
                 // User-attached images belong to the Includes system, never
                 // this provider-neutral generated-image content slot.

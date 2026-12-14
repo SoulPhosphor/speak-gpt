@@ -212,7 +212,7 @@ class ChatListAdapter(
     fun deleteItemAtPosition(position: Int) {
         dataArray.removeAt(position)
         notifyItemRemoved(position)
-        notifyItemRangeChanged(position, itemCount)
+        if (position < itemCount) notifyItemRangeChanged(position, itemCount - position)
     }
     override fun onViewDetachedFromWindow(holder: ViewHolder) {
         super.onViewDetachedFromWindow(holder)

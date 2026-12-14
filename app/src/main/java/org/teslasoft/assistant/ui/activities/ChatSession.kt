@@ -1036,11 +1036,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 if (!reason.isNullOrBlank()) {
                     messages[idx][MessageCompletionState.KEY_ERROR_TEXT] = reason
                 }
-                if (messages.size > 2) {
-                    adapter?.notifyItemRangeChanged(messages.size - 3, 3)
-                } else {
-                    adapter?.notifyItemChanged(messages.size - 1)
-                }
+                adapter?.notifyReplyChanged()
             }
         }
         mergePendingRetryVariants()
@@ -7448,11 +7444,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                             if (received != response) {
                                 response = received
                                 messages[messages.size - 1]["message"] = response
-                                if (messages.size > 2) {
-                                    adapter?.notifyItemRangeChanged(messages.size - 3, messages.size - 1)
-                                } else {
-                                    adapter?.notifyItemChanged(messages.size - 1)
-                                }
+                                adapter?.notifyReplyChanged()
                                 saveSettings()
                             }
                         }
@@ -7466,11 +7458,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 applyProviderWarnings(providerDiagnostics)
                 messages[messages.size - 1]["message"] = "$response\n"
                 markLastAssistantDone()
-                if (messages.size > 2) {
-                    adapter?.notifyItemRangeChanged(messages.size - 3, messages.size - 1)
-                } else {
-                    adapter?.notifyItemChanged(messages.size - 1)
-                }
+                adapter?.notifyReplyChanged()
 
                 syncChatProjection()
 
@@ -7625,11 +7613,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 messages[failedIndex][MessageCompletionState.KEY_STATE] = MessageCompletionState.FAILED
                 messages[failedIndex][MessageCompletionState.KEY_STATE_DETAIL] = genError.code.code
                 messages[failedIndex][MessageCompletionState.KEY_ERROR_TEXT] = response
-                if (messages.size > 2) {
-                    adapter?.notifyItemRangeChanged(messages.size - 3, messages.size - 1)
-                } else {
-                    adapter?.notifyItemChanged(messages.size - 1)
-                }
+                adapter?.notifyReplyChanged()
             }
 
             saveSettings()
@@ -8588,11 +8572,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                             if (received != response) {
                                 response = received
                                 messages[messages.size - 1]["message"] = response
-                                if (messages.size > 2) {
-                                    adapter?.notifyItemRangeChanged(messages.size - 3, messages.size - 1)
-                                } else {
-                                    adapter?.notifyItemChanged(messages.size - 1)
-                                }
+                                adapter?.notifyReplyChanged()
                                 scroll(false)
                                 // Persist mid-stream so a killed process doesn't lose
                                 // the partial reply — but NOT on every chunk: a save
@@ -8674,11 +8654,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             recordVisionCapability(ImageCapability.SUPPORTED)
         }
 
-        if (messages.size > 2) {
-            adapter?.notifyItemRangeChanged(messages.size - 3, messages.size - 1)
-        } else {
-            adapter?.notifyItemChanged(messages.size - 1)
-        }
+        adapter?.notifyReplyChanged()
 
         syncChatProjection()
 
