@@ -126,9 +126,7 @@ data class WorkingDrafts(
                     val base = named.first()
                     val edited = base.copy(
                         memory = edit(base.memory, named.map { it.memory }, op.content, op.typeId, op.tags),
-                        sources = changes.support(op.citedMessages).let { current ->
-                            if (current.isEmpty()) emptyList() else boundedSources(named.flatMap { it.sources } + current)
-                        },
+                        sources = combinedSupport(named, changes.support(op.citedMessages)),
                         shownMemoryIds = boundedShown(named.flatMap { it.shownMemoryIds } + changes.shownMemoryIds),
                         // A later edit that applies settles the draft.
                         unresolvedEdit = false
@@ -144,14 +142,15 @@ data class WorkingDrafts(
             }
         }
         for (alternative in changes.alternatives) {
-            val base = list.firstOrNull { it.id in alternative.alternativeOf } ?: continue
+            val named = list.filter { it.id in alternative.alternativeOf }
+            val base = named.firstOrNull() ?: continue
             val memory = base.memory.copy(
                 content = alternative.content,
                 typeIdSuggestion = alternative.typeId ?: base.memory.typeIdSuggestion,
                 tags = alternative.tags ?: base.memory.tags
             )
             next = add(
-                list, memory, changes.support(alternative.citedMessages), next,
+                list, memory, combinedSupport(named, changes.support(alternative.citedMessages)), next,
                 alternative.alternativeOf.filter { id -> list.any { it.id == id } }, changes.shownMemoryIds
             )
         }
@@ -176,7 +175,7 @@ data class WorkingDrafts(
             val merged = ArchivistCandidateBoundary.collectFlat(listOf(prior.memory, memory)).memories.single()
             list[at] = prior.copy(
                 memory = merged,
-                sources = boundedSources(prior.sources + sources),
+                sources = combinedSupport(listOf(prior), sources),
                 alternativeOf = (prior.alternativeOf + alternativeOf).distinct().filter { it != prior.id },
                 shownMemoryIds = boundedShown(prior.shownMemoryIds + shown)
             )
@@ -195,6 +194,13 @@ data class WorkingDrafts(
 
         fun boundedShown(ids: List<String>): List<String> =
             ids.asReversed().distinct().take(MAX_SHOWN_PER_DRAFT).asReversed()
+
+        // Empty means incomplete, including after a restart. A later citation
+        // cannot prove the details retained from an unsupported earlier draft.
+        private fun combinedSupport(prior: List<WorkingDraft>, current: List<PassageRef>): List<PassageRef> {
+            if (current.isEmpty() || prior.any { it.sources.isEmpty() }) return emptyList()
+            return boundedSources(prior.flatMap { it.sources } + current)
+        }
 
         fun boundedSources(sources: List<PassageRef>): List<PassageRef> {
             return sources.distinct().takeIf { it.size <= MAX_SOURCES_PER_DRAFT }.orEmpty()
@@ -238,6 +244,18 @@ data class WorkingDrafts(
                 if (draft.unresolvedEdit) put("unresolved_edit", true)
             }.toString()
 
+        private fun restoredSources(entries: JSONArray?): List<PassageRef> {
+            if (entries == null || entries.length() !in 1..MAX_SOURCES_PER_DRAFT) return emptyList()
+            return List(entries.length()) { i ->
+                val ref = entries.optJSONArray(i) ?: return emptyList()
+                val id = ref.opt(0) as? String ?: return emptyList()
+                val start = ref.opt(1) as? Int ?: return emptyList()
+                val end = ref.opt(2) as? Int ?: return emptyList()
+                if (id.isBlank() || start < 0 || start >= end) return emptyList()
+                PassageRef(id, start, end)
+            }
+        }
+
         /**
          * The working collection rebuilt from its saved payloads, in saved
          * order. Drafts saved before draft IDs existed are numbered after the
@@ -247,15 +265,8 @@ data class WorkingDrafts(
             val parsed = payloads.mapNotNull { json ->
                 val memory = ArchivistCandidateBoundary.memoryFromPayload(json) ?: return@mapNotNull null
                 val o = try { JSONObject(json) } catch (_: Exception) { return@mapNotNull null }
-                val sources = ArrayList<PassageRef>()
                 // Legacy "sources" sampled whole sections and cannot establish support.
-                o.optJSONArray("cited_sources")?.let { arr ->
-                    for (i in 0 until arr.length()) {
-                        val ref = arr.optJSONArray(i) ?: continue
-                        val id = ref.optString(0).takeIf { it.isNotBlank() } ?: continue
-                        sources.add(PassageRef(id, ref.optInt(1), ref.optInt(2)))
-                    }
-                }
+                val sources = restoredSources(o.optJSONArray("cited_sources"))
                 val alternativeOf = ArrayList<Int>()
                 o.optJSONArray("alternative_of")?.let { arr ->
                     for (i in 0 until arr.length()) arr.optInt(i, 0).takeIf { it > 0 }?.let(alternativeOf::add)

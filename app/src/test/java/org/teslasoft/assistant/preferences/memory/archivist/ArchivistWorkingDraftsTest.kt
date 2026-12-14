@@ -308,6 +308,22 @@ class ArchivistWorkingDraftsTest {
         }
     }
 
+    @Test fun laterCitationsCannotMaskIncompleteSupportAfterResume() {
+        val early = start("Waiting for a letter.", "Moved to Leeds.")
+        val payloads = early.drafts.map(WorkingDrafts::payload).toMutableList()
+        payloads[0] = payloads[0].replace("cited_sources", "sources")
+        val resumed = WorkingDrafts.restore(payloads, 3)
+        for (ids in listOf(listOf(1), listOf(1, 2))) {
+            val op = DraftOperation.Edit(ids, "The letter reached Leeds.", null, null, listOf(9L))
+            val result = resumed.applying(SectionDraftChanges(operations = listOf(op), rows = section(9)))
+            assertTrue(result.drafts.first().sources.isEmpty())
+        }
+        val repeat = resumed.drafts.first().memory.copy(citedMessages = listOf(9L))
+        val repeated = resumed.applying(SectionDraftChanges(newDrafts = listOf(repeat), rows = section(9)))
+        assertTrue(repeated.drafts.first().sources.isEmpty())
+        assertEquals(listOf(ref("m1")), repeated.drafts.last().sources)
+    }
+
     @Test fun editCitesOnlyTheReadFragmentOfTheLetterUpdate() {
         val early = start("Waiting for the letter.")
         val rows = section(8) + section(9).single().slice(2, 8) + section(10)
