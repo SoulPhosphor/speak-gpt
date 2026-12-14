@@ -4,6 +4,42 @@ December 14, 2026 · Based on main at `775ccb7` · Investigation and proposed wo
 
 Support long hands-free turns while another app is on screen. Keep the microphone reliable, the foreground app responsive and the whole message intact. Reduce the wait after speech ends. Preserve the Beta build, existing stop controls, model settings and local processing. This proposal changes no behavior.
 
+## Start Here — December 14, 2026
+
+**Next task: reproduce the disappearing screen during chat changes and identify where time is spent.** The source review is complete for the paths below. No app fix has shipped from this plan. A visual gap can happen within one running process. Treat it separately from a freeze or Android terminating the app.
+
+1. Compare the two New Chat buttons first using local, synthetic data. Inspect the actual screen during the transition, including slow storage. Do not require live replies or a paid API call.
+2. Time opening and saving separately. Reuse the existing save measurement and fingerprint investigation below. Keep encryption, recovery and data integrity intact.
+3. Continue the confirmed recording-copy and model-coordination work in Phases 2 and 3. Phase 1 collects evidence during normal use and does not block those tasks.
+4. Punctuation and transcription while listening remain separate experiments. No voice tuning is needed for the chat-opening checks.
+
+## Chat Opening and Closing — Source Findings
+
+Reviewed against main at `775ccb7`. [The earlier drawer plan](drawer-and-chat-opening-plan.md#2-home-screen-flashing-when-a-chat-opens) describes a related flash. Its description predates the current drawer handoff. Avoid repeating that investigation or changing the shared transparent theme based on the older document alone.
+
+| Route | What the Current Code Does |
+| --- | --- |
+| New or saved chat from the drawer | ChatDrawerController.openConversationFromDrawer removes the flags that clear the existing app screens. It keeps the previous screen behind the new one until the new drawer draws and starts to move. Verify this timing on screen. |
+| New Chat inside a conversation | ChatActivity.openNewChat keeps both flags from rootIntent. The earlier screens can disappear before the new chat draws. The comment that it works like the drawer misses this difference. |
+| Search results and gallery links | SearchActivity.openResult and the gallery's chat link in ImageGalleryActivity use rootIntent with the clearing flags. Check that the target message or image and Back behavior survive any future fix. |
+| Deleting the open chat | replaceDeletedChatWithNewChat removes the flags but finishes the previous screen immediately after starting the new one. Check the first frame separately. |
+| Leaving a chat | The in-app back button opens the drawer. System Back first handles open panels and selections. When it exits, finishActivity fades the root to transparent over 200 milliseconds. Distinguish that intended exit from losing the screen during a switch. |
+
+ChatActivity uses a translucent window. Its normal startup prepares storage on a worker before installing the chat layout. A delay here can lengthen a visible gap if the previous screen has gone. The observed cause on a particular device is still unconfirmed.
+
+### Where Storage Can Add Delay
+
+- Before either New Chat button launches the replacement, NewConversationCoordinator reads the encrypted chat list for the placeholder name and again for a unique identifier. Both reads skip individual histories. Initialization holds CHAT_LIST_LOCK while preparing settings and committing settings and an empty history. A slow save can contend for that lock. Separate the delay before launch from the gap after launch.
+- Opening a saved chat can decrypt and parse its complete history in ChatPreferences.getChatByIdResult. ChatActivity.prepareChatStartup may also save a history requiring repairs. A continuing live session can bypass that reload. Compare a new chat, a saved long chat and a resumed session.
+- SecurePrefs.get serializes handle lookup and opening. It caches handles by name without a general size limit. Measure waiting for shared locks, first open versus cached open, decryption, parsing, repairs, writes and time to first visible content separately. Repeatedly open the same chats and then different chats to check retained memory. Cached handles alone do not establish a leak.
+- The 601-message benchmark below measures the entire save. It cannot assign the cost to encryption. The fingerprint comparison concerns search indexing. Never disable encryption or bypass locked-storage and recovery safeguards to speed up navigation.
+
+### What Still Needs Verification
+
+NewChatRevealContractTest checks source text for drawer protections. It cannot detect a blank frame. Use an emulator with synthetic chats and capture the transition from tap through the first usable frame. Compare cold and warm opening, repeated rapid switches, interrupted drawer movement, system Back and a running local voice session. Check for a visible launcher, an empty window, a stalled old screen or a process restart separately. Reuse existing freeze reports and exit records. A clean error log alone cannot exclude a brief visual gap.
+
+Before accepting a change, verify the correct conversation ID, a single usable destination, no extra screens on Back, no lost drafts or interrupted replies, and intact locked-storage and restore handling. Compare time to first usable frame, peak memory and settled memory with the same fixtures.
+
 ## Completed Evidence Review — December 14, 2026
 
 Reuse [Android Checks on main](https://github.com/SoulPhosphor/speak-gpt/actions/runs/49230917469), including [the emulator measurements](https://github.com/SoulPhosphor/speak-gpt/actions/runs/49230917469/job/151454401716). These are synthetic tests. No provider request or paid conversation is required. Reuse the same fixtures for before-and-after comparisons.
@@ -18,7 +54,7 @@ Reuse [Android Checks on main](https://github.com/SoulPhosphor/speak-gpt/actions
 
 ### Confirmed Code Findings
 
-1. Start with the save benchmark. SearchableMessageProjection formats every byte of each search fingerprint separately. With 601 eligible rows plus the final fingerprint that means 19,264 formatting operations. An isolated Java 21 comparison of the formatting step produced identical text for all byte values and 602 test digests. It allocated 12,357,856 bytes with general formatting versus 149,296 with direct lowercase hexadecimal conversion. This is cumulative desktop allocation, not an Android savings claim. Test exact fingerprint compatibility and rerun the same Android save measurement before claiming any gain. Preserve encoding, ordering, identifiers, storage and indexing.
+1. For save optimization, start with the existing benchmark. SearchableMessageProjection formats every byte of each search fingerprint separately. With 601 eligible rows plus the final fingerprint that means 19,264 formatting operations. An isolated Java 21 comparison of the formatting step produced identical text for all byte values and 602 test digests. It allocated 12,357,856 bytes with general formatting versus 149,296 with direct lowercase hexadecimal conversion. This is cumulative desktop allocation, not an Android savings claim. Test exact fingerprint compatibility and rerun the same Android save measurement before claiming any gain. Preserve encoding, ordering, identifiers, storage and indexing.
 2. The recording copy on the screen thread and the ignored release timeout are confirmed in source. Phase 2 and Phase 3 can proceed independently of new phone logs. Neither finding identifies the cause of a particular exit.
 3. The one-minute sampler keeps a latest snapshot even when the visible log stops after five idle minutes. It distinguishes listening, transcribing, generating a reply and readback. A long decode also schedules a checkpoint two seconds in. WhisperMemoryWorkTest simulates five minutes of status fields. It does not transcribe five minutes of audio. LoggerMemoryKillTest checks process identity and rejects future timestamps. A snapshot may still predate a change of activity.
 
