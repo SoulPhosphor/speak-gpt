@@ -261,6 +261,11 @@ class ChatHistoryWriteOrder internal constructor(
         schedule(newId, 0L)
     }
 
+    /** Hold the worker between writes without holding either storage lock. */
+    internal fun onWorkerForTest(block: () -> Unit) {
+        requireNotNull(scheduler).execute { block() }
+    }
+
     /** Test hook: one attempt for [chatId] right now. */
     internal fun attemptNow(chatId: String) = attempt(chatId)
 

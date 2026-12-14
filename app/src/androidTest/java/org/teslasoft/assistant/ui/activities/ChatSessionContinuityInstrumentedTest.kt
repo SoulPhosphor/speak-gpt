@@ -27,6 +27,15 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.FileInputStream
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import org.teslasoft.assistant.preferences.ChatHistoryWriteOrder
+import org.teslasoft.assistant.preferences.includes.ChatInclude
+import org.teslasoft.assistant.preferences.includes.IncludeForm
+import org.teslasoft.assistant.preferences.includes.IncludeKind
+import org.teslasoft.assistant.preferences.includes.PdfAttachmentStore
+import org.teslasoft.assistant.preferences.includes.PdfIncludeLifecycle
+import org.teslasoft.assistant.ui.chat.MemoryAttachmentController
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -108,6 +117,96 @@ class ChatSessionContinuityInstrumentedTest {
             messages = ArrayList(stored(chatId).map { HashMap(it) })
             listenForHangUp()
         }.also(sessions::add)
+    }
+
+    private fun historyJson(id: String) = SecurePrefs.get(app, "chat_$id").getString("chat", null)!!
+
+    private fun pdf(id: String) = ChatInclude(
+        id = id, fileName = "$id.pdf", kind = IncludeKind.PDF, form = IncludeForm.FULL,
+        fullText = "", pdfFileHash = id, pdfPageCount = 1
+    )
+
+    private fun withWriterPaused(block: () -> Unit) {
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        ChatHistoryWriteOrder.shared.onWorkerForTest {
+            entered.countDown()
+            release.await(60, TimeUnit.SECONDS)
+        }
+        try {
+            assertTrue(entered.await(10, TimeUnit.SECONDS))
+            block()
+        } finally {
+            release.countDown()
+        }
+    }
+
+    @Test fun queuedTurnKeepsRecoverableAttachmentsUntilHistoryLands() {
+        val order = ChatHistoryWriteOrder.shared
+        val drafts = app.getSharedPreferences("pending_memory_attachments", Context.MODE_PRIVATE)
+        for (sameChat in listOf(false, true)) {
+            val id = storedChat()
+            val b = session(id)
+            val a = if (sameChat) b else session(storedChat())
+            val original = historyJson(id)
+            drafts.edit().putString(id, """["memory-one"]""").commit()
+            try {
+                withWriterPaused {
+                    onMain {
+                        a.saveSettingsInBackground()
+                        assertTrue(order.hasBackgroundWork())
+                        b.pendingIncludes = arrayListOf(pdf("turn-document"))
+                        assertTrue(b.savePendingIncludes(synchronous = true))
+                        b.messages.add(row("read this", false))
+                        b.saveTurnAttachments(true, listOf("memory-one"), null)
+                        assertFalse(b.providerRequestDispatched)
+                    }
+                    assertTrue(order.hasPending(id))
+                    assertEquals(original, historyJson(id))
+                    order.discard(listOf(id, a.chatId))
+                    assertFalse(b.preferences!!.getPendingIncludes().contains("turn-document"))
+                    assertTrue(MemoryAttachmentController.savedDraftIds(app, id).isEmpty())
+                }
+            } finally {
+                drafts.edit().remove(id).commit()
+                order.discard(listOf(id, a.chatId))
+            }
+        }
+    }
+
+    @Test fun queuedPdfChangeKeepsBytesUntilHistoryLands() {
+        for (condense in listOf(false, true)) {
+            val id = storedChat()
+            val b = session(id)
+            val doc = pdf("sent-document")
+            val bytes = PdfAttachmentStore.pdfFile(app, id, doc)!!
+            val fallback = PdfAttachmentStore.fallbackFile(app, id, doc.id)
+            bytes.writeText("synthetic")
+            fallback.writeText("fallback")
+            try {
+                onMain {
+                    b.messages.first()[ChatActivity.INCLUDES_KEY] = ChatInclude.listToJson(listOf(doc))
+                    b.saveSettings(synchronous = true)
+                }
+                val original = historyJson(id)
+                assertTrue(original.contains(doc.id))
+                withWriterPaused {
+                    onMain {
+                        b.saveSettingsInBackground()
+                        val changed = if (condense) PdfIncludeLifecycle.afterCondenseAttempt(doc, "short")
+                            else PdfIncludeLifecycle.removePreviouslySent(doc, "removed")
+                        assertTrue(b.commitSentPdfUpdate(changed))
+                        b.maybeDeletePdfBytes(doc)
+                    }
+                    waitFor("premature deletion") { !bytes.exists() && !fallback.exists() }
+                    assertEquals(original, historyJson(id))
+                    assertTrue(ChatHistoryWriteOrder.shared.hasPending(id))
+                }
+            } finally {
+                ChatHistoryWriteOrder.shared.discard(listOf(id))
+                PdfAttachmentStore.deleteChatPdfs(app, id)
+            }
+        }
     }
 
     /** Starts its hands-free conversation the way the loop does, while the app is in front. */

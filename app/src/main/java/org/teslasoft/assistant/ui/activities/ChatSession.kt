@@ -5056,6 +5056,78 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             writer = org.teslasoft.assistant.preferences.ChatHistoryWriteOrder.historyWriter(this)
         )
     }
+    internal fun commitSentPdfUpdate(updated: ChatInclude): Boolean {
+        val previousJson = ArrayList<kotlin.Pair<HashMap<String, Any>, String>>()
+        for (message in messages) {
+            val existing = includesOf(message)
+            if (existing.none { it.id == updated.id }) continue
+            val original = message[INCLUDES_KEY]?.toString().orEmpty()
+            previousJson.add(message to original)
+            message[INCLUDES_KEY] = ChatInclude.listToJson(
+                existing.map { if (it.id == updated.id) updated else it }
+            )
+        }
+        if (previousJson.isEmpty()) return false
+
+        if (saveSettings(synchronous = true) != ChatStorageHealth.WriteOutcome.OK) {
+            previousJson.forEach { (message, original) ->
+                message[INCLUDES_KEY] = original
+            }
+            // Android may return commit=false after already updating the
+            // process-local SharedPreferences map. Re-save the restored
+            // history to roll that map back as well; even another false disk
+            // result installs the old value in memory before returning.
+            saveSettings(synchronous = true)
+            return false
+        }
+        return true
+    }
+
+    internal fun saveTurnAttachments(
+        shouldAdd: Boolean,
+        manualMemoryIdsForSend: List<String>,
+        preparedTurn: PreparedRegularTurn?
+    ) {
+        // Attachments waiting in the strip belong to THIS message: they
+        // move into its record so the document text is saved atomically
+        // with the text it accompanies, and so it holds a fixed position
+        // in history that the provider's prefix cache can cover on every
+        // later turn. Only on shouldAdd — a retry re-sends an existing
+        // message that already carries its own attachments.
+        val sentManualMemoryIds = if (shouldAdd) {
+            manualMemoryIdsForSend.also { ids ->
+                if (messages.isNotEmpty()) MemoryAttachmentController.attachTo(messages.last(), ids)
+            }
+        } else emptyList()
+        var transferredPendingIncludes = false
+        if (shouldAdd) {
+            val attached = if (preparedTurn != null) {
+                pendingIncludes = arrayListOf()
+                preparedTurn.pendingIncludes.map { it.forSentMessage() }
+            } else {
+                consumePendingIncludesForSend()
+            }
+            if (attached.isNotEmpty() && messages.isNotEmpty()) {
+                messages[messages.size - 1][INCLUDES_KEY] = ChatInclude.listToJson(attached)
+                transferredPendingIncludes = true
+            }
+            refreshIncludeStrip()
+            refreshPersistentIncludeControls()
+        }
+        val saveOutcome = saveSettings(synchronous = transferredPendingIncludes || sentManualMemoryIds.isNotEmpty())
+        if (shouldAdd && saveOutcome == ChatStorageHealth.WriteOutcome.OK) {
+            completeManualMemoryDraft(sentManualMemoryIds)
+        }
+        if (transferredPendingIncludes &&
+            saveOutcome == ChatStorageHealth.WriteOutcome.OK
+        ) {
+            // Commit the chat side first. If the process stops between
+            // these writes, loadPendingIncludes de-duplicates by include
+            // id; the document is never lost.
+            savePendingIncludes(synchronous = true)
+        }
+    }
+
     internal fun parseMessage(
         message: String,
         shouldAdd: Boolean = true,
@@ -5157,44 +5229,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
 
             if (shouldAdd && !firstTurnCommitted) putMessage(m, false)
 
-            // Attachments waiting in the strip belong to THIS message: they
-            // move into its record so the document text is saved atomically
-            // with the text it accompanies, and so it holds a fixed position
-            // in history that the provider's prefix cache can cover on every
-            // later turn. Only on shouldAdd — a retry re-sends an existing
-            // message that already carries its own attachments.
-            val sentManualMemoryIds = if (shouldAdd) {
-                manualMemoryIdsForSend.also { ids ->
-                    if (messages.isNotEmpty()) MemoryAttachmentController.attachTo(messages.last(), ids)
-                }
-            } else emptyList()
-            var transferredPendingIncludes = false
-            if (shouldAdd) {
-                val attached = if (preparedTurn != null) {
-                    pendingIncludes = arrayListOf()
-                    preparedTurn.pendingIncludes.map { it.forSentMessage() }
-                } else {
-                    consumePendingIncludesForSend()
-                }
-                if (attached.isNotEmpty() && messages.isNotEmpty()) {
-                    messages[messages.size - 1][INCLUDES_KEY] = ChatInclude.listToJson(attached)
-                    transferredPendingIncludes = true
-                }
-                refreshIncludeStrip()
-                refreshPersistentIncludeControls()
-            }
-            val saveOutcome = saveSettings(synchronous = transferredPendingIncludes || sentManualMemoryIds.isNotEmpty())
-            if (shouldAdd && saveOutcome == ChatStorageHealth.WriteOutcome.OK) {
-                completeManualMemoryDraft(sentManualMemoryIds)
-            }
-            if (transferredPendingIncludes &&
-                saveOutcome == ChatStorageHealth.WriteOutcome.OK
-            ) {
-                // Commit the chat side first. If the process stops between
-                // these writes, loadPendingIncludes de-duplicates by include
-                // id; the document is never lost.
-                savePendingIncludes(synchronous = true)
-            }
+            saveTurnAttachments(shouldAdd, manualMemoryIdsForSend, preparedTurn)
 
             disableTurnControlsUnlessTheyAreStops()
             setGenerationProgressVisible(true)

@@ -3739,29 +3739,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             return true
         }
 
-        val previousJson = ArrayList<kotlin.Pair<HashMap<String, Any>, String>>()
-        for (message in messages) {
-            val existing = includesOf(message)
-            if (existing.none { it.id == updated.id }) continue
-            val original = message[INCLUDES_KEY]?.toString().orEmpty()
-            previousJson.add(message to original)
-            message[INCLUDES_KEY] = ChatInclude.listToJson(
-                existing.map { if (it.id == updated.id) updated else it }
-            )
-        }
-        if (previousJson.isEmpty()) return false
-
-        if (saveSettings(synchronous = true) != ChatStorageHealth.WriteOutcome.OK) {
-            previousJson.forEach { (message, original) ->
-                message[INCLUDES_KEY] = original
-            }
-            // Android may return commit=false after already updating the
-            // process-local SharedPreferences map. Re-save the restored
-            // history to roll that map back as well; even another false disk
-            // result installs the old value in memory before returning.
-            saveSettings(synchronous = true)
-            return false
-        }
+        if (!session.commitSentPdfUpdate(updated)) return false
         refreshAfterIncludeChange()
         return true
     }
