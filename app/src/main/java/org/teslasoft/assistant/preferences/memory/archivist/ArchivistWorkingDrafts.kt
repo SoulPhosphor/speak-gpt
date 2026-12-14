@@ -10,6 +10,7 @@ import org.json.JSONObject
 import org.teslasoft.assistant.preferences.memory.MemoryMatch
 import org.teslasoft.assistant.preferences.memory.matching.DraftMatchEvidence
 import org.teslasoft.assistant.preferences.memory.matching.MatchEvidenceCodec
+import org.teslasoft.assistant.preferences.memory.scan.ScanSourceRow
 import org.teslasoft.assistant.util.edits.ReferencedEdits
 import java.util.Locale
 
@@ -55,7 +56,8 @@ sealed class DraftOperation {
         override val ids: List<Int>,
         val content: String,
         val typeId: String?,
-        val tags: List<String>?
+        val tags: List<String>?,
+        val citedMessages: List<Long> = emptyList()
     ) : DraftOperation()
 
     data class Withdraw(val id: Int) : DraftOperation() {
@@ -68,7 +70,8 @@ data class DraftAlternative(
     val alternativeOf: List<Int>,
     val content: String,
     val typeId: String?,
-    val tags: List<String>?
+    val tags: List<String>?,
+    val citedMessages: List<Long> = emptyList()
 )
 
 /** Everything one request changes in the working collection. */
@@ -77,14 +80,24 @@ data class SectionDraftChanges(
     val alternatives: List<DraftAlternative> = emptyList(),
     val newDrafts: List<ArchivistResponseParser.DraftMemory> = emptyList(),
     /** The passages the request read as its new section. */
-    val sources: List<PassageRef> = emptyList(),
+    val rows: List<ScanSourceRow> = emptyList(),
     /** Edits and withdrawals that were finally not applied. */
     val failedEdits: Int = 0,
     /** The drafts those failed operations named. */
     val unresolvedIds: Set<Int> = emptySet(),
     /** Filed memories the request showed the scanner AI. */
     val shownMemoryIds: List<String> = emptyList()
-)
+) {
+    /** Resolve only against the new rows of this exact request, including split retries. */
+    fun support(numbers: List<Long>): List<PassageRef> {
+        if (numbers.isEmpty()) return emptyList()
+        val cited = rows.filter { it.messageNumber in numbers && it.text.isNotBlank() }
+        if (cited.map { it.messageNumber }.toSet() != numbers.toSet()) return emptyList()
+        if (cited.groupBy { it.messageNumber }.values.any { parts -> parts.any { it.messageId != parts.first().messageId } })
+            return emptyList()
+        return WorkingDrafts.boundedSources(cited.map { PassageRef(it.messageId, it.start, it.end) })
+    }
+}
 
 data class WorkingDrafts(
     val drafts: List<WorkingDraft> = emptyList(),
@@ -113,7 +126,7 @@ data class WorkingDrafts(
                     val base = named.first()
                     val edited = base.copy(
                         memory = edit(base.memory, named.map { it.memory }, op.content, op.typeId, op.tags),
-                        sources = boundedSources(named.flatMap { it.sources } + changes.sources),
+                        sources = combinedSupport(named, changes.support(op.citedMessages)),
                         shownMemoryIds = boundedShown(named.flatMap { it.shownMemoryIds } + changes.shownMemoryIds),
                         // A later edit that applies settles the draft.
                         unresolvedEdit = false
@@ -129,19 +142,20 @@ data class WorkingDrafts(
             }
         }
         for (alternative in changes.alternatives) {
-            val base = list.firstOrNull { it.id in alternative.alternativeOf } ?: continue
+            val named = list.filter { it.id in alternative.alternativeOf }
+            val base = named.firstOrNull() ?: continue
             val memory = base.memory.copy(
                 content = alternative.content,
                 typeIdSuggestion = alternative.typeId ?: base.memory.typeIdSuggestion,
                 tags = alternative.tags ?: base.memory.tags
             )
             next = add(
-                list, memory, changes.sources, next,
+                list, memory, combinedSupport(named, changes.support(alternative.citedMessages)), next,
                 alternative.alternativeOf.filter { id -> list.any { it.id == id } }, changes.shownMemoryIds
             )
         }
         for (memory in changes.newDrafts) {
-            next = add(list, memory, changes.sources, next, emptyList(), changes.shownMemoryIds)
+            next = add(list, memory.copy(citedMessages = emptyList()), changes.support(memory.citedMessages), next, emptyList(), changes.shownMemoryIds)
         }
         return WorkingDrafts(list, next)
     }
@@ -161,7 +175,7 @@ data class WorkingDrafts(
             val merged = ArchivistCandidateBoundary.collectFlat(listOf(prior.memory, memory)).memories.single()
             list[at] = prior.copy(
                 memory = merged,
-                sources = boundedSources(prior.sources + sources),
+                sources = combinedSupport(listOf(prior), sources),
                 alternativeOf = (prior.alternativeOf + alternativeOf).distinct().filter { it != prior.id },
                 shownMemoryIds = boundedShown(prior.shownMemoryIds + shown)
             )
@@ -172,9 +186,8 @@ data class WorkingDrafts(
     }
 
     companion object {
-        /** Passage references kept per draft: its first and its latest. */
+        /** Passage references kept per draft: never keep a misleading subset. */
         const val MAX_SOURCES_PER_DRAFT = 32
-        private const val FIRST_SOURCES_KEPT = 8
 
         /** Shown memories remembered per draft, newest kept. */
         const val MAX_SHOWN_PER_DRAFT = 40
@@ -182,11 +195,15 @@ data class WorkingDrafts(
         fun boundedShown(ids: List<String>): List<String> =
             ids.asReversed().distinct().take(MAX_SHOWN_PER_DRAFT).asReversed()
 
+        // Empty means incomplete, including after a restart. A later citation
+        // cannot prove the details retained from an unsupported earlier draft.
+        private fun combinedSupport(prior: List<WorkingDraft>, current: List<PassageRef>): List<PassageRef> {
+            if (current.isEmpty() || prior.any { it.sources.isEmpty() }) return emptyList()
+            return boundedSources(prior.flatMap { it.sources } + current)
+        }
+
         fun boundedSources(sources: List<PassageRef>): List<PassageRef> {
-            val distinct = sources.distinct()
-            if (distinct.size <= MAX_SOURCES_PER_DRAFT) return distinct
-            return distinct.take(FIRST_SOURCES_KEPT) +
-                distinct.takeLast(MAX_SOURCES_PER_DRAFT - FIRST_SOURCES_KEPT)
+            return sources.distinct().takeIf { it.size <= MAX_SOURCES_PER_DRAFT }.orEmpty()
         }
 
         /** An edit keeps the draft's scope, targets and scene; it replaces the
@@ -218,7 +235,7 @@ data class WorkingDrafts(
         fun payload(draft: WorkingDraft): String =
             JSONObject(ArchivistCandidateBoundary.payload(draft.memory)).apply {
                 put("draft_id", draft.id)
-                put("sources", JSONArray().apply {
+                put("cited_sources", JSONArray().apply {
                     draft.sources.forEach { put(JSONArray().put(it.messageId).put(it.start).put(it.end)) }
                 })
                 if (draft.alternativeOf.isNotEmpty()) put("alternative_of", JSONArray(draft.alternativeOf))
@@ -226,6 +243,18 @@ data class WorkingDrafts(
                 if (draft.shownMemoryIds.isNotEmpty()) put("shown", JSONArray(draft.shownMemoryIds))
                 if (draft.unresolvedEdit) put("unresolved_edit", true)
             }.toString()
+
+        private fun restoredSources(entries: JSONArray?): List<PassageRef> {
+            if (entries == null || entries.length() !in 1..MAX_SOURCES_PER_DRAFT) return emptyList()
+            return List(entries.length()) { i ->
+                val ref = entries.optJSONArray(i) ?: return emptyList()
+                val id = ref.opt(0) as? String ?: return emptyList()
+                val start = ref.opt(1) as? Int ?: return emptyList()
+                val end = ref.opt(2) as? Int ?: return emptyList()
+                if (id.isBlank() || start < 0 || start >= end) return emptyList()
+                PassageRef(id, start, end)
+            }
+        }
 
         /**
          * The working collection rebuilt from its saved payloads, in saved
@@ -236,14 +265,8 @@ data class WorkingDrafts(
             val parsed = payloads.mapNotNull { json ->
                 val memory = ArchivistCandidateBoundary.memoryFromPayload(json) ?: return@mapNotNull null
                 val o = try { JSONObject(json) } catch (_: Exception) { return@mapNotNull null }
-                val sources = ArrayList<PassageRef>()
-                o.optJSONArray("sources")?.let { arr ->
-                    for (i in 0 until arr.length()) {
-                        val ref = arr.optJSONArray(i) ?: continue
-                        val id = ref.optString(0).takeIf { it.isNotBlank() } ?: continue
-                        sources.add(PassageRef(id, ref.optInt(1), ref.optInt(2)))
-                    }
-                }
+                // Legacy "sources" sampled whole sections and cannot establish support.
+                val sources = restoredSources(o.optJSONArray("cited_sources"))
                 val alternativeOf = ArrayList<Int>()
                 o.optJSONArray("alternative_of")?.let { arr ->
                     for (i in 0 until arr.length()) arr.optInt(i, 0).takeIf { it > 0 }?.let(alternativeOf::add)
@@ -345,7 +368,7 @@ object WorkingDraftEdits {
             valid = result.valid.map { op ->
                 when (op) {
                     is ReferencedEdits.Accepted.Edit ->
-                        DraftOperation.Edit(op.ids, op.edit.content, op.edit.typeId, op.edit.tags)
+                        DraftOperation.Edit(op.ids, op.edit.content, op.edit.typeId, op.edit.tags, op.edit.citedMessages)
                     is ReferencedEdits.Accepted.Withdraw -> DraftOperation.Withdraw(op.id)
                 }
             },
@@ -412,7 +435,7 @@ object WorkingDraftEdits {
             // Kept wording must itself be allowed: a combination the
             // caller's rule rejects is never kept as a draft.
             if (f.knownIds.size > 1 && combineProblem(f.knownIds, "") != null) return@mapNotNull null
-            DraftAlternative(f.knownIds, edit.content, edit.typeId, edit.tags)
+            DraftAlternative(f.knownIds, edit.content, edit.typeId, edit.tags, edit.citedMessages)
         }
         return (first.valid + repaired) to (alternatives to remaining.size)
     }

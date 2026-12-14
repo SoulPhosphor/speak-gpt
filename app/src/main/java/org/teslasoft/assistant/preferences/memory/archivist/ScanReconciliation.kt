@@ -16,6 +16,9 @@ import org.teslasoft.assistant.preferences.memory.matching.ScannerMatch
 import org.teslasoft.assistant.preferences.memory.scan.ScanSourceRow
 import org.teslasoft.assistant.util.Hash
 import org.teslasoft.assistant.util.edits.ReferencedEdits
+import org.teslasoft.assistant.preferences.memory.scan.ScanMessage
+import java.time.Instant
+import java.time.ZoneId
 import java.util.Locale
 
 /*
@@ -651,44 +654,29 @@ object ScannerPromptMatches {
 }
 
 /**
- * The conversation wording a proposal came from, for the comparison check:
- * its passages reread from the chat (never saved), newest first until
- * [maxTokens], returned in chat order. A passage that does not fit keeps its
- * end, cut at a space where possible.
+ * Rebuild only cited passages, in chat order. Missing or partial evidence must
+ * never authorize suppression. The planner keeps the linked draft on blank.
  */
-object ScanFilingWording {
-    fun of(passages: List<PassageRef>, textByMessageId: Map<String, String>, maxTokens: Int): String {
-        var budget = maxTokens
-        val taken = ArrayList<String>()
-        for (p in passages.asReversed()) {
-            if (budget <= 0) break
-            val text = textByMessageId[p.messageId] ?: continue
-            if (p.start < 0 || p.end > text.length || p.start >= p.end) continue
-            val passage = text.substring(p.start, p.end).trim()
-            if (passage.isEmpty()) continue
-            val fitted = keepEnd(passage, budget)
-            if (fitted.isEmpty()) break
-            taken.add(fitted)
-            budget -= IncludeTextPolicy.estimateTokens(fitted)
-        }
-        return taken.asReversed().joinToString("\n")
-    }
+internal class ScanFilingWording(messages: List<ScanMessage>, private val zone: ZoneId = ZoneId.systemDefault()) {
+    private val byId = messages.withIndex().associateBy { it.value.id }
 
-    /** The end of [text] within [maxTokens], starting after a space when the
-     *  text had to be cut. */
-    internal fun keepEnd(text: String, maxTokens: Int): String {
-        if (IncludeTextPolicy.estimateTokens(text) <= maxTokens) return text
-        // The smallest start index whose suffix fits.
-        var low = 0
-        var high = text.length
-        while (low < high) {
-            val mid = (low + high) / 2
-            if (IncludeTextPolicy.estimateTokens(text.substring(mid)) <= maxTokens) high = mid else low = mid + 1
+    fun of(passages: List<PassageRef>, maxTokens: Int): String {
+        if (maxTokens <= 0 || passages.isEmpty()) return ""
+        val ordered = passages.sortedWith(compareBy({ byId[it.messageId]?.index }, { it.start }))
+        val result = StringBuilder()
+        for (p in ordered) {
+            val message = byId[p.messageId]?.value ?: return ""
+            if (!message.eligible || message.unfinishedReply || p.start < 0 ||
+                p.end > message.text.length || p.start >= p.end) return ""
+            // Even an ASCII character costs at least a quarter token on average.
+            if (p.end - p.start > maxTokens * 4) return ""
+            val text = message.text.substring(p.start, p.end).trim()
+            if (text.isEmpty()) return ""
+            val date = message.timeMillis?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
+            if (result.isNotEmpty()) result.append('\n')
+            result.append('[').append(date ?: "date unknown").append(" | ").append(message.role)
+                .append("] ").append(text)
         }
-        // Never start inside a surrogate pair.
-        val from = if (low in 1 until text.length && Character.isLowSurrogate(text[low])) low + 1 else low
-        val space = text.indexOf(' ', from)
-        val cut = if (space in from until text.length - 1 && space - from < 64) space + 1 else from
-        return text.substring(cut.coerceAtMost(text.length)).trim()
+        return result.toString().takeIf { IncludeTextPolicy.estimateTokens(it) <= maxTokens }.orEmpty()
     }
 }
