@@ -1,0 +1,264 @@
+# Voice Memory and Hands-Free Transcription Plan
+
+December 14, 2026 · Based on main at `775ccb7` · Investigation and proposed work
+
+## Start Here — December 14, 2026
+
+**Start with H — closing a chat during backup.** The screen thread was observed waiting in unlink. The earlier fix to find solves a different wait. Recheck current main, reproduce unlink with the existing lock fixture, then fix that path and verify live replies remain intact. Keep backup consistency. Do not begin with a storage migration, a new logging system or another broad audit.
+
+**Status — open findings, no runtime changes in this document.** The table determines order. Letters and voice phase numbers identify sections only. Select one repair at a time. After each change, record the commit, evidence and any remaining limitation next to the item.
+
+| Order | Work | Evidence and Decision |
+| --- | --- | --- |
+| 1 | [H — Chat close during backup](#h--chat-teardown-and-startup-can-wait-for-recovery-backup) | Observed blocked screen thread. Fix unlink first. The analogous opening wait in link needs its own check. |
+| 2 | [I — Model picker freeze](#i--model-catalog-updates-return-to-the-screen-thread) | Screen thread sampled validating provider state. Move expensive work off the screen thread while preserving validation. The sample does not explain every millisecond. |
+| 3 | [Save completion and cleanup](#save-safety--a-queued-save-can-look-like-a-completed-save) | Early success is confirmed in code. Actual loss is unverified. Use the delayed-write test before optimizing persistence. If loss or premature deletion is reproduced, prioritize that fix over any remaining performance work. |
+| 4 | A and B — Message display | Duplicate rendering and incorrect update counts confirmed in code. Test recycled rows and notification bounds. A disappearing window is a separate symptom. |
+| 5 | C and D — Repeated history reads | Confirmed unnecessary reads. Start with names-only lookups, then reuse an authoritative snapshot during combined drawer refreshes. |
+| 6 | Save benchmark, E and F — Repeated work | Compare the existing Android save fixture. Prove identical output. Preserve interruption recovery and usage accounting. |
+| 7 | Voice phases 2 and 3 | Address recording copies and model coordination separately. Verify model handoff before relying on simultaneous use. |
+
+**Alongside related fixes only.** Check the New Chat transition when working on opening screens. Use G for background-work context and K for storage measurements during catalog and chat-read work. Recheck J after relevant fixes. Do not let unresolved measurements stall independent repairs. Punctuation and transcription while listening remain optional experiments after reliability work.
+
+### Test Scope and Stop Rules
+
+**Apply this section to every work item below.** The examples and test names are a menu of evidence for different risks. Select the ones relevant to the assigned change. The priority table is a backlog. Do not take on every row in one session.
+
+- **Start small.** State the symptom, the behavior that must remain intact and the smallest check that can distinguish success from failure. Reuse existing fixtures and results that still cover the code. Extend an existing test when it misses the actual failure. Avoid a second test harness or tests that only check spelling or source layout.
+- **Keep the repair local.** Prefer the smallest change that fixes the cause and preserves existing behavior. Add an abstraction, cache, background worker, dependency or instrumentation only for a specific need demonstrated by the change. Record unrelated discoveries for separate work. An unsafe dependency in the current fix must still be handled.
+- **Expand for a reason.** Run broader checks when a failure points outside the edited path, the changed code is shared, the evidence conflicts, or the consequence warrants it. Save ordering, deletion, encrypted storage, recovery, threading and native model ownership can justify broader failure and interruption tests up front. Preserve required checks and review. There is no fixed test count or time cutoff.
+- **Avoid repeat runs.** Before repeating a check, identify what changed or which uncertainty another run can resolve. For a suspected race, control the event order. For a noisy benchmark, repeat comparable measurements until the decision is supported or report the uncertainty. Diagnose a failure before retrying. A documented infrastructure fault can justify rerunning the affected job. Never rerun an unexplained failure until it happens to pass.
+- **Use GitHub once per ready revision.** Android Checks runs on pull requests into main and again on main after merge. A new push to the same pull request can cancel its current run. Batch related corrections. Use focused checks while editing and reuse the automated results for the final code. Avoid triggering a duplicate full run locally or manually on GitHub without a concrete reason. Let the existing review cover code changes. No Codex review for documentation alone.
+- **Finish.** Once the targeted behavior and affected safeguards are verified, required checks and review are satisfied, and no material failure remains, stop testing. Report evidence and remaining limits. If blocked, record the exact failure, what was tried and the next useful check. If only remote checks remain, follow the repository's handoff rules with a link to the active run. A later agent should resume there.
+
+| Example Change | Start With | Expand When |
+| --- | --- | --- |
+| Search fingerprint formatting | Exact output compatibility and the existing save benchmark | Encoded bytes differ or indexing behavior changes |
+| Closing a chat during backup | Hold the lock and exercise unlink with no entry, then verify live reply ownership | Link, ownership, rename, deletion or backup consistency changes |
+| Queued save and attachment cleanup | Delay a write, check recovery after interruption and verify successful completion | Shared ordering changes require coverage of retries, superseding saves and affected callers |
+| Documentation only | Inspect the diff, links and preserved text | A referenced command or workflow also changed |
+
+### Instructions for the Next Agent
+
+1. Fetch the latest `origin/main` and read this file there. Read [the storage checkpoint](chat-storage-and-backup-plan.md) when working with saves, backups or recovery. Verify symbols again and record any intervening fixes before editing. Paths below are relative to app/src/main/java/org/teslasoft/assistant unless stated otherwise.
+2. Keep each change focused. Reuse a relevant reproduction or baseline when available. Use synthetic chats, local audio, fake reply flows, dummy credentials and disposable test storage. Never send a paid request or exercise recovery on an owner's files. No additional production logging is assumed.
+3. Keep the current Beta identity, existing chat design, encryption, chat and message IDs, scanner evidence and correction protections, draft ownership, cancellation and restore guards. Avoid a bulk rewrite of ChatActivity or ChatSession. Extract a small helper only when the test demonstrates its responsibility.
+4. Verify the fix and the affected safeguards using the scope rules above. List what actually ran, failures, unresolved risks and before/after measurements. Label each finding confirmed, disproved or still open and add the relevant commit. Keep the device, fixture and build comparable. A passing short emulator test cannot establish Pixel performance while gaming.
+
+### End Each Session With a Handoff
+
+Update the assigned entry in this document with the date, status, relevant PR or commit, what was verified and what remains uncertain. Keep results separate from proposed work. If the work is still pending, give the exact resume point. Do not mark it complete until verified.
+
+In the final reply, explain in plain English what changed for someone using the app, any tradeoffs and how confident the evidence is. Recommend **one next task** and rate its technical difficulty **Easy, Moderate or Hard** with a short reason. Explain the risk separately from the difficulty. If this task is unfinished, continuing it takes priority over a new one.
+
+Provide a ready-to-paste prompt for the next session. Include SoulPhosphor/speak-gpt, latest origin/main, the relevant section and code path, the remaining goal, what to preserve, and the smallest useful verification. State what already passed so the next agent can reuse it. Do not assume the owner can translate technical findings into implementation instructions. Keep future work separate from the current assignment.
+
+## Priority Repairs
+
+### H — Chat Teardown and Startup Can Wait for Recovery Backup
+
+**Start here for freezes.** Rechecked against main at `775ccb7`. Do not repeat [PR #313](https://github.com/SoulPhosphor/speak-gpt/pull/313). ParallelReplyRuns.find now reads a CopyOnWriteArrayList without waiting for CHAT_LIST_LOCK. ParallelReplyLookupTest and ParallelReplyRunsTest already exercise find under contention. [PR #287](https://github.com/SoulPhosphor/speak-gpt/pull/287) handled a different close-time wait in DefaultUsernameFill. [PR #319](https://github.com/SoulPhosphor/speak-gpt/pull/319) concerns a drawer ignoring input while the main thread is responsive.
+
+- Writer: ChatsArtifactWriter.write holds ChatPreferences.CHAT_LIST_LOCK across writeLocked. Automatic backup can invoke this during startup.
+- Closing: ChatActivity.onDestroy calls parallelChat.close even when the user has no parallel request. ParallelChatController.close calls ParallelReplyRuns.unlink. That method enters the same synchronized block before filtering entries. An empty registry can therefore block closing a screen. The foreground screen can be a different activity by the time the old chat is destroyed.
+- Opening: ChatActivity.initSettings calls attachRunning. ParallelReplyRuns.link takes the same lock even to determine there is no entry. Verify both fresh and continuing sessions. The opening risk is a source finding requiring its own test.
+
+Use the existing lookup test's lock-holder pattern with deterministic latches, a separate test caller, bounded waits and guaranteed release in finally. Test unlink and link independently for no entries, an unrelated chat, same chat with a live reply, replacement screen, rename, withdrawal and retained hands-free ownership. Include a screen that keeps deleted rows until writes settle. Verify an unrelated or absent entry cannot stall the screen and that stale observations never install old rows or detach a newer screen. Use a disposable backup fixture and real activity transition if the isolated check leaves integration behavior uncertain. Measure lock wait separately from backup duration.
+
+Do not remove backup consistency locking, move view callbacks blindly to a worker, or skip the readIsCurrent check. Preserve writtenWithoutScreen, unsaved targets, image approvals, old screen identity and closedScreens cleanup. A lookup fix alone does not address membership changes. Use ParallelControllerInstrumentedTest for controller changes and backup consistency tests when the backup or its locking guarantees are affected.
+
+### I — Model Catalog Updates Return to the Screen Thread
+
+AdvancedModelSelectorDialogFragment.configureCatalog passes viewLifecycleOwner.lifecycleScope. In ModelPickerCatalog.requestPage the page parser uses Dispatchers.Default, then page one can call onCatalogReceived back on the screen thread. refreshChatCatalogCapabilities parses capability data and may invoke ApiEndpointPreferences.setApiEndpoint when metadata changes. ModelEndpointStateGenerationStore.update reads, stages, hashes, commits, reads back and validates state under LOCK. activateLocked also reads the generation before and after switching. This is a separate path from encrypted chat-history reads.
+
+Use a synthetic local catalog and test preferences. Compare unchanged metadata, changed metadata and repeated refreshes. Separate mapping, validation, writes and display work. Reuse this fixture for K's provider history check.
+
+Keep expensive parsing and persistence off the main thread while rechecking endpoint identity and current metadata at commit time. Test a user edit, endpoint switch, credential change, dialog dismissal, old response arriving last and failed activation. Preserve read-back validation, credential isolation and recovery. Never log credentials or raw catalogs. Only update a still-current screen. A worker doing the write is insufficient if the screen immediately waits for the same lock.
+
+### Save Safety — A Queued Save Can Look Like a Completed Save
+
+**Confirmed return path. Potential data loss remains unverified.** Read ui/activities/ChatSession.kt saveSettings (4968–5020) and preferences/ChatHistoryWriteOrder.kt hasBackgroundWork, saveInBackground, writeIfNewest, awaitSaved and historyWriter. The shared worker is single-threaded. A pending snapshot in any chat activates the queue branch. That branch returns WriteOutcome.OK after scheduling even when synchronous was requested. Retrying an in-memory snapshot protects a live process. A process exit can erase the queued snapshot.
+
+**Trace consequences before fixing.**
+
+- In an existing chat, parseMessage around 5171–5197 transfers pending includes, sees OK, completes the manual memory selection and may synchronously clear the pending includes. loadPendingIncludes can deduplicate by ID after a real history write. It cannot recover a missing draft from an unwritten history. A fresh conversation has a separate first-turn commit. Keep it as a control.
+- ReplyRun.startLifecycle already waits for the chat save before provider dispatch. This protects dispatch, but it comes after the above cleanup. Preserve it.
+- ChatActivity.commitPdfIncludeUpdate has separate pending and previously sent paths. On the sent path the caller can reach maybeDeletePdfBytes after OK. PdfAttachmentStore.deletePdfIfUnreferenced trusts the reference decision it receives. Check both removal without a reminder and condensation using fake results. Respect active request hashes, fallback files, other messages and parallel versions. Audit bookmark and parallel save consumers separately.
+- Other early returns for deletion or handed-off replies have different ownership rules. Do not replace every OK or bypass the order queue.
+
+**Deterministic regression test.**
+
+1. Start from ChatHistoryWriteOrderTest and PdfRequestCancellationTest. In an isolated fixture hold A's writer before it succeeds, using a controllable scheduler or a retryable failed write. Keep the history lock free while the test triggers B. Verify hasBackgroundWork is true and B is an already-saved chat. Also test a pending save in B itself.
+2. In B attach a synthetic document and select a memory, then exercise the actual transfer path with dispatch stopped before networking. Inspect durable history and pending storage while B is queued. Avoid getChatByIdResult as the durability oracle because beforeRead can retry a write or return the in-memory copy. Verify again in a fresh test process with no surviving queue. At least one recoverable representation must retain the attachment and selection. Verify a single sent copy after success.
+3. Separately force B's sent PDF update to wait or fail. The last durable history must never reference missing bytes. Test writer failure, retry, replacement, cancellation, withdrawal, rename, simultaneous chats and a newer draft entered before completion. Never delete real files. Check the pre-fix behavior before implementing a change.
+4. If reproduced, tie cleanup to successful persistence of the intended state, including replacement by a newer snapshot. Check current IDs again before clearing or deleting. Keep the main thread free. Do not block it on the shared lock, disable retries, or shorten the recovery window. Existing awaitSaved alone does not prove the intended mutation remains present after replacement.
+5. Use ChatHistoryWriteOrderTest for queue semantics. Select PdfRequestCancellationTest and attachment storage tests for cleanup changes, ReplyHandOffInstrumentedTest or ChatSessionContinuityInstrumentedTest for ownership changes, and ChatMessageDeleteInstrumentedTest for deletion interactions. Reuse matching CI results. Report what establishes ordering and recovery separately.
+
+## Chat Opening and Closing — Source Findings
+
+Reviewed against main at `775ccb7`. [The earlier drawer plan](drawer-and-chat-opening-plan.md#2-home-screen-flashing-when-a-chat-opens) describes a related flash. Its description predates the current drawer handoff. Avoid repeating that investigation or changing the shared transparent theme based on the older document alone.
+
+| Route | What the Current Code Does |
+| --- | --- |
+| New or saved chat from the drawer | ChatDrawerController.openConversationFromDrawer removes the flags that clear the existing app screens. It keeps the previous screen behind the new one until the new drawer draws and starts to move. Verify this timing on screen. |
+| New Chat inside a conversation | ChatActivity.openNewChat keeps both flags from rootIntent. The earlier screens can disappear before the new chat draws. The comment that it works like the drawer misses this difference. |
+| Search results and gallery links | SearchActivity.openResult and the gallery's chat link in ImageGalleryActivity use rootIntent with the clearing flags. Check that the target message or image and Back behavior survive any future fix. |
+| Deleting the open chat | replaceDeletedChatWithNewChat removes the flags but finishes the previous screen immediately after starting the new one. Check the first frame separately. |
+| Leaving a chat | The in-app back button opens the drawer. System Back first handles open panels and selections. When it exits, finishActivity fades the root to transparent over 200 milliseconds. Distinguish that intended exit from losing the screen during a switch. |
+
+ChatActivity uses a translucent window. Its normal startup prepares storage on a worker before installing the chat layout. A delay here can lengthen a visible gap if the previous screen has gone. The observed cause on a particular device is still unconfirmed.
+
+### First Comparison — Does Saving One Chat Delay Another?
+
+ChatPreferences.saveChatHistory holds CHAT_LIST_LOCK while computing search fingerprints, converting the history to text and committing changes when the searchable content changes. NewConversationCoordinator.createPendingConversation needs the same lock even for an empty chat. The shared wait is possible even though both operations can run away from the screen thread. The lock protects consistency during restore. Keep that protection.
+
+Use the same synthetic 601-message fixture twice. First open a new chat when idle. Then start the same action during a save of a changed message in another chat. Measure time before acquiring the lock, time holding it, time until launch and time until the first usable frame. Compare both New Chat buttons. If only the pre-launch delay grows, look at save work and contention. If the old screen disappears after launch, check the handoff independently. Both can occur on the same tap. Reuse the existing benchmark and test harness. No live provider or new production logging is necessary for this comparison.
+
+### Where Storage Can Add Delay
+
+- Before either New Chat button launches the replacement, NewConversationCoordinator reads the encrypted chat list for the placeholder name and again for a unique identifier. Both reads skip individual histories. Initialization holds CHAT_LIST_LOCK while preparing settings and committing settings and an empty history. A slow save can contend for that lock. Separate the delay before launch from the gap after launch.
+- Opening a saved chat can decrypt and parse its complete history in ChatPreferences.getChatByIdResult. ChatActivity.prepareChatStartup may also save a history requiring repairs. A continuing live session can bypass that reload. Compare a new chat, a saved long chat and a resumed session.
+- SecurePrefs.get serializes handle lookup and opening. It caches handles by name without a general size limit. Measure waiting for shared locks, first open versus cached open, decryption, parsing, repairs, writes and time to first visible content separately. Use K for the cache comparison. Cached handles alone do not establish a leak.
+- The 601-message benchmark below measures the entire save. It cannot assign the cost to encryption. The fingerprint comparison concerns search indexing. Never disable encryption or bypass locked-storage and recovery safeguards to speed up navigation.
+
+### What Still Needs Verification
+
+NewChatRevealContractTest checks source text for drawer protections. It cannot detect a blank frame. Use an emulator with synthetic chats and capture the transition from tap through the first usable frame. Compare cold and warm opening, repeated rapid switches, interrupted drawer movement, system Back and a running local voice session. Check for a visible launcher, an empty window, a stalled old screen or a process restart separately. Reuse existing freeze reports and exit records. A clean error log alone cannot exclude a brief visual gap.
+
+Before accepting a change, verify the correct conversation ID, a single usable destination, no extra screens on Back, no lost drafts or interrupted replies, and intact locked-storage and restore handling. Compare time to first usable frame, peak memory and settled memory with the same fixtures.
+
+## Completed Evidence Review — December 14, 2026
+
+Reuse [Android Checks on main](https://github.com/SoulPhosphor/speak-gpt/actions/runs/49230917469), including [the emulator measurements](https://github.com/SoulPhosphor/speak-gpt/actions/runs/49230917469/job/151454401716). These are synthetic tests. No provider request or paid conversation is required. Reuse the same fixtures for before-and-after comparisons.
+
+| Already Measured | Result | Remaining Question |
+| --- | --- | --- |
+| Save 601 messages, roughly 967,000 characters | 35,287 KB allocated over the save, 22,956 KB peak heap increase | How much can be removed while preserving search and saved data? |
+| Prepare a 601-message request locally | 1,662 KB allocated, 1,732 KB peak increase | Lower priority than saving this fixture |
+| Append to a full 1,000-entry voice log | 9 KB allocated | Opening and exporting a full log are separate paths |
+| Silero speech detection | Native memory held at 23 MB after load and after six simulated minutes | Temporary allocations still occur |
+| Whisper working memory | Tiny English passed repeated decode, cancellation and recovery checks | The short fixture does not measure long Small English turns alongside a game |
+
+### Confirmed Code Findings
+
+1. For save optimization, start with the existing benchmark. SearchableMessageProjection formats every byte of each search fingerprint separately. With 601 eligible rows plus the final fingerprint that means 19,264 formatting operations. An isolated Java 21 comparison of the formatting step produced identical text for all byte values and 602 test digests. It allocated 12,357,856 bytes with general formatting versus 149,296 with direct lowercase hexadecimal conversion. This is cumulative desktop allocation, not an Android savings claim. Test exact fingerprint compatibility and rerun the same Android save measurement before claiming any gain. Preserve encoding, ordering, identifiers, storage and indexing.
+2. The recording copy on the screen thread and the ignored release timeout are confirmed in source. Phase 2 and Phase 3 can proceed independently of new phone logs. Neither finding identifies the cause of a particular exit.
+3. The one-minute sampler keeps a latest snapshot even when the visible log stops after five idle minutes. It distinguishes listening, transcribing, generating a reply and readback. A long decode also schedules a checkpoint two seconds in. WhisperMemoryWorkTest simulates five minutes of status fields. It does not transcribe five minutes of audio. LoggerMemoryKillTest checks process identity and rejects future timestamps. A snapshot may still predate a change of activity.
+
+## Phase 1 — Remaining Evidence for Interruptions
+
+Use existing automated tests and ordinary use. No dedicated paid sessions. The comparisons below are engineering checks where feasible, not prerequisites for starting confirmed work.
+
+First use the existing memory usage, Whisper performance, system, voice event and error records. Match the time of the interruption to the actual exit time, accounting for the next launch and the age of the last snapshot. Distinguish a missing reply, microphone stop, frozen screen and killed process. Check the existing two-second decode checkpoint in MainApplication. Avoid continuous extra logging, audio retention or collecting the names of other apps.
+
+For a full voice performance study, select representative cases from short, five-minute and seven-minute turns with the app visible, a game on screen and the screen locked. Start with no embedding model. Include game launch during speech, switching back, repeated turns, readback, stopping mid-turn and idle time after hands-free ends. Compare cold and warm starts. Also open logs and long chats without voice to isolate unrelated peaks.
+
+Record the longest and typical wait after speaking, dropped audio, game stutter, heat, battery use over equal sessions, peak and settled memory, and whether the next turn works. Separate the app heap, native allocations, physical footprint and remaining phone memory. If a peak still lacks an activity, propose a small event-based measurement before changing model settings. Android reports the [last sampled footprint](https://developer.android.com/reference/android/app/ApplicationExitInfo#getPss()), which can predate an exit.
+
+## Phase 2 — Remove Avoidable Work
+
+- LocalWhisperEngine drains the recording on the screen thread through ChatSession. Detach each completed recording safely and move consolidation off that thread. Then test feeding recorded blocks directly into the single native float buffer in phosphor_whisper_jni.cpp. At seven minutes the extra contiguous 16-bit copy costs about 12.8 MiB. The native float buffer still costs 25.6 MiB. This will not remove the much larger decoder working state.
+- Verify identical samples and transcripts, cancellation, immediate restart, Bluetooth routing and no stale sends. Compare time to stop recording and peak app heap before adopting either change.
+- Use the measured chat-save case above. Investigate whole-log reads in EncryptedLogStore if measurements show a spike. Check retained screens, readback buffers and overlapping work. Preserve log history and saved messages.
+- WhisperIdleRelease keeps weights during hands-free and normally waits five idle minutes afterward. Compare earlier pressure-triggered release after hands-free ends against current behavior. Measure any extra wait on the next turn. Leave active conversations alone.
+
+## Phase 3 — Make Room for EmbeddingGemma
+
+Check memory before Whisper preloads during recording and again before decoding. SearchModelVoiceYield currently checks at transcription start and uses a 690 MB working estimate for small.en. Account for cold weights, actual audio buffers and competing work without counting loaded weights twice.
+
+Test a simultaneous Gemma load, a live search, manual dictation and hands-free. VoiceMemoryRelief currently loses the result of Librarian's ten-second release wait. Verify actual session closure, handle timeout and close failure explicitly, and keep native shutdown off the screen thread. Preserve captured speech and stop controls. Avoid a second model load while release is pending. Measure retained tokenizer memory separately and verify search returns after a hold.
+
+Repeat Phase 1 with Gemma installed but idle, then with active recall and indexing. Report added wait for search, any keyword fallback and model reload frequency. Do not rely on the model picker's memory claim.
+
+## Phase 4 — Investigate Missing Periods Independently
+
+Compare the same consented test recordings before cleanup, after cleanup and in the submitted message without writing speech to routine logs. Check internal periods separately from final punctuation. Native segments are joined as returned. The cleanup filter removes bracketed material and normalizes whitespace. It does not generally strip periods.
+
+Test conversational speech, pauses mid-sentence, questions, corrections, decimals, initials and long uninterrupted speech. Compare the current settings with a short punctuated example using the existing initial prompt option in a test build. Check for copied prompt words and changed meaning. Score missed and invented boundaries as well as lost words. Never add a period at every pause or chunk boundary.
+
+## Phase 5 — Test Transcribing While Listening
+
+Prototype a single decoder working behind the microphone. Try roughly 30–60 seconds at a time, preferring nearby pauses. Keep a short overlap and revise the unfinished ending using later speech. Join by audio position and matching words so intentional repetition survives. Only the existing end-of-turn logic may submit the complete message once.
+
+Prioritize capture. If the game needs processing power or the phone gets hot, stop starting new chunks and finish pending audio after speech ends. Keep original audio available in memory for recovery within the existing recording limits. Isolate provisional text from future turns, preserve previous-context preferences and discard provisional results on cancellation. Never run a second decoder alongside the first.
+
+Measure the remaining audio backlog at the end of speech. Overlap and repeated setup can add work. Earlier decoding can keep high memory use active longer and increase game stutter, heat and battery drain. Compare against whole-turn decoding and a lower worker count under identical game load. Report absolute seconds and percentage differences, including the worst run.
+
+## Decision Before Release
+
+Choose relevant coverage from the existing Whisper working-memory, continuity, capture, idle-release and search-model-yield tests. Reserve phone comparisons for device-specific claims. Reject any lost speech, duplicate submission, broken cancellation or regression in conversation continuity. Report any measurable quality or performance cost before changing defaults. Keep the whole-turn path available if the experiment fails. Address the memory protections independently of the speed experiment.
+
+## Cross-Feature Audit — December 14, 2026
+
+Source checkpoint `775ccb7`. See [storage resume point](chat-storage-and-backup-plan.md) before touching persistence. The cases below are independent, small work orders. Recheck symbols if lines move. These are findings from reading code. They establish operations and reachable risks, not the cause of a specific phone incident.
+
+### A — Rendering Can Run Twice and Target an Old Row
+
+**Rendering test.** In ui/adapters/chat/ChatAdapter.kt, ViewHolder.bind around lines 1066–1075 runs applyMarkdown immediately for ordinary rows and schedules it again after 100 ms. The second callback retains the old display object. It has no binding check or cancellation on recycling. An assistant render builds a renderer, prepares all text, sets it and adds code controls. A user render also resets the text. A holder can already represent a different message when the old callback runs.
+
+1. Bind row A, rebind the same holder to B after 50 ms, advance to 110 ms and inspect text, selection and code controls before B's own timer can hide the failure. Repeat across ordinary text, generated images, parallel variants, recycling, a new revision of the same ID and closing the screen.
+2. Find out what rendering or layout behavior the second pass was intended to support. Prefer one correct render. If a delayed operation proves necessary, cancel it on rebind and recycle and check a per-bind generation. Comparing IDs alone misses changed variants and updates to the same message.
+3. Preserve copy buttons, formatting, selectable text, scrolling, code fences, tables, fonts, themes and the existing chat design. Count actual renders and dropped frames. Do not infer that this explains the entire window disappearing.
+
+### B — Incorrect List Update Counts
+
+ChatSession.kt around 7336, 7354, 7513, 8476 and 8562 passes (size - 3, size - 1) to notifyItemRangeChanged. Argument two is a count. At size 601 this announces 600 rows starting at 598, with just three present. At size three it announces only two. Compare the existing (size - 3, 3) at line 1038. An oversized notification does not mean every announced row is actually drawn.
+
+Test a recording adapter observer with 0, 1, 2, 3, 4 and 601 rows, completion, cancellation and a deletion during streaming. Require a valid range containing the final row whenever present. Check deletion notifications in ChatAdapter.deleteMessage and ChatListAdapter separately. After removal the remaining count from start is itemCount minus start. Verify those callers are live before editing. Keep structural removal notifications and neighbor updates.
+
+### C — Looking Up Chat Names Reads Message Histories
+
+ChatPreferences.getChatList calls getChatListResult with includeFirstMessage defaulting to true. That loop fetches whole histories to calculate previews. The following callers consume no preview data.
+
+- Archivist.liveChatNamesById uses only names and stored IDs. analyzeChat calls the helper twice on the successful selection path. eligibleConversations then peeks at eligible histories separately to evaluate bookmarks. Keep that necessary second type of read.
+- MemoryAssistantActivity loads names when reports or a rescan state exist. AdvancedMemorySettingsActivity.chatsChangedSince needs IDs and modification times.
+- Use the existing getChatListResult(context, includeFirstMessage = false) for these lookups with appropriate handling of unreadable lists. Resolve the selected name once. Do not change the default for actual preview consumers. Check the side effect of damaged-history detection and keep the real scan's repair path. Preserve duplicate titles by ID, renamed chats, exclusions, damaged entries, paused runs and unknown states.
+
+Count calls and bytes read using synthetic chats. A names-only operation should read no message bodies. Isolate this from scanner extraction and model behavior. Do not run a live scan.
+
+### D — One Drawer Refresh Can Read the Same History Twice
+
+After a successful ChatPreferences.saveChatHistory, ChatListIndex.contentChanged requests CONTENT and MEMORY together. Pending marks can coalesce. In ChatListIndex.ChatSource.read the content branch reads getChatByIdResult. With a provisioned memory store the memory branch calls readMemory then ChatScanSource.peek, which calls getChatByIdResult again. Each call may instead obtain a pending snapshot from ChatHistoryWriteOrder.beforeRead. Count logical reads separately from disk decryptions.
+
+Reuse one authoritative snapshot for a combined update. First extract the exact read-only conversion in peek, including temporary unsaved IDs, into a testable helper. Calling fromMessages alone skips rows without IDs. Preserve memory-only requests, unprovisioned stores, retry on unreadable histories and pending marks for changes arriving mid-refresh. Compare bookmarks, participants, start dates, usage and scanner status. Do not cache decrypted histories globally.
+
+### E — Different Reply Paths Save at Different Rates
+
+ChatSession.generateResponseUnsettled selects the TextCompletion branch for model IDs containing :ft or ft:. Its collection loop calls saveSettings for every observed text change. The regular streaming path gates saveStreamingProgress at two seconds. DetachedReplyHost also has a time gate. This discrepancy concerns a specific model branch. Do not attribute it to all voice users.
+
+Use fake flows with a controlled clock. Count snapshots, committed writes and resulting drawer refreshes for a burst, slow stream, interruption, cancellation, deletion, screen handoff and completion. Verify whether the fine-tuned route actually streams for each supported configuration. Preserve the last durable partial reply, warnings, usage, final text, write ordering and exactly one writer. A change to the recovery interval is a product tradeoff. Report it before changing behavior.
+
+For regular streaming, inspect saveSettingsInBackground and ChatHistoryWriteOrder.snapshotOf. Preparing IDs and numbers, filtering transient rows and recursively copying maps and lists happen before the worker runs. Immutable strings are shared in that copy. Do not move access to mutable live rows to a worker without an ownership design. Profile snapshot time separately from serialization, encryption and index work.
+
+### F — Repeated Usage Summaries and Long Replies
+
+Two successful completion paths in ChatSession call syncChatProjection and then calculateCost again (around 7354–7362 and 8562–8573). syncChatProjection already calls calculateCost. With a screen attached, ChatActivity.calculateCost launches refreshConversationUsageSummary. Each job copies the message maps before moving work to Dispatchers.Default. If even one qualifying legacy reply lacks usage records, that calculation can tokenize the whole history. Results may complete out of order. Verify whether any intervening save changes the total before removing either call.
+
+Count launches and peak live snapshots using a long synthetic chat with and without a legacy row. Delay the first calculation and complete the next first. Assert the final summary, cost alerts, section totals and usage records reflect the newest conversation. Preserve the explicit awaited refresh used by the usage screen. No pricing request or live provider is needed.
+
+ReplyRun.accept appends to an immutable string on each content piece. Compare the same reply delivered as a whole, 100 pieces and 10,000 small pieces. Measure accumulated copying separately from actual visible binds in A, background snapshots in E and usage work. RequestRelay has a bounded channel. Do not assume all received pieces become displayed frames. Preserve whole responses, partial text, cancellation, tools and handoff. Avoid repeatedly converting a replacement buffer back to a full string on every append.
+
+### G — Startup, Voice and Backup Overlap
+
+- Logger.isAbnormalExitReason includes low-memory exits. MainApplication invokes StartupHealth.shouldRunIntegrityCheck and can run StartupDatabaseCheck on the next launch. This checks applicable memory, lorebook and profile-image databases, not chat histories. Chat search and optional conversation indexing can already be scheduled. The startup worker later handles interrupted scan state and due backup work. Measure overlap before blaming encryption. Keep recovery and integrity checks.
+- ChatsArtifactWriter.write holds CHAT_LIST_LOCK across the chats artifact. ChatHistoryWriteOrder.hasBackgroundWork only reports queued histories. It does not report a backup holding that lock. Compare idle, queued-save and backup-held cases separately. A lock wait on the main thread can freeze a screen even when a worker performs the backup.
+- Local voice auto-send goes through ChatSession.processLocalWhisperTranscript, putMessage and saveSettings. A provisional chat can commit its first turn in putMessage and save again. Regular saves without queued work can take the shared lock on the caller's thread. Use synthetic transcripts with the reply transport stubbed. Preserve first-turn durability, drawer visibility and failure recovery.
+- During ChatActivity.initSettings, after storage preparation, the screen still reconciles rows, builds model-facing messages, loads pending includes, prepares image and PDF reference sets and rebuilds selection state. Compare plain chats with attachment-heavy ones. File cleanup is separate from constructing reference sets. Never remove those checks to speed up opening.
+
+### Reuse Existing Coverage
+
+ChatMessageDeleteInstrumentedTest already launches a real ChatActivity and scrolls 60 short rows. Reuse its setup for the missing long-chat screen test. ChatStoreInstrumentedTest exercises large database payloads and paging in a separate store. It does not establish that the current live chat screen is paged. ChatListIndexTest uses a fake source, so a passing test there cannot count history reads inside production ChatSource.read. Add assertions at the correct boundary. No new Android tests were run as part of this source audit.
+
+### J — Separate Slow Frames From Waits
+
+Use local synthetic large text and log rows. Measure text layout, accessibility queries, pending writes while leaving an activity and the first usable frame independently. Compare a single large row with many short rows. Preserve accessibility and avoid inferring the cause of an entire pause from a single sampled frame. Measure native memory separately from the Java heap with both voice and embedding models unloaded. Do not assume a native allocation belongs to either model.
+
+**When to revisit native memory.** After relevant changes ship, compare settled native allocations from similar ordinary sessions, with comparable uptime, activity and model state. Use available evidence first. A high reading alone cannot identify the owner or prove a leak. If comparable readings settle and interruptions stop, record the outcome and stop. If usage stays unusually high, rises across repeated cycles or coincides with continuing interruptions, isolate the growing component. Missing comparable evidence means unverified. Do not hold unrelated fixes for this check.
+
+### K — Check Chat Cache and Provider History Separately
+
+These are two different costs. Neither is proven to explain the native memory reading. Reuse work from C, D and I. No separate test campaign, API calls or production logging.
+
+- **Chat files in a running app.** preferences/SecurePrefs.kt caches access objects by file name. These are not proof that decrypted transcripts stay resident. In the existing synthetic chat fixture, compare reopening the same chats with opening equally sized distinct chats. Check retained memory after closing screens and count cache entries if available in the test. Distinguish first-open cost from continued growth. A larger entry count alone does not justify eviction. Consider the cost of reopening files and preserve locked-state, repair and restore handling.
+- **Provider settings saved on disk.** preferences/ModelEndpointStateGenerationStore.kt stages a complete version before switching the active pointer so an interrupted update can leave a valid version. Identical encoded versions reuse a key. Distinct versions can accumulate in private preferences across restarts. API keys are stored separately. With the local catalog fixture, compare identical refreshes with actual changes. Count generation keys and stored bytes, and measure update or export time if growth is material. credentialIdsForExport reads older versions to discover IDs. Trace that dependency, active readers and recovery before proposing any deletion.
+- **Decision.** If costs are small or stable, record the result and stop. If material growth is reproducible, report which resource grows, how much, and the expected performance and recovery tradeoffs of a targeted fix. This check does not authorize cleanup, migration or encryption changes.
