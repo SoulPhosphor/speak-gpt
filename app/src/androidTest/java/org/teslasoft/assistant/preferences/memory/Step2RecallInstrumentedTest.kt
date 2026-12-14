@@ -28,6 +28,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.teslasoft.assistant.runtime.OnnxRuntimeEnvironment
 import org.teslasoft.assistant.R
+import org.teslasoft.assistant.preferences.dto.LoreBookEntry
+import org.teslasoft.assistant.preferences.lorebook.LoreBookMatch
 import org.teslasoft.assistant.preferences.Logger
 import org.teslasoft.assistant.preferences.Preferences
 import org.teslasoft.assistant.preferences.memory.enforcer.Enforcer
@@ -139,6 +141,25 @@ class Step2RecallInstrumentedTest {
     private fun send(manual: List<String> = emptyList()) = enforcer.assembleTurnWithAttribution(
         Enforcer.TurnInput("step2-chat", "", message, "", "test", emptyList(), null, null, null, null, null,
             manualMemoryIds = manual))
+
+    @Test fun loreCannotEraseCorrectionsWithIdenticalVectorsOrWithoutAModel() {
+        val change = "juniper book club meets on Monday at 11"
+        val original = "juniper book club meets on Monday at 10"
+        // FakeModel gives both bodies the very same vector (cosine 1).
+        add("change", change, section, 3)
+        fun assemble(body: String) = enforcer.assembleTurnWithAttribution(
+            Enforcer.TurnInput("club-chat", "", change, "", "test",
+                listOf(LoreBookMatch(LoreBookEntry(label = "Club", content = body), "club")),
+                null, null, null, null, null, useContextAssistance = false))
+        for (available in listOf(true, false)) {
+            model(if (available) fake else null)
+            val output = assemble(original)!!
+            assertTrue("model=$available", "change" in output.memoryIds)
+            assertTrue(output.prompt.contains(change))
+            assertFalse(output.prompt.contains(original)) // Lore goes in its own system message.
+            assertFalse("change" in assemble(change)?.memoryIds.orEmpty())
+        }
+    }
 
     private fun logSince(before: String): String {
         val current = Logger.getMemoryLog(ctx)
