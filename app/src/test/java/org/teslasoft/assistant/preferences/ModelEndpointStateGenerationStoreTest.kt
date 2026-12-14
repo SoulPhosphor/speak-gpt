@@ -297,8 +297,10 @@ class ModelEndpointStateGenerationStoreTest {
         val parameters = ModelSupportedParametersStore(FakeSharedPreferences())
         val state = ModelEndpointStateGenerationStore.createForTest(prefs)
         init {
-            profiles.setApiEndpoint(ApiEndpointObject("One", "https://example.test/v1", "dummy",
-                id = "ep-1", identity = ApiEndpointObject.IDENTITY_OPENROUTER))
+            // Normal saves infer identity from the host, ignoring a caller-supplied flag.
+            profiles.setApiEndpoint(ApiEndpointObject("One", "https://openrouter.ai/api/v1", "dummy",
+                id = "ep-1"))
+            check(profiles.getApiEndpoint("ep-1").hasOpenRouterCatalogAuthority())
             secrets.setKeys.clear()
         }
         fun start() = profiles.beginCatalog(profiles.getApiEndpoint("ep-1"))
