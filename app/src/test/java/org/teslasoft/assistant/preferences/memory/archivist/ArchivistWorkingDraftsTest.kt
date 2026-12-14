@@ -65,6 +65,18 @@ class ArchivistWorkingDraftsTest {
     private fun start(vararg contents: String): WorkingDrafts =
         WorkingDrafts().applying(SectionDraftChanges(newDrafts = contents.map { memory(it).copy(citedMessages = listOf(1L)) }, rows = section(1)))
 
+    @Test fun aRepeatedDraftCollapsesButAChangeAndAnotherOwnerSurvive() {
+        val early = start("Jo is waiting for the letter.")
+        val later = early.applying(changes(early, newDrafts = listOf(
+            memory("Jo is waiting for the letter."),
+            memory("Jo received the letter."),
+            memory("Bo received the letter.")
+        ).map { it.copy(citedMessages = listOf(2L)) }, rows = section(2)))
+        assertEquals(listOf("Jo is waiting for the letter.", "Jo received the letter.", "Bo received the letter."),
+            later.drafts.map { it.memory.content })
+        assertEquals(listOf(ref("m1"), ref("m2")), later.drafts.first().sources)
+    }
+
     @Test fun aLateReplyCorrectsAnEarlyProvisionalDraftInsteadOfAddingAnother() {
         // Section 1: still waiting to hear back.
         val early = start("Sent a job application to the library and is waiting to hear back.")

@@ -94,8 +94,6 @@ class Librarian private constructor(private val appContext: Context) {
         private val TOKEN_BOUNDARY = Regex("[^\\p{L}\\p{Nd}]+")
         private const val MIN_TERM_LENGTH = 3
 
-        /** How many lore-overlap vectors to keep cached across turns. */
-
         /** How many Possible Match comparison vectors to keep cached (Step 1.5).
          *  Archived/superseded memories carry no stored vector, so the Pending
          *  comparison regenerates them on demand; this reuses a temporary vector
@@ -433,7 +431,7 @@ class Librarian private constructor(private val appContext: Context) {
         private set
 
     // The ONNX model is not thread-safe and reads one text at a time. Every
-    // read — the live query, lore overlap, the self-check, reindex, rebuild,
+    // read — the live query, the self-check, reindex, rebuild,
     // comparison, and the background repairs below — goes through this one
     // queue (conversation_recall_plan.md G.5a rule 6). A live read goes ahead
     // of every waiting background read, and background work is queued one
@@ -447,18 +445,15 @@ class Librarian private constructor(private val appContext: Context) {
     }
 
     private fun diagnosticFields(): String {
-        val lore = synchronized(loreCacheLock) {
-            Triple(loreVectorCache.size, loreVectorCache.values.sumOf { it.size.toLong() * 4 }, loreVectorCache.keys.sumOf { it.length.toLong() })
-        }
         val comparisons = synchronized(comparisonCacheLock) {
             Triple(comparisonVectorCache.size, comparisonVectorCache.values.sumOf { it.size.toLong() * 4 }, comparisonVectorCache.keys.sumOf { it.length.toLong() })
         }
         return embeddingQueue.diagnosticFields() +
-            " embeddingLoreCache=${lore.first} embeddingComparisonCache=${comparisons.first}" +
-            " embeddingCacheVectorBytes=${lore.second + comparisons.second} embeddingCacheKeyChars=${lore.third + comparisons.third}"
+            " embeddingComparisonCache=${comparisons.first}" +
+            " embeddingCacheVectorBytes=${comparisons.second} embeddingCacheKeyChars=${comparisons.third}"
     }
 
-    /** A read the user is waiting on: the message being sent, lore overlap,
+    /** A read the user is waiting on: the message being sent,
      *  the Memory Search Test. Uses the message reading limit. */
     private fun embedLive(m: EmbeddingModel, text: String, isQuery: Boolean): FloatArray =
         embeddingQueue.run(EmbeddingQueue.Priority.LIVE) { control ->
@@ -485,19 +480,8 @@ class Librarian private constructor(private val appContext: Context) {
             m.embed(document, isQuery = false, tokenLimit = m.storedTextTokenLimit, control = control)
         }
 
-    // Lore-overlap vectors cached by content + model tag so the same authored
-    // lore note is not re-embedded every turn (counterplan Step 1.4). The key
-    // carries the model tag and the full note text, so an edit (new text) or a
-    // model change (new tag) simply misses; [invalidateModel] clears it on a
-    // model swap. Bounded LRU, guarded by its own lock.
-    private val loreCacheLock = Any()
-    private val loreVectorCache = object : LinkedHashMap<String, FloatArray>(64, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, FloatArray>?): Boolean =
-            size > MemoryConfiguration.profileForTag(model?.tag).processing.savedMemory.loreVectorCacheMax
-    }
-
-    // Possible Match comparison vectors (Step 1.5), same shape as the lore
-    // cache: keyed by model tag + text so an edit or model swap misses, cleared
+    // Possible Match comparison vectors (Step 1.5),
+    // keyed by model tag + text so an edit or model swap misses, cleared
     // on [invalidateModel]. Comparison-only — these vectors are NEVER written to
     // the embeddings table, so an archived/superseded memory never becomes
     // eligible for chat retrieval by being compared here.
@@ -622,9 +606,7 @@ class Librarian private constructor(private val appContext: Context) {
 
     /**
      * Embed arbitrary text with the active model, or null when no model is
-     * usable or inference fails. Phase 4's enforcer uses this for mode-signal
-     * vectors and lore-entry near-duplicate checks; both degrade gracefully
-     * on null (keyword scoring / word-overlap check).
+     * usable or inference fails.
      */
     fun embedOrNull(text: String, isQuery: Boolean): FloatArray? {
         val m = ensureModel() ?: return null
@@ -634,26 +616,6 @@ class Librarian private constructor(private val appContext: Context) {
             MemoryLog.log(appContext, "Librarian", "error", "Embed failed: ${t.message}")
             null
         }
-    }
-
-    /**
-     * Embed a lore-overlap text, reusing a cached vector for the same note and
-     * model tag rather than re-embedding it every turn (counterplan Step 1.4).
-     * Null when no model is usable or inference fails — the enforcer then falls
-     * back to deterministic word-overlap. Serialized like every other embed.
-     */
-    fun embedLoreCached(text: String): FloatArray? {
-        val m = ensureModel() ?: return null
-        val key = m.tag + " " + text
-        synchronized(loreCacheLock) { loreVectorCache[key]?.let { return it } }
-        val vec = try {
-            embedLive(m, text, false)
-        } catch (t: Throwable) {
-            MemoryLog.log(appContext, "Librarian", "error", "Lore embed failed: ${t.message}")
-            return null
-        }
-        synchronized(loreCacheLock) { loreVectorCache[key] = vec }
-        return vec
     }
 
     /**
@@ -789,7 +751,6 @@ class Librarian private constructor(private val appContext: Context) {
         EmbeddingRuntimeDiagnostics.shared.modelState("none", "unloaded")
         modelLoadFailed = false
         modelProblem = null
-        synchronized(loreCacheLock) { loreVectorCache.clear() }
         synchronized(comparisonCacheLock) { comparisonVectorCache.clear() }
         org.teslasoft.assistant.conversation.index.ConversationIndexHooks.embeddingModelChanged(appContext)
     }

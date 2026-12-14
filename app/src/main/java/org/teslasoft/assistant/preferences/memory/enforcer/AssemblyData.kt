@@ -56,7 +56,9 @@ data class AssembledMemory(
     val typeId: String? = null,
     /** The user's note on how to treat this memory, sent on its own line
      *  under the memory. Empty = no vibe line. */
-    val vibe: String = ""
+    val vibe: String = "",
+    /** Targeted facts cannot be equated with unscoped lore. */
+    val scope: String = ""
 ) {
     val isProtected: Boolean get() = handling.isNotEmpty() || neverAssume.isNotEmpty()
     val isInstruction: Boolean get() = typeId == MemoryTypeMigration.INSTRUCTION_TYPE_ID

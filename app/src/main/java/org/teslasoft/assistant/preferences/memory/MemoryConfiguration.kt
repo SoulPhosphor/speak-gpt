@@ -19,7 +19,6 @@ data class SavedMemoryCalibration(
     val importanceWeight: Double = 0.1,
     val sectionSimilarityMin: Double = 0.48,
     val topMatchStandout: Double = 2.0,
-    val semanticDuplicateThreshold: Float = 0.85f,
     val confidentSubjectStandout: Double = 4.0
 )
 
@@ -63,8 +62,6 @@ data class SavedMemoryProcessing(
     val sectionBreakWindowDivisor: Int = 4,
     val candidateScanMargin: Int = 64,
     val queryMinTermLength: Int = 3,
-    val loreVectorCacheMax: Int = 256,
-    val duplicateJaccardThreshold: Double = 0.5,
     val recentContextTurns: Int = 4,
     val recentContextCharsPerTurn: Int = 200,
     val maxPreviousMessages: Int = 3

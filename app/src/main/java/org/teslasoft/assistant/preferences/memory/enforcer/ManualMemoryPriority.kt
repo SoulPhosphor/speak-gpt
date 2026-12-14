@@ -63,7 +63,8 @@ object ManualMemoryPriority {
             similarity = similarity,
             importance = m.importance ?: 0,
             typeId = m.typeId,
-            vibe = m.vibe
+            vibe = m.vibe,
+            scope = m.scope
         )
     }
 

@@ -480,6 +480,10 @@ class ScanFilingPlanner(
                 // A match the AI saw while writing, or already linked, was judged.
                 if (memoryId in d.shownMemoryIds || memoryId in d.relatedMemoryIds) continue
                 link(d.draftId, memoryId)
+                // Comparison sends wording and status, not placement. Another
+                // target can be related but cannot cover this draft, even via
+                // a cached verdict from an earlier attempt in that target.
+                if (current.placement != d.placement) continue
                 // An answer is about this proposal, these source words and
                 // this memory version; a change to any of them asks again.
                 val sourceWording = wordingOf(d.draftId, ScanComparisonRequest.MAX_WORDING_TOKENS_PER_PROPOSAL)

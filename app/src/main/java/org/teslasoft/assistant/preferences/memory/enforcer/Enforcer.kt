@@ -45,8 +45,6 @@ import org.teslasoft.assistant.preferences.memory.context.HelperFailure
 import org.teslasoft.assistant.preferences.memory.context.ContextAssistant
 import org.teslasoft.assistant.preferences.memory.librarian.RecallDiagnostics
 import org.teslasoft.assistant.preferences.memory.librarian.Librarian
-import org.teslasoft.assistant.preferences.memory.librarian.RetrievalDocument
-import org.teslasoft.assistant.preferences.memory.librarian.VectorMath
 
 /**
  * The guarding half of the runtime: assembles the per-turn memory system
@@ -353,40 +351,7 @@ class Enforcer private constructor(private val appContext: Context) {
             notes.add("cooldown unavailable this turn: ${e.message}")
         }
 
-        // Near-duplicate suppression (coexistence rule): a retrieved memory
-        // that duplicates an injected lore entry is dropped — user-authored
-        // wins — and the pair is recorded via flagContradictions (silent
-        // disagreement between the tiers is the one thing never allowed).
-        // Those flags are write-only today; see flagContradictions for the
-        // details. Both sides reuse vectors instead of re-embedding every turn
-        // (counterplan Step 1.4): the memory's own stored index vector is read
-        // once for the whole pool in a scoped query, and each lore note's
-        // vector is cached by content + model tag. When either is unavailable
-        // (partial index, no model) the deterministic word-overlap fallback
-        // still runs, so suppression never silently stops.
-        val loreVectors: List<Pair<LoreNote, FloatArray?>> =
-            if (loreNotes.isEmpty() || pool.isEmpty()) emptyList()
-            else loreNotes.map { note -> note to librarian.embedLoreCached("${note.label}: ${note.content}") }
-        val anyLoreVector = loreVectors.any { it.second != null }
-        val poolVectors: Map<String, ByteArray> =
-            if (loreVectors.isEmpty() || !anyLoreVector) emptyMap()
-            else librarian.activeTag()?.let { tag ->
-                try { store.embeddingsForMemories(pool.map { it.memoryId }, RetrievalDocument.effectiveKey(tag)) }
-                catch (_: Exception) { emptyMap<String, ByteArray>() }
-            } ?: emptyMap()
-        fun loreDupOf(mem: AssembledMemory): LoreNote? {
-            if (loreVectors.isEmpty()) return null
-            // Titles are retired (§3.1): compare on memory content only.
-            val memText = mem.content
-            val memVec = poolVectors[mem.memoryId]?.let { VectorMath.fromBlob(it) }
-            return loreVectors.firstOrNull { (note, loreVec) ->
-                if (memVec != null && loreVec != null) {
-                    VectorMath.cosine(memVec, loreVec) >= configuration.calibration.savedMemory.semanticDuplicateThreshold
-                } else {
-                    NearDuplicate.isTextNearDup(memText, "${note.label}: ${note.content}", configuration.processing.savedMemory.duplicateJaccardThreshold)
-                }
-            }?.first
-        }
+        val duplicates = NearDuplicate(if (pool.isEmpty()) emptyList() else loreNotes)
 
         // The memory selection walk itself runs AFTER the direct card budget
         // below, because the character budget participates in it.
@@ -483,7 +448,7 @@ class Enforcer private constructor(private val appContext: Context) {
         // character budget — a removal of either kind frees its slot for the
         // next ranked candidate — or relevance is exhausted, or the scan cap
         // is reached. Filter order per candidate: the lore near-duplicate
-        // check (may embed), then the budget fit, so an oversized memory is
+        // check, then the budget fit, so an oversized memory is
         // skipped in favour of smaller lower-ranked ones instead of ending
         // the list (never truncated — atomic or absent).
         val suppressed = ArrayList<Pair<AssembledMemory, LoreNote>>()
@@ -508,7 +473,7 @@ class Enforcer private constructor(private val appContext: Context) {
                     ImportanceRanking.isMandatory(it.importance.toDouble(), useImportanceRatings)
                 }
             ) { mem ->
-                val dup = loreDupOf(mem)
+                val dup = duplicates.duplicateOf(mem)
                 if (dup != null) {
                     suppressed.add(mem to dup)
                     false
