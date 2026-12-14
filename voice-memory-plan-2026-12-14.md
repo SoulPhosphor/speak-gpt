@@ -4,19 +4,21 @@ December 14, 2026 · Based on main at `775ccb7` · Investigation and proposed wo
 
 ## Start Here — December 14, 2026
 
-**Status: audit and handoff only.** No runtime behavior changed. The first work item is to reproduce a possible loss of draft or attachment state if a process exits while a save is queued. It takes precedence over speed work. The voice phase numbers are labels for a separate workstream.
+**Start with H — closing a chat during backup.** The screen thread was observed waiting in unlink. The earlier fix to find solves a different wait. Recheck current main, reproduce unlink with the existing lock fixture, then fix that path and verify live replies remain intact. Keep backup consistency. Do not begin with a storage migration, a new logging system or another broad audit.
 
-| Order | Work Item | First Deliverable |
+**Status — open findings, no runtime changes in this document.** The table determines order. Letters and voice phase numbers identify sections only. Select one repair at a time. After each change, record the commit, evidence and any remaining limitation next to the item.
+
+| Order | Work | Evidence and Decision |
 | --- | --- | --- |
-| 1 | Save completion and cleanup below | A failing offline test or evidence that another guard prevents early cleanup |
-| 2a | Freeze checks H and I | Test screen close and reopen while the backup lock is held, then local model catalog updates |
-| 2b | Chat opening plus A and B | Compare actual frames on the two New Chat routes, test a recycled holder and check notification bounds |
-| 3 | C and D, unnecessary history reads | Count history reads in the real callers before and after each isolated change |
-| 4 | Save benchmark, E and F | Compare identical fixtures, preserve durable saves and separate peak memory from cumulative allocations |
-| Alongside 2a and 3 | K — Check storage growth | Reuse the catalog and chat-read fixtures. Measure before proposing cleanup |
-| After relevant fixes | J — Recheck native memory | Use comparable existing readings. Investigate separately only if unexplained pressure persists |
-| 5 | Voice phases 2 and 3 | Test recording ownership and model release independently. Do not wait for new personal logs |
-| Later | Voice phases 4 and 5 | Separate quality and latency experiments. Do not silently change settings |
+| 1 | [H — Chat close during backup](#h--chat-teardown-and-startup-can-wait-for-recovery-backup) | Observed blocked screen thread. Fix unlink first. The analogous opening wait in link needs its own check. |
+| 2 | [I — Model picker freeze](#i--model-catalog-updates-return-to-the-screen-thread) | Screen thread sampled validating provider state. Move expensive work off the screen thread while preserving validation. The sample does not explain every millisecond. |
+| 3 | [Save completion and cleanup](#save-safety--a-queued-save-can-look-like-a-completed-save) | Early success is confirmed in code. Actual loss is unverified. Use the delayed-write test before optimizing persistence. If loss or premature deletion is reproduced, prioritize that fix over any remaining performance work. |
+| 4 | A and B — Message display | Duplicate rendering and incorrect update counts confirmed in code. Test recycled rows and notification bounds. A disappearing window is a separate symptom. |
+| 5 | C and D — Repeated history reads | Confirmed unnecessary reads. Start with names-only lookups, then reuse an authoritative snapshot during combined drawer refreshes. |
+| 6 | Save benchmark, E and F — Repeated work | Compare the existing Android save fixture. Prove identical output. Preserve interruption recovery and usage accounting. |
+| 7 | Voice phases 2 and 3 | Address recording copies and model coordination separately. Verify model handoff before relying on simultaneous use. |
+
+**Alongside related fixes only.** Check the New Chat transition when working on opening screens. Use G for background-work context and K for storage measurements during catalog and chat-read work. Recheck J after relevant fixes. Do not let unresolved measurements stall independent repairs. Punctuation and transcription while listening remain optional experiments after reliability work.
 
 ### Test Scope and Stop Rules
 
@@ -43,7 +45,29 @@ December 14, 2026 · Based on main at `775ccb7` · Investigation and proposed wo
 3. Keep the current Beta identity, existing chat design, encryption, chat and message IDs, scanner evidence and correction protections, draft ownership, cancellation and restore guards. Avoid a bulk rewrite of ChatActivity or ChatSession. Extract a small helper only when the test demonstrates its responsibility.
 4. Verify the fix and the affected safeguards using the scope rules above. List what actually ran, failures, unresolved risks and before/after measurements. Label each finding confirmed, disproved or still open and add the relevant commit. Keep the device, fixture and build comparable. A passing short emulator test cannot establish Pixel performance while gaming.
 
-### First Priority — A Queued Save Can Look Like a Completed Save
+## Priority Repairs
+
+### H — Chat Teardown and Startup Can Wait for Recovery Backup
+
+**Start here for freezes.** Rechecked against main at `775ccb7`. Do not repeat [PR #313](https://github.com/SoulPhosphor/speak-gpt/pull/313). ParallelReplyRuns.find now reads a CopyOnWriteArrayList without waiting for CHAT_LIST_LOCK. ParallelReplyLookupTest and ParallelReplyRunsTest already exercise find under contention. [PR #287](https://github.com/SoulPhosphor/speak-gpt/pull/287) handled a different close-time wait in DefaultUsernameFill. [PR #319](https://github.com/SoulPhosphor/speak-gpt/pull/319) concerns a drawer ignoring input while the main thread is responsive.
+
+- Writer: ChatsArtifactWriter.write holds ChatPreferences.CHAT_LIST_LOCK across writeLocked. Automatic backup can invoke this during startup.
+- Closing: ChatActivity.onDestroy calls parallelChat.close even when the user has no parallel request. ParallelChatController.close calls ParallelReplyRuns.unlink. That method enters the same synchronized block before filtering entries. An empty registry can therefore block closing a screen. The foreground screen can be a different activity by the time the old chat is destroyed.
+- Opening: ChatActivity.initSettings calls attachRunning. ParallelReplyRuns.link takes the same lock even to determine there is no entry. Verify both fresh and continuing sessions. The opening risk is a source finding requiring its own test.
+
+Use the existing lookup test's lock-holder pattern with deterministic latches, a separate test caller, bounded waits and guaranteed release in finally. Test unlink and link independently for no entries, an unrelated chat, same chat with a live reply, replacement screen, rename, withdrawal and retained hands-free ownership. Include a screen that keeps deleted rows until writes settle. Verify an unrelated or absent entry cannot stall the screen and that stale observations never install old rows or detach a newer screen. Use a disposable backup fixture and real activity transition if the isolated check leaves integration behavior uncertain. Measure lock wait separately from backup duration.
+
+Do not remove backup consistency locking, move view callbacks blindly to a worker, or skip the readIsCurrent check. Preserve writtenWithoutScreen, unsaved targets, image approvals, old screen identity and closedScreens cleanup. A lookup fix alone does not address membership changes. Use ParallelControllerInstrumentedTest for controller changes and backup consistency tests when the backup or its locking guarantees are affected.
+
+### I — Model Catalog Updates Return to the Screen Thread
+
+AdvancedModelSelectorDialogFragment.configureCatalog passes viewLifecycleOwner.lifecycleScope. In ModelPickerCatalog.requestPage the page parser uses Dispatchers.Default, then page one can call onCatalogReceived back on the screen thread. refreshChatCatalogCapabilities parses capability data and may invoke ApiEndpointPreferences.setApiEndpoint when metadata changes. ModelEndpointStateGenerationStore.update reads, stages, hashes, commits, reads back and validates state under LOCK. activateLocked also reads the generation before and after switching. This is a separate path from encrypted chat-history reads.
+
+Use a synthetic local catalog and test preferences. Compare unchanged metadata, changed metadata and repeated refreshes. Separate mapping, validation, writes and display work. Reuse this fixture for K's provider history check.
+
+Keep expensive parsing and persistence off the main thread while rechecking endpoint identity and current metadata at commit time. Test a user edit, endpoint switch, credential change, dialog dismissal, old response arriving last and failed activation. Preserve read-back validation, credential isolation and recovery. Never log credentials or raw catalogs. Only update a still-current screen. A worker doing the write is insufficient if the screen immediately waits for the same lock.
+
+### Save Safety — A Queued Save Can Look Like a Completed Save
 
 **Confirmed return path. Potential data loss remains unverified.** Read ui/activities/ChatSession.kt saveSettings (4968–5020) and preferences/ChatHistoryWriteOrder.kt hasBackgroundWork, saveInBackground, writeIfNewest, awaitSaved and historyWriter. The shared worker is single-threaded. A pending snapshot in any chat activates the queue branch. That branch returns WriteOutcome.OK after scheduling even when synchronous was requested. Retrying an in-memory snapshot protects a live process. A process exit can erase the queued snapshot.
 
@@ -162,7 +186,7 @@ Source checkpoint `775ccb7`. See [storage resume point](chat-storage-and-backup-
 
 ### A — Rendering Can Run Twice and Target an Old Row
 
-**First isolated correctness test.** In ui/adapters/chat/ChatAdapter.kt, ViewHolder.bind around lines 1066–1075 runs applyMarkdown immediately for ordinary rows and schedules it again after 100 ms. The second callback retains the old display object. It has no binding check or cancellation on recycling. An assistant render builds a renderer, prepares all text, sets it and adds code controls. A user render also resets the text. A holder can already represent a different message when the old callback runs.
+**Rendering test.** In ui/adapters/chat/ChatAdapter.kt, ViewHolder.bind around lines 1066–1075 runs applyMarkdown immediately for ordinary rows and schedules it again after 100 ms. The second callback retains the old display object. It has no binding check or cancellation on recycling. An assistant render builds a renderer, prepares all text, sets it and adds code controls. A user render also resets the text. A holder can already represent a different message when the old callback runs.
 
 1. Bind row A, rebind the same holder to B after 50 ms, advance to 110 ms and inspect text, selection and code controls before B's own timer can hide the failure. Repeat across ordinary text, generated images, parallel variants, recycling, a new revision of the same ID and closing the screen.
 2. Find out what rendering or layout behavior the second pass was intended to support. Prefer one correct render. If a delayed operation proves necessary, cancel it on rebind and recycle and check a per-bind generation. Comparing IDs alone misses changed variants and updates to the same message.
@@ -216,26 +240,6 @@ ReplyRun.accept appends to an immutable string on each content piece. Compare th
 ### Reuse Existing Coverage
 
 ChatMessageDeleteInstrumentedTest already launches a real ChatActivity and scrolls 60 short rows. Reuse its setup for the missing long-chat screen test. ChatStoreInstrumentedTest exercises large database payloads and paging in a separate store. It does not establish that the current live chat screen is paged. ChatListIndexTest uses a fake source, so a passing test there cannot count history reads inside production ChatSource.read. Add assertions at the correct boundary. No new Android tests were run as part of this source audit.
-
-### H — Chat Teardown and Startup Can Wait for Recovery Backup
-
-**Start here for freezes.** Rechecked against main at `775ccb7`. Do not repeat [PR #313](https://github.com/SoulPhosphor/speak-gpt/pull/313). ParallelReplyRuns.find now reads a CopyOnWriteArrayList without waiting for CHAT_LIST_LOCK. ParallelReplyLookupTest and ParallelReplyRunsTest already exercise find under contention. [PR #287](https://github.com/SoulPhosphor/speak-gpt/pull/287) handled a different close-time wait in DefaultUsernameFill. [PR #319](https://github.com/SoulPhosphor/speak-gpt/pull/319) concerns a drawer ignoring input while the main thread is responsive.
-
-- Writer: ChatsArtifactWriter.write holds ChatPreferences.CHAT_LIST_LOCK across writeLocked. Automatic backup can invoke this during startup.
-- Closing: ChatActivity.onDestroy calls parallelChat.close even when the user has no parallel request. ParallelChatController.close calls ParallelReplyRuns.unlink. That method enters the same synchronized block before filtering entries. An empty registry can therefore block closing a screen. The foreground screen can be a different activity by the time the old chat is destroyed.
-- Opening: ChatActivity.initSettings calls attachRunning. ParallelReplyRuns.link takes the same lock even to determine there is no entry. Verify both fresh and continuing sessions. The opening risk is a source finding requiring its own test.
-
-Use the existing lookup test's lock-holder pattern with deterministic latches, a separate test caller, bounded waits and guaranteed release in finally. Test unlink and link independently for no entries, an unrelated chat, same chat with a live reply, replacement screen, rename, withdrawal and retained hands-free ownership. Include a screen that keeps deleted rows until writes settle. Verify an unrelated or absent entry cannot stall the screen and that stale observations never install old rows or detach a newer screen. Use a disposable backup fixture and real activity transition if the isolated check leaves integration behavior uncertain. Measure lock wait separately from backup duration.
-
-Do not remove backup consistency locking, move view callbacks blindly to a worker, or skip the readIsCurrent check. Preserve writtenWithoutScreen, unsaved targets, image approvals, old screen identity and closedScreens cleanup. A lookup fix alone does not address membership changes. Use ParallelControllerInstrumentedTest for controller changes and backup consistency tests when the backup or its locking guarantees are affected.
-
-### I — Model Catalog Updates Return to the Screen Thread
-
-AdvancedModelSelectorDialogFragment.configureCatalog passes viewLifecycleOwner.lifecycleScope. In ModelPickerCatalog.requestPage the page parser uses Dispatchers.Default, then page one can call onCatalogReceived back on the screen thread. refreshChatCatalogCapabilities parses capability data and may invoke ApiEndpointPreferences.setApiEndpoint when metadata changes. ModelEndpointStateGenerationStore.update reads, stages, hashes, commits, reads back and validates state under LOCK. activateLocked also reads the generation before and after switching. This is a separate path from encrypted chat-history reads.
-
-Use a synthetic local catalog and test preferences. Compare unchanged metadata, changed metadata and repeated refreshes. Separate mapping, validation, writes and display work. Reuse this fixture for K's provider history check.
-
-Keep expensive parsing and persistence off the main thread while rechecking endpoint identity and current metadata at commit time. Test a user edit, endpoint switch, credential change, dialog dismissal, old response arriving last and failed activation. Preserve read-back validation, credential isolation and recovery. Never log credentials or raw catalogs. Only update a still-current screen. A worker doing the write is insufficient if the screen immediately waits for the same lock.
 
 ### J — Separate Slow Frames From Waits
 
