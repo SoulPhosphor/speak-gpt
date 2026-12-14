@@ -4965,6 +4965,8 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         preferences?.setLastUsedChatId(chatId)
         screen?.intent?.putExtra("pendingConversation", false)
     }
+    internal var historyWriter = org.teslasoft.assistant.preferences.ChatHistoryWriteOrder.historyWriter(this)
+
     internal fun saveSettings(
         synchronous: Boolean = false,
         bookmarkChanged: Boolean = false
@@ -5006,7 +5008,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             ChatPreferences.getChatPreferences().prepareForSave(this, chatId, messages)
             order.saveInBackground(chatId, order.claim(chatId),
                 org.teslasoft.assistant.preferences.ChatHistoryWriteOrder.snapshotOf(persistableMessages),
-                bookmarkChanged, org.teslasoft.assistant.preferences.ChatHistoryWriteOrder.historyWriter(this))
+                bookmarkChanged, historyWriter)
             return ChatStorageHealth.WriteOutcome.OK
         }
         val seq = order.claim(chatId)
@@ -5053,7 +5055,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             order.claim(chatId),
             org.teslasoft.assistant.preferences.ChatHistoryWriteOrder.snapshotOf(rows),
             bookmarkChanged = false,
-            writer = org.teslasoft.assistant.preferences.ChatHistoryWriteOrder.historyWriter(this)
+            writer = historyWriter
         )
     }
     internal fun commitSentPdfUpdate(updated: ChatInclude): Boolean {

@@ -27,8 +27,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.FileInputStream
 import java.util.UUID
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import org.teslasoft.assistant.preferences.ChatHistoryWriteOrder
 import org.teslasoft.assistant.preferences.includes.ChatInclude
 import org.teslasoft.assistant.preferences.includes.IncludeForm
@@ -126,18 +125,19 @@ class ChatSessionContinuityInstrumentedTest {
         fullText = "", pdfFileHash = id, pdfPageCount = 1
     )
 
-    private fun withWriterPaused(block: () -> Unit) {
-        val entered = CountDownLatch(1)
-        val release = CountDownLatch(1)
-        ChatHistoryWriteOrder.shared.onWorkerForTest {
-            entered.countDown()
-            release.await(60, TimeUnit.SECONDS)
+    // beforeRead can also try the writer, even with the executor stopped.
+    private fun withWriterPaused(vararg chats: ChatSession, block: () -> Unit) {
+        val paused = AtomicBoolean(true)
+        chats.distinct().forEach { session ->
+            val delegate = session.historyWriter
+            session.historyWriter = ChatHistoryWriteOrder.Writer { id, rows, bookmark ->
+                !paused.get() && delegate.write(id, rows, bookmark)
+            }
         }
         try {
-            assertTrue(entered.await(10, TimeUnit.SECONDS))
             block()
         } finally {
-            release.countDown()
+            paused.set(false)
         }
     }
 
@@ -149,9 +149,11 @@ class ChatSessionContinuityInstrumentedTest {
             val b = session(id)
             val a = if (sameChat) b else session(storedChat())
             val original = historyJson(id)
+            val historyFile = SecurePrefs.encryptedFile(app, "chat_$id")
+            val disk = historyFile.readBytes()
             drafts.edit().putString(id, """["memory-one"]""").commit()
             try {
-                withWriterPaused {
+                withWriterPaused(a, b) {
                     onMain {
                         a.saveSettingsInBackground()
                         assertTrue(order.hasBackgroundWork())
@@ -163,6 +165,7 @@ class ChatSessionContinuityInstrumentedTest {
                     }
                     assertTrue(order.hasPending(id))
                     assertEquals(original, historyJson(id))
+                    assertTrue(disk.contentEquals(historyFile.readBytes()))
                     order.discard(listOf(id, a.chatId))
                     assertFalse(b.preferences!!.getPendingIncludes().contains("turn-document"))
                     assertTrue(MemoryAttachmentController.savedDraftIds(app, id).isEmpty())
@@ -189,8 +192,10 @@ class ChatSessionContinuityInstrumentedTest {
                     b.saveSettings(synchronous = true)
                 }
                 val original = historyJson(id)
+                val historyFile = SecurePrefs.encryptedFile(app, "chat_$id")
+                val disk = historyFile.readBytes()
                 assertTrue(original.contains(doc.id))
-                withWriterPaused {
+                withWriterPaused(b) {
                     onMain {
                         b.saveSettingsInBackground()
                         val changed = if (condense) PdfIncludeLifecycle.afterCondenseAttempt(doc, "short")
@@ -200,6 +205,7 @@ class ChatSessionContinuityInstrumentedTest {
                     }
                     waitFor("premature deletion") { !bytes.exists() && !fallback.exists() }
                     assertEquals(original, historyJson(id))
+                    assertTrue(disk.contentEquals(historyFile.readBytes()))
                     assertTrue(ChatHistoryWriteOrder.shared.hasPending(id))
                 }
             } finally {
