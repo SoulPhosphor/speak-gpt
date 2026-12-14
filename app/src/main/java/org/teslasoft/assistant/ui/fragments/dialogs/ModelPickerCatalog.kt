@@ -10,10 +10,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.teslasoft.assistant.R
+import org.teslasoft.assistant.preferences.ApiEndpointPreferences
 import org.teslasoft.assistant.preferences.dto.ApiEndpointObject
+import org.teslasoft.assistant.providers.ModelSupportedParametersStore
 import org.teslasoft.assistant.providers.ModelBrowserCatalog
 import org.teslasoft.assistant.providers.ModelBrowserCatalogClient
 import org.teslasoft.assistant.providers.ModelBrowserEntry
@@ -31,7 +34,8 @@ internal class ModelPickerCatalog(
     private val scope: CoroutineScope,
     private val onChanged: () -> Unit,
     private val onFailure: (ApiEndpointObject, Exception) -> Unit,
-    private val onCatalogReceived: (ApiEndpointObject, String) -> Unit,
+    private val preferences: ApiEndpointPreferences,
+    private val onCatalogReceived: (ApiEndpointObject, ApiEndpointPreferences.CatalogResult) -> Unit,
     private val rawCatalog: Boolean = false,
     private val imageModels: Boolean = false
 ) {
@@ -280,10 +284,24 @@ internal class ModelPickerCatalog(
         val newestFirst = sort == Sort.NEWEST || filter == Filter.NEW
         pageLoading = true
         pageJob = scope.launch {
+            val request = if (page == 1 && transport.supportsProviderDirectory)
+                preferences.beginCatalog(selected) else null
             try {
                 if (debounce) delay(SEARCH_DELAY_MS)
                 val body = transport.models(page, search, newestFirst)
                 val response = withContext(Dispatchers.Default) { ModelBrowserCatalog.parse(body, page, includeAllModels = rawCatalog) }
+                if (request != null) {
+                    val app = header.context.applicationContext
+                    val parameters = withContext(Dispatchers.IO) { ModelSupportedParametersStore.get(app) }
+                    val result = request.refresh(body, parameters)
+                    if (client !== transport || profile !== selected) return@launch
+                    if (result == null || !request.accepts(result)) {
+                        pageLoading = false
+                        update()
+                        return@launch
+                    }
+                    onCatalogReceived(selected, result)
+                }
                 response.entries.forEach { entries[it.id] = it }
                 paginated = paginated || response.nextPage != null
                 nextPage = response.nextPage
@@ -292,16 +310,18 @@ internal class ModelPickerCatalog(
                     if (response.entries.any { it.created?.isBefore(cutoff) == true }) nextPage = null
                 }
                 updateCapabilities(response.entries)
-                if (page == 1 && transport.supportsProviderDirectory) onCatalogReceived(selected, body)
                 pageLoading = false
                 update()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
+                ensureActive()
                 nextPage = null
                 pageLoading = false
                 update()
                 onFailure(selected, failure)
+            } finally {
+                request?.finish()
             }
         }
         update()

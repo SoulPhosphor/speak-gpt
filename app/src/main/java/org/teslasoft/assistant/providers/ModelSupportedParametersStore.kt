@@ -92,8 +92,15 @@ class ModelSupportedParametersStore internal constructor(private val prefs: Shar
      *  that is not a catalog leaves the stored list as it was. */
     fun learnFromCatalog(endpointId: String, catalogBody: String?) {
         if (endpointId.isBlank()) return
-        val parsed = parseCatalog(catalogBody) ?: return
-        prefs.edit().putString(key(endpointId), gson.toJson(parsed.mapValues { it.value.sorted() })).apply()
+        prepareCatalog(catalogBody)?.let { publishCatalog(endpointId, it) }
+    }
+
+    internal fun prepareCatalog(body: String?): String? =
+        parseCatalog(body)?.let { parsed -> gson.toJson(parsed.mapValues { it.value.sorted() }) }
+
+    internal fun publishCatalog(endpointId: String, encoded: String) {
+        val name = key(endpointId)
+        if (prefs.getString(name, null) != encoded) prefs.edit().putString(name, encoded).apply()
     }
 
     /** Forgets [endpointId]'s list (its API profile was deleted). */

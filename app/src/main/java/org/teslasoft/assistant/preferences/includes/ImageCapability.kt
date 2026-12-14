@@ -117,12 +117,15 @@ object ImageCapabilityStore {
         json: String?,
         capabilities: Map<String, ImageCapability>
     ): String {
-        var current = json.orEmpty().ifBlank { EMPTY }
+        val current = json.orEmpty().ifBlank { EMPTY }
+        val root = parse(current) ?: JSONObject()
+        var changed = false
         for ((modelId, capability) in capabilities) {
             if (capability == ImageCapability.UNKNOWN) continue
-            current = setMetadata(current, modelId, capability)
+            root.put(metadataKey(modelId), capability.key)
+            changed = true
         }
-        return current
+        return if (changed) root.toString() else current
     }
 
     fun metadataEntries(json: String?): Map<String, ImageCapability> =

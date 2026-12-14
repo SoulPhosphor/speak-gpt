@@ -16,6 +16,16 @@
 
 package org.teslasoft.assistant.preferences
 
+import android.content.SharedPreferences
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.system.measureNanoTime
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.runBlocking
+import org.teslasoft.assistant.preferences.includes.ImageCapabilityStore
+import org.teslasoft.assistant.providers.ModelSupportedParametersStore
+import org.teslasoft.assistant.reasoning.ReasoningCapabilityStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
@@ -274,6 +284,149 @@ class ModelEndpointStateGenerationStoreTest {
 
         assertTrue(active.endpoints.isEmpty())
         assertTrue(active.favorites.isEmpty())
+    }
+
+    private fun catalog(revision: Int) = (1..64).joinToString(",", """{"data":[""", "]}") { i ->
+        val param = if (i > revision) "reasoning" else "temperature"
+        """{"id":"model-$i","supported_parameters":["$param"],"architecture":{"input_modalities":["text","image"]}}"""
+    }
+
+    private class PickerFixture(val prefs: SharedPreferences = FakeSharedPreferences()) {
+        val secrets = FakeSecrets()
+        val profiles = ApiEndpointPreferences.createForTest(prefs, secrets)
+        val parameters = ModelSupportedParametersStore(FakeSharedPreferences())
+        val state = ModelEndpointStateGenerationStore.createForTest(prefs)
+        init {
+            // Normal saves infer identity from the host, ignoring a caller-supplied flag.
+            profiles.setApiEndpoint(ApiEndpointObject("One", "https://openrouter.ai/api/v1", "dummy",
+                id = "ep-1"))
+            check(profiles.getApiEndpoint("ep-1").hasOpenRouterCatalogAuthority())
+            secrets.setKeys.clear()
+        }
+        fun start() = profiles.beginCatalog(profiles.getApiEndpoint("ep-1"))
+        suspend fun receive(body: String, request: ApiEndpointPreferences.CatalogRequest = start()) =
+            try { request.refresh(body, parameters) } finally { request.finish() }
+        fun size(): Pair<Int, Int> {
+            val versions = prefs.all.filterKeys { it.startsWith("model_endpoint_generation_v1_") }
+            return versions.size to versions.values.sumOf { (it as String).toByteArray().size }
+        }
+    }
+
+    @Test fun identicalCatalogsReuseVerifiedStateAndDistinctVersionsRemainExportable() = runBlocking {
+        val f = PickerFixture()
+        val baseline = f.size()
+        val first = catalog(0)
+        val result = checkNotNull(f.receive(first))
+        assertTrue(result.changed)
+        assertEquals(64, ImageCapabilityStore.metadataEntries(result.endpoint.imageCapabilityByModel).size)
+        assertEquals(64, ReasoningCapabilityStore.snapshot(result.endpoint.reasoningCapabilityByModel).size)
+        val once = f.size()
+        assertEquals(baseline.first + 1, once.first)
+        repeat(3) { assertTrue(checkNotNull(f.receive(first)).let { !it.changed }) }
+        assertEquals(once, f.size())
+        val elapsed = measureNanoTime {
+            for (revision in 1..4) assertTrue(checkNotNull(f.receive(catalog(revision))).changed)
+        }
+        val finalSize = f.size()
+        assertEquals(once.first + 4, finalSize.first)
+        assertTrue(finalSize.second > once.second)
+        val export = measureNanoTime { assertEquals(setOf("ep-1"), f.state.credentialIdsForExport()) }
+        println("Synthetic catalog (versions, UTF8 bytes) base=$baseline first=$once final=$finalSize fourUpdatesNs=$elapsed exportNs=$export")
+        assertEquals(setOf("temperature"), f.parameters.supported("ep-1", "model-1"))
+        assertTrue(f.secrets.setKeys.isEmpty())
+    }
+
+    @Test fun pickerIgnoresLateDismissedAndRecredentialedResponsesAndPreservesEdits() = runBlocking {
+        val f = PickerFixture()
+        val old = f.start()
+        val newest = f.start()
+        f.profiles.setApiEndpoint(f.profiles.getApiEndpoint("ep-1").apply { label = "Renamed" })
+        assertEquals("Renamed", f.receive(catalog(0), newest)?.endpoint?.label)
+        val saved = f.size()
+        assertEquals(null, f.receive(catalog(1), old))
+        val dismissed = f.start()
+        dismissed.finish()
+        assertEquals(null, f.receive(catalog(2), dismissed))
+        assertEquals(saved, f.size())
+        val edit = f.start()
+        f.profiles.setImageCapabilityByModel("ep-1", """{"manual":"supported"}""")
+        assertEquals("""{"manual":"supported"}""", f.receive(catalog(3), edit)?.endpoint?.imageCapabilityByModel)
+        val keyChange = f.start()
+        f.profiles.setApiEndpoint(f.profiles.getApiEndpoint("ep-1").apply { apiKey = "replacement" })
+        assertEquals(null, f.receive(catalog(4), keyChange))
+        val switched = f.start()
+        f.profiles.setApiEndpoint(f.profiles.getApiEndpoint("ep-1").apply { host = "https://other.test/v1" })
+        assertEquals(null, f.receive(catalog(5), switched))
+        assertEquals("replacement", f.profiles.getApiEndpoint("ep-1").apiKey)
+        assertEquals(setOf("reasoning"), f.parameters.supported("ep-1", "model-1"))
+    }
+
+    // Gate the actual editor, before it mutates the fake. No test-only
+    // callbacks in production and no concurrent changes to the fake's map.
+    private class GatedPreferences(val base: SharedPreferences = FakeSharedPreferences()) : SharedPreferences by base {
+        var beforeCommit: (String?) -> Boolean = { true }
+        override fun edit(): SharedPreferences.Editor {
+            val editor = base.edit()
+            return object : SharedPreferences.Editor by editor {
+                private var name: String? = null
+                private var pending: String? = null
+                override fun putString(key: String?, value: String?): SharedPreferences.Editor {
+                    name = key
+                    pending = value
+                    return this
+                }
+                override fun commit() = beforeCommit(name) && editor.putString(name, pending).commit()
+            }
+        }
+    }
+
+    @Test fun blockedActivationDoesNotBlockReaderAndFailedSwitchKeepsOldMetadata() = runBlocking {
+        val prefs = GatedPreferences()
+        val f = PickerFixture(prefs)
+        val old = f.state.read()
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val caller = Thread.currentThread()
+        prefs.beforeCommit = { key ->
+            assertNotEquals(caller, Thread.currentThread())
+            if (key == ModelEndpointStateGenerationStore.ACTIVE_GENERATION_KEY) {
+                entered.countDown()
+                assertTrue(release.await(10, TimeUnit.SECONDS))
+                false
+            } else true
+        }
+        val pending = async(start = CoroutineStart.UNDISPATCHED) { f.receive(catalog(0)) }
+        try {
+            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            assertEquals(old, f.state.read())
+        } finally { release.countDown() }
+        assertTrue(!checkNotNull(pending.await()).changed)
+        assertEquals(old, f.state.read())
+        assertEquals(null, f.parameters.supported("ep-1", "model-1"))
+    }
+
+    @Test fun editDuringStagingWinsAndCancelledPickerNeverActivates() = runBlocking {
+        for (cancel in listOf(false, true)) {
+            val prefs = GatedPreferences()
+            val f = PickerFixture(prefs)
+            val entered = CountDownLatch(1)
+            val release = CountDownLatch(1)
+            prefs.beforeCommit = {
+                prefs.beforeCommit = { true }
+                entered.countDown()
+                release.await(10, TimeUnit.SECONDS)
+            }
+            val pending = async(start = CoroutineStart.UNDISPATCHED) { f.receive(catalog(0)) }
+            try {
+                assertTrue(entered.await(5, TimeUnit.SECONDS))
+                if (cancel) pending.cancel()
+                else f.profiles.setApiEndpoint(f.profiles.getApiEndpoint("ep-1").apply { label = "Edited" })
+            } finally { release.countDown() }
+            pending.join()
+            if (!cancel) assertEquals("Edited", pending.await()?.endpoint?.label)
+            assertEquals("", f.profiles.getApiEndpoint("ep-1").reasoningCapabilityByModel)
+            assertEquals(null, f.parameters.supported("ep-1", "model-1"))
+        }
     }
 
     private class FakeSecrets : ApiEndpointPreferences.SecretStore {
