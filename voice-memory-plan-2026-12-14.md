@@ -106,3 +106,45 @@ Measure the remaining audio backlog at the end of speech. Overlap and repeated s
 ## Decision Before Release
 
 Use the existing Whisper working-memory, continuity, capture, idle-release and search-model-yield tests alongside real phone comparisons. Reject any lost speech, duplicate submission, broken cancellation or regression in conversation continuity. Report any measurable quality or performance cost before changing defaults. Keep the whole-turn path available if the experiment fails. Address the memory protections independently of the speed experiment.
+
+## Cross-Feature Audit — December 14, 2026
+
+Source checkpoint `775ccb7`. See [storage resume point](chat-storage-and-backup-plan.md) before touching persistence. The cases below are independent, small work orders. Recheck symbols if lines move. These are findings from reading code. They establish operations and reachable risks, not the cause of a specific phone incident.
+
+### A — Rendering Can Run Twice and Target an Old Row
+
+**First isolated correctness test.** In ui/adapters/chat/ChatAdapter.kt, ViewHolder.bind around lines 1066–1075 runs applyMarkdown immediately for ordinary rows and schedules it again after 100 ms. The second callback retains the old display object. It has no binding check or cancellation on recycling. An assistant render builds a renderer, prepares all text, sets it and adds code controls. A user render also resets the text. A holder can already represent a different message when the old callback runs.
+
+1. Bind row A, rebind the same holder to B after 50 ms, advance to 110 ms and inspect text, selection and code controls before B's own timer can hide the failure. Repeat across ordinary text, generated images, parallel variants, recycling, a new revision of the same ID and closing the screen.
+2. Find out what rendering or layout behavior the second pass was intended to support. Prefer one correct render. If a delayed operation proves necessary, cancel it on rebind and recycle and check a per-bind generation. Comparing IDs alone misses changed variants and updates to the same message.
+3. Preserve copy buttons, formatting, selectable text, scrolling, code fences, tables, fonts, themes and the existing chat design. Count actual renders and dropped frames. Do not infer that this explains the entire window disappearing.
+
+### B — Incorrect List Update Counts
+
+ChatSession.kt around 7336, 7354, 7513, 8476 and 8562 passes (size - 3, size - 1) to notifyItemRangeChanged. Argument two is a count. At size 601 this announces 600 rows starting at 598, with just three present. At size three it announces only two. Compare the existing (size - 3, 3) at line 1038. An oversized notification does not mean every announced row is actually drawn.
+
+Test a recording adapter observer with 0, 1, 2, 3, 4 and 601 rows, completion, cancellation and a deletion during streaming. Require a valid range containing the final row whenever present. Check deletion notifications in ChatAdapter.deleteMessage and ChatListAdapter separately. After removal the remaining count from start is itemCount minus start. Verify those callers are live before editing. Keep structural removal notifications and neighbor updates.
+
+### C — Looking Up Chat Names Reads Message Histories
+
+ChatPreferences.getChatList calls getChatListResult with includeFirstMessage defaulting to true. That loop fetches whole histories to calculate previews. The following callers consume no preview data.
+
+- Archivist.liveChatNamesById uses only names and stored IDs. analyzeChat calls the helper twice on the successful selection path. eligibleConversations then peeks at eligible histories separately to evaluate bookmarks. Keep that necessary second type of read.
+- MemoryAssistantActivity loads names when reports or a rescan state exist. AdvancedMemorySettingsActivity.chatsChangedSince needs IDs and modification times.
+- Use the existing getChatListResult(context, includeFirstMessage = false) for these lookups with appropriate handling of unreadable lists. Resolve the selected name once. Do not change the default for actual preview consumers. Check the side effect of damaged-history detection and keep the real scan's repair path. Preserve duplicate titles by ID, renamed chats, exclusions, damaged entries, paused runs and unknown states.
+
+Count calls and bytes read using synthetic chats. A names-only operation should read no message bodies. Isolate this from scanner extraction and model behavior. Do not run a live scan.
+
+### D — One Drawer Refresh Can Read the Same History Twice
+
+After a successful ChatPreferences.saveChatHistory, ChatListIndex.contentChanged requests CONTENT and MEMORY together. Pending marks can coalesce. In ChatListIndex.ChatSource.read the content branch reads getChatByIdResult. With a provisioned memory store the memory branch calls readMemory then ChatScanSource.peek, which calls getChatByIdResult again. Each call may instead obtain a pending snapshot from ChatHistoryWriteOrder.beforeRead. Count logical reads separately from disk decryptions.
+
+Reuse one authoritative snapshot for a combined update. First extract the exact read-only conversion in peek, including temporary unsaved IDs, into a testable helper. Calling fromMessages alone skips rows without IDs. Preserve memory-only requests, unprovisioned stores, retry on unreadable histories and pending marks for changes arriving mid-refresh. Compare bookmarks, participants, start dates, usage and scanner status. Do not cache decrypted histories globally.
+
+### E — Different Reply Paths Save at Different Rates
+
+ChatSession.generateResponseUnsettled selects the TextCompletion branch for model IDs containing :ft or ft:. Its collection loop calls saveSettings for every observed text change. The regular streaming path gates saveStreamingProgress at two seconds. DetachedReplyHost also has a time gate. This discrepancy concerns a specific model branch. Do not attribute it to all voice users.
+
+Use fake flows with a controlled clock. Count snapshots, committed writes and resulting drawer refreshes for a burst, slow stream, interruption, cancellation, deletion, screen handoff and completion. Verify whether the fine-tuned route actually streams for each supported configuration. Preserve the last durable partial reply, warnings, usage, final text, write ordering and exactly one writer. A change to the recovery interval is a product tradeoff. Report it before changing behavior.
+
+For regular streaming, inspect saveSettingsInBackground and ChatHistoryWriteOrder.snapshotOf. Preparing IDs and numbers, filtering transient rows and recursively copying maps and lists happen before the worker runs. Immutable strings are shared in that copy. Do not move access to mutable live rows to a worker without an ownership design. Profile snapshot time separately from serialization, encryption and index work.
