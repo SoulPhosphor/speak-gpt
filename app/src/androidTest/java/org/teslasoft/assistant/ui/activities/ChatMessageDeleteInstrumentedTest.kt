@@ -2,6 +2,8 @@ package org.teslasoft.assistant.ui.activities
 
 import android.content.Context
 import android.content.Intent
+import android.widget.TextView
+import androidx.core.widget.doOnTextChanged
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -17,6 +19,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.teslasoft.assistant.R
+import org.teslasoft.assistant.conversation.responsegroups.ResponseGroupCodec
+import org.teslasoft.assistant.conversation.responsegroups.ResponseGroupEdits
+import org.teslasoft.assistant.conversation.responsegroups.ResponseGroupRead
+import org.teslasoft.assistant.preferences.MessageCompletionState
+import org.teslasoft.assistant.ui.adapters.ChatListAdapter
+import org.teslasoft.assistant.ui.adapters.chat.ChatAdapter
+import org.teslasoft.assistant.ui.chat.CancelledReplyTerminal
+import org.teslasoft.assistant.ui.chat.parallel.parallelFixtureRow
 import org.teslasoft.assistant.preferences.ApiEndpointPreferences
 import org.teslasoft.assistant.preferences.ChatPreferences
 import org.teslasoft.assistant.preferences.MessageIdentity
@@ -98,10 +108,124 @@ class ChatMessageDeleteInstrumentedTest {
         }
     }
 
+    private class Updates : RecyclerView.AdapterDataObserver() {
+        val events = mutableListOf<String>()
+        override fun onItemRangeChanged(positionStart: Int, itemCount: Int) {
+            events += "change $positionStart $itemCount"
+        }
+        override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) {
+            events += "remove $positionStart $itemCount"
+        }
+    }
+
+    @Test fun replyAndRemovalNotificationsFollowTheCurrentList() {
+        storedChat(4)
+        launch().use { scenario ->
+            scenario.onActivity { activity ->
+                val rows = arrayListOf<HashMap<String, Any>>()
+                val adapter = ChatAdapter(rows, arrayListOf(), activity, Preferences.getPreferences(app, chatId), chatId)
+                val updates = Updates()
+                adapter.registerAdapterDataObserver(updates)
+                for ((size, expected) in listOf(0 to null, 1 to "change 0 1", 2 to "change 1 1",
+                    3 to "change 0 3", 4 to "change 1 3", 601 to "change 598 3")) {
+                    while (rows.size < size) rows.add(hashMapOf())
+                    adapter.notifyReplyChanged()
+                    assertEquals("size $size", listOfNotNull(expected), updates.events)
+                    updates.events.clear()
+                }
+                // Remove a row during updates, then finish against the shorter list.
+                adapter.removeMessageForRetry(600)
+                adapter.notifyReplyChanged()
+                assertEquals(listOf("remove 600 1", "change 599 1", "change 597 3"), updates.events)
+
+                val drawer = ChatListAdapter(ArrayList(List(4) { hashMapOf<String, String>() }),
+                    arrayListOf(), androidx.fragment.app.Fragment(), false)
+                updates.events.clear()
+                drawer.registerAdapterDataObserver(updates)
+                drawer.deleteItemAtPosition(1)
+                drawer.deleteItemAtPosition(2)
+                assertEquals(listOf("remove 1 1", "change 1 2", "remove 2 1"), updates.events)
+                drawer.dispose()
+
+                val live = activity.findViewById<RecyclerView>(R.id.messages).adapter!!
+                updates.events.clear()
+                live.registerAdapterDataObserver(updates)
+                activity.messages.last()[MessageCompletionState.KEY_STATE] = MessageCompletionState.STREAMING
+                activity.applyCancelledReplyPlan(CancelledReplyTerminal.plan(true, false, true, true, ""))
+                live.unregisterAdapterDataObserver(updates)
+                assertTrue("stop updates the reply and neighbours: ${updates.events}", "change 1 3" in updates.events)
+            }
+        }
+    }
+
+    @Test fun reboundMessagesReceiveNoLateTextWritesEvenAfterClose() {
+        storedChat(4)
+        val lateWrites = java.util.concurrent.atomic.AtomicInteger()
+        val drained = java.util.concurrent.CountDownLatch(1)
+        launch().use { scenario ->
+            scenario.onActivity { activity ->
+                val list = activity.findViewById<RecyclerView>(R.id.messages)
+                val adapter = list.adapter as ChatAdapter
+                // Detached holders isolate bind writes from layout and RecyclerView refreshes.
+                fun holder(index: Int) = adapter.onCreateViewHolder(list, adapter.getItemViewType(index)) as ChatAdapter.ViewHolder
+                fun watch(holder: ChatAdapter.ViewHolder): TextView {
+                    val view = holder.itemView.findViewById<TextView>(R.id.message)
+                    view.doOnTextChanged { _, _, _, _ -> lateWrites.incrementAndGet() }
+                    return view
+                }
+                val bot = holder(1)
+                bot.bind(activity.messages[1], 1)
+                adapter.onViewRecycled(bot)
+                val revised = HashMap(activity.messages[3])
+                bot.bind(revised, 3)
+                val code = "**Current**\n\n```\nanswer()\n```\n\n| A | B |\n| --- | --- |\n| 1 | 2 |"
+                bot.bind(HashMap(revised).apply { put("message", code) }, 3)
+                val body = watch(bot)
+                assertTrue(body.isTextSelectable)
+                val spans = body.text as android.text.Spanned
+                assertTrue(spans.contains("answer()"))
+                assertEquals(1, spans.getSpans(0, spans.length, android.text.style.ImageSpan::class.java).size)
+                assertEquals(1, spans.getSpans(0, spans.length, android.text.style.ClickableSpan::class.java).size)
+
+                val user = holder(0)
+                user.bind(activity.messages[0], 0)
+                user.bind(activity.messages[2], 2)
+                assertTrue(watch(user).text.contains("Message number 2"))
+
+                val image = holder(1)
+                image.bind(activity.messages[1], 1)
+                image.bind(HashMap(revised).apply { put("message", "~file:missing") }, 3)
+                assertEquals(android.view.View.GONE, watch(image).visibility)
+
+                val parallel = holder(1)
+                val row = parallelFixtureRow()
+                val group = (ResponseGroupCodec.read(row) as ResponseGroupRead.Valid).group
+                val next = group.slots[1].let { slot ->
+                    slot.copy(versions = slot.versions.map { it.copy(fields = it.fields + ("message" to "Second response")) })
+                }
+                parallel.bind(row, 1)
+                val browsed = ResponseGroupEdits.browse(
+                    group.copy(slots = group.slots.map { if (it.slotId == next.slotId) next else it }),
+                    next.slotId, next.foregroundVersionId
+                )
+                parallel.bind(ResponseGroupEdits.install(row, browsed), 1)
+                assertTrue(watch(parallel).text.contains("Second response"))
+                // Observe every write, including a stale pass later masked by a newer pass.
+                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ drained.countDown() }, 150)
+            }
+        }
+        assertTrue(drained.await(10, java.util.concurrent.TimeUnit.SECONDS))
+        assertEquals(0, lateWrites.get())
+    }
+
     @Test fun deletingOneMessageNearTheEndLeavesTheListScrollable() {
         storedChat(60)
         launch().use { scenario ->
-            scenario.onActivity { it.findViewById<RecyclerView>(R.id.messages).scrollToPosition(59) }
+            scenario.onActivity {
+                it.messages.last()[MessageCompletionState.KEY_STATE] = MessageCompletionState.STREAMING
+                it.adapter!!.notifyReplyChanged()
+                it.findViewById<RecyclerView>(R.id.messages).scrollToPosition(59)
+            }
             instrumentation.waitForIdleSync()
             deleteThroughTheMenu(scenario, 58, "message_delete_keep")
             instrumentation.waitForIdleSync()

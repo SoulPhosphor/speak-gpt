@@ -20,22 +20,22 @@ import org.teslasoft.assistant.conversation.responsegroups.*
 import org.teslasoft.assistant.preferences.MessageCompletionState
 import java.util.UUID
 
+internal fun parallelFixtureRow(): HashMap<String, Any> {
+    fun id() = UUID.randomUUID().toString()
+    val current = ParallelChatSnapshot.text("user", "fixture user message")
+    val group = ParallelInput.freeze(id(), id(), "full_history", emptyList(), listOf(current), (0..3).map { index ->
+        ParallelSlotInput(ResponseModelAssignment("fixture-$index", "Long recognizable model $index", "endpoint-$index", "https://fixture.invalid/v1",
+            "chat_completions", emptyMap(), emptyMap(), emptyMap(), emptyMap()), listOf(current))
+    }, 0, 100L)
+    return ResponseGroupEdits.install(mapOf("message_id" to group.assistantMessageId, "isBot" to true), group)
+}
+
 @RunWith(AndroidJUnit4::class)
 class ParallelResponseUiInstrumentedTest {
-    private fun id() = UUID.randomUUID().toString()
-    private fun row(): HashMap<String, Any> {
-        val current = ParallelChatSnapshot.text("user", "fixture user message")
-        val group = ParallelInput.freeze(id(), id(), "full_history", emptyList(), listOf(current), (0..3).map { index ->
-            ParallelSlotInput(ResponseModelAssignment("fixture-$index", "Long recognizable model $index", "endpoint-$index", "https://fixture.invalid/v1",
-                "chat_completions", emptyMap(), emptyMap(), emptyMap(), emptyMap()), listOf(current))
-        }, 0, 100L)
-        return ResponseGroupEdits.install(mapOf("message_id" to group.assistantMessageId, "isBot" to true), group)
-    }
-
     @Test fun tabsBrowseIndependentlyAndStopControlsKeepTheirExactSlotOwner() = onMain {
         val context = themed()
         val root = LayoutInflater.from(context).inflate(R.layout.view_parallel_response_controls, null)
-        val row = row()
+        val row = parallelFixtureRow()
         val group = (ResponseGroupCodec.read(row) as ResponseGroupRead.Valid).group
         var chosen: Pair<String, String>? = null
         val stops = ArrayList<String?>()
@@ -53,7 +53,7 @@ class ParallelResponseUiInstrumentedTest {
     }
 
     @Test fun failureAndPendingStatesRemainIndependentAfterRebindAndThemeChange() = onMain {
-        val row = row()
+        val row = parallelFixtureRow()
         val original = (ResponseGroupCodec.read(row) as ResponseGroupRead.Valid).group
         val failedSlot = original.slots[1].let { slot -> slot.copy(versions = slot.versions.map { version ->
             version.copy(fields = version.fields + ("state" to MessageCompletionState.FAILED),
@@ -82,7 +82,7 @@ class ParallelResponseUiInstrumentedTest {
         assertEquals(0, root.findViewById<LinearLayout>(R.id.parallel_response_tabs).childCount)
         assertEquals("preserved canonical", unsupported["message"])
         var retries = 0
-        assertTrue(ParallelResponseTabs.bind(root, row(), true, { _, _ -> }, {}, true, { retries++ }))
+        assertTrue(ParallelResponseTabs.bind(root, parallelFixtureRow(), true, { _, _ -> }, {}, true, { retries++ }))
         assertEquals(View.VISIBLE, root.findViewById<View>(R.id.parallel_retry_save).visibility)
         assertTrue(root.findViewById<TextView>(R.id.parallel_response_status).text.contains("could not be saved"))
         root.findViewById<View>(R.id.parallel_retry_save).performClick()
