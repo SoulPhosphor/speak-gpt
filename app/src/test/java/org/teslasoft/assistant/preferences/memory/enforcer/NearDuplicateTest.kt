@@ -21,17 +21,33 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Which memory and lorebook entry pairs the existing duplicate rule treats as
- * the same, without the embedding model (word overlap of at least one half).
- * The thresholds are unchanged; these examples document what they do.
- */
 class NearDuplicateTest {
-
-    @Test
-    fun thresholdsAreUnchanged() {
-        assertEquals(0.85f, NearDuplicate.COSINE_THRESHOLD)
-        assertEquals(0.5, NearDuplicate.JACCARD_THRESHOLD, 0.0)
+    @Test fun similarWordingCannotEraseChanges() {
+        for ((memory, lore) in listOf(
+            "The book club meets on Monday at 10" to "The book club meets on Monday at 11",
+            "The cabin booking is not confirmed" to "The cabin booking is confirmed",
+            "The studio appointment is on Friday" to "The studio appointment is on Monday",
+            "Jo is waiting for the letter" to "Jo received the letter",
+            "I like the new club" to "I no longer like the new club",
+            "You may share my photo" to "You may not share my photo",
+            "You may share my photo" to "You may share my photo only if I ask",
+            "Jo got the apartment" to "Bo got the apartment",
+            "Jo called Bo about the trip" to "Bo called Jo about the trip",
+            "Jo: I own the house" to "Bo: I own the house",
+            "Meet in Paris on 1/2 at 10:30" to "Meet in Paris on 2/1 at 10:30",
+            "Meet in Paris" to "Meet in Rome",
+            "The ticket costs $15.50" to "The ticket costs $1550",
+            "The range is -3 to 5" to "The range is 3 to 5",
+            "The cable is 2 m" to "The cable is 2 cm",
+            "The booking is confirmed" to "The booking is cancelled",
+            "I used to prefer tea" to "I prefer tea",
+            "I prefer tea again" to "I prefer tea",
+            "I prefer tea" to "I prefer tea?",
+            "The password is Ax" to "The password is AX"
+        )) {
+            assertFalse(memory, NearDuplicate.isTextNearDup(memory, lore))
+            assertFalse(lore, NearDuplicate.isTextNearDup(lore, memory))
+        }
     }
 
     @Test
