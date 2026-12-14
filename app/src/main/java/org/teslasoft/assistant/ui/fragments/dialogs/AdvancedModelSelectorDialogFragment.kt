@@ -1044,6 +1044,11 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
         }
     }
 
+    override fun onDismiss(dialog: DialogInterface) {
+        catalog?.stop()
+        super.onDismiss(dialog)
+    }
+
     override fun onDestroyView() {
         checkingProvider = false
         catalog?.stop()
@@ -1155,6 +1160,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
             onFailure = { endpoint, error ->
                 showProviderError(error.message, endpointLabel = endpoint.label.ifBlank { endpoint.host })
             },
+            preferences = requireNotNull(apiEndpointPreferences),
             onCatalogReceived = ::refreshChatCatalogCapabilities,
             rawCatalog = rawModelCatalog,
             imageModels = imageMode
@@ -1171,37 +1177,17 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
         })
     }
 
-    private fun refreshChatCatalogCapabilities(endpoint: ApiEndpointObject, body: String) {
-        val context = context ?: return
-        val profiles = apiEndpointPreferences ?: return
-        val current = profiles.getApiEndpoint(context, endpoint.id)
-        if (current.host != endpoint.host || current.apiKey != endpoint.apiKey ||
-            current.authType != endpoint.authType
-        ) return
-        if (current.hasOpenRouterCatalogAuthority()) {
-            ModelSupportedParametersStore.get(context).learnFromCatalog(endpoint.id, body)
-        }
-        val refresh = EndpointReasoningCapability.refreshFromOpenRouterCatalog(
-            current.reasoningCapabilityByModel, body
-        ) ?: return
-        val imageMetadata = org.teslasoft.assistant.preferences.includes.ImageCapabilityMetadata
-            .capabilitiesFromResponse(body, org.teslasoft.assistant.preferences.includes.ImageCapabilityProvider.OPENROUTER)
-        val imageJson = imageMetadata?.let {
-            org.teslasoft.assistant.preferences.includes.ImageCapabilityStore.refreshMetadata(
-                current.imageCapabilityByModel, it
-            )
-        } ?: current.imageCapabilityByModel
-        if (refresh.capabilityJson != current.reasoningCapabilityByModel ||
-            imageJson != current.imageCapabilityByModel
-        ) {
-            current.reasoningCapabilityByModel = refresh.capabilityJson
-            current.imageCapabilityByModel = imageJson
-            profiles.setApiEndpoint(context, current)
-        }
-        endpoint.reasoningCapabilityByModel = current.reasoningCapabilityByModel
-        catalogReasoningIndex = null
-        if (endpoint.id == resolvedEndpointId) apiEndpointObject = current
-        reloadSavedModelRows()
+    private fun refreshChatCatalogCapabilities(
+        endpoint: ApiEndpointObject,
+        result: ApiEndpointPreferences.CatalogResult
+    ) {
+        endpoint.reasoningCapabilityByModel = result.endpoint.reasoningCapabilityByModel
+        endpoint.imageCapabilityByModel = result.endpoint.imageCapabilityByModel
+        catalogReasoningProfile = endpoint.id
+        catalogReasoningIndex = result.index
+        if (endpoint.id == resolvedEndpointId) apiEndpointObject = result.endpoint
+        // The page update renders View All. Favorites and Recent reload their
+        // own rows when selected, without immediately rereading the generation.
     }
 
     private fun showCatalogRows(adapter: SavedModelPickerAdapter) {

@@ -18,6 +18,16 @@ package org.teslasoft.assistant.preferences
 
 import android.content.Context
 import android.content.SharedPreferences
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withContext
+import org.teslasoft.assistant.preferences.includes.ImageCapabilityMetadata
+import org.teslasoft.assistant.preferences.includes.ImageCapabilityProvider
+import org.teslasoft.assistant.providers.ModelSupportedParametersStore
+import org.teslasoft.assistant.reasoning.EndpointReasoningCapability
+import org.teslasoft.assistant.reasoning.EndpointReasoningCapabilityIndex
+import org.teslasoft.assistant.reasoning.ReasoningProviderPath
 import org.teslasoft.assistant.imagegen.ToolCapabilityStore
 import org.teslasoft.assistant.preferences.backup.portable.ModelEndpointPortableCodec
 import org.teslasoft.assistant.preferences.dto.ApiEndpointObject
@@ -120,13 +130,15 @@ class ApiEndpointPreferences private constructor(
         deleteApiEndpoint(id, deleteCredential = false)
 
     private fun deleteApiEndpoint(id: String, deleteCredential: Boolean) {
-        check(state.update { current ->
+        check(state.updateEndpoint(afterActivation = {
+            catalogs.remove(id)
+            if (deleteCredential) secrets.set(id + "_api_key", "null")
+        }) { current ->
             current.copy(
                 endpoints = current.endpoints.filterNot { it.id == id },
                 favorites = current.favorites.filterNot { it["endpointId"] == id }
             )
         }) { "Unable to publish endpoint deletion" }
-        if (deleteCredential) secrets.set(id + "_api_key", "null")
         notifyChanged()
     }
 
@@ -147,7 +159,14 @@ class ApiEndpointPreferences private constructor(
     ): String {
         val id = StableId.resolve(endpoint.id, "ep-")
         endpoint.id = id
-        check(state.update { current ->
+        check(state.updateEndpoint(afterActivation = {
+            if (writeCredential) {
+                if (catalogs.containsKey(id) && secrets.get(id + "_api_key") != endpoint.apiKey) {
+                    catalogs.remove(id)
+                }
+                secrets.set(id + "_api_key", endpoint.apiKey)
+            }
+        }) { current ->
             val previous = current.endpoints.firstOrNull { it.id == id }
             val identity = if (exactPortableIdentity) {
                 endpoint.identity
@@ -165,7 +184,6 @@ class ApiEndpointPreferences private constructor(
             if (index >= 0) endpoints[index] = replacement else endpoints.add(replacement)
             current.copy(endpoints = endpoints)
         }) { "Unable to publish endpoint definition" }
-        if (writeCredential) secrets.set(id + "_api_key", endpoint.apiKey)
         notifyChanged()
         return id
     }
@@ -223,6 +241,78 @@ class ApiEndpointPreferences private constructor(
 
     fun getApiEndpointByUrlOrNull(context: Context, url: String): ApiEndpointObject? =
         getApiEndpointsList().firstOrNull { it.host == url }
+
+    // Register before network I/O. A newer request for the same profile wins
+    // even across two dialogs. The registry holds neither credentials nor views.
+    private val catalogs = ConcurrentHashMap<String, Any>()
+
+    internal fun beginCatalog(endpoint: ApiEndpointObject) = CatalogRequest(endpoint)
+
+    internal class CatalogResult(
+        val endpoint: ApiEndpointObject,
+        val index: EndpointReasoningCapabilityIndex,
+        val generation: String,
+        val changed: Boolean
+    )
+
+    internal inner class CatalogRequest(endpoint: ApiEndpointObject) {
+        private val id = endpoint.id
+        private val host = endpoint.host
+        private val auth = endpoint.authType
+        private val identity = endpoint.identity
+        private val key = endpoint.apiKey
+        private val token = Any().also { catalogs[id] = it }
+
+        fun finish() { catalogs.remove(id, token) }
+
+        fun accepts(result: CatalogResult) = catalogs[id] === token && state.isActive(result.generation)
+
+        private fun matches(profile: ModelEndpointPortableCodec.Endpoint) =
+            profile.id == id && profile.host == host && profile.authType == auth && profile.identity == identity
+
+        suspend fun refresh(body: String, parameters: ModelSupportedParametersStore): CatalogResult? {
+            val result = withContext(Dispatchers.IO) {
+                val valid = { isActive && catalogs[id] === token && secrets.get(id + "_api_key") == key }
+                if (!valid()) return@withContext null
+                val snapshot = state.catalogSnapshot() ?: return@withContext null
+                val original = snapshot.data.endpoints.firstOrNull(::matches) ?: return@withContext null
+                if (!original.toObject(key).hasOpenRouterCatalogAuthority()) return@withContext null
+
+                val refresh = EndpointReasoningCapability.refreshFromOpenRouterCatalog(
+                    original.reasoningCapabilityByModel, body
+                )
+                val images = ImageCapabilityMetadata.capabilitiesFromResponse(body, ImageCapabilityProvider.OPENROUTER)
+                val updated = if (refresh == null) original else original.copy(
+                    reasoningCapabilityByModel = refresh.capabilityJson.takeUnless { it == ReasoningCapabilityStore.EMPTY }.orEmpty(),
+                    imageCapabilityByModel = images?.let {
+                        ImageCapabilityStore.refreshMetadata(original.imageCapabilityByModel, it)
+                            .takeUnless { json -> json == ImageCapabilityStore.EMPTY }.orEmpty()
+                    } ?: original.imageCapabilityByModel
+                )
+                val encoded = parameters.prepareCatalog(body)
+                val desired = snapshot.data.copy(endpoints = snapshot.data.endpoints.map {
+                    if (it.id == id) updated else it
+                })
+                val published = state.publishCatalog(snapshot, desired, valid) {
+                    if (encoded != null) parameters.publishCatalog(id, encoded)
+                }
+                // A racing edit or failed activation must never put speculative
+                // capabilities on screen. Use the verified winner if still ours.
+                val active = if (published == null) state.catalogSnapshot() ?: return@withContext null else null
+                val profile = if (active == null) updated else
+                    active.data.endpoints.firstOrNull(::matches) ?: return@withContext null
+                if (!valid()) return@withContext null
+                val index = EndpointReasoningCapability.index(
+                    profile.reasoningCapabilityByModel, ReasoningProviderPath.forEndpoint(host, true)
+                )
+                CatalogResult(profile.toObject(key), index, published ?: active!!.id,
+                    published != null && published != snapshot.id)
+            } ?: return null
+            if (!accepts(result)) return null
+            if (result.changed) notifyChanged()
+            return result
+        }
+    }
 
     private fun notifyChanged() {
         listeners.forEach { it.onApiEndpointChange() }

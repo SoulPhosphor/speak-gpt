@@ -36,8 +36,13 @@ internal class ModelEndpointStateGenerationStore private constructor(
     private val statePreferences: SharedPreferences,
     private val legacyFavoritePreferences: SharedPreferences
 ) {
-    fun read(): ModelEndpointPortableCodec.Data? = synchronized(LOCK) {
-        readActiveLocked()
+    fun read(): ModelEndpointPortableCodec.Data? {
+        // A published generation is immutable and retained for recovery. Snapshot
+        // its pointer once so readers never queue behind a catalog commit. Only
+        // first-use migration needs the writer lock. Still hash and decode it.
+        val pointer = statePreferences.getString(ACTIVE_GENERATION_KEY, null)
+        return if (pointer != null) readGenerationLocked(pointer)
+        else synchronized(LOCK) { readActiveLocked() }
     }
 
     /** Backup restores can hide endpoints whose credentials still exist. */
@@ -65,7 +70,7 @@ internal class ModelEndpointStateGenerationStore private constructor(
 
     /** Writes and verifies an inactive generation without changing readers. */
     fun stage(data: ModelEndpointPortableCodec.Data): String? = synchronized(LOCK) {
-        stageLocked(data)
+        stageGeneration(data)
     }
 
     /** Atomically publishes an already complete, verified generation. */
@@ -74,11 +79,47 @@ internal class ModelEndpointStateGenerationStore private constructor(
     }
 
     fun install(data: ModelEndpointPortableCodec.Data): Boolean = synchronized(LOCK) {
-        val generationId = stageLocked(data) ?: return@synchronized false
+        val generationId = stageGeneration(data) ?: return@synchronized false
         activateLocked(generationId)
     }
 
+    // Stage only content-addressed, inactive bytes without blocking edits.
+    // Compare the exact source generation again before publishing. A concurrent
+    // settings/favorites write wins, even when unrelated to this endpoint.
+    class Snapshot(val id: String, val data: ModelEndpointPortableCodec.Data)
+
+    fun catalogSnapshot(): Snapshot? {
+        val id = statePreferences.getString(ACTIVE_GENERATION_KEY, null) ?: return null
+        return Snapshot(id, readGenerationLocked(id) ?: return null)
+    }
+
+    fun isActive(id: String) = statePreferences.getString(ACTIVE_GENERATION_KEY, null) == id
+
+    fun publishCatalog(
+        original: Snapshot,
+        desired: ModelEndpointPortableCodec.Data,
+        current: () -> Boolean,
+        publishParameters: () -> Unit
+    ): String? {
+        if (!isActive(original.id) || !current()) return null
+        val staged = if (desired == original.data) null else stageGeneration(desired) ?: return null
+        return synchronized(LOCK) {
+            if (!isActive(original.id) || !current()) return@synchronized null
+            if (staged != null && !activateLocked(staged, current)) return@synchronized null
+            if (!current()) return@synchronized null
+            publishParameters()
+            staged ?: original.id
+        }
+    }
+
     fun update(
+        transform: (ModelEndpointPortableCodec.Data) -> ModelEndpointPortableCodec.Data
+    ): Boolean = updateEndpoint({}, transform)
+
+    // Keep the credential change and definition switch serialized with the
+    // catalog's final credential check, including key-only edits.
+    fun updateEndpoint(
+        afterActivation: () -> Unit,
         transform: (ModelEndpointPortableCodec.Data) -> ModelEndpointPortableCodec.Data
     ): Boolean = synchronized(LOCK) {
         val current = readActiveLocked() ?: return@synchronized false
@@ -87,8 +128,10 @@ internal class ModelEndpointStateGenerationStore private constructor(
         } catch (_: Exception) {
             return@synchronized false
         }
-        val generationId = stageLocked(desired) ?: return@synchronized false
-        activateLocked(generationId)
+        val generationId = stageGeneration(desired) ?: return@synchronized false
+        if (!activateLocked(generationId)) return@synchronized false
+        afterActivation()
+        true
     }
 
     fun readGeneration(generationId: String): ModelEndpointPortableCodec.Data? = synchronized(LOCK) {
@@ -103,12 +146,12 @@ internal class ModelEndpointStateGenerationStore private constructor(
         // remain untouched; after the pointer is published they are no longer
         // authoritative, and encrypted credentials were never read or moved.
         val migrated = readLegacyState()
-        val generationId = stageLocked(migrated) ?: return null
+        val generationId = stageGeneration(migrated) ?: return null
         if (!activateLocked(generationId)) return null
         return readGenerationLocked(generationId)
     }
 
-    private fun stageLocked(data: ModelEndpointPortableCodec.Data): String? {
+    private fun stageGeneration(data: ModelEndpointPortableCodec.Data): String? {
         val canonical = canonical(data)
         val encoded = try {
             ModelEndpointPortableCodec.encode(canonical)
@@ -133,8 +176,8 @@ internal class ModelEndpointStateGenerationStore private constructor(
         }
     }
 
-    private fun activateLocked(generationId: String): Boolean {
-        if (readGenerationLocked(generationId) == null) return false
+    private fun activateLocked(generationId: String, current: () -> Boolean = { true }): Boolean {
+        if (readGenerationLocked(generationId) == null || !current()) return false
         statePreferences.edit().putString(ACTIVE_GENERATION_KEY, generationId).commit()
         return statePreferences.getString(ACTIVE_GENERATION_KEY, null) == generationId &&
             readGenerationLocked(generationId) != null
