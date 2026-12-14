@@ -37,13 +37,14 @@ internal interface ParallelScreenLink {
  * reopened chat screen links itself and receives every later write; what was
  * written meanwhile is put into its rows when it links. Deleting the chat or
  * replacing the whole chat set stops the chat's requests and nothing more is
- * written. Every state change is made under [ChatPreferences.CHAT_LIST_LOCK],
- * the lock every chat history write already takes.
+ * written. Screen ownership and withdrawal synchronize on the entry's chat
+ * scope, including legacy ID changes. Storage operations take CHAT_LIST_LOCK
+ * FIRST, then the scope. Never wait for storage while holding only the scope.
  */
 internal object ParallelReplyRuns {
     private val lock get() = ChatPreferences.CHAT_LIST_LOCK
-    // Membership changes still use the storage lock. Rendering only reads
-    // this small registry and must never wait for backup or encrypted I/O.
+    // Rendering reads this snapshot without either lock. Only the main
+    // thread adds entries. Idle withdrawal and deletion can race a lookup.
     private val entries = CopyOnWriteArrayList<Entry>()
 
     internal class Entry(context: Context, val chat: ParallelChatScope) {
@@ -55,7 +56,7 @@ internal object ParallelReplyRuns {
             }
         }
         private val stored = StoredParallelGroups(context.applicationContext, chat) {}
-        internal var screen: ParallelScreenLink? = null
+        @Volatile internal var screen: ParallelScreenLink? = null
         /** A chat screen shows these requests now. */
         internal var screenOpen = false
         internal val closedScreens = ArrayList<ParallelScreenLink>()
@@ -80,9 +81,14 @@ internal object ParallelReplyRuns {
             transform(lastKnown[target.assistantMessageId]
                 ?: throw ParallelPersistenceException("chat_retired"))
 
+        // Keep the choice of destination and a detached write's publication
+        // atomic with screen attachment. A backup never takes this scope.
+        private inline fun <T> withStorage(block: () -> T): T =
+            synchronized(lock) { synchronized(chat) { block() } }
+
         val persistence: ParallelGroupPersistence = object : ParallelGroupPersistence {
             override fun read(target: ResponseGroupTarget): ResponseGroup {
-                val link = synchronized(lock) {
+                val link = withStorage {
                     if (retired) return lastKnown[target.assistantMessageId]
                         ?: throw ParallelPersistenceException("chat_retired")
                     linkFor(target) ?: return stored.read(target)
@@ -92,7 +98,7 @@ internal object ParallelReplyRuns {
 
             override fun update(target: ResponseGroupTarget, transform: (ResponseGroup?) -> ResponseGroup): ResponseGroup {
                 while (true) {
-                    val link = synchronized(lock) {
+                    val link = withStorage {
                         if (retired) return discard(target, transform)
                         linkFor(target) ?: return stored.update(target, transform).also {
                             lastKnown[target.assistantMessageId] = it
@@ -103,7 +109,7 @@ internal object ParallelReplyRuns {
                     // is checked again there, under the same lock, so a screen
                     // linking or closing meanwhile never misses this write.
                     val outcome = runBlocking(Dispatchers.Main.immediate) {
-                        synchronized(lock) {
+                        withStorage {
                             if (retired) Outcome.Done(discard(target, transform))
                             else if (linkFor(target) !== link) Outcome.LinkChanged
                             else Outcome.Done(link.persistence.update(target, transform).also {
@@ -118,7 +124,7 @@ internal object ParallelReplyRuns {
             }
 
             override suspend fun awaitSaved(target: ResponseGroupTarget) {
-                val link = synchronized(lock) { if (retired) null else linkFor(target) }
+                val link = withStorage { if (retired) null else linkFor(target) }
                 if (link != null) link.persistence.awaitSaved(target)
                 else ChatHistoryWriteOrder.shared.awaitSaved(chat.target(target).chatId)
             }
@@ -153,22 +159,28 @@ internal object ParallelReplyRuns {
      * (the screen reads the chat again); otherwise the assistant message IDs
      * whose requests are still running or hold a reply not yet saved.
      */
-    fun link(chatId: String, screen: ParallelScreenLink, readIsCurrent: () -> Boolean): Set<String>? =
-        synchronized(lock) {
-            if (!readIsCurrent()) return null
-            val entry = find(chatId) ?: return emptySet()
-            screen.install(entry.writtenWithoutScreen.values)
-            entry.writtenWithoutScreen.clear()
-            entry.screen = screen
-            entry.screenOpen = true
-            // A finished reply whose save has not landed yet is still owned
-            // here: its save goes on through this screen, so it is not reconciled.
-            (entry.coordinator.runningTargets() + entry.coordinator.unsavedTargets())
-                .mapTo(HashSet()) { it.assistantMessageId }
+    fun link(chatId: String, screen: ParallelScreenLink, readIsCurrent: () -> Boolean): Set<String>? {
+        while (true) {
+            val entry = find(chatId) ?: return if (readIsCurrent()) emptySet() else null
+            synchronized(entry.chat) {
+                // The snapshot may predate a rename, withdrawal or replacement.
+                // Look again in that case, including for a continuing session.
+                if (entry.retired || entry.chat.currentId != chatId || entry !in entries) return@synchronized
+                if (!readIsCurrent()) return null
+                screen.install(entry.writtenWithoutScreen.values)
+                entry.writtenWithoutScreen.clear()
+                entry.screen = screen
+                entry.screenOpen = true
+                // A finished reply whose save has not landed yet is still owned here.
+                return (entry.coordinator.runningTargets() + entry.coordinator.unsavedTargets())
+                    .mapTo(HashSet()) { it.assistantMessageId }
+            }
         }
+    }
 
     /** The screen [screen] sent from: it holds the rows already. Main thread. */
-    fun linkSending(entry: Entry, screen: ParallelScreenLink): List<Int> = synchronized(lock) {
+    fun linkSending(entry: Entry, screen: ParallelScreenLink): List<Int> = synchronized(entry.chat) {
+        if (entry.retired || entry !in entries) return emptyList()
         val changed = if (entry.screen !== screen) screen.install(entry.writtenWithoutScreen.values) else emptyList()
         entry.writtenWithoutScreen.clear()
         entry.screen = screen
@@ -182,49 +194,52 @@ internal object ParallelReplyRuns {
      * reopened screen links itself. Main thread.
      */
     fun unlink(chatId: String, screen: ParallelScreenLink, keepsWriting: Boolean) {
-        val mine = synchronized(lock) {
-            entries.filter { it.screen === screen || it.chat.currentId == chatId }.onEach { entry ->
+        entries.forEach { entry ->
+            // A rename can change the ID while this screen still owns the rows.
+            if (entry.screen !== screen && entry.chat.currentId != chatId) return@forEach
+            synchronized(entry.chat) {
+                if (entry.retired || entry !in entries) return@forEach
                 if (entry.screen === screen) {
                     entry.screenOpen = false
                     if (!keepsWriting) entry.screen = null
-                }
-                // Its deleted messages' groups still settle through it.
-                if (entry.screen !== screen && screen.keepsAnyAfterClose() &&
+                } else if (entry.chat.currentId != chatId) return@forEach
+                // Deleted groups stay with their original owner even when a
+                // replacement later takes over a retained hands-free screen.
+                if (screen.keepsAnyAfterClose() &&
                     entry.closedScreens.none { it === screen }) entry.closedScreens.add(screen)
             }
+            idle(entry)
         }
-        mine.forEach(::idle)
     }
 
     internal fun idle(entry: Entry) {
         var retry = false
-        val removed = synchronized(lock) {
-            if (entry.screenOpen || entry.running || entry !in entries) false
+        val removed = synchronized(entry.chat) {
+            if (entry.retired || entry.screenOpen || entry.running || entry !in entries) false
             else if (entry.unsaved) {
                 // With no screen to offer Retry, the save is retried until it
                 // lands, as a regular reply's is; the requests stay reachable.
                 if (!entry.retryingSaves) { entry.retryingSaves = true; retry = true }
                 false
             } else {
-                entries.remove(entry)
-                // A chat screen that read the chat while these requests wrote
-                // to it reads it again.
+                // Invalidate before publishing absence. A lock-free miss in
+                // link must already see the changed read stamp.
                 org.teslasoft.assistant.conversation.reply.ReplyRunRegistry.noteStoredChange(entry.chat.currentId)
-                true
+                entries.remove(entry)
             }
         }
         if (removed) entry.owner.cancel()
         if (retry) entry.owner.launch {
             var waitMs = 250L
             try {
-                while (synchronized(lock) { entry in entries && !entry.retired } && entry.unsaved) {
+                while (synchronized(entry.chat) { entry in entries && !entry.retired } && entry.unsaved) {
                     delay(waitMs)
                     // Saves only what was received; never sends anything again.
                     entry.coordinator.flush()
                     waitMs = (waitMs * 2).coerceAtMost(30_000L)
                 }
             } finally {
-                synchronized(lock) { entry.retryingSaves = false }
+                synchronized(entry.chat) { entry.retryingSaves = false }
             }
             idle(entry)
         }
@@ -238,7 +253,13 @@ internal object ParallelReplyRuns {
 
     private fun retire(which: (Entry) -> Boolean) {
         val stopped = synchronized(lock) {
-            entries.filter(which).onEach { it.retired = true }.also { entries.removeAll(it.toSet()) }
+            entries.filter { entry ->
+                which(entry) && synchronized(entry.chat) {
+                    if (entry !in entries) return@synchronized false
+                    entry.retired = true
+                    true
+                }
+            }.also { entries.removeAll(it.toSet()) }
         }
         stopped.forEach { it.coordinator.signalCancelAll() }
     }
