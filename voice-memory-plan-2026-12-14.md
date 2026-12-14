@@ -6,7 +6,7 @@ Support long hands-free turns while another app is on screen. Keep the microphon
 
 ## Start Here — December 14, 2026
 
-**Next task: reproduce the disappearing screen during chat changes and identify where time is spent.** The source review is complete for the paths below. No app fix has shipped from this plan. A visual gap can happen within one running process. Treat it separately from a freeze or Android terminating the app.
+**Next task — Reproduce the disappearing screen and measure the delay when switching chats.** The source review is complete for the paths below. No app fix has shipped from this plan. A visual gap can happen within one running process. Treat it separately from a freeze or Android terminating the app.
 
 1. Compare the two New Chat buttons first using local, synthetic data. Inspect the actual screen during the transition, including slow storage. Do not require live replies or a paid API call.
 2. Time opening and saving separately. Reuse the existing save measurement and fingerprint investigation below. Keep encryption, recovery and data integrity intact.
@@ -26,6 +26,12 @@ Reviewed against main at `775ccb7`. [The earlier drawer plan](drawer-and-chat-op
 | Leaving a chat | The in-app back button opens the drawer. System Back first handles open panels and selections. When it exits, finishActivity fades the root to transparent over 200 milliseconds. Distinguish that intended exit from losing the screen during a switch. |
 
 ChatActivity uses a translucent window. Its normal startup prepares storage on a worker before installing the chat layout. A delay here can lengthen a visible gap if the previous screen has gone. The observed cause on a particular device is still unconfirmed.
+
+### First Comparison — Does Saving One Chat Delay Another?
+
+ChatPreferences.saveChatHistory holds CHAT_LIST_LOCK while computing search fingerprints, converting the history to text and committing changes when the searchable content changes. NewConversationCoordinator.createPendingConversation needs the same lock even for an empty chat. The shared wait is possible even though both operations can run away from the screen thread. The lock protects consistency during restore. Keep that protection.
+
+Use the same synthetic 601-message fixture twice. First open a new chat when idle. Then start the same action during a save of a changed message in another chat. Measure time before acquiring the lock, time holding it, time until launch and time until the first usable frame. Compare both New Chat buttons. If only the pre-launch delay grows, look at save work and contention. If the old screen disappears after launch, check the handoff independently. Both can occur on the same tap. Reuse the existing benchmark and test harness. No live provider or new production logging is necessary for this comparison.
 
 ### Where Storage Can Add Delay
 
