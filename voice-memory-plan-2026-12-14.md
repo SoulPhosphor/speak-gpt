@@ -9,7 +9,8 @@ December 14, 2026 · Based on main at `775ccb7` · Investigation and proposed wo
 | Order | Work Item | First Deliverable |
 | --- | --- | --- |
 | 1 | Save completion and cleanup below | A failing offline test or evidence that another guard prevents early cleanup |
-| 2 | Chat opening plus A and B | Compare actual frames on the two New Chat routes, test a recycled holder and check notification bounds |
+| 2a | Freeze checks H and I | Test screen close and reopen while the backup lock is held, then local model catalog updates |
+| 2b | Chat opening plus A and B | Compare actual frames on the two New Chat routes, test a recycled holder and check notification bounds |
 | 3 | C and D, unnecessary history reads | Count history reads in the real callers before and after each isolated change |
 | 4 | Save benchmark, E and F | Compare identical fixtures, preserve durable saves and separate peak memory from cumulative allocations |
 | 5 | Voice phases 2 and 3 | Test recording ownership and model release independently. Do not wait for new personal logs |
@@ -195,3 +196,27 @@ ReplyRun.accept appends to an immutable string on each content piece. Compare th
 ### Reuse Existing Coverage
 
 ChatMessageDeleteInstrumentedTest already launches a real ChatActivity and scrolls 60 short rows. Reuse its setup for the missing long-chat screen test. ChatStoreInstrumentedTest exercises large database payloads and paging in a separate store. It does not establish that the current live chat screen is paged. ChatListIndexTest uses a fake source, so a passing test there cannot count history reads inside production ChatSource.read. Add assertions at the correct boundary. No new Android tests were run as part of this source audit.
+
+### H — Chat Teardown and Startup Can Wait for Recovery Backup
+
+**Start here for freezes.** Rechecked against main at `775ccb7`. Do not repeat [PR #313](https://github.com/SoulPhosphor/speak-gpt/pull/313). ParallelReplyRuns.find now reads a CopyOnWriteArrayList without waiting for CHAT_LIST_LOCK. ParallelReplyLookupTest and ParallelReplyRunsTest already exercise find under contention. [PR #287](https://github.com/SoulPhosphor/speak-gpt/pull/287) handled a different close-time wait in DefaultUsernameFill. [PR #319](https://github.com/SoulPhosphor/speak-gpt/pull/319) concerns a drawer ignoring input while the main thread is responsive.
+
+- Writer: ChatsArtifactWriter.write holds ChatPreferences.CHAT_LIST_LOCK across writeLocked. Automatic backup can invoke this during startup.
+- Closing: ChatActivity.onDestroy calls parallelChat.close even when the user has no parallel request. ParallelChatController.close calls ParallelReplyRuns.unlink. That method enters the same synchronized block before filtering entries. An empty registry can therefore block closing a screen. The foreground screen can be a different activity by the time the old chat is destroyed.
+- Opening: ChatActivity.initSettings calls attachRunning. ParallelReplyRuns.link takes the same lock even to determine there is no entry. Verify both fresh and continuing sessions. The opening risk is a source finding requiring its own test.
+
+Use the existing lookup test's lock-holder pattern with deterministic latches, a separate test caller, bounded waits and guaranteed release in finally. Test unlink and link independently for no entries, an unrelated chat, same chat with a live reply, replacement screen, rename, withdrawal and retained hands-free ownership. Include a screen that keeps deleted rows until writes settle. Verify an unrelated or absent entry cannot stall the screen and that stale observations never install old rows or detach a newer screen. Repeat using a disposable backup fixture and a real activity transition. Measure lock wait separately from backup duration.
+
+Do not remove backup consistency locking, move view callbacks blindly to a worker, or skip the readIsCurrent check. Preserve writtenWithoutScreen, unsaved targets, image approvals, old screen identity and closedScreens cleanup. A lookup fix alone does not address membership changes. Re-run ParallelControllerInstrumentedTest and backup consistency tests.
+
+### I — Model Catalog Updates Return to the Screen Thread
+
+AdvancedModelSelectorDialogFragment.configureCatalog passes viewLifecycleOwner.lifecycleScope. In ModelPickerCatalog.requestPage the page parser uses Dispatchers.Default, then page one can call onCatalogReceived back on the screen thread. refreshChatCatalogCapabilities parses capability data and may invoke ApiEndpointPreferences.setApiEndpoint when metadata changes. ModelEndpointStateGenerationStore.update reads, stages, hashes, commits, reads back and validates state under LOCK. activateLocked also reads the generation before and after switching. This is a separate path from encrypted chat-history reads.
+
+Use a synthetic local catalog and test preferences. Compare unchanged metadata, changed metadata and repeated refreshes. Separate mapping, validation, writes and display work. Count distinct generation keys and stored bytes after repeated changes. stageLocked reuses identical encoded states but writes distinct states under separate keys. No general pruning was found in this class. Do not delete old generations without tracing rollback, export and live readers.
+
+Keep expensive parsing and persistence off the main thread while rechecking endpoint identity and current metadata at commit time. Test a user edit, endpoint switch, credential change, dialog dismissal, old response arriving last and failed activation. Preserve read-back validation, credential isolation and recovery. Never log credentials or raw catalogs. Only update a still-current screen. A worker doing the write is insufficient if the screen immediately waits for the same lock.
+
+### J — Separate Slow Frames From Waits
+
+Use local synthetic large text and log rows. Measure text layout, accessibility queries, pending writes while leaving an activity and the first usable frame independently. Compare a single large row with many short rows. Preserve accessibility and avoid inferring the cause of an entire pause from a single sampled frame. Measure native memory separately from the Java heap with both voice and embedding models unloaded. Do not assume a native allocation belongs to either model.
