@@ -4,7 +4,7 @@ December 14, 2026 · Based on main at `775ccb7` · Investigation and proposed wo
 
 ## Start Here — December 14, 2026
 
-**Start with Priority 2 — Section I.** Section H is complete. Continue one repair at a time.
+**Resume Priority 2 — Section I verification.** Section H is complete. Continue one repair at a time.
 
 | Order | Work | Evidence and Decision |
 | --- | --- | --- |
@@ -73,7 +73,14 @@ Do not remove backup consistency locking, move view callbacks blindly to a worke
 
 ### I — Model Catalog Updates Return to the Screen Thread
 
-AdvancedModelSelectorDialogFragment.configureCatalog passes viewLifecycleOwner.lifecycleScope. In ModelPickerCatalog.requestPage the page parser uses Dispatchers.Default, then page one can call onCatalogReceived back on the screen thread. refreshChatCatalogCapabilities parses capability data and may invoke ApiEndpointPreferences.setApiEndpoint when metadata changes. ModelEndpointStateGenerationStore.update reads, stages, hashes, commits, reads back and validates state under LOCK. activateLocked also reads the generation before and after switching. This is a separate path from encrypted chat-history reads.
+**December 14 — implementation pending verification.** Based on main at `8d72470`. See [worker and publication](https://github.com/SoulPhosphor/speak-gpt/commit/56e98f749dd5f5a794b3769eaaf3badcc5cf2330) and [mapping and regression coverage](https://github.com/SoulPhosphor/speak-gpt/commit/9629c1d1cb18eb51dd0d0da216bd252c21bd9b7d).
+
+- **Confirmed.** Page parsing already left the screen thread. Page-one capability parsing, repeated per-model JSON map reconstruction, parameter serialization, profile lookup, complete endpoint save (including an unnecessary credential rewrite), generation validation, two commits on a new version, and a second profile/favorite reload could follow on main. A sample cannot attribute the entire pause.
+- **Repair.** Register before network work. The view job owns cancellation and the latest request per profile wins. Map capabilities in batches, prepare parameters, verify the active profile and build the display index off main. Only the two non-secret metadata fields change. Compare the source generation, credential and request again before switching. A concurrent edit wins. A rejected change can use the verified active version for the same account. Identical state skips generation staging and activation. The parameter cache publishes only after validation. Inactive records remain immutable. Ordinary readers can verify a published version without taking the catalog writer lock. First migration and conflicting writes still serialize. Existing activation read-back and rollback records remain.
+- **Display.** Only the current page installs its index and rows. Dismissal, tab changes and view destruction cancel requests. The visible list still filters, sorts, maps rows and updates views on main. Favorites and Recent reload on their existing selection/edit paths. Initial picker setup and separate feature-specific fetches are outside this page-one repair. No device frame-time claim.
+- **Verification pending.** Check Android Checks and Codex review for this branch. ModelEndpointStateGenerationStoreTest extends disposable preferences with a 64-model synthetic catalog, controlled activation failure, a blocked writer, a competing edit, cancellation, replacement credentials, changed host and late responses. Reuse the same fixture for K. No paid requests or owner data.
+
+**Original evidence and test scope.** AdvancedModelSelectorDialogFragment.configureCatalog passes viewLifecycleOwner.lifecycleScope. In ModelPickerCatalog.requestPage the page parser uses Dispatchers.Default, then page one can call onCatalogReceived back on the screen thread. refreshChatCatalogCapabilities parses capability data and may invoke ApiEndpointPreferences.setApiEndpoint when metadata changes. ModelEndpointStateGenerationStore.update reads, stages, hashes, commits, reads back and validates state under LOCK. activateLocked also reads the generation before and after switching. This is a separate path from encrypted chat-history reads.
 
 Use a synthetic local catalog and test preferences. Compare unchanged metadata, changed metadata and repeated refreshes. Separate mapping, validation, writes and display work. Reuse this fixture for K's provider history check.
 
