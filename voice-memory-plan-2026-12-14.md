@@ -13,6 +13,8 @@ December 14, 2026 · Based on main at `775ccb7` · Investigation and proposed wo
 | 2b | Chat opening plus A and B | Compare actual frames on the two New Chat routes, test a recycled holder and check notification bounds |
 | 3 | C and D, unnecessary history reads | Count history reads in the real callers before and after each isolated change |
 | 4 | Save benchmark, E and F | Compare identical fixtures, preserve durable saves and separate peak memory from cumulative allocations |
+| Alongside 2a and 3 | K — Check storage growth | Reuse the catalog and chat-read fixtures. Measure before proposing cleanup |
+| After relevant fixes | J — Recheck native memory | Use comparable existing readings. Investigate separately only if unexplained pressure persists |
 | 5 | Voice phases 2 and 3 | Test recording ownership and model release independently. Do not wait for new personal logs |
 | Later | Voice phases 4 and 5 | Separate quality and latency experiments. Do not silently change settings |
 
@@ -84,7 +86,7 @@ Use the same synthetic 601-message fixture twice. First open a new chat when idl
 
 - Before either New Chat button launches the replacement, NewConversationCoordinator reads the encrypted chat list for the placeholder name and again for a unique identifier. Both reads skip individual histories. Initialization holds CHAT_LIST_LOCK while preparing settings and committing settings and an empty history. A slow save can contend for that lock. Separate the delay before launch from the gap after launch.
 - Opening a saved chat can decrypt and parse its complete history in ChatPreferences.getChatByIdResult. ChatActivity.prepareChatStartup may also save a history requiring repairs. A continuing live session can bypass that reload. Compare a new chat, a saved long chat and a resumed session.
-- SecurePrefs.get serializes handle lookup and opening. It caches handles by name without a general size limit. Measure waiting for shared locks, first open versus cached open, decryption, parsing, repairs, writes and time to first visible content separately. Repeatedly open the same chats and then different chats to check retained memory. Cached handles alone do not establish a leak.
+- SecurePrefs.get serializes handle lookup and opening. It caches handles by name without a general size limit. Measure waiting for shared locks, first open versus cached open, decryption, parsing, repairs, writes and time to first visible content separately. Use K for the cache comparison. Cached handles alone do not establish a leak.
 - The 601-message benchmark below measures the entire save. It cannot assign the cost to encryption. The fingerprint comparison concerns search indexing. Never disable encryption or bypass locked-storage and recovery safeguards to speed up navigation.
 
 ### What Still Needs Verification
@@ -231,10 +233,20 @@ Do not remove backup consistency locking, move view callbacks blindly to a worke
 
 AdvancedModelSelectorDialogFragment.configureCatalog passes viewLifecycleOwner.lifecycleScope. In ModelPickerCatalog.requestPage the page parser uses Dispatchers.Default, then page one can call onCatalogReceived back on the screen thread. refreshChatCatalogCapabilities parses capability data and may invoke ApiEndpointPreferences.setApiEndpoint when metadata changes. ModelEndpointStateGenerationStore.update reads, stages, hashes, commits, reads back and validates state under LOCK. activateLocked also reads the generation before and after switching. This is a separate path from encrypted chat-history reads.
 
-Use a synthetic local catalog and test preferences. Compare unchanged metadata, changed metadata and repeated refreshes. Separate mapping, validation, writes and display work. Count distinct generation keys and stored bytes after repeated changes. stageLocked reuses identical encoded states but writes distinct states under separate keys. No general pruning was found in this class. Do not delete old generations without tracing rollback, export and live readers.
+Use a synthetic local catalog and test preferences. Compare unchanged metadata, changed metadata and repeated refreshes. Separate mapping, validation, writes and display work. Reuse this fixture for K's provider history check.
 
 Keep expensive parsing and persistence off the main thread while rechecking endpoint identity and current metadata at commit time. Test a user edit, endpoint switch, credential change, dialog dismissal, old response arriving last and failed activation. Preserve read-back validation, credential isolation and recovery. Never log credentials or raw catalogs. Only update a still-current screen. A worker doing the write is insufficient if the screen immediately waits for the same lock.
 
 ### J — Separate Slow Frames From Waits
 
 Use local synthetic large text and log rows. Measure text layout, accessibility queries, pending writes while leaving an activity and the first usable frame independently. Compare a single large row with many short rows. Preserve accessibility and avoid inferring the cause of an entire pause from a single sampled frame. Measure native memory separately from the Java heap with both voice and embedding models unloaded. Do not assume a native allocation belongs to either model.
+
+**When to revisit native memory.** After relevant changes ship, compare settled native allocations from similar ordinary sessions, with comparable uptime, activity and model state. Use available evidence first. A high reading alone cannot identify the owner or prove a leak. If comparable readings settle and interruptions stop, record the outcome and stop. If usage stays unusually high, rises across repeated cycles or coincides with continuing interruptions, isolate the growing component. Missing comparable evidence means unverified. Do not hold unrelated fixes for this check.
+
+### K — Check Chat Cache and Provider History Separately
+
+These are two different costs. Neither is proven to explain the native memory reading. Reuse work from C, D and I. No separate test campaign, API calls or production logging.
+
+- **Chat files in a running app.** preferences/SecurePrefs.kt caches access objects by file name. These are not proof that decrypted transcripts stay resident. In the existing synthetic chat fixture, compare reopening the same chats with opening equally sized distinct chats. Check retained memory after closing screens and count cache entries if available in the test. Distinguish first-open cost from continued growth. A larger entry count alone does not justify eviction. Consider the cost of reopening files and preserve locked-state, repair and restore handling.
+- **Provider settings saved on disk.** preferences/ModelEndpointStateGenerationStore.kt stages a complete version before switching the active pointer so an interrupted update can leave a valid version. Identical encoded versions reuse a key. Distinct versions can accumulate in private preferences across restarts. API keys are stored separately. With the local catalog fixture, compare identical refreshes with actual changes. Count generation keys and stored bytes, and measure update or export time if growth is material. credentialIdsForExport reads older versions to discover IDs. Trace that dependency, active readers and recovery before proposing any deletion.
+- **Decision.** If costs are small or stable, record the result and stop. If material growth is reproducible, report which resource grows, how much, and the expected performance and recovery tradeoffs of a targeted fix. This check does not authorize cleanup, migration or encryption changes.
