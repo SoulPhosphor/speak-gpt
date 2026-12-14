@@ -10,6 +10,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.teslasoft.assistant.R
@@ -290,7 +291,9 @@ internal class ModelPickerCatalog(
                 val body = transport.models(page, search, newestFirst)
                 val response = withContext(Dispatchers.Default) { ModelBrowserCatalog.parse(body, page, includeAllModels = rawCatalog) }
                 if (request != null) {
-                    val result = request.refresh(body, ModelSupportedParametersStore.get(header.context))
+                    val app = header.context.applicationContext
+                    val parameters = withContext(Dispatchers.IO) { ModelSupportedParametersStore.get(app) }
+                    val result = request.refresh(body, parameters)
                     if (client !== transport || profile !== selected) return@launch
                     if (result == null || !request.accepts(result)) {
                         pageLoading = false
@@ -312,6 +315,7 @@ internal class ModelPickerCatalog(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
+                ensureActive()
                 nextPage = null
                 pageLoading = false
                 update()

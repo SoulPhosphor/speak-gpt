@@ -261,6 +261,8 @@ class ApiEndpointPreferences private constructor(
         private val auth = endpoint.authType
         private val identity = endpoint.identity
         private val key = endpoint.apiKey
+        private val reasoning = endpoint.reasoningCapabilityByModel
+        private val image = endpoint.imageCapabilityByModel
         private val token = Any().also { catalogs[id] = it }
 
         fun finish() { catalogs.remove(id, token) }
@@ -270,6 +272,17 @@ class ApiEndpointPreferences private constructor(
         private fun matches(profile: ModelEndpointPortableCodec.Endpoint) =
             profile.id == id && profile.host == host && profile.authType == auth && profile.identity == identity
 
+        private fun resultFor(
+            profile: ModelEndpointPortableCodec.Endpoint,
+            generation: String,
+            changed: Boolean
+        ) = CatalogResult(
+            profile.toObject(key),
+            EndpointReasoningCapability.index(profile.reasoningCapabilityByModel,
+                ReasoningProviderPath.forEndpoint(host, true)),
+            generation, changed
+        )
+
         suspend fun refresh(body: String, parameters: ModelSupportedParametersStore): CatalogResult? {
             val result = withContext(Dispatchers.IO) {
                 val valid = { isActive && catalogs[id] === token && secrets.get(id + "_api_key") == key }
@@ -278,6 +291,11 @@ class ApiEndpointPreferences private constructor(
                 val original = snapshot.data.endpoints.firstOrNull(::matches) ?: return@withContext null
                 if (!original.toObject(key).hasOpenRouterCatalogAuthority()) return@withContext null
 
+                // A settings edit or another capability source may have
+                // changed these fields while the network request was in flight.
+                if (original.reasoningCapabilityByModel != reasoning || original.imageCapabilityByModel != image) {
+                    return@withContext resultFor(original, snapshot.id, false)
+                }
                 val refresh = EndpointReasoningCapability.refreshFromOpenRouterCatalog(
                     original.reasoningCapabilityByModel, body
                 )
@@ -298,15 +316,13 @@ class ApiEndpointPreferences private constructor(
                 }
                 // A racing edit or failed activation must never put speculative
                 // capabilities on screen. Use the verified winner if still ours.
-                val active = if (published == null) state.catalogSnapshot() ?: return@withContext null else null
-                val profile = if (active == null) updated else
-                    active.data.endpoints.firstOrNull(::matches) ?: return@withContext null
                 if (!valid()) return@withContext null
-                val index = EndpointReasoningCapability.index(
-                    profile.reasoningCapabilityByModel, ReasoningProviderPath.forEndpoint(host, true)
-                )
-                CatalogResult(profile.toObject(key), index, published ?: active!!.id,
-                    published != null && published != snapshot.id)
+                if (published != null) resultFor(updated, published, published != snapshot.id)
+                else {
+                    val active = state.catalogSnapshot() ?: return@withContext null
+                    val winner = active.data.endpoints.firstOrNull(::matches) ?: return@withContext null
+                    resultFor(winner, active.id, false)
+                }
             } ?: return null
             if (!accepts(result)) return null
             if (result.changed) notifyChanged()

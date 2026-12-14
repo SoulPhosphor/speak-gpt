@@ -1193,7 +1193,8 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
     private fun showCatalogRows(adapter: SavedModelPickerAdapter) {
         val browser = catalog ?: return
         val endpoint = browser.profile
-        val rows = if (endpoint == null) emptyList() else {
+        val visible = browser.visibleEntries()
+        val rows = if (endpoint == null || visible.isEmpty()) emptyList() else {
             val reasoning = catalogReasoningIndex.takeIf { catalogReasoningProfile == endpoint.id }
                 ?: EndpointReasoningCapability.index(
                     endpoint.reasoningCapabilityByModel,
@@ -1202,7 +1203,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
                     catalogReasoningProfile = endpoint.id
                     catalogReasoningIndex = it
                 }
-            browser.visibleEntries().map { entry ->
+            visible.map { entry ->
                 val saved = savedModels[ModelIdentity(endpoint.id, entry.id)]
                 val settings = saved?.let { favoriteModelsPreferences?.decodeFavorite(it) }
                     ?: FavoriteModelObject(entry.id, endpoint.id)

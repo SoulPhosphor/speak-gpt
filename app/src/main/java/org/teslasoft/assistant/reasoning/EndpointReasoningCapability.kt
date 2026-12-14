@@ -138,8 +138,7 @@ object EndpointReasoningCapability {
         reasoningCapabilityByModel: String?,
         catalogJson: String?
     ): OpenRouterCatalogRefresh? {
-        var current = reasoningCapabilityByModel?.ifBlank { ReasoningCapabilityStore.EMPTY }
-            ?: ReasoningCapabilityStore.EMPTY
+        val updates = linkedMapOf<String, ReasoningCapability>()
         if (catalogJson.isNullOrBlank()) return null
         val data = try {
             JsonParser.parseString(catalogJson)
@@ -156,14 +155,15 @@ object EndpointReasoningCapability {
                 ?.takeIf { it.isNotBlank() } ?: continue
             models.add(OpenRouterCatalogModel(id, obj))
             OpenRouterReasoningCapability.fromModelEntry(obj)?.let { capability ->
-                current = ReasoningCapabilityStore.set(current, id, capability)
+                updates[id] = capability
             }
         }
         if (models.isEmpty()) return null
         // A successfully parsed non-empty catalog is conclusive for this
         // endpoint. Reuse the store's conservative cleanup primitive: retain
         // live models, but never prune on an unavailable/malformed response.
-        current = ReasoningCapabilityStore.retainOnly(current, models.mapTo(LinkedHashSet()) { it.id })
+        val learned = ReasoningCapabilityStore.setAll(reasoningCapabilityByModel, updates)
+        val current = ReasoningCapabilityStore.retainOnly(learned, models.mapTo(LinkedHashSet()) { it.id })
         return OpenRouterCatalogRefresh(models, current)
     }
 

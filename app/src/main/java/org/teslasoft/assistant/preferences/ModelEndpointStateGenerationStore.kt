@@ -40,7 +40,7 @@ internal class ModelEndpointStateGenerationStore private constructor(
         // A published generation is immutable and retained for recovery. Snapshot
         // its pointer once so readers never queue behind a catalog commit. Only
         // first-use migration needs the writer lock. Still hash and decode it.
-        val pointer = statePreferences.getString(ACTIVE_GENERATION_KEY, null)
+        val pointer = activePointer()
         return if (pointer != null) readGenerationLocked(pointer)
         else synchronized(LOCK) { readActiveLocked() }
     }
@@ -63,9 +63,17 @@ internal class ModelEndpointStateGenerationStore private constructor(
         return ids
     }
 
-    fun activeGenerationId(): String? = synchronized(LOCK) {
-        readActiveLocked() ?: return@synchronized null
+    private fun activePointer() = synchronized(ENDPOINT_EDIT) {
         statePreferences.getString(ACTIVE_GENERATION_KEY, null)
+    }
+
+    fun activeGenerationId(): String? {
+        val pointer = activePointer()
+        if (pointer != null) return pointer.takeIf { readGenerationLocked(it) != null }
+        return synchronized(LOCK) {
+            readActiveLocked() ?: return@synchronized null
+            activePointer()
+        }
     }
 
     /** Writes and verifies an inactive generation without changing readers. */
@@ -89,7 +97,7 @@ internal class ModelEndpointStateGenerationStore private constructor(
     class Snapshot(val id: String, val data: ModelEndpointPortableCodec.Data)
 
     fun catalogSnapshot(): Snapshot? {
-        val id = statePreferences.getString(ACTIVE_GENERATION_KEY, null) ?: return null
+        val id = activePointer() ?: return null
         return Snapshot(id, readGenerationLocked(id) ?: return null)
     }
 
@@ -129,9 +137,12 @@ internal class ModelEndpointStateGenerationStore private constructor(
             return@synchronized false
         }
         val generationId = stageGeneration(desired) ?: return@synchronized false
-        if (!activateLocked(generationId)) return@synchronized false
-        afterActivation()
-        true
+        synchronized(ENDPOINT_EDIT) {
+            if (activateLocked(generationId)) {
+                afterActivation()
+                true
+            } else false
+        }
     }
 
     fun readGeneration(generationId: String): ModelEndpointPortableCodec.Data? = synchronized(LOCK) {
@@ -332,6 +343,10 @@ internal class ModelEndpointStateGenerationStore private constructor(
         private const val LEGACY_FAVORITES_KEY = "favorite_models"
         private val GENERATION_ID = Regex("[0-9a-f]{64}")
         private val LOCK = Any()
+        // Writers take LOCK first. Readers take only ENDPOINT_EDIT to avoid
+        // sampling between a profile switch and its credential change. A
+        // metadata-only catalog activation never takes ENDPOINT_EDIT.
+        private val ENDPOINT_EDIT = Any()
         private val FAVORITE_KEYS = setOf(
             "modelId", "endpointId", "routingType", "selectedProvider", "allowFallbacks",
             "providerOrder", "ignoredProviders", "reasoningEffort", "showReasoning", "streaming",

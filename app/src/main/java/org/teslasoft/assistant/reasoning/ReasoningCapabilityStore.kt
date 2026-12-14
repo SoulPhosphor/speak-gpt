@@ -87,11 +87,15 @@ object ReasoningCapabilityStore {
      */
     fun set(json: String?, modelId: String, capability: ReasoningCapability): String {
         if (modelId.isBlank()) return json.orEmpty().ifBlank { EMPTY }
+        return setAll(json, mapOf(modelId to capability))
+    }
+
+    internal fun setAll(json: String?, updates: Map<String, ReasoningCapability>): String {
+        if (updates.isEmpty()) return json.orEmpty().ifBlank { EMPTY }
         val root = parse(json) ?: JSONObject()
-        if (capability.support == ReasoningSupport.UNKNOWN) {
-            root.remove(modelId)
-        } else {
-            root.put(modelId, encodeEntry(capability))
+        for ((modelId, capability) in updates) {
+            if (capability.support == ReasoningSupport.UNKNOWN) root.remove(modelId)
+            else root.put(modelId, encodeEntry(capability))
         }
         return if (root.length() == 0) EMPTY else root.toString()
     }
