@@ -40,7 +40,7 @@ object ResponseGroupStore {
             ResponseGroupHistory.replace(chatId, read.messages, target, expectedEnvelope, group, discardDescendants)
         } catch (_: Exception) { return@synchronized Result.Rejected }
         val outcome = order.writeIfNewest(chatId, seq, { it == ChatStorageHealth.WriteOutcome.OK },
-            stillWanted = { order.isLatestClaim(chatId, seq) }) {
+            committedRows = change.messages, stillWanted = { order.isLatestClaim(chatId, seq) }) {
             prefs.saveChatHistory(context, chatId, change.messages, synchronous = true, responseGroupChanged = true)
         } ?: return@synchronized Result.Rejected
         if (outcome != ChatStorageHealth.WriteOutcome.OK) return@synchronized Result.WriteFailed(outcome)

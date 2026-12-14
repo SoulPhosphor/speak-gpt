@@ -10,7 +10,7 @@ December 14, 2026 · Based on main at `775ccb7` · Investigation and proposed wo
 | --- | --- | --- |
 | 1 | [H — Chat close during backup](#h--chat-teardown-and-startup-can-wait-for-recovery-backup) | Complete in [PR #327](https://github.com/SoulPhosphor/speak-gpt/pull/327). |
 | 2 | [I — Model picker freeze](#i--model-catalog-updates-return-to-the-screen-thread) | Complete in [PR #328](https://github.com/SoulPhosphor/speak-gpt/pull/328). See K for provider history measurements. |
-| 3 | [Save completion and cleanup](#save-safety--a-queued-save-can-look-like-a-completed-save) | Early success is confirmed in code. Actual loss is unverified. Use the delayed-write test before optimizing persistence. If loss or premature deletion is reproduced, prioritize that fix over any remaining performance work. |
+| 3 | [Save completion and cleanup](#save-safety--a-queued-save-can-look-like-a-completed-save) | Premature cleanup reproduced. Verify [PR #329](https://github.com/SoulPhosphor/speak-gpt/pull/329) before further performance work. |
 | 4 | A and B — Message display | Duplicate rendering and incorrect update counts confirmed in code. Test recycled rows and notification bounds. A disappearing window is a separate symptom. |
 | 5 | C and D — Repeated history reads | Confirmed unnecessary reads. Start with names-only lookups, then reuse an authoritative snapshot during combined drawer refreshes. |
 | 6 | Save benchmark, E and F — Repeated work | Compare the existing Android save fixture. Prove identical output. Preserve interruption recovery and usage accounting. |
@@ -89,7 +89,13 @@ Keep expensive parsing and persistence off the main thread while rechecking endp
 
 ### Save Safety — A Queued Save Can Look Like a Completed Save
 
-**Confirmed return path. Potential data loss remains unverified.** Read ui/activities/ChatSession.kt saveSettings (4968–5020) and preferences/ChatHistoryWriteOrder.kt hasBackgroundWork, saveInBackground, writeIfNewest, awaitSaved and historyWriter. The shared worker is single-threaded. A pending snapshot in any chat activates the queue branch. That branch returns WriteOutcome.OK after scheduling even when synchronous was requested. Retrying an in-memory snapshot protects a live process. A process exit can erase the queued snapshot.
+**December 14 — reproduced, repair awaiting verification in [PR #329](https://github.com/SoulPhosphor/speak-gpt/pull/329).** [Android Checks on 58073cf](https://github.com/SoulPhosphor/speak-gpt/actions/runs/49337239714) passed with assertions for the old failure. With retries refused in the same or another chat, encrypted history stayed unchanged while the pending document and memory selection disappeared. Sent removal and condensation deleted the PDF and fallback before the history changed. These are synthetic reproductions, with no evidence about any specific owner's chat.
+
+The repair checks the winning committed rows before consuming a regular or parallel turn draft or releasing sent PDF bytes. A rename or withdrawal cancels old-id cleanup. Reopening while a write waits skips destructive reconciliation. This can retain files until a later open. Bookmark saves still acknowledge queue acceptance and carry the bookmark flag forward. The separate first-turn commit and provider dispatch waits are unchanged. No storage migration or Beta identity change.
+
+**Resume here.** Check the latest #329 Android Checks and Codex review before merging. Verify both QueuedTurnProcessTest invocations, continuity, deletion and handoff, JVM ordering tests and Beta assembly. Local diff and workflow syntax checks passed. Gradle 9.3.1 download failed before local tests (network unreachable). The two-process case checks pending recovery, not recovery of unsaved message text. Device timing and power loss remain unmeasured.
+
+**Original investigation.** Read ui/activities/ChatSession.kt saveSettings (4968–5020) and preferences/ChatHistoryWriteOrder.kt hasBackgroundWork, saveInBackground, writeIfNewest, awaitSaved and historyWriter. The shared worker is single-threaded. A pending snapshot in any chat activates the queue branch. That branch returns WriteOutcome.OK after scheduling even when synchronous was requested. Retrying an in-memory snapshot protects a live process. A process exit can erase the queued snapshot.
 
 **Trace consequences before fixing.**
 

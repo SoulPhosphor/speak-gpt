@@ -17,6 +17,8 @@
 package org.teslasoft.assistant.ui.activities
 
 import org.teslasoft.assistant.providers.ProviderFailureLoggingPolicy
+import org.teslasoft.assistant.preferences.ChatHistoryWriteOrder
+import org.teslasoft.assistant.preferences.MessageIdentity
 import org.teslasoft.assistant.preferences.damaged.DamagedChatOperation
 import org.teslasoft.assistant.tts.api.*
 import org.teslasoft.assistant.preferences.tts.TtsVoiceSelection
@@ -4410,8 +4412,15 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     internal fun includesOf(message: HashMap<String, Any>): List<ChatInclude> =
         ChatInclude.listFromJson(message[INCLUDES_KEY]?.toString())
     internal fun savePendingIncludes(synchronous: Boolean = false): Boolean {
+        // A new draft must not overwrite the only durable copy of a queued turn.
+        val keep = if (ChatHistoryWriteOrder.shared.hasPending(chatId)) {
+            val stored = ChatInclude.listFromJson(preferences?.getPendingIncludes())
+            val sent = messages.flatMap(::includesOf).mapTo(hashSetOf()) { it.id }
+            stored.filter { it.id in sent && pendingIncludes.none { draft -> draft.id == it.id } }
+        } else emptyList()
+        val combined = pendingIncludes + keep
         return preferences?.setPendingIncludes(
-            if (pendingIncludes.isEmpty()) "" else ChatInclude.listToJson(pendingIncludes),
+            if (combined.isEmpty()) "" else ChatInclude.listToJson(combined),
             synchronous = synchronous
         ) ?: false
     }
@@ -4423,7 +4432,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         pendingIncludes = ArrayList(
             loaded.filter { it.form != IncludeForm.ARTIFACT && it.id !in sentIds }
         )
-        if (pendingIncludes.size != loaded.size) {
+        if (pendingIncludes.size != loaded.size && !ChatHistoryWriteOrder.shared.hasPending(chatId)) {
             // Recover safely if a process stopped after the chat-history side
             // of a pending-to-sent transfer was committed.
             savePendingIncludes(synchronous = true)
@@ -4517,14 +4526,22 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         }
         return false
     }
+    // The reminder reader and the durable history change can finish in either order.
+    private class PdfChange(var release: ChatInclude? = null)
+    private val savingPdfs = mutableMapOf<String, PdfChange>()
+
     internal fun maybeDeletePdfBytes(include: ChatInclude) {
+        savingPdfs[include.id]?.let {
+            it.release = include
+            return
+        }
         val hash = include.pdfFileHash?.takeIf { it.isNotBlank() } ?: return
         if (hash in protectedRequestPdfHashes) {
             deferredRequestPdfDeletes.putIfAbsent(hash, include)
             return
         }
         val retained = org.teslasoft.assistant.conversation.responsegroups.ResponseGroupAttachments.retainedHashes(messages, "pdf")
-        val referenced = retained == null || hash in retained || pdfBytesStillReferenced(hash, include.id)
+        val referenced = retained == null || hash in retained || pdfBytesStillReferenced(hash, null)
         val cid = chatId
         val appContext = applicationContext
         CoroutineScope(Dispatchers.IO).launch {
@@ -4542,7 +4559,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             }
         }
     }
-    internal fun pdfBytesStillReferenced(hash: String, excludingId: String): Boolean {
+    internal fun pdfBytesStillReferenced(hash: String, excludingId: String?): Boolean {
         if (pendingIncludes.any { it.id != excludingId && it.pdfFileHash == hash && it.hasLivePdfBytes() }) return true
         return messages.any { message ->
             includesOf(message).any {
@@ -4965,9 +4982,12 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         preferences?.setLastUsedChatId(chatId)
         screen?.intent?.putExtra("pendingConversation", false)
     }
+    internal var historyWriter = org.teslasoft.assistant.preferences.ChatHistoryWriteOrder.historyWriter(this)
+
     internal fun saveSettings(
         synchronous: Boolean = false,
-        bookmarkChanged: Boolean = false
+        bookmarkChanged: Boolean = false,
+        onCommitted: ((ChatSession?, List<HashMap<String, Any>>) -> Unit)? = null
     ): ChatStorageHealth.WriteOutcome {
         if (deletingChat) return ChatStorageHealth.WriteOutcome.FAILED
         if (currentReplyRun?.handedOff == true) return ChatStorageHealth.WriteOutcome.OK
@@ -5004,13 +5024,28 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             // The save worker may own CHAT_LIST_LOCK during a disk commit.
             // Queue the newest complete snapshot; never wait on it from here.
             ChatPreferences.getChatPreferences().prepareForSave(this, chatId, messages)
-            order.saveInBackground(chatId, order.claim(chatId),
-                org.teslasoft.assistant.preferences.ChatHistoryWriteOrder.snapshotOf(persistableMessages),
-                bookmarkChanged, org.teslasoft.assistant.preferences.ChatHistoryWriteOrder.historyWriter(this))
+            val snapshot = ChatHistoryWriteOrder.snapshotOf(persistableMessages)
+            val receipt = onCommitted?.let { ChatHistoryWriteOrder.Receipt() }
+            val cid = chatId
+            val seq = if (receipt == null) order.claim(cid) else order.claimWithReceipt(cid, receipt)
+            order.saveInBackground(cid, seq, snapshot, bookmarkChanged, historyWriter)
+            if (receipt != null && onCommitted != null) {
+                // A failed disk can retry indefinitely. Keep the draft keys, not a closed screen.
+                val owner = java.lang.ref.WeakReference(this)
+                // Always post, even for a retry completed inside a main-thread read.
+                CoroutineScope(Dispatchers.Main).launch {
+                    val saved = receipt.result.await()
+                    val session = owner.get()
+                    if (receipt.current() && (session == null || (session.chatId == cid && !session.deletingChat))) {
+                        onCommitted(session, saved)
+                    }
+                }
+            }
             return ChatStorageHealth.WriteOutcome.OK
         }
         val seq = order.claim(chatId)
-        return order.writeIfNewest(chatId, seq, { it == ChatStorageHealth.WriteOutcome.OK }) {
+        val result = order.writeIfNewest(chatId, seq, { it == ChatStorageHealth.WriteOutcome.OK },
+            committedRows = if (synchronous) persistableMessages else null) {
             ChatPreferences.getChatPreferences().saveChatHistory(
                 this,
                 chatId,
@@ -5018,7 +5053,9 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 synchronous = synchronous,
                 bookmarkChanged = bookmarkChanged
             )
-        } ?: ChatStorageHealth.WriteOutcome.OK
+        }
+        if (result == ChatStorageHealth.WriteOutcome.OK) onCommitted?.invoke(this, persistableMessages)
+        return result ?: ChatStorageHealth.WriteOutcome.OK
     }
     /**
      * Saves the conversation without making the screen wait: the rows are
@@ -5053,9 +5090,125 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             order.claim(chatId),
             org.teslasoft.assistant.preferences.ChatHistoryWriteOrder.snapshotOf(rows),
             bookmarkChanged = false,
-            writer = org.teslasoft.assistant.preferences.ChatHistoryWriteOrder.historyWriter(this)
+            writer = historyWriter
         )
     }
+    internal fun commitSentPdfUpdate(updated: ChatInclude): Boolean {
+        val previousJson = ArrayList<kotlin.Pair<HashMap<String, Any>, String>>()
+        val originalHashes = hashSetOf<String>()
+        for (message in messages) {
+            val existing = includesOf(message)
+            if (existing.none { it.id == updated.id }) continue
+            existing.filter { it.id == updated.id }.mapNotNullTo(originalHashes) { it.pdfFileHash }
+            val original = message[INCLUDES_KEY]?.toString().orEmpty()
+            previousJson.add(message to original)
+            message[INCLUDES_KEY] = ChatInclude.listToJson(
+                existing.map { if (it.id == updated.id) updated else it }
+            )
+        }
+        if (previousJson.isEmpty()) return false
+
+        val change = PdfChange()
+        savingPdfs[updated.id] = change
+        val includeId = updated.id
+        val form = updated.form
+        val outcome = saveSettings(synchronous = true) { session, saved ->
+            if (session == null || session.savingPdfs[includeId] !== change) return@saveSettings
+            val retained = org.teslasoft.assistant.conversation.responsegroups.ResponseGroupAttachments
+                .retainedHashes(saved, "pdf") ?: return@saveSettings
+            if (originalHashes.any { it in retained }) return@saveSettings
+            val attachments = saved.flatMap(session::includesOf)
+            if (attachments.any { it.hasLivePdfBytes() && it.pdfFileHash in originalHashes }) return@saveSettings
+            val matches = attachments.filter { it.id == includeId }
+            if (matches.isEmpty() || matches.any { it.form != form || it.hasLivePdfBytes() }) {
+                return@saveSettings
+            }
+            session.savingPdfs.remove(includeId)
+            change.release?.let(session::maybeDeletePdfBytes)
+        }
+        if (outcome != ChatStorageHealth.WriteOutcome.OK) {
+            savingPdfs.remove(updated.id)
+            previousJson.forEach { (message, original) ->
+                message[INCLUDES_KEY] = original
+            }
+            // Android may return commit=false after already updating the
+            // process-local SharedPreferences map. Re-save the restored
+            // history to roll that map back as well; even another false disk
+            // result installs the old value in memory before returning.
+            saveSettings(synchronous = true)
+            return false
+        }
+        return true
+    }
+
+    internal fun saveTurnAttachments(
+        shouldAdd: Boolean,
+        manualMemoryIdsForSend: List<String>,
+        preparedTurn: PreparedRegularTurn?
+    ) {
+        // Attachments waiting in the strip belong to THIS message: they
+        // move into its record so the document text is saved atomically
+        // with the text it accompanies, and so it holds a fixed position
+        // in history that the provider's prefix cache can cover on every
+        // later turn. Only on shouldAdd — a retry re-sends an existing
+        // message that already carries its own attachments.
+        val sentManualMemoryIds = if (shouldAdd) {
+            manualMemoryIdsForSend.also { ids ->
+                if (messages.isNotEmpty()) MemoryAttachmentController.attachTo(messages.last(), ids)
+            }
+        } else emptyList()
+        var transferredPendingIncludes = false
+        if (shouldAdd) {
+            val attached = if (preparedTurn != null) {
+                pendingIncludes = arrayListOf()
+                preparedTurn.pendingIncludes.map { it.forSentMessage() }
+            } else {
+                consumePendingIncludesForSend()
+            }
+            if (attached.isNotEmpty() && messages.isNotEmpty()) {
+                messages[messages.size - 1][INCLUDES_KEY] = ChatInclude.listToJson(attached)
+                transferredPendingIncludes = true
+            }
+            refreshIncludeStrip()
+            refreshPersistentIncludeControls()
+        }
+        if (shouldAdd && (transferredPendingIncludes || sentManualMemoryIds.isNotEmpty())) {
+            val user = messages.lastOrNull() ?: return
+            saveAttachedTurn(user, sentManualMemoryIds)
+        } else {
+            saveSettings()
+        }
+    }
+
+    internal fun saveAttachedTurn(
+        user: HashMap<String, Any>, manual: List<String>
+    ): ChatStorageHealth.WriteOutcome {
+        MessageIdentity.ensure(listOf(user))
+        val id = MessageIdentity.idOf(user)
+        val sent = includesOf(user).mapTo(hashSetOf()) { it.id }
+        if (sent.isEmpty() && manual.isEmpty()) return saveSettings(synchronous = true)
+        val cid = chatId
+        val context = applicationContext
+        val prefs = preferences
+        return saveSettings(synchronous = true) { session, saved ->
+            val row = saved.firstOrNull { MessageIdentity.idOf(it) == id } ?: return@saveSettings
+            if (manual.isNotEmpty() && MemoryAttachmentController.fromMessage(row) == manual &&
+                MemoryAttachmentController.savedDraftIds(context, cid) == manual
+            ) {
+                if (session != null) session.completeManualMemoryDraft(manual)
+                else MemoryAttachmentController.completeSavedDraft(context, cid, manual)
+            }
+            if (sent.isEmpty()) return@saveSettings
+            val committed = ChatInclude.listFromJson(row[ChatActivity.INCLUDES_KEY]?.toString()).mapTo(hashSetOf()) { it.id }
+            // A later composer edit may already have replaced or extended the strip.
+            val stored = ChatInclude.listFromJson(prefs?.getPendingIncludes())
+            val keep = stored.filterNot { it.id in sent && it.id in committed }
+            if (keep.size != stored.size) {
+                prefs?.setPendingIncludes(if (keep.isEmpty()) "" else ChatInclude.listToJson(keep))
+            }
+        }
+    }
+
     internal fun parseMessage(
         message: String,
         shouldAdd: Boolean = true,
@@ -5157,44 +5310,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
 
             if (shouldAdd && !firstTurnCommitted) putMessage(m, false)
 
-            // Attachments waiting in the strip belong to THIS message: they
-            // move into its record so the document text is saved atomically
-            // with the text it accompanies, and so it holds a fixed position
-            // in history that the provider's prefix cache can cover on every
-            // later turn. Only on shouldAdd — a retry re-sends an existing
-            // message that already carries its own attachments.
-            val sentManualMemoryIds = if (shouldAdd) {
-                manualMemoryIdsForSend.also { ids ->
-                    if (messages.isNotEmpty()) MemoryAttachmentController.attachTo(messages.last(), ids)
-                }
-            } else emptyList()
-            var transferredPendingIncludes = false
-            if (shouldAdd) {
-                val attached = if (preparedTurn != null) {
-                    pendingIncludes = arrayListOf()
-                    preparedTurn.pendingIncludes.map { it.forSentMessage() }
-                } else {
-                    consumePendingIncludesForSend()
-                }
-                if (attached.isNotEmpty() && messages.isNotEmpty()) {
-                    messages[messages.size - 1][INCLUDES_KEY] = ChatInclude.listToJson(attached)
-                    transferredPendingIncludes = true
-                }
-                refreshIncludeStrip()
-                refreshPersistentIncludeControls()
-            }
-            val saveOutcome = saveSettings(synchronous = transferredPendingIncludes || sentManualMemoryIds.isNotEmpty())
-            if (shouldAdd && saveOutcome == ChatStorageHealth.WriteOutcome.OK) {
-                completeManualMemoryDraft(sentManualMemoryIds)
-            }
-            if (transferredPendingIncludes &&
-                saveOutcome == ChatStorageHealth.WriteOutcome.OK
-            ) {
-                // Commit the chat side first. If the process stops between
-                // these writes, loadPendingIncludes de-duplicates by include
-                // id; the document is never lost.
-                savePendingIncludes(synchronous = true)
-            }
+            saveTurnAttachments(shouldAdd, manualMemoryIdsForSend, preparedTurn)
 
             disableTurnControlsUnlessTheyAreStops()
             setGenerationProgressVisible(true)

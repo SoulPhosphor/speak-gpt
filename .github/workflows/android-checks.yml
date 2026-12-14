@@ -327,6 +327,8 @@ jobs:
           .github/scripts/emulator-suite.sh run-suite \
             org.teslasoft.assistant.conversation.reply.ReplyHandOffInstrumentedTest \
             org.teslasoft.assistant.ui.activities.ChatSessionContinuityInstrumentedTest \
+            org.teslasoft.assistant.ui.activities.QueuedTurnProcessTest#prepareQueuedTurn \
+            org.teslasoft.assistant.ui.activities.QueuedTurnProcessTest#recoverQueuedTurn \
             org.teslasoft.assistant.preferences.logstore.EncryptedLogStorageInstrumentedTest \
             org.teslasoft.assistant.ui.activities.StreamingReplySaveInstrumentedTest \
             org.teslasoft.assistant.ui.activities.ChatMessageDeleteInstrumentedTest \

@@ -13,6 +13,39 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.*
 
 class ChatHistoryWriteOrderTest {
+    @Test fun receiptReportsOnlyTheSnapshotThatActuallyCommitted() = runBlocking {
+        val storage = Storage().apply { failuresLeft = 2 }
+        val order = ChatHistoryWriteOrder(scheduler = null)
+        val receipt = ChatHistoryWriteOrder.Receipt()
+        order.saveInBackground(chat, order.claimWithReceipt(chat, receipt), rows("original"), false, storage.writer)
+        order.saveInBackground(chat, order.claim(chat), rows("replacement"), false, storage.writer)
+        assertFalse(receipt.result.isCompleted)
+        order.attemptNow(chat)
+        assertTrue(receipt.result.isCompleted)
+        assertEquals(rows("replacement"), receipt.result.await())
+        assertTrue(receipt.current())
+        order.discard(listOf(chat))
+        order.claim(chat)
+        assertFalse(receipt.current())
+    }
+
+    @Test fun withdrawalCancelsCleanupEvenIfTheRenamedWriteLaterSucceeds() {
+        for (action in listOf("delete", "restore", "rename")) {
+            val storage = Storage().apply { failuresLeft = 1 }
+            val order = ChatHistoryWriteOrder(scheduler = null)
+            val receipt = ChatHistoryWriteOrder.Receipt()
+            order.saveInBackground(chat, order.claimWithReceipt(chat, receipt), rows("old"), false, storage.writer)
+            when (action) {
+                "delete" -> order.discard(listOf(chat))
+                "restore" -> order.discardAll()
+                else -> order.rename(chat, "new")
+            }
+            assertTrue(receipt.result.isCancelled)
+            assertFalse(receipt.current())
+            if (action == "rename") assertEquals(listOf("old"), storage.stored["new"])
+        }
+    }
+
     @Test fun aQueuedRequestIsCancelledWhenItsChatOrChatSetIsRemoved() = runBlocking {
         for (wholeSet in listOf(false, true)) {
             val storage = Storage().apply { failuresLeft = 1 }

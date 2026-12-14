@@ -35,7 +35,19 @@ class ChatHistoryWriteOrder internal constructor(
         fun write(chatId: String, messages: List<HashMap<String, Any>>, bookmarkChanged: Boolean): Boolean
     }
 
+    // Receipts belong to the chat, not the replaceable Pending snapshot.
+    // Only a waiter retains the winning rows, never the idle order registry.
+    internal class Receipt {
+        internal val result = CompletableDeferred<List<HashMap<String, Any>>>()
+        internal var current: () -> Boolean = { false }
+    }
+
     private class State {
+        val receipts = mutableMapOf<Long, Receipt>()
+        fun cancelReceipts() {
+            receipts.values.forEach { it.result.cancel() }
+            receipts.clear()
+        }
         var claimed = 0L
         var written = 0L
         var pending: Pending? = null
@@ -68,6 +80,14 @@ class ChatHistoryWriteOrder internal constructor(
         s.claimed
     }
 
+    internal fun claimWithReceipt(chatId: String, receipt: Receipt): Long = synchronized(stateLock) {
+        val seq = claim(chatId)
+        val owner = state(chatId)
+        owner.receipts[seq] = receipt
+        receipt.current = { synchronized(stateLock) { states[chatId] === owner } }
+        seq
+    }
+
     /** Storage-side read/modify/write callers use this after their read. A
      * deletion queued during that read takes precedence and they retry from
      * its newer snapshot instead of acknowledging a stale transformation. */
@@ -85,6 +105,7 @@ class ChatHistoryWriteOrder internal constructor(
         seq: Long,
         succeeded: (T) -> Boolean,
         stillWanted: () -> Boolean = { true },
+        committedRows: List<HashMap<String, Any>>? = null,
         write: () -> T
     ): T? =
         synchronized(ChatPreferences.CHAT_LIST_LOCK) {
@@ -97,6 +118,14 @@ class ChatHistoryWriteOrder internal constructor(
             if (succeeded(result)) synchronized(stateLock) {
                 val s = state(chatId)
                 if (seq > s.written) s.written = seq
+                if (s.receipts.isNotEmpty()) {
+                    val ready = s.receipts.keys.filter { it <= seq }
+                    for (number in ready) {
+                        val receipt = s.receipts.remove(number)!!
+                        if (committedRows == null) receipt.result.cancel()
+                        else receipt.result.complete(committedRows)
+                    }
+                }
                 if ((s.pending?.seq ?: Long.MAX_VALUE) <= seq) {
                     s.pending = null
                     s.saved.complete(Unit)
@@ -168,7 +197,7 @@ class ChatHistoryWriteOrder internal constructor(
         val outcome = try {
             // Re-checked under the lock: a chat deletion or rename that came
             // after this snapshot was picked up withdraws it.
-            writeIfNewest(chatId, pending.seq, { it }, stillWanted = {
+            writeIfNewest(chatId, pending.seq, { it }, committedRows = pending.messages, stillWanted = {
                 synchronized(stateLock) { states[chatId]?.pending === pending }
             }) {
                 pending.writer.write(chatId, pending.messages, pending.bookmarkChanged)
@@ -234,6 +263,7 @@ class ChatHistoryWriteOrder internal constructor(
     fun discard(chatIds: Collection<String>) = synchronized(ChatPreferences.CHAT_LIST_LOCK) {
         synchronized(stateLock) {
             chatIds.forEach { id -> states.remove(id)?.let {
+                it.cancelReceipts()
                 it.withdrawn = true
                 it.saved.cancel()
             } }
@@ -243,7 +273,11 @@ class ChatHistoryWriteOrder internal constructor(
     /** The whole chat set was replaced; every kept snapshot is obsolete. */
     fun discardAll() = synchronized(ChatPreferences.CHAT_LIST_LOCK) {
         synchronized(stateLock) {
-            states.values.forEach { it.withdrawn = true; it.saved.cancel() }
+            states.values.forEach {
+                it.cancelReceipts()
+                it.withdrawn = true
+                it.saved.cancel()
+            }
             states.clear()
         }
     }
@@ -253,6 +287,8 @@ class ChatHistoryWriteOrder internal constructor(
         if (oldId == newId) return@synchronized
         synchronized(stateLock) {
             states.remove(oldId)?.let { moved ->
+                // Old-id cleanup must not reach a different chat after a rename.
+                moved.cancelReceipts()
                 // An attempt queued under the old id finds nothing to write.
                 moved.pending?.scheduled = false
                 states[newId] = moved
