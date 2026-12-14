@@ -17,6 +17,7 @@ import org.teslasoft.assistant.preferences.MessageCompletionState
 import org.teslasoft.assistant.usage.TokenPricingCatalog
 import java.time.Duration
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import org.teslasoft.assistant.preferences.ChatPreferences
@@ -29,16 +30,52 @@ class ParallelReplyRunsTest {
     private val app: Context get() = RuntimeEnvironment.getApplication()
     private fun id() = UUID.randomUUID().toString()
 
-    private fun lookupWhileBackupHoldsStorage(chatId: String): ParallelReplyRuns.Entry? {
-        val renderer = Executors.newSingleThreadExecutor()
-        return try {
+    // Keep screen callbacks on the test main thread. If the caller blocks,
+    // the holder releases on timeout and reports that it had to do so.
+    private fun <T> duringBackup(action: () -> T): T {
+        val holder = Executors.newSingleThreadExecutor()
+        val acquired = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val releasedByCaller = holder.submit<Boolean> {
             synchronized(ChatPreferences.CHAT_LIST_LOCK) {
-                renderer.submit<ParallelReplyRuns.Entry?> { ParallelReplyRuns.find(chatId) }
-                    .get(2, TimeUnit.SECONDS)
+                acquired.countDown()
+                release.await(2, TimeUnit.SECONDS)
             }
+        }
+        try {
+            assertTrue(acquired.await(2, TimeUnit.SECONDS))
+            return action()
         } finally {
-            renderer.shutdownNow()
-            renderer.awaitTermination(2, TimeUnit.SECONDS)
+            release.countDown()
+            holder.shutdown()
+            assertTrue("screen waited for chat storage", releasedByCaller.get(3, TimeUnit.SECONDS))
+        }
+    }
+
+    private class Screen(private val store: ParallelGroupPersistence? = null) : ParallelScreenLink {
+        override val persistence get() = requireNotNull(store)
+        override val conversationOwner get() = null
+        override suspend fun confirmImage(request: ParallelRequest, prompt: String) = false
+        var deleted: ResponseGroupTarget? = null
+        override fun keepsAfterClose(target: ResponseGroupTarget) = target == deleted
+        override fun keepsAnyAfterClose() = deleted != null
+        val installed = mutableListOf<ResponseGroup>()
+        override fun install(groups: Collection<ResponseGroup>): List<Int> {
+            installed.addAll(groups)
+            return emptyList()
+        }
+    }
+
+    @Test fun closingWithoutRequestsDoesNotWaitForBackup() {
+        duringBackup { ParallelReplyRuns.unlink(id(), Screen(), false) }
+    }
+
+    @Test fun openingWithoutRequestsStillChecksTheReadDuringBackup() {
+        val chatId = id()
+        val screen = Screen()
+        duringBackup {
+            assertNull(ParallelReplyRuns.link(chatId, screen) { false })
+            assertEquals(emptySet<String>(), ParallelReplyRuns.link(chatId, screen) { true })
         }
     }
 
@@ -82,9 +119,40 @@ class ParallelReplyRunsTest {
                 release.await()
             } }, { TokenPricingCatalog(it.assignment.modelId) })
         }
-        assertSame(entry, lookupWhileBackupHoldsStorage(chatId))
+        assertSame(entry, duringBackup { ParallelReplyRuns.find(chatId) })
         val target = ResponseGroupTarget(chatId, group.assistantMessageId, group.groupId)
         val run = runBlocking { entry.coordinator.dispatch(chatId, group) {} }
+        val first = Screen(store)
+        val replacement = Screen(store)
+        val unrelated = id()
+        val expected = setOf(group.assistantMessageId)
+        duringBackup {
+            assertEquals(emptySet<String>(), ParallelReplyRuns.link(unrelated, first) { true })
+            ParallelReplyRuns.unlink(unrelated, first, false)
+            assertNull(entry.screen)
+            assertEquals(expected, ParallelReplyRuns.link(chatId, first) { true })
+        }
+        duringBackup { ParallelReplyRuns.unlink(chatId, first, keepsWriting = true) }
+        assertSame(first, entry.screen)
+        assertFalse(entry.screenOpen)
+        entry.writtenWithoutScreen[group.assistantMessageId] = group
+        duringBackup {
+            assertNull(ParallelReplyRuns.link(chatId, replacement) { false })
+            assertTrue(replacement.installed.isEmpty())
+            assertSame(first, entry.screen)
+            assertEquals(expected, ParallelReplyRuns.link(chatId, replacement) { true })
+        }
+        assertEquals(listOf(group), replacement.installed)
+        assertTrue(entry.writtenWithoutScreen.isEmpty())
+        first.deleted = target
+        duringBackup {
+            repeat(2) { ParallelReplyRuns.unlink(chatId, first, false) }
+            assertSame(replacement, entry.screen)
+            assertTrue(entry.screenOpen)
+            assertSame(first, entry.closedScreens.single())
+            ParallelReplyRuns.unlink(chatId, replacement, false)
+        }
+        assertNull(entry.screen)
         // No screen shows the chat; the request's final save fails.
         store.failing = true
         release.complete(Unit)
@@ -96,22 +164,39 @@ class ParallelReplyRunsTest {
         assertTrue(store.read(target).slots.all { it.versions.single().fields["state"] == MessageCompletionState.STREAMING })
 
         // A screen reopening now leaves that reply's row alone: its save is still on its way.
-        val reopened = object : ParallelScreenLink {
-            override val persistence: ParallelGroupPersistence get() = store
-            override val conversationOwner: org.teslasoft.assistant.conversation.voice.SessionOwner? get() = null
-            override suspend fun confirmImage(request: ParallelRequest, prompt: String) = false
-            override fun keepsAfterClose(target: ResponseGroupTarget) = false
-            override fun keepsAnyAfterClose() = false
-            override fun install(groups: Collection<ResponseGroup>) = emptyList<Int>()
+        val reopened = Screen(store)
+        duringBackup {
+            assertEquals(setOf(group.assistantMessageId), ParallelReplyRuns.link(chatId, reopened) { true })
         }
-        assertEquals(setOf(group.assistantMessageId), ParallelReplyRuns.link(chatId, reopened) { true })
-        ParallelReplyRuns.unlink(chatId, reopened, keepsWriting = false)
+        duringBackup { ParallelReplyRuns.unlink(chatId, reopened, keepsWriting = false) }
 
         store.failing = false
         waitFor { ParallelReplyRuns.find(chatId) == null }
         store.read(target).slots.forEach { slot ->
             assertEquals(MessageCompletionState.DONE, slot.versions.single().fields["state"])
             assertEquals("the whole answer", slot.versions.single().fields["message"])
+        }
+    }
+
+    @Test fun renameAndWithdrawalCannotLeaveAStaleScreenLinked() {
+        val old = id()
+        val renamed = id()
+        val screen = Screen()
+        val entry = ParallelReplyRuns.obtain(app, old) { created ->
+            ParallelRequestCoordinator(created.owner, created.persistence, { _, _ -> null },
+                { error("unexpected transport") }, { error("unexpected pricing") })
+        }
+        val registry = org.teslasoft.assistant.conversation.reply.ReplyRunRegistry
+        val stamp = registry.capture(renamed)
+        ParallelReplyRuns.link(old, screen) { true }
+        ParallelChatScopes.rename(old, renamed)
+        duringBackup {
+            assertEquals(emptySet<String>(), ParallelReplyRuns.link(old, Screen()) { true })
+            assertSame(entry, ParallelReplyRuns.find(renamed))
+            ParallelReplyRuns.unlink(old, screen, false)
+            assertNull(entry.screen)
+            assertNull(ParallelReplyRuns.find(renamed))
+            assertNull(ParallelReplyRuns.link(renamed, Screen()) { registry.isCurrent(renamed, stamp) })
         }
     }
 
