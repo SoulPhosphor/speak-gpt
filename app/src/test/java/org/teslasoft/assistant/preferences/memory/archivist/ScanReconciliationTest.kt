@@ -4,6 +4,9 @@
  **************************************************************************/
 package org.teslasoft.assistant.preferences.memory.archivist
 
+import java.time.Instant
+import java.time.ZoneId
+import org.teslasoft.assistant.preferences.memory.scan.ScanMessage
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -581,20 +584,51 @@ class ScanReconciliationTest {
 
     // ---- Supporting wording and on-device ranking ----
 
-    @Test fun supportingWordingIsTheNewestPassagesWithinTheAllowanceInChatOrder() {
-        val texts = mapOf("a" to "Earliest message text.", "b" to "Middle message.", "c" to "Latest " + "word ".repeat(200))
-        val wording = ScanFilingWording.of(
-            listOf(PassageRef("a", 0, 22), PassageRef("b", 0, 15), PassageRef("c", 0, texts.getValue("c").length)),
-            texts, maxTokens = 40
-        )
-        assertFalse(wording.contains("Earliest"))
-        assertTrue(wording.endsWith("word"))
-        assertTrue(org.teslasoft.assistant.preferences.includes.IncludeTextPolicy.estimateTokens(wording) <= 40)
-        // A passage whose message is gone or shorter is skipped, not invented.
-        assertEquals("", ScanFilingWording.of(listOf(PassageRef("x", 0, 5), PassageRef("a", 0, 999)), texts, 40))
-        // Cutting never splits a character, even with almost no room.
-        assertEquals("", ScanFilingWording.keepEnd("ab\uD83D\uDE00", 1))
-        assertEquals("\uD83D\uDE00", ScanFilingWording.keepEnd("ab \uD83D\uDE00", 2))
+    @Test fun middleCorrectionSurvivesCheckpointAndReachesTheComparison() = runBlocking {
+        val fixture = ScannerEvaluationFixtures.cases.single { it.id == "middle-correction" }
+        val rows = fixture.rows
+        val parsed = ArchivistResponseParser.parse("""{"memories":[
+            {"scope":"real_life","content":"Observatory duty is now Sunday mornings.","messages":[41,1]},
+            {"scope":"real_life","content":"Ordered a brass knob.","messages":[11]}
+        ]}""", fixture.protocol)
+        val working = WorkingDrafts().applying(SectionDraftChanges(newDrafts = parsed.memories, rows = rows))
+        val payloads = working.drafts.map(WorkingDrafts::payload)
+        assertFalse(payloads.first().contains(rows[40].text))
+        val restored = WorkingDrafts.restore(payloads, working.nextId)
+        assertEquals(listOf(rows[10].messageId), restored.drafts.last().sources.map { it.messageId })
+        val proposal = restored.drafts.first()
+        val wording = ScanFilingWording(rows.map {
+            ScanMessage(it.messageId, it.messageNumber, it.role, it.text, true, null,
+                Instant.parse("2026-01-10T02:00:00Z").toEpochMilli(), null, "f")
+        }, ZoneId.of("America/Chicago"))
+        val saved = memory("m1", "Observatory duty is Saturday mornings.")
+        var comparisons = 0
+        val plan = ScanFilingPlanner(
+            currentMemory = { CurrentMemory(saved, "hash") },
+            wordingOf = { _, budget -> wording.of(proposal.sources, budget) },
+            compare = { pairs ->
+                comparisons++
+                val evidence = pairs.single().wording
+                assertEquals("[2026-01-09 | user] ${rows[0].text}\n[2026-01-09 | user] ${rows[40].text}", evidence)
+                assertTrue(ScanComparisonRequest.render(pairs).data.contains("confirmed Sunday mornings"))
+                emptySet()
+            }, rank = { _, _ -> emptyList() }
+        ).plan(listOf(draft(1, proposal.memory.content, listOf(meaning("m1", 1f)))), 0)
+        assertEquals(1, comparisons)
+        assertEquals(listOf(1), plan.units.flatten())
+        assertEquals(listOf("m1"), plan.memoryLinks[1])
+    }
+
+    @Test fun partialEvidenceIsNeverPresentedAsComplete() {
+        val a = ScanMessage("a", 1L, "assistant", "Maybe?", true, null, null, null, "f")
+        val b = a.copy(id = "b", number = 2L, role = "user", text = "It arrived!")
+        val refs = listOf(PassageRef("a", 0, 6), PassageRef("b", 0, 11))
+        val wording = ScanFilingWording(listOf(a, b))
+        assertEquals("[date unknown | assistant] Maybe?\n[date unknown | user] It arrived!", wording.of(refs, 40))
+        assertEquals("", wording.of(refs, 5))
+        assertEquals("", ScanFilingWording(listOf(a)).of(refs, 40))
+        assertEquals("", ScanFilingWording(listOf(a, b.copy(eligible = false))).of(refs, 40))
+        assertEquals("", ScanFilingWording(listOf(a, b.copy(text = "short"))).of(refs, 40))
     }
 
     @Test fun incompleteOrConflictingComparisonsCannotSuppressUpdates() = runBlocking {

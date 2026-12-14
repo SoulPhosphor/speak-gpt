@@ -12,6 +12,7 @@ import org.junit.Test
 import org.teslasoft.assistant.preferences.memory.archivist.ArchivistResponseParser.DraftMemory
 import org.teslasoft.assistant.preferences.memory.archivist.ArchivistResponseParser.RawDraftEdit
 import org.teslasoft.assistant.preferences.memory.scan.ScanCheckpoint
+import org.teslasoft.assistant.preferences.memory.scan.ScanSourceRow
 
 /** Stage 6B.1: scan-local working drafts, their validated edits and repair. */
 class ArchivistWorkingDraftsTest {
@@ -32,7 +33,9 @@ class ArchivistWorkingDraftsTest {
 
     private fun ref(id: String, start: Int = 0, end: Int = 10) = PassageRef(id, start, end)
 
-    private fun section(n: Int) = listOf(ref("m$n"))
+    private fun section(n: Int) = listOf(
+        ScanSourceRow("chat", "m$n", n.toLong(), "user", 0, 10, "0123456789", null, null)
+    )
 
     private fun edit(vararg refs: String, content: String, type: String? = null, tags: List<String>? = null) =
         RawDraftEdit(refs.toList(), content, type, tags)
@@ -49,18 +52,18 @@ class ArchivistWorkingDraftsTest {
         edits: List<RawDraftEdit> = emptyList(),
         withdrawals: List<String> = emptyList(),
         newDrafts: List<DraftMemory> = emptyList(),
-        sources: List<PassageRef> = emptyList(),
+        rows: List<ScanSourceRow> = emptyList(),
         repair: suspend (List<String>) -> Pair<List<RawDraftEdit>, List<String>>? = noRepair
     ): SectionDraftChanges = runBlocking {
         val (ops, unresolved) = WorkingDraftEdits.resolve(
             edits, withdrawals, shown(drafts), drafts.drafts.map { it.id }.toSet(),
             WorkingDraftEdits.samePlacement(drafts), repair
         )
-        SectionDraftChanges(ops, unresolved.first, newDrafts, sources, unresolved.second)
+        SectionDraftChanges(ops, unresolved.first, newDrafts, rows, unresolved.second)
     }
 
     private fun start(vararg contents: String): WorkingDrafts =
-        WorkingDrafts().applying(SectionDraftChanges(newDrafts = contents.map { memory(it) }, sources = section(1)))
+        WorkingDrafts().applying(SectionDraftChanges(newDrafts = contents.map { memory(it).copy(citedMessages = listOf(1L)) }, rows = section(1)))
 
     @Test fun aLateReplyCorrectsAnEarlyProvisionalDraftInsteadOfAddingAnother() {
         // Section 1: still waiting to hear back.
@@ -69,8 +72,8 @@ class ArchivistWorkingDraftsTest {
         val late = early.applying(
             changes(
                 early,
-                edits = listOf(edit("D1", content = "Applied to the library and, after waiting six weeks, was offered the job.")),
-                sources = section(9)
+                edits = listOf(edit("D1", content = "Applied to the library and, after waiting six weeks, was offered the job.").copy(citedMessages = listOf(9L))),
+                rows = section(9)
             )
         )
         val only = late.drafts.single()
@@ -91,7 +94,7 @@ class ArchivistWorkingDraftsTest {
                 edits = listOf(edit("D1", "d4", content = "Has a collie named Juniper")),
                 withdrawals = listOf("D3"),
                 newDrafts = listOf(memory("Started pottery classes")),
-                sources = section(2)
+                rows = section(2)
             )
         )
         assertEquals(listOf(1, 2, 5, 6), after.drafts.map { it.id })
@@ -259,7 +262,7 @@ class ArchivistWorkingDraftsTest {
 
     @Test fun anExactRepeatMergesIntoTheExistingDraft() {
         val drafts = start("Likes oolong")
-        val after = drafts.applying(SectionDraftChanges(newDrafts = listOf(memory("Likes oolong", tags = listOf("tea"))), sources = section(4)))
+        val after = drafts.applying(SectionDraftChanges(newDrafts = listOf(memory("Likes oolong", tags = listOf("tea")).copy(citedMessages = listOf(4L))), rows = section(4)))
         assertEquals(1, after.drafts.size)
         assertEquals(listOf("tea"), after.drafts.single().memory.tags)
         assertEquals(listOf(ref("m1"), ref("m4")), after.drafts.single().sources)
@@ -277,7 +280,7 @@ class ArchivistWorkingDraftsTest {
         // as an uninterrupted one.
         val next = SectionDraftChanges(
             operations = listOf(DraftOperation.Edit(listOf(3), "April, then June", null, null)),
-            newDrafts = listOf(memory("Bought boxes")), sources = section(5)
+            newDrafts = listOf(memory("Bought boxes")), rows = section(5)
         )
         assertEquals(withAlternative.applying(next), restored.applying(next))
     }
@@ -290,12 +293,30 @@ class ArchivistWorkingDraftsTest {
         assertEquals(6, restored.nextId)
     }
 
-    @Test fun sourcesAreBoundedKeepingTheFirstAndLatest() {
-        val many = (1..100).map { ref("m$it") }
-        val bounded = WorkingDrafts.boundedSources(many)
-        assertEquals(WorkingDrafts.MAX_SOURCES_PER_DRAFT, bounded.size)
-        assertEquals(ref("m1"), bounded.first())
-        assertEquals(ref("m100"), bounded.last())
+    @Test fun incompleteEvidenceNeverFallsBackToOldOrSampledPassages() {
+        assertTrue(WorkingDrafts.boundedSources((1..100).map { ref("m$it") }).isEmpty())
+        val early = start("Still waiting for the letter.")
+        val legacy = WorkingDrafts.payload(early.drafts.single()).replace("cited_sources", "sources")
+        assertTrue(WorkingDrafts.restore(listOf(legacy), 2).drafts.single().sources.isEmpty())
+        for (citations in listOf("[]", "[9,99]", "[9,1.5]", "[9,\"1\"]", "[1]")) {
+            val edits = ArchivistResponseParser.parseDraftOperations(
+                """{"draft_edits":[{"replaces":["D1"],"content":"The letter arrived.","messages":$citations}]}"""
+            ).first
+            val updated = early.applying(changes(early, edits = edits, rows = section(9))).drafts.single()
+            assertEquals("The letter arrived.", updated.memory.content)
+            assertTrue(updated.sources.isEmpty())
+        }
+    }
+
+    @Test fun editCitesOnlyTheReadFragmentOfTheLetterUpdate() {
+        val early = start("Waiting for the letter.")
+        val rows = section(8) + section(9).single().slice(2, 8) + section(10)
+        val edits = ArchivistResponseParser.parseDraftOperations(
+            """{"draft_edits":[{"replaces":["D1"],"content":"The letter arrived.","messages":[9]}]}"""
+        ).first
+        val updated = early.applying(changes(early, edits = edits, rows = rows))
+        assertEquals(listOf(ref("m1"), ref("m9", 2, 8)), updated.drafts.single().sources)
+        assertEquals(updated, WorkingDrafts.restore(updated.drafts.map(WorkingDrafts::payload), 2))
     }
 
     @Test fun theCheckpointCarriesTheNextDraftId() {

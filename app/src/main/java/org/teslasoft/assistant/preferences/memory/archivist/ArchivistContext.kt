@@ -175,7 +175,10 @@ object ArchivistRuntimeProtocol {
     internal const val OUTPUT_CONTRACT =
         "Return at least one of these arrays and no other top-level fields. Omit unused arrays. " +
             "If nothing qualifies, return {\"memories\":[]}. An empty object is invalid. " +
-            "Use at most 40 memories and 5 model rules per answer."
+            "Use at most 40 memories and 5 model rules per answer. " +
+            "In each memories and draft_edits object include a messages array of the few numbered " +
+            "new messages supporting that specific wording, e.g. \"messages\":[12,14]. Include the " +
+            "decisive correction or outcome. Never cite earlier context, unrelated messages or guesses."
     /** Owner-approved AI-facing wording (Stage 6B.3, 2026-11-22): what the
      *  status of each supplied existing memory means. */
     const val EXISTING_STATUS_INSTRUCTION =

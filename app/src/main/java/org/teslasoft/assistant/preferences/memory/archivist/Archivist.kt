@@ -1736,7 +1736,6 @@ object Archivist {
         var shownRecords: Map<String, MemoryRecord> = emptyMap()
         val companionName = scene.companionId?.let { store.getCompanion(it)?.currentName }
         val sectionOnly = ArchivistPrompt.userMessage(chatName, companionName, rows)
-        val sources = rows.map { PassageRef(it.messageId, it.start, it.end) }
 
         val protocol: ArchivistRequestProtocol?
         val requestSystemPrompt: String
@@ -1933,7 +1932,7 @@ object Archivist {
                         operations = operations,
                         alternatives = unresolved.first,
                         newDrafts = parsed.memories,
-                        sources = sources,
+                        rows = rows,
                         failedEdits = unresolved.second,
                         unresolvedIds = unresolvedIds,
                         shownMemoryIds = protocol.memories.map { it.memory.stableId }
@@ -2310,13 +2309,13 @@ object Archivist {
                 eligibleMemoryIds = eligibleFor(d.memory.scene)
             )
         }
-        val textById = messages.associate { it.id to it.text }
+        val wording = ScanFilingWording(messages)
         val planner = ScanFilingPlanner(
             currentMemory = { id ->
                 store.getMemory(id)?.let { CurrentMemory(it, MemoryStore.draftRejectionHash(it.content)) }
             },
             wordingOf = { draftId, maxTokens ->
-                ScanFilingWording.of(workingById[draftId]?.sources.orEmpty(), textById, maxTokens)
+                wording.of(workingById[draftId]?.sources.orEmpty(), maxTokens)
             },
             compare = { pairs ->
                 val rendered = ScanComparisonRequest.render(pairs)

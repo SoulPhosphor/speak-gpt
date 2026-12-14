@@ -80,7 +80,8 @@ object ArchivistResponseParser {
         val unresolvedTargetReference: Boolean = false,
         /** The exact stamped scene of the request that produced this draft. */
         val scene: ArchivistSceneContext? = null,
-        val companionCategory: String = "history"
+        val companionCategory: String = "history",
+        val citedMessages: List<Long> = emptyList()
     )
 
     data class DraftRule(val text: String)
@@ -133,7 +134,8 @@ object ArchivistResponseParser {
         /** A new Type id, or null to keep the draft's Type. */
         val typeId: String?,
         /** New tags, or null (absent or empty) to keep the draft's tags. */
-        val tags: List<String>?
+        val tags: List<String>?,
+        val citedMessages: List<Long> = emptyList()
     ) : ReferencedEdit
 
     /** Defensive bounds on working-draft operations in one response. */
@@ -308,6 +310,7 @@ object ArchivistResponseParser {
                         targetIds = resolvedTargets,
                         relatedExistingMemoryIds = relatedIds,
                         unresolvedTargetReference = unresolvedTarget,
+                        citedMessages = citations(o),
                         scene = protocol?.scene
                     )
                 )
@@ -364,6 +367,19 @@ object ArchivistResponseParser {
     fun parseDraftOperations(raw: String): Pair<List<RawDraftEdit>, List<String>> =
         readDraftOperations(JSONObject(extractJsonObject(raw)))
 
+    // An invalid citation invalidates the support, never the proposed memory.
+    private fun citations(row: JSONObject): List<Long> {
+        val numbers = row.optJSONArray("messages") ?: return emptyList()
+        if (numbers.length() !in 1..WorkingDrafts.MAX_SOURCES_PER_DRAFT) return emptyList()
+        return List(numbers.length()) { index ->
+            when (val number = numbers.opt(index)) {
+                is Int -> number.toLong()
+                is Long -> number
+                else -> return emptyList()
+            }
+        }.distinct()
+    }
+
     private fun readDraftOperations(json: JSONObject): Pair<List<RawDraftEdit>, List<String>> {
         val edits = ArrayList<RawDraftEdit>()
         json.optJSONArray("draft_edits")?.let { arr ->
@@ -380,7 +396,8 @@ object ArchivistResponseParser {
                         // A copied example's blank Type or empty tags never
                         // clear what the draft already has.
                         typeId = o.optString("type_id").trim().ifEmpty { null }?.takeIf { it != "null" },
-                        tags = readTags(o)?.takeIf { it.isNotEmpty() }
+                        tags = readTags(o)?.takeIf { it.isNotEmpty() },
+                        citedMessages = citations(o)
                     )
                 )
             }
