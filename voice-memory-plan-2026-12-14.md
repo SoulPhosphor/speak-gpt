@@ -40,10 +40,18 @@ December 14, 2026 · Based on main at `775ccb7` · Investigation and proposed wo
 
 ### Instructions for the Next Agent
 
-1. Read this file from the documentation branch and [the storage checkpoint](chat-storage-and-backup-plan.md). Fetch current origin/main for code. Verify symbols again and record any intervening fixes before editing. Paths below are relative to app/src/main/java/org/teslasoft/assistant unless stated otherwise.
+1. Fetch the latest `origin/main` and read this file there. Read [the storage checkpoint](chat-storage-and-backup-plan.md) when working with saves, backups or recovery. Verify symbols again and record any intervening fixes before editing. Paths below are relative to app/src/main/java/org/teslasoft/assistant unless stated otherwise.
 2. Keep each change focused. Reuse a relevant reproduction or baseline when available. Use synthetic chats, local audio, fake reply flows, dummy credentials and disposable test storage. Never send a paid request or exercise recovery on an owner's files. No additional production logging is assumed.
 3. Keep the current Beta identity, existing chat design, encryption, chat and message IDs, scanner evidence and correction protections, draft ownership, cancellation and restore guards. Avoid a bulk rewrite of ChatActivity or ChatSession. Extract a small helper only when the test demonstrates its responsibility.
 4. Verify the fix and the affected safeguards using the scope rules above. List what actually ran, failures, unresolved risks and before/after measurements. Label each finding confirmed, disproved or still open and add the relevant commit. Keep the device, fixture and build comparable. A passing short emulator test cannot establish Pixel performance while gaming.
+
+### End Each Session With a Handoff
+
+Update the assigned entry in this document with the date, status, relevant PR or commit, what was verified and what remains uncertain. Keep results separate from proposed work. If the work is still pending, give the exact resume point. Do not mark it complete until verified.
+
+In the final reply, explain in plain English what changed for someone using the app, any tradeoffs and how confident the evidence is. Recommend **one next task** and rate its technical difficulty **Easy, Moderate or Hard** with a short reason. Explain the risk separately from the difficulty. If this task is unfinished, continuing it takes priority over a new one.
+
+Provide a ready-to-paste prompt for the next session. Include SoulPhosphor/speak-gpt, latest origin/main, the relevant section and code path, the remaining goal, what to preserve, and the smallest useful verification. State what already passed so the next agent can reuse it. Do not assume the owner can translate technical findings into implementation instructions. Keep future work separate from the current assignment.
 
 ## Priority Repairs
 
