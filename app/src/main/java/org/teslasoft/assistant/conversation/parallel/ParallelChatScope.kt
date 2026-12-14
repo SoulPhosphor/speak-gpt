@@ -12,7 +12,7 @@ internal class ParallelChatScope(val initialId: String) {
         require(value.chatId == initialId || value.chatId == currentId) { "conversation_scope" }
         return value.copy(chatId = currentId)
     }
-    fun rename(old: String, new: String) { if (currentId == old) currentId = new }
+    @Synchronized fun rename(old: String, new: String) { if (currentId == old) currentId = new }
 }
 
 /** Only an explicitly committed legacy cross-ID rename moves these live scopes. */

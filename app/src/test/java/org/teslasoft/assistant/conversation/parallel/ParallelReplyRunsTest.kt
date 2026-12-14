@@ -132,6 +132,7 @@ class ParallelReplyRunsTest {
             assertNull(entry.screen)
             assertEquals(expected, ParallelReplyRuns.link(chatId, first) { true })
         }
+        first.deleted = target
         duringBackup { ParallelReplyRuns.unlink(chatId, first, keepsWriting = true) }
         assertSame(first, entry.screen)
         assertFalse(entry.screenOpen)
@@ -144,7 +145,7 @@ class ParallelReplyRunsTest {
         }
         assertEquals(listOf(group), replacement.installed)
         assertTrue(entry.writtenWithoutScreen.isEmpty())
-        first.deleted = target
+        assertSame(first, entry.closedScreens.single())
         duringBackup {
             repeat(2) { ParallelReplyRuns.unlink(chatId, first, false) }
             assertSame(replacement, entry.screen)
