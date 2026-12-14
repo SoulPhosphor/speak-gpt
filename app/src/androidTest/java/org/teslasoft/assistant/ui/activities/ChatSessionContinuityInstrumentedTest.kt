@@ -144,7 +144,8 @@ class ChatSessionContinuityInstrumentedTest {
     @Test fun queuedTurnKeepsRecoverableAttachmentsUntilHistoryLands() {
         val order = ChatHistoryWriteOrder.shared
         val drafts = app.getSharedPreferences("pending_memory_attachments", Context.MODE_PRIVATE)
-        for (sameChat in listOf(false, true)) {
+        for (scenario in listOf("other", "same", "replace", "withdraw")) {
+            val sameChat = scenario != "other"
             val id = storedChat()
             val b = session(id)
             val a = if (sameChat) b else session(storedChat())
@@ -166,9 +167,39 @@ class ChatSessionContinuityInstrumentedTest {
                     assertTrue(order.hasPending(id))
                     assertEquals(original, historyJson(id))
                     assertTrue(disk.contentEquals(historyFile.readBytes()))
-                    order.discard(listOf(id, a.chatId))
-                    assertFalse(b.preferences!!.getPendingIncludes().contains("turn-document"))
-                    assertTrue(MemoryAttachmentController.savedDraftIds(app, id).isEmpty())
+                    onMain { b.loadPendingIncludes() }
+                    assertTrue(b.preferences!!.getPendingIncludes().contains("turn-document"))
+                    assertEquals(listOf("memory-one"), MemoryAttachmentController.savedDraftIds(app, id))
+                    if (scenario == "withdraw") {
+                        order.discard(listOf(id))
+                        val reopened = session(id)
+                        onMain { reopened.loadPendingIncludes() }
+                        assertEquals("turn-document", reopened.pendingIncludes.single().id)
+                        assertEquals(original, historyJson(id))
+                        assertEquals(listOf("memory-one"), MemoryAttachmentController.savedDraftIds(app, id))
+                    } else if (scenario == "replace") {
+                        onMain {
+                            b.pendingIncludes.add(pdf("new-draft"))
+                            assertTrue(b.savePendingIncludes(synchronous = true))
+                            drafts.edit().putString(id, """["new-memory"]""").commit()
+                            b.messages.add(row("next row", true))
+                            b.saveSettingsInBackground()
+                        }
+                        assertTrue(b.preferences!!.getPendingIncludes().contains("turn-document"))
+                    }
+                }
+                if (scenario != "withdraw") {
+                    order.attemptNow(id)
+                    waitFor("committed draft cleanup") {
+                        !order.hasPending(id) && !b.preferences!!.getPendingIncludes().contains("turn-document") &&
+                            "memory-one" !in MemoryAttachmentController.savedDraftIds(app, id)
+                    }
+                    val sent = stored(id).single { row -> b.includesOf(row).any { it.id == "turn-document" } }
+                    assertEquals(listOf("memory-one"), MemoryAttachmentController.fromMessage(sent))
+                    if (scenario == "replace") {
+                        assertEquals(listOf("new-memory"), MemoryAttachmentController.savedDraftIds(app, id))
+                        assertEquals("new-draft", ChatInclude.listFromJson(b.preferences!!.getPendingIncludes()).single().id)
+                    }
                 }
             } finally {
                 drafts.edit().remove(id).commit()
@@ -203,11 +234,18 @@ class ChatSessionContinuityInstrumentedTest {
                         assertTrue(b.commitSentPdfUpdate(changed))
                         b.maybeDeletePdfBytes(doc)
                     }
-                    waitFor("premature deletion") { !bytes.exists() && !fallback.exists() }
+                    assertTrue(bytes.exists() && fallback.exists())
                     assertEquals(original, historyJson(id))
                     assertTrue(disk.contentEquals(historyFile.readBytes()))
                     assertTrue(ChatHistoryWriteOrder.shared.hasPending(id))
+                    onMain { b.saveSettingsInBackground() }
                 }
+                ChatHistoryWriteOrder.shared.attemptNow(id)
+                waitFor("committed PDF cleanup") { !bytes.exists() && !fallback.exists() }
+                assertFalse(ChatHistoryWriteOrder.shared.hasPending(id))
+                val persisted = b.includesOf(stored(id).first()).single()
+                assertEquals(if (condense) IncludeForm.CONDENSED else IncludeForm.ARTIFACT, persisted.form)
+                assertFalse(persisted.hasLivePdfBytes())
             } finally {
                 ChatHistoryWriteOrder.shared.discard(listOf(id))
                 PdfAttachmentStore.deleteChatPdfs(app, id)
@@ -448,5 +486,65 @@ class ChatSessionContinuityInstrumentedTest {
         val output: ParcelFileDescriptor = instrumentation.uiAutomation.executeShellCommand(command)
         FileInputStream(output.fileDescriptor).use { it.readBytes() }
         output.close()
+    }
+}
+
+// Android Checks runs these methods in separate instrumentation processes.
+// Keep the writer refusing all attempts until the first process exits.
+@RunWith(AndroidJUnit4::class)
+@org.junit.FixMethodOrder(org.junit.runners.MethodSorters.NAME_ASCENDING)
+class QueuedTurnProcessTest {
+    private val runner = InstrumentationRegistry.getInstrumentation()
+    private val app = runner.targetContext.applicationContext
+    private val marker = app.getSharedPreferences("queued_turn_test", Context.MODE_PRIVATE)
+    private val drafts = app.getSharedPreferences("pending_memory_attachments", Context.MODE_PRIVATE)
+
+    @Test fun prepareQueuedTurn() {
+        val id = UUID.randomUUID().toString()
+        val original = hashMapOf<String, Any>("message" to "original", "isBot" to false)
+        ChatPreferences.getChatPreferences().saveChatHistory(app, id, arrayListOf(original), synchronous = true)
+        assertTrue(drafts.edit().putString(id, """["memory-one"]""").commit())
+        runner.runOnMainSync {
+            val chat = ChatSession(app)
+            chat.chatId = id
+            chat.preferences = Preferences.getPreferences(app, id)
+            chat.messages = arrayListOf(original)
+            chat.historyWriter = ChatHistoryWriteOrder.Writer { _, _, _ -> false }
+            chat.saveSettingsInBackground()
+            chat.pendingIncludes.add(ChatInclude(id = "draft", fileName = "draft.pdf",
+                kind = IncludeKind.PDF, form = IncludeForm.FULL, fullText = "", pdfFileHash = "draft", pdfPageCount = 1))
+            assertTrue(chat.savePendingIncludes(synchronous = true))
+            chat.messages.add(hashMapOf<String, Any>("message" to "queued", "isBot" to false))
+            chat.saveTurnAttachments(true, listOf("memory-one"), null)
+            assertFalse(chat.providerRequestDispatched)
+        }
+        assertTrue(ChatHistoryWriteOrder.shared.hasPending(id))
+        assertTrue(marker.edit().putString("id", id).commit())
+    }
+
+    @Test fun recoverQueuedTurn() {
+        val id = requireNotNull(marker.getString("id", null))
+        try {
+            // A single local invocation of the whole class also works.
+            if (ChatHistoryWriteOrder.shared.hasPending(id)) ChatHistoryWriteOrder.shared.discard(listOf(id))
+            val rows = ChatPreferences.getChatPreferences()
+                .getChatByIdResult(app, id, DamagedChatOperation.OPENING_A_CHAT).messages
+            assertEquals("original", rows.single()["message"])
+            assertEquals(listOf("memory-one"), MemoryAttachmentController.savedDraftIds(app, id))
+            runner.runOnMainSync {
+                val chat = ChatSession(app)
+                chat.chatId = id
+                chat.preferences = Preferences.getPreferences(app, id)
+                chat.messages = ArrayList(rows.map { HashMap(it) })
+                chat.loadPendingIncludes()
+                assertEquals("draft", chat.pendingIncludes.single().id)
+                chat.close()
+            }
+        } finally {
+            marker.edit().clear().commit()
+            drafts.edit().remove(id).commit()
+            SecurePrefs.get(app, "chat_$id").edit().clear().commit()
+            SecurePrefs.get(app, "settings.$id").edit().clear().commit()
+        }
     }
 }

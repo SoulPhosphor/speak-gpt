@@ -971,14 +971,18 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                 user[org.teslasoft.assistant.preferences.memory.scan.ScanMessageScope.KEY] = it
             }
             messages.add(user); messages.add(ResponseGroupEdits.install(assistant, group))
-            val committed = if (pendingConversation) NewConversationCoordinator(this@ChatActivity).commitPendingConversation(
+            val firstTurn = pendingConversation
+            val committed = if (firstTurn) NewConversationCoordinator(this@ChatActivity).commitPendingConversation(
                 PendingConversationState(chatId, chatName, ConversationMode.CHAT), ArrayList(messages)).succeeded
-                else saveSettings(synchronous = true) == ChatStorageHealth.WriteOutcome.OK
+                else session.saveAttachedTurn(user, manual) == ChatStorageHealth.WriteOutcome.OK
             if (!committed) { messages.clear(); messages.addAll(before); saveSettings(synchronous = true); return false }
             if (pendingConversation) finishPendingCommit()
             clearComposerAfterCommittedSend()
-            pendingIncludes = arrayListOf(); savePendingIncludes(synchronous = true)
-            memoryAttachments.completeSend(manual)
+            pendingIncludes = arrayListOf()
+            if (firstTurn) {
+                savePendingIncludes(synchronous = true)
+                memoryAttachments.completeSend(manual)
+            }
             refreshIncludeStrip(); refreshPersistentIncludeControls()
             adapter?.notifyItemRangeInserted(before.size, 2)
             syncChatProjection(); scroll(true)
@@ -3024,8 +3028,11 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
 
             if (!live) {
                 loadPendingIncludes()
-                reconcileChatImages()
-                reconcileChatPdfs()
+                // A kept snapshot can omit files still needed by the last disk history.
+                if (!org.teslasoft.assistant.preferences.ChatHistoryWriteOrder.shared.hasPending(chatId)) {
+                    reconcileChatImages()
+                    reconcileChatPdfs()
+                }
             }
 
             selectionMode.rebuild(messages)
@@ -3720,11 +3727,8 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
     }
 
     /**
-     * Applies a PDF transition only when its owning durable store accepts the
-     * synchronous write. The caller may release the original bytes only after
-     * this returns true. On failure the in-memory include is restored too, so
-     * a later unrelated save cannot accidentally persist a transition whose
-     * cleanup was never completed.
+     * Pending PDFs commit here. For a sent PDF, true also covers an ordered
+     * retry. The session gates byte release on the committed transition.
      */
     private fun commitPdfIncludeUpdate(updated: ChatInclude): Boolean {
         val pendingIndex = pendingIncludes.indexOfFirst { it.id == updated.id }
