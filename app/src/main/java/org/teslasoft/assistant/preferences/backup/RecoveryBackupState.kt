@@ -188,6 +188,7 @@ object RecoveryBackupState {
     // DESTINATION_PERMISSION, which BLOCKS future runs until the folder is
     // repaired). Everything is metadata — never chat content.
 
+    private const val KEY_UNFINISHED = "backup.auto.unfinished_since"
     private const val KEY_AUTO_LAST_ATTEMPT = "backup.auto.last_attempt"
     private const val KEY_AUTO_LAST_SUCCESS = "backup.auto.last_success"
     // Stores an AutoBackupFailureReason.name (owner ruling, July 23 2026). The
@@ -247,7 +248,19 @@ object RecoveryBackupState {
      *  but never for a trigger that did nothing (disabled, no destination
      *  configured, not yet due, or a run already in flight). */
     fun recordAutoAttempt(context: Context, atMillis: Long) {
-        try { prefs(context).edit(commit = true) { putLong(KEY_AUTO_LAST_ATTEMPT, atMillis) } } catch (_: Exception) { }
+        try {
+            prefs(context).edit(commit = true) {
+                putLong(KEY_AUTO_LAST_ATTEMPT, atMillis)
+                putLong(KEY_UNFINISHED, atMillis)
+            }
+        } catch (_: Exception) { }
+    }
+
+    // Cleared atomically with either outcome. Only process interruption leaves it set.
+    internal fun unfinishedSince(context: Context): Long = try {
+        prefs(context).getLong(KEY_UNFINISHED, 0L)
+    } catch (_: Exception) {
+        0L
     }
 
     /** Record a successful automatic pass: stamp success, stamp its total
@@ -265,6 +278,7 @@ object RecoveryBackupState {
     ) {
         try {
             prefs(context).edit(commit = true) {
+                remove(KEY_UNFINISHED)
                 putLong(KEY_AUTO_LAST_SUCCESS, atMillis)
                 putBoolean(KEY_AUTO_LAST_SUCCESS_MISSING_REFERENCES, missingReferences)
                 if (totalSizeBytes != null && totalSizeBytes >= 0L) {
@@ -286,7 +300,10 @@ object RecoveryBackupState {
      *  the previous successful file size. */
     fun recordAutoFailure(context: Context, reason: AutoBackupFailureReason) {
         try {
-            prefs(context).edit(commit = true) { putString(KEY_AUTO_LAST_REASON, reason.name) }
+            prefs(context).edit(commit = true) {
+                remove(KEY_UNFINISHED)
+                putString(KEY_AUTO_LAST_REASON, reason.name)
+            }
         } catch (_: Exception) { }
     }
 

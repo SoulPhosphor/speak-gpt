@@ -450,11 +450,13 @@ object PortableRecoveryWriter {
                         )
                     }
                     val represented = PortableRestoreInventory.from(validatedArtifacts).available
-                    val semantic = PortableRecoverySemanticValidator.validate(
+                    val semantic = PortableRecoverySemanticValidator.validateCapture(
                         context,
                         validatedArtifacts,
                         declaredCategories = PortableRestoreCategory.entries.toSet(),
-                        explicitlyEmptyCategories = PortableRestoreCategory.entries.toSet() - represented
+                        explicitlyEmptyCategories = PortableRestoreCategory.entries.toSet() - represented,
+                        stagedChats = stagedChats,
+                        summary = summary
                     )
                     when (semantic) {
                         is PortableRecoverySemanticValidator.Result.Valid -> Unit
