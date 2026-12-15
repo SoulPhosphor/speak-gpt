@@ -37,6 +37,20 @@
                 <TextView android:id="@+id/export_unit" style="@style/Widget.App.LogExport.Unit"
                     android:contentDescription="@string/export_unit" />
             </LinearLayout>
+            <LinearLayout android:id="@+id/export_anchor_section" android:orientation="vertical"
+                android:layout_width="match_parent" android:layout_height="wrap_content">
+                <TextView style="@style/Widget.App.Section.Title" android:text="@string/export_count_from" />
+                <RadioGroup android:id="@+id/export_anchors" style="@style/Widget.App.Row.RadioGroup"
+                    android:orientation="vertical">
+                    <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/export_per_log"
+                        style="@style/Widget.App.Row.Radio" android:text="@string/export_per_log" />
+                    <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/export_now"
+                        style="@style/Widget.App.Row.Radio" android:text="@string/export_now" />
+                    <com.google.android.material.radiobutton.MaterialRadioButton android:id="@+id/export_shared"
+                        style="@style/Widget.App.Row.Radio" android:text="@string/export_shared" />
+                </RadioGroup>
+                <TextView android:id="@+id/export_anchor_hint" style="@style/Widget.App.Section.Hint" />
+            </LinearLayout>
             <TextView style="@style/Widget.App.Section.Hint" android:text="@string/export_legacy_note" />
             <TextView style="@style/Widget.App.Section.Title" android:text="@string/export_filter" />
             <TextView style="@style/Widget.App.Section.Hint" android:text="@string/export_filter_hint" />

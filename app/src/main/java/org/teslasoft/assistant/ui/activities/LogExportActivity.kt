@@ -63,6 +63,16 @@ class LogExportActivity : SettingsPageActivity() {
         findViewById<RadioGroup>(R.id.export_range_choices).setOnCheckedChangeListener { _, id ->
             if (!rendering) model.update(model.current.options.copy(allRecords = id == R.id.export_all))
         }
+        findViewById<RadioGroup>(R.id.export_anchors).setOnCheckedChangeListener { _, id ->
+            if (!rendering) {
+                val anchor = when (id) {
+                    R.id.export_now -> ExportAnchor.CURRENT_TIME
+                    R.id.export_shared -> ExportAnchor.LATEST_SELECTED
+                    else -> ExportAnchor.PER_LOG
+                }
+                model.update(model.current.options.copy(anchor = anchor))
+            }
+        }
         findViewById<EditText>(R.id.export_filter).doAfterTextChanged {
             if (!rendering) model.update(model.current.options.copy(filter = it.toString()))
         }
@@ -110,6 +120,14 @@ class LogExportActivity : SettingsPageActivity() {
         choices.forEach { (id, box) -> box.isChecked = id in o.sources; box.isEnabled = !state.busy }
         findViewById<RadioGroup>(R.id.export_range_choices).check(if (o.allRecords) R.id.export_all else R.id.export_recent)
         findViewById<View>(R.id.export_period).visibility = if (o.allRecords) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.export_anchor_section).visibility = if (o.allRecords) View.GONE else View.VISIBLE
+        val (choice, hint, label) = when (o.anchor) {
+            ExportAnchor.PER_LOG -> Triple(R.id.export_per_log, R.string.export_per_log_hint, R.string.export_per_log)
+            ExportAnchor.CURRENT_TIME -> Triple(R.id.export_now, R.string.export_now_hint, R.string.export_now)
+            ExportAnchor.LATEST_SELECTED -> Triple(R.id.export_shared, R.string.export_shared_hint, R.string.export_shared)
+        }
+        findViewById<RadioGroup>(R.id.export_anchors).check(choice)
+        findViewById<TextView>(R.id.export_anchor_hint).setText(hint)
         val filter = findViewById<EditText>(R.id.export_filter)
         if (filter.text.toString() != o.filter) filter.setText(o.filter)
         val duration = findViewById<EditText>(R.id.export_duration)
@@ -122,7 +140,7 @@ class LogExportActivity : SettingsPageActivity() {
         findViewById<MaterialButton>(R.id.export_select_all).setText(
             if (o.sources.containsAll(LogExportSources.ids)) R.string.export_deselect_all else R.string.export_select_all)
         val range = if (o.allRecords) getString(R.string.export_all_records) else getString(R.string.export_summary_recent,
-            o.duration, getString(units[o.unit.ordinal]).lowercase(Locale.getDefault()))
+            o.duration, getString(units[o.unit.ordinal]).lowercase(Locale.getDefault())) + " · " + getString(label)
         val formats = o.formats.sortedBy { it.ordinal }.joinToString(" and ") { it.name }
         findViewById<TextView>(R.id.export_summary_text).text = listOf(
             getString(R.string.export_summary_count, o.sources.size, state.count), range,

@@ -15,6 +15,33 @@ class LogExportTest {
     private val ids = setOf("crash", "event")
     private fun options() = ExportOptions(sources = ids)
 
+    @Test fun sharedWindowsUseSelectedSourcesBeforeFilteringAndExcludeFutureEvents() {
+        val latest = now.minusSeconds(7200)
+        val yesterday = ExportRecord("event", 0, now.minusSeconds(86400), "match")
+        val edge = ExportRecord("crash", 0, latest.minusSeconds(1800), "match")
+        val rows = listOf(yesterday, edge, ExportRecord("crash", 1, latest, "other"),
+            ExportRecord("event", 1, now.plusSeconds(1), "match"),
+            ExportRecord("event", 2, null, "match"), ExportRecord("ignored", 0, now, "match"))
+        val original = options().copy(filter = "match")
+        assertEquals(listOf(yesterday, edge), LogExport.matching(rows, original, now))
+        val current = original.copy(anchor = ExportAnchor.CURRENT_TIME)
+        assertTrue(LogExport.matching(rows, current, now).isEmpty())
+        assertEquals(ids.associateWith { now }, LogExport.windowEnds(rows, current, now))
+        val shared = original.copy(anchor = ExportAnchor.LATEST_SELECTED)
+        val ends = LogExport.windowEnds(rows, shared, now)
+        val selected = LogExport.matching(rows, shared, now, ends)
+        assertEquals(listOf(edge), selected)
+        assertEquals(ids.associateWith { latest }, ends)
+        val output = StringWriter()
+        LogExport.write(LogExport.Snapshot(now, shared, selected, ids.associateWith { it },
+            zone, "beta", "test", ends), ExportFormat.JSON, output)
+        val range = JSONObject(output.toString()).getJSONObject("metadata").getJSONObject("range")
+        assertEquals("latest_selected", range.getString("anchor"))
+        assertEquals(latest.toString(), range.getString("to_inclusive"))
+        assertEquals(2, range.getJSONObject("by_log").length())
+        assertTrue(LogExport.windowEnds(emptyList(), shared, now).isEmpty())
+    }
+
     @Test fun entryPointsAndSelectionsPreserveIndependentSettings() {
         assertTrue(ExportOptions.initial(null, ids).sources.isEmpty())
         assertEquals(setOf("event"), ExportOptions.initial("event", ids).sources)

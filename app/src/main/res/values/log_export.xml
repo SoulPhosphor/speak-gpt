@@ -7,7 +7,14 @@
     <string name="export_select_all">Select All</string>
     <string name="export_deselect_all">Deselect All</string>
     <string name="export_range">Record Range</string>
-    <string name="export_range_hint">Recent periods count back from the latest dated entry in each selected log, before filtering.</string>
+    <string name="export_range_hint">Choose when the period ends. Text filtering happens after the time range is set.</string>
+    <string name="export_count_from">Count Back From</string>
+    <string name="export_per_log">Last Event in Each Log</string>
+    <string name="export_now">Current Time</string>
+    <string name="export_shared">Latest Event Across Selected Logs</string>
+    <string name="export_per_log_hint">Each log uses its own latest dated entry. The windows can fall on different days.</string>
+    <string name="export_now_hint">All selected logs use the same window ending at export time.</string>
+    <string name="export_shared_hint">All selected logs use the same window ending at the newest dated entry among them.</string>
     <string name="export_all_records">All Records</string>
     <string name="export_recent">Recent Time Period</string>
     <string name="export_last">Last</string>
