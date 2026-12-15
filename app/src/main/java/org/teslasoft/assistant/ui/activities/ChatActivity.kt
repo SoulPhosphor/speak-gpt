@@ -6306,6 +6306,20 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                     experimentalModeHint?.refresh()
                 }
 
+                override fun onCompanionPicked(sourceChatId: String) {
+                    if (isFinishing || isDestroyed || sourceChatId != chatId) return
+                    // The sheet saved the selection and reconciled lorebooks. The first
+                    // request reads the companion from this chat's preferences. Keep the
+                    // existing composer, focus and window when there are no rows to rebind.
+                    if (pendingConversation && conversationMode == ConversationMode.CHAT &&
+                        messages.isEmpty() && !chatStorageUnavailable && !deletingChat
+                    ) {
+                        refreshCompanionAvatar()
+                    } else {
+                        onForceUpdate()
+                    }
+                }
+
                 override fun onForceUpdate() {
                     // The waiting assistant row may not have reached a stream
                     // checkpoint yet. Keep the live snapshot before the new
