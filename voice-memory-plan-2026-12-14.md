@@ -4,14 +4,14 @@ December 14, 2026 · Based on main at `775ccb7` · Investigation and proposed wo
 
 ## Start Here — December 14, 2026
 
-**Priority 4 — Message Display is in progress.** Priorities 1–3 are complete. Continue one repair at a time.
+**Start with Priority 5 — Repeated History Reads (C and D).** Priorities 1–4 are complete. Continue one repair at a time.
 
 | Order | Work | Evidence and Decision |
 | --- | --- | --- |
 | 1 | [H — Chat close during backup](#h--chat-teardown-and-startup-can-wait-for-recovery-backup) | Complete in [PR #327](https://github.com/SoulPhosphor/speak-gpt/pull/327). |
 | 2 | [I — Model picker freeze](#i--model-catalog-updates-return-to-the-screen-thread) | Complete in [PR #328](https://github.com/SoulPhosphor/speak-gpt/pull/328). See K for provider history measurements. |
 | 3 | [Save completion and cleanup](#save-safety--a-queued-save-can-look-like-a-completed-save) | Complete in [PR #329](https://github.com/SoulPhosphor/speak-gpt/pull/329) at `6a5d0b2`. |
-| 4 | A and B — Message display | Duplicate rendering and incorrect update counts confirmed in code. Test recycled rows and notification bounds. A disappearing window is a separate symptom. |
+| 4 | A and B — Message display | Complete in [PR #330](https://github.com/SoulPhosphor/speak-gpt/pull/330) at `cca0a54`. A disappearing window remains a separate symptom. |
 | 5 | C and D — Repeated history reads | Confirmed unnecessary reads. Start with names-only lookups, then reuse an authoritative snapshot during combined drawer refreshes. |
 | 6 | Save benchmark, E and F — Repeated work | Compare the existing Android save fixture. Prove identical output. Preserve interruption recovery and usage accounting. |
 | 7 | Voice phases 2 and 3 | Address recording copies and model coordination separately. Verify model handoff before relying on simultaneous use. |
@@ -212,7 +212,9 @@ Source checkpoint `775ccb7`. See [storage resume point](chat-storage-and-backup-
 
 ### A — Rendering Can Run Twice and Target an Old Row
 
-**Rendering test.** In ui/adapters/chat/ChatAdapter.kt, ViewHolder.bind around lines 1066–1075 runs applyMarkdown immediately for ordinary rows and schedules it again after 100 ms. The second callback retains the old display object. It has no binding check or cancellation on recycling. An assistant render builds a renderer, prepares all text, sets it and adds code controls. A user render also resets the text. A holder can already represent a different message when the old callback runs.
+**December 14 — verified and merged in #330 (`cca0a54`).** The 100 ms replay dates to `b090f383` (“Fixed chat messages”) with no documented layout requirement. Ordinary binds now call applyMarkdown once. PortraitAwareMessageTextView recalculates wrapping from current text after layout. The selected reply, image path, Markdown plugins and selection controls stay in place. [Android Checks](https://github.com/SoulPhosphor/speak-gpt/actions/runs/49415578989) and Codex review passed, including Beta identity verification in the build. The emulator recorded zero late text writes on detached holders across recycling, a same-ID revision, user rows, a missing generated image and a parallel slot switch. Watching every write through the former timer window catches even a transient overwrite. Selectability and fenced code controls were checked. This counts late writes, not frames. No Pixel frame timing, full visual comparison or disappearance diagnosis.
+
+**Original rendering test.** In ui/adapters/chat/ChatAdapter.kt, ViewHolder.bind around lines 1066–1075 runs applyMarkdown immediately for ordinary rows and schedules it again after 100 ms. The second callback retains the old display object. It has no binding check or cancellation on recycling. An assistant render builds a renderer, prepares all text, sets it and adds code controls. A user render also resets the text. A holder can already represent a different message when the old callback runs.
 
 1. Bind row A, rebind the same holder to B after 50 ms, advance to 110 ms and inspect text, selection and code controls before B's own timer can hide the failure. Repeat across ordinary text, generated images, parallel variants, recycling, a new revision of the same ID and closing the screen.
 2. Find out what rendering or layout behavior the second pass was intended to support. Prefer one correct render. If a delayed operation proves necessary, cancel it on rebind and recycle and check a per-bind generation. Comparing IDs alone misses changed variants and updates to the same message.
@@ -220,7 +222,9 @@ Source checkpoint `775ccb7`. See [storage resume point](chat-storage-and-backup-
 
 ### B — Incorrect List Update Counts
 
-ChatSession.kt around 7336, 7354, 7513, 8476 and 8562 passes (size - 3, size - 1) to notifyItemRangeChanged. Argument two is a count. At size 601 this announces 600 rows starting at 598, with just three present. At size three it announces only two. Compare the existing (size - 3, 3) at line 1038. An oversized notification does not mean every announced row is actually drawn.
+**December 14 — verified and merged in #330 (`cca0a54`).** Six sites use the adapter’s current count. Empty lists emit nothing, one or two rows retain the last-row refresh, and larger lists refresh exactly three. Retry removal includes the preceding neighbor. Drawer deletion updates only the remaining suffix. Both retain structural removal. The emulator observer covered sizes 0, 1, 2, 3, 4 and 601, a shorter list after retry removal, drawer middle and last removal, and the real cancellation path. The 60-row menu deletion and scroll tests passed, including a simulated streaming row. No live provider was used. The 601-row example now announces three rows instead of 600. Actual redraw savings depend on visibility.
+
+**Original finding.** ChatSession.kt around 7336, 7354, 7513, 8476 and 8562 passes (size - 3, size - 1) to notifyItemRangeChanged. Argument two is a count. At size 601 this announces 600 rows starting at 598, with just three present. At size three it announces only two. Compare the existing (size - 3, 3) at line 1038. An oversized notification does not mean every announced row is actually drawn.
 
 Test a recording adapter observer with 0, 1, 2, 3, 4 and 601 rows, completion, cancellation and a deletion during streaming. Require a valid range containing the final row whenever present. Check deletion notifications in ChatAdapter.deleteMessage and ChatListAdapter separately. After removal the remaining count from start is itemCount minus start. Verify those callers are live before editing. Keep structural removal notifications and neighbor updates.
 
