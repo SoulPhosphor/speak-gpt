@@ -29,6 +29,15 @@ import org.junit.Test
  * success/failure schedule-advance rule — all without Android.
  */
 class AutoBackupSchedulerTest {
+    @Test fun restartedCatchUpCanEnqueueItsOwnSuccessor() {
+        val first = 1_000_000L
+        val worker = AutoBackupScheduler.interruptedWorkName(first)
+        val repeatedOpen = AutoBackupScheduler.interruptedWorkName(first)
+        val interruptedAgain = AutoBackupScheduler.interruptedWorkName(first + 300_000L)
+        assertEquals(worker, repeatedOpen)
+        assertFalse(worker == interruptedAgain)
+    }
+
     @Test fun interruptionDelayExpiresFromOriginalAttemptDespiteRepeatedOpens() {
         val start = 1_000_000L
         assertEquals(0L, AutoBackupScheduler.restartDelayMillis(0, start))

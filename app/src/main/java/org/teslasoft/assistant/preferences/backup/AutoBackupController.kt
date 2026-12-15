@@ -148,10 +148,9 @@ object AutoBackupController {
                 // A different trigger could have completed between plan and the CAS.
                 if (!AutoBackupScheduler.isDue(RecoveryBackupState.getAutoLastSuccess(appContext),
                         System.currentTimeMillis(), frequency)) return Outcome.NOT_DUE
-                val delay = AutoBackupScheduler.restartDelayMillis(
-                    RecoveryBackupState.unfinishedSince(appContext), System.currentTimeMillis()
-                )
-                if (delay > 0 && AutoBackupScheduling.resumeInterrupted(appContext, delay)) {
+                val unfinished = RecoveryBackupState.unfinishedSince(appContext)
+                val delay = AutoBackupScheduler.restartDelayMillis(unfinished, System.currentTimeMillis())
+                if (delay > 0 && AutoBackupScheduling.resumeInterrupted(appContext, unfinished, delay)) {
                     return Outcome.WAITING_AFTER_INTERRUPTION
                 }
             }

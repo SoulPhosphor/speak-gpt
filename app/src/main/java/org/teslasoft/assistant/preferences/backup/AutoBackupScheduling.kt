@@ -101,13 +101,13 @@ object AutoBackupScheduling {
 
     /** Persist a single catch-up even if the user closes the app again.
      * The worker goes through the usual due, permission and scan checks. */
-    internal fun resumeInterrupted(context: Context, delayMillis: Long): Boolean = try {
+    internal fun resumeInterrupted(context: Context, unfinishedSince: Long, delayMillis: Long): Boolean = try {
         val request = androidx.work.OneTimeWorkRequestBuilder<AutoBackupWorker>()
             .setInitialDelay(delayMillis, TimeUnit.MILLISECONDS)
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, WorkRequest.MIN_BACKOFF_MILLIS, TimeUnit.MILLISECONDS)
             .build()
         WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
-            "auto_recovery_backup_interrupted", androidx.work.ExistingWorkPolicy.KEEP, request
+            AutoBackupScheduler.interruptedWorkName(unfinishedSince), androidx.work.ExistingWorkPolicy.KEEP, request
         ).result.get(10, TimeUnit.SECONDS)
         true
     } catch (_: Exception) {

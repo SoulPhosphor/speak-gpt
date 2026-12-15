@@ -49,6 +49,11 @@ package org.teslasoft.assistant.preferences.backup
  */
 object AutoBackupScheduler {
 
+    // KEEP deduplicates opens for one interruption. A restarted catch-up
+    // worker must be able to schedule a successor for a *new* interruption.
+    internal fun interruptedWorkName(unfinishedSince: Long) =
+        "auto_recovery_backup_interrupted_$unfinishedSince"
+
     // Fixed deadline from the interrupted attempt. Reopening never pushes it out.
     internal fun restartDelayMillis(unfinishedSince: Long, now: Long): Long {
         if (unfinishedSince <= 0L || unfinishedSince > now) return 0L
