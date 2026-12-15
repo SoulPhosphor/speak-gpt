@@ -34,7 +34,9 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import org.json.JSONArray
 import org.teslasoft.assistant.preferences.ApiEndpointPreferences
+import org.teslasoft.assistant.preferences.ChatHistoryWriteOrder
 import org.teslasoft.assistant.preferences.ChatPreferences
+import org.teslasoft.assistant.preferences.ChatStorageHealth
 import org.teslasoft.assistant.preferences.DedicatedModelRouting
 import org.teslasoft.assistant.preferences.FavoriteModelParameters
 import org.teslasoft.assistant.preferences.ModelPickerScope
@@ -296,12 +298,17 @@ object Archivist {
      */
     fun eligibleConversations(context: Context): List<Conversation> {
         if (!MemoryStore.isProvisioned(context)) return emptyList()
+        return eligibleConversations(context, liveChatNamesById(context) ?: return emptyList())
+    }
+
+    internal fun eligibleConversations(context: Context, names: Map<String, String>): List<Conversation> {
+        if (!MemoryStore.isProvisioned(context)) return emptyList()
         val store = MemoryStore.getInstance(context)
         val unmigrated = unmigratedChats(store)
         val damaged = DamagedChatLog.chatIds(context)
         val progress = store.allScanProgress()
         val out = ArrayList<Pair<Conversation, Long>>()
-        for ((chatId, name) in liveChatNamesById(context)) {
+        for ((chatId, name) in names) {
             val p = progress[chatId]
             if (p?.claimRunId != null || chatId in unmigrated) continue
             val paused = try {
@@ -311,10 +318,12 @@ object Archivist {
             }
             if (paused) continue
             val messages = ChatScanSource.peek(context, chatId)
-            if (messages == null) {
-                // A damaged chat is still offered to the scan, which runs the
-                // existing repair on it and reports the result.
-                if (chatId in damaged) out.add(Conversation(chatId, name) to Long.MAX_VALUE)
+            if (messages == null || messages.isEmpty()) {
+                // The peek itself may have logged damage. A parse failure can
+                // also leave an empty slot after preserving the original.
+                if (chatId in damaged || (messages == null && chatId in DamagedChatLog.chatIds(context))) {
+                    out.add(Conversation(chatId, name) to Long.MAX_VALUE)
+                }
                 continue
             }
             val index = ScanChatStatus.bookmarkIndex(p, messages)
@@ -381,8 +390,8 @@ object Archivist {
         analysisType: String,
         onProgress: (Progress) -> Unit,
         stopKind: () -> StopKind = { StopKind.INTERRUPT }
-    ): RunOutcome = startRun(context, RUN_ANALYZE, analysisType, onProgress, stopKind) {
-        eligibleConversations(context).map { it to false }
+    ): RunOutcome = startRun(context, RUN_ANALYZE, analysisType, onProgress, stopKind) { names ->
+        eligibleConversations(context, names).map { it to false }
     }
 
     /** One chat's Scan for Memories request (owner design, Nov 18 2026). */
@@ -428,9 +437,8 @@ object Archivist {
         analysisType: String,
         onProgress: (Progress) -> Unit,
         stopKind: () -> StopKind = { StopKind.INTERRUPT }
-    ): RunOutcome = startRun(context, RUN_CHAT, analysisType, onProgress, stopKind) {
-        if (liveChatNamesById(context)[chatId] == null) emptyList()
-        else listOf(Conversation(chatId, liveChatNamesById(context)[chatId] ?: chatId) to true)
+    ): RunOutcome = startRun(context, RUN_CHAT, analysisType, onProgress, stopKind) { names ->
+        names[chatId]?.let { listOf(Conversation(chatId, it) to true) }.orEmpty()
     }
 
     /** True when the Memory Assistant has everything a run needs before it
@@ -458,8 +466,7 @@ object Archivist {
                 error = "run not found",
                 analysisType = analysisType
             )
-        return runWithSetup(context, past.analysisType) { ready ->
-            val names = liveChatNamesById(context)
+        return runWithSetup(context, past.analysisType) { ready, names ->
             val runRow = newRunRow(RUN_RERUN, past.analysisType)
             val ranges = ScanSourceRanges.decode(past.sourceRangesJson)
                 .filter { names.containsKey(it.chatId) }
@@ -494,11 +501,11 @@ object Archivist {
         val store = MemoryStore.getInstance(context)
         val run = store.getArchivistRun(runId)?.takeIf { it.status == "running" && it.suspended != null }
             ?: return RunOutcome(null, 0, 0, 0, 0, emptyList(), outcome = "nothing")
-        return runWithSetup(context, run.analysisType) { ready ->
+        return runWithSetup(context, run.analysisType) { ready, names ->
             val resumed = run.copy(suspended = null, outcome = null, failureReason = null, error = null)
             store.insertArchivistRun(resumed)
             executeRun(
-                context, ready, resumed, store.scanRangesForRun(runId), liveChatNamesById(context),
+                context, ready, resumed, store.scanRangesForRun(runId), names,
                 onProgress, stopKind, takeChatScanRequests = true
             )
         }
@@ -558,8 +565,7 @@ object Archivist {
         stopKind: () -> StopKind = { StopKind.INTERRUPT }
     ): RunOutcome {
         val analysisType = "associative"
-        return startRun(context, RUN_RESCAN, analysisType, onProgress, stopKind) {
-            val names = liveChatNamesById(context)
+        return startRun(context, RUN_RESCAN, analysisType, onProgress, stopKind) { names ->
             MemoryStore.getInstance(context).chatsNeedingFullRescan()
                 .filter { names.containsKey(it) }
                 .filter { id ->
@@ -659,7 +665,7 @@ object Archivist {
     private suspend fun runWithSetup(
         context: Context,
         analysisType: String,
-        body: suspend (ScannerSetup.Ready) -> RunOutcome
+        body: suspend (ScannerSetup.Ready, Map<String, String>) -> RunOutcome
     ): RunOutcome {
         val ready = when (val setup = scannerSetup(context)) {
             is ScannerSetup.Ready -> setup
@@ -689,7 +695,12 @@ object Archivist {
             // could not read yet keeps its legacy rows and stays out of every
             // scan until it migrates; other chats scan normally.
             ScanSourceMigration.runIfNeeded(context)
-            return body(ready)
+            // Never filter ranges or unsuspend a run using a masked empty list.
+            val names = liveChatNamesById(context) ?: return RunOutcome(
+                null, 0, 0, 0, 0, emptyList(), outcome = "full_failed",
+                failureReason = ArchivistFailure.UNKNOWN, error = "chat list unavailable", analysisType = analysisType
+            )
+            return body(ready, names)
         } finally {
             liveRun.set(false)
         }
@@ -709,17 +720,16 @@ object Archivist {
         analysisType: String,
         onProgress: (Progress) -> Unit,
         stopKind: () -> StopKind,
-        select: () -> List<Pair<Conversation, Boolean>>
-    ): RunOutcome = runWithSetup(context, analysisType) { ready ->
+        select: (Map<String, String>) -> List<Pair<Conversation, Boolean>>
+    ): RunOutcome = runWithSetup(context, analysisType) { ready, names ->
         val store = MemoryStore.getInstance(context)
         val runRow = newRunRow(kind, analysisType)
-        val names = liveChatNamesById(context)
         val ranges = ArrayList<ScanRangeRecord>()
         val transferred = ArrayList<ScanRangeRecord>()
         val held = if (kind == RUN_CHAT) store.chatsHeldBySuspendedRuns() else emptyMap()
         val touchedSuspended = LinkedHashSet<String>()
         val unmigrated = unmigratedChats(store)
-        for ((ordinal, pair) in select().withIndex()) {
+        for ((ordinal, pair) in select(names).withIndex()) {
             val conversation = pair.first
             if (conversation.chatId in unmigrated) continue
             held[conversation.chatId]?.let { suspendedRunId ->
@@ -1214,25 +1224,29 @@ object Archivist {
      *  9); only a verified repair lets the scan continue. */
     private fun readRangeSource(context: Context, store: MemoryStore, chatId: String): List<ScanMessage> {
         when (val load = ChatScanSource.load(context, chatId)) {
-            is ChatScanSource.Load.Readable -> return load.messages
-            ChatScanSource.Load.Unavailable -> throw ChatSourceUnavailableException(damaged = false)
-            ChatScanSource.Load.Damaged -> {
-                val repaired = try {
-                    chatId in DamagedChatRepair.repairChats(context, listOf(chatId)).repaired
-                } catch (_: Exception) {
-                    false
-                }
-                val again = if (repaired) ChatScanSource.load(context, chatId) else null
-                if (again is ChatScanSource.Load.Readable) {
-                    store.removeScanReports(chatId, listOf(ScanReport.DAMAGE_NOT_REPAIRED))
-                    store.addScanReport(chatId, ScanReport.DAMAGE_REPAIRED)
-                    return again.messages
-                }
-                store.removeScanReports(chatId, listOf(ScanReport.DAMAGE_REPAIRED))
-                store.addScanReport(chatId, ScanReport.DAMAGE_NOT_REPAIRED)
-                throw ChatSourceUnavailableException(damaged = true)
+            is ChatScanSource.Load.Readable -> {
+                // A prior peek can preserve malformed JSON and reset its slot.
+                // Only an unresolved incident distinguishes that from an empty chat.
+                if (load.messages.isNotEmpty() || chatId !in DamagedChatLog.chatIds(context)) return load.messages
+                if (ChatHistoryWriteOrder.shared.hasPending(chatId)) throw ChatSourceUnavailableException(damaged = false)
             }
+            ChatScanSource.Load.Unavailable -> throw ChatSourceUnavailableException(damaged = false)
+            ChatScanSource.Load.Damaged -> Unit
         }
+        val repaired = try {
+            chatId in DamagedChatRepair.repairChats(context, listOf(chatId)).repaired
+        } catch (_: Exception) {
+            false
+        }
+        val again = if (repaired) ChatScanSource.load(context, chatId) else null
+        if (again is ChatScanSource.Load.Readable) {
+            store.removeScanReports(chatId, listOf(ScanReport.DAMAGE_NOT_REPAIRED))
+            store.addScanReport(chatId, ScanReport.DAMAGE_REPAIRED)
+            return again.messages
+        }
+        store.removeScanReports(chatId, listOf(ScanReport.DAMAGE_REPAIRED))
+        store.addScanReport(chatId, ScanReport.DAMAGE_NOT_REPAIRED)
+        throw ChatSourceUnavailableException(damaged = true)
     }
 
     /** The range's messages in the chat as it is now: after its start
@@ -2802,9 +2816,11 @@ object Archivist {
         return if (full.endsWith(marker)) full.removeSuffix(marker) else base
     }
 
-    private fun liveChatNamesById(context: Context): Map<String, String> {
+    internal fun liveChatNamesById(context: Context): Map<String, String>? {
+        val list = ChatPreferences.getChatPreferences().getChatListResult(context, includeFirstMessage = false)
+        if (!ChatStorageHealth.isAuthoritative(list.state)) return null
         val out = HashMap<String, String>()
-        for (chat in ChatPreferences.getChatPreferences().getChatList(context)) {
+        for (chat in list.chats) {
             val name = chat["name"] ?: continue
             out[ChatPreferences.storedChatId(chat)] = name
         }

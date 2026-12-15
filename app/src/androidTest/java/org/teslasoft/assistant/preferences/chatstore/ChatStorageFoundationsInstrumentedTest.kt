@@ -17,6 +17,15 @@
 package org.teslasoft.assistant.preferences.chatstore
 
 import android.content.Context
+import android.content.SharedPreferences
+import org.teslasoft.assistant.preferences.ChatHistoryWriteOrder
+import org.teslasoft.assistant.preferences.ChatPreferences
+import org.teslasoft.assistant.preferences.MessageIdentity
+import org.teslasoft.assistant.preferences.chatnavigation.ChatListIndex
+import org.teslasoft.assistant.preferences.chatnavigation.ChatListIndex.Part
+import org.teslasoft.assistant.preferences.memory.MemoryStore
+import org.teslasoft.assistant.preferences.memory.archivist.Archivist
+import org.teslasoft.assistant.preferences.memory.scan.ChatScanSource
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.gson.JsonParser
@@ -136,6 +145,106 @@ class ChatStorageFoundationsInstrumentedTest {
         val listValues = legacy.readListValues()
         assertEquals(ReadState.OK, listValues.state)
         listValues.values.forEach { (k, v) -> store.putListState(k, TypedValueCodec.encodeValue(v)!!) }
+    }
+
+    @Test
+    fun metadataAndCombinedDrawerReads() {
+        ChatListIndex.runOnWorkerForTest {
+            val chats = ChatPreferences.getChatPreferences()
+            val list = SecurePrefs.get(context, LegacyChatSource.LIST_FILE)
+            val titles = """[{"name":"Same","id":"fa1"},{"name":"Same","id":"fa2"},{"name":"Third","id":"fa3"}]"""
+            assertTrue(list.edit().putString("data", titles).commit())
+            val body = "x".repeat(8192)
+            val json = """[{"message":"$body","isBot":false,"bookmark":true,"messageTime":12345}]"""
+            val size = json.toByteArray().size
+            val files = chatIds.map { "chat_$it" }
+            files.forEach { assertTrue(SecurePrefs.get(context, it).edit().putString("chat", json).commit()) }
+
+            // Count only our three encrypted handles and value reads. Android
+            // may already have the XML in memory even on a handle miss.
+            @Suppress("UNCHECKED_CAST")
+            val cache = SecurePrefs::class.java.getDeclaredField("cache").apply { isAccessible = true }
+                .get(SecurePrefs) as MutableMap<String, SharedPreferences>
+            val report = android.os.Bundle()
+            fun measure(label: String, ids: List<String>, handles: Int) {
+                val start = System.nanoTime()
+                ids.forEach { assertEquals(1, chats.getChatById(context, it, DamagedChatOperation.CHAT_LIST).size) }
+                val elapsed = System.nanoTime() - start
+                assertEquals(handles, synchronized(SecurePrefs) { files.count { it in cache } })
+                report.putString(label, "$handles handles, $elapsed ns")
+            }
+            SecurePrefs.invalidateCache(files)
+            measure("first", listOf("fa1"), 1)
+            measure("repeat", listOf("fa1", "fa1"), 1)
+            measure("distinct", listOf("fa2", "fa3"), 3)
+            measure("reopen", chatIds, 3)
+
+            var reads = 0
+            var bytes = 0
+            fun checkReads(label: String, expected: Int) {
+                assertEquals(label, expected, reads)
+                assertEquals(label, expected * size, bytes)
+                report.putString(label, "$reads reads, $bytes bytes")
+                reads = 0
+                bytes = 0
+            }
+            val db = "drawer-test-${System.nanoTime()}.db"
+            val store = MemoryStore.openForTest(context, db, key)
+            val order = ChatHistoryWriteOrder.shared
+            try {
+                synchronized(SecurePrefs) {
+                    for (file in files) {
+                        val prefs = cache.getValue(file)
+                        cache[file] = object : SharedPreferences by prefs {
+                            override fun getString(key: String?, defValue: String?): String? {
+                                val value = prefs.getString(key, defValue)
+                                if (key == "chat") {
+                                    reads++
+                                    bytes += value?.toByteArray()?.size ?: 0
+                                }
+                                return value
+                            }
+                        }
+                    }
+                }
+                assertEquals(body, chats.getChatList(context).first()["first_message"])
+                checkReads("preview", 3)
+                val names = requireNotNull(Archivist.liveChatNamesById(context))
+                assertEquals(mapOf("fa1" to "Same", "fa2" to "Same", "fa3" to "Third"), names)
+                assertTrue(list.edit().putString("data", titles.replaceFirst("Same", "Renamed")).commit())
+                assertEquals("Renamed", Archivist.liveChatNamesById(context)?.get("fa1"))
+                checkReads("names", 0)
+
+                val source = ChatListIndex.ChatSource(context, store)
+                val both = setOf(Part.CONTENT, Part.MEMORY)
+                // Exercise the old two production paths independently on the same input.
+                val content = requireNotNull(source.read("fa1", setOf(Part.CONTENT))?.content)
+                val memory = requireNotNull(source.read("fa1", setOf(Part.MEMORY))?.memory)
+                checkReads("separate", 2)
+                assertTrue(content.hasBookmarks)
+                assertEquals(12345L, content.startedAt)
+                assertEquals("pending", memory.state)
+                assertEquals(ChatListIndex.Update(content = content, memory = memory), source.read("fa1", both))
+                checkReads("combined", 1)
+
+                val rows = listOf(hashMapOf<String, Any>("message" to " ", MessageIdentity.KEY to "saved"),
+                    hashMapOf<String, Any>("message" to "waiting", "messageTime" to 333L))
+                assertEquals(listOf("saved", "unsaved:1"), ChatScanSource.peekMessages(rows).map { it.id })
+                assertFalse(rows.last().containsKey(MessageIdentity.KEY))
+                order.saveInBackground("fa1", order.claim("fa1"), rows, false) { _, _, _ -> false }
+                val queued = requireNotNull(source.read("fa1", both))
+                assertEquals(333L, queued.content?.startedAt)
+                assertFalse(requireNotNull(queued.content).hasBookmarks)
+                assertEquals("pending", queued.memory?.state)
+                checkReads("pendingStorage", 0)
+                androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().sendStatus(2, report)
+            } finally {
+                order.discard(listOf("fa1"))
+                SecurePrefs.invalidateCache(files)
+                store.close()
+                context.deleteDatabase(db)
+            }
+        }
     }
 
     @Test

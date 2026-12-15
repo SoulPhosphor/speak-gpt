@@ -295,6 +295,30 @@ class ChatListIndexTest {
         assertTrue(perLookupNs < 50_000)
     }
 
+    @Test fun `a save during a combined refresh survives clearing the earlier mark`() {
+        chats(1)
+        val parts = setOf(Part.CONTENT, Part.MEMORY)
+        val id = "chat-1"
+        val index = ChatListIndex.Core(table, object : ChatListIndex.Source by source {
+            override fun read(chatId: String, parts: Set<Part>): ChatListIndex.Update? {
+                val result = source.read(chatId, parts)
+                if (parts == setOf(Part.CONTENT, Part.MEMORY) && !source.chats.getValue(id).bookmarked) {
+                    source.chats.getValue(id).apply { bookmarked = true; memoryState = "pending" }
+                    pending.mark(id, parts)
+                }
+                return result
+            }
+        }, pending)
+        index.prepareAll()
+        index.markChanged(id, parts)
+        index.applyPending()
+        assertTrue(id in pending.records)
+        index.applyPending()
+        assertTrue(pending.records.isEmpty())
+        assertTrue(table.rows.getValue(id).hasBookmarks)
+        assertEquals("pending", table.rows.getValue(id).memoryState)
+    }
+
     @Test fun `memory status is ready with the rest of the row`() {
         chats(1)
         source.chats["chat-1"]!!.memoryState = "partial"

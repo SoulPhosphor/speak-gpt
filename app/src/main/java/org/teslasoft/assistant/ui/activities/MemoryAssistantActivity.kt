@@ -242,7 +242,10 @@ class MemoryAssistantActivity : SettingsPageActivity() {
             val anyDegraded = DatabaseHealthState.anyDegraded(this@MemoryAssistantActivity)
             val storeUsable = MemoryStore.isProvisioned(this@MemoryAssistantActivity) &&
                 !DatabaseHealthState.isDegraded(this@MemoryAssistantActivity, BackupType.MEMORY)
-            val eligible = if (storeUsable) Archivist.eligibleConversationCount(this@MemoryAssistantActivity) else 0
+            val chatNames = if (storeUsable) Archivist.liveChatNamesById(this@MemoryAssistantActivity) else emptyMap()
+            val eligible = if (storeUsable) chatNames?.let {
+                Archivist.eligibleConversations(this@MemoryAssistantActivity, it).size
+            } else 0
             // Both facts read the original chats (Stage 6A): the chats with
             // messages waiting to be scanned.
             val pendingChats = eligible
@@ -250,13 +253,6 @@ class MemoryAssistantActivity : SettingsPageActivity() {
                 MemoryStore.getInstance(this@MemoryAssistantActivity).scanReports() else emptyList()
             val rescan = if (storeUsable)
                 rescanState(MemoryStore.getInstance(this@MemoryAssistantActivity), reports) else RescanState()
-            val chatNames = if (reports.isEmpty() && rescan == RescanState()) emptyMap() else try {
-                org.teslasoft.assistant.preferences.ChatPreferences.getChatPreferences()
-                    .getChatList(this@MemoryAssistantActivity)
-                    .associate { org.teslasoft.assistant.preferences.ChatPreferences.storedChatId(it) to (it["name"] ?: "") }
-            } catch (_: Exception) {
-                emptyMap()
-            }
             val runs = if (storeUsable)
                 MemoryStore.getInstance(this@MemoryAssistantActivity).getArchivistRuns(RECENT_RUNS) else emptyList()
             // "Some Memories Deleted Later" badge: which runs reference memory
@@ -280,8 +276,8 @@ class MemoryAssistantActivity : SettingsPageActivity() {
             }
             val configured = isArchivistConfigured()
             withContext(Dispatchers.Main) {
-                factSinceRun?.text = getString(R.string.memory_assistant_fact_since_run, eligible)
-                factPending?.text = getString(R.string.memory_assistant_fact_pending, pendingChats)
+                factSinceRun?.text = eligible?.let { getString(R.string.memory_assistant_fact_since_run, it) }
+                factPending?.text = pendingChats?.let { getString(R.string.memory_assistant_fact_pending, it) }
                 val lastRun = runs.firstOrNull()
                 if (lastRun != null) {
                     factLastRun?.visibility = View.VISIBLE
@@ -304,7 +300,7 @@ class MemoryAssistantActivity : SettingsPageActivity() {
                     if (configured || anyDegraded) View.GONE else View.VISIBLE
                 if (!running && suspendedScan == null) btnAnalyze?.isEnabled = configured && !anyDegraded
                 renderRuns(runs, deletedLater)
-                renderScanResults(reports, chatNames, rescan)
+                renderScanResults(reports, chatNames.orEmpty(), rescan)
             }
         }
     }
