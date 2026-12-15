@@ -121,11 +121,15 @@ object ChatScanSource {
             return null
         }
         if (!ChatStorageHealth.isAuthoritative(result.state)) return null
-        return fromMessages(result.messages.mapIndexed { index, m ->
+        return peekMessages(result.messages)
+    }
+
+    /** Same read-only view for callers already holding an authoritative history. */
+    internal fun peekMessages(messages: List<Map<String, Any>>): List<ScanMessage> =
+        fromMessages(messages.mapIndexed { index, m ->
             if (MessageIdentity.idOf(m).isNotBlank()) m
             else HashMap<String, Any>(m).apply { put(MessageIdentity.KEY, "unsaved:$index") }
         })
-    }
 
     /** Pure conversion, in the chat's own order. Messages without an id are
      *  left out: identity is never guessed from text. */

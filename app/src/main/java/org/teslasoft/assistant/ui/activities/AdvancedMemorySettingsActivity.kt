@@ -36,7 +36,10 @@ import androidx.core.graphics.drawable.toDrawable
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.elevation.SurfaceColors
 import org.teslasoft.assistant.R
+import org.teslasoft.assistant.preferences.ChatPreferences
 import org.teslasoft.assistant.preferences.Preferences
+import org.teslasoft.assistant.preferences.SecurePrefs
+import org.teslasoft.assistant.preferences.memory.archivist.Archivist
 import org.teslasoft.assistant.preferences.memory.MemoryStore
 import org.teslasoft.assistant.preferences.memory.librarian.Librarian
 import org.teslasoft.assistant.theme.ThemeManager
@@ -129,25 +132,18 @@ class AdvancedMemorySettingsActivity : SettingsPageActivity() {
      * when none ran yet). Read from each chat's own change time now that the
      * memory database keeps no copy of conversations (Stage 6A).
      */
-    private fun chatsChangedSince(lastBackupIso: String?): Int {
-        val since = lastBackupIso?.let {
-            runCatching { java.time.Instant.parse(it).toEpochMilli() }.getOrNull()
-        }
+    private fun chatsChangedSince(lastBackupIso: String?, ids: Set<String>): Int? {
+        if (lastBackupIso == null) return ids.size
         return try {
-            org.teslasoft.assistant.preferences.ChatPreferences.getChatPreferences().getChatList(this)
-                .count { chat ->
-                    if (since == null) return@count true
-                    val chatId = org.teslasoft.assistant.preferences.ChatPreferences.storedChatId(chat)
-                    val changed = try {
-                        org.teslasoft.assistant.preferences.SecurePrefs.get(this, "chat_$chatId")
-                            .getLong(org.teslasoft.assistant.preferences.ChatPreferences.CHAT_CONTENT_MODIFIED_AT_KEY, 0L)
-                    } catch (_: Exception) {
-                        0L
-                    }
-                    changed > since
-                }
+            val since = java.time.Instant.parse(lastBackupIso).toEpochMilli()
+            ids.count { id ->
+                val file = "chat_$id"
+                val prefs = SecurePrefs.get(this, file)
+                if (SecurePrefs.isLockedName(file)) return null
+                prefs.getLong(ChatPreferences.CHAT_CONTENT_MODIFIED_AT_KEY, 0L) > since
+            }
         } catch (_: Exception) {
-            0
+            null
         }
     }
 
@@ -180,19 +176,13 @@ class AdvancedMemorySettingsActivity : SettingsPageActivity() {
                             counts["roleplay_characters"] ?: 0, counts["proposals"] ?: 0
                         )
                     )
-                    appendLine(
-                        getString(
-                            R.string.memory_status_chats_since_backup,
-                            chatsChangedSince(lastBackup)
-                        )
-                    )
-                    appendLine(
-                        getString(
-                            R.string.memory_status_pending_review,
-                            org.teslasoft.assistant.preferences.memory.archivist.Archivist
-                                .eligibleConversationCount(this@AdvancedMemorySettingsActivity)
-                        )
-                    )
+                    Archivist.liveChatNamesById(this@AdvancedMemorySettingsActivity)?.let { names ->
+                        chatsChangedSince(lastBackup, names.keys)?.let { changed ->
+                            appendLine(getString(R.string.memory_status_chats_since_backup, changed))
+                        }
+                        val pending = Archivist.eligibleConversations(this@AdvancedMemorySettingsActivity, names)
+                        appendLine(getString(R.string.memory_status_pending_review, pending.size))
+                    }
                     appendLine(
                         if (store.getMeta(MemoryStore.META_SEED_IMPORTED_AT) != null)
                             getString(R.string.memory_status_seed_yes) else getString(R.string.memory_status_seed_no)

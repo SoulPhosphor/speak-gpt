@@ -24,6 +24,7 @@ import org.teslasoft.assistant.preferences.backup.portable.PortableRestoreProces
 import org.teslasoft.assistant.preferences.damaged.DamagedChatOperation
 import org.teslasoft.assistant.preferences.memory.DatabaseKeys
 import org.teslasoft.assistant.preferences.memory.MemoryStore
+import org.teslasoft.assistant.preferences.memory.scan.ChatScanSource
 import org.teslasoft.assistant.ui.drawer.ChatListDetails
 import org.teslasoft.assistant.ui.drawer.MostUsedChatModel
 import org.teslasoft.assistant.usage.UsageLogStore
@@ -499,7 +500,10 @@ object ChatListIndex {
     }
 
     /** Reads a chat's details from its own storage. */
-    private class ChatSource(private val context: Context) : Source {
+    internal class ChatSource(
+        private val context: Context,
+        private val testStore: MemoryStore? = null
+    ) : Source {
         override fun chatIds(): List<String>? {
             val list = ChatPreferences.getChatPreferences().getChatListResult(context, includeFirstMessage = false)
             if (!ChatStorageHealth.isAuthoritative(list.state)) return null
@@ -512,10 +516,12 @@ object ChatListIndex {
             val settings = if (Part.SETTINGS in parts) SettingsValues(
                 preferences.getModel(), preferences.getPersonaId(), preferences.isChatExcludedFromMemory()
             ) else null
-            val content = if (Part.CONTENT in parts) {
-                val history = ChatPreferences.getChatPreferences()
+            val snapshot = if (Part.CONTENT in parts) {
+                ChatPreferences.getChatPreferences()
                     .getChatByIdResult(context, chatId, DamagedChatOperation.CHAT_LIST)
-                if (!ChatStorageHealth.isAuthoritative(history.state)) return null
+                    .also { if (!ChatStorageHealth.isAuthoritative(it.state)) return null }
+            } else null
+            val content = snapshot?.let { history ->
                 val details = ChatListDetails.fromMessages(history.messages)
                 ContentValues(
                     details.hasBookmarks,
@@ -523,20 +529,18 @@ object ChatListIndex {
                     details.startedAt,
                     ConversationParticipants.fromMessages(history.messages)
                 )
-            } else null
-            val memory = if (Part.MEMORY in parts) readMemory(chatId) else null
+            }
+            val memory = if (Part.MEMORY in parts) readMemory(chatId, snapshot) else null
             return Update(content, settings, memory)
         }
 
         /** null when memory cannot be read right now. The status comes from
          *  the chat's scan bookmark and its current messages (Stage 6A). */
-        private fun readMemory(chatId: String): MemoryValues? = runCatching {
-            if (!MemoryStore.isProvisioned(context)) MemoryValues(null)
-            else {
-                val messages = org.teslasoft.assistant.preferences.memory.scan.ChatScanSource
-                    .peek(context, chatId) ?: return@runCatching null
-                MemoryValues(MemoryStore.getInstance(context).chatMemoryState(chatId, messages))
-            }
+        private fun readMemory(chatId: String, snapshot: ChatPreferences.ChatHistoryResult?): MemoryValues? = runCatching {
+            if (testStore == null && !MemoryStore.isProvisioned(context)) return@runCatching MemoryValues(null)
+            val messages = if (snapshot != null) ChatScanSource.peekMessages(snapshot.messages)
+                else ChatScanSource.peek(context, chatId) ?: return@runCatching null
+            MemoryValues((testStore ?: MemoryStore.getInstance(context)).chatMemoryState(chatId, messages))
         }.getOrNull()
     }
 
