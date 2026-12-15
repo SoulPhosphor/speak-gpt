@@ -203,6 +203,7 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
 
     private var updateListener: OnUpdateListener? = null
     private var shouldForceUpdate: Boolean = false
+    private var companionPicked = false
 
 
     private var isAttached = false
@@ -642,7 +643,7 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
             preferences?.setPersonaId(id)
             updatePersonaLabel(id)
             renderLoreBookList()
-            shouldForceUpdate = true
+            companionPicked = true
         }
     }
 
@@ -1089,9 +1090,7 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
     override fun onDismiss(dialog: DialogInterface) {
         super.onDismiss(dialog)
 
-        if (shouldForceUpdate) {
-            updateListener?.onForceUpdate()
-        }
+        dispatchQuickSettingsDismissal(updateListener, chatId, shouldForceUpdate, companionPicked)
     }
 
     fun setOnUpdateListener(listener: OnUpdateListener) {
@@ -1841,5 +1840,19 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
     interface OnUpdateListener {
         fun onUpdate()
         fun onForceUpdate()
+        fun onCompanionPicked(sourceChatId: String) = onForceUpdate()
+    }
+}
+
+/** A second setting that needs a rebuild always wins, regardless of edit order. */
+internal fun dispatchQuickSettingsDismissal(
+    listener: QuickSettingsBottomSheetDialogFragment.OnUpdateListener?,
+    chatId: String,
+    requiresReload: Boolean,
+    companionPicked: Boolean
+) {
+    when {
+        requiresReload -> listener?.onForceUpdate()
+        companionPicked -> listener?.onCompanionPicked(chatId)
     }
 }
