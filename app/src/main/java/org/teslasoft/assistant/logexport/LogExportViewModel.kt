@@ -38,6 +38,13 @@ class LogExportViewModel @JvmOverloads constructor(
     private var zone = ZoneId.systemDefault()
     val current: State get() = mutable.value!!
 
+    private val preferences by lazy {
+        getApplication<Application>().getSharedPreferences("log_export_ui", android.content.Context.MODE_PRIVATE)
+    }
+
+    private fun anchor(name: String?) =
+        ExportAnchor.entries.firstOrNull { it.name == name } ?: ExportAnchor.PER_LOG
+
     private var initialized = false
     fun initialize(source: String?) {
         if (initialized) return
@@ -45,6 +52,7 @@ class LogExportViewModel @JvmOverloads constructor(
         if (saved.get<Boolean>("initialized") == true) {
             val options = ExportOptions(
                 sources = saved.get<ArrayList<String>>("sources")?.toSet().orEmpty().intersect(LogExportSources.ids),
+                anchor = anchor(saved.get<String>("anchor")),
                 filter = saved["filter"] ?: "",
                 allRecords = saved["all"] ?: false, duration = saved["duration"] ?: "30",
                 unit = ExportUnit.entries.firstOrNull { it.name == saved.get<String>("unit") } ?: ExportUnit.MINUTES,
@@ -56,7 +64,9 @@ class LogExportViewModel @JvmOverloads constructor(
             mutable.value = current.copy(options = options, files = files, picker = picker, busy = picker)
         } else {
             saved["initialized"] = true
-            update(ExportOptions.initial(source, LogExportSources.ids))
+            update(ExportOptions.initial(source, LogExportSources.ids).copy(
+                anchor = anchor(preferences.getString("anchor", null))
+            ))
             return
         }
         refresh()
@@ -64,6 +74,10 @@ class LogExportViewModel @JvmOverloads constructor(
 
     fun update(options: ExportOptions) {
         if (current.busy) return
+        if (current.options.anchor != options.anchor) {
+            preferences.edit().putString("anchor", options.anchor.name).apply()
+        }
+        saved["anchor"] = options.anchor.name
         saved["filter"] = options.filter
         saved["sources"] = ArrayList(options.sources)
         saved["all"] = options.allRecords; saved["duration"] = options.duration
@@ -144,7 +158,7 @@ class LogExportViewModel @JvmOverloads constructor(
                 }
                 val files = withContext(Dispatchers.IO) {
                     val reference = Instant.now()
-                    val ends = LogExport.latest(capture.records, reference)
+                    val ends = LogExport.windowEnds(capture.records, options, reference)
                     val matches = LogExport.matching(capture.records, options, reference, ends)
                     if (matches.isEmpty()) return@withContext emptyList<File>()
                     stage = "Checking saved credentials for redaction"

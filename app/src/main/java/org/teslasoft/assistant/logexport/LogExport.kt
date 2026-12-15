@@ -27,13 +27,16 @@ enum class ExportFormat(val extension: String, val mime: String) {
     TXT("txt", "text/plain"), JSON("json", "application/json")
 }
 
+enum class ExportAnchor { PER_LOG, CURRENT_TIME, LATEST_SELECTED }
+
 data class ExportOptions(
     val sources: Set<String> = emptySet(),
     val allRecords: Boolean = false,
     val duration: String = "30",
     val unit: ExportUnit = ExportUnit.MINUTES,
     val formats: Set<ExportFormat> = setOf(ExportFormat.TXT),
-    val filter: String = ""
+    val filter: String = "",
+    val anchor: ExportAnchor = ExportAnchor.PER_LOG
 ) {
     /** Decimal durations are allowed; reject overflow and sub-millisecond windows. */
     fun durationMillis(): Long? = try {
@@ -107,8 +110,19 @@ object LogExport {
         return ends
     }
 
+    /** Anchor on selected, dated events before the text filter. Never let a
+     * future timestamp or an unrelated source shift a shared window. */
+    fun windowEnds(records: List<ExportRecord>, options: ExportOptions, reference: Instant): Map<String, Instant> {
+        if (options.allRecords) return emptyMap()
+        if (options.anchor == ExportAnchor.CURRENT_TIME) return options.sources.associateWith { reference }
+        val selected = latest(records, reference).filterKeys { it in options.sources }
+        if (options.anchor == ExportAnchor.PER_LOG) return selected
+        val end = selected.values.maxOrNull() ?: return emptyMap()
+        return options.sources.associateWith { end }
+    }
+
     fun matching(records: List<ExportRecord>, options: ExportOptions, reference: Instant,
-        ends: Map<String, Instant> = latest(records, reference), sort: Boolean = true): List<ExportRecord> {
+        ends: Map<String, Instant> = windowEnds(records, options, reference), sort: Boolean = true): List<ExportRecord> {
         val duration = if (options.allRecords) null else options.durationMillis() ?: return emptyList()
         val starts = duration?.let { ms -> ends.mapValues { it.value.minusMillis(ms) } }
         val terms = options.filter.split(',').map { it.trim() }.filter { it.isNotEmpty() }
@@ -140,7 +154,7 @@ object LogExport {
     data class Snapshot(val reference: Instant, val options: ExportOptions,
         val records: List<ExportRecord>, val sourceNames: Map<String, String>,
         val zone: ZoneId, val appVersion: String, val build: String,
-        val ends: Map<String, Instant> = latest(records, reference))
+        val ends: Map<String, Instant> = windowEnds(records, options, reference))
 
     private fun metadata(s: Snapshot) = JSONObject().apply {
         put("schema_version", 1)
@@ -153,6 +167,7 @@ object LogExport {
         put("range", JSONObject().apply {
             put("type", if (s.options.allRecords) "all_retained" else "recent_time_period")
             if (!s.options.allRecords) {
+                put("anchor", s.options.anchor.name.lowercase(Locale.ROOT))
                 val duration = s.options.durationMillis()!!
                 put("by_log", JSONObject().apply {
                     s.ends.forEach { (id, end) ->
