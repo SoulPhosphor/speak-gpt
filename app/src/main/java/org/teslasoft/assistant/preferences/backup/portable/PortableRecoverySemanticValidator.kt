@@ -130,12 +130,31 @@ object PortableRecoverySemanticValidator {
         return null
     }
 
+    /** The writer already scanned its private staging file to collect attachments.
+     * Reuse only that exact file instance during this capture. Reopened packages
+     * always enter through validate() and parse the actual packaged bytes. */
+    internal fun validateCapture(
+        context: Context,
+        artifacts: List<PortablePackage.ValidatedArtifact>,
+        declaredCategories: Set<PortableRestoreCategory>,
+        explicitlyEmptyCategories: Set<PortableRestoreCategory>,
+        stagedChats: java.io.File,
+        summary: ChatsArtifactScanner.Summary
+    ): Result = try {
+        validateInternal(context, artifacts, declaredCategories, explicitlyEmptyCategories,
+            emptyMap(), stagedChats, summary)
+    } catch (e: Exception) {
+        Result.Invalid(PortableRestoreDiagnostics.unexpected(e))
+    }
+
     private fun validateInternal(
         context: Context,
         artifacts: List<PortablePackage.ValidatedArtifact>,
         declaredCategories: Set<PortableRestoreCategory>?,
         explicitlyEmptyCategories: Set<PortableRestoreCategory>,
-        declaredRecordCounts: Map<PortableRestoreCategory, Long>
+        declaredRecordCounts: Map<PortableRestoreCategory, Long>,
+        stagedChats: java.io.File? = null,
+        summary: ChatsArtifactScanner.Summary? = null
     ): Result {
         checkArtifacts(artifacts)?.let { return it }
 
@@ -150,6 +169,7 @@ object PortableRecoverySemanticValidator {
         // Read one message at a time: the chats artifact has no size ceiling
         // of its own beyond the malformed-archive guard in checkArtifacts.
         val chats = artifact(artifacts, PortablePackage.TYPE_CHATS_JSON)?.let { source ->
+            if (summary != null && source.stagedFile === stagedChats) return@let summary
             when (val scanned = source.stagedFile.bufferedReader(Charsets.UTF_8).use { ChatsArtifactScanner.scan(it) }) {
                 is ChatsArtifactScanner.Result.Ok -> scanned.summary
                 is ChatsArtifactScanner.Result.Rejected ->

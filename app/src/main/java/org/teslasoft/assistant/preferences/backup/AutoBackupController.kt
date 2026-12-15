@@ -67,6 +67,7 @@ object AutoBackupController {
          *  2026). Not an attempt and not a failure; the analysis service
          *  starts it when the scan ends. */
         WAITING_FOR_MEMORY_SCAN,
+        WAITING_AFTER_INTERRUPTION,
         /** Ran and the whole pass was genuinely clean: every type either backed
          *  up or had nothing to back up. The ONLY outcome that advances the
          *  schedule. */
@@ -142,7 +143,25 @@ object AutoBackupController {
         // `alreadyRunning == false` in plan() above, only one wins the CAS here
         // and actually calls the backup engine.
         if (!running.compareAndSet(false, true)) return Outcome.ALREADY_RUNNING
-        // The phone shows that a backup is running for as long as it runs.
+        try {
+            if (requireDue) {
+                // A different trigger could have completed between plan and the CAS.
+                if (!AutoBackupScheduler.isDue(RecoveryBackupState.getAutoLastSuccess(appContext),
+                        System.currentTimeMillis(), frequency)) return Outcome.NOT_DUE
+                val delay = AutoBackupScheduler.restartDelayMillis(
+                    RecoveryBackupState.unfinishedSince(appContext), System.currentTimeMillis()
+                )
+                if (delay > 0 && AutoBackupScheduling.resumeInterrupted(appContext, delay)) {
+                    return Outcome.WAITING_AFTER_INTERRUPTION
+                }
+            }
+            return performBackup(appContext, uriStr!!, System.currentTimeMillis())
+        } finally {
+            running.set(false)
+        }
+    }
+
+    private fun performBackup(appContext: Context, uriStr: String, now: Long): Outcome {
         AutoBackupNotification.show(appContext)
         try {
             // lastAttempt stamps for EVERY genuine attempt, before the outcome is
@@ -233,7 +252,6 @@ object AutoBackupController {
             return Outcome.RETRYABLE_FAILURE
         } finally {
             AutoBackupNotification.hide(appContext)
-            running.set(false)
         }
     }
 

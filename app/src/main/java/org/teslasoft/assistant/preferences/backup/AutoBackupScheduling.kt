@@ -99,6 +99,21 @@ object AutoBackupScheduling {
         } catch (_: Throwable) { /* best-effort; the periodic job and app-open check still run */ }
     }
 
+    /** Persist a single catch-up even if the user closes the app again.
+     * The worker goes through the usual due, permission and scan checks. */
+    internal fun resumeInterrupted(context: Context, delayMillis: Long): Boolean = try {
+        val request = androidx.work.OneTimeWorkRequestBuilder<AutoBackupWorker>()
+            .setInitialDelay(delayMillis, TimeUnit.MILLISECONDS)
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, WorkRequest.MIN_BACKOFF_MILLIS, TimeUnit.MILLISECONDS)
+            .build()
+        WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
+            "auto_recovery_backup_interrupted", androidx.work.ExistingWorkPolicy.KEEP, request
+        ).result.get(10, TimeUnit.SECONDS)
+        true
+    } catch (_: Exception) {
+        false // Scheduling failed. Allow the original background trigger to proceed.
+    }
+
     private const val AFTER_MEMORY_SCAN_WORK = "auto_recovery_backup_after_memory_scan"
 
     private fun cancel(context: Context) {
