@@ -149,6 +149,11 @@ button.sw{padding:0}
  .workbench.editing .bb{font-size:11px;padding:5px 8px;border-radius:9px}
  .workbench.editing .cmp{min-height:30px;margin:3px 5px 5px;padding:2px 4px 2px 7px}
  .workbench.editing .cmp .h{font-size:11px}
+ .workbench.editing .scrim{padding:8px}
+ .workbench.editing .dlg{padding:10px 12px;max-height:100%;overflow:auto;border-radius:14px}
+ .workbench.editing .dlg .dt{font-size:15px;margin:0 0 5px}
+ .workbench.editing .dlg .db{font-size:12px;margin:0 0 8px}
+ .workbench.editing .dlg .da span{padding:5px 0}
  .workbench.editing .col h3{font-size:12px;margin:0 0 2px}
  .workbench.editing .sheet{align-self:stretch;max-height:none}
  .wheelEditor{grid-template-columns:minmax(90px, min(38vw,142px)) minmax(0,1fr);gap:9px}
@@ -215,14 +220,16 @@ button.sw{padding:0}
 .mc .pin{color:var(--accent)}
 .mc .pin.off{color:var(--subtle)}
 /* pop-up */
-.scrim{position:absolute;inset:0;background:#0009;display:grid;place-items:center;padding:20px}
-.dlg{background:var(--raised);border-radius:26px;padding:22px 20px 16px;width:100%}
+.scrim{position:absolute;inset:0;background:var(--scrim);display:grid;place-items:center;padding:20px}
+.dlg{background:var(--popup);border-radius:26px;padding:22px 20px 16px;width:100%}
 .dlg .dt{color:var(--listText);font-size:20px;margin:0 0 10px}
 .dlg .db{color:var(--listMuted);font-size:14px;margin:0 0 18px}
 .dlg .da{display:flex;gap:10px}
 .dlg .da span{flex:1;text-align:center;padding:10px 0;border-radius:12px;background:var(--btnFill);color:var(--btnText);font-weight:600}
 .dlg .da span.b2{background:var(--btn2Fill);color:var(--btn2Text)}
 /* glowing border, only for Vibrant */
+.gb .bb.ai{--edge:var(--aiEdge);--glowShadow:var(--aiShadow)}
+.gb .bb.me{--edge:var(--userEdge);--glowShadow:var(--userShadow)}
 .gb .bb,.gi .cmp,.gc .mc,.gc .dlg{position:relative;border:var(--gw) solid transparent;background-clip:padding-box;box-shadow:var(--glowShadow)}
 /* The border is its own masked layer, so a see-through fill shows what is behind it, never the border colors. */
 .gb .bb::before,.gi .cmp::before,.gc .mc::before,.gc .dlg::before{content:"";position:absolute;inset:calc(-1 * var(--gw));padding:var(--gw);border-radius:inherit;background:var(--edge);pointer-events:none;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
@@ -249,7 +256,8 @@ button.sw{padding:0}
     <button class="btn" id="bDel">Delete</button>
     <button class="btn strong" id="bCopy">Copy for Claude</button>
   </div>
-  <p class="status" id="status">Loading…</p>
+  <p class="status" id="status" role="status">Opening saved palettes…</p>
+  <p class="status" id="storageAdvice" hidden></p>
   <div class="banner" id="ro" hidden><p id="roText"></p><button class="btn strong" id="bMine">Make my own copy</button></div>
 
   <div class="tabs" id="tabs" role="group" aria-label="Screen"></div>
@@ -263,7 +271,8 @@ button.sw{padding:0}
     <div class="stage" id="stage"></div>
     <section class="sheet" id="sheet" aria-label="Change color">
       <div class="in">
-        <div class="top"><strong id="shTitle"></strong><button class="btn" id="shClose">Done</button></div>
+        <div class="top"><strong id="shTitle"></strong><button class="btn" id="shBackup">Backup</button><button class="btn" id="shClose">Done</button></div>
+        <p id="editSaveStatus" class="status" role="status" style="font-size:12px;margin:2px 0"></p>
         <div id="editSwatches" class="editSwatches" aria-label="Chat colors"></div>
         <div id="wheelHost"></div>
         <div id="shBody"></div>
@@ -287,6 +296,9 @@ button.sw{padding:0}
     <p class="lead" style="margin:0">“Copy for Claude” copies the open palette as readable text with your marks and notes. “Copy all palettes” is a full backup. To load a palette, paste its text here and press Load.</p>
     <div class="acts">
       <button class="btn" id="bCopyAll">Copy all palettes</button>
+      <button class="btn" id="bDownload">Download Backup</button>
+      <label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">Restore Backup<input id="bRestore" type="file" accept=".json,.txt,application/json,text/plain" hidden></label>
+      <button class="btn" id="bKeep">Protect Browser Storage</button>
       <button class="btn" id="bLoad">Load pasted text</button>
     </div>
     <textarea id="paste" aria-label="Text to copy or load" spellcheck="false" placeholder="Paste a palette here"></textarea>
@@ -303,7 +315,9 @@ const GROUPS = [
     ["page", "Page background", "Behind the chat and the settings screens", "appPageBackgroundColor (follows colorSurface)", "#141218"],
     ["header", "Header bars", "Chat header, settings header and their round buttons", "header tone: colorSurface with colorPrimary over it (appSurfaceLevel4OverlayColor; SurfaceColors.SURFACE_4)", "#2a2932"],
     ["drawer", "Drawer background", "The chat drawer", "Widget.App.DrawerSurface (colorSurface)", "#141218"],
-    ["raised", "Cards and pop-ups", "Model cards and pop-up windows", "colorSurfaceContainerHigh", "#2b2930"]]],
+    ["raised", "Cards", "Model cards and other elevated surfaces", "colorSurfaceContainerHigh", "#2b2930"],
+    ["popup", "Pop-up Background", "The panel inside a pop-up", "colorSurfaceContainerHigh today; independent dialog surface if separated", "#2b2930"],
+    ["scrim", "Pop-up Backdrop", "The dim layer behind a pop-up", "Preview-only proposal: separate dialog scrim color and opacity", "#00000099"]]],
   ["Chat", [
     ["userBubble", "Your message bubble", "Messages you send", "appUserMessageBackgroundColor (follows colorPrimary)", "#d7d0f2"],
     ["userText", "Your message text", "Text inside your bubbles", "appUserMessageTextColor (follows colorSurface)", "#141218"],
@@ -337,7 +351,7 @@ const GROUPS = [
 const COLORS = {}; const ORDER = [];
 for (const [g, list] of GROUPS) for (const [k, name, where, app, def] of list) { COLORS[k] = {name, where, app, def, group: g}; ORDER.push(k); }
 // Areas that are one color in the app: changing one changes the rest, unless it has been unlinked.
-const LINKS = [["page", "drawer", "userText"], ["raised", "aiBubble", "input"], ["accent", "userBubble", "aiText", "btnFill", "btn2Fill"], ["onAccent", "tabFill", "btnText", "btn2Text"], ["rowTitle", "text"], ["subtle", "hint"]];
+const LINKS = [["page", "drawer", "userText"], ["raised", "aiBubble", "input", "popup"], ["accent", "userBubble", "aiText", "btnFill", "btn2Fill"], ["onAccent", "tabFill", "btnText", "btn2Text"], ["rowTitle", "text"], ["subtle", "hint"]];
 const GROUP_OF = {}; for (const g of LINKS) for (const k of g) GROUP_OF[k] = g;
 // The header's color is made from the page background with a little accent over it, as the app does.
 const headerFrom = c => { const a = parse(c.accent), pg = parse(c.page); return a && pg ? fmt(over({...a, a: 0.119}, pg)) : c.header; };
@@ -346,7 +360,7 @@ const linkedWith = (p, k) => k === "header" || !GROUP_OF[k] || p.unlinked[k] ? [
 const GLOW_AREAS = [["bubbles", "Message bubbles", "gb"], ["input", "Message box", "gi"], ["cards", "Cards and pop-ups", "gc"], ["header", "Header bars", "gh"]];
 const SCREENS = [["chat", "Chat"], ["drawer", "Drawer"], ["settings", "Settings"], ["models", "Model picker"], ["popup", "Pop-up"], ["all", "All screens"]];
 // Pairs checked for readability: [text, background, minimum ratio, plain description]
-const PAIRS = [["userText","userBubble",4.5,"Your message text on your bubble"],["aiText","aiBubble",4.5,"AI text on its bubble"],["hint","input",3,"Hint text in the message box"],["title","header",4.5,"Titles on header bars"],["accent","header",3,"Icons on header bars"],["rowTitle","page",4.5,"Row titles on the page"],["subtle","page",3,"Quiet text on the page"],["accent","page",3,"Accent on the page"],["listText","drawer",4.5,"Drawer names"],["listMuted","drawer",3,"Folder arrows in the drawer"],["accent","drawer",3,"Accent in the drawer"],["btnText","btnFill",4.5,"Words on main buttons"],["btn2Text","btn2Fill",4.5,"Words on Cancel and Back buttons"],["selText","selFill",4.5,"Words on the chosen tab"],["text","tabFill",4.5,"Words on other tabs"],["rowTitle","raised",4.5,"Model names on cards"],["listText","raised",4.5,"Pop-up titles"],["listMuted","raised",4.5,"Pop-up messages"]];
+const PAIRS = [["userText","userBubble",4.5,"Your message text on your bubble"],["aiText","aiBubble",4.5,"AI text on its bubble"],["hint","input",3,"Hint text in the message box"],["title","header",4.5,"Titles on header bars"],["accent","header",3,"Icons on header bars"],["rowTitle","page",4.5,"Row titles on the page"],["subtle","page",3,"Quiet text on the page"],["accent","page",3,"Accent on the page"],["listText","drawer",4.5,"Drawer names"],["listMuted","drawer",3,"Folder arrows in the drawer"],["accent","drawer",3,"Accent in the drawer"],["btnText","btnFill",4.5,"Words on main buttons"],["btn2Text","btn2Fill",4.5,"Words on Cancel and Back buttons"],["selText","selFill",4.5,"Words on the chosen tab"],["text","tabFill",4.5,"Words on other tabs"],["rowTitle","raised",4.5,"Model names on cards"],["listText","popup",4.5,"Pop-up titles"],["listMuted","popup",4.5,"Pop-up messages"]];
 
 /* ---------- color helpers ---------- */
 const parse = h => { h = String(h || "").trim().replace(/^#/, ""); if (h.length === 3) h = [...h].map(c => c + c).join(""); if (!/^[0-9a-f]{6}([0-9a-f]{2})?$/i.test(h)) return null; return {r: parseInt(h.slice(0,2),16), g: parseInt(h.slice(2,4),16), b: parseInt(h.slice(4,6),16), a: h.length === 8 ? parseInt(h.slice(6,8),16)/255 : 1}; };
@@ -392,12 +406,14 @@ function clean(p, from) {
   const out = {id: String(p.id || uid()), name: String(p.name || "Untitled palette").slice(0, 80), kind: p.kind === "vibrant" ? "vibrant" : "calm", from, note: String(p.note || "").slice(0, 2000), colors: {}, flags: {}, glow: null, outline: null, updated: Number(p.updated) || 0};
   for (const k of ORDER) { const c = parse(p.colors && p.colors[k]); out.colors[k] = c ? fmt(c) : COLORS[k].def; }
   for (const k of ORDER) { const f = p.flags && p.flags[k]; if (f && (f.bad || f.note)) out.flags[k] = {bad: !!f.bad, note: String(f.note || "").slice(0, 500)}; }
+  if(!parse(p.colors && p.colors.popup)) out.colors.popup=out.colors.raised;
   out.unlinked = {};
   if (p.unlinked && typeof p.unlinked === "object") { for (const k of ORDER) if (p.unlinked[k]) out.unlinked[k] = true; }
   else { // palettes saved before linking: anything that differs from its partners counts as set by hand
     for (const g of LINKS) for (const k of g.slice(1)) if (!near(out.colors[k], out.colors[g[0]])) out.unlinked[k] = true;
     if (!near(out.colors.header, headerFrom(out.colors))) out.unlinked.header = true;
   }
+  if(!parse(p.colors && p.colors.popup) && out.unlinked.raised) out.unlinked.popup=true;
   out.glow = cleanDeco(p.glow || defGlow(out.colors.accent, out.colors.selFill, out.colors.userBubble), out.colors.accent, false);
   out.outline = cleanDeco(p.outline || defOutline(out.colors.accent), out.colors.accent, true);
   return out;
@@ -411,9 +427,24 @@ function cleanDeco(raw, accent, single) {
   if (single) out.glow.on = g.on === true;
   const defs = (single ? defOutline() : defGlow()).areas;
   for (const [a] of GLOW_AREAS) out.glow.areas[a] = g.areas ? !!g.areas[a] : defs[a];
+  const split=g.bubbleColors;
+  if(split && typeof split==="object") {
+    out.glow.bubbleColors={};
+    for(const k of ["ai","user"]){
+      const b=split[k]||{};
+      out.glow.bubbleColors[k]={edges:[0,1,2].map(i=>fmt(parse(b.edges&&b.edges[i])||parse(out.glow.edges[i]))),color:fmt(parse(b.color)||parse(out.glow.color))};
+    }
+  }
   return out.glow;
 }
+function splitBorders(g){if(!g.bubbleColors)g.bubbleColors=Object.fromEntries(["ai","user"].map(k=>[k,{edges:[...g.edges],color:g.color}]));}
+function borderTarget(g,key){const parts=key.split(":");return parts.length===2?{target:g.bubbleColors&&g.bubbleColors[parts[0]],key:parts[1]}:{target:g,key};}
+function getBorderColor(g,key){if(!g)return null;const b=borderTarget(g,key);return b.target&&(b.key==="color"?b.target.color:b.target.edges[+b.key.slice(1)]);}
+function setBorderColor(g,key,value){if(!g)return;const b=borderTarget(g,key);if(!b.target)return;if(b.key==="color")b.target.color=value;else b.target.edges[+b.key.slice(1)]=value;}
+function bubbleDeco(g,k){return g.bubbleColors?{...g,...g.bubbleColors[k]}:g;}
+
 DEFAULT.colors.header = headerFrom(DEFAULT.colors);
+DEFAULT.colors.popup=DEFAULT.colors.raised; DEFAULT.colors.scrim=COLORS.scrim.def;
 const all = () => [CURRENT, DEFAULT, ...sugg, ...mine];
 const find = id => all().find(p => p.id === id);
 const editable = p => p && p.from === "you";
@@ -427,9 +458,27 @@ const LSP = "palette-designer-pending", LSD = "palette-designer-pending-deletes"
 const loadSet = k => { try { return new Set(JSON.parse(localStorage.getItem(k) || "[]")); } catch (e) { return new Set(); } };
 const pending = loadSet(LSP), pendingDel = loadSet(LSD);
 function savePending() { try { localStorage.setItem(LSP, JSON.stringify([...pending])); localStorage.setItem(LSD, JSON.stringify([...pendingDel])); } catch (e) {} }
-let localOk = true;
-function saveLocal() { try { localStorage.setItem(LS, JSON.stringify(mine)); localOk = true; } catch (e) { localOk = false; } return localOk; }
-const NOT_KEPT = "Not saved: this browser would not store your changes (its storage may be full or turned off). They will be lost when the page closes. Use “Copy for Claude” to keep a copy.";
+// Synchronous localStorage plus an independent IndexedDB snapshot. Both are
+// scoped to the current browser/origin; neither promises persistence for file viewers.
+const SNAP="palette-designer-v3-snapshot";
+let localOk=false, backupDb=null, backupOk=false, revision=0, backupRevision=-1, backupTimer=0, backupQueued=null, backupWriting=false, storageReady=false;
+function validSnapshot(x){return x&&Number.isFinite(x.revision)&&Array.isArray(x.palettes)&&x.palettes.every(p=>p&&typeof p==="object"&&p.id&&p.colors);}
+function localSnapshot(){let x;try{x=JSON.parse(localStorage.getItem(SNAP)||"null");}catch(e){}if(validSnapshot(x))return x;try{const legacy=JSON.parse(localStorage.getItem(LS)||"null");if(Array.isArray(legacy))return {revision:0,palettes:legacy,openId:localStorage.getItem(LS_OPEN)||"current"};}catch(e){}return null;}
+function snapshot(){return {revision,palettes:mine,openId,pending:[...pending],pendingDel:[...pendingDel]};}
+function saveLocal(){
+  revision=Math.max(revision+1,Date.now());
+  const data=JSON.stringify(snapshot());
+  try{localStorage.setItem(SNAP,data);localOk=localStorage.getItem(SNAP)===data;}catch(e){localOk=false;}
+  // Keep the previous key readable by the earlier version, if space permits.
+  if(localOk)try{localStorage.setItem(LS,JSON.stringify(mine));localStorage.setItem(LS_OPEN,openId);}catch(e){}
+  if(backupDb){backupQueued=JSON.parse(data);clearTimeout(backupTimer);if(!localOk)flushBackup();else backupTimer=setTimeout(flushBackup,180);}
+  return localOk;
+}
+function openBackup(){return new Promise(resolve=>{let done=false;const finish=x=>{if(done)return;done=true;clearTimeout(timeout);resolve(x);};const timeout=setTimeout(()=>finish(null),1200);try{const req=indexedDB.open("palette-designer-backup",1);req.onupgradeneeded=()=>req.result.createObjectStore("snapshots");req.onerror=()=>finish(null);req.onblocked=()=>finish(null);req.onsuccess=()=>{if(done){req.result.close();return;}backupDb=req.result;backupDb.onversionchange=()=>{backupDb.close();backupDb=null;backupOk=false;setStatus();};try{const get=backupDb.transaction("snapshots","readonly").objectStore("snapshots").get("latest");get.onsuccess=()=>finish(validSnapshot(get.result)?get.result:null);get.onerror=()=>finish(null);}catch(e){finish(null);}};}catch(e){finish(null);}});}
+function flushBackup(){clearTimeout(backupTimer);if(!backupDb||!backupQueued||backupWriting)return;const value=backupQueued;backupQueued=null;backupWriting=true;try{const tx=backupDb.transaction("snapshots","readwrite");tx.objectStore("snapshots").put(value,"latest");tx.oncomplete=()=>{backupWriting=false;backupOk=true;backupRevision=value.revision;if(!dbLive)setStatus();if(backupQueued)flushBackup();};tx.onabort=()=>{backupWriting=false;backupOk=false;if(!dbLive)setStatus();};}catch(e){backupWriting=false;backupOk=false;if(!dbLive)setStatus();}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&storageReady){if(wheelQueued)finishWheel();flushBackup();}});
+window.addEventListener("pagehide",()=>{if(storageReady){if(wheelQueued)finishWheel();flushBackup();}});
+const NOT_KEPT = "NOT SAVED: this browser has not confirmed storage. Download a backup before closing.";
 function persist(p) {
   p.updated = Date.now();
   pending.add(p.id); pendingDel.delete(p.id); savePending();
@@ -461,7 +510,15 @@ async function sendDelete(id) {
   catch (e) { setStatus("Could not delete it from storage just now. It will be deleted next time storage is reachable."); }
 }
 function setStatus(msg) {
-  $("status").textContent = msg || (!dbLive && !localOk ? NOT_KEPT : dbLive ? "Saved. Claude can read your palettes directly, so you can just tell me which one to look at." : "Saved in this browser. Use “Copy for Claude” to send a palette to Claude.");
+  const stored=localOk||(backupOk&&backupRevision===revision);
+  const status=msg||(!stored&&!dbLive?(backupWriting||backupQueued?"Saving browser backup…":NOT_KEPT):dbLive?"Saved in private storage.":localOk?"Saved in this browser.":"Saved in browser backup.");
+  $("status").textContent=status;
+  $("editSaveStatus").textContent=status;
+  const localFile=location.protocol==="file:"||location.protocol==="content:"||location.origin==="null";
+  $("storageAdvice").hidden=!localFile&&stored;
+  $("storageAdvice").textContent=localFile?"Local file: this viewer may discard storage. A fixed HTTPS address is safer. Download backups.":stored?"":"Storage has not been verified. Download a backup.";
+  $("status").style.color=!stored&&!dbLive&&!(backupWriting||backupQueued)?"var(--warn)":"";
+  $("editSaveStatus").style.color=$("status").style.color;
 }
 
 /* ---------- editing ---------- */
@@ -506,7 +563,7 @@ function syncRows() {
   const g = deco(p), gb = $("glow");
   if (g && !gb.hidden) {
     gb.querySelectorAll("[data-out]").forEach(e => e.textContent = e.dataset.out === "strength" ? g.strength + "%" : e.dataset.out === "angle" ? g.angle + "°" : g.width + "px");
-    gb.querySelectorAll("[data-gsw]").forEach(e => { const k = e.dataset.gsw; e.style.background = k === "color" ? g.color : g.edges[+k.slice(1)]; });
+    gb.querySelectorAll("[data-gsw]").forEach(e => { const k = e.dataset.gsw; e.style.background = getBorderColor(g,k); });
     const st = gb.querySelector("[data-gstrip]"); if (st) st.style.background = edgeCss(g);
   }
 }
@@ -580,7 +637,7 @@ const SCREEN_HTML = {
   <div class="tb"><span class="on" data-c="selFill"><b data-c="selText" style="font-weight:500">Favorites</b></span><span data-c="tabFill"><b data-c="text" style="font-weight:400">Recent</b></span><span data-c="tabFill"><b data-c="text" style="font-weight:400">View All</b></span></div>
   ${[["Balanced model", "Provider One", true, true], ["Fast model", "Provider One", true, false], ["Deep thinking model", "Provider Two", false, false]].map(([n, p, pin, on]) => `<div class="mc${on ? " on" : ""}" data-c="${on ? "selOutline" : "raised"}"><span class="tx"><span class="n" data-c="rowTitle">${n}</span><br><span class="p" data-c="subtle">${p}</span></span>${ic("pin", pin ? "accent" : "subtle", "pin" + (pin ? "" : " off"))}</div>`).join("")}
 </div>`,
-  popup: () => `${SCREEN_HTML.settings()}<div class="scrim"><div class="dlg" data-c="raised"><p class="dt" data-c="listText">Delete this chat?</p><p class="db" data-c="listMuted">The chat and its messages will be removed from this phone.</p><div class="da"><span class="b2" data-c="btn2Fill"><b data-c="btn2Text">Cancel</b></span><span data-c="btnFill"><b data-c="btnText">Delete</b></span></div></div></div>`
+  popup: () => `${SCREEN_HTML.settings()}<div class="scrim" data-c="scrim"><div class="dlg" data-c="popup"><p class="dt" data-c="listText">Delete this chat?</p><p class="db" data-c="listMuted">The chat and its messages will be removed from this phone.</p><div class="da"><span class="b2" data-c="btn2Fill"><b data-c="btn2Text">Cancel</b></span><span data-c="btnFill"><b data-c="btnText">Delete</b></span></div></div></div>`
 };
 function phone(p, scr, owner) {
   const vars = ORDER.map(k => `--${k}:${p.colors[k]}`).join(";");
@@ -588,7 +645,8 @@ function phone(p, scr, owner) {
   const d = deco(p);
   if (d && d.on) {
     for (const [a, , c] of GLOW_AREAS) if (d.areas[a]) cls += " " + c;
-    gv = `;--edge:${edgeCss(d)};--glowShadow:${p.kind === "vibrant" ? glowShadow(d) : "none"};--gw:${d.width}px`;
+    const ai=bubbleDeco(d,"ai"),user=bubbleDeco(d,"user"),shadow=g=>p.kind==="vibrant"?glowShadow(g):"none";
+    gv = `;--edge:${edgeCss(d)};--glowShadow:${shadow(d)};--gw:${d.width}px;--aiEdge:${edgeCss(ai)};--userEdge:${edgeCss(user)};--aiShadow:${shadow(ai)};--userShadow:${shadow(user)}`;
   }
   return `<div class="ph"><div class="${cls}" style="${vars}${gv}" data-owner="${owner}">${SCREEN_HTML[scr]()}</div></div>`;
 }
@@ -653,13 +711,13 @@ function renderGroups() {
 /* One in-page HSV picker, shared by ordinary colors and border colors. */
 let wheelState=null, wheelDragging=false, wheelFrame=0, wheelQueued=false;
 const isGlowKey=k=>!!k&&k.startsWith("glow:");
-const wheelColor=()=>{const p=cur();if(!isGlowKey(sheetKey))return parse(p.colors[sheetKey]);const g=deco(p),k=sheetKey.slice(5);return g&&parse(k==="color"?g.color:g.edges[+k.slice(1)]);};
+const wheelColor=()=>{const p=cur();if(!isGlowKey(sheetKey))return parse(p.colors[sheetKey]);const g=deco(p),k=sheetKey.slice(5);return parse(getBorderColor(g,k));};
 function toHSV(c){const r=c.r/255,g=c.g/255,b=c.b/255,max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;let h=0;if(d)h=60*(max===r?((g-b)/d+6)%6:max===g?(b-r)/d+2:(r-g)/d+4);return {h,s:max?d/max:0,v:max,a:c.a};}
 function fromHSV(c){const f=n=>{const k=(n+c.h/60)%6;return Math.round(255*(c.v-c.v*c.s*Math.max(0,Math.min(k,4-k,1))));};return {r:f(5),g:f(3),b:f(1),a:c.a};}
 const quickKeys=[["page","Page"],["aiBubble","AI"],["userBubble","You"],["aiText","AI text"],["userText","Your text"],["accent","Accent"],["input","Input"]];
 function syncEditSwatches(){for(const b of $("editSwatches").querySelectorAll("button")){const c=parse(cur().colors[b.dataset.editColor]);if(!c)continue;b.style.background=fmt(c);b.style.color=lum(c)>.35?"#111":"#fff";b.setAttribute("aria-pressed",String(sheetKey===b.dataset.editColor));}}
 function updateWheel(){if(!wheelState||!$("wheelMark"))return;const c=wheelState,a=c.h*Math.PI/180;const mark=$("wheelMark");mark.style.left=(50+Math.sin(a)*c.s*48)+"%";mark.style.top=(50-Math.cos(a)*c.s*48)+"%";$("wheelSample").style.background=fmt(fromHSV(c));$("wheelHex").textContent=rgbOnly(fromHSV(c));$("wheelValue").style.background="linear-gradient(90deg,#000,"+rgbOnly(fromHSV({...c,v:1}))+")";$("wheelV").value=Math.round(c.v*100);$("wheelH").value=Math.round(c.h)%360;$("wheelS").value=Math.round(c.s*100);$("wheelVLabel").textContent=Math.round(c.v*100)+"%";}
-function commitWheel(){if(!wheelState||!sheetKey||!editable(cur()))return;const val=fmt(fromHSV(wheelState));if(isGlowKey(sheetKey)){const k=sheetKey.slice(5);change(p=>{const g=deco(p);if(k==="color")g.color=val;else g.edges[+k.slice(1)]=val;},true,"g:"+k);}else setColor(sheetKey,val,true);syncEditSwatches();}
+function commitWheel(){if(!wheelState||!sheetKey||!editable(cur()))return;const val=fmt(fromHSV(wheelState));if(isGlowKey(sheetKey)){const k=sheetKey.slice(5);change(p=>{const g=deco(p);setBorderColor(g,k,val);},true,"g:"+k);}else setColor(sheetKey,val,true);syncEditSwatches();}
 function queueWheel(){updateWheel();wheelQueued=true;if(!wheelFrame)wheelFrame=requestAnimationFrame(()=>{wheelFrame=0;if(wheelQueued){wheelQueued=false;commitWheel();}});}
 function finishWheel(){if(wheelFrame)cancelAnimationFrame(wheelFrame);wheelFrame=0;if(wheelQueued){wheelQueued=false;commitWheel();}wheelDragging=false;renderAll();}
 function wheelPoint(e){const box=$("colorWheel").getBoundingClientRect(),x=(e.clientX-box.left-box.width/2)/(box.width/2),y=(e.clientY-box.top-box.height/2)/(box.height/2);wheelState.h=(Math.atan2(x,-y)*180/Math.PI+360)%360;wheelState.s=Math.min(1,Math.hypot(x,y));queueWheel();}
@@ -671,12 +729,17 @@ function renderSheet() {
   const next=toHSV(c);
   if(wheelState&&rgbOnly(fromHSV(wheelState))===rgbOnly(c)){next.h=wheelState.h;next.s=wheelState.s;}
   wheelState=next;
-  $("shTitle").textContent=gk?(sheetKey==="glow:color"?"Glow color":p.kind==="calm"?"Outline color":EDGE_NAMES[+sheetKey.slice(-1)]):COLORS[sheetKey].name;
-  $("editSwatches").innerHTML=quickKeys.map(([k,n])=>'<button type="button" data-edit-color="'+k+'" aria-label="'+esc(COLORS[k].name)+'">'+n+'</button>').join("");
+  const borderKey=gk?sheetKey.slice(5):"",borderName=borderKey.includes(":")?(borderKey.startsWith("ai:")?"Companion ":"Your "):"";
+  $("shTitle").textContent=gk?borderName+(borderKey.endsWith("color")?"Glow Color":p.kind==="calm"?"Outline Color":EDGE_NAMES[+sheetKey.slice(-1)]):COLORS[sheetKey].name;
+  $("editSwatches").innerHTML=(screen==="popup"?[["popup","Pop-up"],["scrim","Backdrop"],["page","Page"],["listText","Title"],["listMuted","Body"],["btnFill","Button"]]:quickKeys).map(([k,n])=>'<button type="button" data-edit-color="'+k+'" aria-label="'+esc(COLORS[k].name)+'">'+n+'</button>').join("");
   syncEditSwatches();
   const ro=!editable(p);
   $("wheelHost").innerHTML=ro?"":'<div class="wheelEditor"><div id="colorWheel" class="colorWheel" aria-hidden="true"><i id="wheelMark" class="wheelMark"></i></div><div class="wheelControls"><div class="wheelSample"><i id="wheelSample"></i><span id="wheelHex"></span></div><label>Brightness <span id="wheelVLabel"></span><div id="wheelValue" class="wheelValue"></div><input type="range" id="wheelV" min="0" max="100" aria-label="Brightness"></label><details><summary>Fine adjustment</summary><label>Hue<input type="range" id="wheelH" min="0" max="359" aria-label="Hue"></label><label>Saturation<input type="range" id="wheelS" min="0" max="100" aria-label="Saturation"></label></details></div></div>';
   $("shBody").innerHTML=(gk?'<label>Hex <input class="hex" data-gh="'+sheetKey.slice(5)+'" value="'+rgbOnly(c)+'" aria-label="Border hex code"'+(ro?" disabled":"")+'></label>':rowHtml(p,sheetKey,true))+(ro?'<p class="cwhere">Make your own copy to edit this palette.</p><button class="btn strong" data-mine="1">Make my own copy</button>':"");
+  if(!ro&&!gk&&["aiBubble","userBubble"].includes(sheetKey)&&deco(p)){
+    const k=sheetKey==="aiBubble"?"ai":"user",g=deco(p);
+    $("shBody").insertAdjacentHTML("beforeend", `<button type="button" class="btn" data-bubble-border="${k}">Edit ${k==="ai"?"Companion":"Your"} ${p.kind==="vibrant"?"Border":"Outline"}</button>`);
+  }
   if(ro)return;
   updateWheel();
   const w=$("colorWheel");
@@ -698,9 +761,11 @@ function renderGlow() {
   $("glowH").textContent = vib ? "Glowing border" : "Outline";
   const ro = editable(p) ? "" : " disabled";
   const pick = (key, label, val, hide) => `<div${hide ? " hidden" : ""} style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button type="button" class="sw" style="width:40px;height:40px" data-edit-glow="${key}" aria-label="Edit ${label}"><i data-gsw="${key}" style="background:${val}"></i></button> ${label} <input class="hex" data-gh="${key}" value="${rgbOnly(parse(val))}"${ro} aria-label="${label} hex code"></div>`;
+  const splitUi=()=>`<label><input type="checkbox" data-split-border="1"${g.bubbleColors?" checked":""}${ro}> Separate Companion and User Border Colors</label>${g.bubbleColors?["ai","user"].map(k=>`<div><strong>${k==="ai"?"Companion":"Your"} ${vib?"Border":"Outline"}</strong>${[0,1,2].slice(0,vib?g.count:1).map(i=>pick(k+":e"+i,vib?EDGE_NAMES[i]:"Outline Color",getBorderColor(g,k+":e"+i))).join("")}${vib?pick(k+":color","Glow Color",getBorderColor(g,k+":color")):""}</div>`).join(""):""}`;
   if (!vib) {
     $("glow").innerHTML = `<label><input type="checkbox" data-g="on"${g.on ? " checked" : ""}${ro}> Show an outline</label>
-    ${pick("e0", "Outline color", g.edges[0])}
+    ${pick("e0", "Shared Outline Color", g.edges[0])}
+    ${splitUi()}
     <label>Outline thickness <input type="range" min="0.5" max="4" step="0.5" data-g="width" value="${g.width}"${ro}> <span data-out="width">${g.width}px</span></label>
     <div class="where">${GLOW_AREAS.map(([a, n]) => `<label><input type="checkbox" data-ga="${a}"${g.areas[a] ? " checked" : ""}${ro}> ${n}</label>`).join("")}</div>`;
     return;
@@ -710,7 +775,8 @@ function renderGlow() {
     <div class="gcols"><span>Colors in the border</span><div class="seg" role="group" aria-label="Colors in the border">${[1, 2, 3].map(n => `<button data-gcount="${n}" aria-pressed="${g.count === n}"${ro}>${n}</button>`).join("")}</div></div>
     <div class="gcols">${[0, 1, 2].map(i => pick("e" + i, EDGE_NAMES[i], g.edges[i], i >= g.count)).join("")}</div>
     <label${g.count === 1 ? " hidden" : ""}>Blend direction <input type="range" min="0" max="359" data-g="angle" value="${g.angle}"${ro}> <span data-out="angle">${g.angle}°</span></label>
-    ${pick("color", "Glow color", g.color)}
+    ${pick("color", "Shared Glow Color", g.color)}
+    ${splitUi()}
     <label>Glow amount <input type="range" min="0" max="100" data-g="strength" value="${g.strength}"${ro}> <span data-out="strength">${g.strength}%</span></label>
     <label>Border thickness <input type="range" min="0.5" max="4" step="0.5" data-g="width" value="${g.width}"${ro}> <span data-out="width">${g.width}px</span></label>
     <div class="where">${GLOW_AREAS.map(([a, n]) => `<label><input type="checkbox" data-ga="${a}"${g.areas[a] ? " checked" : ""}${ro}> ${n}</label>`).join("")}</div>`;
@@ -750,7 +816,8 @@ function renderTop() {
   if (compareId && !opts.some(x => x.id === compareId)) compareId = "";
   $("cmpSel").innerHTML = `<option value="">Nothing</option>` + opts.map(x => `<option value="${esc(x.id)}"${x.id === compareId ? " selected" : ""}>${esc(x.name)}</option>`).join("");
 }
-function renderAll() { renderTop(); renderStage(); renderChecks(); renderGlow(); renderGroups(); renderLibrary(); renderSheet(); try { localStorage.setItem(LS_OPEN, openId); } catch (e) {} }
+function renderAll() { renderTop(); renderStage(); renderChecks(); renderGlow(); renderGroups(); renderLibrary(); renderSheet(); try { localStorage.setItem(LS_OPEN, openId); } catch (e) {} if(storageReady&&lastOpenId!==openId){lastOpenId=openId;saveLocal();setStatus();} }
+let lastOpenId="current";
 
 /* ---------- copy and load ---------- */
 function describe(p) {
@@ -759,6 +826,7 @@ function describe(p) {
   if (p.note) t += `Note: ${p.note}\n`;
   if (p.kind === "calm" && p.outline) t += p.outline.on ? `Outline: on, color ${p.outline.edges[0]}, thickness ${p.outline.width}px, on: ${GLOW_AREAS.filter(([a]) => p.outline.areas[a]).map(a => a[1].toLowerCase()).join(", ") || "nothing"}\n` : "Outline: off\n";
   if (p.kind === "vibrant" && p.glow) t += p.glow.on ? `Glowing border: on, border colors ${p.glow.edges.slice(0, p.glow.count).join(", ")}${p.glow.count > 1 ? ` blended at ${p.glow.angle}°` : ""}, glow color ${p.glow.color}, glow amount ${p.glow.strength}%, thickness ${p.glow.width}px, on: ${GLOW_AREAS.filter(([a]) => p.glow.areas[a]).map(a => a[1].toLowerCase()).join(", ") || "nothing"}\n` : "Glowing border: off\n";
+  const border=deco(p); if(border&&border.bubbleColors) for(const k of ["ai","user"]){const d=bubbleDeco(border,k);t+=`${k==="ai"?"Companion":"Your"} border colors: ${d.edges.slice(0,d.count).join(", ")}${p.kind==="vibrant"?`, glow color ${d.color}`:""}\n`;}
   for (const [g, list] of GROUPS) {
     t += `\n${g}\n`;
     for (const [k] of list) {
@@ -839,7 +907,7 @@ function onInput(e, live) {
     else if (g === "color" || /^e[012]$/.test(g) || gh) {
       const key = g || gh, v = parse(t.value);
       if (!v || t.value.replace("#", "").length < 6) return;
-      if (key === "color") d.color = fmt(v); else d.edges[+key.slice(1)] = fmt(v);
+      setBorderColor(d,key,fmt(v));
     }
     else d[g] = Number(t.value);
   }, live, "g:" + (g || ga || gh));
@@ -847,6 +915,7 @@ function onInput(e, live) {
 // Text boxes save on every keystroke but redraw only when focus leaves, so typing is not interrupted.
 document.addEventListener("input", e => {
   const t = e.target;
+  if(t.dataset.splitBorder){change(p=>{const g=deco(p);if(t.checked)splitBorders(g);else delete g.bubbleColors;});return;}
   if (t.dataset.f === "note") { const p = cur(); if (!editable(p)) return; snap(p, "n:" + t.dataset.k); p.flags[t.dataset.k] = {...(p.flags[t.dataset.k] || {}), note: t.value}; persist(p); return; }
   if (t.dataset.f === "hex" || t.dataset.gh) return;
   if (t.matches("[data-f=pick],[data-f=op],[data-g=color],[data-g=e0],[data-g=e1],[data-g=e2],[data-g=strength],[data-g=width],[data-g=angle]")) onInput(e, true);
@@ -862,7 +931,8 @@ document.addEventListener("change", e => {
 document.addEventListener("click", e => {
   const t = e.target.closest("button"); if (!t) return;
   if(t.dataset.editColor){openSheet(t.dataset.editColor);return;}
-  if(t.dataset.editGlow){openSheet("glow:"+t.dataset.editGlow);return;}
+  if(t.dataset.editGlow){if(t.dataset.editGlow.includes(":")){screen="chat";renderStage();}openSheet("glow:"+t.dataset.editGlow);return;}
+  if(t.dataset.bubbleBorder){const k=t.dataset.bubbleBorder;change(p=>{const g=deco(p);splitBorders(g);g.on=true;g.areas.bubbles=true;});openSheet("glow:"+k+":e0");return;}
   if (t.dataset.gcount) { const n = +t.dataset.gcount; change(p => { deco(p).count = n; }, false, "g:count"); return; }
   if (t.dataset.goglow) { closeSheet(); $("glowH").scrollIntoView({behavior: "smooth"}); return; }
   if (t.dataset.mine) { $("bMine").click(); return; }
@@ -896,6 +966,10 @@ $("bDel").onclick = () => {
 };
 $("bCopy").onclick = () => copy(describe(cur()) + dataBlock(cur().kind === "current" ? [] : [cur()]), $("bCopy"));
 $("bCopyAll").onclick = () => copy(mine.map(describe).join("\n\n") + dataBlock(mine), $("bCopyAll"));
+function downloadBackup(){if(wheelQueued)finishWheel();const data=mine.map(p=>({id:p.id,name:p.name,kind:p.kind,note:p.note,colors:p.colors,flags:p.flags,glow:p.glow,outline:p.outline,unlinked:p.unlinked,updated:p.updated}));const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="speakgpt-palettes-"+new Date().toISOString().slice(0,10)+".json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+$("bDownload").onclick=downloadBackup;$("shBackup").onclick=downloadBackup;
+$("bRestore").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{setStatus(load(await f.text()));}catch(err){setStatus("Could not read that backup.");}e.target.value="";};
+$("bKeep").onclick=async()=>{try{const already=await navigator.storage?.persisted?.();const kept=already||await navigator.storage?.persist?.();setStatus(kept?"Browser granted persistent storage for this address.":"Browser did not grant persistent storage. Use downloadable backups.");}catch(e){setStatus("Persistent storage is unavailable in this viewer. Use downloadable backups.");}};
 $("bLoad").onclick = () => setStatus(load($("paste").value));
 $("cmpSel").onchange = () => { compareId = $("cmpSel").value; renderStage(); };
 $("shClose").onclick = closeSheet;
@@ -904,14 +978,18 @@ $("litTog").onchange = () => { showLit = $("litTog").checked; try { localStorage
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); if ((e.ctrlKey || e.metaKey) && e.key === "z" && !e.target.matches("input[type=text],input:not([type]),textarea")) { e.preventDefault(); $("bUndo").click(); } });
 
 /* ---------- start ---------- */
-try { mine = (JSON.parse(localStorage.getItem(LS) || "[]") || []).map(p => clean(p, "you")).filter(Boolean); } catch (e) { mine = []; }
-importOldLocal();
-sugg = BUILT_IN_SUGGESTIONS.map(p => clean(p, "claude")).filter(Boolean);
-try { const o = localStorage.getItem(LS_OPEN); if (o) openId = o; } catch (e) {}
-if (!find(openId)) openId = "current";
-renderAll(); setStatus();
-
 (async () => {
+  document.querySelector(".wrap").inert=true;
+  const local=localSnapshot(),backup=await openBackup();
+  const useBackup=backup&&(!local||backup.revision>local.revision),saved=useBackup?backup:local;
+  if(saved){mine=saved.palettes.map(p=>clean(p,"you")).filter(Boolean);revision=saved.revision;openId=saved.openId||"current";if(useBackup){pending.clear();pendingDel.clear();for(const id of saved.pending||[])pending.add(id);for(const id of saved.pendingDel||[])pendingDel.add(id);savePending();}}
+  if(backup){backupOk=true;backupRevision=backup.revision;}
+  importOldLocal();
+  sugg=BUILT_IN_SUGGESTIONS.map(p=>clean(p,"claude")).filter(Boolean);
+  if(!find(openId))openId="current";
+  lastOpenId=openId;storageReady=true;saveLocal();renderAll();setStatus();
+  document.querySelector(".wrap").inert=false;
+  if(useBackup)setStatus("Recovered palettes from the browser backup.");
   try { db = window.claude && window.claude.use ? await window.claude.use("db") : null; } catch (e) { db = null; }
   if (!db) { setStatus(); return; }
   const t = setTimeout(() => setStatus("Storage can't be reached yet. Your changes are kept in this browser for now."), 10000);
