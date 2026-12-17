@@ -107,6 +107,53 @@ h2{font-size:18px;margin:28px 0 10px;font-weight:650}
 @media (prefers-reduced-motion:reduce){.sheet{transition:none}}
 @media(max-width:600px){.groups{grid-template-columns:minmax(0,1fr)}h1{font-size:20px}}
 
+/* Live editing workspace: the preview and picker have separate, non-overlapping space. */
+[hidden]{display:none!important}
+.workbench.editing{position:fixed;inset:0;z-index:25;background:var(--bg);padding:8px;display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,420px);gap:12px;overflow:auto;align-items:start}
+.workbench.editing .stage{min-height:0;max-height:100%;padding:0 2px 6px;align-self:start}
+.workbench.editing .ph{height:min(620px,calc(100dvh - 44px))}
+.workbench .sheet{display:none;position:static;transform:none;transition:none;box-shadow:none;border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--panel)}
+.workbench.editing .sheet{display:block;min-height:0;overflow:auto;max-height:100%;overscroll-behavior:contain}
+.workbench .sheet .top .btn{min-height:36px}
+.workbench .sheet .crow{padding:6px 0;gap:4px 8px;grid-template-columns:38px 1fr}
+.workbench .sheet .crow .sw{width:36px;height:36px}
+.workbench .sheet .cname{display:none}
+.workbench .sheet .cwhere{font-size:12px}
+.workbench .sheet .cctl{gap:6px}
+.workbench .sheet .hex{width:106px;min-height:36px}
+.workbench .sheet .flag{min-height:36px}
+.sw{cursor:pointer}
+button.sw{padding:0}
+.wheelEditor{display:grid;grid-template-columns:minmax(100px,156px) minmax(0,1fr);gap:10px;align-items:center;margin:6px 0}
+.colorWheel{width:100%;aspect-ratio:1;border-radius:50%;position:relative;touch-action:none;cursor:crosshair;background:radial-gradient(circle,white 0%,transparent 71%),conic-gradient(red,yellow,lime,cyan,blue,magenta,red);border:1px solid #777}
+.wheelMark{position:absolute;width:16px;height:16px;border:2px solid white;box-shadow:0 0 0 1px black;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+.wheelControls{display:grid;gap:6px;font-size:13px}
+.wheelControls label{display:grid;gap:2px}
+.wheelControls input[type=range]{width:100%;margin:0;min-height:24px;accent-color:var(--ink)}
+.wheelValue{height:12px;border-radius:6px;border:1px solid var(--line)}
+.wheelSample{display:flex;align-items:center;gap:6px;font-family:ui-monospace,monospace}
+.wheelSample i{width:24px;height:24px;border-radius:5px;border:1px solid var(--line)}
+.editSwatches{display:flex;gap:5px;overflow-x:auto;margin:5px 0;padding:2px}
+.editSwatches button{flex:1 0 40px;max-width:80px;min-height:34px;border:1px solid #777;border-radius:6px;font-size:10px;line-height:1.15;padding:2px}
+.editSwatches button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px}
+@media(max-width:720px){
+ .workbench.editing{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,auto) minmax(0,1fr);gap:6px;overflow:hidden}
+ .workbench.editing .stage{max-height:42dvh;overflow:auto}
+ .workbench.editing .ph{width:min(300px,calc(100vw - 24px));height:clamp(154px,37dvh,330px);padding:4px;border-radius:16px}
+ .workbench.editing .sc{border-radius:12px;font-size:12px}
+ .workbench.editing .hd{min-height:32px;padding:2px 4px}
+ .workbench.editing .hd .t{font-size:12px}
+ .workbench.editing .ib{width:27px;height:27px}
+ .workbench.editing .sc svg{width:16px;height:16px}
+ .workbench.editing .msgs{padding:5px 7px;gap:5px;overflow:auto}
+ .workbench.editing .bb{font-size:11px;padding:5px 8px;border-radius:9px}
+ .workbench.editing .cmp{min-height:30px;margin:3px 5px 5px;padding:2px 4px 2px 7px}
+ .workbench.editing .cmp .h{font-size:11px}
+ .workbench.editing .col h3{font-size:12px;margin:0 0 2px}
+ .workbench.editing .sheet{align-self:stretch;max-height:none}
+ .wheelEditor{grid-template-columns:minmax(90px, min(38vw,142px)) minmax(0,1fr);gap:9px}
+}
+@media(max-height:450px) and (min-width:721px){.workbench.editing .ph{height:calc(100dvh - 35px)}}
 /* ---------- phone previews: every color comes from the palette ---------- */
 .ph{width:300px;height:620px;border-radius:30px;padding:8px;background:#111;box-shadow:0 6px 24px #0004;flex:none}
 .sc{position:relative;width:100%;height:100%;border-radius:23px;overflow:hidden;background:var(--page);font:14px/1.35 Roboto,system-ui,sans-serif;display:flex;flex-direction:column;cursor:pointer}
@@ -212,7 +259,17 @@ h2{font-size:18px;margin:28px 0 10px;font-weight:650}
     <label style="display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px"><input type="checkbox" id="litTog"> Outline what a color changes</label>
     <p class="sample">The chats, names and messages on the phones are sample text.</p>
   </div>
-  <div class="stage" id="stage"></div>
+  <div class="workbench" id="workbench">
+    <div class="stage" id="stage"></div>
+    <section class="sheet" id="sheet" aria-label="Change color">
+      <div class="in">
+        <div class="top"><strong id="shTitle"></strong><button class="btn" id="shClose">Done</button></div>
+        <div id="editSwatches" class="editSwatches" aria-label="Chat colors"></div>
+        <div id="wheelHost"></div>
+        <div id="shBody"></div>
+      </div>
+    </section>
+  </div>
   <div class="checks" id="checks" aria-live="polite"></div>
 
   <h2 id="glowH">Glowing border</h2>
@@ -236,12 +293,7 @@ h2{font-size:18px;margin:28px 0 10px;font-weight:650}
   </div>
 </div>
 
-<div class="sheet" id="sheet" role="dialog" aria-label="Change color">
-  <div class="in">
-    <div class="top"><strong id="shTitle"></strong><button class="btn" id="shClose">Done</button></div>
-    <div id="shBody"></div>
-  </div>
-</div>
+
 
 <script>
 {
@@ -447,7 +499,7 @@ function syncRows() {
     const k = r.dataset.row, c = parse(p.colors[k]); if (!c) return;
     r.querySelector(".sw i").style.background = fmt(c);
     const h = r.querySelector(".hex"); if (h !== document.activeElement) h.value = rgbOnly(c);
-    const pk = r.querySelector("[data-f=pick]"); if (pk !== document.activeElement) pk.value = rgbOnly(c);
+    
     const o = r.querySelector("[data-f=op]"); if (o !== document.activeElement) o.value = Math.round(c.a * 100);
     r.querySelector(".op span").textContent = Math.round(c.a * 100) + "%";
   });
@@ -545,14 +597,14 @@ function renderStage() {
   const list = screen === "all" ? SCREENS.slice(0, 5).map(s => s[0]) : [screen];
   const one = (pal, owner) => `<div class="col"><h3>${esc(pal.name)}</h3><div class="rowset">${list.map(s => phone(pal, s, owner)).join("")}</div></div>`;
   $("stage").innerHTML = c && screen === "all" ? `<div style="display:grid;gap:14px">${one(p, "a")}${one(c, "b")}</div>` : one(p, "a") + (c ? one(c, "b") : "");
-  if (sheetKey) light(sheetKey);
+  if (sheetKey) light(isGlowKey(sheetKey)?null:sheetKey);
 }
 let showLit = false;
 try { showLit = localStorage.getItem("palette-designer-lit") === "1"; } catch (e) {}
 function light(k) {
   document.querySelectorAll(".sc .lit").forEach(e => e.classList.remove("lit"));
   $("stage").classList.toggle("lit-on", showLit);
-  if (!k || !showLit) return;
+  if (!k || isGlowKey(k) || !showLit) return;
   for (const m of [k, ...linkedWith(cur(), k)]) document.querySelectorAll(`.sc[data-owner=a] [data-c="${m}"]`).forEach(e => e.classList.add("lit"));
 }
 
@@ -584,7 +636,7 @@ function rowHtml(p, k, inSheet) {
   const c = parse(p.colors[k]) || parse(COLORS[k].def), f = p.flags[k] || {}, ro = editable(p) ? "" : " disabled";
   const id = (inSheet ? "s-" : "r-") + k;
   return `<div class="crow" data-row="${k}" id="${id}">
-    <label class="sw" title="Pick a color"><i style="background:${fmt(c)}"></i><input type="color" data-k="${k}" data-f="pick" value="${rgbOnly(c)}" aria-label="${esc(COLORS[k].name)}"${ro}></label>
+    <button type="button" class="sw" title="Edit color" data-edit-color="${k}" aria-label="Edit ${esc(COLORS[k].name)}"${inSheet ? " disabled" : ""}><i style="background:${fmt(c)}"></i></button>
     <div><div class="cname">${esc(COLORS[k].name)}</div><div class="cwhere">${esc(COLORS[k].where)}</div>${linkLine(p, k, ro)}</div>
     <div class="cctl">
       <input class="hex" data-k="${k}" data-f="hex" value="${rgbOnly(c)}" aria-label="${esc(COLORS[k].name)} hex code"${ro}>
@@ -598,13 +650,45 @@ function renderGroups() {
   const p = cur();
   $("groups").innerHTML = GROUPS.map(([g, list]) => `<div class="grp"><h3>${esc(g)}</h3>${list.map(([k]) => rowHtml(p, k)).join("")}</div>`).join("");
 }
+/* One in-page HSV picker, shared by ordinary colors and border colors. */
+let wheelState=null, wheelDragging=false, wheelFrame=0, wheelQueued=false;
+const isGlowKey=k=>!!k&&k.startsWith("glow:");
+const wheelColor=()=>{const p=cur();if(!isGlowKey(sheetKey))return parse(p.colors[sheetKey]);const g=deco(p),k=sheetKey.slice(5);return g&&parse(k==="color"?g.color:g.edges[+k.slice(1)]);};
+function toHSV(c){const r=c.r/255,g=c.g/255,b=c.b/255,max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;let h=0;if(d)h=60*(max===r?((g-b)/d+6)%6:max===g?(b-r)/d+2:(r-g)/d+4);return {h,s:max?d/max:0,v:max,a:c.a};}
+function fromHSV(c){const f=n=>{const k=(n+c.h/60)%6;return Math.round(255*(c.v-c.v*c.s*Math.max(0,Math.min(k,4-k,1))));};return {r:f(5),g:f(3),b:f(1),a:c.a};}
+const quickKeys=[["page","Page"],["aiBubble","AI"],["userBubble","You"],["aiText","AI text"],["userText","Your text"],["accent","Accent"],["input","Input"]];
+function syncEditSwatches(){for(const b of $("editSwatches").querySelectorAll("button")){const c=parse(cur().colors[b.dataset.editColor]);if(!c)continue;b.style.background=fmt(c);b.style.color=lum(c)>.35?"#111":"#fff";b.setAttribute("aria-pressed",String(sheetKey===b.dataset.editColor));}}
+function updateWheel(){if(!wheelState||!$("wheelMark"))return;const c=wheelState,a=c.h*Math.PI/180;const mark=$("wheelMark");mark.style.left=(50+Math.sin(a)*c.s*48)+"%";mark.style.top=(50-Math.cos(a)*c.s*48)+"%";$("wheelSample").style.background=fmt(fromHSV(c));$("wheelHex").textContent=rgbOnly(fromHSV(c));$("wheelValue").style.background="linear-gradient(90deg,#000,"+rgbOnly(fromHSV({...c,v:1}))+")";$("wheelV").value=Math.round(c.v*100);$("wheelH").value=Math.round(c.h)%360;$("wheelS").value=Math.round(c.s*100);$("wheelVLabel").textContent=Math.round(c.v*100)+"%";}
+function commitWheel(){if(!wheelState||!sheetKey||!editable(cur()))return;const val=fmt(fromHSV(wheelState));if(isGlowKey(sheetKey)){const k=sheetKey.slice(5);change(p=>{const g=deco(p);if(k==="color")g.color=val;else g.edges[+k.slice(1)]=val;},true,"g:"+k);}else setColor(sheetKey,val,true);syncEditSwatches();}
+function queueWheel(){updateWheel();wheelQueued=true;if(!wheelFrame)wheelFrame=requestAnimationFrame(()=>{wheelFrame=0;if(wheelQueued){wheelQueued=false;commitWheel();}});}
+function finishWheel(){if(wheelFrame)cancelAnimationFrame(wheelFrame);wheelFrame=0;if(wheelQueued){wheelQueued=false;commitWheel();}wheelDragging=false;renderAll();}
+function wheelPoint(e){const box=$("colorWheel").getBoundingClientRect(),x=(e.clientX-box.left-box.width/2)/(box.width/2),y=(e.clientY-box.top-box.height/2)/(box.height/2);wheelState.h=(Math.atan2(x,-y)*180/Math.PI+360)%360;wheelState.s=Math.min(1,Math.hypot(x,y));queueWheel();}
 function renderSheet() {
-  if (!sheetKey) return;
-  $("shTitle").textContent = COLORS[sheetKey].name;
-  $("shBody").innerHTML = rowHtml(cur(), sheetKey, true) + (cur().kind === "vibrant" ? `<button class="btn" data-goglow="1">Change the glowing border</button> ` : "") + (editable(cur()) ? "" : `<p class="cwhere">${cur().from === "claude" ? "This is Claude's suggestion." : cur().from === "tool" ? "This is the grey Default." : "These are the app's colors today."} Make your own copy to change it.</p><button class="btn strong" data-mine="1">Make my own copy</button>`);
+  if(!sheetKey||wheelDragging)return;
+  const p=cur(),gk=isGlowKey(sheetKey),c=wheelColor();
+  if(!c){closeSheet();return;}
+  // Retain the selected hue/saturation at black or grey instead of jumping to red.
+  const next=toHSV(c);
+  if(wheelState&&rgbOnly(fromHSV(wheelState))===rgbOnly(c)){next.h=wheelState.h;next.s=wheelState.s;}
+  wheelState=next;
+  $("shTitle").textContent=gk?(sheetKey==="glow:color"?"Glow color":p.kind==="calm"?"Outline color":EDGE_NAMES[+sheetKey.slice(-1)]):COLORS[sheetKey].name;
+  $("editSwatches").innerHTML=quickKeys.map(([k,n])=>'<button type="button" data-edit-color="'+k+'" aria-label="'+esc(COLORS[k].name)+'">'+n+'</button>').join("");
+  syncEditSwatches();
+  const ro=!editable(p);
+  $("wheelHost").innerHTML=ro?"":'<div class="wheelEditor"><div id="colorWheel" class="colorWheel" aria-hidden="true"><i id="wheelMark" class="wheelMark"></i></div><div class="wheelControls"><div class="wheelSample"><i id="wheelSample"></i><span id="wheelHex"></span></div><label>Brightness <span id="wheelVLabel"></span><div id="wheelValue" class="wheelValue"></div><input type="range" id="wheelV" min="0" max="100" aria-label="Brightness"></label><details><summary>Fine adjustment</summary><label>Hue<input type="range" id="wheelH" min="0" max="359" aria-label="Hue"></label><label>Saturation<input type="range" id="wheelS" min="0" max="100" aria-label="Saturation"></label></details></div></div>';
+  $("shBody").innerHTML=(gk?'<label>Hex <input class="hex" data-gh="'+sheetKey.slice(5)+'" value="'+rgbOnly(c)+'" aria-label="Border hex code"'+(ro?" disabled":"")+'></label>':rowHtml(p,sheetKey,true))+(ro?'<p class="cwhere">Make your own copy to edit this palette.</p><button class="btn strong" data-mine="1">Make my own copy</button>':"");
+  if(ro)return;
+  updateWheel();
+  const w=$("colorWheel");
+  w.onpointerdown=e=>{if(e.button!==0)return;e.preventDefault();wheelDragging=true;w.setPointerCapture(e.pointerId);wheelPoint(e);};
+  w.onpointermove=e=>{if(wheelDragging&&w.hasPointerCapture(e.pointerId))wheelPoint(e);};
+  w.onpointerup=e=>{if(w.hasPointerCapture(e.pointerId))wheelPoint(e);finishWheel();};
+  w.onpointercancel=finishWheel;
+  for(const [id,key,div] of [["wheelV","v",100],["wheelH","h",1],["wheelS","s",100]]){const input=$(id);input.oninput=()=>{wheelDragging=true;wheelState[key]=Number(input.value)/div;queueWheel();};input.onchange=finishWheel;input.onblur=()=>{if(wheelDragging)finishWheel();};}
 }
-function openSheet(k) { sheetKey = k; renderSheet(); $("sheet").classList.add("open"); light(k); }
-function closeSheet() { sheetKey = null; $("sheet").classList.remove("open"); light(null); }
+let previousOverflow="";
+function openSheet(k){if(!k)return;if(!sheetKey){previousOverflow=document.body.style.overflow;document.body.style.overflow="hidden";$("workbench").classList.add("editing");}$("stage").scrollLeft=0;sheetKey=k;wheelState=null;renderSheet();light(isGlowKey(k)?null:k);}
+function closeSheet(){if(!sheetKey)return;if(wheelFrame)cancelAnimationFrame(wheelFrame);wheelFrame=0;if(wheelQueued){wheelQueued=false;commitWheel();}wheelDragging=false;wheelState=null;sheetKey=null;$("workbench").classList.remove("editing");document.body.style.overflow=previousOverflow;light(null);}
 
 /* ---------- glow ---------- */
 function renderGlow() {
@@ -613,7 +697,7 @@ function renderGlow() {
   if (!g) return;
   $("glowH").textContent = vib ? "Glowing border" : "Outline";
   const ro = editable(p) ? "" : " disabled";
-  const pick = (key, label, val, hide) => `<label${hide ? " hidden" : ""}><span class="sw" style="width:40px;height:40px"><i data-gsw="${key}" style="background:${val}"></i><input type="color" data-g="${key}" value="${rgbOnly(parse(val))}"${ro} aria-label="${label}"></span> ${label} <input class="hex" data-gh="${key}" value="${rgbOnly(parse(val))}"${ro} aria-label="${label} hex code"></label>`;
+  const pick = (key, label, val, hide) => `<div${hide ? " hidden" : ""} style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button type="button" class="sw" style="width:40px;height:40px" data-edit-glow="${key}" aria-label="Edit ${label}"><i data-gsw="${key}" style="background:${val}"></i></button> ${label} <input class="hex" data-gh="${key}" value="${rgbOnly(parse(val))}"${ro} aria-label="${label} hex code"></div>`;
   if (!vib) {
     $("glow").innerHTML = `<label><input type="checkbox" data-g="on"${g.on ? " checked" : ""}${ro}> Show an outline</label>
     ${pick("e0", "Outline color", g.edges[0])}
@@ -777,6 +861,8 @@ document.addEventListener("change", e => {
 });
 document.addEventListener("click", e => {
   const t = e.target.closest("button"); if (!t) return;
+  if(t.dataset.editColor){openSheet(t.dataset.editColor);return;}
+  if(t.dataset.editGlow){openSheet("glow:"+t.dataset.editGlow);return;}
   if (t.dataset.gcount) { const n = +t.dataset.gcount; change(p => { deco(p).count = n; }, false, "g:count"); return; }
   if (t.dataset.goglow) { closeSheet(); $("glowH").scrollIntoView({behavior: "smooth"}); return; }
   if (t.dataset.mine) { $("bMine").click(); return; }
