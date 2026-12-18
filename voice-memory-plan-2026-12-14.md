@@ -4,7 +4,7 @@ December 14, 2026 · Based on main at `775ccb7` · Investigation and proposed wo
 
 ## Start Here — December 14, 2026
 
-**Priorities 1–5 have merged.** Priority 6 is the next numbered repair; the continuing backup interference below remains a separate runtime problem. Continue one repair at a time.
+**Priorities 1–5 have merged.** **Priority 6 is in progress.** The save benchmark is complete. Continue with Section E. Backup interference remains separate. Continue one repair at a time.
 
 | Order | Work | Evidence and Decision |
 | --- | --- | --- |
@@ -13,8 +13,24 @@ December 14, 2026 · Based on main at `775ccb7` · Investigation and proposed wo
 | 3 | [Save completion and cleanup](#save-safety--a-queued-save-can-look-like-a-completed-save) | Complete in [PR #329](https://github.com/SoulPhosphor/speak-gpt/pull/329) at `6a5d0b2`. |
 | 4 | A and B — Message display | Complete in [PR #330](https://github.com/SoulPhosphor/speak-gpt/pull/330) at `cca0a54`. A disappearing window remains a separate symptom. |
 | 5 | C and D — Repeated history reads | Merged in [PR #331](https://github.com/SoulPhosphor/speak-gpt/pull/331) at `14bf951`. Names-only lookups and the combined drawer history snapshot were implemented; do not repeat this work. |
-| 6 | Save benchmark, E and F — Repeated work | Compare the existing Android save fixture. Prove identical output. Preserve interruption recovery and usage accounting. |
+| 6 | Save benchmark, E and F — Repeated work | Save optimization merged in [#338](https://github.com/SoulPhosphor/speak-gpt/pull/338) at `ab02e1a`. E and F remain open. |
 | 7 | Voice phases 2 and 3 | Address recording copies and model coordination separately. Verify model handoff before relying on simultaneous use. |
+
+### Priority 6 Save Benchmark — December 18, 2026
+
+**Verified.** [PR #338](https://github.com/SoulPhosphor/speak-gpt/pull/338) replaced 19,264 general formatting calls with direct lowercase hexadecimal conversion for 601 eligible messages and the final digest. The compatibility test covers all 256 byte values, Unicode text and the complete ordered projection against the previous format. Codex reviewed `4b32551`. Android Checks passed before and after merge, and the Beta tag was verified at `ab02e1a`. Storage, locking, recovery intervals and usage accounting are unchanged.
+
+AllocationFootprintInstrumentedTest.savingALongChat used 601 messages and reported 967,283 JSON characters in each run.
+
+| Build | Save Thread Allocation | Sampled Java Heap Rise |
+| --- | ---: | ---: |
+| [Parent 611029b](https://github.com/SoulPhosphor/speak-gpt/actions/runs/50317954144/job/155212914731) | 34,340 KB | 19,604 KB |
+| [PR 4b32551](https://github.com/SoulPhosphor/speak-gpt/actions/runs/50318299687/job/155214114877) | 21,815 KB | 29,980 KB |
+| [Main ab02e1a](https://github.com/SoulPhosphor/speak-gpt/actions/runs/50324840786/job/155237654582) | 21,815 KB | 16,040 KB |
+
+The save thread allocated 12,525 KB less (36.5%). The sampled process heap varied in both directions. No conclusion about peak memory, lock duration, phone latency or backup interference.
+
+**Next — Section E.** Both logit bias configurations in the fine tuned branch reach the same completions flow. RequestRelay buffers 64 pieces, so count observed text changes separately from incoming pieces and successful writes. Keep the existing recovery interval pending a product decision. Section F also has a third success path around ChatSession line 5910 and two stop callbacks around 4957 and 5376 with paired calculations. Check saveSettings reconciliation and message identity before removing calls.
 
 ### Outstanding Backup Interference — December 16, 2026
 
