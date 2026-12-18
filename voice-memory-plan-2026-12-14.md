@@ -4,7 +4,7 @@ December 14, 2026 · Based on main at `775ccb7` · Investigation and proposed wo
 
 ## Start Here — December 14, 2026
 
-**Start with Priority 5 — Repeated History Reads (C and D).** Priorities 1–4 are complete. Continue one repair at a time.
+**Priorities 1–5 have merged.** Priority 6 is the next numbered repair; the continuing backup interference below remains a separate runtime problem. Continue one repair at a time.
 
 | Order | Work | Evidence and Decision |
 | --- | --- | --- |
@@ -12,9 +12,15 @@ December 14, 2026 · Based on main at `775ccb7` · Investigation and proposed wo
 | 2 | [I — Model picker freeze](#i--model-catalog-updates-return-to-the-screen-thread) | Complete in [PR #328](https://github.com/SoulPhosphor/speak-gpt/pull/328). See K for provider history measurements. |
 | 3 | [Save completion and cleanup](#save-safety--a-queued-save-can-look-like-a-completed-save) | Complete in [PR #329](https://github.com/SoulPhosphor/speak-gpt/pull/329) at `6a5d0b2`. |
 | 4 | A and B — Message display | Complete in [PR #330](https://github.com/SoulPhosphor/speak-gpt/pull/330) at `cca0a54`. A disappearing window remains a separate symptom. |
-| 5 | C and D — Repeated history reads | Confirmed unnecessary reads. Start with names-only lookups, then reuse an authoritative snapshot during combined drawer refreshes. |
+| 5 | C and D — Repeated history reads | Merged in [PR #331](https://github.com/SoulPhosphor/speak-gpt/pull/331) at `14bf951`. Names-only lookups and the combined drawer history snapshot were implemented; do not repeat this work. |
 | 6 | Save benchmark, E and F — Repeated work | Compare the existing Android save fixture. Prove identical output. Preserve interruption recovery and usage accounting. |
 | 7 | Voice phases 2 and 3 | Address recording copies and model coordination separately. Verify model handoff before relying on simultaneous use. |
+
+### Outstanding Backup Interference — December 16, 2026
+
+[PR #332](https://github.com/SoulPhosphor/speak-gpt/pull/332), merged at `c29082f`, removed a repeated staging-file scan and delayed automatic restarts of interrupted backups. It did not remove the shared storage lock across the complete history capture. Its recorded phone evidence included nine screen samples with backup active and a 250/256 MB heap peak; the allocator and cause of the observed disruption were not established. Backup-related chat disruption is still reported. Do not treat the prior merged fixes as proof of resolution.
+
+Investigate the remaining interaction of backup capture, chat reads and writes, and memory pressure using existing disposable fixtures. Compare the same chat operations with and without backup activity; distinguish a lock wait from heap pressure or a screen lifecycle problem. Inspect the capture's lock lifetime and consistency requirements before proposing changes. Preserve backup integrity, original data, encryption and current behavior; do not introduce a migration or remove locking as an incidental fix. Reuse #327 and #332 protections and existing evidence. No new diagnostic logging or paid requests are required for the initial investigation.
 
 **Alongside related fixes only.** Check the New Chat transition when working on opening screens. Use G for background-work context and K for storage measurements during catalog and chat-read work. Recheck J after relevant fixes. Do not let unresolved measurements stall independent repairs. Punctuation and transcription while listening remain optional experiments after reliability work.
 
