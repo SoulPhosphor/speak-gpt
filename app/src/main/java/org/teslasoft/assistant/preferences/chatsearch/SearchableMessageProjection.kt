@@ -58,9 +58,20 @@ object SearchableMessageProjection {
         "message:$chatId:$it"
     } ?: "legacy:$chatId:${projected.ordinal}:${projected.role}:${projected.timestamp ?: 0}:${projected.fingerprint}"
 
-    fun fingerprint(value: String): String = MessageDigest.getInstance("SHA-256")
-        .digest(value.toByteArray(StandardCharsets.UTF_8))
-        .joinToString("") { "%02x".format(it) }
+    private const val HEX = "0123456789abcdef"
+
+    fun fingerprint(value: String): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(value.toByteArray(StandardCharsets.UTF_8))
+        // Persisted search revisions depend on exactly two lowercase digits per byte.
+        val result = CharArray(digest.size * 2)
+        digest.forEachIndexed { index, byte ->
+            val unsigned = byte.toInt() and 0xff
+            result[index * 2] = HEX[unsigned ushr 4]
+            result[index * 2 + 1] = HEX[unsigned and 0xf]
+        }
+        return result.concatToString()
+    }
 
     private fun Any?.asBoolean(): Boolean = this == true || toString() == "true"
 

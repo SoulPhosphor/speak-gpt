@@ -1,10 +1,32 @@
 package org.teslasoft.assistant.preferences.chatsearch
 
+import java.security.MessageDigest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class SearchableMessageProjectionTest {
+    @Test fun fingerprintsMatchPersistedFormatForEveryByteAndTheWholeProjection() {
+        val seen = mutableSetOf<Byte>()
+        fun legacy(input: String): String = MessageDigest.getInstance("SHA-256")
+            .digest(input.toByteArray(Charsets.UTF_8))
+            .joinToString("") { byte ->
+                seen.add(byte)
+                "%02x".format(byte)
+            }
+
+        val rows = List(601) { i -> mapOf<String, Any>("message" to "雪 🎤 $i", "isBot" to (i % 2 == 1)) }
+        val expected = rows.mapIndexed { i, row ->
+            val role = if (i % 2 == 1) "assistant" else "user"
+            val input = "$role\u001f" + row.getValue("message")
+            val hash = legacy(input)
+            assertEquals(hash, SearchableMessageProjection.fingerprint(input))
+            "$i\u001f$role\u001f\u001f$hash"
+        }
+        assertEquals(256, seen.size)
+        assertEquals(legacy(expected.joinToString("\u001e")), SearchableMessageProjection.projectionFingerprint(rows))
+    }
+
     @Test fun indexesOnlyVisiblePersistedUserAndAssistantText() {
         val rows = listOf(
             hashMapOf<String, Any>("message" to "Visible user", "isBot" to false, "includes" to "secret body", "message_id" to "not-a-uuid"),
