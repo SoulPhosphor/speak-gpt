@@ -3579,6 +3579,37 @@ class Preferences internal constructor(
         }.getOrNull()
     }
 
+    /** Commit the confirmed return to regular chat together with its model and routing. */
+    fun leaveExperimentalSetup(setup: org.teslasoft.assistant.conversation.setup.ExperimentalSetup): Boolean {
+        require(!setup.enabled && setup.models.size >= 2)
+        val first = setup.models.first()
+        val settings = first.settings()
+        val values = linkedMapOf<String, Any>(
+            "experimental_setup" to org.teslasoft.assistant.conversation.setup.ExperimentalSetupCodec.encode(setup),
+            "experimental_mode" to false, "model" to first.modelId, "api_endpoint_id" to first.endpointId,
+            "chat_routing_override" to first.settingsJson, "reasoning_effort" to settings.reasoningEffort
+        )
+        settings.streaming?.let { values["streaming"] = it }
+        settings.temperature?.let { values["temperature"] = it.toString() }
+        settings.frequencyPenalty?.let { values["frequency_penalty"] = it.toString() }
+        settings.presencePenalty?.let { values["presence_penalty"] = it.toString() }
+        settings.topP?.let { values["topP"] = it.toString() }
+        val previous = preferences.all.filterKeys { it in values }
+        fun write(source: Map<String, *>): Boolean = preferences.edit().apply {
+            for (key in values.keys) when (val value = source[key]) {
+                is Boolean -> putBoolean(key, value)
+                is String -> putString(key, value)
+                else -> remove(key)
+            }
+        }.commit()
+        if (!write(values)) {
+            write(previous)
+            return false
+        }
+        chatListSettingChanged()
+        return true
+    }
+
     fun saveExperimentalSetup(setup: org.teslasoft.assistant.conversation.setup.ExperimentalSetup): Boolean {
         val raw = org.teslasoft.assistant.conversation.setup.ExperimentalSetupCodec.encode(setup)
         val previousRaw = preferences.getString("experimental_setup", null)

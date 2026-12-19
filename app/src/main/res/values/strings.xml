@@ -4803,6 +4803,7 @@
     <string name="parallel_allow_image_generation">Allow Image Generation</string>
     <string name="parallel_allow_image_generation_description">When turned on, models will follow global image generation rules.</string>
     <string name="parallel_primary">Primary</string>
+    <string name="parallel_bookmarked">Bookmarked</string>
     <string name="parallel_tab_description">%1$s, %2$s, %3$s. %4$s</string>
     <string name="parallel_generating">Generating…</string>
     <string name="parallel_failed">Response failed. Your other responses are preserved. Regenerate this model to try again.</string>
@@ -4942,4 +4943,28 @@
     <string name="memory_source_conversation_start">Conversation Start Date</string>
     <string name="memory_source_conversation_end">Conversation End Date During Scan</string>
     <string name="memory_source_hand_entered">Entered by Hand</string>
+    <string name="parallel_remove_response">Remove Response</string>
+    <string name="parallel_remove_title">Remove Response?</string>
+    <string name="parallel_remove_body">Remove this model’s response, its versions and its bookmark from this turn? The model will still be used for future prompts.</string>
+    <string name="parallel_replace_model">Replace Model</string>
+    <string name="parallel_replace_title">Replace Model?</string>
+    <string name="parallel_replace_body">This will permanently replace this model. This response will be regenerated with the newly selected model.</string>
+    <string name="parallel_choose_one">Choose One Model</string>
+    <string name="parallel_already_used">Choose a different model that is not already in this group.</string>
+    <string name="parallel_changed">This response or its settings changed. Open the response menu again.</string>
+    <string name="parallel_wait_for_turn">Wait for the responses to finish or stop them first.</string>
+    <string name="parallel_file_bound">This prompt contains a provider specific file. Choose a model on the original endpoint.</string>
+    <string name="setup_response_count_heading">Number of Responding Models</string>
+    <string name="setup_single_choice">Single Response: Use only one model.</string>
+    <string name="setup_parallel_choice">Parallel Responses: Use 2 to 4 models.</string>
+    <string name="setup_last_prompt_description">Only your last prompt will be sent to the AI. The full conversation will not be sent.</string>
+    <string name="setup_add_model">Add Model</string>
+    <string name="setup_choose_model">Select Model</string>
+    <string name="setup_model_number">Model %1$d</string>
+    <string name="setup_disable_title">Turn Off Experimental Mode?</string>
+    <string name="setup_disable_body">Quick Settings will return to the regular chat layout. After you save, only %1$s, the first model in your list, will answer future prompts.</string>
+    <string name="setup_minimum_title">Select at Least Two Models</string>
+    <string name="setup_minimum_body">Parallel responses require 2 to 4 different models. Select another model or switch to single response.</string>
+    <string name="setup_complete_card">Select a model or remove the empty card before saving.</string>
+    <string name="setup_pdf_incompatible">Cannot confirm that %1$s can read this PDF. Your response has been kept. Choose another model.</string>
 </resources>

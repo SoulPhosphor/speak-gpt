@@ -5,6 +5,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.FragmentActivity
 import org.teslasoft.assistant.R
 import org.teslasoft.assistant.preferences.MessageBookmarks
+import org.teslasoft.assistant.preferences.ModelBookmarks
 
 /**
  * Adding, removing and reading bookmark titles and notes in the chat, and
@@ -30,6 +31,7 @@ class ChatBookmarkActions(private val activity: FragmentActivity, private val ho
         /** The bookmarks changed in memory: redraw [message], or every row when null. */
         fun onBookmarksChanged(message: Map<String, Any>?)
         fun showMessage(message: HashMap<String, Any>)
+        fun showBookmark(entry: ChatBookmarkList.Entry) = showMessage(entry.message)
         fun asksForDetails(): Boolean
     }
 
@@ -38,7 +40,7 @@ class ChatBookmarkActions(private val activity: FragmentActivity, private val ho
         activity,
         readEntries = { ChatBookmarkList.entries(host.messages) },
         save = ::saveEdits,
-        goTo = host::showMessage
+        goTo = host::showBookmark
     )
 
     val isScreenOpen: Boolean get() = screen.isOpen
@@ -46,17 +48,17 @@ class ChatBookmarkActions(private val activity: FragmentActivity, private val ho
     /** The message menu's Bookmark / Remove Bookmark. */
     fun onBookmarkMenu(message: HashMap<String, Any>) {
         if (!host.canChangeBookmarks()) return
-        val bookmarked = MessageBookmarks.isBookmarked(message)
+        val bookmarked = ModelBookmarks.selected(message)
         when {
             !host.asksForDetails() -> toggle(message)
             bookmarked -> dialog = ChatBookmarkDialogs.confirmRemove(activity) {
                 // The chat may have changed while the pop-up was open.
-                if (live(message) && MessageBookmarks.isBookmarked(message)) toggle(message)
+                if (live(message) && ModelBookmarks.selected(message)) toggle(message)
             }
             else -> {
-                val number = MessageBookmarks.nextNumber(host.messages)
+                val number = ChatBookmarkList.nextNumber(host.messages)
                 dialog = ChatBookmarkDialogs.showNewBookmark(activity, number) { title, notes ->
-                    if (live(message) && !MessageBookmarks.isBookmarked(message)) add(message, title, notes)
+                    if (live(message) && !ModelBookmarks.selected(message)) add(message, title, notes)
                 }
             }
         }
@@ -64,13 +66,15 @@ class ChatBookmarkActions(private val activity: FragmentActivity, private val ho
 
     /** The bookmark star beside the speaker name: shows the title and notes when there are any. */
     fun onBookmarkTapped(message: HashMap<String, Any>) {
-        if (!MessageBookmarks.hasDetails(message)) return
-        val number = MessageBookmarks.displayNumbers(host.messages)[host.messages.indexOfFirst { it === message }]
-            ?: return
+        val selected = ModelBookmarks.group(message)?.foregroundSlotId
+        val entries = ChatBookmarkList.entries(host.messages).filter { it.message === message }
+        val entry = entries.firstOrNull { it.slot == selected } ?: entries.singleOrNull()
+            ?: return openScreen(message)
+        if (entry.slot == null && !MessageBookmarks.hasDetails(message)) return
         dialog = ChatBookmarkDialogs.showDetails(
             activity,
-            ChatBookmarkDialogs.displayTitle(activity, MessageBookmarks.title(message), number),
-            MessageBookmarks.notes(message)
+            ChatBookmarkDialogs.displayTitle(activity, entry.title, entry.number),
+            entry.notes
         ) { openScreen(message) }
     }
 
@@ -91,7 +95,12 @@ class ChatBookmarkActions(private val activity: FragmentActivity, private val ho
 
     private fun toggle(message: HashMap<String, Any>) {
         if (!host.canChangeBookmarks()) return
-        val saved = MessageBookmarks.toggleAndSave(message) { host.saveBookmarks() }
+        val previous = MessageBookmarks.snapshot(message)
+        val slot = ModelBookmarks.group(message)?.foregroundSlotId
+        val details = if (ModelBookmarks.selected(message)) null else hashMapOf<String, Any>(MessageBookmarks.KEY to true)
+        ModelBookmarks.update(message, slot, details)
+        val saved = host.saveBookmarks()
+        if (!saved) MessageBookmarks.restore(message, previous)
         finish(message, saved)
     }
 
@@ -99,7 +108,9 @@ class ChatBookmarkActions(private val activity: FragmentActivity, private val ho
         if (!host.canChangeBookmarks()) return
         val previous = MessageBookmarks.snapshot(message)
         // Numbered when saved, so a bookmark added meanwhile is never given the same number.
-        MessageBookmarks.setDetails(message, title, notes, MessageBookmarks.nextNumber(host.messages.filter { it !== message }))
+        val details = hashMapOf<String, Any>()
+        MessageBookmarks.setDetails(details, title, notes, ChatBookmarkList.nextNumber(host.messages))
+        ModelBookmarks.update(message, ModelBookmarks.group(message)?.foregroundSlotId, details)
         val saved = host.saveBookmarks()
         if (!saved) MessageBookmarks.restore(message, previous)
         finish(message, saved)

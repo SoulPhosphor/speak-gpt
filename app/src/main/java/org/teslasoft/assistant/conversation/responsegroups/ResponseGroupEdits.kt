@@ -108,7 +108,8 @@ object ResponseGroupEdits {
 
     /** Atomic envelope/mirror replacement on a COPY. Identity, hidden marks, bookmarks and Includes survive. */
     fun install(message: Map<String, Any>, group: ResponseGroup): HashMap<String, Any> {
-        when (val before = ResponseGroupCodec.read(message)) {
+        val before = ResponseGroupCodec.read(message)
+        when (before) {
             ResponseGroupRead.Absent -> ResponseGroupCodec.validate(group)
             is ResponseGroupRead.Valid -> validateTransition(before.group, group)
             else -> error("unreadable_group_preserved")
@@ -116,6 +117,12 @@ object ResponseGroupEdits {
         require(message["message_id"] == group.assistantMessageId &&
             (message["isBot"] == true || message["isBot"]?.toString() == "true")) { "assistant_identity" }
         return HashMap(message).also { copy ->
+            if (before is ResponseGroupRead.Valid && before.group.primarySlotId != group.primarySlotId &&
+                org.teslasoft.assistant.preferences.MessageBookmarks.isBookmarked(message) &&
+                org.teslasoft.assistant.preferences.ModelBookmarks.KEY !in message) {
+                copy[org.teslasoft.assistant.preferences.ModelBookmarks.KEY] =
+                    Gson().toJson(org.teslasoft.assistant.preferences.ModelBookmarks.read(message, before.group))
+            }
             val slot = group.slots.single { it.slotId == group.primarySlotId }
             ChatAdapter.applyVariant(copy, canonicalFields(group))
             copy[ChatAdapter.KEY_VARIANTS] = Gson().toJson(slot.versions.map { it.fields })

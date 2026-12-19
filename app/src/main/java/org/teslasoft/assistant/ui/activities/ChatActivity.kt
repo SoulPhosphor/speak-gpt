@@ -989,6 +989,13 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             return true
         }
         override fun save() = saveSettings(synchronous = true) == ChatStorageHealth.WriteOutcome.OK
+        override fun saveModelChange() =
+            saveSettings(synchronous = true, bookmarkChanged = true) == ChatStorageHealth.WriteOutcome.OK
+        override fun modelChanged(position: Int, canonical: Boolean) {
+            bookmarkNavigation?.refresh()
+            if (canonical) onMessageEdited()
+            changed(position, canonical)
+        }
         override fun deletedGroupSettled(row: HashMap<String, Any>) {
             keepUsageOfDeletedRows(listOf(row))
         }
@@ -7634,6 +7641,8 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         parallelChat.browseModel(position, slotId, versionId)
     }
     override fun onParallelStop(position: Int, slotId: String?) = parallelChat.stop(position, slotId)
+    override fun onParallelModelAction(position: Int, slot: String, replace: Boolean) =
+        parallelChat.modelAction(position, slot, replace)
     override fun onParallelEdit(target: org.teslasoft.assistant.ui.chat.parallel.ParallelReplyEditTarget, text: String) = parallelChat.editReply(target, text)
 
     override fun onRetryClick() {
@@ -7848,6 +7857,16 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             if (position >= 0) adapter?.notifyItemChanged(position)
             else messages.forEachIndexed { index, it -> if (MessageBookmarks.isBookmarked(it)) adapter?.notifyItemChanged(index) }
             bookmarkNavigation?.refresh()
+        }
+        override fun showBookmark(entry: org.teslasoft.assistant.ui.chat.ChatBookmarkList.Entry) {
+            val position = messages.indexOfFirst { it === entry.message }
+            if (position < 0) return
+            if (entry.slot != null) {
+                val group = org.teslasoft.assistant.preferences.ModelBookmarks.group(entry.message) ?: return
+                val slot = group.slots.firstOrNull { it.slotId == entry.slot } ?: return
+                if (slot.slotId != group.foregroundSlotId) parallelChat.browse(position, slot.slotId, slot.foregroundVersionId)
+            }
+            bookmarkNavigation?.show(position)
         }
         override fun showMessage(message: HashMap<String, Any>) {
             val position = messages.indexOfFirst { it === message }

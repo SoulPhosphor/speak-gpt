@@ -1,6 +1,9 @@
 package org.teslasoft.assistant.ui.chat.parallel
 
 import android.view.View
+import org.teslasoft.assistant.conversation.setup.ExperimentalSetupCodec
+import org.teslasoft.assistant.conversation.setup.SetupModel
+import org.teslasoft.assistant.ui.fragments.dialogs.AdvancedModelSelectorDialogFragment as Picker
 import android.widget.ImageButton
 import androidx.fragment.app.FragmentActivity
 import com.google.android.material.color.MaterialColors
@@ -36,6 +39,8 @@ internal class ParallelChatController(private val activity: FragmentActivity, pr
         /** Persist both message rows before composer/attachment transfer. */
         fun commitTurn(raw: String, base: ParallelTurnBase, group: ResponseGroup): Boolean
         fun save(): Boolean
+        fun saveModelChange(): Boolean = save()
+        fun modelChanged(position: Int, canonical: Boolean) = changed(position, canonical)
         fun changed(position: Int, canonical: Boolean)
         fun busy(value: Boolean)
         suspend fun adopt(position: Int, discardDescendants: Boolean): Boolean
@@ -381,6 +386,135 @@ internal class ParallelChatController(private val activity: FragmentActivity, pr
         }
     }
 
+    fun modelAction(position: Int, slot: String, replace: Boolean) {
+        if (closed || host.unavailable) return
+        val row = host.messages.getOrNull(position) ?: return
+        val group = ModelBookmarks.group(row) ?: return
+        if (slot != group.foregroundSlotId) return
+        if (busy || selectingBranch || ParallelResponseSelection.running(group)) {
+            notice(activity.getString(R.string.parallel_wait_for_turn))
+            return
+        }
+        val original = prefs.readExperimentalSetup()
+        fun perform(model: SetupModel?) {
+            val current = host.messages.indexOfFirst { it === row }
+            if (closed || host.unavailable || busy || selectingBranch || current < 0 ||
+                ModelBookmarks.group(row) != group || (model != null && original != prefs.readExperimentalSetup())) {
+                notice(activity.getString(R.string.parallel_changed))
+                return
+            }
+            if (model != null && group.slots.any {
+                    it.assignment.modelId == model.modelId && it.assignment.endpointProfileId == model.endpointId }) {
+                notice(activity.getString(R.string.parallel_already_used))
+                return
+            }
+            changeModel(current, row, group, original, model)
+        }
+        fun pick() {
+            val manager = activity.supportFragmentManager
+            if (closed || manager.isStateSaved || manager.findFragmentByTag(Picker.REPLACE_RESULT) != null) return
+            manager.setFragmentResultListener(Picker.REPLACE_RESULT, activity) { key, result ->
+                manager.clearFragmentResultListener(key)
+                val raw = result.getString(Picker.PARALLEL_MODELS) ?: return@setFragmentResultListener
+                val selected = runCatching { ExperimentalSetupCodec.decode(raw).models.single() }.getOrNull()
+                if (selected != null) perform(selected)
+            }
+            Picker.newParallelModelPicker(host.chatId, ExperimentalSetupCodec.encode(ExperimentalSetup())).apply {
+                requireArguments().putBoolean(Picker.REPLACE_RESULT, true)
+            }.show(manager, Picker.REPLACE_RESULT)
+        }
+        if (!replace) {
+            if (group.slots.size < 2) return
+            MaterialAlertDialogBuilder(activity, R.style.App_MaterialAlertDialog)
+                .setTitle(R.string.parallel_remove_title).setMessage(R.string.parallel_remove_body)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.include_action_remove) { _, _ -> perform(null) }.show()
+            return
+        }
+        if (skipReplacementWarning) return pick()
+        val view = activity.layoutInflater.inflate(R.layout.view_dialog_resummarize_section, null)
+        val remember = view.findViewById<com.google.android.material.checkbox.MaterialCheckBox>(R.id.check_resummarize_remember)
+        remember.setText(R.string.model_cleanup_hide_removal_session)
+        remember.isChecked = true
+        val dialog = MaterialAlertDialogBuilder(activity, R.style.App_MaterialAlertDialog)
+            .setTitle(R.string.parallel_replace_title).setMessage(R.string.parallel_replace_body).setView(view).create()
+        view.findViewById<android.widget.TextView>(R.id.btn_dialog_destructive_action).apply {
+            setText(R.string.cancel)
+            setOnClickListener { dialog.dismiss() }
+        }
+        view.findViewById<android.widget.TextView>(R.id.btn_dialog_primary_action).apply {
+            setText(R.string.okay)
+            setOnClickListener {
+                skipReplacementWarning = remember.isChecked
+                dialog.dismiss()
+                pick()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun changeModel(position: Int, row: HashMap<String, Any>, group: ResponseGroup,
+        original: ExperimentalSetup?, model: SetupModel?) {
+        val token = operationToken
+        val chat = host.chatId
+        val old = group.slots.single { it.slotId == group.foregroundSlotId }
+        val canonical = old.slotId == group.primarySlotId
+        active = true
+        preparing = true
+        host.busy(true)
+        operationJob = scope.launch {
+            try {
+                val updated = if (model == null) original else {
+                    if (original == null) throw ParallelPreparationRefused(activity.getString(R.string.experimental_setup_invalid))
+                    if (original.models.any { it.identity == model.identity } ||
+                        model.modelId.contains(":ft") || model.modelId.contains("ft:"))
+                        throw ParallelPreparationRefused(activity.getString(R.string.parallel_already_used))
+                    val checkModel = ExperimentalSetup(models = listOf(model))
+                    if (SetupModelResolver.unavailable(activity, checkModel).isNotEmpty())
+                        throw ParallelPreparationRefused(activity.getString(R.string.experimental_setup_unavailable, model.modelId))
+                    ParallelSlotChanges.setup(original, old, model)
+                }
+                val input = model?.let { ParallelTurnPreparation.replacement(activity, chat, group, it) { prompt -> confirm(prompt) } }
+                val after = ParallelSlotChanges.change(group, input, System.currentTimeMillis())
+                val replacement = ParallelSlotChanges.row(row, group, after)
+                fun commit() {
+                    if (closed || token != operationToken || host.unavailable || chat != host.chatId ||
+                        host.messages.getOrNull(position) !== row || ModelBookmarks.group(row) != group ||
+                        (model != null && prefs.readExperimentalSetup() != original))
+                        throw ParallelPreparationRefused(activity.getString(R.string.parallel_changed))
+                    val settingsChanged = updated != original
+                    if (settingsChanged && !prefs.saveExperimentalSetup(requireNotNull(updated)))
+                        throw ParallelPreparationRefused(activity.getString(R.string.message_save_failed))
+                    host.messages[position] = replacement
+                    if (!host.saveModelChange()) {
+                        host.messages[position] = row
+                        if (settingsChanged) prefs.saveExperimentalSetup(requireNotNull(original))
+                        host.saveModelChange()
+                        throw ParallelPreparationRefused(activity.getString(R.string.message_save_failed))
+                    }
+                    preparing = false
+                    host.deletedGroupSettled(row)
+                    host.modelChanged(position, canonical)
+                }
+                if (model == null) commit() else {
+                    val requests = coordinator
+                    val target = ResponseGroupTarget(chat, group.assistantMessageId, group.groupId)
+                    outlivingScreen { requests.replaceOne(target, after) { commit() } }.await()
+                    offerSaveRetry()
+                }
+            } catch (e: CancellationException) { throw e }
+            catch (e: ParallelPreparationRefused) { notice(e.text) }
+            catch (_: Exception) { notice(activity.getString(R.string.parallel_prepare_failed)) }
+            finally {
+                if (token == operationToken) {
+                    preparing = false
+                    active = false
+                    if (!closed) { host.busy(busy); if (!mutating && !stopping) host.settled() }
+                }
+            }
+        }
+    }
+
     fun regenerate(position: Int): Boolean {
         // The ordinary fallback may truncate this owner's live group too.
         if (busy || selectingBranch || host.unavailable) return true
@@ -679,6 +813,7 @@ internal class ParallelChatController(private val activity: FragmentActivity, pr
     }
 
     companion object {
+        private var skipReplacementWarning = false
         fun bindBusy(send: ImageButton?, progress: View?, busy: Boolean, imageApprovalPending: Boolean = false) {
             if (!busy) return
             progress?.visibility = View.GONE

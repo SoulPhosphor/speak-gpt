@@ -41,8 +41,50 @@ internal data class PreparedParallelTurn(val slots: List<ParallelSlotInput>,
 internal class ParallelPreparationRefused(val text: String) : Exception(text)
 
 internal object ParallelTurnPreparation {
+    /** Replay this slot's original frames, never the live composer or later chat history. */
+    suspend fun replacement(context: Context, chatId: String, group: ResponseGroup, model: SetupModel,
+        confirm: suspend (String) -> Boolean): ParallelSlotInput = withContext(Dispatchers.IO) {
+        val old = group.slots.single { it.slotId == group.foregroundSlotId }
+        val options = JsonParser.parseString(old.assignment.parameters.getValue(ParallelChatSnapshot.OPTIONS)).asJsonObject
+        val parts = group.input.parts.associateBy { it.partId }
+        val prompt = old.promptPartIds.map { parts.getValue(it) }
+        val attachments = prompt.mapNotNull { it.attachment }
+        val frames = prompt.mapNotNull { it.text?.let { text -> JsonParser.parseString(text).asJsonObject } }.toMutableList()
+        // A provider upload ID cannot be forwarded to a different account.
+        if (attachments.any { it.store == "pdf" } && (old.assignment.endpointProfileId != model.endpointId ||
+                old.assignment.capabilities["parallel_endpoint_identity"] != model.endpointIdentity))
+            throw ParallelPreparationRefused(context.getString(R.string.parallel_file_bound))
+        val header = context.getString(R.string.model_rules_injection_header) + "\n"
+        val rules = frames.indexOfFirst { frame ->
+            frame.get("role").asString == "system" && frame.get("content")?.let {
+                it.isJsonPrimitive && it.asString.startsWith(header)
+            } == true
+        }
+        if (rules >= 0) frames.removeAt(rules)
+        val prefix = if (rules >= 0) rules else frames.takeWhile { it.get("role").asString in setOf("system", "developer") }.size
+        val docs = attachments.filter { it.store == "pdf" }.map {
+            FrozenNativeDocumentPayload((it.sizeBytes + 2) / 3 * 4, (it.sizeBytes / 4).coerceIn(1500L, Int.MAX_VALUE.toLong()).toInt())
+        }
+        val payload = measurementPayload(FrozenChatPayload(model.modelId, emptyList(), options.get("max_tokens").asInt,
+            null, null, null, null, options.get("seed")?.asInt,
+            options.getAsJsonObject("logit_bias")?.entrySet()?.associate { it.key to it.value.asInt }), model.modelId, frames, docs)
+        val fields = old.versions.single { it.versionId == old.foregroundVersionId }.fields.filterKeys {
+            it == "activeMemoryAttribution" || it == org.teslasoft.assistant.preferences.memory.scan.ScanMessageScope.KEY
+        }
+        val base = ParallelTurnBase(payload, emptyList(), emptyList(), prefix, fields, commitContext = {})
+        val setup = ExperimentalSetup(models = listOf(model),
+            allowImages = old.assignment.parameters[ParallelChatSnapshot.ALLOW_IMAGES].toBoolean())
+        val slot = prepare(context, chatId, setup, base, frames, attachments, confirm).slots.single()
+        slot.copy(assignment = slot.assignment.copy(capabilities = slot.assignment.capabilities + ("replacement" to "true")))
+    }
+
     suspend fun prepare(context: Context, chatId: String, setup: ExperimentalSetup,
-        base: ParallelTurnBase, confirm: suspend (String) -> Boolean): PreparedParallelTurn = withContext(Dispatchers.IO) {
+        base: ParallelTurnBase, confirm: suspend (String) -> Boolean): PreparedParallelTurn =
+        prepare(context, chatId, setup, base, null, emptyList(), confirm)
+
+    private suspend fun prepare(context: Context, chatId: String, setup: ExperimentalSetup,
+        base: ParallelTurnBase, replay: List<JsonObject>?, references: List<ResponseAttachment>,
+        confirm: suspend (String) -> Boolean): PreparedParallelTurn = withContext(Dispatchers.IO) {
         val prefs = Preferences.getPreferences(context, chatId)
         val global = Preferences.getPreferences(context, "")
         val endpoints = ApiEndpointPreferences.getApiEndpointPreferences(context).getApiEndpointsList(context).associateBy { it.id }
@@ -117,11 +159,20 @@ internal object ParallelTurnPreparation {
             val attachmentParts = ArrayList<ParallelInputPart>()
             val pdfRouting = PdfRoutingConfig.from(endpoint, settings)
             var pdfCapability = PdfCapabilityResolver.resolve(endpoint, selection.modelId, pdfRouting)
-            if (base.nativePdfs.isNotEmpty() && pdfCapability == PdfCapability.UNKNOWN && pdfRouting.provider in setOf(PdfCapabilityProvider.OPENROUTER, PdfCapabilityProvider.NANOGPT)) {
+            val replayPdfs = references.filter { it.store == "pdf" }
+            if ((base.nativePdfs.isNotEmpty() || replayPdfs.isNotEmpty()) && pdfCapability == PdfCapability.UNKNOWN && pdfRouting.provider in setOf(PdfCapabilityProvider.OPENROUTER, PdfCapabilityProvider.NANOGPT)) {
                 val live = PdfCapabilityMetadataClient.resolve(endpoint, selection.modelId, pdfRouting)
                 pdfCapability = PdfCapabilityResolver.resolve(endpoint, selection.modelId, pdfRouting, live.model, live.pinnedProvider)
             }
-            val messages = base.payload.messages.map { message -> message(message, context, chatId, images, attachmentParts) }.toMutableList()
+            if (replayPdfs.isNotEmpty()) {
+                if (replayPdfs.any { !PdfDeliveryPolicy.useNative(pdfRouting.provider, pdfCapability, it.sizeBytes) })
+                    throw ParallelPreparationRefused(context.getString(R.string.setup_pdf_incompatible, selection.modelId))
+                if (pdfRouting.provider == PdfCapabilityProvider.OPENROUTER) root.add("plugins", JsonArray().apply {
+                    add(JsonObject().apply { addProperty("id", "file-parser"); add("pdf", JsonObject().apply { addProperty("engine", "native") }) })
+                })
+            }
+            references.forEach { attachmentParts += ParallelInputPart.Attachment(it) }
+            val messages = replay?.toMutableList() ?: base.payload.messages.map { message -> message(message, context, chatId, images, attachmentParts) }.toMutableList()
             // Each model's rules remain a distinct layer after the stable companion/system prefix.
             if (prefs.getChatApplyModelRules() && MemoryStore.isProvisioned(context)) {
                 val rules = MemoryStore.getInstance(context).getActiveModelRulesForModel(selection.endpointId, selection.modelId)
@@ -167,7 +218,7 @@ internal object ParallelTurnPreparation {
                 })
             }
             // Keep current words in one shared frame. Attachment parts follow in their original order.
-            splitCurrentWords(messages)
+            if (replay == null) splitCurrentWords(messages)
             root.add("messages", JsonArray().apply { messages.forEach(::add) })
             val body = if (endpoint.isOpenRouterRouting()) PromptCachingRequestSerializer.augmentOpenRouterChatBody(root.toString(), chatId, false) else root.toString()
             val assignment = ParallelChatSnapshot.assignment(ResponseModelAssignment(selection.modelId, selection.modelId,
@@ -180,7 +231,7 @@ internal object ParallelTurnPreparation {
             slotInputs += ParallelSlotInput(assignment, prompt, base.attribution +
                 mapOf("responseModel" to selection.modelId) + (indicator?.let { mapOf("reasoningLevel" to it) } ?: emptyMap()))
             val capacity = ModelContextCapacity.decide(endpoint.contextWindowTokens.takeIf { endpoint.contextWindowModelId == selection.modelId },
-                RequestCapacity.approximateInputTokens(measurementPayload(base.payload, selection.modelId, messages, nativeDocuments)), base.payload.maximumResponseTokens)
+                RequestCapacity.approximateInputTokens(measurementPayload(base.payload, selection.modelId, messages, if (replay == null) nativeDocuments else base.payload.nativeDocuments)), base.payload.maximumResponseTokens)
             when (capacity) {
                 is ModelContextDecision.Block -> throw ParallelPreparationRefused(context.getString(R.string.parallel_context_block, selection.modelId))
                 is ModelContextDecision.WarnRange, is ModelContextDecision.WarnApproximate -> if (!confirm(context.getString(R.string.parallel_context_warning, selection.modelId))) throw kotlinx.coroutines.CancellationException()

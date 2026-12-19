@@ -91,6 +91,7 @@ import kotlin.time.Duration.Companion.seconds
 /** Full-screen model picker for chat, endpoint catalogs, and feature-specific selection. */
 class AdvancedModelSelectorDialogFragment : DialogFragment() {
     companion object {
+        const val REPLACE_RESULT = "parallelReplacement"
         private const val ARG_PARALLEL_MODELS = "parallelModels"
         const val PARALLEL_SELECTION_RESULT = "parallelModelSelection"
         const val PARALLEL_MODELS = "models"
@@ -220,6 +221,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
     private var pendingConfigurationTarget: ModelIdentity? = null
     private var pendingConfigurationKind: String? = null
     private var parallelSelection: ParallelModelSelection? = null
+    private val replacing get() = arguments?.getBoolean(REPLACE_RESULT) == true
     private val parallelPicker get() = arguments?.containsKey(ARG_PARALLEL_MODELS) == true
 
     private var modelList: ListView? = null
@@ -494,7 +496,10 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
                     getString(R.string.experimental_setup_unavailable, "$model ($endpointId)")
                 return
             }
-            if (updateParallelSelection) parallelSelection?.update(selected) else parallelSelection?.toggle(selected)
+            if (replacing && parallelSelection?.contains(identity) != true) {
+                parallelSelection = ParallelModelSelection(org.teslasoft.assistant.conversation.setup.ExperimentalSetupCodec.encode(
+                    ExperimentalSetup(models = listOf(selected))))
+            } else if (updateParallelSelection) parallelSelection?.update(selected) else parallelSelection?.toggle(selected)
             render()
             return
         } else if (modelRulePicker) {
@@ -970,8 +975,8 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
         view.findViewById<View>(R.id.parallel_picker_actions)?.isVisible = parallelPicker
         view.findViewById<View>(R.id.parallel_picker_done)?.setOnClickListener {
             val draft = parallelSelection ?: return@setOnClickListener
-            if (draft.models.size < ExperimentalSetup.MIN_MODELS) return@setOnClickListener
-            parentFragmentManager.setFragmentResult(PARALLEL_SELECTION_RESULT,
+            if (replacing && draft.models.size != 1 || !replacing && draft.models.size < ExperimentalSetup.MIN_MODELS) return@setOnClickListener
+            parentFragmentManager.setFragmentResult(if (replacing) REPLACE_RESULT else PARALLEL_SELECTION_RESULT,
                 bundleOf(PARALLEL_MODELS to draft.raw()))
             dismiss()
         }
@@ -1390,9 +1395,9 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
         if (!isAdded || modelList == null) return
         parallelSelection?.let { draft ->
             view?.findViewById<TextView>(R.id.parallel_picker_count)?.text =
-                getString(R.string.parallel_picker_count, draft.models.size)
+                if (replacing) getString(R.string.parallel_choose_one) else getString(R.string.parallel_picker_count, draft.models.size)
             view?.findViewById<View>(R.id.parallel_picker_done)?.isEnabled =
-                draft.models.size >= ExperimentalSetup.MIN_MODELS
+                if (replacing) draft.models.size == 1 else draft.models.size >= ExperimentalSetup.MIN_MODELS
         }
         val allMode = if (chatPicker) pickerTab == PickerTab.VIEW_ALL
             else imageMode || showingAll || query.isNotEmpty()

@@ -283,6 +283,8 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
         private const val MENU_INCLUDE_REMOVE = 101
         private const val MENU_INCLUDE_CONDENSE = 102
         private const val MENU_INCLUDE_EDIT = 103
+        private const val MENU_REMOVE_RESPONSE = 111
+        private const val MENU_REPLACE_MODEL = 112
         private const val MENU_MESSAGE_BOOKMARK = 108
         private const val MENU_MESSAGE_EDIT = 104
         private const val MENU_MESSAGE_SHARE = 105
@@ -2715,7 +2717,7 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
             }
             popup.menu.add(
                 0, MENU_MESSAGE_BOOKMARK, 0,
-                if (org.teslasoft.assistant.preferences.MessageBookmarks.isBookmarked(chatMessage))
+                if (org.teslasoft.assistant.preferences.ModelBookmarks.selected(chatMessage))
                     R.string.message_remove_bookmark else R.string.message_bookmark
             )
             // Summary section follows the user bookmark action.
@@ -2749,12 +2751,23 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
                         R.string.message_make_hidden else R.string.message_make_visible
                 )
             }
+            val group = org.teslasoft.assistant.preferences.ModelBookmarks.group(chatMessage)
+            if (group != null) {
+                if (group.slots.size > 1) popup.menu.add(0, MENU_REMOVE_RESPONSE, 0, R.string.parallel_remove_response)
+                popup.menu.add(0, MENU_REPLACE_MODEL, 0, R.string.parallel_replace_model)
+            }
             popup.menu.add(0, MENU_MESSAGE_SHARE, 1, R.string.message_share_action)
             popup.menu.add(0, MENU_MESSAGE_DELETE, 2, R.string.btn_delete)
             popup.setOnMenuItemClickListener { item ->
                 when (item.itemId) {
                     MENU_MESSAGE_EDIT -> {
                         openEditDialog(chatMessage, position)
+                        true
+                    }
+                    MENU_REMOVE_RESPONSE, MENU_REPLACE_MODEL -> {
+                        val current = dataArray.indexOfFirst { it === chatMessage }
+                        if (current >= 0 && group != null) listener?.onParallelModelAction(
+                            current, group.foregroundSlotId, item.itemId == MENU_REPLACE_MODEL)
                         true
                     }
                     MENU_MESSAGE_BOOKMARK -> {
@@ -3692,6 +3705,7 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
         fun onParallelBrowse(position: Int, slotId: String, versionId: String) {}
         fun onParallelModelBrowse(position: Int, slotId: String, versionId: String) = onParallelBrowse(position, slotId, versionId)
         fun onParallelStop(position: Int, slotId: String?) {}
+        fun onParallelModelAction(position: Int, slot: String, replace: Boolean) {}
         fun onParallelEdit(target: ParallelReplyEditTarget, text: String) {}
         fun onRetryClick()
 

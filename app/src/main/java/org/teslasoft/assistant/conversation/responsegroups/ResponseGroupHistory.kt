@@ -1,6 +1,8 @@
 package org.teslasoft.assistant.conversation.responsegroups
 
 import org.teslasoft.assistant.preferences.MessageIdentity
+import org.teslasoft.assistant.preferences.MessageCompletionState
+import org.teslasoft.assistant.conversation.parallel.ParallelSlotChanges
 
 /** A target always includes its owning conversation, even after a restore-as-copy preserves all embedded IDs. */
 data class ResponseGroupTarget(val chatId: String, val assistantMessageId: String, val groupId: String)
@@ -33,11 +35,38 @@ object ResponseGroupHistory {
         validateUserReference(messages.map(MessageIdentity::idOf).toSet(), user?.let(MessageIdentity::idOf), group)
         val after = ResponseGroupEdits.install(before, group)
         val changed = ChatVersionProjection.fields(before) != ChatVersionProjection.fields(after)
-        require(!changed || index == messages.lastIndex || discardDescendants) { "branch_confirmation_required" }
+        // A previously committed replacement can finish in place. This never
+        // authorizes promotion, a new version, or removal of later messages.
+        val finishingReplacement = changed && index < messages.lastIndex && !discardDescendants && run {
+            val prior = (ResponseGroupCodec.read(before) as? ResponseGroupRead.Valid)?.group
+            val slot = prior?.slots?.singleOrNull { it.slotId == group.primarySlotId }
+            val current = group.slots.single { it.slotId == group.primarySlotId }
+            slot != null && prior?.primarySlotId == group.primarySlotId && ownedReplacementUpdate(slot, current)
+        }
+        require(!changed || index == messages.lastIndex || discardDescendants || finishingReplacement) { "branch_confirmation_required" }
         val retained = if (changed && discardDescendants) messages.take(index + 1) else messages
         val result = retained.mapIndexed { i, row -> if (i == index) after else HashMap(row) }
         validateConversation(result)
         return Change(result, before, after, changed, messages.drop(retained.size))
+    }
+
+    private fun ownedReplacementUpdate(before: ResponseSlot, after: ResponseSlot): Boolean {
+        if (before.assignment.capabilities["replacement"] != "true" ||
+            before.canonicalVersionId != after.canonicalVersionId ||
+            before.versions.map { it.versionId } != after.versions.map { it.versionId }) return false
+        val previous = before.versions.single { it.versionId == before.canonicalVersionId }.attempts
+        val next = after.versions.single { it.versionId == after.canonicalVersionId }.attempts
+        val parent = previous.last()
+        if (parent.state == MessageCompletionState.STREAMING) return next.size == previous.size
+        // ParallelContinuations.begin reserves exactly one child after a terminal first attempt.
+        val child = next.last()
+        return previous.size == 1 && next.size == 2 && next.first() == parent &&
+            child.parentRequestId == parent.requestId && child.state == MessageCompletionState.STREAMING &&
+            when (child.withoutTools) {
+                true -> parent.state == MessageCompletionState.FAILED
+                false -> parent.state == MessageCompletionState.DONE && parent.toolAssistantMessage != null
+                null -> false
+            }
     }
 
     /** Stored alongside the history, including when it is rebuilt by recovery restore. */
@@ -60,7 +89,10 @@ object ResponseGroupHistory {
             val old = ResponseGroupCodec.read(oldRow)
             val new = ResponseGroupCodec.read(newRow)
             if (old is ResponseGroupRead.Valid && new is ResponseGroupRead.Valid) {
-                ResponseGroupEdits.validateTransition(old.group, new.group)
+                val retired = newRow[ParallelSlotChanges.RETIRED] as? String
+                if (retired != null && retired != oldRow[ParallelSlotChanges.RETIRED]) {
+                    ParallelSlotChanges.validate(old.group, new.group, retired)
+                } else ResponseGroupEdits.validateTransition(old.group, new.group)
             } else require(oldRow[ResponseGroupCodec.KEY] == newRow[ResponseGroupCodec.KEY] &&
                 ChatVersionProjection.fields(oldRow) == ChatVersionProjection.fields(newRow)) { "preserve_unreadable_envelope" }
         }
