@@ -50,7 +50,11 @@ class ParallelResponseSelectionTest {
         val slot = original.slots[1]
         val browsed = ResponseGroupEdits.install(row, ResponseGroupEdits.browse(original, slot.slotId, slot.canonicalVersionId))
         val history = rows.mapIndexed { index, saved -> if (index == 2) browsed else saved }
-        assertNull(ParallelResponseSelection.pending(history))
+        // The fixture already has a different version on display at the tail.
+        val tail = group(history.last())
+        val primary = tail.slots.single { it.slotId == tail.primarySlotId }
+        val unchanged = ResponseGroupEdits.browse(tail, primary.slotId, primary.canonicalVersionId)
+        assertNull(ParallelResponseSelection.pending(history.dropLast(1) + ResponseGroupEdits.install(history.last(), unchanged)))
         val single = mapOf<String, Any>("isBot" to true, "message" to "single response")
         assertNull(ParallelResponseSelection.pending(history.dropLast(1) + listOf(single)))
         assertNull(ParallelResponseSelection.pending(history.dropLast(1)))
