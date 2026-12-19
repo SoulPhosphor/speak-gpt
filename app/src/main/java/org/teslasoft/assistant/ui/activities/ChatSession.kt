@@ -5070,6 +5070,13 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         saveSettingsInBackground()
     }
 
+    internal fun saveRegularProgressIfDue(nowUptime: Long) {
+        if (nowUptime - lastStreamSaveUptime >= STREAM_SAVE_INTERVAL_MS) {
+            lastStreamSaveUptime = nowUptime
+            saveStreamingProgress()
+        }
+    }
+
     internal fun saveSettingsInBackground() {
         if (deletingChat || chatStorageUnavailable || chatId.isBlank() || currentReplyRun?.handedOff == true) return
         attachedReply?.reconcileInto(messages)
@@ -7445,7 +7452,9 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                                 response = received
                                 messages[messages.size - 1]["message"] = response
                                 adapter?.notifyReplyChanged()
-                                saveSettings()
+                                // Legacy completions checkpoint every observed change, even
+                                // inside two seconds. Only supersede a still-queued snapshot.
+                                saveStreamingProgress()
                             }
                         }
                     }
@@ -8579,11 +8588,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                                 // re-serializes and re-encrypts the WHOLE history, so it
                                 // runs on the ordered save thread, never here. The
                                 // completion save below still persists the full reply.
-                                val nowUptime = android.os.SystemClock.uptimeMillis()
-                                if (nowUptime - lastStreamSaveUptime >= STREAM_SAVE_INTERVAL_MS) {
-                                    lastStreamSaveUptime = nowUptime
-                                    saveStreamingProgress()
-                                }
+                                saveRegularProgressIfDue(android.os.SystemClock.uptimeMillis())
                             }
                         }
                     }

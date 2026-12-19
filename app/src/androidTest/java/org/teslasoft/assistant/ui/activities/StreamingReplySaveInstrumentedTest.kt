@@ -1,6 +1,10 @@
 package org.teslasoft.assistant.ui.activities
 
 import android.content.Context
+import android.content.SharedPreferences
+import java.util.concurrent.atomic.AtomicInteger
+import org.teslasoft.assistant.preferences.MessageNumbers
+import org.teslasoft.assistant.preferences.chatnavigation.ChatListIndex
 import android.os.Handler
 import android.os.Looper
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -55,6 +59,7 @@ class StreamingReplySaveInstrumentedTest {
     private val main = Handler(Looper.getMainLooper())
     private val chatIds = ArrayList<String>()
     private val sessions = ArrayList<ChatSession>()
+    @Volatile private var streamingModel: String? = null
     private val stream = ByteChannel(autoFlush = true)
 
     @Before fun setUp() {
@@ -104,6 +109,7 @@ class StreamingReplySaveInstrumentedTest {
         engine = MockEngine { request ->
             val body = JSONObject(request.body.toByteArray().decodeToString())
             if (body.optBoolean("stream", false)) {
+                streamingModel = body.getString("model")
                 respond(stream, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "text/event-stream"))
             } else {
                 val whole = JSONObject().put("id", "c").put("object", "chat.completion").put("created", 1)
@@ -184,6 +190,196 @@ class StreamingReplySaveInstrumentedTest {
             } == true
         }
         assertEquals("the stored chat has the question and one reply after the original pair", 4, stored(chatId).size)
+    }
+
+    // Observe real encrypted history writes and drawer reads, including saves
+    // outside the session writer (terminal, handoff). Never count apply as commit.
+    private fun measure(id: String, label: String, exercise: () -> String) {
+        val file = "chat_$id"
+        ChatListIndex.runOnWorkerForTest { Unit }
+        val prefs = SecurePrefs.get(app, file)
+        @Suppress("UNCHECKED_CAST")
+        val cache = SecurePrefs::class.java.getDeclaredField("cache").apply { isAccessible = true }
+            .get(SecurePrefs) as MutableMap<String, SharedPreferences>
+        val commits = AtomicInteger()
+        val applies = AtomicInteger()
+        val reads = AtomicInteger()
+        val probe = object : SharedPreferences by prefs {
+            override fun getString(key: String?, defValue: String?): String? {
+                if (key == "chat" && Thread.currentThread().name == "chat-list-details") reads.incrementAndGet()
+                return prefs.getString(key, defValue)
+            }
+            override fun edit(): SharedPreferences.Editor {
+                val editor = prefs.edit()
+                return object : SharedPreferences.Editor by editor {
+                    private var history = false
+                    override fun putString(key: String?, value: String?) = apply {
+                        if (key == "chat") history = true
+                        editor.putString(key, value)
+                    }
+                    override fun putLong(key: String?, value: Long) = apply { editor.putLong(key, value) }
+                    override fun remove(key: String?) = apply { editor.remove(key) }
+                    override fun commit() = editor.commit().also { if (history && it) commits.incrementAndGet() }
+                    override fun apply() {
+                        editor.apply()
+                        if (history) applies.incrementAndGet()
+                    }
+                }
+            }
+        }
+        synchronized(SecurePrefs) { cache[file] = probe }
+        try {
+            val trace = exercise()
+            ChatListIndex.runOnWorkerForTest { Unit }
+            synchronized(SecurePrefs) { assertTrue(cache[file] === probe) }
+            instrumentation.sendStatus(0, android.os.Bundle().apply {
+                putString("stream_$label", "$trace commits=$commits applies=$applies drawerReads=$reads")
+            })
+        } finally {
+            synchronized(SecurePrefs) { if (cache[file] === probe) cache[file] = prefs }
+        }
+    }
+
+    @Test fun compareOriginalAndRegularCheckpointsOnTheSameClock() {
+        val order = ChatHistoryWriteOrder.shared
+        for (legacy in listOf(true, false)) {
+            val id = storedChat()
+            val s = session(id)
+            onMain {
+                s.putMessage(QUESTION, false)
+                s.putMessage("", true)
+                s.markLastAssistantStreaming()
+                s.saveSettings(synchronous = true)
+            }
+            measure(id, if (legacy) "original" else "regular") {
+                var snapshots = 0
+                val times = listOf(2000L, 2010L, 2020L, 2030L, 4030L)
+                times.forEachIndexed { i, now ->
+                    onMain {
+                        s.messages.last()["message"] = "x".repeat(i + 1)
+                        if (legacy) s.saveSettings() else synchronized(ChatPreferences.CHAT_LIST_LOCK) {
+                            s.saveRegularProgressIfDue(now)
+                            if (order.hasPending(id)) snapshots++
+                        }
+                    }
+                    runBlocking { kotlinx.coroutines.withTimeout(10000) { order.awaitSaved(id) } }
+                    ChatListIndex.runOnWorkerForTest { Unit }
+                }
+                assertEquals(if (legacy) 0 else 2, snapshots)
+                assertEquals("xxxxx", stored(id).last()["message"])
+                "changes=${times.size} snapshots=$snapshots"
+            }
+        }
+    }
+
+    @Test fun legacyCompletionWithBiasIdAndStreamingOff() = legacyReply("done", configured = true)
+    @Test fun legacyCompletionStopped() = legacyReply("stop")
+    @Test fun legacyCompletionInterrupted() = legacyReply("interrupt")
+    @Test fun legacyCompletionWithdrawn() = legacyReply("delete")
+    @Test fun legacyCompletionHandedOff() = legacyReply("handoff")
+
+    private fun legacyReply(end: String, configured: Boolean = false) {
+        val id = storedChat()
+        val s = session(id)
+        val order = ChatHistoryWriteOrder.shared
+        val modelId = if (configured) "ft:fixture" else "fixture:ft"
+        onMain {
+            s.model = modelId
+            s.preferences!!.setStreaming(!configured)
+            s.preferences!!.setLogitBiasesConfigId(if (configured) "fixture" else "")
+            s.heldComposerText = QUESTION
+            s.prepareTypedTurn(QUESTION)
+        }
+        waitFor("legacy streaming request") { streamingModel == modelId }
+        fun emit(text: String, last: Boolean = false) = runBlocking {
+            val event = JSONObject().put("id", "cmpl-1").put("object", "text_completion")
+                .put("created", 1).put("model", modelId)
+                .put("choices", JSONArray().put(JSONObject().put("index", 0).put("text", text)
+                    .put("logprobs", JSONObject.NULL).put("finish_reason", if (last) "stop" else JSONObject.NULL)))
+            stream.writeStringUtf8("data: $event\n\n")
+            if (last) {
+                stream.writeStringUtf8("data: [DONE]\n\n")
+                stream.close(null)
+            }
+        }
+        val commits = AtomicInteger()
+        val writer = s.historyWriter
+        s.historyWriter = ChatHistoryWriteOrder.Writer { chat, rows, bookmark ->
+            writer.write(chat, rows, bookmark).also { if (it) commits.incrementAndGet() }
+        }
+        measure(id, end) {
+            var changes = 0
+            var snapshots = 0
+            var incoming = 0
+            var expected = ""
+            fun deliver(piece: String) {
+                emit(piece)
+                incoming++
+                expected += piece
+                waitFor("observed legacy text $expected") {
+                    answerFromMain { s.messages.last()["message"] } == expected
+                }
+                changes++
+                val pending = requireNotNull(order.waiting(id))
+                assertEquals(expected, pending.messages.last()["message"])
+                snapshots++
+            }
+            // Hold disk, not the screen. Release each provider event only once
+            // the prior one was observed. A delayed worker must write the latest.
+            synchronized(ChatPreferences.CHAT_LIST_LOCK) {
+                repeat(4) { deliver("x") }
+                if (end == "delete") {
+                    onMain { s.blockWritesForRemoval() }
+                    order.discard(listOf(id))
+                }
+            }
+            if (end == "delete") {
+                onMain { s.chatRemoved() }
+                assertEquals(0, commits.get())
+                assertEquals(3, stored(id).size)
+            } else {
+                waitFor("burst committed") { !order.hasPending(id) }
+                assertEquals(1, commits.get())
+                val partial = stored(id).last()
+                assertTrue(MessageIdentity.idOf(partial).isNotBlank())
+                assertTrue(MessageNumbers.numberOf(partial) != null)
+                assertEquals(expected, partial["message"])
+                assertEquals(MessageCompletionState.STREAMING, partial[MessageCompletionState.KEY_STATE])
+                ChatListIndex.runOnWorkerForTest { Unit }
+                synchronized(ChatPreferences.CHAT_LIST_LOCK) { deliver("x") }
+                waitFor("next partial committed") { !order.hasPending(id) }
+                assertEquals(2, commits.get())
+                assertEquals(expected, stored(id).last()["message"])
+                val state = when (end) {
+                    "interrupt", "stop" -> {
+                        onMain {
+                            s.userRequestedStop = end == "stop"
+                            requireNotNull(s.replyJob).cancel()
+                        }
+                        if (end == "stop") MessageCompletionState.STOPPED else MessageCompletionState.FAILED
+                    }
+                    else -> {
+                        if (end == "handoff") onMain {
+                            s.handOffRunningReply()
+                            assertTrue(s.replyRun.handedOff)
+                        }
+                        if (end == "handoff") expected += "!"
+                        emit(if (end == "handoff") "!" else "", last = true)
+                        incoming++
+                        MessageCompletionState.DONE
+                    }
+                }
+                waitFor("terminal $end", 60000) {
+                    !order.hasPending(id) && stored(id).last()[MessageCompletionState.KEY_STATE] == state
+                }
+                val saved = stored(id)
+                assertEquals(4, saved.size)
+                assertEquals(expected, saved.last()["message"].toString().trimEnd())
+                assertEquals(MessageIdentity.idOf(partial), MessageIdentity.idOf(saved.last()))
+                assertEquals(MessageNumbers.numberOf(partial), MessageNumbers.numberOf(saved.last()))
+            }
+            "events=$incoming changes=$changes screenPartialSnapshots=$snapshots partialCommits=$commits"
+        }
     }
 
     // --- Helpers -------------------------------------------------------------
