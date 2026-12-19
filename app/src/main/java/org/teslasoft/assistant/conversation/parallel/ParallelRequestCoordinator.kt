@@ -174,6 +174,20 @@ internal class ParallelRequestCoordinator(
         return withContext(worker) { regenerateFrom(generation, target, slotId) }
     }
 
+    /** Validate the frozen attachment bytes before committing a replacement. */
+    suspend fun replaceOne(target: ResponseGroupTarget, after: ResponseGroup, commit: suspend () -> Unit): Run {
+        val generation = stopAllGeneration
+        return withContext(worker) {
+            val slot = after.slots.single { it.slotId == after.foregroundSlotId }
+            val prepared = prepare(target, after, listOf(slot))
+            reserved(target) {
+                withContext(Dispatchers.Main.immediate) { commit() }
+                persistence.awaitSaved(target)
+                launch(prepared, generation)
+            }
+        }
+    }
+
     private suspend fun regenerateFrom(generation: Long, target: ResponseGroupTarget, slotId: String): Run {
         val before = persistence.read(target)
         val oldSlot = before.slots.single { it.slotId == slotId }

@@ -4943,4 +4943,15 @@
     <string name="memory_source_conversation_start">Conversation Start Date</string>
     <string name="memory_source_conversation_end">Conversation End Date During Scan</string>
     <string name="memory_source_hand_entered">Entered by Hand</string>
+    <string name="parallel_remove_response">Remove Response</string>
+    <string name="parallel_remove_title">Remove Response?</string>
+    <string name="parallel_remove_body">Remove this model’s response, its versions and its bookmark from this turn? The model will still be used for future prompts.</string>
+    <string name="parallel_replace_model">Replace Model</string>
+    <string name="parallel_replace_title">Replace Model?</string>
+    <string name="parallel_replace_body">This will permanently replace this model. This response will be regenerated with the newly selected model.</string>
+    <string name="parallel_choose_one">Choose One Model</string>
+    <string name="parallel_already_used">Choose a different model that is not already in this group.</string>
+    <string name="parallel_changed">This response or its settings changed. Open the response menu again.</string>
+    <string name="parallel_wait_for_turn">Wait for the responses to finish or stop them first.</string>
+    <string name="parallel_file_bound">This prompt contains a provider specific file. Choose a model on the original endpoint.</string>
 </resources>
