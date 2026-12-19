@@ -43,6 +43,11 @@ import org.teslasoft.assistant.conversation.ExperimentalMode
 import org.teslasoft.assistant.preferences.includes.CanonicalConversationMessage
 import org.teslasoft.assistant.ui.activities.ChatActivity
 import org.teslasoft.assistant.ui.activities.ChatSession
+import org.teslasoft.assistant.stt.RecordingSamples
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.util.UUID
@@ -78,6 +83,55 @@ class AllocationFootprintInstrumentedTest {
             SecurePrefs.get(context, "settings.$it").edit().clear().commit()
         }
         Logger.clearEventLog(context)
+    }
+
+    /** Isolate the stop work after AudioRecord shutdown. Alternate order on the same emulator. */
+    @Test
+    fun compareRecordingCopies() {
+        val count = 420 * 16_000
+        fun sample(i: Int) = (i * 31 + i / 4096).toShort()
+        runBlocking { RecordingSamples().consolidate() } // warm the worker pool
+        repeat(3) { trial ->
+            for (worker in listOf(trial % 2 == 1, trial % 2 == 0)) {
+                val blocks = ArrayList<ShortArray>()
+                val audio = RecordingSamples()
+                val buffer = ShortArray(4093)
+                for (start in 0 until count step buffer.size) {
+                    val read = minOf(buffer.size, count - start)
+                    for (i in 0 until read) buffer[i] = sample(start + i)
+                    if (worker) audio.append(buffer, read) else blocks.add(buffer.copyOf(read))
+                }
+                var mainUs = 0L
+                var readyUs = 0L
+                lateinit var result: ShortArray
+                val (allocated, peak) = measureAllThreads {
+                    runBlocking {
+                        withContext(Dispatchers.Main) {
+                            val start = System.nanoTime()
+                            val copy = async(start = CoroutineStart.UNDISPATCHED) {
+                                if (worker) audio.consolidate() else {
+                                    val out = ShortArray(count)
+                                    var offset = 0
+                                    for (block in blocks) {
+                                        System.arraycopy(block, 0, out, offset, block.size)
+                                        offset += block.size
+                                    }
+                                    blocks.clear()
+                                    out
+                                }
+                            }
+                            mainUs = (System.nanoTime() - start) / 1000
+                            result = copy.await()
+                            readyUs = (System.nanoTime() - start) / 1000
+                        }
+                    }
+                }
+                assertEquals(count, result.size)
+                for (i in result.indices) if (result[i] != sample(i)) error("Wrong sample at $i")
+                report("recording_copy", "worker=$worker trial=$trial main_us=$mainUs ready_us=$readyUs " +
+                    "allocated_bytes=$allocated peak_rise_bytes=$peak")
+            }
+        }
     }
 
     @Test

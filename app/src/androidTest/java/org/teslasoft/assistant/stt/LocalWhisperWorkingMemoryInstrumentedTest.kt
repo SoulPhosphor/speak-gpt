@@ -61,6 +61,13 @@ class LocalWhisperWorkingMemoryInstrumentedTest {
         assertTrue("The Whisper library did not load", LocalWhisperNative.ensureLoaded())
 
         val clip = readPcm16Wav(clipFile)
+        val audio = RecordingSamples()
+        for (at in clip.indices step 4093) {
+            val block = clip.copyOfRange(at, minOf(at + 4093, clip.size))
+            audio.append(block, block.size)
+        }
+        val rebuilt = kotlinx.coroutines.runBlocking { audio.consolidate() }
+        org.junit.Assert.assertArrayEquals(clip, rebuilt)
         val longClip = clip + ShortArray(16_000) + clip
         val report = StringBuilder()
 
@@ -78,9 +85,12 @@ class LocalWhisperWorkingMemoryInstrumentedTest {
                 .append("pss_loaded=${pssLoaded / 1024}MB")
 
             val afterTurns = ArrayList<Long>()
+            var reference: String? = null
             for (turn in 1..TURNS) {
                 val noContext = turn % 2 == 1
-                val run = transcribe(handle, clip, noContext = noContext, stopAfterMs = null)
+                val run = transcribe(handle, if (turn <= 2) clip else rebuilt, noContext = noContext, stopAfterMs = null)
+                if (turn == 1) reference = run.result.text
+                if (turn == 3) assertEquals("Same speech without previous context", reference, run.result.text)
                 assertEquals("turn $turn", WhisperNativeResult.Status.SUCCESS, run.result.status)
                 assertTrue("turn $turn transcribed \"${run.result.text}\"",
                     normalized(run.result.text).contains(EXPECTED_WORDS))
