@@ -6,14 +6,13 @@ and conversation recall. Consolidated on 2026-11-16 at the owner's request.
 The file keeps its old name, `conversation_recall_plan.md`, because code
 comments and tests cite its section numbers.
 
-- **Part M** (below) is the build order, the status, the provenance design,
+- **Part M** records feature dependencies, status, the provenance design,
   where each setting goes on screen (M.11), and the record of what was
-  superseded. It is the only place that decides
-  what is built next.
+  superseded. Use the [work tracker](project-plan.md#work-order) for the next step.
 - **Sections G.0 to G.19** are the design of context assistance and
   conversation recall, the work orders for the numbered Steps (G.16), and
   the open decisions (G.17). "Part A" or "Part E" in those sections means
-  the memory plan below. Numbered Steps always mean the work orders in G.16.
+  the memory plan below. G.16 numbers identify technical specifications, not current assignments.
 - **`Memory System/dynamic_memory_plan.md`** is reference material: the
   measured diagnosis and design of saved-memory search (Parts A and B), the
   designs for later saved-memory features (Part C Phases 2–6, Part D), the
@@ -26,7 +25,13 @@ comments and tests cite its section numbers.
 - **`memory baseline.md`** remains the evidence record for every
   saved-memory measurement. Results are never copied into this plan.
 
-**Current handoff · November 23, 2026.** Stages 1–6 merged in [#209](https://github.com/SoulPhosphor/speak-gpt/pull/209), [#210](https://github.com/SoulPhosphor/speak-gpt/pull/210), [#211](https://github.com/SoulPhosphor/speak-gpt/pull/211), [#212](https://github.com/SoulPhosphor/speak-gpt/pull/212), [#213](https://github.com/SoulPhosphor/speak-gpt/pull/213), and [#214](https://github.com/SoulPhosphor/speak-gpt/pull/214). Stage 6 delivered the recall test chats; **Stage 6A — reliable reading and resume** merged in [#232](https://github.com/SoulPhosphor/speak-gpt/pull/232), **Stage 6B.1 — working-draft corrections and bounded context** in [#240](https://github.com/SoulPhosphor/speak-gpt/pull/240), and **Stage 6B.2 — scoped matching engine and comparison cache** and **Stage 6B.3 — reconciliation and safe filing** in their own PRs (Build record). Stages 6C and 6D merged (Build record). G35 is approved and Stage 7 is split into **Stage 7A — the passage cutter** and **Stage 7B — the passage stores and per-message updating**, one session and one PR each; read **Conversation index: Stages 7A and 7B** in M.2 first. M.2 owns sequencing and the [November 18 scanner proposal](<Memory Scanner update proposal nov 18.md>) owns the scanner design.
+## Current Work and Dependencies
+
+Start with the [tracker](project-plan.md#saved-memory-and-recall) for current repairs. Part M sets feature dependencies. The Build record documents stages 7A through 10. Do not rebuild the index or reconnect recall based on older instructions.
+
+Live recall merged in [#289](https://github.com/SoulPhosphor/speak-gpt/pull/289) and emulator coverage in [#292](https://github.com/SoulPhosphor/speak-gpt/pull/292). Read [the reliability changes](conversation_recall_reliability.md) for later scoring and snippet behavior. The deferred inspector and phone measurements remain separate. See the [December audit](memory-audit.md) and the tracker for scanner fixes, open risks and verification limits.
+
+**Historical checkpoint · November 23, 2026.** Stages 1–6 merged in [#209](https://github.com/SoulPhosphor/speak-gpt/pull/209), [#210](https://github.com/SoulPhosphor/speak-gpt/pull/210), [#211](https://github.com/SoulPhosphor/speak-gpt/pull/211), [#212](https://github.com/SoulPhosphor/speak-gpt/pull/212), [#213](https://github.com/SoulPhosphor/speak-gpt/pull/213), and [#214](https://github.com/SoulPhosphor/speak-gpt/pull/214). Stage 6 delivered the recall test chats; **Stage 6A — reliable reading and resume** merged in [#232](https://github.com/SoulPhosphor/speak-gpt/pull/232), **Stage 6B.1 — working-draft corrections and bounded context** in [#240](https://github.com/SoulPhosphor/speak-gpt/pull/240), and **Stage 6B.2 — scoped matching engine and comparison cache** and **Stage 6B.3 — reconciliation and safe filing** in their own PRs (Build record). Stages 6C and 6D merged (Build record). G35 is approved and Stage 7 is split into **Stage 7A — the passage cutter** and **Stage 7B — the passage stores and per-message updating**, one session and one PR each; read **Conversation index: Stages 7A and 7B** in M.2 first. M.2 owns sequencing and the [November 18 scanner proposal](<Memory Scanner update proposal nov 18.md>) owns the scanner design.
 
 
 ## Live Conversation Recall Integration (2026-12-02)
@@ -47,7 +52,12 @@ Implementation in this pass:
 - Conversation Recall remains a global opt-in in RAG Active Memory Settings.
   It uses the existing per-chat memory switch, never the scanner switch or
   saved-memory provisioning, and is excluded from Experimental Mode.
-- Maximum Recalled Exchanges starts at 3 (range 1–10). Conversation Recall Space
+- A fresh install uses a maximum of **3 exchanges** when recall is enabled
+  (range 1–10). `Preferences.getConversationRecallMaximumExchanges()` supplies
+  this value through `MemoryConfigurationSettings.kt`. The standalone
+  `ConversationRecallPreferences()` used in recall evaluations defaults to
+  **8**. Report which limit was tested. Preserve explicit user choices.
+  [#293](https://github.com/SoulPhosphor/speak-gpt/pull/293) introduced a 1,200 character cap per snippet. Conversation Recall Space
   starts at 6,000 characters including framing (range 1,000–32,000), entirely
   independent of Memory Space. These use the existing number rows and validation.
   Retrieval still offers up to 10 candidates; assembly applies delivery limits.
@@ -184,21 +194,12 @@ baseline.
 
 ## M.0 How to read Part M
 
-- **M.2 is the only build order.** G.16's former execution table, the memory
-  plan's "Next steps", Part C phase list and D.13 order, and section 4 of the
-  RAG notes no longer set the order.
+- **Use the [work tracker](project-plan.md#work-order) for the current order.** M.2 records dependencies and decisions. The original stage and phase numbers remain as references for code and tests. Never use them as a second task list.
 - **Labels are the same as G.0.** **Owner** is a decision the owner made,
   with its date. **Proposed** is an agent recommendation the owner has not
   approved. **Open** is a question waiting for the owner. Nothing becomes a
   decision because an earlier document called it approved.
-- **A stage is a coherent piece of work** that is normally delivered as one
-  pull request (`CLAUDE.md`: one session's changes go in one PR). A stage
-  may contain several numbered Steps. The Steps keep their numbers because
-  code cites them; their work orders in G.16 still apply in full.
-- **Order and independence.** Stages are built in M.2 order. When the next
-  stage is waiting only for an owner decision, the owner may assign a later
-  stage whose "Needs" column is already satisfied. No builder skips ahead on
-  their own.
+- **Work boundaries.** Keep related changes and verification together. Follow the assigned tracker step. Preserve prerequisites and review gates. A completed stage's original instructions do not require another session or review.
 - **Verification is kept, research is not repeated.** Every stage keeps its
   tests and its on-device checks. The investigations closed in M.1 are not
   run again unless the owner reopens them.
@@ -231,7 +232,24 @@ baseline.
 
 ## M.2 The build order
 
-| Order | Stage | Contains | Needs | Approve first | The user sees |
+### Remaining Memory Work
+
+Follow the [work tracker](project-plan.md#work-order). Verify the [complete memory update path](project-plan.md#saved-memory-and-recall) before adding features. Date support comes before always included memories. The order below reflects dependencies and the recommended grouping. Each row retains its own approval requirements.
+
+| Work | Build and Verify | Decisions Before Implementation |
+| --- | --- | --- |
+| [Dates on memories](project-plan.md#add-dates-to-memories) | Use the phone's local calendar. Distinguish source time, event date, and whether an event happened. Test one-time and yearly dates, edits, past events and backup recovery without Always. | Resolve D55 first. Check D1–D5, D12–D14, D17, D39, D42, D48–D50. Confirm sharing, permission to raise the topic, screen wording and instructions sent to the AI. |
+| [Scanner date suggestions](project-plan.md#let-the-scanner-suggest-dates) | Reuse saved dates. Keep a proposal editable in Pending. Resolve relative dates at the source message, including corrections across local midnight. Preserve vague timing without guessing a calendar date. | D14, D33 and wording for the scanner. The scanner cannot grant permission to mention the topic. |
+| [Fading](project-plan.md#add-memory-fading) | Keep retirement separate from an event passing. Verify long gaps and reinstatement without losing sources. Automatic delivery alone does not renew a memory. | Resolve D8, D19, D34, D45, D49 and D50 details. Preserve D43. |
+| [Always included memories](project-plan.md#add-always-included-memories) | Reuse approved permissions. Honor past dates and scope. Verify one delivery when selected through multiple routes. | Check D16, D17, D46–D48, D52 and D53, including wording, screens and AI instructions. |
+
+See the [design and decision record](Memory%20System/dynamic_memory_plan.md) for the D references. Where an older design calls a proposal approved, use the specific decision entry and the latest owner instruction. Request only unresolved decisions for the assigned work.
+
+### Earlier Implementation and Reference IDs
+
+Stages through live delivery have shipped except the deferred inspector. The original numbering below preserves citations. The technical work orders following the table describe those builds and their safeguards.
+
+| ID | Stage | Contains | Needs | Approve first | The user sees |
 |---:|---|---|---|---|---|
 | 1 | **Memory provenance** | M.3: source storage and database migration; the conversation recorded by the Memory Assistant; backups, imports, restores and merges; conversation participants, dates and link in the memory editor | Nothing unbuilt | Nothing (G43 decided) | The conversation a memory came from: its participants, its dates, and a link to it |
 | 2 | **Context assistance: Off and Code-based** | Step 4a: the context-assistance interface, no helper and Code-based, the +3 top-match rule, Memory Context Helper Settings with its toggle and dropdown | #205 and #206 merged (done) | The Step 4a questions in M.10 | Follow-ups keep their memories; the context-assistance setting |
@@ -251,10 +269,6 @@ baseline.
 | 9 | **Conversation index: settings, progress, after close** | Steps 11, 12 and 13 | Stage 8 | G20, G28 and G31 decided for Step 11 (2026-11-24); Step 13's mechanism, notices and wording decided (2026-11-24, corrected 2026-11-25) | Conversation Index settings, progress icon and pop-up, notification |
 | 10 | **Recall retrieval and inspector** | Steps 14 and 15 | Stages 2 and 8 | G36; inspector labels | Conversation Recall Test screen |
 | 11 | **Conversation Recall in real requests** | Step 16 | Stage 10 | AI-facing text, "what was sent" wording, recall-room setting, debug lines, G24 | Conversation Recall works |
-| 12 | **The Always tab and bring-up setting** | Memory plan Phase 3 | Stage 5 | Wording, screens, AI-facing text; D17 | Always tab |
-| 13 | **Today's date and dates on memories** | Memory plan Phase 4 | Stage 12 | D55 first; D1–D5, D12–D14 wording and AI-facing text | Dates tab, important dates |
-| 14 | **Fading** | Memory plan Phase 5 | Stage 13 | D8, D19, D45, D49, D50 details | Fading markers |
-| 15 | **Memory Assistant date proposals** | Memory plan Phase 6 | Stage 13 | D33, AI-facing text | Proposed dates in Pending |
 | Later | Not ordered | Optional re-ranker; live AI worker (G.11, G8); recall across chats (G9); Local AI context assistance; other embedding models (G41); background reviewer (D51); recent-chat continuity (D38); companion journal (D40); Model Rules adjustments (D.13); linking a memory to a Glamour (M.6); search tuning revisited; vector size, automatic tags and variety (memory plan steps 1.14–1.16, only if testing shows a need) | The re-ranker, live AI worker and cross-chat recall need stage 11 | Separate owner decisions | — |
 | Any time | Not a stage of its own | **Automatic companion linking** (M.6, Owner 2026-11-16): every companion the user creates is linked to the memory system automatically | Nothing unbuilt | Nothing; the behavior is decided | Nothing new; companions appear in the memory system as soon as they are saved |
 | Any time | Not a stage of its own | The memory-use instruction (D41) can be added to any stage that touches the memory instructions once its exact text is approved | — | D41 text | Changed AI behavior |
@@ -404,7 +418,7 @@ The owner prioritized the scanner on November 18. **6B.1, 6B.2 and 6B.3 are sepa
 
 The screen formerly called Memory Assistant is named **Memory Scanner Tool** (Owner, 2026-11-21). In sentences it is written in lower case: "the memory scanner tool".
 
-Temporary scanner passage references are message UUIDs and offsets, never text, and support editing and recovery inside a scan. M.3 remains authoritative for permanent source information in the editor and backups. Archived memory comparison is scanner-only. The installed-model requirement in G.16 applies to Conversation Recall; the scanner also supports local keyword fallback. Stage 6’s frozen corpus remains the reference for recall, with scanner-specific expected results evaluated separately. Stage 15 still owns proposals for important dates.
+Temporary scanner passage references are message UUIDs and offsets, never text, and support editing and recovery inside a scan. M.3 remains authoritative for permanent source information in the editor and backups. Archived memory comparison is scanner-only. The installed-model requirement in G.16 applies to Conversation Recall; the scanner also supports local keyword fallback. Stage 6’s frozen corpus remains the reference for recall, with scanner-specific expected results evaluated separately. Scanner date suggestions follow editable dates as described in [Remaining Memory Work](#remaining-memory-work).
 
 **Original order rationale (G42, November 16; scanner priority added November 18)**
 - **Provenance first.** The owner wants to build a memory collection now.
@@ -418,12 +432,7 @@ Temporary scanner passage references are message UUIDs and offsets, never text, 
   protect and improve the memory collection the owner is building, are
   smaller, and touch only the memory editor, the Memory Browser, the
   Memory Assistant and the memory database.
-- **Conversation recall before Phases 3–6.** The owner asked for recall
-  (G.1) and it has been the active roadmap since 2026-11-10; Phases 2–6 were designed but each waits until the owner
-  asks for it (memory plan, Next steps item 7). Phase 2 is the exception
-  above because it directly serves the Memory Browser. If the owner prefers
-  Always and dates sooner, stages 12–15 can move ahead of stages 6–11:
-  they use different databases and files.
+- **Current order.** Live recall is connected. See [Remaining Memory Work](#remaining-memory-work) for date support and subsequent features.
 - **Fewer, larger stages.** Steps 7–8, 9–10, 11–13 and 14–15 are grouped
   because each group is one coherent part of the system that can be
   reviewed and tested together. Each Step's tests and approval gates are
@@ -452,7 +461,7 @@ Temporary scanner passage references are message UUIDs and offsets, never text, 
 - **Stored provenance is not embedding input** and is never sent to an AI.
 - **No excerpts:** no copy of message text is stored with a source.
 - **The important date** (the former "event date") is one field, built with
-  memory plan Phase 4 (stage 13), not in this stage.
+  the dates feature independently of Always.
 - **The Lorebook is untouched (Owner, 2026-11-16).** The Lorebook prompt and
   lorebook suggestions get no sources.
 
@@ -698,12 +707,10 @@ default, not a permanent restriction. In addition:
 ## M.6 Saved-memory features carried in from the memory plan
 
 - **Phases 2–6** keep their designs in the memory plan (Part C, Part D) and
-  their decisions in Part E. They are built in M.2 order. Before each, the
+  their decisions in Part E. Follow the tracker and M.2 dependencies. Before each, the
   owner sees its exact wording, screens and AI-facing text, as Part E
   requires.
-- **Database versions.** Phase 3 in the memory plan says "from version 33".
-  Provenance used version 35 and Stage 5 used version 36. Each
-  stage takes the next version when it is built.
+- **Database versions.** Check the current schema before each migration. Use the next version and preserve all earlier data, including dates when Always is added.
 - **Provenance and later phases.** Archived memories keep their sources.
   Fading and archiving preserve sources. Provenance's event date and
   Phase 4's important date are one field (Owner, 2026-11-16), built in
@@ -864,7 +871,7 @@ Part M.
 ## G.0 Status and how to read this plan
 
 - **This plan is a proposal.** It was written on 2026-11-10 from the current
-  code, the review of #180, and published research. The Build record and M.2 give current status and execution order.
+  code, the review of #180, and published research. The Build record and M.2 document prior work. The tracker gives the current order.
 - **Two labels are used throughout:**
   - **Owner** means the owner said it on the date shown, or on 2026-11-10
     where no date is given. These are decisions.
@@ -886,8 +893,7 @@ Part M.
 - **Rows and sections have similar names.** "G10" with no dot is row 10 of
   the decisions table in G.17. "G.10" with a dot is section 10.
 - **The design covers the whole system,** including parts built later.
-  M.2 decides the build order. It does not leave anything out of the
-  design.
+  M.2 preserves feature dependencies. The tracker sets the current order.
 
 Words used in this plan:
 
@@ -2989,8 +2995,7 @@ then the code files the Step names. It builds only what was assigned.
 **Difficulty** is marked so the owner can choose which model does a Step:
 - **Routine:** self-contained, little risk. A lighter model can do it.
 - **Careful:** touches shared code or has several cases to get right.
-- **Hard:** many moving parts, or touches the chat screen. Use the
-  strongest model available, and expect more than one review round.
+- **Hard:** many moving parts or changes to the chat screen.
 
 ### Steps, difficulty, and model
 
@@ -3020,9 +3025,7 @@ expected answers. Its authoritative results are in
 | 15 | Inspector and measured starting values | Careful | Middle |
 | 16 | Context assembly in real requests | Hard | Strongest |
 
-**Difficulty and model labels.** Lighter means a small, inexpensive model is
-enough. Middle means a mid-range model. Strongest means the most capable
-available model and likely more than one review round.
+**Historical estimates.** These labels do not require a particular model, session break or number of reviews. Follow the repository rules for the actual changes.
 
 **Result destinations are fixed:**
 
@@ -3060,7 +3063,7 @@ and is complete. Step 1 must put every embedding request through one queue
 before Step 2 runs the model several times for one message. This preserves
 the owner's priority without skipping either safety prerequisite.
 
-**Builder reading rule.** Follow the build order in M.2. Each checklist highlights the assigned Step; every instruction and test in the rest of that Step and its referenced design sections still applies. A checklist never permits skipping details or prerequisites. Stop before dependent work if an approval is missing. Do not change another Step, the design, or existing decisions to make the assigned task easier.
+**Builder reading rule.** Use the assigned tracker step and its M.2 dependencies. Each checklist highlights the assigned Step; every instruction and test in the rest of that Step and its referenced design sections still applies. A checklist never permits skipping details or prerequisites. Stop before dependent work if an approval is missing. Do not change another Step, the design, or existing decisions to make the assigned task easier.
 
 ### Step 0: saved-memory test set — COMPLETE (Routine with these instructions)
 
@@ -4039,7 +4042,7 @@ about to start. Each has a recommendation.
 | G39 | The Memory Context Helper Tool API (M.4) | **Decided (owner, 2026-11-16):** the name and place, the user's own API model, every parameter, Memory Scanner Tool API's arrangement, and the ten defaults in M.4 (input, fixed instructions, 8 s / 3 s time allowance, failure fallback, cost, no separate privacy warning, its own model only, logging as "Memory Context Helper", starting state, testing). Corrected by the owner on 2026-11-16: no fixed token cap on the conversation input, and no privacy disclosure. Wording of the notices and labels, and the model and cost of the scored run, are asked when Step 4b starts (M.10) | Decided |
 | G40 | May a +3 memory pass without the relevance gate's full stand-out? | **Decided (owner, 2026-11-16):** only under the top-match condition in G.10. The unrestricted lower bar is rejected | Decided |
 | G41 | Which other embedding models are offered, local or API, and their privacy and cost | Open. The architecture is required now (G.9c, M.5) | Later |
-| G42 | The build order in M.2 | **Decided (owner, 2026-11-16):** as M.2. Provenance first, so the Memory Scanner records sources before the owner builds a memory collection. Updated November 18: complete the scanner update after Stage 6 and before Stage 7 (M.2). Updated November 23: Stage 7 is split into Stages 7A and 7B (M.2) | Decided |
+| G42 | The build order in M.2 | **Decided (owner, 2026-11-16):** as M.2. Provenance first, so the Memory Scanner records sources before the owner builds a memory collection. Updated November 18: complete the scanner update after Stage 6 and before Stage 7 (M.2). Updated November 23: Stage 7 is split into Stages 7A and 7B (M.2). December 19: dates precede Always. See M.2 for remaining work. | Decided |
 | G43 | The memory provenance design (M.3) and its details | **Decided (owner, 2026-11-16):** the source is the whole conversation, never a scanner-chosen message; the memory editor shows User, Companion, Date, Last Message Date and Source Conversation as M.3 describes; no sources are carried through Replace, Supersede or merge; a memory the user writes shows its creation date; the user cannot edit sources or dates; the important date is built in Phase 4. Participant-specific attribution and user-added sources are possible later features | Decided |
 | G44 | Release Step 4a's setting before Step 4b adds API AI | **Decided (owner, 2026-11-16):** yes; the setting ships with On-device (Code-Based) only, shown as plain text until API AI makes it a dropdown | Decided |
 | G45 | Include the frozen-path lorebook repeat check (memory plan step 1.13, A.9) in Step 4a | **Decided (owner, 2026-11-16):** yes, on typed sending, voice and resending alike. With it the owner decided that every way of sending uses the same lorebook rules: every match after duplicate removal up to Maximum Lorebook Entries (Lorebook Settings, default 20, 1–99, no unlimited), an optional character limit (off, up to 9,999), an optional entry limit on RAG Active Memory Settings that replaces it while memory is on and a valid number is entered, and lorebook text never uses Memory Space | Decided |
@@ -4238,4 +4241,4 @@ request. Detailed results stay in the file named by G.16.
 - Stage 9, Step 13 corrections (Owner, 2026-11-25), after an audit of the merged step: every legitimate waiting indexing work qualifies for the service when the app is left — a catch-up, a rebuild or waiting recovery, a changed chat, an update part-way through, waiting vector passes, and a reply still being written (followed only while the reply service runs and for 15 seconds after, so it never waits for work that will not come); ordinary updates show "Updating conversation index…" with a moving bar and use Android's usual notification timing, which may hold the notification back for a short update (indexing is never delayed for it); work the user started still comes first; a process Android starts in the background still waits for the next opening. With the app's or the Indexing Conversations notifications turned off, background indexing waits for the app (indexing in the app is unchanged) and the Conversation Index section explains it with the two approved lines. Indexing never writes Logcat: failures always go to the Error Log; Android limits that leave work waiting are Error Log warnings that say they are not app errors, other limits and normal stops go to the new Indexing Log in the Log Cabin (directly below Image Generation Log) while Indexing Activity is on; Logging Preferences gains Indexing Error Details (on: adds the chain of causes and the indexing state to failures), Indexing Activity and Detailed Indexing Diagnostics (off; aggregated summaries, nothing per message or vector), and the Indexing Log's Maximum Logs Saved (50) and Maximum Days Saved (7), above Audio Debugging. New Error Log entries: a vector-preparation failure (previously silent), the wake lock that could not be held, "Previous indexing session ended without recording a normal stop. Cause unknown. Completed progress retained.", and the approved notice now also follows an unexpected service failure. Tests: `BackgroundIndexingTest`, `IndexingDiagnosticsTest`, `ConversationIndexingServiceInstrumentedTest`.
 - Stage 10, Step 14 — the current-chat conversation recall engine (`conversation/recall/`, `conversation/index/StoreRecallIndex.kt`), connected to nothing: retrieval stages 1–8 of G.6 behind the G.8a interfaces (the message, its 80-word pieces and, under API AI, the helper's query, each searched separately; plain-rule date ranges that only favour; keyword candidates from the index's word index with rarity in the chat and meaning candidates from the chat's made vectors in batches, typical similarity over every eligible passage; the relevance gate with a certain-match bar; the 0.7/0.3 blend with rank fusion computed for comparison; exchanges with a capped addition for further passages; the current message, what the AI already reads and any exchange with a hidden, unfinished, changed or deleted message removed against the chat as stored at that moment; identical exchanges collapsed to the latest), the G36 contract (Owner, 2026-11-25: recall's 1,500 ms typed and 750 ms hands-free allowance inside a shared 12 s / 5 s pre-send deadline that no send path uses yet, optional work not started with under 300 ms left; Off and API AI as approved; Code-based carries the exchanges delivered with the previous message only for a short message with no results of its own, no new saved-memory subject and at least half of its own words in the carried exchange) and its in-memory per-chat list of delivered exchanges, which nothing fills until Step 16. Working values differ from the approved starting values in two places the owner approved as provisional on 2026-11-26: lowest similarity 0.40 (was 0.35) and shared keywords that must be rare in the chat (new). No log lines, no wording, no change to saved-memory search. The Step 6 set is unchanged; Step 14 additions and an independent check set were written before their first run. Results, including every sample, the comparison of values, follow-ups by mode and the speaker-title evaluation (A/B/C/B+C; no policy chosen, Human/Companion stays), are in `conversation_recall_baseline.md`. Tests: `RecallEngineTest`, `RecallTimeAndContinuityTest`, `StoreRecallIndexInstrumentedTest` (encrypted index changed, deleted or recovered during a search), `RecallEvaluationInstrumentedTest` (real model with Android's runtime, six chats), `RecallEvaluationDesktopTest` (full evaluation, development only).
 
-- Live integration (2026-12-02, verification pending): shared live assembly, independent delivery settings, source/capacity/deadline guards, existing-viewer snapshots and focused tests. Physical-phone measurements and the dedicated inspector remain later work; see the current integration section and baseline.
+- Live integration (2026-12-02, emulator verification recorded in #292): shared live assembly, independent delivery settings, source/capacity/deadline guards, existing-viewer snapshots and focused tests. Physical-phone measurements and the dedicated inspector remain later work; see the current integration section and baseline.

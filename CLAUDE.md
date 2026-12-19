@@ -252,7 +252,13 @@ Codex starts the opening review automatically; do not duplicate it with an openi
 
 Inspect the assignment and relevant code, then raise known product questions together before dependent implementation. Do not ask the owner to reconfirm a clear instruction or repeat an answered question. If a genuinely new decision arises, explain the specific choice and consequence promptly.
 
-While waiting for the owner's answer, save the work, state the question and end the turn. Do not remain active polling, subscribe to updates, schedule watchers or repeatedly check for a reply. When only CI or review is pending, report its link and state and yield; check when work resumes or a completion notification arrives. Ongoing monitoring requires the owner's request.
+When a decision blocks work, save progress, state the question and pause. Never poll for an answer.
+
+**Checks and reviews.** GitHub runs checks independently. Never assign a person, agent or new session just to watch a run. When checks or review are the only pending work, report the revision, link and pending state, then yield. Check on a completion notification or when work resumes. If the owner explicitly asks for monitoring, prefer completion events or one wait based on a comparable run. Avoid repeated short status checks. On failure, the implementer diagnoses the failing job and fixes the assigned problem. Reuse valid results. A pending run alone calls for no new push, rerun or handoff.
+
+**Continuity.** Before editing, identify the intended change and check for overlapping open work. Communicate material changes of direction, failures or scope as they arise. Keep the relevant [tracker](project-plan.md) entry current when the outcome changes. Keep related implementation, failure diagnosis and verification together. A commit, review or pending test alone never requires a new session.
+
+**Next assignment.** When a coherent piece ends, state what is complete and what comes next. If another piece remains, give the owner one short, ready-to-paste handoff covering the repository and latest `origin/main`, the relevant tracker or plan section, the completed change, the next goal and how to verify it. Include any unresolved dependency or hold. Recommend a fresh session when the next goal is independent or the accumulated context would risk confusion. If the series is complete, say so. A handoff describes the next assignment without starting it. These rules supersede automatic session breaks in older plans.
 
 At handoff or completion, report what changed, what was tested, the actual PR/CI/Codex state, and material known defects, unfinished requirements and unverified behavior. Explain any specific phone confirmation needed without transferring technical code review to the owner. Green checks alone do not prove that an observed phone symptom is fixed.
 
@@ -276,17 +282,17 @@ Never write an attribution footer or AI link into GitHub text. If a tool appends
 
 ## 10. Task-specific documentation
 
-This file is the navigation point, not an encyclopedia. Locate any additional specification with repository search and verify that it applies to the current task.
+Use the [work tracker](project-plan.md#work-order) for the next assignment. Use only its step number and plain title in progress reports and handoffs. Technical IDs belong in references. When a major defect interrupts a step, save the exact resume point, handle the defect within the assigned scope and return to the interrupted step. Keep deferred work out of the queue. Locate any additional specification with repository search and verify that it applies to the current task.
 
 | Work | Relevant source |
 | --- | --- |
-| All memory work: saved memories, Memory Browser, Memory Assistant, context assistance, conversation indexing and recall | `conversation_recall_plan.md`, the single authoritative memory development plan: read Part M (build order, status, decisions), G.19, the **assigned** stage or work order, its referenced design sections, and the current source files. Only explicitly approved choices are binding; do not build withdrawn or later-stage proposals. |
-| Background design for saved-memory search and later saved-memory features | `Memory System/dynamic_memory_plan.md`: reference only (design and D-decisions); Part M of the memory development plan sets order and status |
+| All memory work: saved memories, Memory Browser, Memory Assistant, context assistance, conversation indexing and recall | `conversation_recall_plan.md`, the single authoritative memory development plan: read Part M (dependencies, status, decisions), G.19, the **assigned** work order, its referenced design sections, and the current source files. Only explicitly approved choices are binding; do not build withdrawn or later-stage proposals. |
+| Background design for saved-memory search and later saved-memory features | `Memory System/dynamic_memory_plan.md`: reference only (design and D-decisions); Part M of the memory development plan records dependencies and status |
 | UI and theme-ready styles | `ui-style-guide.md` and `ui-style-adoption.md` |
 | Palettes and the Palette Designer | `palette-designer.html` and `ui-style-guide.md`, "Applying a palette from the Palette Designer" |
 | UI redesign | `ui-redesign-plan.md` |
 | Document attachments | `document-includes-plan.md` |
-| Local speech and remaining voice work | `whisper-memory-and-voice-handoff-2026-11-28.md`; `legacy/whisper-local-plan.md` is historical reference only |
+| Local speech and remaining voice work | [Voice work order](voice-memory-plan-2026-12-14.md). Earlier [measurements](legacy/whisper-memory-and-voice-handoff-2026-11-28.md) are historical. |
 | API speech-to-text | `api-voice-service-plan.md` |
 
 Feature plans specify intended outcomes and work orders. Current code shows the implementation. If they disagree, identify the exact discrepancy; do not quietly choose a side or restart a completed feature. Historical documents are research only unless a current approved work order explicitly relies on them.

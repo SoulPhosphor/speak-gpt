@@ -3,8 +3,7 @@ Repository-Grounded Implementation Plan for SoulPhosphor/speak-gpt
 
 STATUS
 
-Planning only. Awaiting the owner's final approval in chat. Do not modify
-code until the owner approves this complete plan.
+The gallery, framing activity, image store and restore tests exist on main. Treat this file as the design reference. The [original work order](legacy/profile-images-work-order.md) is archived. Check any specific gap against the implementation before scheduling it. Final owner acceptance is not established by the presence of code.
 
 Repository:
 SoulPhosphor/speak-gpt

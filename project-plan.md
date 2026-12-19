@@ -1,156 +1,123 @@
-# Roadmap
+# Phosphor Shines Work Tracker
 
-**Updated 2026-10-17. This is the only app-wide scheduling roadmap.**
+**December 19, 2026** · [Open Pull Requests](https://github.com/SoulPhosphor/speak-gpt/pulls) · [Merged Work](https://github.com/SoulPhosphor/speak-gpt/pulls?q=is%3Apr+is%3Amerged+sort%3Aupdated-desc) · [Document Guide](#document-guide) · [Deferred Work](#deferred-work)
 
-## Structure of truth
+## Work Order
 
-- **Current code on `main`** is the truth about what already exists.
-- **This file** is the truth about which feature is active and the order of future features.
-- **`Memory System/ACTIVE_ASSOCIATIVE_MEMORY_REPAIR.md`** is the binding technical implementation contract for the active memory repair. It is not a competing roadmap.
-- **Narrow technical specifications** preserve exact approved behavior or wording. They do not create additional phase lists.
-- The previous 2026-08-03 roadmap, including the complete approved wording for future Features 2-4, is preserved byte-for-byte at `planning/project-plan_2026-08-03_feature-specs.md`. Its old Feature 1 and model-assignment sections are superseded by this file. Its detailed specifications for the three future features below remain binding when those features become active.
+**Start with the row marked Next.** Follow the list in order. A serious defect can interrupt this order. Record the interrupted step so work resumes in the right place. The numbers here are the only sequence to use in handoffs. Older numbers in technical files identify evidence and requirements.
 
-## Ground rules
+| Step | Work | Status | Finish When |
+| --- | --- | --- | --- |
+| 1 | [Fix Screen Freezes](#fix-screen-freezes) | **Next** | The cause is isolated, the same action works after the fix and a regression test protects it. |
+| 2 | [Transcribe While Speaking](voice-memory-plan-2026-12-14.md#transcribe-while-speaking) | Planned | Long turns finish faster without lost speech, duplicate words, broken cancellation or unsafe memory use. |
+| 3 | [Improve Punctuation](voice-memory-plan-2026-12-14.md#improve-punctuation) | Planned | The same recordings demonstrate better sentence boundaries without changing meaning. |
+| 4 | [Verify and Repair Memory Updates](#saved-memory-and-recall) | Planned | A corrected fact survives review and restart, reaches the right conversation and stays out of unrelated replies. |
+| 5 | [Add Dates to Memories](#add-dates-to-memories) | Planned | Dates work across midnight, time zones, edits and restore without requiring always included memories. |
+| 6 | [Let the Scanner Suggest Dates](#let-the-scanner-suggest-dates) | Planned | Proposals use the original message date, handle uncertainty and can be reviewed before saving. |
+| 7 | [Add Memory Fading](#add-memory-fading) | Planned | Retirement and reinstatement work as approved, with sources intact. |
+| 8 | [Add Always Included Memories](#add-always-included-memories) | Planned | Selected memories respect permissions and appear once even if date or search also selects them. |
 
-**One feature at a time.** Exactly one feature below may be active. Do not prepare, refactor for, or partially build a later feature before the current feature is complete end to end.
+For an assigned step, read its linked instructions and the [working rules](CLAUDE.md). Keep diagnosis, repair and verification together. Check open work before editing. Resolve only the product decisions needed for that step. A plan entry alone does not authorize a change in app behavior.
 
-**A feature ships whole.** Internal stages are dependency order, not separate accomplishments. Do not call foundations, schemas, helper classes, green CI, or an isolated screen a completed feature.
+## Fix Screen Freezes
 
-**Built pieces stay closed unless the owner reports a specific defect.** Reuse existing Memory Browser, Pending, Possible Match Review, Librarian, Lorebooks, roleplay cards, and other shipped systems rather than reopening them. If the owner identifies a concrete defect, repair that defect narrowly.
+**The screen still freezes. The cause is open.** The earlier fixes below covered specific cases. Start from current `origin/main`. Check existing traces and reports first. Use the [screen and storage investigation](voice-memory-plan-2026-12-14.md#chat-opening-and-closing--source-findings) for earlier evidence.
 
-**No subscription/model requirement is a completion gate.** Fable, Opus, Sonnet, or any other named model may be used when available, but the roadmap does not require the owner to maintain a particular paid model subscription. Completion is established by inspected code, meaningful automated tests, and the feature's real end-to-end device proof.
+- **Reproduce.** Identify the screen, action and last visible change. Distinguish a frozen screen from a disappearing window, slow reply or slow transcription. Start with existing reports. If the trigger is unclear, compare opening, switching and closing the same disposable chat while idle and during a save or backup. Add voice and indexing only where relevant.
+- **Isolate.** Compare the same action with one condition changed. Inspect the screen thread during the stall, frame timing, lock ownership, memory pressure and garbage collection. Use [backup evidence](#app-memory-and-backup) as a lead. A backup running at the same time does not establish the cause.
+- **Fix and verify.** Reproduce the delay or capture a blocking trace before choosing the fix. Compare the same case before and after. Verify input responds, screen and draft survive, and saves and backups stay consistent. Preserve encryption and recovery. Use disposable data. Keep unrelated migration and large post work deferred.
+- **If still open.** Record what was ruled out, the missing evidence and one next diagnostic action. A successful build alone cannot close this report. Request phone evidence only for a gap that cannot be resolved from available tests or traces.
 
-**Research before invention.** When an engineering question has established open-source or documented prior art, inspect that implementation before creating a bespoke experiment. A standalone evaluation harness or paid model tournament is not a substitute for building the actual product path unless the owner explicitly asks for one.
+## Dates and Memory Behavior
 
-**User-facing wording.** Existing approved wording remains binding in the named feature/copy specifications. Do not invent replacement wording merely because a different model is implementing the feature.
+Read the [memory design](conversation_recall_plan.md#remaining-memory-work) for approval details. Existing decisions stand. Recommendations below guide implementation discussions.
 
-**Legacy plans are not active plans.** Historical memory plans, work orders, old schemas, prompts, and completed audits live under `legacy/`. Do not treat those files as cumulative requirements for the current feature.
+### Add Dates to Memories
 
-## Feature order
+Keep the day something was said separate from the date of the event. Resolve whether a single event date can also mark when a plan becomes historical. Prefer one date when the two meanings coincide. Passing the date does not prove the event happened. Keep internal calendar use separate from permission to send today's date or mention an event. Check one-time and annual dates, rescheduling and backup recovery.
 
-0. **Chat Storage and Backup Upgrade** - ACTIVE (owner ruling, October 17 2026)
-1. **Existing API Memory Assistant Repair** - paused until Feature 0 is complete
-2. **Memory Budget Calculator**
-3. **Computer Memory Review**
-4. **Memory Auditor**
+### Let the Scanner Suggest Dates
 
-The ordering after Feature 1 is unchanged from the previous roadmap. Computer Memory Review still comes before Memory Auditor because the Auditor's computer route reuses its package/import machinery.
+Use the original message's local day for “tomorrow,” even if the scan runs weeks later. Test a conversation crossing midnight and an unknown time zone. Leave ambiguous dates for review. Split temporary plans from lasting preferences. A rescheduled event must reach review as a change.
 
----
+### Add Memory Fading
 
-# Feature 0 - Chat Storage and Backup Upgrade
+Keep time since discussion separate from the event date. Confirm timing and defaults before implementation. Verify long gaps, retirement, reinstatement and preservation of sources. Sending a memory automatically must never count as renewed interest.
 
-**Status: Active.**
+### Add Always Included Memories
 
-Chats move into a dedicated encrypted per-message database with a verified,
-resumable migration, and the Recovery Backup, Human-Readable Backup, and memory
-export are rebuilt to stream so very large conversations and backups work
-without data loss (including removing the 64 MiB Recovery Backup chat limit).
-No visible redesign. The binding plan and handoff is
-**`chat-storage-and-backup-plan.md`**.
+Reuse the approved permission controls. Test overlap with dated, searched and manually selected memories. Preserve scope, access and the user's choices.
 
----
+## Completed Voice and Performance Work
 
-# Feature 1 - Existing API Memory Assistant Repair
+- [x] Chat closing and model picker freezes [#327](https://github.com/SoulPhosphor/speak-gpt/pull/327) [#328](https://github.com/SoulPhosphor/speak-gpt/pull/328), save safety [#329](https://github.com/SoulPhosphor/speak-gpt/pull/329), message display and history reads [#330](https://github.com/SoulPhosphor/speak-gpt/pull/330) [#331](https://github.com/SoulPhosphor/speak-gpt/pull/331), save and reply efficiency [#338](https://github.com/SoulPhosphor/speak-gpt/pull/338) [#339](https://github.com/SoulPhosphor/speak-gpt/pull/339) [#340](https://github.com/SoulPhosphor/speak-gpt/pull/340).
+- [x] **Recording ownership.** [#343](https://github.com/SoulPhosphor/speak-gpt/pull/343) merged at `b563ab1`. Preserve final microphone reads, Bluetooth routing, cancellation and immediate restart. Decoding still starts after Stop.
 
-**Status: Paused until Feature 0 (Chat Storage and Backup Upgrade) is complete.**
+The [voice plan](voice-memory-plan-2026-12-14.md) preserves the original tests and measurements. Keep these repairs closed unless new evidence identifies a regression.
 
-The owner reported a concrete defect after the previous roadmap was written: the current Archivist analyzes conversation chunks without first receiving a bounded set of relevant existing Associative Memories. Post-extraction duplicate/Possible Match checks exist, but the model itself cannot know during extraction whether information is already known, changed, contradictory, or a continuation.
+## Saved Memory and Recall
 
-The complete binding technical contract is:
+**Saved memory** searches stored facts. **Conversation recall** finds earlier exchanges in the same chat. Both can supply context to a reply. Neither requires activating the new chat database.
 
-**`Memory System/ACTIVE_ASSOCIATIVE_MEMORY_REPAIR.md` - Revision 26**
+| Evidence | What It Establishes |
+| --- | --- |
+| [#320](https://github.com/SoulPhosphor/speak-gpt/pull/320) | Companion ownership and sharing rules. Verify the original speaker and current listener separately when testing access. |
+| [#321](https://github.com/SoulPhosphor/speak-gpt/pull/321) · [#324](https://github.com/SoulPhosphor/speak-gpt/pull/324) · [#325](https://github.com/SoulPhosphor/speak-gpt/pull/325) | Scanner response validation, evidence for corrections and protection against conflicting lore. Preserve these repairs. |
+| [#289](https://github.com/SoulPhosphor/speak-gpt/pull/289) · [#292](https://github.com/SoulPhosphor/speak-gpt/pull/292) | Live recall is connected and was exercised on an emulator. The optional inspector remains separate. |
+| [#293](https://github.com/SoulPhosphor/speak-gpt/pull/293) · [#295](https://github.com/SoulPhosphor/speak-gpt/pull/295) · [#299](https://github.com/SoulPhosphor/speak-gpt/pull/299) · [#301](https://github.com/SoulPhosphor/speak-gpt/pull/301) | More reliable retrieval, fewer repeated reads, current text checks and scoring changes. Use the [reliability record](conversation_recall_reliability.md) for later adjustments. |
 
-That document is the dependency-correct repair contract. Do not substitute Revision 24 phases, the old Phase 3 evaluation harness, an archived memory plan, or a different memory architecture.
+**Start with one complete example.** Follow one invented conversation from scanner draft through approval, restart, retrieval and the actual outgoing request to a mock endpoint. Include a correction, a different speaker and a follow-up where nothing should be recalled. Check the source, wording, owner and current fact at each step. Compare the same input with memory off. Record the first point of failure. Keep this one investigation together.
 
-## Builder execution directive
+The [recorded scanner cases](memory%20baseline.md) test processing of saved model outputs. A new extraction from a configured provider and an assessment of its final answer require separate evidence and authorization for any paid calls. For conversation recall, use the app's fresh preference of **3 exchanges** first. Compare **8** on the same cases because the [evaluation](conversation_recall_reliability.md) uses a different default. Preserve user settings.
 
-**This is an implementation order, not a request for another plan, audit, proposal, or architecture discussion.** When assigned Feature 1, make the required code and test changes in the repository.
+**Additional checks when relevant.** These are risks from the [December audit](memory-audit.md), not confirmed failures on the latest build. Start with a small synthetic case. Change behavior only after reproducing the problem and checking the intended rule.
 
-1. Read current `main`, this roadmap, Revision 26, and the focused active specs named by Revision 26.
-2. Confirm only the current code facts needed to begin. Do not stop after inventorying or summarizing the repository.
-3. Create or use one Feature 1 implementation branch.
-4. Execute Revision 26 Stages B, C, D, E, and F in that dependency order. Stage A is planning/status cleanup and is not a substitute for implementation.
-5. Modify the real production code paths, database/migrations where required, prompts/parser/schema, tests, and only the existing UI surfaces explicitly required by Revision 26.
-6. After each internal stage, run the relevant focused tests and inspect the actual diff. Continue to the next stage when that stage is technically sound. Do not report an internal stage as a shipped feature.
-7. Do not stop because CI is green if the end-to-end behavior is not yet implemented.
-8. Do not invent new product features, new user-facing wording, a new retrieval engine, another evaluation harness, or a second paid-model reconciliation path.
-9. Continue until the automated Revision 26 checks are implemented and passing. The final on-device changed-fact proof is then performed before Feature 1 is declared complete.
+- **Edits and relevance.** Change a carried memory to an unrelated subject. Check whether its previous score still selects it. Preserve genuine short follow-ups and current wording.
+- **Missing targets.** Follow an unlinked suggestion through approval and search. Check that the user can find it again without widening its visibility.
+- **What actually leaves the app.** Use a mock request to check disabled participation, speaker changes, edits or deletion while a send waits, and stale corrections. Compare the final request with the displayed source.
+- **Search cost.** [#345](https://github.com/SoulPhosphor/speak-gpt/pull/345) removed unused live scoring. No measured speedup is claimed. Measure the same small and large collections before further optimization. Avoid adding a cache or paid calls without evidence.
 
-If a genuinely blocking product decision is not answered by the approved documents, stop only that decision path and identify the exact missing decision. Do not turn an implementation question that can be answered from current code or established prior art into a new owner design task.
+Use [Part M](conversation_recall_plan.md#part-m-roadmap-status-and-consolidation) for feature dependencies. The [scanner design](Memory%20Scanner%20update%20proposal%20nov%2018.md), [saved memory measurements](memory%20baseline.md) and [recall measurements](conversation_recall_baseline.md) hold the details. The optional recall inspector stays deferred.
 
-## Required outcome
+## App Memory and Backup
 
-The repaired normal API path is:
+- **Backup interference.** Compare the same disposable chat operations with and without capture. Separate time waiting for storage from heap pressure and a disappearing screen. Preserve encrypted snapshots, consistent writes and recovery. See [Outstanding Backup Interference](voice-memory-plan-2026-12-14.md#outstanding-backup-interference--december-16-2026).
+- **Voice and search together.** Include model loading, release failure, fallback and search recovery when testing transcription while speaking. Reuse the [earlier measurements](legacy/whisper-memory-and-voice-handoff-2026-11-28.md). Report physical phone limits separately.
+- **Storage and restore.** The current backup writer creates and verifies packages. The current restore limit on the decoded chats file can block all categories above 64 MiB. Read [the storage checkpoint](chat-storage-and-backup-plan.md) and §2A.9 before changing restore. Resolve streaming restore scope and [duplicate prevention](duplicated-chats.md) first. Keep existing originals and activation gates intact. Readable export is only partly complete.
 
-```text
-new frozen conversation range
-    ↓
-token chunks
-    ↓
-LOCAL Librarian retrieves a bounded relevant existing-memory set
-    ↓
-ONE Archivist API call per chunk receives conversation + relevant memories
-    ↓
-validated additive proposals / related existing-memory IDs
-    ↓
-temporary complete-run collection
-    ↓
-existing exact + semantic Possible Match safety layers
-    ↓
-Pending
-    ↓
-user-controlled Save / Discard / Edit Old / Supersede / Replace
-```
+## Deferred Work
 
-The paid model does not scan the entire memory database and there is no second paid reconciliation call in the normal path.
+| Item | Preserve for Later |
+| --- | --- |
+| **Very large posts** | Unfinished and lower priority. Reproduce one near-limit post versus many shorter messages of similar total size. Open, scroll, switch and reopen. Check exact text and message IDs. [#330](https://github.com/SoulPhosphor/speak-gpt/pull/330) and [#340](https://github.com/SoulPhosphor/speak-gpt/pull/340) do not establish that this works. See [the display checkpoint](chat-storage-and-backup-plan.md). |
+| Parallel responses | [#252](https://github.com/SoulPhosphor/speak-gpt/pull/252), [#341](https://github.com/SoulPhosphor/speak-gpt/pull/341) and [#342](https://github.com/SoulPhosphor/speak-gpt/pull/342) landed. The [acceptance record](parallel-experimental-mode-plan.md) distinguishes automated coverage from device and provider checks. |
+| Appearance | Review [#302](https://github.com/SoulPhosphor/speak-gpt/pull/302) and [#304](https://github.com/SoulPhosphor/speak-gpt/pull/304) against the current [appearance audit](ui-theme-readiness-audit.md) before resuming. Keep palette redesign paused. |
+| Other investigations | [Timeout reporting](N2%20Error%20Investigation.md), [duplicate cleanup](duplicated-chats.md) and [drawer observations](drawer-and-chat-opening-plan.md) are separate from the current priorities. |
+| Later memory features | Preserve the [approved specifications](planning/project-plan_2026-08-03_feature-specs.md) for the budget calculator, computer review and auditor, in that order. No change to their approval gates. Computer review must keep proposals under phone validation and Pending review. |
 
-## Existing foundations are dependencies, not work to redo
+## Other Work to Verify When Assigned
 
-Current database v26, Memory Types, Librarian, Pending, Possible Match, and the three existing resolution actions remain in place. The repair may modify those components only where required to connect the missing path or fix a concrete failing test.
+- **Recovery.** Check the [old restore report](legacy/restore-handoff-2026-09-25.md) and [locked storage design](legacy/Stage%204%20Silent%20Audit%20Repair) against the current Beta before carrying forward an old defect. Keep the remaining device acceptance separate from the restore changes in [#123](https://github.com/SoulPhosphor/speak-gpt/pull/123). Never treat a failed read as an empty chat.
+- **Attachments and images.** Check remaining image send, conversion and capability work against the [attachment plan](document-includes-plan.md). Confirm real image generation, profile image acceptance and speech playback separately from build results.
+- **Older pull requests.** [Review outstanding branches](https://github.com/SoulPhosphor/speak-gpt/pulls) against current main before reusing work. Keep overlapping candidates separate until their differences are understood. Age alone never justifies closing or merging them.
 
-The abandoned branch `claude/phase-3-eval-harness-16p9m2` is not a dependency and is not merged for this feature.
+## Document Guide
 
-## Complete when
+| Area | Where to Look |
+| --- | --- |
+| Working rules | [Branches, approvals, tests and review](CLAUDE.md) |
+| Memory | [Development plan](conversation_recall_plan.md) · [Recall reliability](conversation_recall_reliability.md) · [Audit](memory-audit.md) · [Design reference](Memory%20System/dynamic_memory_plan.md) |
+| Speech | [Local Whisper](voice-memory-plan-2026-12-14.md) · [API dictation](api-voice-service-plan.md) · [Speech playback and model picker](tts-api-models-implementation-status.md) |
+| Chat | [Chat design entry point](chat-redesign-handoff.md) · [Design](chat-redesign-plan.md) · [Implementation](chat-redesign-implementation-playbook.md) · [Keyboard](chat-keyboard-behavior.md) · [Parallel responses](parallel-experimental-mode-plan.md) |
+| Context and costs | [Summary](conversation-summary-plan.md) · [Errors](conversation-summary-errors.md) · [Attachments](document-includes-plan.md) · [Usage and cost](usage-and-cost.md) |
+| Backup and restore | [Storage](chat-storage-and-backup-plan.md) · [Companions](companion-roleplay-backup-plan.md) · [Portable settings](docs/portable-settings-audit.md) · [Approved wording](phase-11-backup-restore-copy.md) |
+| Images and navigation | [Drawer](drawer-design-spec.md) · [Gallery](image-gallery-spec.md) · [Generation](image-generation-current-status.md) · [Profiles](profile-images-plan.md) |
+| Interface | [Style guide](ui-style-guide.md) · [Adoption](ui-style-adoption.md) · [Redesign](ui-redesign-plan.md) · [Palette Designer](palette-designer.html) |
+| Diagnostics | [Error codes](ERROR_CODES.md) · [N2 investigation](N2%20Error%20Investigation.md) |
+| Historical records | [Legacy folder](legacy/) · [October roadmap](legacy/project-plan.md) · [Drawer and recovery rollout](legacy/drawer-image-gallery-implementation-plan.md) · [Restore test matrix](legacy/phase-12-backup-restore-integrity-audit-and-repair-plan.md) · [Old client restore concerns](legacy/restore-handoff-2026-09-25.md) |
 
-Feature 1 is complete only when Revision 26's automated checks pass **and** the actual app proves the changed-fact case end to end on device: an existing memory is locally retrieved before the Archivist request, a later conversation changes that fact, the new proposal reaches Pending with the old memory surfaced for review, the user can apply the intended resolution, and bookmark/failure behavior does not skip or partially file an incomplete frozen range.
+## Keeping This Page Current
 
-CI green by itself is not completion.
+Keep the step numbers stable. Update the affected row and move the “Next” marker when the work is verified. If a major defect interrupts the list, record the paused step and the precise place to resume. Return there after the repair. Link the pull request and record the remaining uncertainty in the same work. Keep measurements in their existing evidence files. At a logical stopping point, tell the owner what finished and give one ready-to-paste next assignment with its starting point and completion check. If the series is finished, say so. Keep the next action on this page or the pull request. A pending test alone never needs a handoff.
 
----
-
-# Feature 2 - Memory Budget Calculator
-
-**Status: Locked until Feature 1 is complete.**
-
-The full approved requirements and exact wording are preserved in `planning/project-plan_2026-08-03_feature-specs.md`, section **Feature 2 - Memory Budget Calculator**. Follow that section when this feature becomes active. Do not implement or refactor toward it during Feature 1.
-
----
-
-# Feature 3 - Computer Memory Review
-
-**Status: Locked until Features 1-2 are complete.**
-
-The full approved requirements and exact wording are preserved in `planning/project-plan_2026-08-03_feature-specs.md`, section **Feature 3 - Computer Memory Review**.
-
-When this feature becomes active, its Associative Memory review package must also preserve Revision 26's memory-awareness principle: the external reviewer receives the bounded/searchable read-only memory/target context required to distinguish new information from existing, changed, or conflicting information. Imported proposals still pass through the phone's validation, Possible Match, and Pending review boundary.
-
-Do not pull Computer Memory Review into Feature 1.
-
----
-
-# Feature 4 - Memory Auditor
-
-**Status: Locked until Features 1-3 are complete.**
-
-The full approved requirements and exact wording are preserved in `planning/project-plan_2026-08-03_feature-specs.md`, section **Feature 4 - Memory Auditor**.
-
-This remains a separate later feature that audits the existing memory catalog. It is not part of normal conversation archiving and is not permission to make the Feature 1 Archivist scan the whole database.
-
----
-
-## Not scheduled by this roadmap
-
-A Zep/Graphiti-style graph layer is not part of the current repair. It may be considered as a separate future feature after ordinary Associative Memory works end to end. The current repair must preserve stable memory IDs, scope/target links, timestamps, and supersession history so a future graph layer could reference existing data without discarding this implementation.
-
-Other parked app features remain parked unless the owner explicitly adds them to this roadmap.
+Archive a superseded work order only after preserving open risks, decisions and exact approved wording. Check references after moving it. Historical instructions never direct a new build, migration or merge. Keep existing acceptance requirements until they are verified or explicitly revised.

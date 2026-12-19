@@ -20,7 +20,7 @@ The app-wide style guide remains separate from the chat-redesign package. Consul
 
 ## Resume rule
 
-If an implementation branch/workspace already exists, continue from its current checkpoint. Do not restart, re-clone, re-checkpoint, reconstruct, or broadly re-audit completed work.
+Verify the latest `origin/main` and the assigned change first. If an existing branch has relevant unmerged work, compare and preserve it. Resume from the verified checkpoint without repeating completed work.
 
 Read the plan once, then read only the current implementation phase. Inspect only files directly relevant to that phase.
 

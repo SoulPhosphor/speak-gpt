@@ -1,40 +1,10 @@
 # Voice Memory and Hands-Free Transcription Plan
 
-## Work Order — December 19, 2026
+Use the [work tracker](project-plan.md#work-order) for the current step. If investigating a freeze, start with [Fix Screen Freezes](project-plan.md#fix-screen-freezes) and the [backup evidence](#outstanding-backup-interference--december-16-2026). The cause remains open.
 
-**Goal.** Start transcribing long recordings while the person is speaking. When they stop, Whisper should usually have only the last part left to process. Return one complete message. Measure the wait the person actually experiences.
+**Voice goal.** Start transcribing long recordings while the person speaks. When they stop, finish the remaining audio and return one complete message. Verify accuracy and delay before tuning punctuation. Recording ownership already merged in [#343](https://github.com/SoulPhosphor/speak-gpt/pull/343). Reuse that work.
 
-**Start at 7.** Check [#343](https://github.com/SoulPhosphor/speak-gpt/pull/343) against current main first. Reuse its work and current results. If another session owns the open repair, leave its branch alone. Once verified and merged, continue with 8. The numbers below are the only work order. Each row groups related work and can span multiple commits. They do not count sessions.
-
-| Order | Work | Evidence and Decision |
-| --- | --- | --- |
-| 1 | [H — Chat close during backup](#h--chat-teardown-and-startup-can-wait-for-recovery-backup) | Complete in [PR #327](https://github.com/SoulPhosphor/speak-gpt/pull/327). |
-| 2 | [I — Model picker freeze](#i--model-catalog-updates-return-to-the-screen-thread) | Complete in [PR #328](https://github.com/SoulPhosphor/speak-gpt/pull/328). See K for provider history measurements. |
-| 3 | [Save completion and cleanup](#save-safety--a-queued-save-can-look-like-a-completed-save) | Complete in [PR #329](https://github.com/SoulPhosphor/speak-gpt/pull/329) at `6a5d0b2`. |
-| 4 | A and B — Message display | Complete in [PR #330](https://github.com/SoulPhosphor/speak-gpt/pull/330) at `cca0a54`. A disappearing window remains a separate symptom. |
-| 5 | C and D — Repeated history reads | Merged in [PR #331](https://github.com/SoulPhosphor/speak-gpt/pull/331) at `14bf951`. Names-only lookups and the combined drawer history snapshot were implemented; do not repeat this work. |
-| 6 | Save benchmark, E and F — Repeated work | Save optimization merged in [#338](https://github.com/SoulPhosphor/speak-gpt/pull/338) at `ab02e1a`. Section E merged in [#339](https://github.com/SoulPhosphor/speak-gpt/pull/339) at `9b8bca2`. Section F merged in [#340](https://github.com/SoulPhosphor/speak-gpt/pull/340) at `26ddd56`. |
-| 7 | [Finish Recording Handoff](#7-finish-recording-handoff) | In progress in #343. Hard because an old recording can interfere with its replacement. |
-| 8 | [Transcribe While Speaking](#8-transcribe-while-speaking) | Highest remaining feature priority. Hard because capture, model memory and word boundaries must work together. |
-| 9 | [Improve Punctuation](#9-improve-punctuation) | After 8. Moderate to locate where punctuation changes. A model change may be harder. |
-
-**Separate open issue.** [Backup interference](#outstanding-backup-interference--december-16-2026) remains unresolved. Keep its storage investigation separate from voice changes. The dated audit, lettered findings and old test instructions below are reference material. Completed rows stay closed unless new evidence shows a regression.
-
-### 7. Finish Recording Handoff
-
-Follow ChatSession.stopAndTranscribe into LocalWhisperEngine. Verify that a normal stop includes the final microphone read, preserves Bluetooth routing and assembles the recording off the screen thread. Measure recorder shutdown and audio copying separately. This repair alone still leaves Whisper processing the recording after Stop.
-
-Use the tests already added in #343. Check the latest revision before acting on an earlier failure.
-
-| Existing Test | What Must Be Verified |
-| --- | --- |
-| LocalWhisperWorkingMemoryInstrumentedTest | Reassembled samples match exactly. Verify transcript fidelity, repeated decoding, cancellation and memory release through the end of the test. |
-| ChatSessionContinuityInstrumentedTest | Cancel and restart immediately. An old turn cannot close the new recorder, deliver stale words or send a message. |
-| AllocationFootprintInstrumentedTest | Compare the paired seven minute recordings for screen thread time, time until audio is ready, allocation and peak heap. Report regressions as well as gains. |
-
-If transcripts differ, repeat the unchanged input under matched settings to isolate decoder variability. Preserve exact audio checks. Report word changes and punctuation differences separately. Investigate changed meaning and never weaken an assertion just to obtain a pass. Identify physical Bluetooth behavior separately from simulated coverage.
-
-### 8. Transcribe While Speaking
+### Transcribe While Speaking
 
 **Implement incremental local Whisper transcription as the normal path for long recordings.** Support manual dictation and hands free use. Keep short turns fast. A design note, benchmark or prototype alone leaves this item open. Do the following work together where it shares recordings, code and measurements.
 
@@ -65,11 +35,11 @@ WhisperIdleRelease keeps weights during hands-free and normally waits five idle 
 | Does interruption work? | Force cancellation during a window and during final assembly, immediate restart, decoder failure, overload and fallback. Verify no lost audio, duplicated joins, double sends, stale drafts or broken next turn. |
 | Can the phone sustain it? | Compare peak and settled memory, search availability, heat, battery and game stutter. Try fewer worker threads under matched load. Repeat relevant [interruption checks](#interruption-checks) with Gemma idle, recalling and indexing. Report search delay, keyword fallback and reloads. |
 
-**Decision.** Ship the faster path for long turns when it consistently reduces the wait without material accuracy or reliability loss. Keep whole recording recovery available. If a problem affects only one condition, limit fallback to that condition where safe. Before deferring implementation, try a targeted correction and retest. A valid blocker requires evidence such as reproducible speech loss, unsafe memory pressure, disrupted capture or no meaningful speed gain after tuning. Record the failing case, measurements, attempted fixes and next remedy. Keep 8 open if blocked. Isolated cosmetic punctuation differences belong in 9. A change in meaning needs attention in 8.
+**Decision.** Ship the faster path for long turns when it consistently reduces the wait without material accuracy or reliability loss. Keep whole recording recovery available. If a problem affects only one condition, limit fallback to that condition where safe. Before deferring implementation, try a targeted correction and retest. A valid blocker requires evidence such as reproducible speech loss, unsafe memory pressure, disrupted capture or no meaningful speed gain after tuning. Record the failing case, measurements, attempted fixes and next remedy. Keep transcription open if blocked. Defer purely cosmetic punctuation differences to the punctuation work. Resolve changes in meaning before closing transcription.
 
-### 9. Improve Punctuation
+### Improve Punctuation
 
-Use the recordings and results from 8. Locate the first point where punctuation disappears, including joins between windows. Fix the demonstrated cause and rerun the affected accuracy and latency checks. Keep punctuation tuning out of the speed comparison so the cause of any change stays clear.
+Reuse the recordings and results from transcription while speaking. Locate the first point where punctuation disappears, including joins between windows. Fix the demonstrated cause and rerun the affected accuracy and latency checks. Keep punctuation tuning out of the speed comparison so the cause of any change stays clear.
 
 Compare the same consented test recordings before cleanup, after cleanup and in the submitted message without writing speech to routine logs. Check internal periods separately from final punctuation. Native segments are joined as returned. The cleanup filter removes bracketed material and normalizes whitespace. It does not generally strip periods.
 
@@ -116,7 +86,7 @@ Choose checks for the behavior being changed. Reuse existing Whisper working mem
 
 Update the assigned entry in this document with the date, status, relevant PR or commit, what was verified and what remains uncertain. Keep results separate from proposed work. If the work is still pending, give the exact resume point. Do not mark it complete until verified.
 
-Report the user visible result, measured tradeoffs and what remains in plain English. If work must pause, include the branch, revision, active run link if relevant, what passed and the next substantive action. Provide a separate handoff only when needed or requested.
+Report the user visible result, measured tradeoffs and what remains in plain English. If work must pause, include the branch, revision, active run link if relevant, what passed and the next substantive action. When a coherent piece ends, give one ready-to-paste next assignment from the [work tracker](project-plan.md#work-order). Never hand off a test wait.
 
 ### Outstanding Backup Interference — December 16, 2026
 
@@ -125,6 +95,32 @@ Report the user visible result, measured tradeoffs and what remains in plain Eng
 Investigate the remaining interaction of backup capture, chat reads and writes, and memory pressure using existing disposable fixtures. Compare the same chat operations with and without backup activity; distinguish a lock wait from heap pressure or a screen lifecycle problem. Inspect the capture's lock lifetime and consistency requirements before proposing changes. Preserve backup integrity, original data, encryption and current behavior; do not introduce a migration or remove locking as an incidental fix. Reuse #327 and #332 protections and existing evidence. No new diagnostic logging or paid requests are required for the initial investigation.
 
 ## Original Evidence and Completed Work
+
+These IDs refer to completed work and earlier investigations. Follow the [work tracker](project-plan.md#work-order) for current assignments.
+
+| Original ID | Work | Evidence and Decision |
+| --- | --- | --- |
+| 1 | [H — Chat close during backup](#h--chat-teardown-and-startup-can-wait-for-recovery-backup) | Complete in [PR #327](https://github.com/SoulPhosphor/speak-gpt/pull/327). |
+| 2 | [I — Model picker freeze](#i--model-catalog-updates-return-to-the-screen-thread) | Complete in [PR #328](https://github.com/SoulPhosphor/speak-gpt/pull/328). See K for provider history measurements. |
+| 3 | [Save completion and cleanup](#save-safety--a-queued-save-can-look-like-a-completed-save) | Complete in [PR #329](https://github.com/SoulPhosphor/speak-gpt/pull/329) at `6a5d0b2`. |
+| 4 | A and B — Message display | Complete in [PR #330](https://github.com/SoulPhosphor/speak-gpt/pull/330) at `cca0a54`. A disappearing window remains a separate symptom. |
+| 5 | C and D — Repeated history reads | Merged in [PR #331](https://github.com/SoulPhosphor/speak-gpt/pull/331) at `14bf951`. Names-only lookups and the combined drawer history snapshot were implemented; do not repeat this work. |
+| 6 | Save benchmark, E and F — Repeated work | Save optimization merged in [#338](https://github.com/SoulPhosphor/speak-gpt/pull/338) at `ab02e1a`. Section E merged in [#339](https://github.com/SoulPhosphor/speak-gpt/pull/339) at `9b8bca2`. Section F merged in [#340](https://github.com/SoulPhosphor/speak-gpt/pull/340) at `26ddd56`. |
+| 7 | Recording ownership | Merged in [#343](https://github.com/SoulPhosphor/speak-gpt/pull/343) at `b563ab1`. This change still processes the full recording after Stop. |
+
+### Recording Ownership Regression Coverage
+
+For a related change, follow ChatSession.stopAndTranscribe into LocalWhisperEngine. Verify that a normal stop includes the final microphone read, preserves Bluetooth routing and assembles the recording off the screen thread. Measure recorder shutdown and audio copying separately. This repair alone still leaves Whisper processing the recording after Stop.
+
+Use the tests already added in #343. Check the latest revision before acting on an earlier failure.
+
+| Existing Test | What Must Be Verified |
+| --- | --- |
+| LocalWhisperWorkingMemoryInstrumentedTest | Reassembled samples match exactly. Verify transcript fidelity, repeated decoding, cancellation and memory release through the end of the test. |
+| ChatSessionContinuityInstrumentedTest | Cancel and restart immediately. An old turn cannot close the new recorder, deliver stale words or send a message. |
+| AllocationFootprintInstrumentedTest | Compare the paired seven minute recordings for screen thread time, time until audio is ready, allocation and peak heap. Report regressions as well as gains. |
+
+If transcripts differ, repeat the unchanged input under matched settings to isolate decoder variability. Preserve exact audio checks. Report word changes and punctuation differences separately. Investigate changed meaning and never weaken an assertion just to obtain a pass. Identify physical Bluetooth behavior separately from simulated coverage.
 
 December 14, 2026 · Based on main at `775ccb7` · Later checkpoints retain their own dates.
 
@@ -144,7 +140,7 @@ The save thread allocated 12,525 KB less (36.5%). The sampled process heap varie
 
 See Section F for the verified usage and reply measurements.
 
-## Priority Repairs
+## Historical Repair Evidence
 
 ### H — Chat Teardown and Startup Can Wait for Recovery Backup
 

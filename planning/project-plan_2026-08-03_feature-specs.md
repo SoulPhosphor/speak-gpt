@@ -1,141 +1,12 @@
-# Roadmap
+# Future Memory Feature Specifications
 
-*Recorded 2026-08-03. This is the only active planning document in this
-repository.*
+These are the preserved requirements for Features 2–4 from August. See the [work tracker](../project-plan.md) for priorities and the [memory plan](../conversation_recall_plan.md) for scanner and recall work. The [original roadmap](../legacy/project-plan_2026-08-03_feature-specs.md) preserves the old order and model assignments.
 
-The structure of truth is fixed:
-
-- **Current code on `main`** is the truth about what already exists.
-- **This roadmap** is the truth about what remains and the order it will be
-  built.
-- **Narrowly relevant technical specifications** (in `Memory System/`) are
-  implementation reference only.
-
-No other document may call itself the roadmap, canonical plan, single
-source of truth, current phase list, or execution plan. Superseded
-roadmaps, work orders, and design documents for the same features this
-roadmap now covers are archived in **`legacy/`** at the repository root —
-consult that folder only if something built needs troubleshooting that
-requires the original design reasoning; never as a plan.
-
-## Ground rules
-
-**Built features are closed.** Everything already built stays as it is —
-including the Memory Browser, the Pending systems, Possible Match review,
-Lorebook Pending, search repair, analysis progress behavior, and the faster
-Lorebook work. No agent reopens, redesigns, inventories, audits, or
-"reconciles" them, and no agent asks the owner to rule on them again. The
-owner's own use of the app is the audit. If the owner finds a problem, the
-owner will report that specific problem; it is fixed then, narrowly.
-
-**One feature at a time.** Exactly one feature from the list below may be
-active. Future features are locked: no work on them, no preparation for
-them, no refactoring for them, until the active feature is fully working
-end to end, tested, merged into `main`, and confirmed by the owner.
-
-**A feature ships whole.** A feature is complete only when its entire
-user-facing workflow works from beginning to end. Never deliver: empty
-rows, placeholder screens, controls that lead to unfinished workflows,
-export without working import, import without working Pending handling,
-shared foundations shipped alone and called completed, or preparation for
-later features. The lettered internal steps inside each feature are build
-order on that feature's branch — they are not independently shipped
-roadmap stages and are not reported as separate accomplishments. The
-feature branch merges to `main` only when the whole workflow works.
-
-**Internal refactors** are allowed only when the active feature requires
-them. They are part of that feature's work, not separate accomplishments.
-
-**Wording.** All approved user-facing wording for the remaining features is
-inlined below, verbatim. Where this document says wording is **not
-approved**, that is a stop point: the agent asks the owner in chat before
-writing that text into any file, in any form. Nothing user-facing beyond
-what is written here is invented.
-
-**Models.** The assignments below are the owner's and are not downgraded
-without asking:
-
-- Existing Memory Assistant Corrections — archive behavior: **High, Fable**;
-  naming and wording corrections: **Low, Sonnet**
-- Memory Budget Calculator: **High, Fable**
-- Computer Memory Review: **Hardest, Fable**
-- Memory Auditor: **Hardest, Fable**
-- Final verification of each completed feature: **Opus**
-
-## Feature order — fixed
-
-1. **Existing Memory Assistant Corrections**
-2. **Memory Budget Calculator**
-3. **Computer Memory Review**
-4. **Memory Auditor**
-
-Why this order is technically necessary: the archive bookmark rules in
-Feature 1 define which messages are *eligible* for review, and Computer
-Memory Review freezes eligible messages into its export package — building
-the package on unfinished archive semantics would bake wrong eligibility
-into every exported package; the rename must also land before later
-screens reference the name "API Memory Assistant." The Memory Budget
-Calculator shares no machinery with the file workflow, so it sits before
-the two file features rather than between them, keeping them adjacent.
-Memory Auditor is last because its computer route reuses the package
-format, import validation, durable import ledger, and Pending staging that
-Computer Memory Review builds; building the Auditor first would mean
-building that machinery inside the wrong feature.
-
----
-
-## Feature 1 — Existing Memory Assistant Corrections
-
-Three narrow, known corrections to already-shipped behavior. Nothing else
-about the Memory Assistant is touched.
-
-### Internal steps
-
-**A. Finish Archive This Chat behavior** *(High, Fable)* — the approved
-semantics, already ruled:
-
-- Turning **Archive This Chat** off pauses archiving without erasing,
-  resetting, advancing, or replacing the last truthful archive bookmark.
-- Turning it back on silently processes every eligible message not already
-  fully processed.
-- Never show an **Include Earlier Messages?** prompt or any equivalent
-  choice.
-
-The standing law that storage and injection are independent
-(`Memory System/owner_approved_rules.md`) governs: whether memories enter
-a chat and whether a chat may be archived are separate controls.
-
-**B. Rename the row** *(Low, Sonnet)* — the Memory Manager row **Memory
-Assistant** becomes **API Memory Assistant**. Row title only; the screen
-behind it is unchanged. (The approved end state of the Memory Manager list
-is three rows — API Memory Assistant, Computer Memory Review directly
-beneath it, and a separate Memory Auditor row — but the two new rows land
-inside Features 3 and 4 respectively, because a row never appears before
-its workflow works.)
-
-**C. Lorebook one-word cleanup** *(Low, Sonnet)* — finish the ruled sweep:
-**Lorebook** is always one word in user-facing text throughout the app,
-including plurals and compound labels: **Lorebook**, **Lorebooks**,
-**Lorebook Memories**, **Lorebook Suggestions**. Never display **lore
-book** or **lore books** as two words. Code identifiers and internal logs
-are not user-facing and are left alone.
-
-**D. Final verification** *(Opus)* — on device: toggle Archive off, chat,
-toggle it on, run analysis, and confirm exactly the unprocessed messages
-are reviewed with nothing lost, nothing double-processed, and no prompt;
-confirm the renamed row; confirm no two-word "lore book" remains anywhere
-user-facing.
-
-### Complete when
-
-All three corrections work as ruled, CI is green, the branch is merged to
-`main`, and the owner has confirmed on the device.
-
----
+Keep the calculator before computer review and the auditor last. For computer review, include bounded, searchable, read-only context for distinguishing existing facts from corrections. Preserve validation and Pending review on the phone. The auditor remains separate from ordinary archiving.
 
 ## Feature 2 — Memory Budget Calculator
 
-*(High, Fable; final verification Opus.)* Fully specified by owner
+Fully specified by owner
 rulings; no design decisions remain. The full approved specification:
 
 Remove only the proposed active-scene word or token feature from Chat →
@@ -244,7 +115,7 @@ Save wired to the real cards.
 
 **D.** The unsaved-changes confirmation and navigation guard.
 
-**E. Final verification** *(Opus)* — on device: select items, watch totals
+**E. Final verification** — on device: select items, watch totals
 update per the debounce rules, edit and save a card in the calculator, and
 confirm the change on the normal card screen; confirm the discard dialog's
 three actions behave exactly as ruled.
@@ -258,7 +129,7 @@ The whole calculator workflow works as specified, CI is green, merged to
 
 ## Feature 3 — Computer Memory Review
 
-*(Hardest, Fable; final verification Opus.)* Lets the owner use an AI on
+Lets the owner use an AI on
 their computer — the subscription already paid for — instead of API
 tokens: export a review package, have the computer AI propose memories,
 import the results into Pending. The feature is complete only when the
@@ -426,7 +297,7 @@ creation. Ask the owner before writing any terminal-state wording.
 **D.** Build validation and import.
 **E.** Send valid results to Pending (both destinations).
 **F.** Test the complete export-to-import path end to end.
-**G. Final verification** *(Opus)* — a full real cycle on device:
+**G. Final verification** — a full real cycle on device:
 export, computer review, import, review in Pending; every error message
 verified reachable and correct.
 
@@ -439,7 +310,7 @@ computer AI, CI is green, merged to `main`, owner-confirmed on device.
 
 ## Feature 4 — Memory Auditor
 
-*(Hardest, Fable; final verification Opus.)* Housekeeping for existing
+Housekeeping for existing
 memories — never a second review of conversations. Complete only when both
 audit routes work end to end.
 
@@ -585,7 +456,7 @@ foreground service, findings staged to Pending.
 **C.** Audit-result import through the same validation and ledger; no
 duplicate Pending items on resume or retry.
 **D.** End-to-end proof of both routes with real runs.
-**E. Final verification** *(Opus)* — both routes exercised on device,
+**E. Final verification** — both routes exercised on device,
 findings reviewed in Pending, error messages verified.
 
 ### Complete when
@@ -594,12 +465,3 @@ Both audit routes work end to end, CI is green, merged to `main`,
 owner-confirmed on device.
 
 ---
-
-## Not on this roadmap
-
-Parked feature specs elsewhere in the repository (`ui-redesign-plan.md`,
-`whisper-local-plan.md`, `document-includes-plan.md`,
-`image-generation-rebuild-plan.md`, profile-images documents) are not
-scheduled and are not to be started, prepared for, or refactored toward.
-AMOLED/theme work remains paused by owner ruling. New work enters this
-roadmap only when the owner adds it in chat.
