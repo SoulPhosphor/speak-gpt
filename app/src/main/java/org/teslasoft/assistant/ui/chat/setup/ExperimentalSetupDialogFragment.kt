@@ -31,6 +31,8 @@ class ExperimentalSetupDialogFragment : DialogFragment() {
     private lateinit var preferences: Preferences
     private var draft = ExperimentalSetup()
     private var unreadable = false
+    private var pickingId: String? = null
+    private var emptyCard = false
     private var routingModelId: String? = null
     private val routingLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val id = routingModelId
@@ -53,6 +55,8 @@ class ExperimentalSetupDialogFragment : DialogFragment() {
         super.onCreate(state)
         setStyle(STYLE_NORMAL, R.style.UI_Material)
         preferences = Preferences.getPreferences(requireContext(), chatId)
+        pickingId = state?.getString(PICKING)
+        emptyCard = state?.getBoolean(EMPTY_CARD) ?: false
         routingModelId = state?.getString(ROUTING_MODEL)
         val restored = state?.getString(DRAFT)
         val saved = if (restored != null) runCatching {
@@ -61,10 +65,17 @@ class ExperimentalSetupDialogFragment : DialogFragment() {
         unreadable = state?.getBoolean(UNREADABLE) ?: (saved == null)
         draft = (saved ?: ExperimentalSetup()).let { it.withModels(it.models) }
         childFragmentManager.setFragmentResultListener(
-            AdvancedModelSelectorDialogFragment.PARALLEL_SELECTION_RESULT, this
+            AdvancedModelSelectorDialogFragment.REPLACE_RESULT, this
         ) { _, result ->
             val models = ExperimentalSetupCodec.decode(result.getString(AdvancedModelSelectorDialogFragment.PARALLEL_MODELS)!!).models
-            draft = draft.withModels(models)
+            val target = pickingId
+            pickingId = null
+            val choice = models.singleOrNull() ?: return@setFragmentResultListener
+            draft = runCatching { draft.selectCard(target, choice) }.getOrElse {
+                error(getString(R.string.parallel_already_used))
+                return@setFragmentResultListener
+            }
+            if (target == null) emptyCard = false
             render()
         }
     }
@@ -84,19 +95,35 @@ class ExperimentalSetupDialogFragment : DialogFragment() {
         view.findViewById<View>(R.id.btn_back).setOnClickListener { dismiss() }
         view.findViewById<View>(R.id.experimental_setup_save).setOnClickListener { save() }
         val modes = view.findViewById<RadioGroup>(R.id.experimental_setup_modes)
-        modes.check(when (draft.mode) {
-            ExperimentalSetup.Mode.OFF -> R.id.experimental_setup_off
-            ExperimentalSetup.Mode.SINGLE -> R.id.experimental_setup_single
-            ExperimentalSetup.Mode.PARALLEL -> R.id.experimental_setup_parallel
-        })
-        modes.setOnCheckedChangeListener { _, id ->
-            draft = draft.copy(mode = when (id) {
-                R.id.experimental_setup_parallel -> ExperimentalSetup.Mode.PARALLEL
-                R.id.experimental_setup_single -> ExperimentalSetup.Mode.SINGLE
-                else -> ExperimentalSetup.Mode.OFF
-            })
+        val enabled = view.findViewById<MaterialSwitch>(R.id.setup_enabled)
+        enabled.isChecked = draft.enabled
+        modes.check(if (draft.mode == ExperimentalSetup.Mode.PARALLEL || state?.getBoolean(PARALLEL_SELECTED) == true)
+            R.id.experimental_setup_parallel else R.id.experimental_setup_single)
+        fun updateMode() {
+            val mode = when {
+                !enabled.isChecked -> ExperimentalSetup.Mode.OFF
+                modes.checkedRadioButtonId == R.id.experimental_setup_parallel -> ExperimentalSetup.Mode.PARALLEL
+                else -> ExperimentalSetup.Mode.SINGLE
+            }
+            draft = draft.copy(mode = mode)
+            if (mode == ExperimentalSetup.Mode.PARALLEL && draft.models.isEmpty() && !emptyCard) {
+                val first = runCatching {
+                    val context = requireContext()
+                    val model = preferences.getModel()
+                    val endpoint = preferences.getApiEndpointId()
+                    val settings = org.teslasoft.assistant.preferences.ChatModelRouting
+                        .effective(context, preferences, endpoint, model)?.copy() ?: FavoriteModelObject(model, endpoint)
+                    preferences.getReasoningEffortOverride().takeIf { it.isNotBlank() }?.let { settings.reasoningEffort = it }
+                    SetupModelResolver.capture(context, chatId, settings).takeIf {
+                        SetupModelResolver.unavailable(context, draft.withModels(listOf(it))).isEmpty()
+                    }
+                }.getOrNull()
+                if (first != null) draft = draft.withModels(listOf(first))
+            }
             render()
         }
+        enabled.setOnCheckedChangeListener { _, _ -> updateMode() }
+        modes.setOnCheckedChangeListener { _, _ -> updateMode() }
         view.findViewById<MaterialSwitch>(R.id.experimental_last_message_only).apply {
             isChecked = draft.lastMessageOnly
             setOnCheckedChangeListener { _, enabled -> draft = draft.copy(lastMessageOnly = enabled) }
@@ -105,22 +132,34 @@ class ExperimentalSetupDialogFragment : DialogFragment() {
             isChecked = draft.allowImages
             setOnCheckedChangeListener { _, enabled -> draft = draft.copy(allowImages = enabled) }
         }
-        view.findViewById<View>(R.id.experimental_choose_models).setOnClickListener { chooseModels() }
+        view.findViewById<View>(R.id.experimental_choose_models).setOnClickListener {
+            emptyCard = true
+            render()
+            val cards = view.findViewById<LinearLayout>(R.id.experimental_primary_models)
+            cards.getChildAt(cards.childCount - 1)?.let { card ->
+                card.post { card.requestRectangleOnScreen(android.graphics.Rect(0, 0, card.width, card.height)) }
+            }
+        }
         render()
     }
 
     private fun render() {
         val root = view ?: return
+        root.findViewById<View>(R.id.setup_response_count).isVisible = draft.enabled
+        root.findViewById<View>(R.id.experimental_setup_modes).isVisible = draft.enabled
         root.findViewById<View>(R.id.experimental_last_message_row).isVisible = draft.enabled
         root.findViewById<View>(R.id.experimental_parallel_controls).isVisible = draft.mode == ExperimentalSetup.Mode.PARALLEL
         root.findViewById<View>(R.id.experimental_image_policy).isVisible = draft.enabled
         root.findViewById<View>(R.id.experimental_setup_save).isEnabled = !unreadable
         val group = root.findViewById<LinearLayout>(R.id.experimental_primary_models)
         group.removeAllViews()
-        draft.models.forEach { model ->
+        val pending = emptyCard || draft.models.isEmpty()
+        root.findViewById<View>(R.id.experimental_choose_models).isVisible =
+            !pending && draft.models.size < ExperimentalSetup.MAX_MODELS
+        draft.models.forEachIndexed { index, model ->
             val row = layoutInflater.inflate(R.layout.view_experimental_primary_model, group, false)
             ExperimentalModelBlock.bind(row, model, model.id == draft.primaryId,
-                chooseModels = ::chooseModels,
+                chooseModels = { chooseModel(model.id) },
                 makePrimary = { draft = draft.makePrimary(model.id); render() },
                 remove = { draft = draft.withoutModel(model.id); render() },
                 update = { updateModel(model.id, it) },
@@ -135,15 +174,34 @@ class ExperimentalSetupDialogFragment : DialogFragment() {
                         routingLauncher.launch(intent)
                     }
                 })
+            row.findViewById<TextView>(R.id.setup_card_title).text = getString(R.string.setup_model_number, index + 1)
+            row.findViewById<View>(R.id.experimental_model_remove).isVisible = draft.models.size > 1
+            group.addView(row)
+        }
+        if (pending) {
+            val row = layoutInflater.inflate(R.layout.view_experimental_primary_model, group, false)
+            row.findViewById<TextView>(R.id.setup_card_title).text =
+                getString(R.string.setup_model_number, draft.models.size + 1)
+            row.findViewById<TextView>(R.id.text_model).setText(R.string.setup_choose_model)
+            row.findViewById<View>(R.id.btn_select_model).setOnClickListener { chooseModel(null) }
+            listOf(R.id.provider_mode_tile, R.id.provider_tile, R.id.row_reasoning, R.id.setup_primary_row)
+                .forEach { row.findViewById<View>(it).isVisible = false }
+            row.findViewById<View>(R.id.experimental_model_remove).apply {
+                isVisible = draft.models.isNotEmpty()
+                setOnClickListener { emptyCard = false; render() }
+            }
             group.addView(row)
         }
         error(if (unreadable) getString(R.string.experimental_setup_invalid) else null)
     }
 
-    private fun chooseModels() {
+    private fun chooseModel(id: String?) {
+        pickingId = id
+        val chosen = draft.models.filter { it.id == id }
         AdvancedModelSelectorDialogFragment.newParallelModelPicker(chatId,
-            ExperimentalSetupCodec.encode(draft.copy(mode = ExperimentalSetup.Mode.OFF)))
-            .show(childFragmentManager, "parallel-models")
+            ExperimentalSetupCodec.encode(ExperimentalSetup(models = chosen))).apply {
+            requireArguments().putBoolean(AdvancedModelSelectorDialogFragment.REPLACE_RESULT, true)
+        }.show(childFragmentManager, "parallel-models")
     }
 
     private fun updateModel(id: String, settings: FavoriteModelObject) {
@@ -155,6 +213,10 @@ class ExperimentalSetupDialogFragment : DialogFragment() {
 
     private fun save() {
         if (unreadable) return
+        if (draft.mode == ExperimentalSetup.Mode.PARALLEL && emptyCard && draft.models.isNotEmpty()) {
+            error(getString(R.string.setup_complete_card))
+            return
+        }
         if (draft.mode == ExperimentalSetup.Mode.PARALLEL && preferences.getHandsFreeMode()) {
             error(getString(R.string.experimental_setup_hands_free)); return
         }
@@ -188,6 +250,10 @@ class ExperimentalSetupDialogFragment : DialogFragment() {
         state.putString(MODE, draft.mode.name)
         state.putBoolean(UNREADABLE, unreadable)
         state.putString(ROUTING_MODEL, routingModelId)
+        state.putBoolean(PARALLEL_SELECTED, view?.findViewById<RadioGroup>(R.id.experimental_setup_modes)
+            ?.checkedRadioButtonId == R.id.experimental_setup_parallel)
+        state.putString(PICKING, pickingId)
+        state.putBoolean(EMPTY_CARD, emptyCard)
     }
 
     companion object {
@@ -196,6 +262,9 @@ class ExperimentalSetupDialogFragment : DialogFragment() {
         private const val DRAFT = "draft"
         private const val MODE = "mode"
         private const val UNREADABLE = "unreadable"
+        private const val PARALLEL_SELECTED = "parallelSelected"
+        private const val PICKING = "pickingId"
+        private const val EMPTY_CARD = "emptyCard"
         private const val ROUTING_MODEL = "routingModel"
         fun newInstance(chatId: String) = ExperimentalSetupDialogFragment().apply {
             arguments = bundleOf(CHAT_ID to chatId)

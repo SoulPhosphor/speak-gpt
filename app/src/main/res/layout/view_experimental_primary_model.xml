@@ -2,8 +2,9 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     style="@style/Widget.App.StackedSelector.Group">
+    <TextView android:id="@+id/setup_card_title" style="@style/Widget.App.Section.Title" />
     <include layout="@layout/view_model_provider_controls" />
-    <LinearLayout style="@style/Widget.App.QuickSettings.Segment.Middle">
+    <LinearLayout android:id="@+id/setup_primary_row" style="@style/Widget.App.QuickSettings.Segment.Middle">
         <LinearLayout style="@style/Widget.App.QuickSettings.ToggleRow">
             <LinearLayout style="@style/Widget.App.Row.TextColumn">
                 <TextView style="@style/Widget.App.QuickSettings.ToggleRow.Title"

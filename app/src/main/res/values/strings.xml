@@ -4954,4 +4954,12 @@
     <string name="parallel_changed">This response or its settings changed. Open the response menu again.</string>
     <string name="parallel_wait_for_turn">Wait for the responses to finish or stop them first.</string>
     <string name="parallel_file_bound">This prompt contains a provider specific file. Choose a model on the original endpoint.</string>
+    <string name="setup_response_count_heading">Number of Responding Models</string>
+    <string name="setup_single_choice">Single Response: Use only one model.</string>
+    <string name="setup_parallel_choice">Parallel Responses: Use 2 to 4 models.</string>
+    <string name="setup_last_prompt_description">Only your last prompt will be sent to the AI. The full conversation will not be sent.</string>
+    <string name="setup_add_model">Add Model</string>
+    <string name="setup_choose_model">Select Model</string>
+    <string name="setup_model_number">Model %1$d</string>
+    <string name="setup_complete_card">Select a model or remove the empty card before saving.</string>
 </resources>
