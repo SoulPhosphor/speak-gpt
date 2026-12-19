@@ -4,7 +4,7 @@ December 14, 2026 · Based on main at `775ccb7` · Investigation and proposed wo
 
 ## Start Here — December 14, 2026
 
-**Priorities 1–5 have merged.** **Priority 6 is in progress.** The save benchmark is complete. Continue with Section E. Backup interference remains separate. Continue one repair at a time.
+**Priorities 1–5 have merged.** **Priority 6 is in progress.** The save benchmark and Section E have merged. Continue with Section F. Backup interference remains separate. Continue one repair at a time.
 
 | Order | Work | Evidence and Decision |
 | --- | --- | --- |
@@ -13,7 +13,7 @@ December 14, 2026 · Based on main at `775ccb7` · Investigation and proposed wo
 | 3 | [Save completion and cleanup](#save-safety--a-queued-save-can-look-like-a-completed-save) | Complete in [PR #329](https://github.com/SoulPhosphor/speak-gpt/pull/329) at `6a5d0b2`. |
 | 4 | A and B — Message display | Complete in [PR #330](https://github.com/SoulPhosphor/speak-gpt/pull/330) at `cca0a54`. A disappearing window remains a separate symptom. |
 | 5 | C and D — Repeated history reads | Merged in [PR #331](https://github.com/SoulPhosphor/speak-gpt/pull/331) at `14bf951`. Names-only lookups and the combined drawer history snapshot were implemented; do not repeat this work. |
-| 6 | Save benchmark, E and F — Repeated work | Save optimization merged in [#338](https://github.com/SoulPhosphor/speak-gpt/pull/338) at `ab02e1a`. E and F remain open. |
+| 6 | Save benchmark, E and F — Repeated work | Save optimization merged in [#338](https://github.com/SoulPhosphor/speak-gpt/pull/338) at `ab02e1a`. Section E merged in [#339](https://github.com/SoulPhosphor/speak-gpt/pull/339) at `9b8bca2`. F remains open. |
 | 7 | Voice phases 2 and 3 | Address recording copies and model coordination separately. Verify model handoff before relying on simultaneous use. |
 
 ### Priority 6 Save Benchmark — December 18, 2026
@@ -30,7 +30,7 @@ AllocationFootprintInstrumentedTest.savingALongChat used 601 messages and report
 
 The save thread allocated 12,525 KB less (36.5%). The sampled process heap varied in both directions. No conclusion about peak memory, lock duration, phone latency or backup interference.
 
-**Next — Section E.** Both logit bias configurations in the fine tuned branch reach the same completions flow. RequestRelay buffers 64 pieces, so count observed text changes separately from incoming pieces and successful writes. Keep the existing recovery interval pending a product decision. Section F also has a third success path around ChatSession line 5910 and two stop callbacks around 4957 and 5376 with paired calculations. Check saveSettings reconciliation and message identity before removing calls.
+**Next — Section F.** In addition to the two success paths below, check a third success path around ChatSession line 5910 and two stop callbacks around 4957 and 5376 with paired calculations. Check saveSettings reconciliation and message identity before removing calls.
 
 ### Outstanding Backup Interference — December 16, 2026
 
@@ -268,11 +268,25 @@ Reuse one authoritative snapshot for a combined update. First extract the exact 
 
 ### E — Different Reply Paths Save at Different Rates
 
-ChatSession.generateResponseUnsettled selects the TextCompletion branch for model IDs containing :ft or ft:. Its collection loop calls saveSettings for every observed text change. The regular streaming path gates saveStreamingProgress at two seconds. DetachedReplyHost also has a time gate. This discrepancy concerns a specific model branch. Do not attribute it to all voice users.
+**December 19, 2026 · Merged in [#339](https://github.com/SoulPhosphor/speak-gpt/pull/339) at `9b8bca2`.** Codex reviewed `0c7c455` without findings. [PR Android Checks](https://github.com/SoulPhosphor/speak-gpt/actions/runs/50458624062/job/155692802352) passed. [Merge checks](https://github.com/SoulPhosphor/speak-gpt/actions/runs/50466633979) and publication of the latest main revision are separate release checks.
 
-Use fake flows with a controlled clock. Count snapshots, committed writes and resulting drawer refreshes for a burst, slow stream, interruption, cancellation, deletion, screen handoff and completion. Verify whether the fine-tuned route actually streams for each supported configuration. Preserve the last durable partial reply, warnings, usage, final text, write ordering and exactly one writer. A change to the recovery interval is a product tradeoff. Report it before changing behavior.
+**Confirmed.** Both legacy CompletionRequest builders use ai.completions regardless of the regular streaming preference. The mock server received streaming requests for `ft:fixture` with a configured bias ID and streaming off, and `fixture:ft` with no ID and streaming on. The ID branches were preserved, including the existing lookup of the optional bias map in the unset branch. Live endpoint support was not tested. ReplyRun accepts text, usage and tool data before RequestRelay delivers each item through its 64 slot channel. The collector reads accumulated text, so several incoming pieces can already be represented by one change.
 
-For regular streaming, inspect saveSettingsInBackground and ChatHistoryWriteOrder.snapshotOf. Preparing IDs and numbers, filtering transient rows and recursively copying maps and lists happen before the worker runs. Immutable strings are shared in that copy. Do not move access to mutable live rows to a worker without an ownership design. Profile snapshot time separately from serialization, encryption and index work.
+Previously each observed change called saveSettings, which can serialize and encrypt inline even when the final editor call is asynchronous. Legacy progress now calls saveStreamingProgress immediately. The ordered writer can replace waiting snapshots, retries failures and commits off the screen thread. The regular and detached two second gates, deletion hold, handoff to one row writer and separate terminal saves remain intact. No new loss interval was introduced. A queued copy alone cannot survive process death.
+
+**Measured on the PR emulator.** StreamingReplySaveInstrumentedTest released four changes individually while holding the storage lock, then allowed a fifth after the first commit. The first commit contained all four changes. The next contained all five. Counts include terminal activity in the last three columns. Drawer reads are encrypted history reads on the drawer worker, not visible redraws. The success stream ends with an empty finish event. Handoff delivers additional text to the detached owner.
+
+| Scenario | Provider Events | Screen Text Changes | Screen Partial Snapshots | Partial Commits From Screen | Total Commits | Async Applies | Drawer Reads |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Done | 6 | 5 | 5 | 2 | 3 | 1 | 5 |
+| Stop | 5 | 5 | 5 | 2 | 3 | 1 | 4 |
+| Unknown interruption | 5 | 5 | 5 | 2 | 3 | 1 | 4 |
+| Withdraw before release | 4 | 4 | 4 | 0 | 0 | 0 | 0 |
+| Handoff | 6 | 5 | 5 | 2 | 5 | 1 | 5 |
+
+**Separate partial-only comparison.** Five changes at 2000, 2010, 2020, 2030 and 4030 ms with workers drained between changes yielded five inline applies, zero queued snapshots, zero explicit commits and five drawer reads through the old saveSettings path. Regular streaming took two snapshots, committed twice and had two drawer reads. The workloads differ. Do not infer a fixed reduction in physical writes or drawer reads. Search excludes streaming assistant rows, still computes the projection on save and schedules a new search revision only when it changes. A successful history save also marks drawer content and memory dirty.
+
+**Remaining cost.** The 601 row fixture measured ID and number preparation, transient filtering and snapshot copying at 5.95 / 1.95 / 1.59 ms on the first pass and 1.46 / 0.37 / 1.31 ms on the next. These are individual emulator samples outside the guarded save. The caller still owns mutable rows and copies nested maps and lists while sharing immutable strings. Serialization, encryption and indexing were not timed individually. Fast storage can still write every observed change. No inference about Pixel latency, unpaced provider bursts, peak heap or backup interference.
 
 ### F — Repeated Usage Summaries and Long Replies
 
