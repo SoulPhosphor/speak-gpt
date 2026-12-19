@@ -14,13 +14,15 @@ Verified on `origin/main` at `775ccb7`. This is an audit checkpoint. Preserve th
 | Manual readable backup | ReadableChatBackup still accumulates a collection of parsed chats. | Separate from the recovery writer and from ordinary chat opening. |
 | Very long chat display | MessageLengthLimit caps an individual input at 200,000 code points. The open screen still uses the entire history. No corresponding giant-chat screen-open Android test was located. | For display work, start with the missing screen-open check. Existing export, save and request tests do not draw the chat. |
 
-### Verification Scope for Future Sessions
+### Verification Scope
 
-Follow the [test scope and stop rules](voice-memory-plan-2026-12-14.md#test-scope-and-stop-rules). Choose the assigned change and state what could break. The historical stage lists describe different deliverables. A screen-only fix does not require a storage migration rehearsal. Reuse existing fixtures and valid results, keep the fix local and expand when risk, changed dependencies or failed evidence warrants it. Before another run, name the remaining question it will answer.
+Follow the [test scope and stop rules](CLAUDE.md#testing-judgment). Choose the assigned change and state what could break. The historical stage lists describe different deliverables. A screen-only fix does not require a storage migration rehearsal. Reuse existing fixtures and valid results, keep the fix local and expand when risk, changed dependencies or failed evidence warrants it. Before another run, name the remaining question it will answer.
 
 Preserve all applicable recovery, integrity and activation gates. When changing shared persistence, verify the affected failure and interruption paths even if the happy path passes. Stop once the relevant evidence, required checks and review are complete. Record the tested revision and remaining risks so the next agent can resume without starting over. Documentation-only edits need a diff and link check. Do not request Codex review for documentation alone.
 
-### First Independent Work
+### Deferred Large Message Investigation
+
+Keep this separate from the current voice and memory repairs. Resume only when assigned.
 
 Use the [December 14 performance audit](voice-memory-plan-2026-12-14.md) for current runtime issues. For a long-chat opening investigation, start with a local synthetic reproduction and a small control in disposable test storage. Compare one near-limit message with many short messages of similar total size if needed to distinguish message length from row count. Open, scroll, switch, reopen and verify message IDs and exact text after the round trip. Record time to first usable frame, largest heap increase, retained memory and any failed read or write. Test the current encrypted path without sending messages to a provider. Do not treat unreadable data as an empty conversation.
 
@@ -35,7 +37,7 @@ file is the single coordinated plan and the handoff for the next coding
 session. It replaces the earlier draft `chat-storage-plan.md`, which was never
 committed; its content is reconciled into this file.
 
-**No development is authorized beyond what §2A records as merged.** The
+**This checkpoint alone authorizes no additional storage work.** The
 December 5 audit was documentation only. Its proposed revisions (§2A.6) are
 proposals awaiting the owner's decision, not approved changes.
 
@@ -88,8 +90,9 @@ upgrade, not a redesign.
 7. The Human-Readable Backup must become importable by the owner's separate
    app `SoulPhosphor/claude-history-viewer` (import feature built later, in that
    repo).
-8. This project runs **before** the remaining Memory Assistant repair work
-   (recorded in `project-plan.md` as Feature 0).
+8. See the [work tracker](project-plan.md) for scheduling. Independent memory
+   repairs can proceed while migration is off. Storage changes still require
+   the recovery and activation safeguards in §5.
 9. Engineering decisions are made by the implementer. Only decisions that
    change functionality, user experience, or data preservation go to the owner.
 
@@ -161,9 +164,9 @@ schema, format or setting was changed.
 **Method.** Every statement below was checked against source code, tests,
 or the CI log of Android Checks run 47527862395 on that commit. Other
 documents were not trusted as evidence. Several were found out of date:
-- `whisper-memory-and-voice-handoff-2026-11-28.md` quotes a 28 MB save peak; CI
+- `legacy/whisper-memory-and-voice-handoff-2026-11-28.md` quotes a 28 MB save peak; CI
   now measures 34 MB.
-- `project-plan.md` (last edited October 17) still says memory work is paused
+- `legacy/project-plan.md` (October 17) said memory work was paused
   until this project finishes, although memory stages 6–10 have been merged.
 - The October text of this file is stale in the places corrected here.
 
@@ -289,11 +292,7 @@ Older formats: `PortableChatRestorePlan` accepts v1, v2 and v3
    exist on the owner's phone cannot be checked from the repository.
 8. **(Fact)** The memory export was made streaming outside this plan
    (November 20). The automatic memory export at app start was retired.
-9. **(Fact)** `project-plan.md` still lists this project as active and the
-   Memory Assistant repair as paused behind it (requirement 8). In practice
-   the memory and recall work proceeded in November. **Proposal**: the owner
-   confirms the current ordering; this file does not change requirement 8 by
-   itself.
+9. **Scheduling update.** The October sequence is historical. See requirement 8.
 
 ### 2A.5 Measured versus theoretical
 
@@ -422,8 +421,7 @@ rework. Agreed. See §2A.6 item 4 and open decision 5 below.
 
 ### 2A.9 Decisions the owner still needs to make
 
-None of these has been decided. Nothing depending on them may be built until
-the owner answers.
+Only unresolved decisions gate the work that depends on them. Ask the relevant questions together when that work is assigned.
 
 1. **Split stage 4 into 4a and 4b, with 4a next?** Recommended (§2A.6
    item 1). The owner's reviewer agreed in principle.
@@ -435,8 +433,8 @@ the owner answers.
    cleanup lives and its wording).
 4. **Streaming Human-Readable Backup next after 4a?** Recommended (§2A.6
    item 3).
-5. **A focused fix for the whole-chat save while a reply streams**, as a
-   separate small task, or left for stage 6? The audit recommends adding
+5. **Whole-chat saves.** Check the remaining cost after [#338](https://github.com/SoulPhosphor/speak-gpt/pull/338) and [#339](https://github.com/SoulPhosphor/speak-gpt/pull/339) before deciding on a
+   separate fix or deferring it to stage 6. The audit recommends adding
    "save only what changed" to stage 6's acceptance criteria. The reviewer
    suggests a separate surgical fix. Either needs approval.
 6. **Measuring real chat sizes on the phone** (counts and sizes only). Not
@@ -445,12 +443,8 @@ the owner answers.
 7. **Phone check of the new Recovery Backup** (owner makes one full backup and
    reports whether it succeeds). Still required by the readiness gate (§5) and
    not recorded.
-8. **The screen-open crash test** planned at the start of session A: still
-   wanted? Its October exemption from Codex review conflicts with the current
-   `CLAUDE.md`, so the owner should confirm it.
-9. **Requirement 8 (this project before the Memory Assistant repair):**
-   `project-plan.md` still says so, but memory and recall work proceeded in
-   November. The owner should confirm the current order.
+8. **Screen coverage.** Check current coverage before scheduling a separate all-screen launch test. Every code pull request, including tests, requires review under [§8](CLAUDE.md#8-branches-checks-reviews-and-merges).
+9. **Scheduling resolved.** Independent saved memory work can proceed. See requirement 8.
 10. **The unreviewed size limits** in §2A.7: review them now, or with stage 4a.
 
 ### 2A.10 Recommended next assignment: stage 4a, streaming restore into current storage
@@ -619,7 +613,7 @@ whole `shared_prefs` tree, including chat files).
   recovered chats are then imported (§4.3).
 
 **Chat identity (owner ruling, October 18 2026).** Stable chat identity was
-settled in August and September (Phase 8; `phase-8-regression-audit.md`,
+settled in August and September (Phase 8; `legacy/phase-8-regression-audit.md`,
 "Phase 8.1 repository-wide chat identity audit"; commit "Preserve chat IDs
 on rename and use stored IDs for direct lookups"). This project keeps it
 exactly and redoes none of it:
@@ -1158,7 +1152,7 @@ serializers, and PR 8 to rewrite them again. In the revised order:
 | # | PR | Depends on | Contents | Done when |
 |---|---|---|---|---|
 | 0 | Finish PR #145 (message limit) | — | CI green on `c29fa62` (done), Codex re-review, merge | merged |
-| 1 | Plan in repo | — | This file + `project-plan.md` Feature 0 | merged |
+| 1 | Plan in repo | — | This file + `legacy/project-plan.md` Feature 0 | merged |
 | 2 | Storage foundations (in #148 with stage 3) | 1 | `ChatStore` with final schema v1 (incl. `message_parts`, `include_text_parts`, chat ID moves), `DatabaseKeys.KEY_CHATS`, `ChatSource` + `LegacyChatSource` + `DatabaseChatSource`, change token, `ChatStorageAuthority` (no production path can turn it on), staged-database helper, Gson-compatible streaming list reader; instrumented tests added to the CI list | tests green on both storages; app behavior unchanged |
 | 3 | Recovery Backup write + verification | 2 | Key audit; streaming `chats.json` writer and reader for backup format `schemaVersion` 3 (§4.5), from `ChatSource`; streaming semantic validation; capture consistency; `CHATS_JSON_BYTES` and other memory-only ceilings replaced by free-space checks and malformed-archive guards; distinct failure reasons (wording approved by owner **before** code); backup receipt (§4.5) | over-64 MiB chat set backs up and verifies on emulator from legacy storage and from a test database; v3 output carries everything `serializeV2` carries plus `history_saved` (compared on small sets); MISSING and EMPTY histories round-trip distinctly; **owner confirms on device that a full backup of current data succeeds** |
 | 4 | Recovery restore | 2, 3 | Streaming reader (v1 and v2) into a staged `chats.db`; validation of the staged set; merge planning and rollback snapshot without whole-set memory; both commit targets (§4.2 item 6); commit via `ChatSetReplacementCoordinator` to either target; `chats.db` health check and repair from a verified backup (§4.1); `ChatRestoreManager` / `RecoveryBackupManager` on the same path | over-64 MiB round trip on legacy target and on database target; every older package version restores; rollback at each step; existing restore UI unchanged |
@@ -1232,48 +1226,15 @@ Activation may not be merged until all of these hold:
     and time.
   - The duplicated-chat import rules are still open (`duplicated-chats.md`).
 
-## 8. Session guide (one session per stage group)
+## 8. Stage Dependencies
 
-The project is split across separate sessions so no session runs out of
-context partway through a stage. Each session takes the group below, finishes
-it (merged into `main`), and stops.
+Use [the current working rules](CLAUDE.md#8-branches-checks-reviews-and-merges) and the December checkpoint above. Read §2A.9 before proposing stage 4a. Decisions 1 and 2 still gate it. The table describes dependencies, not a required number of sessions. Follow §5 for mandatory separate changes.
 
-### Rules for every session
+Group related checks, reuse results that still apply and report any failure with its effect. When only remote checks remain, link the run and pause. No monitoring handoff is needed. Record substantive progress and unresolved risks on the pull request.
 
-1. Read `CLAUDE.md`, then this file. `CLAUDE.md` wins wherever they differ.
-   *(Superseded: the October rule "work only on `beta/new-client`; never
-   touch `main`". `main` is now the only integration branch.)*
-2. Fetch `main`, verify its commit, and branch from it. Inspect the current code before
-   changing it; the earlier stages' code is the source of truth, not this
-   file's summaries.
-3. User-facing wording, new log lines, and any change to what the user sees
-   need owner approval **before** any code. Ask in chat, in the decision
-   format from `CLAUDE.md`, and stop until answered.
-4. Develop with self-review, focused local checks and Android Checks. Cloud
-   sessions can build and run unit tests after
-   `./claude-cloud-android-setup.sh` (`CLAUDE.md` §8); instrumented tests run
-   in CI. Push validated, grouped changes, not one fix at a time.
-5. **Codex review.** Follow `CLAUDE.md` §8: the opening review starts
-   automatically; batch follow-up fixes, then request review of the updated
-   code; every final code change must be covered before merging.
-   *(Superseded: the October limit of "at most one re-review". It conflicts
-   with `CLAUDE.md`'s rule that all final code changes be reviewed. The
-   owner may restore a limit.)*
-6. Do not set up PR watching, polling or scheduled check-ins the owner did not
-   ask for. Check CI only while a run is in progress.
-7. Report briefly and with structure. Bring only approvals and real blockers
-   to the owner.
-8. **End of session handoff (required).** When the session's work is merged,
-   or the session must stop early, update §2 (status) and this section with
-   what was done and what remains. Then give the owner, in chat, the exact
-   message to paste into the next session and when to start it (for example,
-   "after you confirm the backup on your phone"). Do this without being asked.
-
-### Session groups
-
-| Session | Stages | Start when | Needs owner approval before code |
+| Group | Stages | Start when | Needs owner approval before code |
 |---|---|---|---|
-| A | First, its own small PR: an instrumented test that opens every screen in the app once on the CI emulator and fails if any screen crashes (owner approved October 18 2026; **no Codex review for this PR**; not built as of December 5 2026; under current `CLAUDE.md` any code PR needs Codex review, so the owner should confirm whether the exemption still stands). Then 4: Recovery restore (streaming, both commit targets, `chats.db` repair; §2A.6 item 1 proposes splitting it) | #146 and #148 are merged (done) and the owner has confirmed on device that a full Recovery Backup succeeds (**not recorded**) | Any new or changed restore message or log line |
+| A | Check existing screen coverage first (§2A.9 item 8). Keep any separately approved all-screen test in its own reviewed PR. Stage 4 covers streaming restore, both commit targets and `chats.db` repair. The split in §2A.6 is proposed. | #146 and #148 are merged (done) and the owner has confirmed on device that a full Recovery Backup succeeds (**not recorded**) | Any new or changed restore message or log line |
 | B | 5: Migration engine, activation off | A merged | The migration progress screen wording and layout; any log line |
 | C | 6: Compatibility layer, activation off | B merged (may run before B if the owner prefers; it depends only on stage 2) | Any log line |
 | D | 7: Human-Readable Backup and memory export streaming | Any time after stage 2; usually after C | Any change to what the user sees; any log line |
@@ -1283,26 +1244,10 @@ it (merged into `main`), and stops.
 | H | 11 and 12: paged search, list, summaries; documents on demand (one PR) | F merged | Any log line |
 | I | 13: Original-file removal (its own PR) | F merged and a verified post-activation Recovery Backup exists | Any log line |
 
-The storage work may pause between any two sessions so the owner can take
-other work first. Correction, December 5 2026: pausing is not risk-free.
-- The interim restore limit blocks restoring **any** category from a backup
-  whose chats exceed 64 MiB.
+Remaining risks from the December checkpoint follow.
+- The interim restore limit blocks restoring **any** category when the decoded chats artifact exceeds 64 MiB.
 - The Human-Readable Backup can exhaust memory on a large chat set.
-- Whole-chat saves (34 MB heap peak at about 967 K characters, every 2 s
-  while a reply streams) grow with chat size.
+- Whole histories are still saved. The December 5 allocation and timing figures predate [#338](https://github.com/SoulPhosphor/speak-gpt/pull/338) and [#339](https://github.com/SoulPhosphor/speak-gpt/pull/339). Use current measurements for new comparisons.
 
 None of these deletes stored data, but the first prevents recovery from a
 large backup (§2A).
-
-### Message to start the next session
-
-> Continue the chat storage plan on `main`, session X
-> (stages N). Read `CLAUDE.md` and `chat-storage-and-backup-plan.md` first,
-> follow §8 of the plan, and at the end give me the handoff message for the
-> next session.
-
-Replace X and N with the next row of the table above.
-
-**Current next step (December 5 2026):** none is authorized yet. Start by
-reading §2A, then ask the owner the open decisions in §2A.9, beginning with
-decision 1. If the owner approves 4a, the assignment is §2A.10.

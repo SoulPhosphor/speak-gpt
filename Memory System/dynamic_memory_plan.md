@@ -20,9 +20,7 @@ documents.**
 ## Where things stand (historical, superseded 2026-11-16 by Part M of `conversation_recall_plan.md`)
 
 **Last updated 2026-11-10** (a fresh review of #180; carry-over put on hold;
-Part G added for the conversation index and recall). The owner relies on the
-agent to lead this work step by step. A new session reads this section
-first, then continues from "Next steps". Do not re-diagnose what Part A
+Part G added for the conversation index and recall). Read [Part M](../conversation_recall_plan.md#part-m-roadmap-status-and-consolidation) for the current order. Do not re-diagnose what Part A
 already measured. An independent review of the plan and of pull request #180
 was folded in on 2026-11-08; its points are reflected below and in Part E.
 

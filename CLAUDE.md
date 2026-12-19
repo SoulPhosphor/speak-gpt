@@ -252,7 +252,11 @@ Codex starts the opening review automatically; do not duplicate it with an openi
 
 Inspect the assignment and relevant code, then raise known product questions together before dependent implementation. Do not ask the owner to reconfirm a clear instruction or repeat an answered question. If a genuinely new decision arises, explain the specific choice and consequence promptly.
 
-While waiting for the owner's answer, save the work, state the question and end the turn. Do not remain active polling, subscribe to updates, schedule watchers or repeatedly check for a reply. When only CI or review is pending, report its link and state and yield; check when work resumes or a completion notification arrives. Ongoing monitoring requires the owner's request.
+When a decision blocks work, save progress, state the question and pause. Never poll for an answer.
+
+**Checks and reviews.** GitHub runs checks independently. Never assign a person, agent or new session just to watch a run. When checks or review are the only pending work, report the revision, link and pending state, then yield. Check on a completion notification or when work resumes. If the owner explicitly asks for monitoring, prefer completion events or one wait based on a comparable run. Avoid repeated short status checks. On failure, the implementer diagnoses the failing job and fixes the assigned problem. Reuse valid results. A pending run alone calls for no new push, rerun or handoff.
+
+**Continuity.** Before editing, identify the intended change and check for overlapping open work. Communicate material changes of direction, failures or scope as they arise. Keep the relevant [tracker](project-plan.md) entry current when the outcome changes. A separate commit or review does not require a fresh conversation. These rules supersede older session and polling instructions in feature documents, including mandatory prompts to paste into another conversation.
 
 At handoff or completion, report what changed, what was tested, the actual PR/CI/Codex state, and material known defects, unfinished requirements and unverified behavior. Explain any specific phone confirmation needed without transferring technical code review to the owner. Green checks alone do not prove that an observed phone symptom is fixed.
 
@@ -276,7 +280,7 @@ Never write an attribution footer or AI link into GitHub text. If a tool appends
 
 ## 10. Task-specific documentation
 
-This file is the navigation point, not an encyclopedia. Locate any additional specification with repository search and verify that it applies to the current task.
+Start with the [work tracker and document guide](project-plan.md) for current priorities and open pull requests. Locate any additional specification with repository search and verify that it applies to the current task.
 
 | Work | Relevant source |
 | --- | --- |
@@ -286,7 +290,7 @@ This file is the navigation point, not an encyclopedia. Locate any additional sp
 | Palettes and the Palette Designer | `palette-designer.html` and `ui-style-guide.md`, "Applying a palette from the Palette Designer" |
 | UI redesign | `ui-redesign-plan.md` |
 | Document attachments | `document-includes-plan.md` |
-| Local speech and remaining voice work | `whisper-memory-and-voice-handoff-2026-11-28.md`; `legacy/whisper-local-plan.md` is historical reference only |
+| Local speech and remaining voice work | [Voice work order](voice-memory-plan-2026-12-14.md). Earlier [measurements](legacy/whisper-memory-and-voice-handoff-2026-11-28.md) are historical. |
 | API speech-to-text | `api-voice-service-plan.md` |
 
 Feature plans specify intended outcomes and work orders. Current code shows the implementation. If they disagree, identify the exact discrepancy; do not quietly choose a side or restart a completed feature. Historical documents are research only unless a current approved work order explicitly relies on them.

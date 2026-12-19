@@ -1,5 +1,7 @@
 # SpeakGPT
 
+[Project Priorities and Open Work](project-plan.md) · [Document Guide](project-plan.md#document-guide)
+
 <img src="https://assistant.teslasoft.org/SPEAKGPT_BANNER_ANDROID.png" style="width: 100%;"/>
 
 SpeakGPT is an advanced and highly intuitive open-source AI assistant that utilizes powerful large language models (LLMs) to provide flexible chat, vision, and provider-neutral image generation across compatible services.

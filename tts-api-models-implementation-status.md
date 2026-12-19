@@ -2,6 +2,8 @@
 
 Current implementation: Phases 1–6 are complete; the Phase 6 handoff and verification are recorded below. The Phase 5 global voice-storage contract supersedes the earlier per-chat scope.
 
+See [the current voice model picker](#voice-model-picker-replaces-select-api-voice-models) and [#312](https://github.com/SoulPhosphor/speak-gpt/pull/312) before using earlier screen instructions. The [six phase implementation plan](legacy/tts-api-models-implementation-plan.md) is historical.
+
 ## Phase 1 — Complete
 
 - Branch: `feature/tts-api-models-phase-1`.

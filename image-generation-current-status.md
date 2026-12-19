@@ -8,7 +8,7 @@ Licensed under the Apache License, Version 2.0.
 
 > **Status: rebuilt architecture implemented; static audit completed August 12, 2026; runtime generation not yet re-verified by the owner.**
 >
-> `image-generation-rebuild-plan.md` is the historical rebuild/design record. This file records the current post-rebuild state and should be used when deciding whether old provider-specific code is still active architecture or only cleanup/migration debt.
+> `legacy/image-generation-rebuild-plan.md` is the historical rebuild/design record. This file records the current post-rebuild state and should be used when deciding whether old provider-specific code is still active architecture or only cleanup/migration debt.
 
 ## 1. What the static audit verified
 

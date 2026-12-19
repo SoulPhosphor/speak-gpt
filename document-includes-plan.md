@@ -10,7 +10,7 @@ Inline PDFs retain the app's 20 MiB allocation bound. Gemini PDFs beyond 1,000 p
 Local conversion reads embedded text one page at a time and initializes ML Kit only when a page needs OCR. OCR rendering resolution, output order, cache format and cancellation ownership are unchanged. The eight-page instrumentation regression reports page completion timings, verifies all progress callbacks and confirms cache reuse. Runtime speedups require device measurements; no specific speed multiplier is established.
 
 
-Status: **Step 3 in progress.** Steps 1 and 2 are complete. Step 3 data
+Historical image integration checkpoint. Verify each remaining item against the current send path before scheduling it. **Step 3 was in progress.** Steps 1 and 2 are complete. Step 3 data
 model, image importer, capability store, kind-aware UI wording, and legacy
 vision-path deletion have landed and are CI-green (all tests pass, debug APK
 builds). Four integration pieces remain before Step 3 is complete (Steps
@@ -761,16 +761,10 @@ options are **Unknown**, **Supported**, and **Unsupported**.
    the endpoint profile. `buildEndpointObject` must include the
    `imageCapabilityByModel` field.
 
-Each piece: static verification per the `CLAUDE.md` checklist, push, and
-watch Android Checks to green. A piece is not complete until its own
-acceptance boundary is verified; later-piece placeholders do not block an
-earlier piece.
+Verify each assigned piece against its own acceptance criteria. Group related changes and follow [the repository check rules](CLAUDE.md#8-branches-checks-reviews-and-merges). If only Android Checks remain, report the link and pause. Leave later pieces outside the current scope.
 
 ## Documentation upkeep when building
 
 - New shared styles/layouts → documented in `ui-style-guide.md` with rollout
   notes (never back into CLAUDE.md).
-- CLAUDE.md's feature list gains an Includes section when Step 1 lands (and
-  gets updated at Steps 2/3), including the old-vision-path deletion at
-  Step 3.
 - This plan file gets a status line per step as steps complete.

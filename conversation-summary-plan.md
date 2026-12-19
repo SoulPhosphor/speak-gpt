@@ -1,9 +1,6 @@
 # Conversation Summary & Context Control — Research and Proposal
 
-**Status: APPROVED PLAN, READY FOR IMPLEMENTATION — all product decisions
-in §5 were approved by the owner (July 28–29 2026). User-facing wording
-and prompts finalized July 29. §6 lists two stated defaults the owner can
-veto. No code has been changed on this branch.**
+**Design reference.** The July 2026 approval of §5, prompts and wording stands. Summary functionality exists on main. Later work includes [#183](https://github.com/SoulPhosphor/speak-gpt/pull/183), [#197](https://github.com/SoulPhosphor/speak-gpt/pull/197) and [#241](https://github.com/SoulPhosphor/speak-gpt/pull/241). Use the original problem description below as historical context and verify individual requirements before scheduling changes. Preserve the two default choices in §6.
 
 Date: July 28–29 2026. Branch: `claude/conversation-summary-research-89akp5`.
 
