@@ -5,13 +5,15 @@ import org.teslasoft.assistant.preferences.MessageCompletionState
 
 /** Browsing is durable and harmless. Only Send commits the displayed causal branch. */
 internal object ParallelResponseSelection {
-    data class Pending(val position: Int, val group: ResponseGroup, val hasDescendants: Boolean)
+    data class Pending(val position: Int, val group: ResponseGroup)
 
-    fun pending(messages: List<Map<String, Any>>): Pending? = messages.withIndex().firstNotNullOfOrNull { (index, row) ->
-        val group = (ResponseGroupCodec.read(row) as? ResponseGroupRead.Valid)?.group ?: return@firstNotNullOfOrNull null
+    // Older tabs are previews. A normal send must never branch from them and erase later turns.
+    fun pending(messages: List<Map<String, Any>>): Pending? {
+        val row = messages.lastOrNull() ?: return null
+        val group = (ResponseGroupCodec.read(row) as? ResponseGroupRead.Valid)?.group ?: return null
         val slot = group.slots.single { it.slotId == group.foregroundSlotId }
-        if (group.primarySlotId != slot.slotId || slot.canonicalVersionId != slot.foregroundVersionId)
-            Pending(index, group, index != messages.lastIndex) else null
+        return if (group.primarySlotId != slot.slotId || slot.canonicalVersionId != slot.foregroundVersionId)
+            Pending(messages.lastIndex, group) else null
     }
 
     fun adopt(group: ResponseGroup): ResponseGroup {

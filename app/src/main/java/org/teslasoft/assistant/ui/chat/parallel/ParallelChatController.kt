@@ -176,8 +176,7 @@ internal class ParallelChatController(private val activity: FragmentActivity, pr
         branchJob = scope.launch {
             var adopted = false
             try {
-                if (!pending.hasDescendants || confirm(activity.getString(R.string.make_current_body), R.string.make_current_confirm))
-                    adopted = host.adopt(pending.position, pending.hasDescendants)
+                adopted = host.adopt(pending.position, discardDescendants = false)
             } finally { if (token == operationToken) selectingBranch = false }
             if (adopted) beforeSendOrContinue(continueSend)
         }
