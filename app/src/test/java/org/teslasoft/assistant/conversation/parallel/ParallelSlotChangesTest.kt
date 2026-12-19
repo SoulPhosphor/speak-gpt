@@ -65,6 +65,29 @@ class ParallelSlotChangesTest {
         assertEquals(rows.drop(3), result.messages.drop(3))
     }
 
+    @Test fun olderReplacementCanReserveItsOwnRetryButCannotBranch() {
+        val rows = history()
+        val base = ResponseGroupEdits.interrupted(ModelBookmarks.group(rows[2])!!)
+        val group = base.copy(foregroundSlotId = base.primarySlotId)
+        val fresh = ParallelSlotChanges.change(group, replacement(group), 42)
+        val target = ResponseGroupTarget("chat", group.assistantMessageId, group.groupId)
+        val slot = fresh.slots.single { it.slotId == fresh.primarySlotId }
+        val version = slot.versions.single()
+        val first = version.attempts.single().copy(state = "failed", endedAtMs = 43L)
+        fun withAttempts(attempts: List<ResponseAttempt>): ResponseGroup {
+            val next = version.copy(fields = version.fields + ("state" to attempts.last().state), attempts = attempts)
+            return fresh.copy(slots = fresh.slots.map { if (it == slot) it.copy(versions = listOf(next)) else it })
+        }
+        val failed = withAttempts(listOf(first))
+        val saved = ResponseGroupEdits.install(ParallelSlotChanges.row(ResponseGroupEdits.install(rows[2], group), group, fresh), failed)
+        val after = rows.mapIndexed { i, r -> if (i == 2) saved else r }
+        val retry = ResponseAttempt.pending(44).copy(parentRequestId = first.requestId, withoutTools = true)
+        fun reserve(attempt: ResponseAttempt) = ResponseGroupHistory.replace("chat", after, target,
+            saved[ResponseGroupCodec.KEY] as String, withAttempts(listOf(first, attempt)))
+        assertEquals(rows.drop(3), reserve(retry).messages.drop(3))
+        assertThrows(IllegalArgumentException::class.java) { reserve(retry.copy(parentRequestId = null)) }
+    }
+
     @Test fun replacementKeepsPrimaryPositionAndDoesNotOverwriteUnrelatedQuickSettings() {
         val group = ModelBookmarks.group(history()[2])!!
         val old = group.slots.single { it.slotId == group.primarySlotId }
