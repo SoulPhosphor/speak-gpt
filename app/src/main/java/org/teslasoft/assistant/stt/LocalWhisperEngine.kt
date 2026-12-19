@@ -29,6 +29,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -167,7 +169,7 @@ class LocalWhisperEngine private constructor() {
     private val memoryWork = WhisperMemoryWork()
 
     internal fun memoryFields(): String = memoryWork.fields(
-        SystemClock.elapsedRealtime(), isCapturing, capturedCount, WhisperActivity.shared.searchModelHold
+        SystemClock.elapsedRealtime(), isCapturing, activeCapture?.audio?.count ?: 0, WhisperActivity.shared.searchModelHold
     )
 
     private val modelContext = WhisperModelContext(object : WhisperModelContext.NativeOps {
@@ -222,10 +224,13 @@ class LocalWhisperEngine private constructor() {
         val onError: ((CaptureErrorReason, String) -> Unit)?
     ) {
         val closed = OnceFlag()
+        val audio = RecordingSamples()
+        var reader: Job? = null
+        var stopping = false
     }
 
     @Volatile private var activeCapture: ActiveCapture? = null
-    private var captureJob: Job? = null
+    private var collection: Job? = null
     // Reported to [WhisperActivity], which holds background search-model work while Whisper records.
     @Volatile private var isCapturing: Boolean = false
         set(value) {
@@ -233,13 +238,6 @@ class LocalWhisperEngine private constructor() {
             WhisperActivity.shared.recording(value)
         }
 
-    // Voice-activity-detection state for hands-free capture. Null config =>
-    // plain push-to-talk (caller decides when to stop), matching the
-    // original behaviour. Callbacks fire on the capture (IO) thread; the UI
-    // caller is expected to marshal back to the main thread.
-    @Volatile private var vadConfig: VadConfig? = null
-    private var onVadEndOfTurn: (() -> Unit)? = null
-    private var onVadNoSpeech: (() -> Unit)? = null
     @Volatile private var turnNumber = 0
 
     // Snapshot of the detector's stats taken when a no-speech timeout fires, so
@@ -321,12 +319,6 @@ class LocalWhisperEngine private constructor() {
     suspend fun preload(context: Context, activeModelId: String): Boolean =
         ensureContext(context, activeModelId)
 
-    // ArrayList<Short> would box every sample. Use a growable array of
-    // short via mutableListOf<ShortArray>-of-chunks to stay primitive.
-    private val capturedChunks = ArrayList<ShortArray>()
-    @Volatile private var capturedCount: Int = 0
-    private val chunkLock = Any()
-
     /** True iff there's a recording session in progress. */
     fun isRecording(): Boolean = isCapturing
 
@@ -353,6 +345,7 @@ class LocalWhisperEngine private constructor() {
      * Null keeps the legacy behaviour (whatever the OS routes by default).
      */
     @SuppressLint("MissingPermission")
+    @Synchronized
     fun startRecording(
         context: Context? = null,
         vad: VadConfig? = null,
@@ -362,14 +355,14 @@ class LocalWhisperEngine private constructor() {
     ): Boolean {
         val vadLog = vad?.logging == true
         val audioHealth = vad?.audioHealth == true
+        if (activeCapture?.stopping == true) return false
         if (isCapturing) {
             // A previous session's flag is still set. This used to return true
             // — reporting a successful new listening turn that did not exist
             // (no new callbacks, no new capture). Recover a provably-dead
             // session; refuse a live one so the caller's failure path runs.
             val existing = activeCapture
-            val loopAlive = captureJob?.isActive == true &&
-                    existing != null && !existing.closed.isClaimed()
+            val loopAlive = existing != null && existing.reader?.isActive == true && !existing.closed.isClaimed()
             when (StaleCapturePolicy.decide(isCapturing, loopAlive)) {
                 StaleCapturePolicy.Decision.BUSY -> {
                     Log.w(TAG, "[Turn $turnNumber] startRecording called while a capture is genuinely active — refusing")
@@ -378,8 +371,6 @@ class LocalWhisperEngine private constructor() {
                 StaleCapturePolicy.Decision.RECOVER_STALE -> {
                     Log.w(TAG, "[Turn $turnNumber] startRecording found a stale capture (flag set, loop dead) — recovering")
                     existing?.let { closeCapture(it, keepBufferAndRouting = false) }
-                    try { captureJob?.cancel() } catch (_: Throwable) {}
-                    captureJob = null
                     // A stuck flag with no session at all (shouldn't happen,
                     // but the whole point here is distrusting that assumption).
                     isCapturing = false
@@ -388,17 +379,11 @@ class LocalWhisperEngine private constructor() {
                 StaleCapturePolicy.Decision.PROCEED -> { /* flag flipped under us; carry on */ }
             }
         }
+        collection?.cancel()
         turnNumber++
-        synchronized(chunkLock) {
-            capturedChunks.clear()
-            capturedCount = 0
-        }
         lastVadDiagnostics = ""
         lastAudioHealthDiagnostics = ""
         lastMicRouteDiagnostics = ""
-        vadConfig = vad
-        onVadEndOfTurn = onEndOfTurn
-        onVadNoSpeech = onNoSpeechTimeout
         if (vadLog) Log.i(TAG, "[Turn $turnNumber] START: silenceMs=${vad?.silenceMs} noSpeechMs=${vad?.noSpeechMs} " +
                 "graceMs=${vad?.graceMs} method=${vad?.method} webRtcMode=${vad?.webRtcMode}")
 
@@ -478,7 +463,7 @@ class LocalWhisperEngine private constructor() {
         // capture loop owns the silence/no-speech timers (so the user's
         // configured timings behave identically no matter which detector is
         // chosen); the detector only answers "is this frame speech?".
-        val cfg = vadConfig
+        val cfg = vad
         val detector = cfg?.let { VadFactory.create(it.method, SAMPLE_RATE, it.webRtcMode, it.tuning) }
         detector?.reset()
         // Silence and no-speech windows are measured in *audio* time — the
@@ -508,7 +493,7 @@ class LocalWhisperEngine private constructor() {
         // start/stop there, and a cap would cut off intended long dictation.
         val watchdog = if (cfg != null) CaptureWatchdog() else null
         val startedAtMs = SystemClock.elapsedRealtime()
-        captureJob = CoroutineScope(Dispatchers.IO).launch {
+        capture.reader = CoroutineScope(Dispatchers.IO).launch {
             // The effective speech gate for log lines — mirrors the detectors'
             // own computation so the logs show the user's tuned values, not
             // stale hardcoded defaults. "enter/exit" when hysteresis is on.
@@ -597,11 +582,8 @@ class LocalWhisperEngine private constructor() {
                         AudioReadClassifier.Outcome.DATA -> consecutiveEmptyReads = 0
                     }
                     if (read > 0) {
-                        val copy = readBuffer.copyOf(read)
-                        synchronized(chunkLock) {
-                            capturedChunks.add(copy)
-                            capturedCount += read
-                        }
+                        capture.audio.append(readBuffer, read)
+                        if (!isActive || capture.closed.isClaimed()) break
                         totalSamplesRead += read
 
                         // Audio Health tracks all received frames, regardless of
@@ -707,7 +689,7 @@ class LocalWhisperEngine private constructor() {
                                     if (audioHealthMonitor != null) lastAudioHealthDiagnostics = audioHealthMonitor.summarize(vadHeardSpeech = true)
                                     vadFired = true
                                     vadFiredAtMs = SystemClock.elapsedRealtime()
-                                    if (!capture.closed.isClaimed()) onVadEndOfTurn?.invoke()
+                                    if (!capture.closed.isClaimed()) onEndOfTurn?.invoke()
                                 } else if (!speechStarted && preSpeechSamples >= noSpeechSampleTarget) {
                                     if (vadLog) {
                                         val floor = detector.currentNoiseFloor()
@@ -721,7 +703,7 @@ class LocalWhisperEngine private constructor() {
                                     if (audioHealthMonitor != null) lastAudioHealthDiagnostics = audioHealthMonitor.summarize(vadHeardSpeech = false)
                                     vadFired = true
                                     vadFiredAtMs = SystemClock.elapsedRealtime()
-                                    if (!capture.closed.isClaimed()) onVadNoSpeech?.invoke()
+                                    if (!capture.closed.isClaimed()) onNoSpeechTimeout?.invoke()
                                 }
                                 if (vadLog && totalSamplesRead - lastHeartbeatSamples >= heartbeatIntervalSamples) {
                                     lastHeartbeatSamples = totalSamplesRead
@@ -759,7 +741,7 @@ class LocalWhisperEngine private constructor() {
                                 detector?.let { lastVadDiagnostics = it.diagnostics() }
                                 vadFired = true
                                 vadFiredAtMs = now
-                                if (!capture.closed.isClaimed()) onVadEndOfTurn?.invoke()
+                                if (!capture.closed.isClaimed()) onEndOfTurn?.invoke()
                             }
                             CaptureWatchdog.Action.FORCE_NO_SPEECH -> {
                                 logAlways(capture.logContext, "[Turn $tn] wall-clock backup limit reached with no speech registered (the configured no-speech window should have ended this turn) — ending the listening turn")
@@ -767,7 +749,7 @@ class LocalWhisperEngine private constructor() {
                                 detector?.let { lastVadDiagnostics = it.diagnostics() }
                                 vadFired = true
                                 vadFiredAtMs = now
-                                if (!capture.closed.isClaimed()) onVadNoSpeech?.invoke()
+                                if (!capture.closed.isClaimed()) onNoSpeechTimeout?.invoke()
                             }
                             CaptureWatchdog.Action.ABORT_TURN_NOT_COLLECTED -> {
                                 exitError = CaptureErrorReason.TURN_NOT_COLLECTED to
@@ -815,25 +797,19 @@ class LocalWhisperEngine private constructor() {
      * empty transcript — release the routing, and fire the session's typed
      * error callback exactly once.
      */
+    @Synchronized
     private fun closeCapture(
         capture: ActiveCapture,
         keepBufferAndRouting: Boolean,
         error: Pair<CaptureErrorReason, String>? = null
-    ) {
-        if (!capture.closed.tryClaim()) return
-        if (activeCapture === capture) {
-            isCapturing = false
-            activeCapture = null
-        }
+    ): Boolean {
+        if (!capture.closed.tryClaim()) return false
         try { capture.record.stop() } catch (_: Throwable) {}
         try { capture.record.release() } catch (_: Throwable) {}
-        if (!keepBufferAndRouting || error != null) {
-            clearVad()
-            synchronized(chunkLock) {
-                capturedChunks.clear()
-                capturedCount = 0
-            }
-            clearMicRouting()
+        if (activeCapture === capture) {
+            if (!keepBufferAndRouting || error != null) clearMicRouting()
+            activeCapture = null
+            isCapturing = false
         }
         if (error != null) {
             logAlways(capture.logContext, "[Turn ${capture.turn}] capture ended abnormally — ${error.first}: ${error.second}")
@@ -841,6 +817,7 @@ class LocalWhisperEngine private constructor() {
                 capture.onError?.invoke(error.first, error.second)
             } catch (_: Throwable) { /* a UI callback must never break cleanup */ }
         }
+        return true
     }
 
     /** Coarse phases reported to the UI so the user knows what they're waiting on. */
@@ -865,24 +842,41 @@ class LocalWhisperEngine private constructor() {
         activeModelId: String,
         language: String = "en",
         onPhase: ((Phase) -> Unit)? = null
-    ): LocalWhisperTranscription {
-        if (!isCapturing && activeCapture == null) return transcribeCapture(context, activeModelId, language, onPhase)
-        // Busy from before recording ends until the transcription returns, so no background model work starts in between.
-        return WhisperActivity.shared.transcribing { transcribeCapture(context, activeModelId, language, onPhase) }
+    ): LocalWhisperTranscription = coroutineScope {
+        val owner = coroutineContext[Job]!!
+        val capture = synchronized(this@LocalWhisperEngine) {
+            val current = activeCapture
+            if (current == null || !isCapturing || current.stopping) return@coroutineScope LocalWhisperTranscription.NoTranscript("not-recording")
+            current.stopping = true
+            collection = owner
+            current
+        }
+        try {
+            // Keep the search hold across shutdown, copy and decode.
+            WhisperActivity.shared.transcribing {
+                transcribeCapture(capture, context, activeModelId, language, onPhase)
+            }
+        } finally {
+            synchronized(this@LocalWhisperEngine) {
+                // Also release on cancellation during join. Never close a replacement.
+                if (activeCapture === capture) {
+                    capture.reader?.cancel()
+                    closeCapture(capture, keepBufferAndRouting = false)
+                }
+                if (collection === owner) collection = null
+            }
+        }
     }
 
     private suspend fun transcribeCapture(
+        capture: ActiveCapture,
         context: Context,
         activeModelId: String,
         language: String,
         onPhase: ((Phase) -> Unit)?
     ): LocalWhisperTranscription {
         val totalStartMs = SystemClock.elapsedRealtime()
-        val capture = activeCapture
-        if (!isCapturing && capture == null) {
-            return LocalWhisperTranscription.NoTranscript("not-recording")
-        }
-        val captureTurn = capture?.turn ?: turnNumber
+        val captureTurn = capture.turn
         val appContext = context.applicationContext
         val prefs = Preferences.getPreferences(appContext, "")
         val audioHealthLog = prefs.getAudioHealthLogging()
@@ -902,28 +896,24 @@ class LocalWhisperEngine private constructor() {
         )
 
         val captureShutdownStartMs = SystemClock.elapsedRealtime()
-        isCapturing = false
-        clearVad()
-        try { captureJob?.cancelAndJoin() } catch (_: Throwable) {}
-        captureJob = null
-
-        // Buffer and Bluetooth route survive: the samples are transcribed
-        // below, and a continuous hands-free loop keeps SCO up between turns.
-        capture?.let { closeCapture(it, keepBufferAndRouting = true) }
-
-        val samples = drainBuffer()
+        // Include a successful read already in flight when Stop was pressed.
+        checkNotNull(capture.reader).cancelAndJoin()
+        check(closeCapture(capture, keepBufferAndRouting = true)) { "Recording closed before collection" }
         val captureShutdownMs = SystemClock.elapsedRealtime() - captureShutdownStartMs
+        val copyStartMs = SystemClock.elapsedRealtime()
+        val samples = capture.audio.consolidate()
+        val audioCopyMs = SystemClock.elapsedRealtime() - copyStartMs
         val audioMs = samples.size * 1000L / SAMPLE_RATE
         logAudioHealthTiming(
             message = "Transcription audio ready: turn=$captureTurn audio=${audioMs}ms " +
-                    "captureShutdown=${captureShutdownMs}ms model=$activeModelId " +
+                    "captureShutdown=${captureShutdownMs}ms audioCopy=${audioCopyMs}ms model=$activeModelId " +
                     HandsFreeService.wakeLockDiagnostics().asLogFields()
         )
         if (samples.isEmpty()) {
             logAudioHealthTiming(
                 message = "Transcription end: turn=$captureTurn outcome=empty-audio " +
                         "total=${SystemClock.elapsedRealtime() - totalStartMs}ms " +
-                        "captureShutdown=${captureShutdownMs}ms modelPrep=0ms mutexWait=0ms " +
+                        "captureShutdown=${captureShutdownMs}ms audioCopy=${audioCopyMs}ms modelPrep=0ms mutexWait=0ms " +
                         "nativeDecode=0ms " + HandsFreeService.wakeLockDiagnostics().asLogFields()
             )
             return LocalWhisperTranscription.NoTranscript("empty-audio")
@@ -943,7 +933,7 @@ class LocalWhisperEngine private constructor() {
                 level = "warning",
                 message = "Transcription end: turn=$captureTurn outcome=model-unavailable " +
                         "total=${SystemClock.elapsedRealtime() - totalStartMs}ms " +
-                        "captureShutdown=${captureShutdownMs}ms modelPrep=${modelPrepMs}ms " +
+                        "captureShutdown=${captureShutdownMs}ms audioCopy=${audioCopyMs}ms modelPrep=${modelPrepMs}ms " +
                         "mutexWait=0ms nativeDecode=0ms " +
                         HandsFreeService.wakeLockDiagnostics().asLogFields()
             )
@@ -979,6 +969,7 @@ class LocalWhisperEngine private constructor() {
             // earlier run is cleared before ours starts. The handle is read
             // under that same lock, so it cannot be freed while we use it.
             modelContext.withTranscription(activeModelId) { handle ->
+                coroutineContext.ensureActive()
                 val mutexWaitMs = SystemClock.elapsedRealtime() - mutexWaitStartMs
                 val decoder = if (useBeam) "beam($beamSize)" else "greedy"
                 var nativeMs = 0L
@@ -1090,7 +1081,7 @@ class LocalWhisperEngine private constructor() {
                         level = if (outcome == "success" || outcome == "empty-transcript") "debug" else "warning",
                         message = "Transcription end: turn=$captureTurn outcome=$outcome " +
                                 "total=${SystemClock.elapsedRealtime() - totalStartMs}ms " +
-                                "captureShutdown=${captureShutdownMs}ms modelPrep=${loadMs}ms " +
+                                "captureShutdown=${captureShutdownMs}ms audioCopy=${audioCopyMs}ms modelPrep=${loadMs}ms " +
                                 "mutexWait=${mutexWaitMs}ms nativeDecode=${nativeMs}ms " +
                                 HandsFreeService.wakeLockDiagnostics().asLogFields()
                     )
@@ -1100,20 +1091,15 @@ class LocalWhisperEngine private constructor() {
     }
 
     /** Aborts the current recording (if any) without transcribing. */
+    @Synchronized
     fun cancel() {
         // Stop a transcription that's already running natively, too — the
         // coroutine layer can't interrupt it on its own.
+        collection?.cancel()
         LocalWhisperNative.signalAbort()
-        isCapturing = false
-        clearVad()
-        try { captureJob?.cancel() } catch (_: Throwable) {}
-        captureJob = null
-        activeCapture?.let { closeCapture(it, keepBufferAndRouting = false) }
-        // Kept outside closeCapture (which is per-session and may already have
-        // run) so cancel always leaves the engine empty, even with no session.
-        synchronized(chunkLock) {
-            capturedChunks.clear()
-            capturedCount = 0
+        activeCapture?.let {
+            it.reader?.cancel()
+            closeCapture(it, keepBufferAndRouting = false)
         }
         // Capture is over (abort / no-speech / user stop). Release any Bluetooth
         // SCO routing so a headset isn't left in call mode. Normal end-of-turn
@@ -1128,17 +1114,11 @@ class LocalWhisperEngine private constructor() {
      * nothing was routed. Exposed so the hands-free loop can tear routing down
      * when it stops without going through [cancel].
      */
+    @Synchronized
     fun clearMicRouting() {
         val ctx = routeAppContext ?: return
         routeAppContext = null
         try { MicRouteSelector.clear(ctx) } catch (_: Throwable) {}
-    }
-
-    /** Drops VAD config + callbacks so no stale turn callback can fire. */
-    private fun clearVad() {
-        vadConfig = null
-        onVadEndOfTurn = null
-        onVadNoSpeech = null
     }
 
     /**
@@ -1173,20 +1153,6 @@ class LocalWhisperEngine private constructor() {
      * transcribing again by the time the free runs is kept.
      */
     private fun releaseIdle() = release("idle") { WhisperActivity.shared.whisperActive }
-
-    private fun drainBuffer(): ShortArray {
-        synchronized(chunkLock) {
-            val out = ShortArray(capturedCount)
-            var offset = 0
-            for (chunk in capturedChunks) {
-                System.arraycopy(chunk, 0, out, offset, chunk.size)
-                offset += chunk.size
-            }
-            capturedChunks.clear()
-            capturedCount = 0
-            return out
-        }
-    }
 
     /**
      * Loads the model file for [activeModelId] into native memory if
