@@ -4961,5 +4961,10 @@
     <string name="setup_add_model">Add Model</string>
     <string name="setup_choose_model">Select Model</string>
     <string name="setup_model_number">Model %1$d</string>
+    <string name="setup_disable_title">Turn Off Experimental Mode?</string>
+    <string name="setup_disable_body">Quick Settings will return to the regular chat layout. After you save, only %1$s, the first model in your list, will answer future prompts.</string>
+    <string name="setup_minimum_title">Select at Least Two Models</string>
+    <string name="setup_minimum_body">Parallel responses require 2 to 4 different models. Select another model or switch to single response.</string>
     <string name="setup_complete_card">Select a model or remove the empty card before saving.</string>
+    <string name="setup_pdf_incompatible">Cannot confirm that %1$s can read this PDF. Your response has been kept. Choose another model.</string>
 </resources>

@@ -1110,6 +1110,11 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
         view?.let { root -> preferences?.let { prefs ->
             org.teslasoft.assistant.ui.chat.setup.ExperimentalQuickSettings.bind(this, root, prefs, chatId) {
                 shouldForceUpdate = true
+                textModel?.text = prefs.getModel()
+                apiEndpoint = apiEndpointPreferences?.getApiEndpoint(requireContext(), prefs.getApiEndpointId())
+                apiEndpoint?.let { endpoint -> textHost?.text = endpoint.label.ifBlank { endpoint.host } }
+                refreshSamplingControlsFromPreferences()
+                switchStreaming?.isChecked = prefs.getStreaming()
                 refreshProviderModeTile()
                 setupReasoningTile()
                 updateListener?.onUpdate()

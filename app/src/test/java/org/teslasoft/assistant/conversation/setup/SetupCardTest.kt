@@ -3,6 +3,7 @@ package org.teslasoft.assistant.conversation.setup
 import com.google.gson.Gson
 import org.junit.Assert.*
 import org.junit.Test
+import org.teslasoft.assistant.ui.chat.setup.SetupCards
 import org.teslasoft.assistant.preferences.dto.FavoriteModelObject
 
 class SetupCardTest {
@@ -20,6 +21,30 @@ class SetupCardTest {
         assertEquals(listOf(model("new").copy(id = first.id), second), changed.models)
         assertEquals(changed, ExperimentalSetupCodec.decode(ExperimentalSetupCodec.encode(changed)))
         assertEquals(first, pair.models.first())
+    }
+
+    @Test fun twoBlankCardsKeepTheirPositionsEvenWhenFilledBackwards() {
+        var draft = ExperimentalSetup(mode = ExperimentalSetup.Mode.PARALLEL)
+        val cards = SetupCards(draft)
+        assertEquals(2, cards.size)
+        assertNull(cards.id(0))
+        assertNull(cards.id(1))
+        draft = cards.select(draft, 1, model("bottom"))
+        assertThrows(IllegalArgumentException::class.java) { draft.validate() }
+        val restored = SetupCards(draft, cards.ids())
+        draft = restored.select(draft, 0, model("top"))
+        assertEquals(listOf("top", "bottom"), draft.models.map { it.modelId })
+        draft.validate()
+        repeat(3) { restored.add() }
+        assertEquals(4, restored.size)
+        assertNull(restored.id(2))
+        assertNull(restored.id(3))
+        repeat(2) { draft = restored.remove(draft, 2) }
+        draft = restored.remove(draft, 0)
+        assertEquals(2, restored.size)
+        assertNull(restored.id(0))
+        assertEquals("bottom", draft.models.single().modelId)
+        assertThrows(IllegalArgumentException::class.java) { draft.validate() }
     }
 
     @Test fun rejectsDuplicateStaleAndFifthChoices() {

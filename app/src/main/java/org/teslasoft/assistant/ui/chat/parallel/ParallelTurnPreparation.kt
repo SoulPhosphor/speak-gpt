@@ -159,9 +159,17 @@ internal object ParallelTurnPreparation {
             val attachmentParts = ArrayList<ParallelInputPart>()
             val pdfRouting = PdfRoutingConfig.from(endpoint, settings)
             var pdfCapability = PdfCapabilityResolver.resolve(endpoint, selection.modelId, pdfRouting)
-            if (base.nativePdfs.isNotEmpty() && pdfCapability == PdfCapability.UNKNOWN && pdfRouting.provider in setOf(PdfCapabilityProvider.OPENROUTER, PdfCapabilityProvider.NANOGPT)) {
+            val replayPdfs = references.filter { it.store == "pdf" }
+            if ((base.nativePdfs.isNotEmpty() || replayPdfs.isNotEmpty()) && pdfCapability == PdfCapability.UNKNOWN && pdfRouting.provider in setOf(PdfCapabilityProvider.OPENROUTER, PdfCapabilityProvider.NANOGPT)) {
                 val live = PdfCapabilityMetadataClient.resolve(endpoint, selection.modelId, pdfRouting)
                 pdfCapability = PdfCapabilityResolver.resolve(endpoint, selection.modelId, pdfRouting, live.model, live.pinnedProvider)
+            }
+            if (replayPdfs.isNotEmpty()) {
+                if (replayPdfs.any { !PdfDeliveryPolicy.useNative(pdfRouting.provider, pdfCapability, it.sizeBytes) })
+                    throw ParallelPreparationRefused(context.getString(R.string.setup_pdf_incompatible, selection.modelId))
+                if (pdfRouting.provider == PdfCapabilityProvider.OPENROUTER) root.add("plugins", JsonArray().apply {
+                    add(JsonObject().apply { addProperty("id", "file-parser"); add("pdf", JsonObject().apply { addProperty("engine", "native") }) })
+                })
             }
             references.forEach { attachmentParts += ParallelInputPart.Attachment(it) }
             val messages = replay?.toMutableList() ?: base.payload.messages.map { message -> message(message, context, chatId, images, attachmentParts) }.toMutableList()
@@ -223,7 +231,7 @@ internal object ParallelTurnPreparation {
             slotInputs += ParallelSlotInput(assignment, prompt, base.attribution +
                 mapOf("responseModel" to selection.modelId) + (indicator?.let { mapOf("reasoningLevel" to it) } ?: emptyMap()))
             val capacity = ModelContextCapacity.decide(endpoint.contextWindowTokens.takeIf { endpoint.contextWindowModelId == selection.modelId },
-                RequestCapacity.approximateInputTokens(measurementPayload(base.payload, selection.modelId, messages, nativeDocuments + base.payload.nativeDocuments)), base.payload.maximumResponseTokens)
+                RequestCapacity.approximateInputTokens(measurementPayload(base.payload, selection.modelId, messages, if (replay == null) nativeDocuments else base.payload.nativeDocuments)), base.payload.maximumResponseTokens)
             when (capacity) {
                 is ModelContextDecision.Block -> throw ParallelPreparationRefused(context.getString(R.string.parallel_context_block, selection.modelId))
                 is ModelContextDecision.WarnRange, is ModelContextDecision.WarnApproximate -> if (!confirm(context.getString(R.string.parallel_context_warning, selection.modelId))) throw kotlinx.coroutines.CancellationException()
