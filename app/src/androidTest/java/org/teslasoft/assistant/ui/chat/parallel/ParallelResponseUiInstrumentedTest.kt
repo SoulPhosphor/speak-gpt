@@ -43,13 +43,45 @@ class ParallelResponseUiInstrumentedTest {
         val tabs = root.findViewById<LinearLayout>(R.id.parallel_response_tabs)
         assertEquals(4, tabs.childCount)
         assertTrue(tabs.getChildAt(0).isSelected)
-        assertTrue((tabs.getChildAt(0) as TextView).compoundDrawablesRelative[0] != null)
+        for (index in 0 until tabs.childCount) {
+            assertNull((tabs.getChildAt(index) as TextView).compoundDrawablesRelative[0])
+        }
         tabs.getChildAt(2).performClick()
         assertEquals(group.slots[2].slotId to group.slots[2].foregroundVersionId, chosen)
         assertEquals(group.primarySlotId, (ResponseGroupCodec.read(row) as ResponseGroupRead.Valid).group.primarySlotId)
         root.findViewById<View>(R.id.parallel_stop_slot).performClick()
         root.findViewById<View>(R.id.parallel_stop_all).performClick()
         assertEquals(listOf(group.primarySlotId, null), stops)
+    }
+
+    @Test fun onlyBookmarkedModelNamesAreHighlightedAfterRebinding() = onMain {
+        val root = LayoutInflater.from(themed()).inflate(R.layout.view_parallel_response_controls, null)
+        val row = parallelFixtureRow()
+        val group = (ResponseGroupCodec.read(row) as ResponseGroupRead.Valid).group
+        val tabs = root.findViewById<LinearLayout>(R.id.parallel_response_tabs)
+        fun checkMarks(expected: Set<Int>) {
+            ParallelResponseTabs.bind(root, row, true, { _, _ -> }, {})
+            assertEquals(4, tabs.childCount)
+            for (i in 0 until tabs.childCount) {
+                val tab = tabs.getChildAt(i) as TextView
+                assertNull(tab.compoundDrawablesRelative[0])
+                val text = android.text.SpannedString(tab.text)
+                val marks = text.getSpans(0, text.length, android.text.style.BackgroundColorSpan::class.java)
+                assertEquals(i in expected, marks.isNotEmpty())
+                if (i in expected) {
+                    assertEquals(0, text.getSpanStart(marks.single()))
+                    assertEquals(group.slots[i].assignment.label.length, text.getSpanEnd(marks.single()))
+                }
+            }
+        }
+        checkMarks(emptySet())
+        for (i in listOf(1, 3, 0, 2)) {
+            org.teslasoft.assistant.preferences.ModelBookmarks.update(row, group.slots[i].slotId, mapOf("bookmark" to true))
+            if (i == 3) checkMarks(setOf(1, 3))
+        }
+        checkMarks(setOf(0, 1, 2, 3))
+        org.teslasoft.assistant.preferences.ModelBookmarks.update(row, group.slots[1].slotId, null)
+        checkMarks(setOf(0, 2, 3))
     }
 
     @Test fun failureAndPendingStatesRemainIndependentAfterRebindAndThemeChange() = onMain {
