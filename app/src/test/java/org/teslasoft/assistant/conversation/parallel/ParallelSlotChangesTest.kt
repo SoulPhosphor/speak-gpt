@@ -5,6 +5,9 @@ import com.google.gson.reflect.TypeToken
 import org.junit.Assert.*
 import org.junit.Test
 import org.teslasoft.assistant.conversation.responsegroups.*
+import org.teslasoft.assistant.conversation.setup.ExperimentalSetup
+import org.teslasoft.assistant.conversation.setup.SetupModel
+import org.teslasoft.assistant.preferences.dto.FavoriteModelObject
 import org.teslasoft.assistant.preferences.MessageBookmarks
 import org.teslasoft.assistant.preferences.ModelBookmarks
 
@@ -60,6 +63,23 @@ class ParallelSlotChangesTest {
             saved[ResponseGroupCodec.KEY] as String, ResponseGroupEdits.interrupted(changed))
         assertTrue(result.removed.isEmpty())
         assertEquals(rows.drop(3), result.messages.drop(3))
+    }
+
+    @Test fun replacementKeepsPrimaryPositionAndDoesNotOverwriteUnrelatedQuickSettings() {
+        val group = ModelBookmarks.group(history()[2])!!
+        val old = group.slots.single { it.slotId == group.primarySlotId }
+        fun model(name: String) = SetupModel(name, old.assignment.endpointProfileId, name,
+            "https://example.org", "/chat", "Bearer", "endpoint",
+            Gson().toJson(FavoriteModelObject(name, old.assignment.endpointProfileId)))
+        val first = model(old.assignment.modelId)
+        val sibling = model("sibling")
+        val setup = ExperimentalSetup(ExperimentalSetup.Mode.PARALLEL, false, listOf(first, sibling), first.id, true)
+        val updated = ParallelSlotChanges.setup(setup, old, model("replacement"))
+        assertEquals(first.id, updated.primaryId)
+        assertEquals(first.id, updated.models.first().id)
+        assertEquals("replacement", updated.models.first().modelId)
+        assertEquals(sibling, updated.models.last())
+        assertEquals(updated, ParallelSlotChanges.setup(updated, old, model("different")))
     }
 
     @Test fun cannotRemoveLastResponseOrMutateLiveGroup() {

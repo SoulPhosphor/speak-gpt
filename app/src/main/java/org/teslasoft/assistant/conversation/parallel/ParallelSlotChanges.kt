@@ -25,6 +25,7 @@ internal object ParallelSlotChanges {
         } })
         val old = group.foregroundSlotId
         val parts = group.input.parts.toMutableList()
+        val existing = parts.associateByTo(HashMap()) { it.text to it.attachment }
         val fresh = replacement?.let { selected ->
             require(group.slots.none { it.assignment.endpointProfileId == selected.assignment.endpointProfileId &&
                 it.assignment.modelId == selected.assignment.modelId })
@@ -34,8 +35,7 @@ internal object ParallelSlotChanges {
                     is ParallelInputPart.Text -> ResponseSnapshotPart(id(), text = part.value)
                     is ParallelInputPart.Attachment -> ResponseSnapshotPart(id(), attachment = part.value)
                 }
-                (parts.firstOrNull { it.text == frame.text && it.attachment == frame.attachment }
-                    ?: frame.also { parts.add(it) }).partId
+                existing.getOrPut(frame.text to frame.attachment) { parts.add(frame); frame }.partId
             }
             val version = ResponseVersion(id(), selected.attribution + mapOf("message" to "",
                 "state" to MessageCompletionState.STREAMING), listOf(ResponseAttempt.pending(now)))
