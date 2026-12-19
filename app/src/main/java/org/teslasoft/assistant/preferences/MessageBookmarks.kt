@@ -14,7 +14,7 @@ object MessageBookmarks {
     const val KEY_NOTES = "bookmarkNotes"
     const val KEY_NUMBER = "bookmarkNumber"
 
-    private val DETAIL_KEYS = listOf(KEY_TITLE, KEY_NOTES, KEY_NUMBER)
+    private val DETAIL_KEYS = listOf(KEY_TITLE, KEY_NOTES, KEY_NUMBER, ModelBookmarks.KEY)
 
     fun isBookmarked(message: Map<String, *>): Boolean =
         message[KEY] == true || message[KEY]?.toString() == "true"

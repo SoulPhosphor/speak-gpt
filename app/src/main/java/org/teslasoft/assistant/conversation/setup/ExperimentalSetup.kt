@@ -27,6 +27,17 @@ data class ExperimentalSetup(
             ?: selected.firstOrNull()?.id
     )
 
+    /** A picker result edits exactly one card. Keep its stable ID and primary selection. */
+    fun selectCard(targetId: String?, selected: SetupModel): ExperimentalSetup {
+        require(models.none { it.id != targetId && it.identity == selected.identity })
+        if (targetId == null) {
+            require(models.size < MAX_MODELS && models.none { it.id == selected.id })
+            return withModels(models + selected)
+        }
+        require(models.any { it.id == targetId })
+        return withModels(models.map { if (it.id == targetId) selected.copy(id = targetId) else it })
+    }
+
     fun withoutModel(id: String): ExperimentalSetup = withModels(models.filterNot { it.id == id })
 
     fun makePrimary(id: String): ExperimentalSetup {
