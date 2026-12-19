@@ -790,12 +790,9 @@ class Librarian private constructor(private val appContext: Context) {
      * Semantic search within a conversation's scope (Stage 3.1/3.2). Returns
      * up to [topK] scored memories, best first.
      *
-     * Complete-set rule (counterplan §10 A.2): semantic ranking runs only
-     * when EVERY eligible candidate has a current vector. A partial index
-     * must never shrink the candidate universe — a newly imported or edited
-     * memory without a vector would silently disappear from retrieval. While
-     * the index is incomplete (or there is no usable model), lexical ranking
-     * covers the complete eligible set instead.
+     * Live search uses keywords for all eligible memories and meaning for
+     * those with a current vector. Only scanner reconciliation falls back
+     * to keywords for the whole set when a vector is missing.
      *
      * [scope] carries the seven-category eligibility context; the gates live
      * in the store query (active status, scope categories, the fiction wall,
@@ -911,18 +908,9 @@ class Librarian private constructor(private val appContext: Context) {
         val candidates = store.activeMemoriesForScope(scope, includeShared = !reconciliation)
         if (candidates.isEmpty()) return emptyList()
 
-        // Context boosts (§12 ladder + selected project + tag hints) are
-        // precomputed here so the ranking functions stay pure and JSON-free.
-        val projectMemoryIds: Set<String> =
-            selectedProjectId?.takeIf { it.isNotBlank() && !scope.isRoleplay }?.let {
-                try { store.memoryIdsForProject(it) } catch (_: Exception) { emptySet() }
-            } ?: emptySet()
-        val queryLower = query.lowercase()
-        val tagsById = candidates.associate { it.memoryId to parseTags(it.tagsJson) }
         val aliasesById: Map<String, List<String>> = try {
             store.activeMemoryTargetNames(scope = scope, includeShared = !reconciliation)
         } catch (_: Exception) { emptyMap() }
-        val recency = freshness(candidates)
 
         val m = ensureModel()
         var vectors: Map<String, ByteArray> = emptyMap()
@@ -955,19 +943,6 @@ class Librarian private constructor(private val appContext: Context) {
             }
         }
         val withVector = candidates.count { vectors.containsKey(it.memoryId) }
-        val corpus = candidates.map { mem ->
-            CorpusMemory(
-                memory = mem,
-                vector = vectors[mem.memoryId]?.let { VectorMath.fromBlob(it) },
-                tags = tagsById[mem.memoryId].orEmpty(),
-                aliases = aliasesById[mem.memoryId].orEmpty(),
-                recency = recency[mem.memoryId] ?: 0.0,
-                boost = retrievalBoost(
-                    mem.scope, projectMemoryIds.contains(mem.memoryId),
-                    tagsById[mem.memoryId].orEmpty(), queryLower
-                ).let { if (reconciliation) reconciliationContextBoost(it) else it }
-            )
-        }
         val embedQuery: () -> FloatArray? = embed@{
             val model = m ?: return@embed null
             try {
@@ -988,10 +963,11 @@ class Librarian private constructor(private val appContext: Context) {
             // the relevance gate and relevance-first ranking (LiveRetrieval).
             // A missing vector removes only that memory from meaning search.
             // Scope, project, tag, and freshness boosts play no part here.
+            val corpus = liveCandidates(candidates, vectors, aliasesById)
             val queryVector = if (withVector > 0) embedQuery() else null
             val configuration = liveConfiguration(store)
             val index = LiveRetrieval.index(
-                corpus.map { LiveRetrieval.Candidate(it.memory, it.vector, it.tags, it.aliases) },
+                corpus,
                 configuration.processing.savedMemory.queryMinTermLength
             )
             val params = configuration.preferences.savedMemory.params
@@ -1005,6 +981,26 @@ class Librarian private constructor(private val appContext: Context) {
                 result.whole.diagnostics.meaningRan, m != null, result.sectionIds))
             detail?.invoke(result, candidates)
             return result.ranked
+        }
+        // Only scanner reconciliation ranks by project, freshness and tag hints.
+        val projectMemoryIds: Set<String> =
+            selectedProjectId?.takeIf { it.isNotBlank() && !scope.isRoleplay }?.let {
+                try { store.memoryIdsForProject(it) } catch (_: Exception) { emptySet() }
+            } ?: emptySet()
+        val queryLower = query.lowercase()
+        val recency = freshness(candidates)
+        val corpus = candidates.map { mem ->
+            val tags = parseTags(mem.tagsJson)
+            CorpusMemory(
+                memory = mem,
+                vector = vectors[mem.memoryId]?.let { VectorMath.fromBlob(it) },
+                tags = tags,
+                aliases = aliasesById[mem.memoryId].orEmpty(),
+                recency = recency[mem.memoryId] ?: 0.0,
+                boost = reconciliationContextBoost(
+                    retrievalBoost(mem.scope, projectMemoryIds.contains(mem.memoryId), tags, queryLower)
+                )
+            )
         }
         val result = searchCore(
             query = query,
@@ -1102,14 +1098,7 @@ class Librarian private constructor(private val appContext: Context) {
             indexFailureCause = t.message ?: t.javaClass.simpleName
             emptyMap()
         }
-        val corpus = candidates.map { mem ->
-            LiveRetrieval.Candidate(
-                mem,
-                vectors[mem.memoryId]?.let { VectorMath.fromBlob(it) },
-                parseTags(mem.tagsJson),
-                aliasesById[mem.memoryId].orEmpty()
-            )
-        }
+        val corpus = liveCandidates(candidates, vectors, aliasesById)
         val loadMillis = (System.nanoTime() - started) / 1_000_000
         var embedMillis = 0L
         val queryVector = if (m != null && vectors.isNotEmpty()) {
@@ -1132,6 +1121,19 @@ class Librarian private constructor(private val appContext: Context) {
         } else LongMessageSearch.Reading.NONE
         return PreparedSearchTest(query, queryVector, corpus, m != null, embedMillis, loadMillis, sections,
             indexFailureCause, configuration.processing)
+    }
+
+    private fun liveCandidates(
+        candidates: List<RetrievableMemory>,
+        vectors: Map<String, ByteArray>,
+        aliasesById: Map<String, List<String>>
+    ): List<LiveRetrieval.Candidate> = candidates.map { mem ->
+        LiveRetrieval.Candidate(
+            mem,
+            vectors[mem.memoryId]?.let { VectorMath.fromBlob(it) },
+            parseTags(mem.tagsJson),
+            aliasesById[mem.memoryId].orEmpty()
+        )
     }
 
     /** tags_json -> list; a garbled column degrades to "no tags", never an error. */

@@ -20,7 +20,7 @@ comments and tests cite its section numbers.
   D-decisions (Part E) and research (Part F). Its status and ordering
   sections are historical. Where it disagrees with this plan, this plan is
   current (M.7).
-- **`rag alteration notes November 14.md`** is a historical record of the
+- **`legacy/rag alteration notes November 14.md`** is a historical record of the
   owner's November 14–16 direction. Everything in it is carried into this
   plan (M.8).
 - **`memory baseline.md`** remains the evidence record for every
@@ -784,7 +784,7 @@ default, not a permanent restriction. In addition:
 | `memory baseline.md` | Evidence for every saved-memory measurement |
 | `conversation_recall_baseline.md` | Created by Step 14 for conversation-recall results (G.16) |
 | `Memory System/dynamic_memory_plan.md` | Reference: saved-memory search design and later saved-memory feature designs, D-decisions, research |
-| `rag alteration notes November 14.md` | Historical record of owner direction, fully carried into this plan |
+| `legacy/rag alteration notes November 14.md` | Historical record of owner direction, fully carried into this plan |
 
 Where settings go on screen is M.11.
 

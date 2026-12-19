@@ -1,5 +1,21 @@
 # Memory Reliability Audit
 
+## Repair Status on December 19, 2026
+
+This audit covers saved memories and conversation recall. The [voice plan](voice-memory-plan-2026-12-14.md) tracks recording, app responsiveness and working memory. See [Part M](conversation_recall_plan.md#part-m-roadmap-status-and-consolidation) for the memory feature roadmap.
+
+| Area | Status | What Changed |
+| --- | --- | --- |
+| Companion access | [#320](https://github.com/SoulPhosphor/speak-gpt/pull/320) merged | The live recall check now excludes linked companions whose participation is set to None. This addresses the listener check described below. |
+| Scanner response | [#321](https://github.com/SoulPhosphor/speak-gpt/pull/321) merged | The scanner distinguishes an empty answer from a malformed or incomplete one before advancing. |
+| Evidence for corrections | [#324](https://github.com/SoulPhosphor/speak-gpt/pull/324) merged | Comparisons use the cited passages so a correction in the middle of a conversation can be considered. |
+| Conflicting facts | [#325](https://github.com/SoulPhosphor/speak-gpt/pull/325) merged | Similarity alone can no longer hide a saved correction when it conflicts with lore. |
+| Live search cost | Included with this update | Live search skips the scanner’s project lookup, freshness sort and tag bonuses. It still searches tags. No phone speedup has been measured. |
+
+**Still open.** Check whether a memory edited to a different subject can keep its old match score. Verify what happens when a record needs a target but has none. Measure search cost with larger collections. The remaining recommendations below are historical proposals. Verify each against current code and approved behavior before changing it.
+
+## Original Findings From December 12
+
 Snapshot of [origin/main](https://github.com/soulphosphor/speak-gpt/tree/2ee311f1ce9000f07632c87db9f94bffcb0edc35) on December 12, 2026. Audit only. Line numbers refer to this snapshot. Findings marked **traced** follow production code, not observed phone failures. Examples are synthetic. Recommendations are not approvals to change behavior.
 
 ## A Scan Can Succeed Without Reading the Answer Correctly
