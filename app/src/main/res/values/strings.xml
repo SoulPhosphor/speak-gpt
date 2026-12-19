@@ -4803,6 +4803,7 @@
     <string name="parallel_allow_image_generation">Allow Image Generation</string>
     <string name="parallel_allow_image_generation_description">When turned on, models will follow global image generation rules.</string>
     <string name="parallel_primary">Primary</string>
+    <string name="parallel_bookmarked">Bookmarked</string>
     <string name="parallel_tab_description">%1$s, %2$s, %3$s. %4$s</string>
     <string name="parallel_generating">Generating…</string>
     <string name="parallel_failed">Response failed. Your other responses are preserved. Regenerate this model to try again.</string>

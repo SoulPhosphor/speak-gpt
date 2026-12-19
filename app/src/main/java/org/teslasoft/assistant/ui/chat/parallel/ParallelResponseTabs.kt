@@ -1,6 +1,10 @@
 package org.teslasoft.assistant.ui.chat.parallel
 
-import android.content.res.ColorStateList
+import android.text.SpannableString
+import android.text.style.BackgroundColorSpan
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
+import org.teslasoft.assistant.preferences.ModelBookmarks
 import android.view.View
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
@@ -47,6 +51,7 @@ internal object ParallelResponseTabs {
         val tabX = if (sameGroup) tabScroll?.scrollX ?: 0 else 0
         tabs.tag = group.groupId
         tabs.removeAllViews()
+        val bookmarks = ModelBookmarks.read(row, group)
         group.slots.forEach { slot ->
             val version = slot.versions.single { it.versionId == slot.foregroundVersionId }
             val state = version.fields["state"].orEmpty()
@@ -67,10 +72,18 @@ internal object ParallelResponseTabs {
                 ViewCompat.setAccessibilityHeading(this, false)
                 contentDescription = root.context.getString(R.string.parallel_tab_description,
                     slot.assignment.label, slot.assignment.endpointProfileId, status(root, state),
-                    if (slot.slotId == group.primarySlotId) root.context.getString(R.string.parallel_primary) else "")
-                if (slot.slotId == group.primarySlotId) {
-                    setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_bookmark_star, 0, 0, 0)
-                    compoundDrawableTintList = ColorStateList.valueOf(currentTextColor)
+                    if (slot.slotId in bookmarks) root.context.getString(R.string.parallel_bookmarked)
+                    else "")
+                if (slot.slotId in bookmarks) {
+                    val background = MaterialColors.getColor(this, com.google.android.material.R.attr.colorTertiaryContainer,
+                        MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary))
+                    val foreground = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnTertiaryContainer,
+                        MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnPrimary))
+                    text = SpannableString(text).apply {
+                        setSpan(BackgroundColorSpan(background), 0, label.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        setSpan(ForegroundColorSpan(foreground), 0, label.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        setSpan(StyleSpan(android.graphics.Typeface.BOLD), 0, label.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
                 }
                 isEnabled = enabled
                 setOnClickListener { browseModel(slot.slotId, slot.foregroundVersionId) }

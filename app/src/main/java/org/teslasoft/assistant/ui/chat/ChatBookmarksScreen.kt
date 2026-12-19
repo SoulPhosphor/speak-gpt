@@ -32,7 +32,7 @@ class ChatBookmarksScreen(
     /** Writes the edits and saves the chat; false when the save failed and nothing changed. */
     private val save: (List<ChatBookmarkList.Edit>) -> Boolean,
     /** Shows the bookmarked message in the chat. */
-    private val goTo: (HashMap<String, Any>) -> Unit
+    private val goTo: (ChatBookmarkList.Entry) -> Unit
 ) {
     private class Row(val entry: ChatBookmarkList.Entry, val view: View, val title: EditText, val notes: EditText) {
         fun edit() = ChatBookmarkList.Edit(entry, title.text.toString(), notes.text.toString())
@@ -90,18 +90,18 @@ class ChatBookmarksScreen(
     private fun goToBookmark(row: Row) {
         if (!dirty()) {
             close()
-            goTo(row.entry.message)
+            goTo(row.entry)
             return
         }
         dialog = ChatBookmarkDialogs.askSaveBeforeLeaving(activity,
             onNo = {
                 close()
-                goTo(row.entry.message)
+                goTo(row.entry)
             },
             onYes = {
                 if (saveNow()) {
                     close()
-                    goTo(row.entry.message)
+                    goTo(row.entry)
                 }
             })
     }
@@ -135,6 +135,12 @@ class ChatBookmarksScreen(
             val title = item.findViewById<EditText>(R.id.chat_bookmark_title)
             val notes = item.findViewById<EditText>(R.id.chat_bookmark_notes)
             title.hint = ChatBookmarkDialogs.defaultTitle(activity, entry.number)
+            entry.model?.let { model ->
+                (item as LinearLayout).addView(android.widget.TextView(activity).apply {
+                    text = model
+                    setTypeface(typeface, android.graphics.Typeface.BOLD)
+                }, 0)
+            }
             title.setText(entry.title)
             notes.setText(entry.notes)
             list.addView(item)
@@ -142,7 +148,9 @@ class ChatBookmarksScreen(
                 item.findViewById<View>(R.id.chat_bookmark_go).setOnClickListener { goToBookmark(row) }
             }
         }
-        val target = rows.firstOrNull { it.entry.message === focus } ?: return
+        val slot = focus?.let { org.teslasoft.assistant.preferences.ModelBookmarks.group(it)?.foregroundSlotId }
+        val target = rows.firstOrNull { it.entry.message === focus && it.entry.slot == slot }
+            ?: rows.firstOrNull { it.entry.message === focus } ?: return
         val scroll = view.findViewById<ScrollView>(R.id.chat_bookmarks_scroll)
         scroll.post { if (page === view) scroll.scrollTo(0, target.view.top) }
     }

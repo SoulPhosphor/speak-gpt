@@ -7849,6 +7849,16 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             else messages.forEachIndexed { index, it -> if (MessageBookmarks.isBookmarked(it)) adapter?.notifyItemChanged(index) }
             bookmarkNavigation?.refresh()
         }
+        override fun showBookmark(entry: org.teslasoft.assistant.ui.chat.ChatBookmarkList.Entry) {
+            val position = messages.indexOfFirst { it === entry.message }
+            if (position < 0) return
+            if (entry.slot != null) {
+                val group = org.teslasoft.assistant.preferences.ModelBookmarks.group(entry.message) ?: return
+                val slot = group.slots.firstOrNull { it.slotId == entry.slot } ?: return
+                if (slot.slotId != group.foregroundSlotId) parallelChat.browse(position, slot.slotId, slot.foregroundVersionId)
+            }
+            bookmarkNavigation?.show(position)
+        }
         override fun showMessage(message: HashMap<String, Any>) {
             val position = messages.indexOfFirst { it === message }
             if (position >= 0) bookmarkNavigation?.show(position)

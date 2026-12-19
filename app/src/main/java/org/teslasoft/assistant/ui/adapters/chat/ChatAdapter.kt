@@ -2715,7 +2715,7 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
             }
             popup.menu.add(
                 0, MENU_MESSAGE_BOOKMARK, 0,
-                if (org.teslasoft.assistant.preferences.MessageBookmarks.isBookmarked(chatMessage))
+                if (org.teslasoft.assistant.preferences.ModelBookmarks.selected(chatMessage))
                     R.string.message_remove_bookmark else R.string.message_bookmark
             )
             // Summary section follows the user bookmark action.
