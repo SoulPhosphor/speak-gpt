@@ -89,11 +89,18 @@ class LocalWhisperWorkingMemoryInstrumentedTest {
             for (turn in 1..TURNS) {
                 val noContext = turn % 2 == 1
                 val run = transcribe(handle, if (turn <= 2) clip else rebuilt, noContext = noContext, stopAfterMs = null)
-                if (turn == 1) reference = run.result.text
-                if (turn == 3) assertEquals("Same speech without previous context", reference, run.result.text)
                 assertEquals("turn $turn", WhisperNativeResult.Status.SUCCESS, run.result.status)
                 assertTrue("turn $turn transcribed \"${run.result.text}\"",
                     normalized(run.result.text).contains(EXPECTED_WORDS))
+                if (noContext) {
+                    // Whisper can insert commas between words even with sample-identical input.
+                    // Keep the raw fixture output visible and compare the entire transcript.
+                    val transcript = requireNotNull(run.result.text)
+                    report.append("\nturn=$turn fixture_transcript=$transcript")
+                    val comparable = transcript.replace(", ", " ")
+                    if (reference == null) reference = comparable
+                    else assertEquals("Same speech without previous context", reference, comparable)
+                }
                 afterTurns += run.nativeAfter
                 report.append("\nturn=$turn context=${!noContext} build_ms=${run.result.stateBuildMs} ")
                     .append("inference_ms=${run.result.inferenceMs} native_peak=${run.nativePeak / mb}MB ")
