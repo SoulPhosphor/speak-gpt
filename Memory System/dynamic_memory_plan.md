@@ -1,17 +1,6 @@
 # Memory Plan: Search Repair, Dates, Fading, and the Standing Briefing
 
-> **Reference document (2026-11-16).** The single authoritative memory
-> development plan is `conversation_recall_plan.md`. Its **Part M** sets the
-> build order and status, holds the Memory Browser provenance design, and
-> lists everything in this document that was superseded (M.7). This
-> document remains the reference for the measured diagnosis and design of
-> saved-memory search (Parts A and B), the designs of later saved-memory
-> features (Part C Phases 2–6 and Part D), the D-decisions (Part E), and
-> research (Part F). Its status, "Next steps", phase order and D.13 order
-> are historical and no longer decide what is built. Screen names and
-> placements here predate the 2026-11-16 reorganization; M.11 of that plan
-> says where each setting goes now. Section numbers are unchanged because
-> code comments cite them.
+> **Design reference.** Start with the [work tracker](../project-plan.md#work-order) and [memory dependencies](../conversation_recall_plan.md#remaining-memory-work). The tracker provides the only step numbers for active work. The original phase IDs below preserve citations. Older schedules do not govern assignments. Check Part E for decisions and M.11 of the memory plan for current settings placement.
 
 **Written 2026-11-08 at the owner's request. Rewritten the same day as one
 step-by-step plan, after a full review for ideas carried over from older
@@ -174,13 +163,7 @@ there (G.9).
   - vector size (step 1.14);
   - the tag test (step 1.15);
   - variety (step 1.16).
-- **Phases 2–6** (Part C), in order:
-  - Phase 2, data control: the view dropdown, Retired, Memory Handling
-    Preferences, and Delete to Retired;
-  - Phase 3, the Always tab and the bring-up setting;
-  - Phase 4, today's date, important dates, and the Dates tab;
-  - Phase 5, fading;
-  - Phase 6, Memory Assistant date proposals.
+- **Part C** contains the designs for data control, dates, scanner suggestions, fading and Always. Use the tracker for the order.
 - **Later features:** the background reviewer, the vibe note, recent-chat
   continuity, the companion journal, and Model Rules adjustments.
 - **Decisions:** Part E says which points the owner decided and which are
@@ -227,18 +210,7 @@ The specific corrections:
 
    Nothing else is needed from the owner for this step.
 3. **Done:** section 3's pull request (#182) is merged.
-4. **Owner and outside reviewers:** read `conversation_recall_plan.md` and
-   correct it.
-5. **Agent:** build step 4A first (owner, 2026-11-11), then the steps in
-   G.16 as the owner assigns them. One step at a time.
-6. **Agent:** build nothing until the owner approves that plan. Then build the
-   stages in G.16, in the order the owner chooses, each as its own pull
-   request with its own tests (G.15, G.19).
-7. **Agent, each when the owner asks for it:** Phase 2 (data control),
-   Phase 3 (the Always tab), Phase 4 (important dates and the Dates tab;
-   settle D55 first), Phase 5 (fading), Phase 6 (Memory Assistant date
-   proposals), then the later features. Before each, show the owner its
-   exact wording, screens, and AI-facing text.
+For current work, use the [tracker](../project-plan.md#work-order). Keep approval of wording, screens and AI instructions with the affected change.
 
 ## How to use this document
 
@@ -1085,46 +1057,11 @@ receives.** It gives the user control and visibility first.
 6. Wording and layout are shown to the owner before each screen is built.
    Appearance follows `ui-style-guide.md`.
 
-## Phase 3: The Always tab and the bring-up setting
+<a id="phase-4-todays-date-and-dates-on-memories"></a>
 
-**Approved design (D.2, D.6, D.12, D16, D46–D48, D52, D53).**
+## Dates on Memories
 
-1. **Database migration** from version 33 adds, for each memory (the
-   database is now at version 34; the version is chosen when the phase is
-   built, M.6):
-   - Always membership and whether it is checked;
-   - the bring-up setting for Always memories, default When it fits;
-   - the Custom condition text.
-
-   Existing memories are not in Always, so what the AI receives does not
-   change.
-2. **The Always tab** in the view dropdown (D.12, D52):
-   - a checkbox on each memory; only checked ones are sent;
-   - a "checked only" view and a running count;
-   - the limit is checked at Save, with the keep-them-all exception;
-   - the row menu returns a memory to a normal memory.
-3. **Memory Handling Preferences** gains the Always limit: default 10, any
-   number allowed, with subtext explaining the cost.
-4. **Sending (D.6):** checked Always memories go with every message as
-   background, under their own limit, never counting against search's
-   limits (D16). Picked memories come first. Search skips memories already
-   sent as Always, so nothing is sent twice.
-5. **The bring-up setting** for Always memories: one dropdown with Only if
-   I bring it up, When it fits, Ask me first, and Custom, which opens a
-   write-in field (D.2). The setting goes to the AI with the memory, in text
-   the owner approves first.
-6. **Memory Search Test screen** shows the Always memories that would be
-   sent.
-7. **Roleplay:** Always memories are not sent in roleplay chats by default
-   (D17).
-8. **Backup, export, restore, and import** carry every new field. Restoring
-   an older backup fills the defaults, never an error. Round-trip tests for
-   each path.
-
-## Phase 4: Today's date and dates on memories
-
-**Approved design (D.3, D.5, D1–D5, D10–D12, D14, D39, D42, D49). The
-guidance text to the AI (D13) is shown to the owner first.**
+**Before building**, resolve D55 and the open items in [Remaining Memory Work](../conversation_recall_plan.md#remaining-memory-work). The following design includes proposals. Part E distinguishes those from approved decisions. Confirm AI instructions and settings before implementing their behavior. Build dates independently of Always.
 
 1. **One date source:** today's date from the phone's calendar, in the
    phone's time zone, date only, never the time of day. Every memory
@@ -1137,25 +1074,23 @@ guidance text to the AI (D13) is shown to the owner first.**
    - the app never sends notifications about dates;
    - relative timing for dated memories ("tomorrow") still reaches the AI
      with date sharing off (D4).
-3. **Time since the last chat** with a companion, in days (D39), under the
+3. **Proposed time since the last chat** with a companion, in days (D39), under the
    same sharing setting.
 4. **Database migration** adds, for each memory:
    - an important date: day and month, an optional year, one-time or
      yearly, and its range of days (D.5);
    - whether it is checked on the Dates tab;
-   - a "past after" date;
-   - the event state: upcoming, happened, or settled (D42);
+   - the approved way to mark a memory as past, without duplicating date fields before D55 is resolved,
+   - event state only as approved under D42. Passing a date never proves the event happened.
    - an internal last-discussed date, used by fading in Phase 5.
 5. **Sending (D.5):** a checked memory whose date is near is sent with every
    message, past every limit, with timing worked out by the app, while the
    Memory Handling Preferences toggle is on. Once it has come up in the
    chat, it is marked "already discussed" (D32). After its event, or after
-   its "past after" date, the AI is told it is in the past, and it leaves
-   Always.
-6. **The bring-up dropdown** also appears on memories with an important
-   date (D48).
+   its approved cutoff, treat the plan as historical. When Always is built, verify removal there as well.
+6. **Permission to raise the topic.** Resolve the date-specific choice in D48. If approved, implement it for dated memories here and let Always reuse it later. Do not build Always just to supply a dropdown.
 7. **The toggle** is added to Memory Handling Preferences, default on.
-8. **Pending review:** an "Event passed" label (D50). If the user does
+8. **Proposed Pending review:** an "Event passed" label (D50). If the user does
    nothing, the passed event is kept as a past event.
 9. **Memory editor:** the optional dates and the range. **Card:** an
    upcoming-date marker.
@@ -1165,9 +1100,30 @@ guidance text to the AI (D13) is shown to the owner first.**
 12. **Backup:** every new field, the toggle, and the date-sharing setting,
     with round-trip tests.
 
-## Phase 5: Fading
+<a id="phase-6-the-memory-assistant-proposes-dates"></a>
 
-**Approved design (D.4, D34, D43, D45, D49, D50).**
+## Scanner Date Suggestions
+
+**Proposed scanner behavior.** Resolve D14 and D33 and approve the prompt before changing extraction. Use the approved date fields and permission rules from the editor. See D.5.
+
+1. Proposals can carry a date and whether it is one-time or yearly. The user
+   sees and edits it in Pending before saving.
+2. **The bring-up setting is shown beside a proposed date,** so the user
+   chooses how it may come up when they accept the date. An anniversary of a
+   loss, for example, can be set to Only if I bring it up (D33).
+3. **Not proposed:** Always, the bring-up setting, and fading stay the
+   user's own choices (D33).
+4. Relative dates ("tomorrow") are worked out from the day the message was
+   sent, using the transcript's turn times, never the day the analysis runs.
+5. Vague timing gets no invented date. Test overnight conversations, unknown source offsets, moved events and yearly dates. Keep temporary plans separate from lasting preferences.
+6. If the Memory Assistant is being changed for another reason at the same
+   time, coordinate the two changes, because they touch the same code.
+
+<a id="phase-5-fading"></a>
+
+## Memory Fading
+
+**Decided.** Fading and reversible retirement are planned. D34, D43 and D49 preserve the user's control. The suggested defaults, times and review labels below are proposals until their individual decisions in Part E are settled.
 
 1. **Fading is an optional choice on each memory,** off unless the user
    turns it on (D.2). It uses the app-wide fade time from Memory Handling
@@ -1186,22 +1142,34 @@ guidance text to the AI (D13) is shown to the owner first.**
 6. **The fade time setting** is added to Memory Handling Preferences.
 7. **Tests** for the timing, long gaps, and reinstating.
 
-## Phase 6: The Memory Assistant proposes dates
+<a id="phase-3-the-always-tab-and-the-bring-up-setting"></a>
 
-**Approved design (D14, D33).** Details: Part D, section D.5.
+## Always Included Memories
 
-1. Proposals can carry a date and whether it is one-time or yearly. The user
-   sees and edits it in Pending before saving.
-2. **The bring-up setting is shown beside a proposed date,** so the user
-   chooses how it may come up when they accept the date. An anniversary of a
-   loss, for example, can be set to Only if I bring it up (D33).
-3. **Not proposed:** Always, the bring-up setting, and fading stay the
-   user's own choices (D33).
-4. Relative dates ("tomorrow") are worked out from the day the message was
-   sent, using the transcript's turn times, never the day the analysis runs.
-5. Vague timing gets no date.
-6. If the Memory Assistant is being changed for another reason at the same
-   time, coordinate the two changes, because they touch the same code.
+**Design references** D.2, D.6, D.12, D16, D46–D48, D52 and D53. Preserve approved decisions and resolve proposals before implementing them.
+
+1. **Database migration.** Check the current schema including dates and fading. Add Always membership and selection using the next version. Reuse existing controls for permission to mention a memory where approved. Add any missing Always fields, including the Custom condition. Preserve dates and existing choices. Existing memories stay outside Always unless selected by the user.
+2. **The Always tab** in the view dropdown (D.12, D52):
+   - a checkbox on each memory; only checked ones are sent;
+   - a "checked only" view and a running count;
+   - the limit is checked at Save, with the keep-them-all exception;
+   - the row menu returns a memory to a normal memory.
+3. **Memory Handling Preferences** gains the Always limit: default 10, any
+   number allowed, with subtext explaining the cost.
+4. **Sending (D.6):** checked Always memories go with every message as
+   background, under their own limit, never counting against search's
+   limits (D16). Picked memories come first. Search skips memories already
+   sent as Always, so nothing is sent twice.
+5. **The bring-up setting** for Always memories: one dropdown with Only if
+   I bring it up, When it fits, Ask me first, and Custom, which opens a
+   write-in field (D.2). The setting goes to the AI with the memory, in text
+   the owner approves first.
+6. **Memory Search Test screen** shows the Always memories that would be
+   sent.
+7. **Roleplay.** Resolve D17 before setting the default. Verify that dates and Always respect the approved behavior.
+8. **Backup, export, restore, and import** carry every new field. Restoring
+   an older backup fills the defaults, never an error. Round-trip tests for
+   each path.
 
 ## Later features (designs; the owner chooses whether and when)
 
@@ -1723,16 +1691,7 @@ use what it is given naturally.
 - nothing requires action; doing nothing leads to the sensible default;
 - renewing is one tap.
 
-**Order, each a separate pull request, foundations first** (historical;
-replaced by M.2 of `conversation_recall_plan.md`):
-1. Carry-over, both send paths, and the memory-use instruction (D41). These
-   are the next pull request.
-2. Data control (Phase 2). This changes no AI behavior.
-3. The Always tab and the bring-up setting (Phase 3).
-4. Today's date and dates on memories (Phase 4).
-5. Fading (Phase 5).
-6. Memory Assistant date proposals (Phase 6), then the later features,
-   including the background reviewer (D51).
+See [Remaining Memory Work](../conversation_recall_plan.md#remaining-memory-work) for dependencies. Dates come before Always. Decisions about the background reviewer and other later features remain separate.
 
 **After these are in place,** revisit how search picks memories, using the
 test screen and the test conversations. Model Rules adjustments come last,

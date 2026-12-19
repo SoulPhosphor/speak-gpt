@@ -61,6 +61,13 @@ class LocalWhisperWorkingMemoryInstrumentedTest {
         assertTrue("The Whisper library did not load", LocalWhisperNative.ensureLoaded())
 
         val clip = readPcm16Wav(clipFile)
+        val audio = RecordingSamples()
+        for (at in clip.indices step 4093) {
+            val block = clip.copyOfRange(at, minOf(at + 4093, clip.size))
+            audio.append(block, block.size)
+        }
+        val rebuilt = kotlinx.coroutines.runBlocking { audio.consolidate() }
+        org.junit.Assert.assertArrayEquals(clip, rebuilt)
         val longClip = clip + ShortArray(16_000) + clip
         val report = StringBuilder()
 
@@ -78,12 +85,22 @@ class LocalWhisperWorkingMemoryInstrumentedTest {
                 .append("pss_loaded=${pssLoaded / 1024}MB")
 
             val afterTurns = ArrayList<Long>()
+            var reference: String? = null
             for (turn in 1..TURNS) {
                 val noContext = turn % 2 == 1
-                val run = transcribe(handle, clip, noContext = noContext, stopAfterMs = null)
+                val run = transcribe(handle, if (turn <= 2) clip else rebuilt, noContext = noContext, stopAfterMs = null)
                 assertEquals("turn $turn", WhisperNativeResult.Status.SUCCESS, run.result.status)
                 assertTrue("turn $turn transcribed \"${run.result.text}\"",
                     normalized(run.result.text).contains(EXPECTED_WORDS))
+                if (noContext) {
+                    // Whisper can insert commas between words even with sample-identical input.
+                    // Keep the raw fixture output visible and compare the entire transcript.
+                    val transcript = requireNotNull(run.result.text)
+                    report.append("\nturn=$turn fixture_transcript=$transcript")
+                    val comparable = transcript.replace(", ", " ")
+                    if (reference == null) reference = comparable
+                    else assertEquals("Same speech without previous context", reference, comparable)
+                }
                 afterTurns += run.nativeAfter
                 report.append("\nturn=$turn context=${!noContext} build_ms=${run.result.stateBuildMs} ")
                     .append("inference_ms=${run.result.inferenceMs} native_peak=${run.nativePeak / mb}MB ")

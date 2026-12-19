@@ -282,12 +282,12 @@ Never write an attribution footer or AI link into GitHub text. If a tool appends
 
 ## 10. Task-specific documentation
 
-Start with the [work tracker and document guide](project-plan.md) for current priorities and open pull requests. Locate any additional specification with repository search and verify that it applies to the current task.
+Use the [work tracker](project-plan.md#work-order) for the next assignment. Use only its step number and plain title in progress reports and handoffs. Technical IDs belong in references. When a major defect interrupts a step, save the exact resume point, handle the defect within the assigned scope and return to the interrupted step. Keep deferred work out of the queue. Locate any additional specification with repository search and verify that it applies to the current task.
 
 | Work | Relevant source |
 | --- | --- |
-| All memory work: saved memories, Memory Browser, Memory Assistant, context assistance, conversation indexing and recall | `conversation_recall_plan.md`, the single authoritative memory development plan: read Part M (build order, status, decisions), G.19, the **assigned** stage or work order, its referenced design sections, and the current source files. Only explicitly approved choices are binding; do not build withdrawn or later-stage proposals. |
-| Background design for saved-memory search and later saved-memory features | `Memory System/dynamic_memory_plan.md`: reference only (design and D-decisions); Part M of the memory development plan sets order and status |
+| All memory work: saved memories, Memory Browser, Memory Assistant, context assistance, conversation indexing and recall | `conversation_recall_plan.md`, the single authoritative memory development plan: read Part M (dependencies, status, decisions), G.19, the **assigned** work order, its referenced design sections, and the current source files. Only explicitly approved choices are binding; do not build withdrawn or later-stage proposals. |
+| Background design for saved-memory search and later saved-memory features | `Memory System/dynamic_memory_plan.md`: reference only (design and D-decisions); Part M of the memory development plan records dependencies and status |
 | UI and theme-ready styles | `ui-style-guide.md` and `ui-style-adoption.md` |
 | Palettes and the Palette Designer | `palette-designer.html` and `ui-style-guide.md`, "Applying a palette from the Palette Designer" |
 | UI redesign | `ui-redesign-plan.md` |

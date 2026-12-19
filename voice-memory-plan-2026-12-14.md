@@ -1,12 +1,104 @@
 # Voice Memory and Hands-Free Transcription Plan
 
-December 14, 2026 · Based on main at `775ccb7` · Investigation and proposed work
+Use the [work tracker](project-plan.md#work-order) for the current step. If investigating a freeze, start with [Fix Screen Freezes](project-plan.md#fix-screen-freezes) and the [backup evidence](#outstanding-backup-interference--december-16-2026). The cause remains open.
 
-## Start Here — December 14, 2026
+**Voice goal.** Start transcribing long recordings while the person speaks. When they stop, finish the remaining audio and return one complete message. Verify accuracy and delay before tuning punctuation. Recording ownership already merged in [#343](https://github.com/SoulPhosphor/speak-gpt/pull/343). Reuse that work.
 
-**Priorities 1–6 have merged.** Start Priority 7 with Phase 2 recording ownership and consolidation. Backup interference remains separate. Continue one repair at a time.
+### Transcribe While Speaking
 
-| Order | Work | Evidence and Decision |
+**Implement incremental local Whisper transcription as the normal path for long recordings.** Support manual dictation and hands free use. Keep short turns fast. A design note, benchmark or prototype alone leaves this item open. Do the following work together where it shares recordings, code and measurements.
+
+**Establish the comparison.** Use the current whole recording path with the same model, settings, device and audio. Include small.en and short, five minute and seven minute speech. Reuse these recordings for accuracy, memory, timing and the later punctuation check. Start with local fixtures. A missing phone measurement limits a device claim and need not delay implementation.
+
+**Protect recording and model access.** Before starting the first early decode, ensure the microphone can keep recording and Whisper can safely own the memory it needs. Verify the release path independently so a failure can be traced. Apply the same protections on fallback.
+
+Check memory before Whisper preloads during recording and again before decoding. SearchModelVoiceYield currently checks at transcription start and uses a 690 MB working estimate for small.en. Account for cold weights, actual audio buffers and competing work without counting loaded weights twice.
+
+Test a simultaneous Gemma load, a live search, manual dictation and hands-free. VoiceMemoryRelief currently loses the result of Librarian's ten-second release wait. Verify actual session closure, handle timeout and close failure explicitly, and keep native shutdown off the screen thread. Preserve captured speech and stop controls. Avoid a second model load while release is pending. Measure retained tokenizer memory separately and verify search returns after a hold.
+
+**Process speech as it arrives.** Feed completed audio blocks to one decoder off the screen thread. Never block microphone reads on transcription. Start with windows around 30 seconds, prefer a nearby pause and cap the wait for a pause during continuous speech. Tune the window and short overlap using measured delay and accuracy. A pause inside a recording must not submit the message.
+
+Track positions in the original samples. Keep the uncertain ending editable until the next window clarifies it. Reconcile only overlapping audio using position and matching words. Preserve intentional repetitions, corrections, names, numbers and negations. Respect previous context settings. Never feed tentative text into another turn. At Stop, include the last read, finish pending audio and reconcile the final words. Only the existing end of turn owner may deliver the completed text once. Preserve draft behavior and auto send settings. Cancel must invalidate queued and running results immediately.
+
+**Bound the work.** Keep the original audio available in memory within existing recording limits for recovery. Queue references to audio ranges with a bounded backlog. Avoid making full copies per window. If decoding falls behind, the phone overheats or another app needs resources, pause new decoding and preserve all unprocessed audio. Resume from a verified boundary or discard tentative text and decode the original recording once if reconciliation is unsafe. Never submit partial results after failure. Release turn resources on completion or cancellation.
+
+**Use the same runs for memory decisions.** Check whether the new path still makes a full extra 16 bit copy. At seven minutes that copy costs about 12.8 MiB and a full native float buffer costs 25.6 MiB. If the copy remains significant, compare feeding blocks directly into the native float buffer in phosphor_whisper_jni.cpp. Verify exact samples, transcript fidelity, peak memory and stop time before adopting it. Skip redundant changes if windowing already removes the cost. Keep native changes independently reviewable.
+
+WhisperIdleRelease keeps weights during hands-free and normally waits five idle minutes afterward. Compare earlier pressure-triggered release after hands-free ends against current behavior. Measure any extra wait on the next turn. Leave active conversations alone. Check retained screens, readback buffers and overlapping work during these runs. Use the existing save benchmark. Investigate whole log reads in EncryptedLogStore only if measurements show a spike. Preserve saved messages and log history. Record negative findings and close those checks without creating extra repair projects.
+
+**Verify the result before enabling it by default.**
+
+| Question | Evidence |
+| --- | --- |
+| Is the wait shorter? | Time from end of speech to complete text, plus Stop to complete text. Separate silence detection, recorder shutdown, unfinished audio at Stop, decoding and final assembly. Compare typical and worst waits in seconds and percentage change against the same whole recordings. Exclude network reply time. |
+| Is speech intact? | Compare both paths against known spoken text. Count missing, extra and replaced words, especially across joins. Include midword cuts, long pauses, uninterrupted speech, repeated phrases, quiet endings and a very short final piece. Inspect meaning changes separately. |
+| Does interruption work? | Force cancellation during a window and during final assembly, immediate restart, decoder failure, overload and fallback. Verify no lost audio, duplicated joins, double sends, stale drafts or broken next turn. |
+| Can the phone sustain it? | Compare peak and settled memory, search availability, heat, battery and game stutter. Try fewer worker threads under matched load. Repeat relevant [interruption checks](#interruption-checks) with Gemma idle, recalling and indexing. Report search delay, keyword fallback and reloads. |
+
+**Decision.** Ship the faster path for long turns when it consistently reduces the wait without material accuracy or reliability loss. Keep whole recording recovery available. If a problem affects only one condition, limit fallback to that condition where safe. Before deferring implementation, try a targeted correction and retest. A valid blocker requires evidence such as reproducible speech loss, unsafe memory pressure, disrupted capture or no meaningful speed gain after tuning. Record the failing case, measurements, attempted fixes and next remedy. Keep transcription open if blocked. Defer purely cosmetic punctuation differences to the punctuation work. Resolve changes in meaning before closing transcription.
+
+### Improve Punctuation
+
+Reuse the recordings and results from transcription while speaking. Locate the first point where punctuation disappears, including joins between windows. Fix the demonstrated cause and rerun the affected accuracy and latency checks. Keep punctuation tuning out of the speed comparison so the cause of any change stays clear.
+
+Compare the same consented test recordings before cleanup, after cleanup and in the submitted message without writing speech to routine logs. Check internal periods separately from final punctuation. Native segments are joined as returned. The cleanup filter removes bracketed material and normalizes whitespace. It does not generally strip periods.
+
+Test conversational speech, pauses mid-sentence, questions, corrections, decimals, initials and long uninterrupted speech. Compare the current settings with a short punctuated example using the existing initial prompt option in a test build. Check for copied prompt words and changed meaning. Score missed and invented boundaries as well as lost words. Never add a period at every pause or chunk boundary.
+
+### Interruption Checks
+
+Use existing automated tests and ordinary use. No dedicated paid sessions. The comparisons below are engineering checks where feasible, not prerequisites for starting confirmed work.
+
+First use the existing memory usage, Whisper performance, system, voice event and error records. Match the time of the interruption to the actual exit time, accounting for the next launch and the age of the last snapshot. Distinguish a missing reply, microphone stop, frozen screen and killed process. Check the existing two-second decode checkpoint in MainApplication. Avoid continuous extra logging, audio retention or collecting the names of other apps.
+
+For a full voice performance study, select representative cases from short, five-minute and seven-minute turns with the app visible, a game on screen and the screen locked. Start with no embedding model. Include game launch during speech, switching back, repeated turns, readback, stopping mid-turn and idle time after hands-free ends. Compare cold and warm starts. Also open logs and long chats without voice to isolate unrelated peaks.
+
+Record the longest and typical wait after speaking, dropped audio, game stutter, heat, battery use over equal sessions, peak and settled memory, and whether the next turn works. Separate the app heap, native allocations, physical footprint and remaining phone memory. If a peak still lacks an activity, propose a small event-based measurement before changing model settings. Android reports the [last sampled footprint](https://developer.android.com/reference/android/app/ApplicationExitInfo#getPss()), which can predate an exit.
+
+## Working Instructions
+
+**Group work by shared risk and evidence.** Continue related authorized work in the same session when practical. Separate commits or pull requests when native memory ownership, search release or transcription changes need independent diagnosis or rollback. Reuse the same baseline. A separate review does not require a new conversation. Check New Chat transitions alongside screen work, G for background overlap, K for storage costs and J after relevant fixes. Keep unrelated investigations off the critical path.
+
+- Fetch the latest `origin/main` and read this file there. Read [the storage checkpoint](chat-storage-and-backup-plan.md) when working with saves, backups or recovery. Verify symbols again and record any intervening fixes before editing. Paths below are relative to app/src/main/java/org/teslasoft/assistant unless stated otherwise.
+- Keep each change focused. Reuse a relevant reproduction or baseline when available. Use synthetic chats, local audio, fake reply flows, dummy credentials and disposable test storage. Never send a paid request or exercise recovery on an owner's files. No additional production logging is assumed.
+- Keep the current Beta identity, existing chat design, encryption, chat and message IDs, scanner evidence and correction protections, draft ownership, cancellation and restore guards. Avoid a bulk rewrite of ChatActivity or ChatSession. Extract a small helper only when the test demonstrates its responsibility.
+- Verify the fix and the affected safeguards using the test scope rules below. List what actually ran, failures, unresolved risks and before/after measurements. Label each finding confirmed, disproved or still open and add the relevant commit. Keep the device, fixture and build comparable. A passing short emulator test cannot establish Pixel performance while gaming.
+
+### Test Scope and Stop Rules
+
+Choose checks for the behavior being changed. Reuse existing Whisper working memory, continuity, capture, idle release and search model yield coverage. Add missing cases for boundaries and fallback. Distinguish tests written, tests run, results and remaining device checks.
+
+- **Start small.** State the symptom, the behavior that must remain intact and the smallest check that can distinguish success from failure. Reuse existing fixtures and results that still cover the code. Extend an existing test when it misses the actual failure. Avoid a second test harness or tests that only check spelling or source layout.
+- **Keep the repair local.** Prefer the smallest change that fixes the cause and preserves existing behavior. Add an abstraction, cache, background worker, dependency or instrumentation only for a specific need demonstrated by the change. Record unrelated discoveries for separate work. An unsafe dependency in the current fix must still be handled.
+- **Expand for a reason.** Run broader checks when a failure points outside the edited path, the changed code is shared, the evidence conflicts, or the consequence warrants it. Save ordering, deletion, encrypted storage, recovery, threading and native model ownership can justify broader failure and interruption tests up front. Preserve required checks and review. There is no fixed test count or time cutoff.
+- **Avoid repeat runs.** Before repeating a check, identify what changed or which uncertainty another run can resolve. For a suspected race, control the event order. For a noisy benchmark, repeat comparable measurements until the decision is supported or report the uncertainty. Diagnose a failure before retrying. A documented infrastructure fault can justify rerunning the affected job. Never rerun an unexplained failure until it happens to pass.
+- **Use GitHub once per ready revision.** Android Checks runs on pull requests into main and again on main after merge. A new push to the same pull request can cancel its current run. Batch related corrections. Use focused checks while editing and reuse the automated results for the final code. Avoid triggering a duplicate full run locally or manually on GitHub without a concrete reason. Let the existing review cover code changes. No Codex review for documentation alone.
+- **Finish.** Diagnose failures on the current revision. Once affected safeguards, required checks and review pass, stop testing. Verify the merge and Beta identity for code changes. GitHub runs checks independently. Never start a session solely to watch a run or duplicate a running job.
+
+| Example Change | Start With | Expand When |
+| --- | --- | --- |
+| Search fingerprint formatting | Exact output compatibility and the existing save benchmark | Encoded bytes differ or indexing behavior changes |
+| Closing a chat during backup | Hold the lock and exercise unlink with no entry, then verify live reply ownership | Link, ownership, rename, deletion or backup consistency changes |
+| Queued save and attachment cleanup | Delay a write, check recovery after interruption and verify successful completion | Shared ordering changes require coverage of retries, superseding saves and affected callers |
+| Documentation only | Inspect the diff, links and preserved text | A referenced command or workflow also changed |
+
+### Record Progress
+
+Update the assigned entry in this document with the date, status, relevant PR or commit, what was verified and what remains uncertain. Keep results separate from proposed work. If the work is still pending, give the exact resume point. Do not mark it complete until verified.
+
+Report the user visible result, measured tradeoffs and what remains in plain English. If work must pause, include the branch, revision, active run link if relevant, what passed and the next substantive action. When a coherent piece ends, give one ready-to-paste next assignment from the [work tracker](project-plan.md#work-order). Never hand off a test wait.
+
+### Outstanding Backup Interference — December 16, 2026
+
+[PR #332](https://github.com/SoulPhosphor/speak-gpt/pull/332), merged at `c29082f`, removed a repeated staging-file scan and delayed automatic restarts of interrupted backups. It did not remove the shared storage lock across the complete history capture. Its recorded phone evidence included nine screen samples with backup active and a 250/256 MB heap peak; the allocator and cause of the observed disruption were not established. Backup-related chat disruption is still reported. Do not treat the prior merged fixes as proof of resolution.
+
+Investigate the remaining interaction of backup capture, chat reads and writes, and memory pressure using existing disposable fixtures. Compare the same chat operations with and without backup activity; distinguish a lock wait from heap pressure or a screen lifecycle problem. Inspect the capture's lock lifetime and consistency requirements before proposing changes. Preserve backup integrity, original data, encryption and current behavior; do not introduce a migration or remove locking as an incidental fix. Reuse #327 and #332 protections and existing evidence. No new diagnostic logging or paid requests are required for the initial investigation.
+
+## Original Evidence and Completed Work
+
+These IDs refer to completed work and earlier investigations. Follow the [work tracker](project-plan.md#work-order) for current assignments.
+
+| Original ID | Work | Evidence and Decision |
 | --- | --- | --- |
 | 1 | [H — Chat close during backup](#h--chat-teardown-and-startup-can-wait-for-recovery-backup) | Complete in [PR #327](https://github.com/SoulPhosphor/speak-gpt/pull/327). |
 | 2 | [I — Model picker freeze](#i--model-catalog-updates-return-to-the-screen-thread) | Complete in [PR #328](https://github.com/SoulPhosphor/speak-gpt/pull/328). See K for provider history measurements. |
@@ -14,7 +106,23 @@ December 14, 2026 · Based on main at `775ccb7` · Investigation and proposed wo
 | 4 | A and B — Message display | Complete in [PR #330](https://github.com/SoulPhosphor/speak-gpt/pull/330) at `cca0a54`. A disappearing window remains a separate symptom. |
 | 5 | C and D — Repeated history reads | Merged in [PR #331](https://github.com/SoulPhosphor/speak-gpt/pull/331) at `14bf951`. Names-only lookups and the combined drawer history snapshot were implemented; do not repeat this work. |
 | 6 | Save benchmark, E and F — Repeated work | Save optimization merged in [#338](https://github.com/SoulPhosphor/speak-gpt/pull/338) at `ab02e1a`. Section E merged in [#339](https://github.com/SoulPhosphor/speak-gpt/pull/339) at `9b8bca2`. Section F merged in [#340](https://github.com/SoulPhosphor/speak-gpt/pull/340) at `26ddd56`. |
-| 7 | Voice phases 2 and 3 | Address recording copies and model coordination separately. Verify model handoff before relying on simultaneous use. |
+| 7 | Recording ownership | Merged in [#343](https://github.com/SoulPhosphor/speak-gpt/pull/343) at `b563ab1`. This change still processes the full recording after Stop. |
+
+### Recording Ownership Regression Coverage
+
+For a related change, follow ChatSession.stopAndTranscribe into LocalWhisperEngine. Verify that a normal stop includes the final microphone read, preserves Bluetooth routing and assembles the recording off the screen thread. Measure recorder shutdown and audio copying separately. This repair alone still leaves Whisper processing the recording after Stop.
+
+Use the tests already added in #343. Check the latest revision before acting on an earlier failure.
+
+| Existing Test | What Must Be Verified |
+| --- | --- |
+| LocalWhisperWorkingMemoryInstrumentedTest | Reassembled samples match exactly. Verify transcript fidelity, repeated decoding, cancellation and memory release through the end of the test. |
+| ChatSessionContinuityInstrumentedTest | Cancel and restart immediately. An old turn cannot close the new recorder, deliver stale words or send a message. |
+| AllocationFootprintInstrumentedTest | Compare the paired seven minute recordings for screen thread time, time until audio is ready, allocation and peak heap. Report regressions as well as gains. |
+
+If transcripts differ, repeat the unchanged input under matched settings to isolate decoder variability. Preserve exact audio checks. Report word changes and punctuation differences separately. Investigate changed meaning and never weaken an assertion just to obtain a pass. Identify physical Bluetooth behavior separately from simulated coverage.
+
+December 14, 2026 · Based on main at `775ccb7` · Later checkpoints retain their own dates.
 
 ### Priority 6 Save Benchmark — December 18, 2026
 
@@ -32,48 +140,7 @@ The save thread allocated 12,525 KB less (36.5%). The sampled process heap varie
 
 See Section F for the verified usage and reply measurements.
 
-### Outstanding Backup Interference — December 16, 2026
-
-[PR #332](https://github.com/SoulPhosphor/speak-gpt/pull/332), merged at `c29082f`, removed a repeated staging-file scan and delayed automatic restarts of interrupted backups. It did not remove the shared storage lock across the complete history capture. Its recorded phone evidence included nine screen samples with backup active and a 250/256 MB heap peak; the allocator and cause of the observed disruption were not established. Backup-related chat disruption is still reported. Do not treat the prior merged fixes as proof of resolution.
-
-Investigate the remaining interaction of backup capture, chat reads and writes, and memory pressure using existing disposable fixtures. Compare the same chat operations with and without backup activity; distinguish a lock wait from heap pressure or a screen lifecycle problem. Inspect the capture's lock lifetime and consistency requirements before proposing changes. Preserve backup integrity, original data, encryption and current behavior; do not introduce a migration or remove locking as an incidental fix. Reuse #327 and #332 protections and existing evidence. No new diagnostic logging or paid requests are required for the initial investigation.
-
-**Alongside related fixes only.** Check the New Chat transition when working on opening screens. Use G for background-work context and K for storage measurements during catalog and chat-read work. Recheck J after relevant fixes. Do not let unresolved measurements stall independent repairs. Punctuation and transcription while listening remain optional experiments after reliability work.
-
-### Test Scope and Stop Rules
-
-**Apply this section to every work item below.** The examples and test names are a menu of evidence for different risks. Select the ones relevant to the assigned change. The priority table is a backlog. Do not take on every row in one session.
-
-- **Start small.** State the symptom, the behavior that must remain intact and the smallest check that can distinguish success from failure. Reuse existing fixtures and results that still cover the code. Extend an existing test when it misses the actual failure. Avoid a second test harness or tests that only check spelling or source layout.
-- **Keep the repair local.** Prefer the smallest change that fixes the cause and preserves existing behavior. Add an abstraction, cache, background worker, dependency or instrumentation only for a specific need demonstrated by the change. Record unrelated discoveries for separate work. An unsafe dependency in the current fix must still be handled.
-- **Expand for a reason.** Run broader checks when a failure points outside the edited path, the changed code is shared, the evidence conflicts, or the consequence warrants it. Save ordering, deletion, encrypted storage, recovery, threading and native model ownership can justify broader failure and interruption tests up front. Preserve required checks and review. There is no fixed test count or time cutoff.
-- **Avoid repeat runs.** Before repeating a check, identify what changed or which uncertainty another run can resolve. For a suspected race, control the event order. For a noisy benchmark, repeat comparable measurements until the decision is supported or report the uncertainty. Diagnose a failure before retrying. A documented infrastructure fault can justify rerunning the affected job. Never rerun an unexplained failure until it happens to pass.
-- **Use GitHub once per ready revision.** Android Checks runs on pull requests into main and again on main after merge. A new push to the same pull request can cancel its current run. Batch related corrections. Use focused checks while editing and reuse the automated results for the final code. Avoid triggering a duplicate full run locally or manually on GitHub without a concrete reason. Let the existing review cover code changes. No Codex review for documentation alone.
-- **Finish.** Once the targeted behavior and affected safeguards are verified, required checks and review are satisfied, and no material failure remains, stop testing. Report evidence and remaining limits. If blocked, record the exact failure, what was tried and the next useful check. If only remote checks remain, follow the repository's handoff rules with a link to the active run. A later agent should resume there.
-
-| Example Change | Start With | Expand When |
-| --- | --- | --- |
-| Search fingerprint formatting | Exact output compatibility and the existing save benchmark | Encoded bytes differ or indexing behavior changes |
-| Closing a chat during backup | Hold the lock and exercise unlink with no entry, then verify live reply ownership | Link, ownership, rename, deletion or backup consistency changes |
-| Queued save and attachment cleanup | Delay a write, check recovery after interruption and verify successful completion | Shared ordering changes require coverage of retries, superseding saves and affected callers |
-| Documentation only | Inspect the diff, links and preserved text | A referenced command or workflow also changed |
-
-### Instructions for the Next Agent
-
-1. Fetch the latest `origin/main` and read this file there. Read [the storage checkpoint](chat-storage-and-backup-plan.md) when working with saves, backups or recovery. Verify symbols again and record any intervening fixes before editing. Paths below are relative to app/src/main/java/org/teslasoft/assistant unless stated otherwise.
-2. Keep each change focused. Reuse a relevant reproduction or baseline when available. Use synthetic chats, local audio, fake reply flows, dummy credentials and disposable test storage. Never send a paid request or exercise recovery on an owner's files. No additional production logging is assumed.
-3. Keep the current Beta identity, existing chat design, encryption, chat and message IDs, scanner evidence and correction protections, draft ownership, cancellation and restore guards. Avoid a bulk rewrite of ChatActivity or ChatSession. Extract a small helper only when the test demonstrates its responsibility.
-4. Verify the fix and the affected safeguards using the scope rules above. List what actually ran, failures, unresolved risks and before/after measurements. Label each finding confirmed, disproved or still open and add the relevant commit. Keep the device, fixture and build comparable. A passing short emulator test cannot establish Pixel performance while gaming.
-
-### End Each Session With a Handoff
-
-Update the assigned entry in this document with the date, status, relevant PR or commit, what was verified and what remains uncertain. Keep results separate from proposed work. If the work is still pending, give the exact resume point. Do not mark it complete until verified.
-
-In the final reply, explain in plain English what changed for someone using the app, any tradeoffs and how confident the evidence is. Recommend **one next task** and rate its technical difficulty **Easy, Moderate or Hard** with a short reason. Explain the risk separately from the difficulty. If this task is unfinished, continuing it takes priority over a new one.
-
-Provide a ready-to-paste prompt for the next session. Include SoulPhosphor/speak-gpt, latest origin/main, the relevant section and code path, the remaining goal, what to preserve, and the smallest useful verification. State what already passed so the next agent can reuse it. Do not assume the owner can translate technical findings into implementation instructions. Keep future work separate from the current assignment.
-
-## Priority Repairs
+## Historical Repair Evidence
 
 ### H — Chat Teardown and Startup Can Wait for Recovery Backup
 
@@ -182,51 +249,8 @@ Reuse [Android Checks on main](https://github.com/SoulPhosphor/speak-gpt/actions
 ### Confirmed Code Findings
 
 1. For save optimization, start with the existing benchmark. SearchableMessageProjection formats every byte of each search fingerprint separately. With 601 eligible rows plus the final fingerprint that means 19,264 formatting operations. An isolated Java 21 comparison of the formatting step produced identical text for all byte values and 602 test digests. It allocated 12,357,856 bytes with general formatting versus 149,296 with direct lowercase hexadecimal conversion. This is cumulative desktop allocation, not an Android savings claim. Test exact fingerprint compatibility and rerun the same Android save measurement before claiming any gain. Preserve encoding, ordering, identifiers, storage and indexing.
-2. The recording copy on the screen thread and the ignored release timeout are confirmed in source. Phase 2 and Phase 3 can proceed independently of new phone logs. Neither finding identifies the cause of a particular exit.
+2. The recording copy on the screen thread and the ignored release timeout are confirmed in source. Both can be addressed independently of new phone logs. Neither finding identifies the cause of a particular exit.
 3. The one-minute sampler keeps a latest snapshot even when the visible log stops after five idle minutes. It distinguishes listening, transcribing, generating a reply and readback. A long decode also schedules a checkpoint two seconds in. WhisperMemoryWorkTest simulates five minutes of status fields. It does not transcribe five minutes of audio. LoggerMemoryKillTest checks process identity and rejects future timestamps. A snapshot may still predate a change of activity.
-
-## Phase 1 — Remaining Evidence for Interruptions
-
-Use existing automated tests and ordinary use. No dedicated paid sessions. The comparisons below are engineering checks where feasible, not prerequisites for starting confirmed work.
-
-First use the existing memory usage, Whisper performance, system, voice event and error records. Match the time of the interruption to the actual exit time, accounting for the next launch and the age of the last snapshot. Distinguish a missing reply, microphone stop, frozen screen and killed process. Check the existing two-second decode checkpoint in MainApplication. Avoid continuous extra logging, audio retention or collecting the names of other apps.
-
-For a full voice performance study, select representative cases from short, five-minute and seven-minute turns with the app visible, a game on screen and the screen locked. Start with no embedding model. Include game launch during speech, switching back, repeated turns, readback, stopping mid-turn and idle time after hands-free ends. Compare cold and warm starts. Also open logs and long chats without voice to isolate unrelated peaks.
-
-Record the longest and typical wait after speaking, dropped audio, game stutter, heat, battery use over equal sessions, peak and settled memory, and whether the next turn works. Separate the app heap, native allocations, physical footprint and remaining phone memory. If a peak still lacks an activity, propose a small event-based measurement before changing model settings. Android reports the [last sampled footprint](https://developer.android.com/reference/android/app/ApplicationExitInfo#getPss()), which can predate an exit.
-
-## Phase 2 — Remove Avoidable Work
-
-- LocalWhisperEngine drains the recording on the screen thread through ChatSession. Detach each completed recording safely and move consolidation off that thread. Then test feeding recorded blocks directly into the single native float buffer in phosphor_whisper_jni.cpp. At seven minutes the extra contiguous 16-bit copy costs about 12.8 MiB. The native float buffer still costs 25.6 MiB. This will not remove the much larger decoder working state.
-- Verify identical samples and transcripts, cancellation, immediate restart, Bluetooth routing and no stale sends. Compare time to stop recording and peak app heap before adopting either change.
-- Use the measured chat-save case above. Investigate whole-log reads in EncryptedLogStore if measurements show a spike. Check retained screens, readback buffers and overlapping work. Preserve log history and saved messages.
-- WhisperIdleRelease keeps weights during hands-free and normally waits five idle minutes afterward. Compare earlier pressure-triggered release after hands-free ends against current behavior. Measure any extra wait on the next turn. Leave active conversations alone.
-
-## Phase 3 — Make Room for EmbeddingGemma
-
-Check memory before Whisper preloads during recording and again before decoding. SearchModelVoiceYield currently checks at transcription start and uses a 690 MB working estimate for small.en. Account for cold weights, actual audio buffers and competing work without counting loaded weights twice.
-
-Test a simultaneous Gemma load, a live search, manual dictation and hands-free. VoiceMemoryRelief currently loses the result of Librarian's ten-second release wait. Verify actual session closure, handle timeout and close failure explicitly, and keep native shutdown off the screen thread. Preserve captured speech and stop controls. Avoid a second model load while release is pending. Measure retained tokenizer memory separately and verify search returns after a hold.
-
-Repeat Phase 1 with Gemma installed but idle, then with active recall and indexing. Report added wait for search, any keyword fallback and model reload frequency. Do not rely on the model picker's memory claim.
-
-## Phase 4 — Investigate Missing Periods Independently
-
-Compare the same consented test recordings before cleanup, after cleanup and in the submitted message without writing speech to routine logs. Check internal periods separately from final punctuation. Native segments are joined as returned. The cleanup filter removes bracketed material and normalizes whitespace. It does not generally strip periods.
-
-Test conversational speech, pauses mid-sentence, questions, corrections, decimals, initials and long uninterrupted speech. Compare the current settings with a short punctuated example using the existing initial prompt option in a test build. Check for copied prompt words and changed meaning. Score missed and invented boundaries as well as lost words. Never add a period at every pause or chunk boundary.
-
-## Phase 5 — Test Transcribing While Listening
-
-Prototype a single decoder working behind the microphone. Try roughly 30–60 seconds at a time, preferring nearby pauses. Keep a short overlap and revise the unfinished ending using later speech. Join by audio position and matching words so intentional repetition survives. Only the existing end-of-turn logic may submit the complete message once.
-
-Prioritize capture. If the game needs processing power or the phone gets hot, stop starting new chunks and finish pending audio after speech ends. Keep original audio available in memory for recovery within the existing recording limits. Isolate provisional text from future turns, preserve previous-context preferences and discard provisional results on cancellation. Never run a second decoder alongside the first.
-
-Measure the remaining audio backlog at the end of speech. Overlap and repeated setup can add work. Earlier decoding can keep high memory use active longer and increase game stutter, heat and battery drain. Compare against whole-turn decoding and a lower worker count under identical game load. Report absolute seconds and percentage differences, including the worst run.
-
-## Decision Before Release
-
-Choose relevant coverage from the existing Whisper working-memory, continuity, capture, idle-release and search-model-yield tests. Reserve phone comparisons for device-specific claims. Reject any lost speech, duplicate submission, broken cancellation or regression in conversation continuity. Report any measurable quality or performance cost before changing defaults. Keep the whole-turn path available if the experiment fails. Address the memory protections independently of the speed experiment.
 
 ## Cross-Feature Audit — December 14, 2026
 
@@ -313,7 +337,6 @@ ChatMessageDeleteInstrumentedTest replayed three separately started calculations
 
 **Limits.** The separate 64-slot relay exercise observed 14,439,895 and 22,991,699 prefix characters at 10,000 pieces. Each observed change can still copy the entire prefix. Reading after every append can still be quadratic. The allocation window excludes relay observation, rendering, usage and storage. Cumulative allocation does not establish peak heap, frame counts, save counts or Pixel speedups. No collection rate or recovery interval changed.
 
-**Next.** Priority 7, Phase 2. Start at ChatSession's stopAndTranscribe call and LocalWhisperEngine.drainBuffer. Measure shutdown and copying separately. Preserve exact samples, cancellation, restart, Bluetooth routing and turn ownership. Keep native changes and Phase 3 model coordination separate until measured.
 
 ### G — Startup, Voice and Backup Overlap
 

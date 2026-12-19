@@ -2224,9 +2224,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         // session alive that the UI lost track of (an orphan), the engine would
         // otherwise refuse this start as "busy" while the orphan keeps holding
         // the mic — the "it opens the mic, flips back, then errors, and then
-        // won't work again" case. cancel() is idempotent and only tears down a
-        // live *capture*; it never touches an in-progress transcription (that
-        // runs with capture already stopped).
+        // won't work again" case. This also cancels any previous collection.
         cancelOwnedWhisper()
         micRecording()
         isRecording = true
@@ -2584,8 +2582,12 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             return
         }
 
-        whisperScope = CoroutineScope(Dispatchers.Main)
-        whisperScope?.launch {
+        val scope = CoroutineScope(Dispatchers.Main)
+        whisperScope = scope
+        scope.launch {
+            fun ownsTurn() = turnToken == whisperTurnToken && !closed &&
+                    ChatSessionRegistry.ownsMicrophone(this@ChatSession)
+            if (!ownsTurn()) return@launch
             setProgressStop {
                 if (isHandsFreeEngaged()) {
                     // In hands-free the red conversation button is hidden behind
@@ -2615,6 +2617,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 val activeModel = preferences?.getActiveLocalWhisperModel().orEmpty()
                 val transcription = LocalWhisperEngine.get()
                     .stopAndTranscribe(this@ChatSession, activeModel) { phase ->
+                        if (!ownsTurn()) return@stopAndTranscribe
                         // Surface progress in the input hint so the user can see
                         // whether they're waiting on the model load or the actual
                         // transcription (key for diagnosing the larger models).
@@ -2623,13 +2626,9 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                             LocalWhisperEngine.Phase.TRANSCRIBING -> getString(R.string.hint_transcribing)
                         }
                     }
-                if (turnToken != whisperTurnToken) {
-                    // A stop fired while we were transcribing (e.g. the hands-free
-                    // stop button tapped during transcription). The transcript is
-                    // stale: don't submit it or start a reply/readback, and settle
-                    // the UI so the conversation button drops its red hands-free
-                    // look now instead of only on a second tap.
-                    restoreUIState()
+                // A replacement recording also owns the controls. Never reset it.
+                if (!ownsTurn()) {
+                    if (whisperScope === scope && !isRecording && !closed) restoreUIState()
                     return@launch
                 }
                 when (transcription) {
@@ -2638,8 +2637,9 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                     is LocalWhisperTranscription.Failed -> handleLocalWhisperFailure(transcription.failure)
                 }
             } catch (_: CancellationException) {
-                restoreUIState()
+                if (whisperScope === scope && !isRecording && !closed) restoreUIState()
             } catch (e: Exception) {
+                if (!ownsTurn()) return@launch
                 // Hands-free: a throwing transcription must not strand the
                 // loop. restoreUIState() alone left HandsFreeService and any
                 // Bluetooth mic route up while the mic never reopened — with

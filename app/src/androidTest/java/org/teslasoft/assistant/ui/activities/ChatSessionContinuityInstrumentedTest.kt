@@ -17,6 +17,7 @@
 package org.teslasoft.assistant.ui.activities
 
 import android.app.Notification
+import kotlinx.coroutines.launch
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
@@ -440,6 +441,37 @@ class ChatSessionContinuityInstrumentedTest {
         assertFalse(onMain { session.handsFreeMode })
         assertNull(onMain { session.pendingSpeak })
         assertEquals(2, stored(chat).size)
+    }
+
+    @Test fun cancelledCollectionCannotCloseTheReplacementRecorderOrSubmit() {
+        val running = session(storedChat())
+        val engine = org.teslasoft.assistant.stt.LocalWhisperEngine.get()
+        val delivered = AtomicBoolean()
+        ActivityScenario.launch(MemoryControlsActivity::class.java).use {
+            try {
+                val collection = onMain {
+                    ChatSessionRegistry.microphoneWanted(running)
+                    assertTrue(engine.startRecording(context = app))
+                    // Enter shutdown now, then cancel and replace before Main can resume the join/copy.
+                    val job = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch(
+                        start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED
+                    ) {
+                        engine.stopAndTranscribe(app, "")
+                        delivered.set(true)
+                    }
+                    running.cancelOwnedWhisper()
+                    assertTrue(engine.startRecording(context = app))
+                    job
+                }
+                waitFor("cancelled collection finishes") { collection.isCompleted }
+                assertTrue(collection.isCancelled)
+                assertFalse(delivered.get())
+                assertTrue(engine.isRecording())
+                assertTrue(onMain { ChatSessionRegistry.ownsMicrophone(running) })
+            } finally {
+                onMain { running.cancelOwnedWhisper() }
+            }
+        }
     }
 
     @Test fun stoppingAndClosingAnotherChatNeverCancelsTheOwnedWhisperCapture() {

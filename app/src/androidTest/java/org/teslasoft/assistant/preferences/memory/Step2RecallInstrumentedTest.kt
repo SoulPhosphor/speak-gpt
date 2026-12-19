@@ -132,8 +132,8 @@ class Step2RecallInstrumentedTest {
     }
 
     private fun sectionVector(sim: Double) = floatArrayOf(sim.toFloat(), 0f, sqrt(1 - sim * sim).toFloat())
-    private fun add(id: String, text: String, vector: FloatArray, importance: Int = 0) {
-        store.insertMemory(MemoryRecord(id, "global", text, null, "[]", importance,
+    private fun add(id: String, text: String, vector: FloatArray, importance: Int = 0, tagsJson: String = "[]") {
+        store.insertMemory(MemoryRecord(id, "global", text, null, tagsJson, importance,
             emptyList(), emptyList(), emptyList(), emptyList(), null, "[]", "2026-01-01T00:00:00Z",
             null, "active", null, emptyList(), emptyList(), emptyList()))
         store.upsertEmbedding(id, RetrievalDocument.effectiveKey(fake.tag), VectorMath.toBlob(vector))
@@ -202,6 +202,17 @@ class Step2RecallInstrumentedTest {
         assertEquals(listOf("whole"), send()!!.memoryIds)
         assertEquals(2, fake.sectionCalls)
         assertEquals(1, Regex("test broken model").findAll(logSince(before)).count())
+    }
+
+    @Test fun tagOnlyMatchSurvivesBothLiveAndScannerKeywordSearch() {
+        add("tagged", "An old notebook", whole, tagsJson = """["kingfisher"]""")
+        model(null)
+        val scope = RetrievalScope(null, null, null, null)
+        val turn = librarian.searchTurn(scope, "kingfisher", 5)
+        assertTrue(turn.ranked.any { it.memory.memoryId == "tagged" })
+        assertTrue("tagged" in turn.eligible)
+        val matches = librarian.searchForReconciliation(scope, listOf("kingfisher"), 5)
+        assertTrue(matches.any { it.memory.memoryId == "tagged" })
     }
 
     @Test fun queryFailureAndUnavailableModelStillUseKeywords() {
