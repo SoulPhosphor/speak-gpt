@@ -23,7 +23,7 @@ class ParallelResponseSelectionTest {
         assertEquals("answer-1-3-1", ParallelResponseSelection.display(reopened)["message"])
         assertEquals(ResponseGroupEdits.usage(original), ResponseGroupEdits.usage(group(reopened)))
         val pending = ParallelResponseSelection.pending(listOf(history()[1], reopened))!!
-        assertFalse(pending.hasDescendants)
+        assertEquals(1, pending.position)
         assertEquals(chosen.slotId, ParallelResponseSelection.adopt(pending.group).primarySlotId)
     }
 
@@ -43,23 +43,44 @@ class ParallelResponseSelectionTest {
         assertNull(ParallelResponseSelection.pending(change.messages))
     }
 
-    @Test fun earlierBrowsingRequiresBranchPermissionBeforeRemovingAnyDescendant() {
+    @Test fun earlierBrowsingIsIgnoredBySendAndExplicitBranchChangesStillRequirePermission() {
         val rows = history()
         val row = rows[2]
         val original = group(row)
         val slot = original.slots[1]
         val browsed = ResponseGroupEdits.install(row, ResponseGroupEdits.browse(original, slot.slotId, slot.canonicalVersionId))
         val history = rows.mapIndexed { index, saved -> if (index == 2) browsed else saved }
-        val pending = ParallelResponseSelection.pending(history)!!
-        assertTrue(pending.hasDescendants)
+        // The fixture already has a different version on display at the tail.
+        val tail = group(history.last())
+        val primary = tail.slots.single { it.slotId == tail.primarySlotId }
+        val unchanged = ResponseGroupEdits.browse(tail, primary.slotId, primary.canonicalVersionId)
+        assertNull(ParallelResponseSelection.pending(history.dropLast(1) + ResponseGroupEdits.install(history.last(), unchanged)))
+        val single = mapOf<String, Any>("isBot" to true, "message" to "single response")
+        assertNull(ParallelResponseSelection.pending(history.dropLast(1) + listOf(single)))
+        assertNull(ParallelResponseSelection.pending(history.dropLast(1)))
+
+        val latest = group(history.last())
+        val chosen = latest.slots[2]
+        val displayed = ResponseGroupEdits.browse(latest, chosen.slotId, chosen.versions.last().versionId)
+        val both = history.dropLast(1) + ResponseGroupEdits.install(history.last(), displayed)
+        val pending = ParallelResponseSelection.pending(both)!!
+        assertEquals(history.lastIndex, pending.position)
+        assertEquals(displayed, pending.group)
+        val change = ResponseGroupHistory.replace("chat", both,
+            ResponseGroupTarget("chat", latest.assistantMessageId, latest.groupId),
+            both.last()[ResponseGroupCodec.KEY] as String, ParallelResponseSelection.adopt(pending.group))
+        assertEquals("answer-2-2-1", change.after["message"])
+        assertEquals(history.dropLast(1), change.messages.dropLast(1))
+        assertNull(ParallelResponseSelection.pending(change.messages))
+
         val target = ResponseGroupTarget("chat", original.assistantMessageId, original.groupId)
         try {
-            ResponseGroupHistory.replace("chat", history, target, browsed[ResponseGroupCodec.KEY] as String, ParallelResponseSelection.adopt(pending.group))
+            ResponseGroupHistory.replace("chat", history, target, browsed[ResponseGroupCodec.KEY] as String, ParallelResponseSelection.adopt(group(browsed)))
             fail("Branch change needs explicit permission")
         } catch (_: IllegalArgumentException) { }
         assertEquals(rows.size, history.size)
         val changed = ResponseGroupHistory.replace("chat", history, target, browsed[ResponseGroupCodec.KEY] as String,
-            ParallelResponseSelection.adopt(pending.group), discardDescendants = true)
+            ParallelResponseSelection.adopt(group(browsed)), discardDescendants = true)
         assertEquals(rows.takeLast(2), changed.removed)
         assertEquals(original.input, group(changed.after).input)
     }
