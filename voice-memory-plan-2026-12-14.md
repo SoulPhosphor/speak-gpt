@@ -4,7 +4,7 @@ December 14, 2026 · Based on main at `775ccb7` · Investigation and proposed wo
 
 ## Start Here — December 14, 2026
 
-**Priorities 1–5 have merged.** **Priority 6 is in progress.** The save benchmark and Section E have merged. Continue with Section F. Backup interference remains separate. Continue one repair at a time.
+**Priorities 1–6 have merged.** Start Priority 7 with Phase 2 recording ownership and consolidation. Backup interference remains separate. Continue one repair at a time.
 
 | Order | Work | Evidence and Decision |
 | --- | --- | --- |
@@ -13,7 +13,7 @@ December 14, 2026 · Based on main at `775ccb7` · Investigation and proposed wo
 | 3 | [Save completion and cleanup](#save-safety--a-queued-save-can-look-like-a-completed-save) | Complete in [PR #329](https://github.com/SoulPhosphor/speak-gpt/pull/329) at `6a5d0b2`. |
 | 4 | A and B — Message display | Complete in [PR #330](https://github.com/SoulPhosphor/speak-gpt/pull/330) at `cca0a54`. A disappearing window remains a separate symptom. |
 | 5 | C and D — Repeated history reads | Merged in [PR #331](https://github.com/SoulPhosphor/speak-gpt/pull/331) at `14bf951`. Names-only lookups and the combined drawer history snapshot were implemented; do not repeat this work. |
-| 6 | Save benchmark, E and F — Repeated work | Save optimization merged in [#338](https://github.com/SoulPhosphor/speak-gpt/pull/338) at `ab02e1a`. Section E merged in [#339](https://github.com/SoulPhosphor/speak-gpt/pull/339) at `9b8bca2`. F remains open. |
+| 6 | Save benchmark, E and F — Repeated work | Save optimization merged in [#338](https://github.com/SoulPhosphor/speak-gpt/pull/338) at `ab02e1a`. Section E merged in [#339](https://github.com/SoulPhosphor/speak-gpt/pull/339) at `9b8bca2`. Section F merged in [#340](https://github.com/SoulPhosphor/speak-gpt/pull/340) at `26ddd56`. |
 | 7 | Voice phases 2 and 3 | Address recording copies and model coordination separately. Verify model handoff before relying on simultaneous use. |
 
 ### Priority 6 Save Benchmark — December 18, 2026
@@ -30,7 +30,7 @@ AllocationFootprintInstrumentedTest.savingALongChat used 601 messages and report
 
 The save thread allocated 12,525 KB less (36.5%). The sampled process heap varied in both directions. No conclusion about peak memory, lock duration, phone latency or backup interference.
 
-**Next — Section F.** In addition to the two success paths below, check a third success path around ChatSession line 5910 and two stop callbacks around 4957 and 5376 with paired calculations. Check saveSettings reconciliation and message identity before removing calls.
+See Section F for the verified usage and reply measurements.
 
 ### Outstanding Backup Interference — December 16, 2026
 
@@ -290,11 +290,30 @@ Previously each observed change called saveSettings, which can serialize and enc
 
 ### F — Repeated Usage Summaries and Long Replies
 
-Two successful completion paths in ChatSession call syncChatProjection and then calculateCost again (around 7354–7362 and 8562–8573). syncChatProjection already calls calculateCost. With a screen attached, ChatActivity.calculateCost launches refreshConversationUsageSummary. Each job copies the message maps before moving work to Dispatchers.Default. If even one qualifying legacy reply lacks usage records, that calculation can tokenize the whole history. Results may complete out of order. Verify whether any intervening save changes the total before removing either call.
+**Verified December 19, 2026.** [PR #340](https://github.com/SoulPhosphor/speak-gpt/pull/340) merged at `26ddd56`. Codex reviewed `58a524c` without findings. [PR checks](https://github.com/SoulPhosphor/speak-gpt/actions/runs/50473644273/job/155740136766) and [main checks](https://github.com/SoulPhosphor/speak-gpt/actions/runs/50476367414/job/155748602950) passed, including the parallel controller suite. Beta publication succeeded and beta-latest matched main at `26ddd56`.
 
-Count launches and peak live snapshots using a long synthetic chat with and without a legacy row. Delay the first calculation and complete the next first. Assert the final summary, cost alerts, section totals and usage records reflect the newest conversation. Preserve the explicit awaited refresh used by the usage screen. No pricing request or live provider is needed.
+**Confirmed duplicate work.** At `d3bb095`, ChatSession lines 5917/5920 (tool follow-up), 7472/7475 (fine tuned) and 8664/8669 (regular) each requested usage through syncChatProjection and again after saveSettings. All reached a third refresh in generateResponseUnsettled's finally at 7665. Saving can reconcile an attached reply and assign permanent IDs used by UsageLogStore.seed. Message numbers do not determine charges. Keep the final refresh after those changes and memory stamping. Cancellation and failure also use that final refresh. Stop callbacks at 4957–4958 and 5383–5384 retain their projection refresh, as does ChatActivity deletion at 8422/8429. Later terminal changes can still require another refresh. Handoff, image, regeneration, other projection and alert refreshes remain independent.
 
-ReplyRun.accept appends to an immutable string on each content piece. Compare the same reply delivered as a whole, 100 pieces and 10,000 small pieces. Measure accumulated copying separately from actual visible binds in A, background snapshots in E and usage work. RequestRelay has a bounded channel. Do not assume all received pieces become displayed frames. Preserve whole responses, partial text, cancellation, tools and handoff. Avoid repeatedly converting a replacement buffer back to a full string on every append.
+ChatActivity shares requests queued before snapshot capture. Later requests can overlap. Only the latest revision for the attached chat publishes sections, tokens, costs and alerts. The usage screen awaits the winning job. Durable log reconciliation and historical charges remain intact. A legacy estimate still needs the preceding text.
+
+| 601 Rows | Separate / Shared Calculations and Peak Snapshots | CL100K Encodes | Input / Output | Known Cost |
+| --- | ---: | ---: | ---: | ---: |
+| 300 recorded replies | 3 / 1 | 0 / 0 | 3,000 / 600 | $6.00 |
+| Same plus a final legacy reply | 3 / 1 | 1,803 / 601 | 3,600 / 601 | $6.00 |
+
+ChatMessageDeleteInstrumentedTest replayed three separately started calculations, holding their snapshots simultaneously, then requested three in one main turn. Single-token rows isolate estimation. Both runs matched. With an older legacy snapshot held, a newer receipt finished first. After release, both waiters and the chat section reflected 301 receipts, 3,010 input, 602 output and $6.02. The test checks the total used for alerts. It does not exercise a warning dialog.
+
+**Confirmed copying.** ReplyRun.accept now appends under a private lock and exposes an immutable string on demand, shared until the next change. Whole replies replace the text. ReplyHandOffInstrumentedTest compared the old concatenation with the new accept path, including lifecycle bookkeeping and a final read. Both Android runs reported identical thread allocations for 10,000 characters.
+
+| Pieces | Old Prefix Characters | Old Bytes | New Bytes | Relay Changes (PR / Main) |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 whole | 0 | 312 | 280 | 1 / 1 |
+| 100 | 505,000 | 2,113,992 | 67,528 | 2 / 35 |
+| 10,000 | 50,005,000 | 212,346,480 | 2,849,104 | 3,328 / 4,559 |
+
+**Limits.** The separate 64-slot relay exercise observed 14,439,895 and 22,991,699 prefix characters at 10,000 pieces. Each observed change can still copy the entire prefix. Reading after every append can still be quadratic. The allocation window excludes relay observation, rendering, usage and storage. Cumulative allocation does not establish peak heap, frame counts, save counts or Pixel speedups. No collection rate or recovery interval changed.
+
+**Next.** Priority 7, Phase 2. Start at ChatSession's stopAndTranscribe call and LocalWhisperEngine.drainBuffer. Measure shutdown and copying separately. Preserve exact samples, cancellation, restart, Bluetooth routing and turn ownership. Keep native changes and Phase 3 model coordination separate until measured.
 
 ### G — Startup, Voice and Backup Overlap
 
