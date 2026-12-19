@@ -8,7 +8,7 @@ Use this page for priorities and unfinished work. Open a linked pull request to 
 
 | Work | Where It Stands | Next Useful Action |
 | --- | --- | --- |
-| **Voice and transcription** | Steps 1–6 merged. [#343](https://github.com/SoulPhosphor/speak-gpt/pull/343) covers recording ownership. [#344](https://github.com/SoulPhosphor/speak-gpt/pull/344) revises the [voice plan](voice-memory-plan-2026-12-14.md). | Finish 7 before 8. Transcribe while speaking in 8, then address punctuation in 9. |
+| **Voice and transcription** | Steps 1–7 merged. [#343](https://github.com/SoulPhosphor/speak-gpt/pull/343) covers recording ownership. [#344](https://github.com/SoulPhosphor/speak-gpt/pull/344) revises the [voice plan](voice-memory-plan-2026-12-14.md). | Next is 8, transcription while speaking. Punctuation follows in 9. |
 | **Saved memory and recall** | Three audit repairs merged. [#345](https://github.com/SoulPhosphor/speak-gpt/pull/345) covers wasted search work and the historical November notes (`rag alteration notes November 14.md`, moving to `legacy/`). | Verify the remaining [retrieval risks](#saved-memory-and-recall) against current code. |
 | **App memory and responsiveness** | Backup interference remains open after [#327](https://github.com/SoulPhosphor/speak-gpt/pull/327) and [#332](https://github.com/SoulPhosphor/speak-gpt/pull/332). Whisper and search can also compete for memory. | Separate [backup delays](#app-memory-and-backup) from voice model use. Coordinate model release with voice step 8. |
 
@@ -17,7 +17,7 @@ Independent work can proceed together. Before editing, check the affected files,
 ## Voice
 
 - [x] Chat closing and model picker freezes [#327](https://github.com/SoulPhosphor/speak-gpt/pull/327) [#328](https://github.com/SoulPhosphor/speak-gpt/pull/328), save safety [#329](https://github.com/SoulPhosphor/speak-gpt/pull/329), message display and history reads [#330](https://github.com/SoulPhosphor/speak-gpt/pull/330) [#331](https://github.com/SoulPhosphor/speak-gpt/pull/331), save and reply efficiency [#338](https://github.com/SoulPhosphor/speak-gpt/pull/338) [#339](https://github.com/SoulPhosphor/speak-gpt/pull/339) [#340](https://github.com/SoulPhosphor/speak-gpt/pull/340).
-- [ ] **7. Finish recording ownership.** Verify the last microphone read, Bluetooth routing, cancellation and immediate restart on [#343](https://github.com/SoulPhosphor/speak-gpt/pull/343). This step still decodes after Stop.
+- [x] **7. Recording ownership.** [#343](https://github.com/SoulPhosphor/speak-gpt/pull/343) merged at `b563ab1`. Preserve final microphone reads, Bluetooth routing, cancellation and immediate restart. Decoding still starts after Stop.
 - [ ] **8. Transcribe while speaking.** Keep capturing during decoding. Compare identical recordings for lost or repeated words, delay after Stop, memory and recovery on the next turn. Preserve the whole recording fallback.
 - [ ] **9. Improve punctuation.** Reuse the same audio. Locate where punctuation changes before adjusting transcription.
 
@@ -34,7 +34,11 @@ Use the [December work order](voice-memory-plan-2026-12-14.md). Until [#344](htt
 | [#289](https://github.com/SoulPhosphor/speak-gpt/pull/289) · [#292](https://github.com/SoulPhosphor/speak-gpt/pull/292) | Live recall is connected and was exercised on an emulator. The optional inspector remains separate. |
 | [#293](https://github.com/SoulPhosphor/speak-gpt/pull/293) · [#295](https://github.com/SoulPhosphor/speak-gpt/pull/295) · [#299](https://github.com/SoulPhosphor/speak-gpt/pull/299) · [#301](https://github.com/SoulPhosphor/speak-gpt/pull/301) | More reliable retrieval, fewer repeated reads, current text checks and scoring changes. Use the [reliability record](conversation_recall_reliability.md) for later adjustments. |
 
-**Recommended checks when assigned.** These are risks from the [December audit](memory-audit.md), not confirmed failures on the latest build. Start with a small synthetic case. Change behavior only after reproducing the problem and checking the intended rule.
+**Recommended first check when assigned.** Follow one invented conversation from scanner draft through approval, restart, retrieval and the actual outgoing request to a mock endpoint. Include a correction, a different speaker and a follow-up where nothing should be recalled. Check the source, wording, owner and current fact at each step. Compare the same input with memory off. Record the first point of failure. Keep this one investigation together.
+
+The [recorded scanner cases](memory%20baseline.md) test processing of saved model outputs. A new extraction from a configured provider and an assessment of its final answer require separate evidence and authorization for any paid calls. For conversation recall, use the app's fresh preference of **3 exchanges** first. Compare **8** on the same cases because the [evaluation](conversation_recall_reliability.md) uses a different default. Preserve user settings.
+
+**Additional checks when relevant.** These are risks from the [December audit](memory-audit.md), not confirmed failures on the latest build. Start with a small synthetic case. Change behavior only after reproducing the problem and checking the intended rule.
 
 - [ ] **Edits and relevance.** Change a carried memory to an unrelated subject. Check whether its previous score still selects it. Preserve genuine short follow-ups and current wording.
 - [ ] **Missing targets.** Follow an unlinked suggestion through approval and search. Check that the user can find it again without widening its visibility.
@@ -82,6 +86,6 @@ Use [Part M](conversation_recall_plan.md#part-m-roadmap-status-and-consolidation
 
 ## Keeping This Page Current
 
-Update the affected row when its priority, dependency or outcome changes. Link the pull request and record the remaining uncertainty in the same work. Keep measurements in their existing evidence files. If work pauses, leave the next substantive action on the pull request. Avoid a new handoff document or a commit for each test update.
+Update the affected row when its priority, dependency or outcome changes. Link the pull request and record the remaining uncertainty in the same work. Keep measurements in their existing evidence files. At a logical stopping point, tell the owner what finished and give one ready-to-paste next assignment with its starting point and completion check. If the series is finished, say so. Keep the next action on this page or the pull request. A pending test alone never needs a handoff.
 
 Archive a superseded work order only after preserving open risks, decisions and exact approved wording. Check references after moving it. Historical instructions never direct a new build, migration or merge. Keep existing acceptance requirements until they are verified or explicitly revised.

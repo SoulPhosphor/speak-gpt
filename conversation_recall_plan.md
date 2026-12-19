@@ -52,7 +52,12 @@ Implementation in this pass:
 - Conversation Recall remains a global opt-in in RAG Active Memory Settings.
   It uses the existing per-chat memory switch, never the scanner switch or
   saved-memory provisioning, and is excluded from Experimental Mode.
-- Maximum Recalled Exchanges originally started at 3. [#293](https://github.com/SoulPhosphor/speak-gpt/pull/293) changed the default to 8 with a 1,200 character cap per snippet. Conversation Recall Space
+- A fresh install uses a maximum of **3 exchanges** when recall is enabled
+  (range 1–10). `Preferences.getConversationRecallMaximumExchanges()` supplies
+  this value through `MemoryConfigurationSettings.kt`. The standalone
+  `ConversationRecallPreferences()` used in recall evaluations defaults to
+  **8**. Report which limit was tested. Preserve explicit user choices.
+  [#293](https://github.com/SoulPhosphor/speak-gpt/pull/293) introduced a 1,200 character cap per snippet. Conversation Recall Space
   starts at 6,000 characters including framing (range 1,000–32,000), entirely
   independent of Memory Space. These use the existing number rows and validation.
   Retrieval still offers up to 10 candidates; assembly applies delivery limits.
