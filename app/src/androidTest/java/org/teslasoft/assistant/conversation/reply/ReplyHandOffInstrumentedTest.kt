@@ -17,6 +17,8 @@
 package org.teslasoft.assistant.conversation.reply
 
 import android.content.Context
+import android.os.Debug
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.CompletableDeferred
@@ -96,6 +98,69 @@ class ReplyHandOffInstrumentedTest {
     )
 
     /** The chat screen's part before it closes: rows it shows and saves. */
+    @Suppress("DEPRECATION")
+    @Test fun longRepliesCopyOnlyWhenObserved() {
+        val run = fixture().run
+        val expected = "x".repeat(10_000)
+        fun allocated(work: () -> Unit): Int {
+            Debug.startAllocCounting()
+            try {
+                Debug.resetThreadAllocSize()
+                work()
+                return Debug.getThreadAllocSize()
+            } finally {
+                Debug.stopAllocCounting()
+            }
+        }
+        for (pieces in listOf(1, 100, 10_000)) {
+            val part = piece(expected.take(expected.length / pieces)).copy(whole = pieces == 1)
+            var old = ""
+            var copied = 0L
+            val before = allocated {
+                repeat(pieces) {
+                    run.noteLifecycleChunk(null, null, part.contentLength, null, null, null)
+                    if (part.whole) old = part.content.orEmpty() else {
+                        old += part.content.orEmpty()
+                        copied += old.length
+                    }
+                }
+            }
+            assertEquals(expected, old)
+            run.accept(piece("").copy(whole = true))
+            val after = allocated {
+                repeat(pieces) { run.accept(part) }
+                check(run.text == expected)
+            }
+            assertTrue(run.text === run.text)
+            // Exercise the bounded relay independently of the allocation window.
+            var changes = 0
+            var observedChars = 0L
+            var last = ""
+            runBlocking {
+                run.relay(flow { repeat(pieces) { emit(part) } }) { it }.collect {
+                    val now = run.text
+                    if (now !== last) {
+                        changes++
+                        observedChars += now.length
+                        last = now
+                    }
+                }
+            }
+            assertEquals(expected, last)
+            assertTrue(changes in 1..pieces)
+            InstrumentationRegistry.getInstrumentation().sendStatus(0, android.os.Bundle().apply {
+                putString("reply_pieces_$pieces", "prefixChars=$copied oldBytes=$before newBytes=$after " +
+                    "relayChanges=$changes observedChars=$observedChars")
+            })
+        }
+        run.accept(piece("whole").copy(whole = true))
+        val partial = run.text
+        run.accept(piece(" + delta"))
+        assertEquals("whole", partial)
+        assertEquals("whole + delta", run.text)
+        run.finishWithScreen()
+    }
+
     private open class ScreenHost(override val model: String, val rows: ArrayList<HashMap<String, Any>>) : ReplyRunHost {
         override val storageUnavailable: Boolean get() = false
         override fun conversationSnapshot(): List<Map<String, Any>> = rows

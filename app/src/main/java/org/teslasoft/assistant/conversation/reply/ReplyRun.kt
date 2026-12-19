@@ -186,9 +186,20 @@ internal class ReplyRun(
     private var keepAliveOwner: org.teslasoft.assistant.conversation.voice.SessionOwner? = null
     @Volatile var handedOff: Boolean = false
 
-    /** The current request's reply text as received so far. */
-    @Volatile var text: String = ""
-        private set
+    // The relay writes on IO. The screen and detached reader can sample
+    // concurrently. Only immutable snapshots cross this lock.
+    private val textLock = Any()
+    private var accumulated: StringBuilder? = null
+    private var observed: String? = ""
+    val text: String
+        get() = synchronized(textLock) {
+            observed ?: checkNotNull(accumulated).toString().also { observed = it }
+        }
+
+    private fun replaceText(value: String) = synchronized(textLock) {
+        accumulated = null
+        observed = value
+    }
 
     /** The current request's tool-call pieces as received so far. */
     @Volatile var toolCalls: StreamedToolCallAssembler = StreamedToolCallAssembler()
@@ -207,16 +218,21 @@ internal class ReplyRun(
         )
         piece.toolCalls.forEach { toolCalls.accept(it.index, it.id, it.name, it.arguments) }
         if (piece.whole) {
-            text = piece.content.orEmpty()
+            replaceText(piece.content.orEmpty())
             state.currentLifecycle?.markNonStreamingResponse()
         } else {
-            piece.content?.let { text += it }
+            val delta = piece.content
+            if (!delta.isNullOrEmpty()) synchronized(textLock) {
+                val buffer = accumulated ?: StringBuilder(observed.orEmpty()).also { accumulated = it }
+                buffer.append(delta)
+                observed = null
+            }
         }
     }
 
     /** Starts a new request phase: no text or tool calls received yet. */
     private fun beginReceiving() {
-        text = ""
+        replaceText("")
         toolCalls = StreamedToolCallAssembler()
     }
 

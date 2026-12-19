@@ -12,6 +12,17 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import java.util.UUID
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import org.teslasoft.assistant.usage.TokenCountSource
+import org.teslasoft.assistant.usage.TokenCounts
+import org.teslasoft.assistant.usage.TokenPricingSnapshot
+import org.teslasoft.assistant.usage.TokenUsageAccounting
+import org.teslasoft.assistant.usage.UsageLogStore
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -115,6 +126,117 @@ class ChatMessageDeleteInstrumentedTest {
         }
         override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) {
             events += "remove $positionStart $itemCount"
+        }
+    }
+
+    @Test fun usageRefreshesShareOneSnapshotAndOnlyTheNewestCanPublish() {
+        storedChat(2)
+        launch().use { scenario ->
+            lateinit var screen: ChatActivity
+            scenario.onActivity { screen = it }
+            val record = TokenUsageAccounting.createRecord(
+                "fixture", "fixture", null, TokenCounts(10, 2, 12), TokenCountSource.PROVIDER_REPORTED,
+                TokenPricingSnapshot(0.001, 0.005, cachingOffered = false)
+            )
+            val records = TokenUsageAccounting.encodeRecords(listOf(record))
+            // Same alternating 600 rows plus one as savingALongChat. Single-token
+            // text makes the legacy prefix and output independently checkable.
+            val rows = ArrayList<HashMap<String, Any>>()
+            repeat(601) { i ->
+                val row = hashMapOf<String, Any>("message" to "x", "isBot" to (i % 2 == 1))
+                if (i % 2 == 1) row[ChatAdapter.KEY_TOKEN_USAGE_RECORDS] = records
+                rows.add(row)
+            }
+            MessageIdentity.ensure(rows)
+            runBlocking {
+                withTimeout(60_000) {
+                    val original = withContext(Dispatchers.Main) {
+                        screen.awaitConversationUsage()
+                        screen.messages.also { screen.messages = rows }
+                    }
+                    val release = CompletableDeferred<Unit>()
+                    val held = CompletableDeferred<Unit>()
+                    val order = java.util.concurrent.CopyOnWriteArrayList<Int>()
+                    try {
+                        suspend fun measure(legacy: Boolean) = withContext(Dispatchers.Main) {
+                            rows.last()["isBot"] = legacy
+                            // Force three independent captures as in the original
+                            // projection, post-save and finally sequence. Hold all
+                            // three until we have counted their distinct snapshots.
+                            val gate = CompletableDeferred<Unit>()
+                            val ready = kotlinx.coroutines.channels.Channel<Int>(3)
+                            screen.usageSnapshotProbe = { snapshot, encoded ->
+                                ready.send(encoded)
+                                gate.await()
+                                check(snapshot.size == 601)
+                            }
+                            var before = 0
+                            val separate = try {
+                                List(3) {
+                                    async { screen.awaitConversationUsage() }.also { before += ready.receive() }
+                                }
+                            } finally {
+                                gate.complete(Unit)
+                            }
+                            val baseline = separate.map { it.await() }
+                            val counts = java.util.concurrent.CopyOnWriteArrayList<Int>()
+                            screen.usageSnapshotProbe = { snapshot, encoded ->
+                                check(snapshot.size == 601)
+                                counts.add(encoded)
+                            }
+                            screen.calculateCost()
+                            screen.calculateCost()
+                            val result = checkNotNull(screen.awaitConversationUsage())
+                            assertTrue(baseline.all { it == result })
+                            val tokens = counts.single()
+                            assertEquals(if (legacy) 601 else 0, tokens)
+                            assertEquals(3 * tokens, before)
+                            assertEquals(legacy, result.groups.any { it.containsEstimatedTokens })
+                            assertEquals(if (legacy) 3600 else 3000, result.totalInputTokens)
+                            assertEquals(if (legacy) 601 else 600, result.totalOutputTokens)
+                            assertEquals(6.0, result.totalCost, 0.00001)
+                            instrumentation.sendStatus(0, android.os.Bundle().apply {
+                                putString("usage_legacy_$legacy", "held=${separate.size} shared=${counts.size} encoded=$before/$tokens " +
+                                    "in=${result.totalInputTokens} out=${result.totalOutputTokens} cost=${result.totalCost}")
+                            })
+                        }
+                        measure(false)
+                        measure(true)
+                        val older = async(Dispatchers.Main) {
+                            screen.usageSnapshotProbe = { snapshot, encoded ->
+                                check(encoded == 601)
+                                held.complete(Unit)
+                                release.await()
+                                check(snapshot.last()[ChatAdapter.KEY_TOKEN_USAGE_RECORDS] == null)
+                                order.add(1)
+                            }
+                            screen.awaitConversationUsage()
+                        }
+                        held.await()
+                        val newer = withContext(Dispatchers.Main) {
+                            rows.last()[ChatAdapter.KEY_TOKEN_USAGE_RECORDS] = records
+                            screen.usageSnapshotProbe = { _, encoded -> check(encoded == 0); order.add(2) }
+                            checkNotNull(screen.awaitConversationUsage())
+                        }
+                        release.complete(Unit)
+                        assertEquals(newer, older.await())
+                        assertEquals(listOf(2, 1), order.toList())
+                        withContext(Dispatchers.Main) {
+                            assertEquals(3010, screen.session.usageIn)
+                            assertEquals(602, screen.session.usageOut)
+                            assertEquals(6.02, newer.totalCost, 0.00001)
+                            assertEquals(newer, screen.session.conversationUsageSections.single().summary)
+                        }
+                        assertEquals(301, UsageLogStore.read(Preferences.getPreferences(app, chatId)).entries.size)
+                    } finally {
+                        release.complete(Unit)
+                        withContext(Dispatchers.Main + kotlinx.coroutines.NonCancellable) {
+                            screen.usageSnapshotProbe = null
+                            screen.messages = original
+                        }
+                    }
+                }
+            }
         }
     }
 
