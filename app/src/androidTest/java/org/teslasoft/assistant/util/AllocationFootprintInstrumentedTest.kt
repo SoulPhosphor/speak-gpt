@@ -29,6 +29,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.teslasoft.assistant.preferences.ChatPreferences
+import org.teslasoft.assistant.preferences.ChatHistoryWriteOrder
 import org.teslasoft.assistant.preferences.ChatStorageHealth
 import org.teslasoft.assistant.preferences.Logger
 import org.teslasoft.assistant.preferences.MessageIdentity
@@ -159,6 +160,19 @@ class AllocationFootprintInstrumentedTest {
         val (allocated, peak) = measure {
             assertEquals(ChatStorageHealth.WriteOutcome.OK,
                 prefs.saveChatHistory(context, id, messages, synchronous = true))
+        }
+        // Separate the caller-side work from the guarded save measured above.
+        // The first pass assigns missing IDs, the next uses the same live rows.
+        repeat(2) { pass ->
+            val start = System.nanoTime()
+            prefs.prepareForSave(context, id, messages)
+            val prepared = System.nanoTime()
+            val rows = messages.filterNot { it["imageConfirmationCard"] == true || it["imageProgressCard"] == true }
+            val filtered = System.nanoTime()
+            val snapshot = ChatHistoryWriteOrder.snapshotOf(rows)
+            val copied = System.nanoTime()
+            assertEquals(messages.size, snapshot.size)
+            report("stream_snapshot_$pass", "prepareNs=${prepared - start} filterNs=${filtered - prepared} copyNs=${copied - filtered}")
         }
         report("allocation_footprint_chat_save",
             "messages=${messages.size} chat_json_chars=$jsonChars " +
