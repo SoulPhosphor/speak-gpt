@@ -4955,7 +4955,6 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                             restoreUIState()
                             saveSettings()
                             syncChatProjection()
-                            calculateCost()
                         }
                     }
 
@@ -5381,7 +5380,6 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                             restoreUIState()
                             saveSettings()
                             syncChatProjection()
-                            calculateCost()
                         }
                     }
 
@@ -5914,10 +5912,9 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         messages[messages.size - 1]["message"] = "$response\n"
         markLastAssistantDone()
         adapter?.notifyItemChanged(messages.size - 1)
-        syncChatProjection()
+        syncChatProjection(refreshUsage = false)
         pronounce(shouldPronounce, response)
         saveSettings()
-        calculateCost()
         summarizerCycle()
         btnMicro?.isEnabled = true
         btnSend?.isEnabled = true
@@ -7469,10 +7466,9 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 markLastAssistantDone()
                 adapter?.notifyReplyChanged()
 
-                syncChatProjection()
+                syncChatProjection(refreshUsage = false)
 
                 saveSettings()
-                calculateCost()
 
                 pronounce(shouldPronounce, response)
 
@@ -7553,7 +7549,6 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 // Skipped by showTerminalFailure itself if a deletion retired
                 // this reply while its usage record was being completed.
                 applyCancelledReplyPlan(plan)
-                calculateCost()
                 runOnUiThread {
                     restoreUIState()
                 }
@@ -7626,7 +7621,6 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             }
 
             saveSettings()
-            calculateCost()
 
             // The provider gave a definite model-not-found answer — the only
             // honest "model no longer available" signal (owner spec, Aug 8 2026,
@@ -7662,6 +7656,8 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 // once with the user's message still in scope — the same
                 // single-funnel property the lorebook relies on.
                 recordTurnMemoryScope()
+                // One terminal refresh for success (including tool follow-ups),
+                // cancellation or failure, after save reconciliation and ID assignment.
                 calculateCost()
                 runOnUiThread {
                     restoreUIState()
@@ -8661,12 +8657,11 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
 
         adapter?.notifyReplyChanged()
 
-        syncChatProjection()
+        syncChatProjection(refreshUsage = false)
 
         pronounce(shouldPronounce, response)
 
         saveSettings()
-        calculateCost()
 
         // The next eligible summarizer cycle (decision 15 + errors doc §3):
         // a completed turn may have pushed a full batch past the window, and
@@ -8817,10 +8812,10 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         }
         return renamed
     }
-    internal fun syncChatProjection() {
+    internal fun syncChatProjection(refreshUsage: Boolean = true) {
         rebuildModelProjection()
         selectionMode?.rebuild(messages)
-        calculateCost()
+        if (refreshUsage) calculateCost()
         refreshPersistentIncludeControls()
         refreshManualCompactionMarker()
         refreshCondensedRegenerationLocks()

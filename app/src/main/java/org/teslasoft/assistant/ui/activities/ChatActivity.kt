@@ -1479,18 +1479,47 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
 
     private val chatUsageAlert by lazy { org.teslasoft.assistant.usage.ChatUsageAlert(this, ::calculateCost) }
 
-    /** Build the usage summary from frozen per-request records. CL100K runs only for
-     * legacy assistant messages that have no durable record; a new
-     * provider-reported turn never reaches the tokenizer. */
+    // Main thread only. Requests in one UI turn share the snapshot taken
+    // after that turn. A change after capture always starts a fresh calculation.
+    private var usageQueued = false
+    private var latestUsage: Job? = null
+    private var usageRevision = 0L
+    internal var usageSnapshotProbe: (suspend (rows: List<Map<String, Any>>, encoded: Int) -> Unit)? = null
+
     internal fun calculateCost() {
-        lifecycleScope.launch { refreshConversationUsageSummary() }
+        lifecycleScope.launch { requestUsageRefresh() }
     }
 
-    private suspend fun refreshConversationUsageSummary(): ConversationUsageSummary {
+    private fun requestUsageRefresh(): Job {
+        if (usageQueued) return checkNotNull(latestUsage)
+        usageQueued = true
+        val revision = ++usageRevision
+        return lifecycleScope.launch(Dispatchers.Main) {
+            usageQueued = false
+            if (session.screen === this@ChatActivity) refreshConversationUsageSummary(revision)
+        }.also { latestUsage = it }
+    }
+
+    // The usage screen must await a fresh calculation. If it lost a race,
+    // follow the winning job before reading the summary and its sections.
+    internal suspend fun awaitConversationUsage(): ConversationUsageSummary? {
+        val id = chatId
+        var job = requestUsageRefresh()
+        while (true) {
+            job.join()
+            if (id != chatId || session.screen !== this) return null
+            if (job === latestUsage) return if (job.isCancelled) null else conversationUsageSummary
+            job = checkNotNull(latestUsage)
+        }
+    }
+
+    private suspend fun refreshConversationUsageSummary(revision: Long) {
         val usageChatId = chatId
         val usagePreferences = preferences
         val snapshot = messages.map { HashMap(it) }
-        val summary = withContext(Dispatchers.Default) {
+        val probe = usageSnapshotProbe
+        val (summary, sections, latestUsageAt) = withContext(Dispatchers.Default) {
+                var encoded = 0
                 val legacyIndexes = snapshot.indices.filter { index ->
                     val message = snapshot[index]
                     message["isBot"] == true && !message.containsKey(ResponseGroupCodec.KEY) &&
@@ -1508,7 +1537,10 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                     snapshot.forEachIndexed { index, message ->
                         val content = message["message"]?.toString().orEmpty()
                         val count = if (content.trim().startsWith("~file:")) 0
-                            else tokenizer.encode(content).size
+                            else {
+                                encoded++
+                                tokenizer.encode(content).size
+                            }
                         if (index in legacyIndexes) {
                             legacyCounts[index] = TokenCounts(prefixTokens, count, prefixTokens + count)
                         }
@@ -1522,7 +1554,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                 // rejected/skipped usage-log append must not make a completed
                 // request disappear from this screen.
                 val log = usagePreferences?.let { UsageLogStore.seed(it, snapshot) }
-                if (log != null && log.seeded) {
+                val result = if (log != null && log.seeded) {
                     Triple(log.summarize(snapshot, estimate), log.sections(snapshot, estimate),
                         log.entries.maxOfOrNull { it.recordedAtMs } ?: 0L)
                 } else {
@@ -1537,17 +1569,19 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                         0L
                     )
                 }
-        }.let { (total, sections, latestUsageAt) ->
-            conversationUsageSections = sections
-            if (chatId == usageChatId) chatUsageAlert.onSummary(usageChatId, total.totalCost, latestUsageAt)
-            total
+                probe?.invoke(snapshot, encoded)
+                result
         }
+        fun current() = revision == usageRevision && chatId == usageChatId && session.screen === this
+        if (!current()) return
+        // Publish the complete set without suspending, including before alert I/O.
+        conversationUsageSections = sections
         conversationUsageSummary = summary
         usageIn = summary.totalInputTokens
         usageOut = summary.totalOutputTokens
         inCost = summary.groups.sumOf { it.inputCost }.toFloat()
         outCost = summary.groups.sumOf { it.outputCost }.toFloat()
-        return summary
+        chatUsageAlert.onSummary(usageChatId, summary.totalCost, latestUsageAt, ::current)
     }
 
     private val speechListener: RecognitionListener
@@ -5022,7 +5056,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
 
     private fun openUsageAndCost() {
         lifecycleScope.launch {
-            val summary = refreshConversationUsageSummary()
+            val summary = awaitConversationUsage() ?: return@launch
             if (isFinishing || isDestroyed) return@launch
             startActivity(
                 Intent(this@ChatActivity, TokenPricingDetailsActivity::class.java)
@@ -8426,7 +8460,6 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         adapter?.notifyDataSetChanged()
         selectionMode.rebuild(messages)
         selectionMode.exit()
-        calculateCost()
         askToRecompactAfterDelete(manualBoundaryBefore)
     }
 

@@ -69,7 +69,10 @@ class ChatUsageAlert(
         dialog?.dismiss()
     }
 
-    suspend fun onSummary(chatId: String, totalCost: Double, latestUsageAt: Long) = mutex.withLock {
+    suspend fun onSummary(
+        chatId: String, totalCost: Double, latestUsageAt: Long, current: () -> Boolean = { true }
+    ) = mutex.withLock {
+        if (!current()) return@withLock
         if (!settings.enabled || chatId.isBlank() || activity.isFinishing || activity.isDestroyed) return@withLock
         if (watchedChatId != chatId) {
             watched?.unregisterOnSharedPreferenceChangeListener(listener)
@@ -84,15 +87,23 @@ class ChatUsageAlert(
         }
         val prefs = watched ?: return@withLock
         val amount = settings.amount.trim()
+        val previous = prefs.getString(LAST_ALERTED_AMOUNT, "")
         if (!ChatUsageAlertPolicy.shouldAlert(
                 settings.enabled, amount, totalCost,
-                prefs.getString(LAST_ALERTED_AMOUNT, "").orEmpty(), settings.amountChangedAt, latestUsageAt
+                previous.orEmpty(), settings.amountChangedAt, latestUsageAt
             )) return@withLock
         // Persist before showing so returning to the chat or restarting cannot repeat it.
         val saved = withContext(Dispatchers.IO) {
             prefs.edit().putString(LAST_ALERTED_AMOUNT, amount).commit()
         }
         if (!saved || activity.isFinishing || activity.isDestroyed) return@withLock
+        if (!current()) {
+            // A newer total won during the commit. Leave it eligible to warn.
+            withContext(Dispatchers.IO) {
+                prefs.edit().putString(LAST_ALERTED_AMOUNT, previous).commit()
+            }
+            return@withLock
+        }
         val actions = activity.layoutInflater.inflate(R.layout.dialog_single_action, null)
         val warning = MaterialAlertDialogBuilder(activity, R.style.App_MaterialAlertDialog)
             .setTitle(R.string.chat_usage_alert_title)
