@@ -225,6 +225,7 @@ class LocalWhisperEngine private constructor() {
     ) {
         val closed = OnceFlag()
         val audio = RecordingSamples()
+        var releaseRouteListener: (() -> Unit)? = null
         var reader: Job? = null
         var stopping = false
     }
@@ -272,6 +273,14 @@ class LocalWhisperEngine private constructor() {
     /** Input-device routing summary from the most recent startRecording (may be
      *  empty when no Context was supplied to choose/route the input). */
     fun lastMicRouteDiagnostics(): String = lastMicRouteDiagnostics
+
+    private fun describeRoute(record: AudioRecord, route: MicRouteSelector.Result, applied: Boolean): String {
+        val actual = runCatching { record.routedDevice }.getOrNull()
+        return "requested ${route.requestedLabel} " +
+            "(Bluetooth headset ${if (route.bluetoothAvailable) "connected" else "not connected"}); " +
+            "communication route before selection ${route.beforeLabel}, active input ${MicRouteSelector.label(actual)}" +
+            if (applied) "" else " (input preference rejected)"
+    }
 
     /**
      * Voice-activity-detection config for hands-free capture. Recreates the
@@ -403,6 +412,7 @@ class LocalWhisperEngine private constructor() {
         )
         if (minBuf <= 0) {
             Log.w(TAG, "AudioRecord.getMinBufferSize returned $minBuf")
+            clearMicRouting()
             return false
         }
         val bufferBytes = minBuf * 4
@@ -416,12 +426,14 @@ class LocalWhisperEngine private constructor() {
             )
         } catch (t: Throwable) {
             Log.w(TAG, "AudioRecord ctor failed", t)
+            clearMicRouting()
             return false
         }
 
         if (record.state != AudioRecord.STATE_INITIALIZED) {
             Log.w(TAG, "AudioRecord not initialized: state=${record.state}")
             record.release()
+            clearMicRouting()
             return false
         }
 
@@ -429,7 +441,7 @@ class LocalWhisperEngine private constructor() {
         // communication device selected above starts/owns the Bluetooth SCO
         // link; this nudges the AudioRecord onto it (best-effort — null/unset
         // just leaves OS default routing).
-        micRoute?.requested?.let { try { record.setPreferredDevice(it) } catch (_: Throwable) {} }
+        val preferenceAccepted = micRoute?.let { MicRouteSelector.applyInput(record, it) }
 
         val capture = ActiveCapture(record, turnNumber, context?.applicationContext, onCaptureError)
         activeCapture = capture
@@ -439,6 +451,7 @@ class LocalWhisperEngine private constructor() {
             Log.w(TAG, "startRecording threw", t)
             record.release()
             activeCapture = null
+            clearMicRouting()
             return false
         }
 
@@ -451,11 +464,21 @@ class LocalWhisperEngine private constructor() {
         // after device here makes "which mic" explicit in the event log, which
         // is the whole point of this line.
         if (micRoute != null) {
-            val after = MicRouteSelector.label(record.routedDevice)
-            lastMicRouteDiagnostics =
-                "requested ${micRoute.requestedLabel} " +
-                "(Bluetooth headset ${if (micRoute.bluetoothAvailable) "connected" else "not connected"}); " +
-                "active input before open ${micRoute.beforeLabel}, after open $after"
+            lastMicRouteDiagnostics = describeRoute(record, micRoute, preferenceAccepted == true)
+            var pendingId = micRoute.pendingOutputId
+            capture.logContext?.let { app ->
+                capture.releaseRouteListener = MicRouteSelector.watch(app) {
+                    synchronized(this@LocalWhisperEngine) {
+                        // A queued callback can outlive stop, cancellation or replacement.
+                        if (activeCapture !== capture || capture.stopping || capture.closed.isClaimed() ||
+                            routeAppContext == null) return@synchronized
+                        val route = MicRouteSelector.selectPreferredInput(app, pendingId)
+                        pendingId = route.pendingOutputId
+                        val applied = MicRouteSelector.applyInput(record, route)
+                        lastMicRouteDiagnostics = describeRoute(record, route, applied)
+                    }
+                }
+            }
         }
 
         val readSize = bufferBytes / 2 // shorts per read
@@ -804,6 +827,8 @@ class LocalWhisperEngine private constructor() {
         error: Pair<CaptureErrorReason, String>? = null
     ): Boolean {
         if (!capture.closed.tryClaim()) return false
+        capture.releaseRouteListener?.invoke()
+        capture.releaseRouteListener = null
         try { capture.record.stop() } catch (_: Throwable) {}
         try { capture.record.release() } catch (_: Throwable) {}
         if (activeCapture === capture) {
@@ -1247,11 +1272,11 @@ private class AudioHealthMonitor(private val record: AudioRecord) {
     // difference between a reassuring note and a misleading "disconnect your
     // headset" hint for a headset the user kept on the whole time.
     private val scoWarmUp: Boolean
-        get() = routeChanged && initialRouteType != AudioDeviceInfo.TYPE_BLUETOOTH_SCO &&
-                currentRouteType == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+        get() = routeChanged && !MicRouteSelector.isHeadset(initialRouteType) &&
+                MicRouteSelector.isHeadset(currentRouteType)
     private val scoDropped: Boolean
-        get() = routeChanged && initialRouteType == AudioDeviceInfo.TYPE_BLUETOOTH_SCO &&
-                currentRouteType != AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+        get() = routeChanged && MicRouteSelector.isHeadset(initialRouteType) &&
+                !MicRouteSelector.isHeadset(currentRouteType)
 
     init {
         // Capture the route at the start of the turn (called right after
@@ -1291,7 +1316,7 @@ private class AudioHealthMonitor(private val record: AudioRecord) {
         val dev = try { record.routedDevice } catch (_: Throwable) { null }
         val id = dev?.id ?: -1
         val label = deviceLabel(dev)
-        if (dev?.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO) bluetoothSeen = true
+        if (dev != null && MicRouteSelector.isHeadset(dev.type)) bluetoothSeen = true
         val type = dev?.type ?: -1
         if (!routeKnown) {
             routeKnown = true

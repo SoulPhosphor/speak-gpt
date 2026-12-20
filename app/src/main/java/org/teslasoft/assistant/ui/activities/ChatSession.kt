@@ -3199,7 +3199,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         val endedChat = chatId
         org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryStore.clearFor(applicationContext, endedChat, sessionId)
         org.teslasoft.assistant.conversation.voice.VoiceMemoryRelief.handsFreeEnded(this)
-        // System Logs records a running conversation ending, and why.
+        // Voice Debug records a running conversation ending, and why.
         if (serviceOwned) {
             org.teslasoft.assistant.util.ResourceDiagnostics.handsFreeEnded(this, reason)
         }

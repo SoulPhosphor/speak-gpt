@@ -59,7 +59,11 @@ object ResourceDiagnostics {
 
     /** Records a running hands-free conversation ending and why. */
     fun handsFreeEnded(context: Context, reason: String) {
-        systemLog(context, "HandsFree", "info", "hands-free ended: reason=$reason | ${state(context)}")
+        // One bounded Voice Debug entry per owned service stop.
+        try {
+            Logger.logAsync(context.applicationContext, "event", "HandsFree", "info",
+                "hands-free ended: reason=$reason | ${state(context)}")
+        } catch (_: Throwable) { /* diagnostics must never disturb the app */ }
     }
 
     private fun state(context: Context): String = fields() + " | " + MemoryDiagnostics.snapshotCompact(context)

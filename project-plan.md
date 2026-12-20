@@ -28,6 +28,10 @@ For an assigned step, read its linked instructions and the [working rules](CLAUD
 - **Fix and verify.** Reproduce the delay or capture a blocking trace before choosing the fix. Compare the same case before and after. Verify input responds, screen and draft survive, and saves and backups stay consistent. Preserve encryption and recovery. Use disposable data. Keep unrelated migration and large post work deferred.
 - **If still open.** Record what was ruled out, the missing evidence and one next diagnostic action. A successful build alone cannot close this report. Request phone evidence only for a gap that cannot be resolved from available tests or traces.
 
+### Voice Repairs During Step 1
+
+Keep [the freeze repair](https://github.com/SoulPhosphor/speak-gpt/pull/347) and the microphone verification separate. Confirm that the Bluetooth headset microphone records when connected before Record and when connected during the same recording. Disconnect, reconnect and stop, then check the next turn. Verify the actual input and saved speech on a phone. Hands-free end details belong in the Voice Debug Log only. Resume Step 1 at the New Chat and drawer checks before advancing the work order.
+
 ## Dates and Memory Behavior
 
 Read the [memory design](conversation_recall_plan.md#remaining-memory-work) for approval details. Existing decisions stand. Recommendations below guide implementation discussions.
