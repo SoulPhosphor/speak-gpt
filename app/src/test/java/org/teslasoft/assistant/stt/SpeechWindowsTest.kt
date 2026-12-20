@@ -17,7 +17,7 @@ class SpeechWindowsTest {
     private fun piece(text: String, vararg times: Int): SpeechWindows.Piece {
         val positions = IntArray(2048)
         Regex("\\S+").findAll(text).forEachIndexed { i, match ->
-            positions[i * 2] = match.range.last + 1
+            positions[i * 2] = text.substring(0,match.range.last + 1).toByteArray(Charsets.UTF_8).size
             positions[i * 2 + 1] = times[i] * 100
         }
         return checkNotNull(SpeechWindows.Piece.from(text, positions, 0))
