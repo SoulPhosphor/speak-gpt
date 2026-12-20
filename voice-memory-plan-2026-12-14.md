@@ -6,6 +6,8 @@ Use the [work tracker](project-plan.md#work-order) for the current step. If inve
 
 ### Transcribe While Speaking
 
+**December 20 phone evidence.** On small.en beam 5, turns 7–9 all recovered from uncertain joins by decoding the full recording. Stop delays were 38.353, 91.537 and 72.365 seconds. A separate cold start failed before decoding with 1,093 MB available against a combined 1,162 MB estimate. A backup warning in the same minute does not establish causation. Check the separate load and decode readings, backup overlap, adjusted joins, quiet starts and whole-turn recovery rate before claiming a speedup. Keep the same speech and compare the delivered words in both modes.
+
 **December 20 implementation and verification record.** Base `e2e5107`. Local capture retains the original PCM blocks. The worker starts at 29 seconds, prefers a quiet end between 26 and 29 seconds and rechecks four seconds of overlap using timed words. Single segment and previous context use whole turns. Uncertain joins discard the draft. The incremental path avoids the extra full PCM and float copies. Whole recovery still needs both. No change to idle release policy.
 
 **Verification in progress.** Unit fixtures cover short, five and seven minute sample streams and scripted joins. Android coverage uses the pinned spoken clip with tiny.en, comparing whole and timed runs. These are not small.en measurements. Inspect the Android run and review before merging. Keep the phone comparison open for matched small.en speech, search contention, settled tokenizer memory, heat, battery, gaming and reload cost. Use the same audio for the later punctuation work. Do not infer a speedup from buffer sizes or count recovery as incremental success.

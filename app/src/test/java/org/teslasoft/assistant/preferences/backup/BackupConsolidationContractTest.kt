@@ -20,8 +20,11 @@ class BackupConsolidationContractTest {
     @Test fun appStartNoLongerRunsTheLegacyMemoryExport() {
         assertFalse(source("app/MainApplication.kt").contains("autoExportIfDue"))
         assertFalse(source("preferences/memory/MemoryExporter.kt").contains("fun autoExportIfDue"))
-        // Automatic Recovery Backups still run as before.
-        assertTrue(source("app/MainApplication.kt").contains("AutoBackupController.runIfDue(this)"))
+        // Keep recovery catch-up, but defer the actual work until the device is idle.
+        val startup = source("app/MainApplication.kt")
+        assertTrue(startup.contains("AutoBackupScheduling.sync(this)"))
+        assertTrue(startup.contains("AutoBackupScheduling.queueOverdue(this)"))
+        assertFalse(startup.contains("AutoBackupController.runIfDue(this)"))
     }
 
     @Test fun memoryRevertUsesEveryBackupSourceAndRestoresMemoryOnly() {

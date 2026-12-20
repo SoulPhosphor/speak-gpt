@@ -36,7 +36,7 @@ object LocalWhisperFailedDialog {
         val actions = LayoutInflater.from(activity).inflate(R.layout.dialog_single_action, null)
         val dialog = MaterialAlertDialogBuilder(activity, R.style.App_MaterialAlertDialog)
             .setTitle(R.string.local_whisper_transcription_failed_title)
-            .setMessage(LocalWhisperFailureReport.messageRes(failure.kind))
+            .setMessage(LocalWhisperFailureReport.messageRes(failure))
             .setView(actions)
             .setCancelable(false)
             .create()

@@ -39,7 +39,6 @@ import org.teslasoft.assistant.preferences.Preferences
 import org.teslasoft.assistant.preferences.RenameJournal
 import org.teslasoft.assistant.preferences.SecurePrefs
 import org.teslasoft.assistant.preferences.StartupHealth
-import org.teslasoft.assistant.preferences.backup.AutoBackupController
 import org.teslasoft.assistant.preferences.backup.AutoBackupScheduling
 import org.teslasoft.assistant.preferences.backup.BackupType
 import org.teslasoft.assistant.preferences.backup.DatabaseHealthState
@@ -355,10 +354,10 @@ class MainApplication : Application() {
                 MemoryLog.log(this, "MemoryStore", "error", "Memory store startup housekeeping failed: ${e.message}")
             }
             try {
-                // Both triggers share the interruption delay and due gate. Chat
-                // capture holds CHAT_LIST_LOCK across the complete history set.
+                // Schedule only. Opening the app must never start a snapshot
+                // or acquire the chat-list lock to catch up an overdue backup.
                 AutoBackupScheduling.sync(this)
-                AutoBackupController.runIfDue(this)
+                AutoBackupScheduling.queueOverdue(this)
             } catch (e: Exception) {
                 MemoryLog.log(this, "AutoBackup", "error", "Automatic backup startup pass failed: ${e.message}")
             }

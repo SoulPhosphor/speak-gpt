@@ -17,7 +17,7 @@ class SpeechWindowsTest {
     private fun piece(text: String, vararg times: Int): SpeechWindows.Piece {
         val positions = IntArray(2048)
         Regex("\\S+").findAll(text).forEachIndexed { i, match ->
-            positions[i * 2] = match.range.last + 1
+            positions[i * 2] = text.substring(0,match.range.last + 1).toByteArray(Charsets.UTF_8).size
             positions[i * 2 + 1] = times[i] * 100
         }
         return checkNotNull(SpeechWindows.Piece.from(text, positions, 0))
@@ -110,5 +110,32 @@ class SpeechWindowsTest {
         assertEquals(30 * second, turn.count)
         assertEquals(693L, VoiceMemoryRelief.requiredMb(690, 0, SpeechWindows.WINDOW))
         assertEquals(1159L, VoiceMemoryRelief.requiredMb(690, 466, SpeechWindows.WINDOW))
+    }
+
+    @Test fun aQuietStartAvoidsCuttingTheFirstWord() = runBlocking {
+        val samples = ShortArray(29*second) { 500 }
+        samples.fill(0, 24*second, 24*second+second/4)
+        val audio = RecordingSamples().apply { append(samples,samples.size) }
+        val session = SpeechWindows()
+        session.process(audio,false) { _,_ -> piece("she saw it coming",25,26,27,28) }
+        assertTrue(session.nextStart in 24*second..24*second+second/4)
+        assertEquals(29*second,session.through)
+    }
+
+    @Test fun alignedWordsCanTolerateOneDriftingEdgeButNeverAChangedWord() = runBlocking {
+        for (word in listOf("can","cannot","can’t")) {
+            val audio = recording(30)
+            val session = SpeechWindows()
+            session.process(audio,false) { _,_ -> piece("Wait. We can do this",1,24,26,27,28) }
+            val text = session.process(audio,true) { _,_ -> piece("We $word do this.",25,26,27,28) }
+            if (word == "can") assertEquals("Wait. We can do this.",text)
+            else assertNull(text)
+        }
+    }
+
+    @Test fun coldLoadAndDecodeUseSeparateReadings() {
+        assertEquals(866L,VoiceMemoryRelief.stageNeedMb(690,466,983040,false,400))
+        assertEquals(696L,VoiceMemoryRelief.stageNeedMb(690,466,983040,true,400))
+        assertTrue(VoiceMemoryRelief.stageNeedMb(690,466,983040,false,700) > 1093)
     }
 }

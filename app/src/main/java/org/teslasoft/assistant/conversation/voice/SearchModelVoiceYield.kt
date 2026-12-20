@@ -42,7 +42,7 @@ class SearchModelVoiceYield(
     /** Whether memory functions are limited now, for the Hands-Free notification. */
     private val limitedChanged: (Boolean) -> Unit
 ) {
-    class Reading(val availableMb: Long, val lowMemory: Boolean)
+    class Reading(val availableMb: Long, val lowMemory: Boolean, val thresholdMb: Long = 0)
 
     private val lock = Any()
     private val handsFree = HashSet<Any>()

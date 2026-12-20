@@ -65,4 +65,13 @@ class LocalWhisperFailureReportTest {
             LocalWhisperFailureReport.handsFreeStopReason(failure(LocalWhisperFailure.Kind.DECODE_FAILED, -8))
         )
     }
+
+    @Test fun pressureBeforeDecodeIsNotANativeException() {
+        val stopped = failure(LocalWhisperFailure.Kind.NATIVE_ERROR).copy(
+            preparationFailure="low-memory-601-need-696-decode")
+        assertEquals(R.string.local_whisper_transcription_failed_memory,
+            LocalWhisperFailureReport.messageRes(stopped))
+        assertFalse(stopped.detail.contains("threw"))
+        assertEquals("low-memory-601-need-696-decode",stopped.outcome)
+    }
 }

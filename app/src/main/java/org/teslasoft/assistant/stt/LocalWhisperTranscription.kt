@@ -102,7 +102,8 @@ data class LocalWhisperFailure(
     val audioMs: Long,
     val decoder: String,
     val stateBuildMs: Long,
-    val turn: Int
+    val turn: Int,
+    val preparationFailure: String? = null
 ) {
     enum class Kind {
         /** The working memory for the run could not be created. */
@@ -119,7 +120,7 @@ data class LocalWhisperFailure(
 
     /** The outcome label used in the diagnostic logs. */
     val outcome: String
-        get() = when (kind) {
+        get() = preparationFailure ?: when (kind) {
             Kind.STATE_BUILD_FAILED -> "state-build-failed"
             Kind.MEMORY_ALLOCATION_FAILED -> "memory-allocation-failed"
             Kind.ABORTED -> "aborted"
@@ -127,9 +128,9 @@ data class LocalWhisperFailure(
             Kind.NATIVE_ERROR -> "native-error-${errorClass ?: "unknown"}"
         }
 
-    /** The technical description written to the Error Log. */
+    /** Technical description for Whisper Performance. */
     val detail: String
-        get() = when (kind) {
+        get() = preparationFailure?.let { "pre-decode check failed: $it" } ?: when (kind) {
             Kind.STATE_BUILD_FAILED -> "whisper_init_state returned null; transcription did not start"
             Kind.MEMORY_ALLOCATION_FAILED ->
                 "whisper_full returned ${whisperCode ?: "?"}: the attention cache could not be allocated"
