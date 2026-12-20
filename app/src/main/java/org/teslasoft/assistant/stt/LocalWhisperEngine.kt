@@ -300,7 +300,7 @@ class LocalWhisperEngine private constructor() {
                         // A brief background spike must not disable the worker for
                         // the entire recording. Only the decoder waits, never capture.
                         while (!final && !capture.stopping &&
-                            capture.audio.count - windows.nextStart <= SpeechWindows.WINDOW * 2 &&
+                            !windows.behind(capture.audio.count) &&
                             problem?.startsWith("low-memory") == true) {
                             pressureRetries++
                             delay(250L * pressureRetries.coerceAtMost(4))

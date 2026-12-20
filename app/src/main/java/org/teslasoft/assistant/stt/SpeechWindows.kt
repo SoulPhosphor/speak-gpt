@@ -54,6 +54,7 @@ internal class SpeechWindows(private val stopping: () -> Boolean = { false }) {
     fun abandon(reason: String) {
         if (failure == null) failure = reason
         previous = null
+        missed = null
         committed.clear()
     }
 
@@ -126,6 +127,7 @@ internal class SpeechWindows(private val stopping: () -> Boolean = { false }) {
             if (relaxed) adjusted++ else exact++
             committed.append(old.text.substring(0, a[first].charStart).trimEnd()).append(' ')
         }
+        previousStart = start
         previous = piece
         through = end
         windows++
@@ -165,7 +167,52 @@ internal class SpeechWindows(private val stopping: () -> Boolean = { false }) {
         return best
     }
 
-    private var repairing = false
+    private var previousStart = 0
+    private class Missed(val piece: Piece, val end: Int)
+    private var missed: Missed? = null
+    private var combining = false
+    private var catchingUp = false
+
+    // A single combined pass can cost two normal decodes. Allow one extra
+    // window of time to catch up, still keeping just one live PCM range.
+    fun behind(count: Int): Boolean {
+        val progress = if (combining) checkNotNull(missed).end else nextStart
+        val limit = if (combining || catchingUp) 3 * WINDOW else 2 * WINDOW
+        return count - progress > limit
+    }
+
+    // The combined decode starts at the previous window's exact audio boundary.
+    // Preserve its entire timed prefix (including the last verified join) and
+    // require a matching suffix from the far side of the disputed overlap.
+    // A clipped opening word may change. Never splice competing versions of
+    // the rest of the phrase, or accept a truncated second half.
+    private fun acceptPair(pair: Piece, right: Missed): Boolean {
+        val left = previous?.marks ?: return false
+        val tail = right.piece.marks
+        val combined = pair.marks
+        val offset = combined.size - tail.size
+        if (left.size < 3 || tail.size < 4 || offset < 0 || offset > left.size ||
+            combined.size <= left.size || tail.last().sample < through) return false
+        fun aligned(a: Word, b: Word) = a.key == b.key &&
+            kotlin.math.abs(a.sample - b.sample) <= SECOND * 3 / 2
+        if (left.indices.any { !aligned(left[it], combined[it]) }) return false
+        if (combined[offset].sample < nextStart - SECOND ||
+            combined[left.size].sample < through - SECOND ||
+            tail[left.size - offset].sample < through - SECOND) return false
+        for (i in tail.indices) {
+            val word = combined[offset + i]
+            if (aligned(tail[i], word)) continue
+            if (i != 0 || tail[i].sample > nextStart + SECOND ||
+                word.sample > nextStart + SECOND || tail[i].key.length >= word.key.length ||
+                !word.key.all { it.isLetter() } || tail[i].key.length < 3 ||
+                tail[i].key == "not" || !word.key.endsWith(tail[i].key)) return false
+        }
+        previous = pair
+        through = right.end
+        windows++
+        return true
+    }
+
     private var deferred = false
 
     fun deferWindow() {
@@ -179,17 +226,25 @@ internal class SpeechWindows(private val stopping: () -> Boolean = { false }) {
             if (!final && stopping()) break
             // Move the left edge back one overlap to get fresh context for a
             // clipped first word. The original overlap must still agree in full.
-            val start = if (repairing) nextStart - OVERLAP else nextStart
+            val pending = missed
+            val start = when {
+                combining -> previousStart
+                pending != null -> nextStart - OVERLAP
+                else -> nextStart
+            }
             val remaining = audio.count - start
-            if (audio.count - nextStart > WINDOW * 2) {
+            // A combined pass can take longer than one window. Check how much
+            // will still be pending after it, without queuing any PCM copies.
+            if (behind(audio.count)) {
                 abandon("backlog")
                 break
             }
-            if (!final && remaining < WINDOW) break
+            if (!final && !combining && remaining < WINDOW) break
             if (final && through == audio.count) break
             if (final && windows == 0) return null
-            val pcm = audio.range(start, start + minOf(WINDOW, remaining))
-            val length = if (remaining > WINDOW || !final) boundary(pcm) else remaining
+            val end = if (combining) checkNotNull(pending).end else start + minOf(WINDOW, remaining)
+            val pcm = audio.range(start, end)
+            val length = if (combining) pcm.size else if (remaining > WINDOW || !final) boundary(pcm) else remaining
             deferred = false
             val piece = decode(if (length == pcm.size) pcm else pcm.copyOf(length), start)
             currentCoroutineContext().ensureActive()
@@ -199,17 +254,32 @@ internal class SpeechWindows(private val stopping: () -> Boolean = { false }) {
                 break
             }
             val before = System.nanoTime()
-            if (accept(piece, start, start + length)) {
-                nextStart = start + overlapStart(pcm, length)
-                repairing = false
-            } else if (failure == null) {
-                // Never guess between competing alignments. Only retry once,
-                // while recording, without committing any part of the failed join.
-                if (!repairing && !final && !stopping() && evidence != "multiple" &&
-                    nextStart >= OVERLAP && audio.count - nextStart <= WINDOW * 2) {
-                    repairing = true
-                } else {
-                    abandon("uncertain-join")
+            val accepted = if (combining) acceptPair(piece, checkNotNull(pending))
+                else accept(piece, start, start + length)
+            when {
+                accepted -> {
+                    nextStart = start + overlapStart(pcm, length)
+                    catchingUp = (combining || catchingUp) && audio.count - nextStart > WINDOW * 2
+                    missed = null
+                    combining = false
+                }
+                failure != null -> break
+                combining || evidence == "multiple" -> abandon("uncertain-join")
+                pending == null && !final && !stopping() && nextStart >= OVERLAP -> {
+                    missed = Missed(piece, start + length)
+                }
+                else -> {
+                    val failed = pending ?: Missed(piece, start + length)
+                    // Do not grow a previous pair into a third window, or
+                    // duplicate the whole recovery when only two windows exist at Stop.
+                    if (failed.end - previousStart > WINDOW * 2 ||
+                        (previousStart == 0 && (final || stopping())) ||
+                        failed.piece.marks.lastOrNull()?.sample?.let { it >= through } != true) {
+                        abandon("uncertain-join")
+                    } else {
+                        missed = failed
+                        combining = true
+                    }
                 }
             }
             assemblyNs += System.nanoTime() - before

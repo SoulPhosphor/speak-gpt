@@ -253,6 +253,14 @@ class LocalWhisperWorkingMemoryInstrumentedTest {
                 checkNotNull(SpeechWindows.Piece.from(text, tokens, offset)) { "Missing window token times" }
             }
             kotlinx.coroutines.runBlocking {
+                // Combined retries cross Whisper's internal 30-second boundary.
+                // Their word positions must still use one original sample clock.
+                val pairStart = 7 * SpeechWindows.SECOND
+                val combined = timed(pcm, pairStart)
+                assertTrue(combined.marks.first().sample >= pairStart)
+                assertTrue("Combined decode lost its final timestamps",
+                    combined.marks.last().sample > pairStart + SpeechWindows.WINDOW)
+                assertTrue(normalized(combined.text).contains(EXPECTED_WORDS))
                 audio.append(pcm, SpeechWindows.WINDOW)
                 windows.process(audio, false, timed)
                 assertEquals(1, windows.windows)

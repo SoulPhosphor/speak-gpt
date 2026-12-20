@@ -266,4 +266,110 @@ class SpeechWindowsTest {
         assertEquals(2, turn.turn)
         assertEquals(5280L, turn.silenceMs)
     }
+
+    // Both normal and shifted reads clip the first word. Only the two-window
+    // pass sees the intact phrase, including the earlier accepted boundary.
+    private fun pairedPiece(start: Int, length: Int, seam: Int, damage: Int? = null): SpeechWindows.Piece {
+        val times = start until start + length
+        val text = times.joinToString(" ") { t ->
+            when {
+                t == damage -> "changed"
+                t == seam && start >= seam - 4 -> "scription"
+                t == seam -> "transcription"
+                else -> "word$t"
+            }
+        }
+        return piece(text, *times.toList().toIntArray())
+    }
+
+    @Test fun pairRepairsOnlyTheNeighborsAndContinuesToTheLastSample() = runBlocking {
+        for (seam in listOf(25, 75)) {
+            val audio = RecordingSamples()
+            val session = SpeechWindows()
+            val calls = mutableListOf<Pair<Int, Int>>()
+            val decode: suspend (ShortArray, Int) -> SpeechWindows.Piece = { pcm, offset ->
+                val start = offset / second
+                val length = pcm.size / second
+                calls.add(start to length)
+                pairedPiece(start, length, seam)
+            }
+            repeat(204) {
+                audio.append(ShortArray(second) { 500 }, second)
+                session.process(audio, false, decode)
+            }
+            val text = session.process(audio, true, decode)
+            assertEquals(pairedPiece(0, 204, seam).text, text)
+            assertEquals(listOf((seam - 25) to 54), calls.filter { it.second > 29 })
+            assertEquals(1, calls.count { it == (0 to 29) })
+            assertEquals(audio.count, session.through)
+        }
+    }
+
+    @Test fun damagedPairMustNeverReplaceTheVerifiedPrefixOrLoseTheTail() = runBlocking {
+        for (damage in listOf(25, 50, 78)) {
+            val audio = recording(54)
+            val session = SpeechWindows()
+            val decode: suspend (ShortArray, Int) -> SpeechWindows.Piece = { pcm, offset ->
+                pairedPiece(offset / second, pcm.size / second, 50,
+                    if (pcm.size > SpeechWindows.WINDOW) damage else null)
+            }
+            session.process(audio, false, decode)
+            audio.append(ShortArray(25 * second) { 500 }, 25 * second)
+            session.process(audio, false, decode)
+            assertEquals("uncertain-join", session.failure)
+            assertNull(session.process(audio, true, decode))
+            assertEquals(79 * second, audio.count)
+        }
+    }
+
+    @Test fun aFailedLastJoinAtStopOnlyReplaysTheLastTwoWindows() = runBlocking {
+        val audio = recording(54)
+        val session = SpeechWindows()
+        session.process(audio, false) { pcm, start -> pairedPiece(start / second, pcm.size / second, 50) }
+        audio.append(ShortArray(16 * second) { 500 }, 16 * second)
+        val calls = mutableListOf<Int>()
+        val text = session.process(audio, true) { pcm, start ->
+            calls.add(start / second)
+            pairedPiece(start / second, pcm.size / second, 50)
+        }
+        assertEquals(listOf(50, 25), calls)
+        assertEquals(pairedPiece(0, 70, 50).text, text)
+    }
+
+    @Test fun speechArrivingDuringThePairIsIncludedWithoutRestarting() = runBlocking {
+        val audio = recording(54)
+        val session = SpeechWindows()
+        var pairs = 0
+        val decode: suspend (ShortArray, Int) -> SpeechWindows.Piece = { pcm, start ->
+            if (pcm.size > SpeechWindows.WINDOW) {
+                pairs++
+                audio.append(ShortArray(60 * second) { 500 }, 60 * second)
+            }
+            pairedPiece(start / second, pcm.size / second, 25)
+        }
+        session.process(audio, false, decode)
+        assertEquals(1, pairs)
+        assertEquals(pairedPiece(0, 114, 25).text, session.process(audio, true, decode))
+        assertEquals(audio.count, session.through)
+    }
+
+    @Test fun cancellingThePairDoesNotPublishIt() = runBlocking {
+        val session = SpeechWindows()
+        val audio = recording(54)
+        val entered = CompletableDeferred<Unit>()
+        val job = launch {
+            session.process(audio, false) { pcm, start ->
+                if (pcm.size > SpeechWindows.WINDOW) {
+                    entered.complete(Unit)
+                    kotlinx.coroutines.awaitCancellation()
+                }
+                pairedPiece(start / second, pcm.size / second, 25)
+            }
+        }
+        kotlinx.coroutines.withTimeout(5000) { entered.await() }
+        job.cancelAndJoin()
+        assertEquals(1, session.windows)
+        assertEquals(29 * second, session.through)
+        assertEquals(54 * second, audio.count)
+    }
 }
