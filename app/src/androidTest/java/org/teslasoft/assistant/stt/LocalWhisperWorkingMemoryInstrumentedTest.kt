@@ -174,6 +174,60 @@ class LocalWhisperWorkingMemoryInstrumentedTest {
     }
 
     /** Lets Java-side garbage that holds native memory go before a reading. */
+    @Test fun recordedSpeechThroughTimedWindowsAndWholeTurn() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val fixtures = File(context.filesDir, "whisper-validation")
+        assertTrue(LocalWhisperNative.ensureLoaded())
+        val clip = readPcm16Wav(File(fixtures, CLIP_FILE))
+        val pcm = clip + ShortArray(16000) + clip + ShortArray(16000) + clip
+        val handle = LocalWhisperNative.initContextNative(File(fixtures, MODEL_FILE).absolutePath)
+        assertNotEquals(0L, handle)
+        try {
+            LocalWhisperNative.clearAbortNative()
+            fun decode(samples: ShortArray, tokens: IntArray?): String {
+                val out = WhisperNativeResult.newOutArray()
+                val text = LocalWhisperNative.transcribeNative(handle, samples, 16000, "en",
+                    true, 5, 0f, true, false, true, "", out, tokens)
+                assertEquals(WhisperNativeResult.Status.SUCCESS, WhisperNativeResult.read(out, text).status)
+                return requireNotNull(text)
+            }
+            val start = android.os.SystemClock.elapsedRealtime()
+            val whole = decode(pcm, null)
+            val baseline = android.os.SystemClock.elapsedRealtime() - start
+            assertTrue(normalized(whole).contains(EXPECTED_WORDS))
+            val audio = RecordingSamples()
+            val windows = SpeechWindows()
+            val timed: suspend (ShortArray, Int) -> SpeechWindows.Piece = { samples, offset ->
+                val tokens = IntArray(2048)
+                val text = decode(samples, tokens)
+                checkNotNull(SpeechWindows.Piece.from(text, tokens, offset)) { "Missing window token times" }
+            }
+            kotlinx.coroutines.runBlocking {
+                audio.append(pcm, SpeechWindows.WINDOW)
+                windows.process(audio, false, timed)
+                assertEquals(1, windows.windows)
+                val tail = pcm.copyOfRange(SpeechWindows.WINDOW, pcm.size)
+                audio.append(tail, tail.size)
+                val stop = android.os.SystemClock.elapsedRealtime()
+                val joined = windows.process(audio, true, timed)
+                val delivered = joined ?: decode(audio.consolidate(), null)
+                val elapsed = android.os.SystemClock.elapsedRealtime() - stop
+                val words = normalized(delivered)
+                assertTrue(words.contains(EXPECTED_WORDS))
+                if (joined != null) {
+                    assertEquals("Lost or repeated phrase at a join",
+                        normalized(whole).split(EXPECTED_WORDS).size, words.split(EXPECTED_WORDS).size)
+                }
+                InstrumentationRegistry.getInstrumentation().sendStatus(0, Bundle().apply {
+                    putString("whisper_windows", "wholeMs=$baseline stopMs=$elapsed windows=${windows.windows} " +
+                        "recovery=${windows.failure} whole=${normalized(whole)} delivered=$words")
+                })
+            }
+        } finally {
+            LocalWhisperNative.releaseContextNative(handle)
+        }
+    }
+
     private fun settle() {
         repeat(2) { Runtime.getRuntime().gc(); System.runFinalization() }
     }
