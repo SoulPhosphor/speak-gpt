@@ -72,15 +72,15 @@ class SearchModelVoiceYield(
     }
 
     /** Called just before Whisper transcribes. */
-    fun transcriptionStarting() {
+    fun transcriptionStarting(requiredMb: Long? = null) {
         val note: String
         val holdNow: Boolean
         synchronized(lock) {
             val critical = criticalTrimSinceLastTurn
             criticalTrimSinceLastTurn = false
-            if (held || !searchModelLoaded()) return
+            if (held || reloadAfterTranscription || !searchModelLoaded()) return
             val reading = memory() ?: return
-            val working = whisperWorkingMb()
+            val working = requiredMb ?: whisperWorkingMb()
             val pressure = reading.lowMemory || critical || (working != null && reading.availableMb < working)
             if (!pressure) return
             holdNow = handsFree.isNotEmpty()

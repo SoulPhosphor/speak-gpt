@@ -8,6 +8,7 @@ import android.app.ActivityManager
 import android.content.ComponentCallbacks2
 import android.content.Context
 import java.io.File
+import kotlinx.coroutines.sync.withLock
 import org.teslasoft.assistant.preferences.Logger
 import org.teslasoft.assistant.preferences.Preferences
 import org.teslasoft.assistant.preferences.memory.librarian.Librarian
@@ -46,8 +47,47 @@ object VoiceMemoryReadings {
 object VoiceMemoryRelief {
     @Volatile private var yielder: SearchModelVoiceYield? = null
 
-    /** Longest wait for a running search read to end before Whisper goes ahead anyway. */
+    /** Bound the release wait. An unconfirmed close cannot authorize decoding. */
     private const val ROOM_WAIT_MILLIS = 10_000L
+
+    private val releases = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val roomLock = kotlinx.coroutines.sync.Mutex()
+
+    internal fun requiredMb(working: Int, coldWeights: Int, samples: Int): Long =
+        working.toLong() + coldWeights + (samples * 6L + 1048575L) / 1048576L
+
+    // The original PCM and any resident weights already reduce Android's
+    // available reading. Reserve just the range copy and native float buffer.
+    internal suspend fun room(context: Context, id: String, samples: Int, loaded: Boolean, duringCapture: Boolean = false): String? =
+        roomLock.withLock {
+            val spec = LocalWhisperModels.byId(id) ?: return@withLock "unknown-model"
+            val need = requiredMb(spec.workingMemoryMb ?: 0, if (loaded) 0 else spec.sizeMb, samples)
+            val librarian = Librarian.ifCreated()
+            if (librarian != null) {
+                // FIFO with shutdown. A simultaneous Gemma load may finish while
+                // queued, so check the budget again after its publication.
+                val barrier = releases.submit { librarian.voiceBarrier() }
+                try {
+                    kotlinx.coroutines.runInterruptible {
+                        barrier.get(ROOM_WAIT_MILLIS, java.util.concurrent.TimeUnit.MILLISECONDS)
+                    }
+                    if (WhisperActivity.shared.whisperActive && !duringCapture) yielder?.transcriptionStarting(need)
+                    val check = releases.submit<Boolean> { librarian.awaitVoiceUnload(ROOM_WAIT_MILLIS) }
+                    val released = kotlinx.coroutines.runInterruptible {
+                        check.get(ROOM_WAIT_MILLIS, java.util.concurrent.TimeUnit.MILLISECONDS)
+                    }
+                    if (!released) return@withLock if (librarian.voiceCloseFailed()) "close-failed" else "release-timeout"
+                } catch (cancel: kotlinx.coroutines.CancellationException) {
+                    throw cancel
+                } catch (_: java.util.concurrent.TimeoutException) {
+                    return@withLock "release-timeout"
+                } catch (_: Exception) {
+                    return@withLock "release-error"
+                }
+            }
+            val now = VoiceMemoryReadings.available(context) ?: return@withLock "unknown-memory"
+            if (now.lowMemory || now.availableMb < need) "low-memory-${now.availableMb}-need-$need" else null
+        }
 
     fun install(context: Context) {
         val app = context.applicationContext
@@ -59,7 +99,7 @@ object VoiceMemoryRelief {
             },
             searchModelMb = { Librarian.ifCreated()?.loadedMemoryMb },
             searchModelLoaded = { Librarian.ifCreated()?.isModelLoaded() == true },
-            unload = { Librarian.ifCreated()?.unloadForVoice() },
+            unload = { releases.execute { Librarian.ifCreated()?.unloadForVoice() } },
             reload = { Librarian.getInstance(app).warmUpForRecall() },
             hold = { WhisperActivity.shared.holdSearchModel(it) },
             report = { note ->
@@ -71,7 +111,6 @@ object VoiceMemoryRelief {
         yielder = created
         // A search still reading the unloaded model frees it when it ends; Whisper
         // waits for that, but never longer than a send's own search may take.
-        WhisperActivity.shared.onAwaitRoom { Librarian.ifCreated()?.awaitVoiceUnload(ROOM_WAIT_MILLIS) }
         WhisperActivity.shared.onTranscription(
             starting = { created.transcriptionStarting() },
             ended = { created.transcriptionEnded() }
