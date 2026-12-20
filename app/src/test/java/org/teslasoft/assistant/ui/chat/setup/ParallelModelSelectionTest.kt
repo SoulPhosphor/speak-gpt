@@ -7,6 +7,29 @@ import org.teslasoft.assistant.conversation.setup.ExperimentalSetupCodec
 import org.teslasoft.assistant.conversation.setup.ExperimentalSetupTest.Companion.model
 
 class ParallelModelSelectionTest {
+    @Test fun changingProfileToAnExistingCardRemovesTheOldRequestAndUpdatesTheDestination() {
+        val a = model("a")
+        val b = model("b")
+        val c = model("c")
+        val draft = ParallelModelSelection(ExperimentalSetupCodec.encode(ExperimentalSetup(models = listOf(a, b, c))))
+        assertTrue(draft.replaceProfile(a.identity, model("edited", "profile-b")))
+        val reopened = ParallelModelSelection(draft.raw())
+        assertEquals(listOf("b", "c"), reopened.models.map { it.id })
+        assertFalse(reopened.contains(a.identity))
+        assertEquals("provider-edited", reopened.models.first().settings().selectedProvider)
+        assertEquals(c, reopened.models.last())
+    }
+
+    @Test fun movingToAnUnusedProfileKeepsCardPositionAndId() {
+        val a = model("a")
+        val b = model("b")
+        val draft = ParallelModelSelection(ExperimentalSetupCodec.encode(ExperimentalSetup(models = listOf(a, b))))
+        assertTrue(draft.replaceProfile(a.identity, model("edited", "profile-c")))
+        assertEquals(listOf("a", "b"), draft.models.map { it.id })
+        assertEquals("profile-c", draft.models.first().endpointId)
+        assertEquals(b, draft.models.last())
+    }
+
     @Test fun limitAndDeselectUseEndpointIdentityRatherThanDisplayName() {
         val draft = ParallelModelSelection(ExperimentalSetupCodec.encode(ExperimentalSetup()))
         (1..4).forEach { assertTrue(draft.toggle(model(it.toString()))) }

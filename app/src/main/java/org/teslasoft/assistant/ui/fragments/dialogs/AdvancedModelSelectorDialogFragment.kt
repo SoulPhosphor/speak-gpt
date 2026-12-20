@@ -488,7 +488,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
                     ?: FavoriteModelObject(model, endpointId)
             }
             val identity = ModelIdentity(endpointId, model)
-            if (updateParallelSelection && parallelSelection?.contains(identity) == true) {
+            if (updateParallelSelection && previousProfile == null && parallelSelection?.contains(identity) == true) {
                 parallelSelection?.editSettings(identity) { settings.copyRoutingTo(it) }
                 render()
                 return

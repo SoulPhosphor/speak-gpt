@@ -25,7 +25,13 @@ internal class ParallelModelSelection(raw: String) {
 
     fun replaceProfile(previous: ModelIdentity, model: SetupModel): Boolean {
         if (!contains(previous) || previous == model.identity) return update(model)
-        if (contains(model.identity)) return update(model)
+        if (contains(model.identity)) {
+            // Keep the destination card's identity and sampling settings.
+            // Only one card should send after both point to the same model.
+            editSettings(model.identity) { model.settings().copyRoutingTo(it) }
+            models = models.filterNot { it.identity == previous }
+            return true
+        }
         models = models.map { if (it.identity == previous) model.copy(id = it.id) else it }
         return true
     }
