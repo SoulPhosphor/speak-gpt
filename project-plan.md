@@ -1,6 +1,6 @@
 # Phosphor Shines Work Tracker
 
-**December 19, 2026** · [Open Pull Requests](https://github.com/SoulPhosphor/speak-gpt/pulls) · [Merged Work](https://github.com/SoulPhosphor/speak-gpt/pulls?q=is%3Apr+is%3Amerged+sort%3Aupdated-desc) · [Document Guide](#document-guide) · [Deferred Work](#deferred-work)
+**December 20, 2026** · [Open Pull Requests](https://github.com/SoulPhosphor/speak-gpt/pulls) · [Merged Work](https://github.com/SoulPhosphor/speak-gpt/pulls?q=is%3Apr+is%3Amerged+sort%3Aupdated-desc) · [Document Guide](#document-guide) · [Deferred Work](#deferred-work)
 
 ## Work Order
 
@@ -21,10 +21,10 @@ For an assigned step, read its linked instructions and the [working rules](CLAUD
 
 ## Fix Screen Freezes
 
-**Step 1 remains open for verification.** On `280d9f9`, both New Chat buttons wait for blank creation before launch. A backup can hold the same monitor through both settings passes and all histories. The repair lets the lock owner initialize an unlisted blank between records. First sends, saved histories and restore still use normal storage exclusion. Drawer reveal now survives a replacement list commit.
+**Repairs merged. Verify on Beta next.** On `280d9f9`, both New Chat buttons wait for blank creation before launch. A backup can hold the same monitor through both settings passes and all histories. The repair lets the lock owner initialize an unlisted blank between records. First sends, saved histories and restore still use normal storage exclusion. Drawer reveal now survives a replacement list commit.
 
 - The five retained reports predate the latest repairs. Two show parallel lookup or close blocked during backup. Those paths and the model picker write have since changed. The remaining traces sample layout and stop work, and Android content capture during log viewing. They do not establish a common cause, GC pause or backup failure.
-- A local monitor comparison reproduced the pre-launch wait and verified admission during capture. Run BlankChatHandoffTest, DrawerUpdateDispatcherTest and LargeChatBackupInstrumentedTest (601 messages). Verify the blank is ready before the history ends and the backup contains only the original saved chat.
+- [#347](https://github.com/SoulPhosphor/speak-gpt/pull/347) passed [Android Checks](https://github.com/SoulPhosphor/speak-gpt/actions/runs/50574279078). The local monitor comparison blocked in 30 of 30 baseline runs and completed blank initialization at the first checkpoint in 30 of 30 repaired runs. Regression coverage includes drawer reveal, failure handling and a 601-message encrypted history. This measures readiness before launch, not the first editable frame.
 - Next, compare both buttons on Beta while idle, during a changed-message save and during capture. Time tap to launch separately from launch to editable frame. Type a draft, open and close the drawer, return and check draft and saved history. If stalled, match the time to a current ScreenFreeze trace and AutoBackup outcome. The current phone symptom and the separate backup-start error remain unconfirmed. Keep Step 2 on hold.
 
 **Investigation instructions.** The earlier fixes below covered specific cases. Start from current `origin/main`. Check existing traces and reports first. Use the [screen and storage investigation](voice-memory-plan-2026-12-14.md#chat-opening-and-closing--source-findings) for earlier evidence.
@@ -34,9 +34,10 @@ For an assigned step, read its linked instructions and the [working rules](CLAUD
 - **Fix and verify.** Reproduce the delay or capture a blocking trace before choosing the fix. Compare the same case before and after. Verify input responds, screen and draft survive, and saves and backups stay consistent. Preserve encryption and recovery. Use disposable data. Keep unrelated migration and large post work deferred.
 - **If still open.** Record what was ruled out, the missing evidence and one next diagnostic action. A successful build alone cannot close this report. Request phone evidence only for a gap that cannot be resolved from available tests or traces.
 
-### Voice Repairs During Step 1
+### Voice and Profile Repairs During Step 1
 
-Keep [the freeze repair](https://github.com/SoulPhosphor/speak-gpt/pull/347) and the microphone verification separate. Confirm that the Bluetooth headset microphone records when connected before Record and when connected during the same recording. Disconnect, reconnect and stop, then check the next turn. Verify the actual input and saved speech on a phone. Hands-free end details belong in the Voice Debug Log only. Resume Step 1 at the New Chat and drawer checks before advancing the work order.
+- [#348](https://github.com/SoulPhosphor/speak-gpt/pull/348) passed [Android Checks](https://github.com/SoulPhosphor/speak-gpt/actions/runs/50576558895). Verify actual headset pickup before Record and when connecting mid-turn, then disconnect, reconnect and stop. Check the next turn. New hands-free stop details belong only in Voice Debug.
+- [#349](https://github.com/SoulPhosphor/speak-gpt/pull/349) passed [Android Checks](https://github.com/SoulPhosphor/speak-gpt/actions/runs/50580366493). Every Choose Provider screen now shows API Endpoint. Save pairs the profile and route. Verify with two disposable profiles, including changing only the endpoint, canceling, saving and reopening. Check both Quick Settings and the picker. Direct endpoints omit OpenRouter-only controls. All three code reviews passed. Step 2 has not started.
 
 ## Dates and Memory Behavior
 
