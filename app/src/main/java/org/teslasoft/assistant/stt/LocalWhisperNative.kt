@@ -62,7 +62,7 @@ object LocalWhisperNative {
      * the returned text is non-null only when the run succeeded, so an empty
      * string always means Whisper finished and produced nothing.
      */
-    @JvmStatic external fun transcribeNative(
+    @JvmStatic fun transcribeNative(
         handle: Long,
         pcm16: ShortArray,
         sampleRate: Int,
@@ -74,7 +74,27 @@ object LocalWhisperNative {
         singleSegment: Boolean,
         noContext: Boolean,
         initialPrompt: String,
-        outResult: LongArray
+        outResult: LongArray,
+        windowTokens: IntArray? = null
+    ): String? = decodeNative(
+        handle, pcm16, sampleRate, language, useBeam, beamSize, temperature,
+        suppressBlank, singleSegment, noContext, initialPrompt, outResult, windowTokens
+    )
+
+    @JvmStatic private external fun decodeNative(
+        handle: Long,
+        pcm16: ShortArray,
+        sampleRate: Int,
+        language: String,
+        useBeam: Boolean,
+        beamSize: Int,
+        temperature: Float,
+        suppressBlank: Boolean,
+        singleSegment: Boolean,
+        noContext: Boolean,
+        initialPrompt: String,
+        outResult: LongArray,
+        windowTokens: IntArray?
     ): String?
 
     // Cooperative abort for an in-flight transcribeNative call. whisper_full

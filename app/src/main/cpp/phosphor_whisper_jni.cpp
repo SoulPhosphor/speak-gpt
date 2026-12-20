@@ -32,6 +32,7 @@
 #include <atomic>
 #include <string>
 #include <vector>
+#include <cstring>
 #include <thread>
 #include <algorithm>
 
@@ -170,12 +171,12 @@ Java_org_teslasoft_assistant_stt_LocalWhisperNative_releaseContextNative(
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_org_teslasoft_assistant_stt_LocalWhisperNative_transcribeNative(
+Java_org_teslasoft_assistant_stt_LocalWhisperNative_decodeNative(
         JNIEnv *env, jclass /*clazz*/,
         jlong handle, jshortArray jpcm, jint /*sampleRate*/, jstring jlang,
         jboolean useBeam, jint beamSize, jfloat temperature,
         jboolean suppressBlank, jboolean singleSegment, jboolean noContext,
-        jstring jinitialPrompt, jlongArray joutResult) {
+        jstring jinitialPrompt, jlongArray joutResult, jintArray windowTokens) {
     if (joutResult == nullptr || env->GetArrayLength(joutResult) < kResultSize) {
         return nullptr;
     }
@@ -260,7 +261,37 @@ Java_org_teslasoft_assistant_stt_LocalWhisperNative_transcribeNative(
 
     // Builds the working state, runs whisper_full in it and frees it again
     // before returning; the weights and the continuity stay with the model.
-    result = model->transcribe(wparams, samples.data(), n, g_abortRequested);
+    // Windows own fresh decoder state. Return only UTF-8 byte ends and
+    // 10 ms token positions for reconciling the shared audio in Kotlin.
+    std::vector<jint> positions;
+    if (windowTokens != nullptr) {
+        wparams.token_timestamps = true;
+        wparams.n_threads = std::min(n_threads, 3);
+        wparams.new_segment_callback_user_data = &positions;
+        wparams.new_segment_callback = [](whisper_context *ctx, whisper_state *state,
+                                           int added, void *opaque) {
+            auto &out = *static_cast<std::vector<jint> *>(opaque);
+            int bytes = out.empty() ? 0 : out[out.size() - 2];
+            const int end = whisper_full_n_segments_from_state(state);
+            for (int s = end - added; s < end; ++s) {
+                const int count = whisper_full_n_tokens_from_state(state, s);
+                for (int i = 0; i < count; ++i) {
+                    const auto token = whisper_full_get_token_data_from_state(state, s, i);
+                    if (token.id >= whisper_token_eot(ctx)) continue;
+                    const char *piece = whisper_token_to_str(ctx, token.id);
+                    if (!piece) continue;
+                    bytes += static_cast<int>(std::strlen(piece));
+                    out.push_back(bytes);
+                    out.push_back(static_cast<jint>(token.t0));
+                }
+            }
+        };
+    }
+    result = model->transcribe(wparams, samples.data(), n, g_abortRequested, windowTokens != nullptr);
+    if (windowTokens && !positions.empty() &&
+        positions.size() <= static_cast<size_t>(env->GetArrayLength(windowTokens))) {
+        env->SetIntArrayRegion(windowTokens, 0, static_cast<jsize>(positions.size()), positions.data());
+    }
 
     if (lang != nullptr) {
         env->ReleaseStringUTFChars(jlang, lang);

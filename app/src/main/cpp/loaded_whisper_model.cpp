@@ -71,7 +71,7 @@ LoadedWhisperModel::~LoadedWhisperModel() {
 
 TranscriptionResult LoadedWhisperModel::transcribe(const whisper_full_params & params,
                                                    const float * samples, int n_samples,
-                                                   const std::atomic<bool> & abort_requested) {
+                                                   const std::atomic<bool> & abort_requested, bool window) {
     TranscriptionResult result;
 
     // An abort raised before the run is not short-cut here: whisper_full
@@ -85,7 +85,7 @@ TranscriptionResult LoadedWhisperModel::transcribe(const whisper_full_params & p
         return result;
     }
 
-    backend_.restore_continuity(state, continuity_);
+    if (!window) backend_.restore_continuity(state, continuity_);
 
     const int64_t inferenceStartedMs = nowMs();
     const int64_t cpuStartedNs = processCpuNs();
@@ -102,7 +102,7 @@ TranscriptionResult LoadedWhisperModel::transcribe(const whisper_full_params & p
 
     // whisper_full updates the text context even when it stops early, so a
     // kept state would carry that forward; carry it the same way.
-    backend_.save_continuity(continuity_, state);
+    if (!window) backend_.save_continuity(continuity_, state);
 
     if (code == 0) {
         const int segments = backend_.n_segments(state);
