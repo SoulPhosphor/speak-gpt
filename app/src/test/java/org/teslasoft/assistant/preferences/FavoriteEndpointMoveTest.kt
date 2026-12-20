@@ -48,6 +48,23 @@ class FavoriteEndpointMoveTest {
         assertTrue(store.getFavoriteModels().isEmpty())
     }
 
+    @Test fun cleanupRejectsStaleChoicesThenMovesTheFreshFavoriteToADirectProfile() {
+        val store = favorites()
+        val scanned = FavoriteModelObject("same", "old", FavoriteModelObject.ROUTING_ONLY, "first")
+        store.addFavoriteModel(scanned)
+        val changed = scanned.copy().apply { selectedProvider = "second" }
+        store.addFavoriteModel(changed)
+        val direct = FavoriteModelObject("same", "new")
+        assertFalse(store.moveRoute("old", direct, scanned))
+        assertEquals("second", store.getFavorite("same", "old")?.selectedProvider)
+        assertFalse(store.isFavorite("same", "new"))
+        assertTrue(store.moveRoute("old", direct, changed))
+        val result = requireNotNull(store.getFavorite("same", "new"))
+        assertEquals(FavoriteModelObject.ROUTING_AUTOMATIC, result.routingType)
+        assertTrue(result.selectedProvider.isEmpty())
+        assertFalse(store.isFavorite("same", "old"))
+    }
+
     @Test fun existingDestinationKeepsItsParametersWithOneNewRoute() {
         val store = favorites()
         store.addFavoriteModel(FavoriteModelObject("same", "old"))

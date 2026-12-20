@@ -175,7 +175,7 @@ class FavoriteModelsPreferences private constructor(
     /** Change the profile and provider in one generation. Preserve sampling,
      * reasoning, pins and future fields. A destination favorite keeps its
      * independent settings and receives the explicitly selected route. */
-    internal fun moveRoute(from: String, chosen: FavoriteModelObject): Boolean {
+    internal fun moveRoute(from: String, chosen: FavoriteModelObject, expected: FavoriteModelObject? = null): Boolean {
         if (from == chosen.endpointId || chosen.modelId.isBlank()) return false
         var changed = false
         val saved = state.edit { ids, current ->
@@ -185,6 +185,8 @@ class FavoriteModelsPreferences private constructor(
                 it["modelId"] == chosen.modelId && it["endpointId"] == id
             }
             val original = entryAt(from) ?: return@edit current
+            if (expected != null && !org.teslasoft.assistant.preferences.models.ProviderCleanupPolicy
+                    .sameChoices(decodeFavorite(original), expected)) return@edit current
             val destination = entryAt(chosen.endpointId)
             val updated = LinkedHashMap(destination ?: original).apply {
                 put("endpointId", chosen.endpointId)

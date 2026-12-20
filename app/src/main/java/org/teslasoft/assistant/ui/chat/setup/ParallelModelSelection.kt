@@ -32,7 +32,17 @@ internal class ParallelModelSelection(raw: String) {
             models = models.filterNot { it.identity == previous }
             return true
         }
-        models = models.map { if (it.identity == previous) model.copy(id = it.id) else it }
+        // The resolver seeds a new card from profile defaults. This card
+        // already has its own settings, so copy only the new route and connection.
+        models = models.map { card ->
+            if (card.identity != previous) card else {
+                val settings = card.settings()
+                settings.endpointId = model.endpointId
+                settings.modelId = model.modelId
+                model.settings().copyRoutingTo(settings)
+                model.copy(id = card.id, settingsJson = Gson().toJson(settings)).also { it.validate() }
+            }
+        }
         return true
     }
 

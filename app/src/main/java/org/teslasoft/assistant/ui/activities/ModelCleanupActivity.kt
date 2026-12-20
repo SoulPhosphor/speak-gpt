@@ -659,16 +659,21 @@ class ModelCleanupActivity : SettingsPageActivity() {
             FavoriteModelObject::class.java) }.getOrNull() ?: return
         val draft = runCatching { Gson().fromJson(result.getStringExtra(ChooseProviderActivity.EXTRA_CLEANUP_UPDATED),
             FavoriteModelObject::class.java) }.getOrNull() ?: return
-        if (expected.endpointId != draft.endpointId || expected.modelId != draft.modelId) return
+        if (expected.modelId != draft.modelId) return
+        val direct = result.getBooleanExtra(ChooseProviderActivity.EXTRA_DIRECT_PROFILE, false)
         val available = result.getStringArrayListExtra(ChooseProviderActivity.EXTRA_CLEANUP_AVAILABLE)?.toSet() ?: return
-        if (available.isEmpty()) return
+        if (available.isEmpty() && !direct) return
         val names = RecentOnlyProvidersStore.get(this)
         val snapshot = ProviderCleanupSnapshot(result.getStringExtra(ChooseProviderActivity.EXTRA_HOST).orEmpty(),
             result.getStringExtra(ChooseProviderActivity.EXTRA_DISCOVERY_PATH).orEmpty(),
             available.associateWith(names::displayName))
         val scoped = ProviderCleanupFavorite(ModelPickerScope.from(result.getStringExtra(ChooseProviderActivity.EXTRA_SCOPE)), expected)
         val updated = ProviderCleanupPolicy.fromEditor(draft, snapshot.available)
-        val save = { saveProviderChange(scoped, updated, snapshot, null) }
+        if (updated == null && expected.endpointId != draft.endpointId) {
+            showActionFailed()
+            return
+        }
+        val save = { saveProviderChange(scoped, updated, snapshot, null, direct) }
         if (updated == null) ModelCleanupRemovalDialog.show(this, expected.modelId, save) else save()
     }
 
@@ -676,7 +681,8 @@ class ModelCleanupActivity : SettingsPageActivity() {
         scoped: ProviderCleanupFavorite,
         updated: FavoriteModelObject?,
         snapshot: ProviderCleanupSnapshot,
-        removedProviders: List<String>?
+        removedProviders: List<String>?,
+        direct: Boolean = false
     ) {
         if (isBusy()) return
         modifying = true
@@ -685,21 +691,26 @@ class ModelCleanupActivity : SettingsPageActivity() {
         lifecycleScope.launch {
             try {
                 val saved = withContext(Dispatchers.IO) {
+                    val target = updated?.let { ModelIdentity(it.endpointId, it.modelId) } ?: scoped.target
                     val endpoint = ApiEndpointPreferences.getApiEndpointPreferences(this@ModelCleanupActivity)
-                        .getApiEndpoint(this@ModelCleanupActivity, scoped.favorite.endpointId)
-                    check(snapshot.matches(endpoint))
+                        .getApiEndpoint(this@ModelCleanupActivity, target.endpointId)
+                    if (direct) {
+                        check(!endpoint.isOpenRouterRouting() && endpoint.host.isNotBlank() &&
+                            endpoint.host.trimEnd('/') == snapshot.host.trimEnd('/'))
+                    } else check(snapshot.matches(endpoint))
                     val favorites = FavoriteModelsPreferences.getPreferences(this@ModelCleanupActivity, scoped.scope)
-                    val changed = favorites.applyProviderCleanup(scoped.favorite, updated)
-                    if (changed) {
-                        // Keep the saved cleanup report aligned with the editor's
-                        // fresh discovery; no extra network request is needed.
+                    val changed = if (updated != null && target != scoped.target) {
+                        favorites.moveRoute(scoped.favorite.endpointId, updated, scoped.favorite)
+                    } else favorites.applyProviderCleanup(scoped.favorite, updated)
+                    if (changed && !direct) {
+                        // Fresh discovery is evidence only for its actual destination.
                         reportStore.update { report ->
-                            report.copy(providerSnapshots = report.providerSnapshots + (scoped.target to snapshot),
-                                uncheckedProviderTargets = report.uncheckedProviderTargets - scoped.target,
-                                unavailable = report.unavailable - scoped.target)
+                            report.copy(providerSnapshots = report.providerSnapshots + (target to snapshot),
+                                uncheckedProviderTargets = report.uncheckedProviderTargets - target,
+                                unavailable = report.unavailable - target)
                         }
                         RecentOnlyProvidersStore.get(this@ModelCleanupActivity, scoped.scope).dropUnavailable(
-                            scoped.target.endpointId, scoped.target.modelId, updated?.selectedProvider.orEmpty(), snapshot.available)
+                            target.endpointId, target.modelId, updated?.selectedProvider.orEmpty(), snapshot.available)
                     }
                     changed
                 }

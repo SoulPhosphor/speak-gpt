@@ -112,7 +112,6 @@ object FavoriteRoutingActions {
 
         return Intent(context, ChooseProviderActivity::class.java)
             .putExtra(ChooseProviderActivity.EXTRA_PERSIST_DIRECTLY, true)
-            .putExtra(ChooseProviderActivity.EXTRA_EDIT_ENDPOINT, routingTypeOverride == null)
             .putExtra(ChooseProviderActivity.EXTRA_RETURN_ON_BACK_AFTER_SAVE, returnOnBackAfterSave)
             .putExtra(
                 ChooseProviderActivity.EXTRA_KEEP_ROUTING_ON_MODEL_CHANGE,

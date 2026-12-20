@@ -51,7 +51,23 @@ class ParallelModelSelectionTest {
         val a = model("a")
         val b = model("b")
         val draft = ParallelModelSelection(ExperimentalSetupCodec.encode(ExperimentalSetup(models = listOf(a, b))))
-        assertTrue(draft.replaceProfile(a.identity, model("edited", "profile-c")))
+        val replacement = model("edited", "profile-c")
+        val defaults = replacement.settings().apply {
+            temperature = 0.95f
+            topP = 0.75f
+            streaming = true
+            presencePenalty = 0.25f
+            frequencyPenalty = 0.5f
+        }
+        assertTrue(draft.replaceProfile(a.identity, replacement.copy(settingsJson = com.google.gson.Gson().toJson(defaults))))
+        val moved = ParallelModelSelection(draft.raw()).models.first().settings()
+        assertEquals(a.settings().temperature, moved.temperature)
+        assertEquals(a.settings().topP, moved.topP)
+        assertEquals(a.settings().streaming, moved.streaming)
+        assertEquals(a.settings().presencePenalty, moved.presencePenalty)
+        assertEquals(a.settings().frequencyPenalty, moved.frequencyPenalty)
+        assertEquals("provider-edited", moved.selectedProvider)
+        assertEquals("profile-c", moved.endpointId)
         assertEquals(listOf("a", "b"), draft.models.map { it.id })
         assertEquals("profile-c", draft.models.first().endpointId)
         assertEquals(b, draft.models.last())
