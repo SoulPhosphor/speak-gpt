@@ -4,6 +4,18 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class DrawerUpdateDispatcherTest {
+    @Test fun replacementListStillRevealsChatExactlyOnce() {
+        val dispatcher = DrawerUpdateDispatcher()
+        val events = mutableListOf<String>()
+        dispatcher.afterRowsShown { events.add("reveal") }
+        // ListAdapter drops the first commit callback when a refresh wins.
+        dispatcher.afterRowsShown { events.add("refresh") }
+        assertEquals(emptyList<String>(), events)
+        dispatcher.rowsShown()
+        dispatcher.rowsShown()
+        assertEquals(listOf("reveal", "refresh"), events)
+    }
+
     @Test fun updatesRunImmediatelyWhileStationary() {
         val dispatcher = DrawerUpdateDispatcher()
         var applied = false

@@ -21,7 +21,13 @@ For an assigned step, read its linked instructions and the [working rules](CLAUD
 
 ## Fix Screen Freezes
 
-**The screen still freezes. The cause is open.** The earlier fixes below covered specific cases. Start from current `origin/main`. Check existing traces and reports first. Use the [screen and storage investigation](voice-memory-plan-2026-12-14.md#chat-opening-and-closing--source-findings) for earlier evidence.
+**Step 1 remains open for verification.** On `280d9f9`, both New Chat buttons wait for blank creation before launch. A backup can hold the same monitor through both settings passes and all histories. The repair lets the lock owner initialize an unlisted blank between records. First sends, saved histories and restore still use normal storage exclusion. Drawer reveal now survives a replacement list commit.
+
+- The five retained reports predate the latest repairs. Two show parallel lookup or close blocked during backup. Those paths and the model picker write have since changed. The remaining traces sample layout and stop work, and Android content capture during log viewing. They do not establish a common cause, GC pause or backup failure.
+- A local monitor comparison reproduced the pre-launch wait and verified admission during capture. Run BlankChatHandoffTest, DrawerUpdateDispatcherTest and LargeChatBackupInstrumentedTest (601 messages). Verify the blank is ready before the history ends and the backup contains only the original saved chat.
+- Next, compare both buttons on Beta while idle, during a changed-message save and during capture. Time tap to launch separately from launch to editable frame. Type a draft, open and close the drawer, return and check draft and saved history. If stalled, match the time to a current ScreenFreeze trace and AutoBackup outcome. The current phone symptom and the separate backup-start error remain unconfirmed. Keep Step 2 on hold.
+
+**Investigation instructions.** The earlier fixes below covered specific cases. Start from current `origin/main`. Check existing traces and reports first. Use the [screen and storage investigation](voice-memory-plan-2026-12-14.md#chat-opening-and-closing--source-findings) for earlier evidence.
 
 - **Reproduce.** Identify the screen, action and last visible change. Distinguish a frozen screen from a disappearing window, slow reply or slow transcription. Start with existing reports. If the trigger is unclear, compare opening, switching and closing the same disposable chat while idle and during a save or backup. Add voice and indexing only where relevant.
 - **Isolate.** Compare the same action with one condition changed. Inspect the screen thread during the stall, frame timing, lock ownership, memory pressure and garbage collection. Use [backup evidence](#app-memory-and-backup) as a lead. A backup running at the same time does not establish the cause.

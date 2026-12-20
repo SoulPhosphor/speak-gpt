@@ -17,6 +17,7 @@
 package org.teslasoft.assistant.preferences.backup.portable
 
 import android.content.Context
+import org.teslasoft.assistant.conversation.blankChats
 import com.google.gson.Gson
 import java.io.Writer
 import org.json.JSONArray
@@ -54,7 +55,7 @@ internal object ChatsArtifactWriter {
 
     fun write(context: Context, source: ChatSource, out: Writer): Result =
         // The list, histories and settings form one consistent set.
-        synchronized(ChatPreferences.CHAT_LIST_LOCK) { writeLocked(context, source, out) }
+        blankChats.capture { writeLocked(context, source, out) }
 
     private fun writeLocked(context: Context, source: ChatSource, out: Writer): Result {
         val list = source.readList()
@@ -92,6 +93,7 @@ internal object ChatsArtifactWriter {
         out.write(",\"chats\":[")
         var messageTotal = 0L
         rows.forEachIndexed { index, (chatId, row) ->
+            blankChats.checkpoint()
             if (index > 0) out.write(",")
             // The header is built exactly as serializeV2 builds each chat.
             val header = JSONObject()
@@ -117,6 +119,7 @@ internal object ChatsArtifactWriter {
             val state = source.readHistory(chatId, DamagedChatOperation.RECOVERY_BACKUP) { message ->
                 if (count > 0) out.write(",")
                 message.copyPayloadTo(out)
+                blankChats.checkpoint()
                 count++
                 true
             }
