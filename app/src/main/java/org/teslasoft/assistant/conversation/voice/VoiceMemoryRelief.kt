@@ -24,7 +24,7 @@ object VoiceMemoryReadings {
             val info = ActivityManager.MemoryInfo()
             val manager = context.getSystemService(ActivityManager::class.java) ?: return null
             manager.getMemoryInfo(info)
-            SearchModelVoiceYield.Reading(info.availMem / (1024L * 1024L), info.lowMemory)
+            SearchModelVoiceYield.Reading(info.availMem / (1024L * 1024L), info.lowMemory, info.threshold / (1024L * 1024L))
         } catch (_: Exception) { null }
     }
 
@@ -56,6 +56,12 @@ object VoiceMemoryRelief {
     internal fun requiredMb(working: Int, coldWeights: Int, samples: Int): Long =
         working.toLong() + coldWeights + (samples * 6L + 1048575L) / 1048576L
 
+    // A cold load allocates weights first. Android can reclaim pages during that
+    // load. Keep its low-memory reserve available, then measure again before decode.
+    internal fun stageNeedMb(working: Int, weights: Int, samples: Int, loaded: Boolean, threshold: Long): Long =
+        if (loaded) requiredMb(working, 0, samples)
+        else weights.toLong() + threshold.coerceAtLeast(0)
+
     // The original PCM and any resident weights already reduce Android's
     // available reading. Reserve just the range copy and native float buffer.
     internal suspend fun room(context: Context, id: String, samples: Int, loaded: Boolean, duringCapture: Boolean = false): String? =
@@ -86,7 +92,10 @@ object VoiceMemoryRelief {
                 }
             }
             val now = VoiceMemoryReadings.available(context) ?: return@withLock "unknown-memory"
-            if (now.lowMemory || now.availableMb < need) "low-memory-${now.availableMb}-need-$need" else null
+            val stageNeed = stageNeedMb(spec.workingMemoryMb ?: 0, spec.sizeMb, samples, loaded, now.thresholdMb)
+            if (now.lowMemory || now.availableMb < stageNeed)
+                "low-memory-${now.availableMb}-need-$stageNeed-${if (loaded) "decode" else "load"}"
+            else null
         }
 
     fun install(context: Context) {

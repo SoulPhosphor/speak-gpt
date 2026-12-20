@@ -114,6 +114,15 @@ object AutoBackupScheduling {
         false // Scheduling failed. Allow the original background trigger to proceed.
     }
 
+    internal fun afterVoice(context: Context) {
+        val request = androidx.work.OneTimeWorkRequestBuilder<AutoBackupWorker>()
+            .setInitialDelay(1, TimeUnit.MINUTES)
+            .build()
+        WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
+            "auto_recovery_after_voice", androidx.work.ExistingWorkPolicy.APPEND_OR_REPLACE, request
+        )
+    }
+
     private const val AFTER_MEMORY_SCAN_WORK = "auto_recovery_backup_after_memory_scan"
 
     private fun cancel(context: Context) {

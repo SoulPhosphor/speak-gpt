@@ -29,7 +29,7 @@ import org.teslasoft.assistant.stt.LocalWhisperFailure
  */
 object LocalWhisperFailureReport {
 
-    /** The Error Log tag for these entries. */
+    /** The Whisper Performance Log tag for these entries. */
     const val ERROR_LOG_TAG = "LocalWhisper"
 
     /** How the recording was made, which decides what happens next. */
@@ -40,6 +40,11 @@ object LocalWhisperFailureReport {
 
     /** The push-to-talk pop-up's message for [kind]. */
     @StringRes
+    fun messageRes(failure: LocalWhisperFailure): Int =
+        if (failure.preparationFailure?.startsWith("low-memory") == true)
+            R.string.local_whisper_transcription_failed_memory else messageRes(failure.kind)
+
+    @StringRes
     fun messageRes(kind: LocalWhisperFailure.Kind): Int = when (kind) {
         LocalWhisperFailure.Kind.STATE_BUILD_FAILED,
         LocalWhisperFailure.Kind.MEMORY_ALLOCATION_FAILED -> R.string.local_whisper_transcription_failed_memory
@@ -49,7 +54,7 @@ object LocalWhisperFailureReport {
     }
 
     /**
-     * The one Error Log entry for [failure]: the outcome, its technical
+     * The one Whisper Performance Log entry for [failure]: the outcome, its technical
      * cause and result code, the run's facts and what the chat did, together.
      * Never the audio or any transcript text.
      */
@@ -60,10 +65,10 @@ object LocalWhisperFailureReport {
             "stateBuild=${failure.stateBuildMs}ms turn=${failure.turn} mode=${mode.label}; " +
             "${mode.action}"
 
-    /** Writes [errorLogEntry] to the Error Log (always kept, no setting needed). */
+    /** Writes [errorLogEntry] to the Whisper Performance Log (always kept, no setting needed). */
     fun record(context: Context, failure: LocalWhisperFailure, mode: Mode) {
         try {
-            Logger.logAsync(context, "crash", ERROR_LOG_TAG, "error", errorLogEntry(failure, mode))
+            Logger.logAsync(context, "whisper_perf", ERROR_LOG_TAG, "error", errorLogEntry(failure, mode))
         } catch (_: Throwable) { /* diagnostics must never disturb the chat */ }
     }
 

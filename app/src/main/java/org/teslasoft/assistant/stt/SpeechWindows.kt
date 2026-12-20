@@ -17,6 +17,7 @@ internal class SpeechWindows {
     class Piece(val text: String, val marks: List<Word>) {
         companion object {
             fun from(text: String, positions: IntArray, start: Int): Piece? {
+                if (positions.size % 2 != 0) return null
                 val bytes = text.toByteArray()
                 var i = 0
                 var offset = 0
@@ -47,7 +48,8 @@ internal class SpeechWindows {
         private set
     var assemblyNs = 0L
         private set
-    val nextStart get() = (through - OVERLAP).coerceAtLeast(0)
+    var nextStart = 0
+        private set
 
     fun abandon(reason: String) {
         if (failure == null) failure = reason
@@ -55,26 +57,57 @@ internal class SpeechWindows {
         committed.clear()
     }
 
-    // Accept only a unique, time-aligned suffix/prefix in the shared samples.
-    // Keep the newer rendition of the overlap. Any disagreement, including
-    // missing negation, repeats or a different number, needs the original PCM.
+    private var exact = 0
+    private var adjusted = 0
+    private var quietStarts = 0
+    private var evidence = "none"
+    fun joinFields() = "joins=$exact adjustedJoins=$adjusted quietStarts=$quietStarts joinEvidence=$evidence"
+
+    // Token times are approximate. Require complete word agreement, with
+    // at least three independently close timestamps even for a longer phrase.
     private fun accept(piece: Piece, start: Int, end: Int) {
         val old = previous
         if (old != null) {
             val a = old.marks
             val b = piece.marks
-            val matches = (3..minOf(a.size, b.size)).filter { n ->
+            val matches = mutableListOf<Pair<Int,Boolean>>()
+            var shared = 0
+            for (n in 3..minOf(a.size,b.size)) {
                 val first = a.size - n
-                a[first].sample >= start && b[n - 1].sample < through &&
-                    (0 until n).all { j ->
-                        val left = a[first + j]
-                        val right = b[j]
-                        left.key == right.key && left.sample in start until through &&
-                            right.sample in start until through &&
-                            kotlin.math.abs(left.sample - right.sample) <= SECOND * 3 / 4
+                if (a[first].sample < start - SECOND || b[n-1].sample >= through + SECOND) continue
+                var anchors = 0
+                var relaxed = false
+                var valid = true
+                for (j in 0 until n) {
+                    val left = a[first+j]
+                    val right = b[j]
+                    val drift = kotlin.math.abs(left.sample - right.sample)
+                    val same = left.key == right.key
+                    if (!same || drift > SECOND * 3 / 2 ||
+                        left.sample !in start-SECOND until through+SECOND ||
+                        right.sample !in start until through+SECOND) {
+                        valid = false
+                        break
                     }
+                    if (same && drift <= SECOND * 3/4 && left.sample in start until through &&
+                        right.sample < through) anchors++ else relaxed = true
+                }
+                if (valid) {
+                    shared = maxOf(shared,n)
+                    if (anchors >= 3 && (!relaxed || (anchors * 2 >= n &&
+                            b.take(n).map { it.key }.distinct().size >= 3))) matches.add(n to relaxed)
+                }
             }
-            val n = matches.singleOrNull() ?: return abandon("uncertain-join")
+            if (matches.size != 1) {
+                evidence = when {
+                    matches.size > 1 -> "multiple"
+                    shared > 0 -> "timing"
+                    minOf(a.size,b.size) < 3 -> "too-few-words"
+                    else -> "no-aligned-phrase"
+                }
+                return abandon("uncertain-join")
+            }
+            val (n,relaxed) = matches.single()
             val first = a.size - n
             // A repeated word just outside the proposed match inside the
             // overlap could represent a correction or a second utterance.
@@ -82,11 +115,29 @@ internal class SpeechWindows {
                 (b.size > n && b[n].sample < through && b[n].key == a.last().key)) {
                 return abandon("ambiguous-repeat")
             }
+            if (relaxed) adjusted++ else exact++
             committed.append(old.text.substring(0, a[first].charStart).trimEnd()).append(' ')
         }
         previous = piece
         through = end
         windows++
+    }
+
+    // The first token of the next window used to be cut exactly four
+    // seconds from the end, even mid-word. Prefer a nearby quiet gap
+    // without adding a second decoder pass or waiting for silence.
+    private fun overlapStart(pcm: ShortArray, length: Int): Int {
+        val nominal = (length - OVERLAP).coerceAtLeast(0)
+        val half = SECOND / 20
+        for (center in nominal downTo maxOf(half, nominal - 2*SECOND) step half) {
+            var energy = 0L
+            for (i in center-half until center+half) energy += pcm[i].toLong()*pcm[i]
+            if (energy < 100L * 100 * 2 * half) {
+                if (center != nominal) quietStarts++
+                return center
+            }
+        }
+        return nominal
     }
 
     // Prefer a quiet 200 ms ending near 27 s. Never wait for a pause.
@@ -128,6 +179,7 @@ internal class SpeechWindows {
             }
             val before = System.nanoTime()
             accept(piece, start, start + length)
+            if (failure == null) nextStart = start + overlapStart(pcm, length)
             assemblyNs += System.nanoTime() - before
             if (final && through == audio.count) break
         }

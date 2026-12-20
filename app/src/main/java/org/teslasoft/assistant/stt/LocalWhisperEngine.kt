@@ -221,6 +221,8 @@ class LocalWhisperEngine private constructor() {
 
     private inner class EarlyDecode(val capture: ActiveCapture, val app: Context) {
         val windows = SpeechWindows()
+        var pressureRetries = 0
+        var backupObserved = org.teslasoft.assistant.preferences.backup.AutoBackupController.isRunning()
         val ready = Channel<Unit>(Channel.CONFLATED)
         var nextSignal = SpeechWindows.WINDOW
         var options: WindowOptions? = null
@@ -279,6 +281,7 @@ class LocalWhisperEngine private constructor() {
                     windows.abandon(if (config != options) "settings-changed" else "context-or-single")
                     return null
                 }
+                backupObserved = backupObserved || org.teslasoft.assistant.preferences.backup.AutoBackupController.isRunning()
                 val backlog = capture.audio.count - windows.through
                 maxPendingMs = maxOf(maxPendingMs, backlog / 16L)
                 if (!final && capture.stopping) return null
@@ -293,7 +296,15 @@ class LocalWhisperEngine private constructor() {
                     }
                     val since = SystemClock.elapsedRealtime()
                     suspend fun safe(): Boolean {
-                        val problem = VoiceMemoryRelief.room(app, model, pcm.size, isModelLoaded(model), !final)
+                        var problem = VoiceMemoryRelief.room(app, model, pcm.size, isModelLoaded(model), !final)
+                        // A brief background spike must not disable the worker for
+                        // the entire recording. Only the decoder waits, never capture.
+                        while (!final && !capture.stopping && pressureRetries < 4 &&
+                            problem?.startsWith("low-memory") == true) {
+                            pressureRetries++
+                            delay(250L * pressureRetries)
+                            problem = VoiceMemoryRelief.room(app, model, pcm.size, isModelLoaded(model), true)
+                        }
                         if (problem != null) windows.abandon(problem)
                         return problem == null
                     }
@@ -355,7 +366,7 @@ class LocalWhisperEngine private constructor() {
         fun fields(total: Int): String {
             if (options == null && windows.failure == null) return "path=whole"
             val path = if (windows.failure == null && windows.windows > 0) "incremental" else "whole"
-            return "path=$path windows=${windows.windows}/$attempted pendingAtStop=${(total - atStop) / 16}ms " +
+            return "windowPressureRetries=$pressureRetries backupObserved=$backupObserved ${windows.joinFields()} path=$path windows=${windows.windows}/$attempted pendingAtStop=${(total - atStop) / 16}ms " +
                 "maxPending=${maxPendingMs}ms windowNative=${nativeMs}ms windowWait=${waitMs}ms " +
                 "windowBuild=${stateMs}ms slowest=${slowestMs}ms at=${slowestStart / 16}ms " +
                 "assembly=${windows.assemblyNs / 1000}us windowThermal=$thermal " +
@@ -1102,7 +1113,12 @@ class LocalWhisperEngine private constructor() {
         val early = capture.early
         val totalSamples = capture.audio.count
         val perfLog = prefs.getWhisperPerfLogging()
+        val backupAtStop = org.teslasoft.assistant.preferences.backup.AutoBackupController.isRunning()
+        var roomRetries = 0
+        val availableAtStop = VoiceMemoryReadings.available(appContext)
         fun timing() = "stopToText=${SystemClock.elapsedRealtime() - totalStartMs}ms " +
+            "backupAtStop=$backupAtStop roomRetries=$roomRetries availAtStop=${availableAtStop?.availableMb}MB " +
+            "androidLow=${availableAtStop?.lowMemory} threshold=${availableAtStop?.thresholdMb}MB " +
             "shutdown=${captureShutdownMs}ms silence=${capture.silenceAtEndMs}ms " +
             (early?.fields(totalSamples) ?: "path=whole")
 
@@ -1121,8 +1137,8 @@ class LocalWhisperEngine private constructor() {
         fun unavailable(reason: String): LocalWhisperTranscription {
             report(reason)
             return LocalWhisperTranscription.Failed(LocalWhisperFailure(
-                LocalWhisperFailure.Kind.NATIVE_ERROR, null, reason, activeModelId,
-                totalSamples / 16L, prefs.getWhisperDecoder(), 0L, captureTurn))
+                LocalWhisperFailure.Kind.NATIVE_ERROR, null, null, activeModelId,
+                totalSamples / 16L, prefs.getWhisperDecoder(), 0L, captureTurn, preparationFailure = reason))
         }
 
         if (early != null) {
@@ -1158,15 +1174,17 @@ class LocalWhisperEngine private constructor() {
         }
         // A competing load may be transient. Keep the original blocks while
         // waiting and keep cancellation responsive even during recovery.
-        if (totalSamples > 0) {
+        suspend fun awaitRoom(): String? {
             var problem = roomProblem()
             for (retry in 1..4) {
                 if (problem?.startsWith("low-memory") != true) break
+                roomRetries++
                 delay(250L * retry)
                 problem = roomProblem()
             }
-            problem?.let { return unavailable(it) }
+            return problem
         }
+        if (totalSamples > 0) awaitRoom()?.let { return unavailable(it) }
         val copyStartMs = SystemClock.elapsedRealtime()
         val samples = capture.audio.consolidate()
         val audioCopyMs = SystemClock.elapsedRealtime() - copyStartMs
@@ -1208,7 +1226,7 @@ class LocalWhisperEngine private constructor() {
             return LocalWhisperTranscription.NoTranscript("model-unavailable")
         }
         val loadMs = SystemClock.elapsedRealtime() - loadStart
-        roomProblem()?.let { return unavailable(it) }
+        awaitRoom()?.let { return unavailable(it) }
 
         onPhase?.invoke(Phase.TRANSCRIBING)
 

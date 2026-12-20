@@ -68,6 +68,7 @@ object AutoBackupController {
          *  starts it when the scan ends. */
         WAITING_FOR_MEMORY_SCAN,
         WAITING_AFTER_INTERRUPTION,
+        WAITING_FOR_VOICE,
         /** Ran and the whole pass was genuinely clean: every type either backed
          *  up or had nothing to back up. The ONLY outcome that advances the
          *  schedule. */
@@ -153,6 +154,12 @@ object AutoBackupController {
                 if (delay > 0 && AutoBackupScheduling.resumeInterrupted(appContext, unfinished, delay)) {
                     return Outcome.WAITING_AFTER_INTERRUPTION
                 }
+            }
+            // Never preempt a recording or hold a database lock waiting for voice.
+            // A delayed worker checks the ordinary due conditions again.
+            if (requireDue && org.teslasoft.assistant.stt.WhisperActivity.shared.whisperActive) {
+                AutoBackupScheduling.afterVoice(appContext)
+                return Outcome.WAITING_FOR_VOICE
             }
             return performBackup(appContext, uriStr!!, System.currentTimeMillis())
         } finally {
