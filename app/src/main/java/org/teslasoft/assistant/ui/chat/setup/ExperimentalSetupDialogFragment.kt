@@ -43,11 +43,24 @@ class ExperimentalSetupDialogFragment : DialogFragment() {
         val data = result.data
         if (result.resultCode == Activity.RESULT_OK && model != null && data != null) {
             val settings = ParallelPickerRouting.result(data, model.settings())
-            val edited = model.copy(modelId = settings.modelId, settingsJson = Gson().toJson(settings))
-            if (draft.models.any { it.id != id && it.identity == edited.identity }) {
+            val edited = runCatching {
+                val updated = if (model.endpointId == settings.endpointId) {
+                    model.copy(modelId = settings.modelId, settingsJson = Gson().toJson(settings))
+                } else {
+                    val profile = ApiEndpointPreferences.getApiEndpointPreferences(requireContext())
+                        .getApiEndpoint(requireContext(), settings.endpointId)
+                    SetupModelResolver.rebind(model, settings, profile)
+                }
+                updated.also { it.validate() }
+            }.getOrElse {
                 error(getString(R.string.experimental_setup_selection_required))
+                return@registerForActivityResult
+            }
+            if (draft.models.any { it.id != model.id && it.identity == edited.identity }) {
+                error(getString(R.string.parallel_already_used))
             } else {
-                updateModel(id!!, settings)
+                draft = draft.selectCard(model.id, edited)
+                render()
             }
         }
     }

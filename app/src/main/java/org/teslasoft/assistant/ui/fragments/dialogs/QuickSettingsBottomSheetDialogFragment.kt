@@ -308,6 +308,12 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
         // the chat's model so the model AND its just-saved routing become active,
         // regardless of which model was selected when the screen was opened.
         val savedModel = result.data?.getStringExtra(ChooseProviderActivity.EXTRA_MODEL)
+        val savedEndpoint = result.data?.getStringExtra(ChooseProviderActivity.EXTRA_ENDPOINT_ID)
+        if (!savedModel.isNullOrBlank() && !savedEndpoint.isNullOrBlank() &&
+            savedEndpoint != preferences?.getApiEndpointId()) {
+            applyPickerSelection(savedModel, savedEndpoint)
+            return@registerForActivityResult
+        }
         if (!savedModel.isNullOrBlank() && savedModel != preferences?.getModel()) {
             preferences?.setModel(savedModel)
             applyFavoriteParametersForCurrentModel(savedModel)

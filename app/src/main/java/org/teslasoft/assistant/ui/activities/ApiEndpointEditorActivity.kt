@@ -122,6 +122,14 @@ class ApiEndpointEditorActivity : SettingsPageActivity() {
     ) { result ->
         if (result.resultCode == RESULT_OK) {
             val data = result.data ?: return@registerForActivityResult
+            // Saving a different profile's favorite does not replace this
+            // editor's uncommitted connection fields or default model.
+            val returnedProfile = data.getStringExtra(ChooseProviderActivity.EXTRA_ENDPOINT_ID)
+            if (returnedProfile != null && returnedProfile != endpointId) {
+                // A subsequent profile Save must not resurrect the old pairing.
+                if (selectedModel == data.getStringExtra(ChooseProviderActivity.EXTRA_MODEL)) chooseProviderVisited = false
+                return@registerForActivityResult
+            }
             val model = data.getStringExtra(ChooseProviderActivity.EXTRA_MODEL) ?: ""
             pendingRoutingType = data.getStringExtra(ChooseProviderActivity.EXTRA_ROUTING_TYPE)
                 ?: FavoriteModelObject.ROUTING_AUTOMATIC
@@ -569,6 +577,8 @@ class ApiEndpointEditorActivity : SettingsPageActivity() {
         }
         val intent = android.content.Intent(this, ChooseProviderActivity::class.java)
         intent.putExtra(ChooseProviderActivity.EXTRA_ENDPOINT_ID, endpointId)
+        intent.putExtra(ChooseProviderActivity.EXTRA_EDITOR_LABEL,
+            fieldLabel?.text?.toString()?.trim().orEmpty().ifBlank { activityTitle?.text?.toString().orEmpty() })
         intent.putExtra(ChooseProviderActivity.EXTRA_MODEL, selectedModel)
         intent.putExtra(ChooseProviderActivity.EXTRA_ROUTING_TYPE, routingType)
         // Connection details for the provider-discovery fetch, passed live from

@@ -137,8 +137,8 @@ internal class SavedModelPickerAdapter(
             else context.startActivity(ReasoningSettingsActivity.createIntent(context, target.modelId, target.endpointId))
         }
 
-        holder.routing.isVisible = providerControls && row.supportsRouting
-        holder.routingFrame.isVisible = providerControls && row.supportsRouting
+        holder.routing.isVisible = providerControls
+        holder.routingFrame.isVisible = providerControls
         holder.providerWarning.isVisible = source == Source.FAVORITES && row.defaultProviderUnavailable
         holder.providerWarning.setOnClickListener { onRoute(target) }
         holder.routing.contentDescription = context.getString(R.string.favorite_routing_settings_desc, target.modelId)

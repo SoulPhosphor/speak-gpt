@@ -72,8 +72,8 @@ object FavoriteRoutingActions {
 
     /**
      * Build the Choose Provider intent for a favorite's routing gear, loaded
-     * with that model's stored routing, or null when the endpoint is not an
-     * OpenRouter endpoint (no gear is shown there). Connection details come
+     * with that model's stored routing, including direct API profiles
+     * that can change endpoint but have no provider chart. Connection details come
      * from the favorite's own endpoint profile so the provider chart can fetch;
      * the screen writes the favorite directly on Save (EXTRA_PERSIST_DIRECTLY).
      */
@@ -99,7 +99,7 @@ object FavoriteRoutingActions {
         scope: ModelPickerScope = ModelPickerScope.CHAT
     ): Intent? {
         val endpoint = apiEndpointPreferences.getApiEndpoint(context, endpointId)
-        if (!endpoint.isOpenRouterRouting()) return null
+        if (!endpoint.isOpenRouterRouting() && routingTypeOverride != null) return null
 
         val chat = chatId.takeIf { it.isNotBlank() }?.let { Preferences.getPreferences(context, it) }
         val routingType = routingTypeOverride

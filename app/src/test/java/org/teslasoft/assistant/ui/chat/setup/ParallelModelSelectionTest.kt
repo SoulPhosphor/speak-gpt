@@ -7,6 +7,72 @@ import org.teslasoft.assistant.conversation.setup.ExperimentalSetupCodec
 import org.teslasoft.assistant.conversation.setup.ExperimentalSetupTest.Companion.model
 
 class ParallelModelSelectionTest {
+    @Test fun cardGearUpdatesTheConnectionAndPreservesCardAndPrimary() {
+        val a = model("a")
+        val b = model("b")
+        val draft = ExperimentalSetup(ExperimentalSetup.Mode.PARALLEL, models = listOf(a, b), primaryId = "a")
+        val profile = org.teslasoft.assistant.preferences.dto.ApiEndpointObject(
+            "New", "https://new.invalid", "fixture-secret", chatEndpoint = "/new/chat", id = "profile-new",
+            authType = "api-key", identity = "openrouter")
+        val settings = a.settings().apply { endpointId = profile.id }
+        val edited = SetupModelResolver.rebind(a, settings, profile)
+        val saved = draft.selectCard(a.id, edited)
+        saved.validate()
+        val raw = ExperimentalSetupCodec.encode(saved)
+        assertFalse(raw.contains("fixture-secret"))
+        val reopened = ExperimentalSetupCodec.decode(raw)
+        assertEquals("a", reopened.primaryId)
+        val card = reopened.models.first()
+        assertEquals("a", card.id)
+        assertEquals(profile.host, card.endpointHost)
+        assertEquals(profile.chatEndpoint, card.chatPath)
+        assertEquals(profile.authType, card.authType)
+        assertEquals(profile.identity, card.endpointIdentity)
+        assertEquals(profile.id, card.endpointId)
+        assertEquals(profile.id, card.settings().endpointId)
+        assertEquals(a.settings().temperature, card.settings().temperature)
+        assertEquals(b, reopened.models.last())
+    }
+
+    @Test fun changingProfileToAnExistingCardRemovesTheOldRequestAndUpdatesTheDestination() {
+        val a = model("a")
+        val b = model("b")
+        val c = model("c")
+        val draft = ParallelModelSelection(ExperimentalSetupCodec.encode(ExperimentalSetup(models = listOf(a, b, c))))
+        assertTrue(draft.replaceProfile(a.identity, model("edited", "profile-b")))
+        val reopened = ParallelModelSelection(draft.raw())
+        assertEquals(listOf("b", "c"), reopened.models.map { it.id })
+        assertFalse(reopened.contains(a.identity))
+        assertEquals("provider-edited", reopened.models.first().settings().selectedProvider)
+        assertEquals(c, reopened.models.last())
+    }
+
+    @Test fun movingToAnUnusedProfileKeepsCardPositionAndId() {
+        val a = model("a")
+        val b = model("b")
+        val draft = ParallelModelSelection(ExperimentalSetupCodec.encode(ExperimentalSetup(models = listOf(a, b))))
+        val replacement = model("edited", "profile-c")
+        val defaults = replacement.settings().apply {
+            temperature = 0.95f
+            topP = 0.75f
+            streaming = true
+            presencePenalty = 0.25f
+            frequencyPenalty = 0.5f
+        }
+        assertTrue(draft.replaceProfile(a.identity, replacement.copy(settingsJson = com.google.gson.Gson().toJson(defaults))))
+        val moved = ParallelModelSelection(draft.raw()).models.first().settings()
+        assertEquals(a.settings().temperature, moved.temperature)
+        assertEquals(a.settings().topP, moved.topP)
+        assertEquals(a.settings().streaming, moved.streaming)
+        assertEquals(a.settings().presencePenalty, moved.presencePenalty)
+        assertEquals(a.settings().frequencyPenalty, moved.frequencyPenalty)
+        assertEquals("provider-edited", moved.selectedProvider)
+        assertEquals("profile-c", moved.endpointId)
+        assertEquals(listOf("a", "b"), draft.models.map { it.id })
+        assertEquals("profile-c", draft.models.first().endpointId)
+        assertEquals(b, draft.models.last())
+    }
+
     @Test fun limitAndDeselectUseEndpointIdentityRatherThanDisplayName() {
         val draft = ParallelModelSelection(ExperimentalSetupCodec.encode(ExperimentalSetup()))
         (1..4).forEach { assertTrue(draft.toggle(model(it.toString()))) }
