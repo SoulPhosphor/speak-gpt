@@ -73,10 +73,6 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
      *  when nothing is pending). */
     @Volatile private var pendingCount: Int = 0
 
-    /** The view dropdown's current view (memory plan Phase 2): Memories,
-     *  Pending or Archived. [MemoryBrowserViews] decides which memories each
-     *  lists. Pending replaces the old Pending banner and separate Pending
-     *  screen and the filter panel's Status section. */
     private val transfer = TransferDialogs(this) { reload() }
     private val bulk = PendingBulk(this) {
         clearMatchCache()
@@ -86,7 +82,7 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
     }
     private var displayed = emptyList<MemoryRow>()
     @Volatile private var hasImports = false
-    private var mode: String = MemoryBrowserViews.MEMORIES
+    @Volatile private var mode: String = MemoryBrowserViews.MEMORIES
 
     private var presetCompanionId: String? = null
     private var presetWorldId: String? = null
@@ -335,13 +331,14 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
         // Fetch the base set (all statuses), then apply the filters/sort in
         // memory — the browser is global over all scopes and types, and a
         // scoped door pre-narrows to one target while the filters still apply.
+        val viewMode = mode
         val base: List<MemoryRecord> = when {
             presetCompanionId != null -> store.memoriesForCompanion(presetCompanionId!!, true)
             presetWorldId != null -> store.memoriesForWorld(presetWorldId!!, true)
             presetCampaignId != null -> store.memoriesForCampaign(presetCampaignId!!, true)
             presetRoleplayCharacterId != null ->
                 store.memoriesForRoleplayCharacter(presetRoleplayCharacterId!!, true)
-            mode == MemoryBrowserViews.PENDING -> store.draftMemories()
+            viewMode == MemoryBrowserViews.PENDING -> store.draftMemories()
             else -> store.browseMemories(null, true, 1000)
         }
         availableTags = base.flatMap { parseTags(it.tagsJson) }.distinct().sortedBy { it.lowercase() }
@@ -351,7 +348,7 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
         // can label ids with their live names.
         availableTypes = base.mapNotNull { it.typeId }.toSet()
         typeOptions = store.getMemoryTypes().map { it.typeId to it.name }
-        pendingCount = base.count { it.status == "draft" }
+        pendingCount = if (isScoped()) base.count { it.status == "draft" } else store.countDrafts()
 
         val f = MemoryBrowserFilterState
         val q = query.trim().lowercase()
@@ -371,8 +368,8 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
         // Phase 2); within Memories the Superseded Memories filter (owner
         // ruling, Aug 3 2026) decides whether old versions show.
         val superseded = MemoryBrowserFilterState.superseded
-        list = list.filter { MemoryBrowserViews.lists(mode, it.status, superseded) }
-        val pendingView = mode == MemoryBrowserViews.PENDING
+        list = list.filter { MemoryBrowserViews.lists(viewMode, it.status, superseded) }
+        val pendingView = viewMode == MemoryBrowserViews.PENDING
         val stamps = if (pendingView) MemoryTransfer.stamps(store) else emptyMap()
         if (pendingView) {
             val imported = base.any { it.status == "draft" && stamps[it.memoryId]?.imported == true }
@@ -404,12 +401,13 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
         val supersededDates = list.asSequence()
             .filter { it.status == "superseded" }
             .associate { it.memoryId to store.supersededAt(it.memoryId) }
+        val format = java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy")
         return list.map {
             val row = rowFor(it, supersededDates[it.memoryId])
             if (!pendingView) row else {
                 val stamp = stamps[it.memoryId]
                 val label = if (stamp?.imported == true) "Pending Imported Memory" else "Pending Memory"
-                val date = stamp?.day?.format(java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy"))
+                val date = stamp?.day?.format(format)
                 val heading = label + (date?.let { day -> " · $day" } ?: "")
                 row.copy(pendingImported = stamp?.imported == true, processingLabel = heading,
                     badge = if (row.pendingCard) row.badge else heading)

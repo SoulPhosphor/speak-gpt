@@ -46,7 +46,7 @@ internal class PendingBulk(private val host: MemoryBrowserActivity, private val 
                 PendingReviewIo.run {
                     val policy = runCatching { store().getMeta(MemoryTransfer.POLICY)?.toIntOrNull() }.getOrNull() ?: 0
                     host.runOnUiThread {
-                        if (!host.isDestroyed && !host.isFinishing) confirm(title,ids,delete,policy)
+                        if (!host.isDestroyed && !host.isFinishing) confirm(title,ids,delete,imported,policy)
                     }
                 }
                 true
@@ -59,10 +59,11 @@ internal class PendingBulk(private val host: MemoryBrowserActivity, private val 
         popup.show()
     }
 
-    private fun confirm(title: String, ids: List<String>, delete: Boolean, initial: Int) {
+    private fun confirm(title: String, ids: List<String>, delete: Boolean, imported: Boolean, initial: Int) {
         val message = "${ids.size} memories in the current results. " +
-            if (delete) "Permanently discard these pending entries and their edits? This cannot be undone."
-            else "Only these pending entries will be processed. Unfinished changes to related memories stay pending."
+            if (delete) "Permanently discard these pending entries and their edits? This cannot be undone." +
+                (if (imported) "" else " The scanner will remember deleted scan results as rejected and may skip the same text on a rescan.")
+            else "Accept only these filtered entries? Unfinished changes to related memories stay pending."
         val builder = dialog().setTitle(title).setMessage(message).setNegativeButton("Cancel",null)
         var policy = initial.coerceIn(0,2)
         if (!delete) {
@@ -74,15 +75,33 @@ internal class PendingBulk(private val host: MemoryBrowserActivity, private val 
             bindBulkPolicy(choice,help,policy) { policy = it }
             builder.setView(content)
         }
-        builder.setPositiveButton(if (delete) "Delete" else "Continue") { _,_ ->
+        builder.setPositiveButton(if (delete) "Delete" else "Accept") { _,_ ->
             if (!delete && policy == 2) checkMatches(ids) else process(ids,delete,policy,emptyMap())
         }.show()
     }
 
-    private fun <T> runWork(title: String, block: ()->T, done: (T)->Unit) {
-        val progress = dialog().setTitle(title).setView(ProgressBar(host)).setCancelable(false).show()
+    private fun <T> runWork(title: String, block: ((Int,Int)->Boolean)->T, done: (T)->Unit) {
+        val stop = java.util.concurrent.atomic.AtomicBoolean()
+        val progress = dialog().setTitle(title).setView(ProgressBar(host)).setCancelable(false)
+            .setNegativeButton("Stop",null).show()
+        val button = progress.getButton(android.content.DialogInterface.BUTTON_NEGATIVE)
+        button.setOnClickListener {
+            stop.set(true)
+            button.isEnabled = false
+            progress.setTitle("Stopping After Current Memory")
+        }
         PendingReviewIo.run {
-            val result = runCatching(block)
+            var last = 0L
+            val result = runCatching {
+                block { index,total ->
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    if (now-last >= 250) {
+                        last = now
+                        host.runOnUiThread { if (!stop.get() && progress.isShowing) progress.setTitle("$title · $index of $total") }
+                    }
+                    !stop.get() && !host.isFinishing && !host.isDestroyed
+                }
+            }
             host.runOnUiThread {
                 if (host.isDestroyed || host.isFinishing) return@runOnUiThread
                 progress.dismiss()
@@ -97,16 +116,18 @@ internal class PendingBulk(private val host: MemoryBrowserActivity, private val 
 
     private data class Match(val review: PendingReview, val related: Map<String,String>)
     private fun checkMatches(ids: List<String>) {
-        runWork("Checking Possible Matches",{
+        runWork<List<Match>?>("Checking Possible Matches",{ advance ->
             val drafts = PendingReviewStorage(store())
-            ids.mapNotNull { id ->
-                val review = drafts.open(id) ?: return@mapNotNull null
+            ids.mapIndexedNotNull { index,id ->
+                if (!advance(index+1,ids.size)) return@runWork null
+                val review = drafts.open(id) ?: return@mapIndexedNotNull null
                 val found = PossibleMatchFinder.find(host,review.comparison).matches
                 if (found.isEmpty()) null else Match(review,found.associate {
                     it.memoryId to requireNotNull(store().getMemory(it.memoryId)).content
                 })
             }
-        }) { matches ->
+        }) done@{ matches ->
+            if (matches == null) return@done
             val matchedIds = matches.mapTo(hashSetOf()) { it.review.id }
             val selected = mutableMapOf<String,Match>()
             fun next(index: Int) {
@@ -131,14 +152,15 @@ internal class PendingBulk(private val host: MemoryBrowserActivity, private val 
     }
 
     private fun process(ids: List<String>, delete: Boolean, policy: Int, approved: Map<String,Match>) {
-        runWork(if (delete) "Deleting Memories" else "Accepting Memories",{
+        runWork(if (delete) "Deleting Memories" else "Accepting Memories",{ advance ->
             val db = store()
             val drafts = PendingReviewStorage(db)
             val reader = if (delete) null else EmbeddingTokenCounter.reader(host)
             var completed = 0
             var failed = 0
             val reindex = mutableSetOf<String>()
-            for (id in ids) {
+            for ((index,id) in ids.withIndex()) {
+                if (!advance(index+1,ids.size)) break
                 try {
                     val review = drafts.open(id) ?: continue
                     if (delete) {
@@ -163,16 +185,17 @@ internal class PendingBulk(private val host: MemoryBrowserActivity, private val 
                     } else failed++
                 } catch (_: Exception) { failed++ }
             }
-            Triple(completed,failed,reindex)
-        }) { (completed,failed,reindex) ->
+            if (reindex.isNotEmpty()) Thread {
+                val app = host.applicationContext
+                for (id in reindex) runCatching { Librarian.getInstance(app).reindexMemory(id) }
+            }.start()
+            completed to failed
+        }) { (completed,failed) ->
             reload()
             val verb = if (delete) "deleted" else "accepted"
             dialog().setTitle("Bulk Action Summary").setMessage(
                 "$completed $verb\n${ids.size-completed-failed} skipped or unchanged\n$failed could not be processed")
                 .setPositiveButton("Close",null).show()
-            if (reindex.isNotEmpty()) Thread {
-                for (id in reindex) runCatching { Librarian.getInstance(host).reindexMemory(id) }
-            }.start()
         }
     }
 }

@@ -18,7 +18,7 @@ internal data class TransferProblem(val index: Int, val reason: String, val raw:
 internal data class TransferReport(
     val date: String, val count: Int, val duplicates: Int, val errors: List<TransferProblem>
 ) {
-    val groups by lazy { errors.groupBy { it.reason } }
+    val groups = errors.groupBy { it.reason }
     fun summary(preview: Boolean) = listOf(
         "Total entries · ${count + duplicates + errors.size}",
         (if (preview) "Ready to import" else "Imported") + " · $count",
@@ -171,10 +171,12 @@ internal object MemoryTransfer {
             }
             db.execSQL("CREATE TABLE IF NOT EXISTS transfer_errors(position INTEGER PRIMARY KEY,reason TEXT,raw TEXT)")
             db.delete("transfer_errors",null,null)
+            val reasons = plan.report.groups.keys.toList()
+            val codes = reasons.withIndex().associate { it.value to it.index }
             plan.report.errors.forEach {
-                db.execSQL("INSERT INTO transfer_errors VALUES (?,?,?)",arrayOf(it.index,it.reason,it.raw))
+                db.execSQL("INSERT INTO transfer_errors VALUES (?,?,?)",arrayOf(it.index,codes.getValue(it.reason),it.raw))
             }
-            store.setMeta("transfer_report","$now|${plan.rows.size}|${plan.report.duplicates}")
+            store.setMeta("transfer_report","$now|${plan.rows.size}|${plan.report.duplicates}|${JSONArray(reasons)}")
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
     }
@@ -185,13 +187,40 @@ internal object MemoryTransfer {
         try {
             val fields = store.getMeta("transfer_report")?.split('|') ?: return null
             val errors = ArrayList<TransferProblem>()
-            val reasons = HashMap<String,String>()
-            db.rawQuery("SELECT position,reason,raw FROM transfer_errors ORDER BY position",emptyArray<String>()).use { c ->
-                while(c.moveToNext()) errors.add(TransferProblem(c.getInt(0),reasons.getOrPut(c.getString(1)) { c.getString(1) },c.getString(2)))
+            val names = JSONArray(fields[3])
+            val reasons = List(names.length()) { names.getString(it) }
+            db.rawQuery("SELECT position,reason FROM transfer_errors ORDER BY position",emptyArray<String>()).use { c ->
+                while(c.moveToNext()) errors.add(TransferProblem(c.getInt(0),reasons[c.getInt(1)],""))
             }
             db.setTransactionSuccessful()
             return TransferReport(fields[0], fields[1].toInt(), fields[2].toInt(), errors)
         } finally { db.endTransaction() }
+    }
+
+    // History needs only counts and positions. Read original text on demand.
+    fun original(store: MemoryStore, date: String, position: Int): String =
+        store.readableDatabase.rawQuery("""SELECT raw FROM transfer_errors
+            WHERE position=? AND EXISTS (SELECT 1 FROM meta WHERE key='transfer_report' AND value LIKE ?)""",
+            arrayOf(position.toString(),"$date|%")).use { c ->
+            check(c.moveToFirst())
+            c.getString(0)
+        }
+
+    fun exportInvalid(store: MemoryStore, report: TransferReport, writer: java.io.Writer) {
+        val db = store.readableDatabase
+        db.rawQuery("""SELECT raw FROM transfer_errors
+            WHERE EXISTS (SELECT 1 FROM meta WHERE key='transfer_report' AND value LIKE ?)
+            ORDER BY position""",arrayOf(report.date+"|%")).use { c ->
+            check(c.count == report.errors.size)
+            writer.write("""{"format":"speakgpt-memory-transfer","version":1,"memories":[""")
+            var first = true
+            while (c.moveToNext()) {
+                if (!first) writer.write(",\n")
+                writer.write(c.getString(0))
+                first = false
+            }
+            writer.write("]}")
+        }
     }
 
     fun clear(store: MemoryStore, date: String) {

@@ -79,7 +79,7 @@ internal class TransferDialogs(private val host: FragmentActivity, private val r
         val date = Instant.parse(report.date).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("MMM d, yyyy · h:mm a"))
         val actions = mutableListOf<Pair<String,()->Unit>>()
         report.groups.forEach { (reason, entries) ->
-            actions.add("$reason (${entries.size})" to { showEntries(reason,entries) })
+            actions.add("$reason (${entries.size})" to { showEntries(reason,entries,report.date) })
         }
         if (report.errors.isNotEmpty()) actions.add("Export Invalid Entries" to {
             exporting = report
@@ -93,8 +93,18 @@ internal class TransferDialogs(private val host: FragmentActivity, private val r
         }
         val header = android.widget.TextView(host,null,0,R.style.Widget_App_Row_Subtitle)
         header.text = "$date\n" + report.summary(preview)
-        val shown = dialog().setTitle(if (preview) "Import Report" else "Imported Memory History")
-            .setView(header).setItems(actions.map { it.first }.toTypedArray(),null)
+        val panel = android.widget.LinearLayout(host).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            val gap = (20 * resources.displayMetrics.density).toInt()
+            setPadding(gap,0,gap,0)
+            addView(header)
+            val list = android.widget.ListView(host)
+            list.adapter = android.widget.ArrayAdapter(host,android.R.layout.simple_list_item_1,actions.map { it.first })
+            list.setOnItemClickListener { _,_,index,_ -> actions[index].second() }
+            addView(list)
+        }
+        dialog().setTitle(if (preview) "Import Report" else "Imported Memory History")
+            .setView(panel)
             .setNegativeButton("Close",null).apply {
                 if (!preview) setPositiveButton("Clear Report") { _,_ ->
                     dialog().setTitle("Clear Import Report?").setMessage("This removes the report and its invalid entries. Imported memories stay in your library.")
@@ -105,10 +115,9 @@ internal class TransferDialogs(private val host: FragmentActivity, private val r
                         }.show()
                 }
             }.show()
-        shown.listView.setOnItemClickListener { _,_,index,_ -> actions[index].second() }
     }
 
-    private fun showEntries(reason: String, entries: List<TransferProblem>) {
+    private fun showEntries(reason: String, entries: List<TransferProblem>, date: String) {
         val list = android.widget.ListView(host)
         list.adapter = object : android.widget.BaseAdapter() {
             override fun getCount() = entries.size
@@ -122,7 +131,12 @@ internal class TransferDialogs(private val host: FragmentActivity, private val r
             }
         }
         list.setOnItemClickListener { _,_,i,_ ->
-            dialog().setTitle("Entry ${entries[i].index}").setMessage(entries[i].raw).setPositiveButton("Close",null).show()
+            val entry = entries[i]
+            fun showRaw(raw: String) {
+                dialog().setTitle("Entry ${entry.index}").setMessage(raw).setPositiveButton("Close",null).show()
+            }
+            if (entry.raw.isNotEmpty()) showRaw(entry.raw)
+            else work("Loading Entry",{ MemoryTransfer.original(store(),date,entry.index) },::showRaw)
         }
         dialog().setTitle(reason).setView(list).setPositiveButton("Close",null).show()
     }
@@ -133,7 +147,10 @@ internal class TransferDialogs(private val host: FragmentActivity, private val r
         if (uri == null) return
         if (report == null) { notice("Reopen the report and export again."); return }
         work("Saving File",{
-            requireNotNull(host.contentResolver.openOutputStream(uri,"wt")).bufferedWriter().use { report.export(it,json) }
+            requireNotNull(host.contentResolver.openOutputStream(uri,"wt")).bufferedWriter().use {
+                if (json && report.errors.firstOrNull()?.raw == "") MemoryTransfer.exportInvalid(store(),report,it)
+                else report.export(it,json)
+            }
         }) { notice("File saved.") }
     }
 }
