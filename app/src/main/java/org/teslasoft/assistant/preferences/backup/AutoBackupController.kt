@@ -68,7 +68,7 @@ object AutoBackupController {
          *  starts it when the scan ends. */
         WAITING_FOR_MEMORY_SCAN,
         WAITING_AFTER_INTERRUPTION,
-        WAITING_FOR_VOICE,
+        WAITING_FOR_IDLE,
         /** Ran and the whole pass was genuinely clean: every type either backed
          *  up or had nothing to back up. The ONLY outcome that advances the
          *  schedule. */
@@ -81,6 +81,10 @@ object AutoBackupController {
          *  backoff-retry. */
         RETRYABLE_FAILURE
     }
+
+    private fun busy(context: Context) =
+        org.teslasoft.assistant.stt.WhisperActivity.shared.whisperActive ||
+            context.getSystemService(android.os.PowerManager::class.java)?.isInteractive == true
 
     private fun memoryScanRunning(): Boolean =
         org.teslasoft.assistant.service.MemoryAnalysisForegroundService.state.value is
@@ -98,6 +102,12 @@ object AutoBackupController {
         val enabled = RecoveryBackupState.isEnabled(appContext)
         val uriStr = RecoveryBackupState.getAutoFolderUri(appContext)
         val hasDestination = uriStr != null
+        // Older installations may still have a previously queued unconstrained
+        // worker. Recheck before probing a potentially slow document provider.
+        if (requireDue && enabled && hasDestination && busy(appContext)) {
+            AutoBackupScheduling.afterVoice(appContext)
+            return Outcome.WAITING_FOR_IDLE
+        }
         val accessible = hasDestination && folderAccessible(appContext, uriStr!!)
         val frequency = RecoveryBackupState.getAutoFrequency(appContext)
         val lastSuccess = RecoveryBackupState.getAutoLastSuccess(appContext)
@@ -157,9 +167,9 @@ object AutoBackupController {
             }
             // Never preempt a recording or hold a database lock waiting for voice.
             // A delayed worker checks the ordinary due conditions again.
-            if (requireDue && org.teslasoft.assistant.stt.WhisperActivity.shared.whisperActive) {
+            if (requireDue && busy(appContext)) {
                 AutoBackupScheduling.afterVoice(appContext)
-                return Outcome.WAITING_FOR_VOICE
+                return Outcome.WAITING_FOR_IDLE
             }
             return performBackup(appContext, uriStr!!, System.currentTimeMillis())
         } finally {

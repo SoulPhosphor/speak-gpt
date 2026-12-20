@@ -17,11 +17,10 @@
 package org.teslasoft.assistant.preferences.backup
 
 import android.content.Context
-import androidx.work.BackoffPolicy
+import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
-import androidx.work.WorkRequest
 import java.util.concurrent.TimeUnit
 
 /**
@@ -35,10 +34,10 @@ import java.util.concurrent.TimeUnit
  * minimum (all four frequencies exceed it, so the floor is only a safety net).
  * The period is a MINIMUM spacing the OS may defer, not an exact-timing promise;
  * the worker's own due gate ([AutoBackupController]) makes an early or late fire
- * harmless, and the app-open check catches up whatever the job misses.
+ * harmless, and startup queues overdue work for idle time.
  *
  * All calls are best-effort: if WorkManager is unavailable for any reason,
- * failing to schedule must never crash the app — the app-open check still runs.
+ * failing to schedule must never crash the app — the later launches reconcile the schedule.
  */
 object AutoBackupScheduling {
 
@@ -60,7 +59,23 @@ object AutoBackupScheduling {
             } else {
                 cancel(context)
             }
-        } catch (_: Throwable) { /* scheduling is best-effort; app-open check still runs */ }
+        } catch (_: Throwable) { /* scheduling is best-effort; later launches reconcile the schedule */ }
+    }
+
+    // WorkManager disallows explicit backoff on device-idle jobs. Leave
+    // backoff to the scheduler and keep the worker's bounded retry policy.
+    private fun idle() = Constraints.Builder().setRequiresDeviceIdle(true).build()
+
+    fun queueOverdue(context: Context) {
+        if (!RecoveryBackupState.isEnabled(context) || RecoveryBackupState.getAutoFolderUri(context) == null) return
+        if (!AutoBackupScheduler.isDue(RecoveryBackupState.getAutoLastSuccess(context),
+                System.currentTimeMillis(), RecoveryBackupState.getAutoFrequency(context))) return
+        val request = androidx.work.OneTimeWorkRequestBuilder<AutoBackupWorker>()
+            .setConstraints(idle())
+            .build()
+        WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
+            "auto_recovery_idle_catchup", androidx.work.ExistingWorkPolicy.KEEP, request
+        )
     }
 
     private fun enqueue(context: Context, frequency: BackupFrequency) {
@@ -74,7 +89,7 @@ object AutoBackupScheduling {
             // destination permission never reaches this path — the worker
             // returns Result.failure() for that outcome, which WorkManager does
             // not back off and retry.
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, WorkRequest.MIN_BACKOFF_MILLIS, TimeUnit.MILLISECONDS)
+            .setConstraints(idle())
             .build()
         // UPDATE (not KEEP) so a frequency change re-periods the SAME unique job
         // instead of leaving the old cadence in place; uniqueness still holds.
@@ -91,12 +106,12 @@ object AutoBackupScheduling {
                 RecoveryBackupState.getAutoFolderUri(context) == null
             ) return
             val request = androidx.work.OneTimeWorkRequestBuilder<AutoBackupWorker>()
-                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, WorkRequest.MIN_BACKOFF_MILLIS, TimeUnit.MILLISECONDS)
+                .setConstraints(idle())
                 .build()
             WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
                 AFTER_MEMORY_SCAN_WORK, androidx.work.ExistingWorkPolicy.REPLACE, request
             )
-        } catch (_: Throwable) { /* best-effort; the periodic job and app-open check still run */ }
+        } catch (_: Throwable) { /* best-effort; the periodic job still runs */ }
     }
 
     /** Persist a single catch-up even if the user closes the app again.
@@ -104,7 +119,7 @@ object AutoBackupScheduling {
     internal fun resumeInterrupted(context: Context, unfinishedSince: Long, delayMillis: Long): Boolean = try {
         val request = androidx.work.OneTimeWorkRequestBuilder<AutoBackupWorker>()
             .setInitialDelay(delayMillis, TimeUnit.MILLISECONDS)
-            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, WorkRequest.MIN_BACKOFF_MILLIS, TimeUnit.MILLISECONDS)
+            .setConstraints(idle())
             .build()
         WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
             AutoBackupScheduler.interruptedWorkName(unfinishedSince), androidx.work.ExistingWorkPolicy.KEEP, request
@@ -116,6 +131,7 @@ object AutoBackupScheduling {
 
     internal fun afterVoice(context: Context) {
         val request = androidx.work.OneTimeWorkRequestBuilder<AutoBackupWorker>()
+            .setConstraints(idle())
             .setInitialDelay(1, TimeUnit.MINUTES)
             .build()
         WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(

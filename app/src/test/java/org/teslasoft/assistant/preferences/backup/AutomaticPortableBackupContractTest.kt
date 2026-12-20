@@ -25,6 +25,22 @@ class AutomaticPortableBackupContractTest {
         assertFalse(writer.contains("listFiles"))
     }
 
+    @Test fun allAutomaticTriggersWaitForIdleAndStartupOnlySchedules() {
+        val startup = source("app/MainApplication.kt")
+        assertFalse(startup.contains("AutoBackupController.runIfDue("))
+        assertTrue(startup.contains("AutoBackupScheduling.queueOverdue(this)"))
+        val schedule = source("preferences/backup/AutoBackupScheduling.kt")
+        assertTrue(schedule.contains("setRequiresDeviceIdle(true)"))
+        assertFalse(schedule.contains(".setBackoffCriteria("))
+        val requests = schedule.split("WorkRequestBuilder<AutoBackupWorker>").drop(1)
+        assertTrue(requests.isNotEmpty())
+        requests.forEach { assertTrue(it.substringBefore(".build()").contains(".setConstraints(idle())")) }
+        val controller = source("preferences/backup/AutoBackupController.kt")
+        assertTrue(controller.contains("if (requireDue && busy(appContext))"))
+        assertTrue(controller.contains("WhisperActivity.shared.whisperActive"))
+        assertTrue(controller.contains("run(context, requireDue = false)"))
+    }
+
     private fun source(relative: String): String {
         val candidates = listOf(
             File("src/main/java/org/teslasoft/assistant/$relative"),
