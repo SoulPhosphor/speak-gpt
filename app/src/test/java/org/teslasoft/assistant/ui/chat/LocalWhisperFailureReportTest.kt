@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.teslasoft.assistant.R
+import org.teslasoft.assistant.ui.activities.recoveredDraft
 import org.teslasoft.assistant.stt.LocalWhisperFailure
 
 class LocalWhisperFailureReportTest {
@@ -73,5 +74,18 @@ class LocalWhisperFailureReportTest {
             LocalWhisperFailureReport.messageRes(stopped))
         assertFalse(stopped.detail.contains("threw"))
         assertEquals("low-memory-601-need-696-decode",stopped.outcome)
+    }
+
+    @Test fun retryDistinguishesMemoryFailuresAndPreservesExistingDrafts() {
+        val failed = failure(LocalWhisperFailure.Kind.NATIVE_ERROR)
+        for (reason in listOf(failed.copy(preparationFailure = "low-memory-210-need-719-decode"),
+            failed.copy(errorClass = "OutOfMemoryError"),
+            failure(LocalWhisperFailure.Kind.STATE_BUILD_FAILED))) {
+            assertEquals(R.string.local_whisper_retry_memory, LocalWhisperFailureReport.retryMessageRes(reason))
+        }
+        assertEquals(R.string.local_whisper_retry_other, LocalWhisperFailureReport.retryMessageRes(failed))
+        assertEquals("first second", recoveredDraft("first", "second"))
+        assertEquals("first\nsecond", recoveredDraft("first\n", "second"))
+        assertEquals("second", recoveredDraft(null, "second"))
     }
 }

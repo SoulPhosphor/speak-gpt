@@ -220,7 +220,7 @@ class LocalWhisperEngine private constructor() {
     )
 
     private inner class EarlyDecode(val capture: ActiveCapture, val app: Context) {
-        val windows = SpeechWindows()
+        val windows = SpeechWindows { capture.stopping }
         var pressureRetries = 0
         var backupObserved = org.teslasoft.assistant.preferences.backup.AutoBackupController.isRunning()
         val ready = Channel<Unit>(Channel.CONFLATED)
@@ -299,11 +299,21 @@ class LocalWhisperEngine private constructor() {
                         var problem = VoiceMemoryRelief.room(app, model, pcm.size, isModelLoaded(model), !final)
                         // A brief background spike must not disable the worker for
                         // the entire recording. Only the decoder waits, never capture.
-                        while (!final && !capture.stopping && pressureRetries < 4 &&
+                        while (!final && !capture.stopping &&
+                            !windows.behind(capture.audio.count) &&
                             problem?.startsWith("low-memory") == true) {
                             pressureRetries++
-                            delay(250L * pressureRetries)
+                            delay(250L * pressureRetries.coerceAtMost(4))
+                            if (capture.stopping) break
                             problem = VoiceMemoryRelief.room(app, model, pcm.size, isModelLoaded(model), true)
+                        }
+                        if (!final && (capture.stopping || problem?.startsWith("low-memory") == true)) {
+                            windows.deferWindow()
+                            return false
+                        }
+                        if (config != windowOptions(prefs)) {
+                            windows.abandon("settings-changed")
+                            return false
                         }
                         if (problem != null) windows.abandon(problem)
                         return problem == null
@@ -357,6 +367,9 @@ class LocalWhisperEngine private constructor() {
                 return result
             } catch (cancel: kotlinx.coroutines.CancellationException) {
                 throw cancel
+            } catch (_: OutOfMemoryError) {
+                windows.abandon("low-memory-audio-copy")
+                return null
             } catch (error: Exception) {
                 windows.abandon("window-${error.javaClass.simpleName}")
                 return null
@@ -1036,7 +1049,7 @@ class LocalWhisperEngine private constructor() {
      *
      * Returns [LocalWhisperTranscription.Text] with the trimmed transcript;
      * [LocalWhisperTranscription.NoTranscript] when Whisper produced no usable
-     * speech, there was no audio, or no model could be used; and
+     * speech or there was no audio; and
      * [LocalWhisperTranscription.Failed] when Whisper itself could not finish
      * (its working memory could not be created, the run was stopped, or it
      * failed) — never an empty transcript in that case.
@@ -1063,7 +1076,21 @@ class LocalWhisperEngine private constructor() {
         try {
             // Keep the search hold across shutdown, copy and decode.
             WhisperActivity.shared.transcribing {
-                transcribeCapture(capture, context, activeModelId, language, onPhase)
+                val recording = StoppedRecording(capture.audio, capture.turn, capture.silenceAtEndMs)
+                try {
+                    transcribeCapture(capture, recording, context, activeModelId, language, onPhase)
+                } catch (cancel: kotlinx.coroutines.CancellationException) {
+                    throw cancel
+                } catch (error: Exception) {
+                    // Once capture is sealed, even an unexpected preparation exception
+                    // can return the original audio. Never offer a live or cancelled turn.
+                    currentCoroutineContext().ensureActive()
+                    if (!capture.closed.isClaimed() || recording.count == 0) throw error
+                    LocalWhisperTranscription.Failed(LocalWhisperFailure(
+                        LocalWhisperFailure.Kind.NATIVE_ERROR, null, error.javaClass.simpleName,
+                        activeModelId, recording.count / 16L, "unknown", 0L, recording.turn
+                    )).also { it.recording = recording }
+                }
             }
         } finally {
             synchronized(this@LocalWhisperEngine) {
@@ -1078,15 +1105,39 @@ class LocalWhisperEngine private constructor() {
         }
     }
 
+    /** Retry owns the same decoder slot and search hold, without opening the mic. */
+    internal suspend fun retryTranscription(
+        context: Context, activeModelId: String, recording: StoppedRecording,
+        onPhase: (Phase) -> Unit
+    ): LocalWhisperTranscription = coroutineScope {
+        val owner = coroutineContext[Job]!!
+        synchronized(this@LocalWhisperEngine) {
+            if (activeCapture != null || collection != null) {
+                return@coroutineScope LocalWhisperTranscription.NoTranscript("busy")
+            }
+            collection = owner
+        }
+        try {
+            WhisperActivity.shared.transcribing {
+                transcribeCapture(null, recording, context, activeModelId, "en", onPhase)
+            }
+        } finally {
+            synchronized(this@LocalWhisperEngine) {
+                if (collection === owner) collection = null
+            }
+        }
+    }
+
     private suspend fun transcribeCapture(
-        capture: ActiveCapture,
+        capture: ActiveCapture?,
+        recording: StoppedRecording,
         context: Context,
         activeModelId: String,
         language: String,
         onPhase: ((Phase) -> Unit)?
     ): LocalWhisperTranscription {
         val totalStartMs = SystemClock.elapsedRealtime()
-        val captureTurn = capture.turn
+        val captureTurn = recording.turn
         val appContext = context.applicationContext
         val prefs = Preferences.getPreferences(appContext, "")
         val audioHealthLog = prefs.getAudioHealthLogging()
@@ -1107,11 +1158,13 @@ class LocalWhisperEngine private constructor() {
 
         val captureShutdownStartMs = SystemClock.elapsedRealtime()
         // Include a successful read already in flight when Stop was pressed.
-        checkNotNull(capture.reader).cancelAndJoin()
-        check(closeCapture(capture, keepBufferAndRouting = true)) { "Recording closed before collection" }
+        if (capture != null) {
+            checkNotNull(capture.reader).cancelAndJoin()
+            check(closeCapture(capture, keepBufferAndRouting = true)) { "Recording closed before collection" }
+        }
         val captureShutdownMs = SystemClock.elapsedRealtime() - captureShutdownStartMs
-        val early = capture.early
-        val totalSamples = capture.audio.count
+        val early = capture?.early
+        val totalSamples = recording.count
         val perfLog = prefs.getWhisperPerfLogging()
         val backupAtStop = org.teslasoft.assistant.preferences.backup.AutoBackupController.isRunning()
         var roomRetries = 0
@@ -1119,7 +1172,7 @@ class LocalWhisperEngine private constructor() {
         fun timing() = "stopToText=${SystemClock.elapsedRealtime() - totalStartMs}ms " +
             "backupAtStop=$backupAtStop roomRetries=$roomRetries availAtStop=${availableAtStop?.availableMb}MB " +
             "androidLow=${availableAtStop?.lowMemory} threshold=${availableAtStop?.thresholdMb}MB " +
-            "shutdown=${captureShutdownMs}ms silence=${capture.silenceAtEndMs}ms " +
+            "shutdown=${captureShutdownMs}ms silence=${recording.silenceMs}ms " +
             (early?.fields(totalSamples) ?: "path=whole")
 
         fun report(outcome: String) {
@@ -1134,9 +1187,13 @@ class LocalWhisperEngine private constructor() {
             VoiceMemoryRelief.room(appContext, activeModelId, totalSamples, isModelLoaded(activeModelId))
         }
 
-        fun unavailable(reason: String): LocalWhisperTranscription {
-            report(reason)
-            return LocalWhisperTranscription.Failed(LocalWhisperFailure(
+        fun failed(failure: LocalWhisperFailure) = LocalWhisperTranscription.Failed(failure).also {
+            if (recording.count > 0) it.recording = recording
+        }
+
+        fun unavailable(reason: String, reportNow: Boolean = true): LocalWhisperTranscription {
+            if (reportNow) report(reason)
+            return failed(LocalWhisperFailure(
                 LocalWhisperFailure.Kind.NATIVE_ERROR, null, null, activeModelId,
                 totalSamples / 16L, prefs.getWhisperDecoder(), 0L, captureTurn, preparationFailure = reason))
         }
@@ -1186,7 +1243,11 @@ class LocalWhisperEngine private constructor() {
         }
         if (totalSamples > 0) awaitRoom()?.let { return unavailable(it) }
         val copyStartMs = SystemClock.elapsedRealtime()
-        val samples = capture.audio.consolidate()
+        val samples = try {
+            recording.samples()
+        } catch (_: OutOfMemoryError) {
+            return unavailable("low-memory-audio-copy")
+        }
         val audioCopyMs = SystemClock.elapsedRealtime() - copyStartMs
         val audioMs = samples.size * 1000L / SAMPLE_RATE
         logAudioHealthTiming(
@@ -1222,8 +1283,7 @@ class LocalWhisperEngine private constructor() {
                         "mutexWait=0ms nativeDecode=0ms " +
                         HandsFreeService.wakeLockDiagnostics().asLogFields()
             )
-            report("model-unavailable")
-            return LocalWhisperTranscription.NoTranscript("model-unavailable")
+            return unavailable("model-unavailable")
         }
         val loadMs = SystemClock.elapsedRealtime() - loadStart
         awaitRoom()?.let { return unavailable(it) }
@@ -1270,7 +1330,7 @@ class LocalWhisperEngine private constructor() {
                     if (handle == 0L) {
                         // Released or switched away after it was ensured above.
                         outcome = "model-handle-missing"
-                        return@withTranscription LocalWhisperTranscription.NoTranscript(outcome)
+                        return@withTranscription unavailable(outcome, reportNow = false)
                     }
                     nativeBeforeDecodeMb = ResourceDiagnostics.nativeHeapMb()
                     val out = WhisperNativeResult.newOutArray()
@@ -1299,7 +1359,7 @@ class LocalWhisperEngine private constructor() {
                     )
                     if (failure != null) {
                         outcome = failure.outcome
-                        return@withTranscription LocalWhisperTranscription.Failed(failure)
+                        return@withTranscription failed(failure)
                     }
                     val transcript = result.text.orEmpty()
                     val summary = "model=$activeModelId audio=${audioMs}ms decode=${inferenceMs}ms " +
@@ -1324,7 +1384,12 @@ class LocalWhisperEngine private constructor() {
                         LocalWhisperTranscription.Text(filtered)
                     } else {
                         outcome = "empty-transcript"
-                        LocalWhisperTranscription.NoTranscript(outcome)
+                        // An empty retry must not silently consume the failed recording.
+                        if (capture == null || (early?.windows?.windows ?: 0) > 0) {
+                            failed(LocalWhisperFailure(LocalWhisperFailure.Kind.DECODE_FAILED, null,
+                                modelId = activeModelId, audioMs = audioMs, decoder = decoder,
+                                stateBuildMs = stateBuildMs, turn = captureTurn))
+                        } else LocalWhisperTranscription.NoTranscript(outcome)
                     }
                 } catch (t: Throwable) {
                     Log.w(TAG, "transcribeNative threw", t)
@@ -1339,7 +1404,7 @@ class LocalWhisperEngine private constructor() {
                         turn = captureTurn
                     )
                     outcome = failure.outcome
-                    LocalWhisperTranscription.Failed(failure)
+                    failed(failure)
                 } finally {
                     if (nativeMs == 0L) {
                         nativeMs = SystemClock.elapsedRealtime() - nativeStartedAtMs

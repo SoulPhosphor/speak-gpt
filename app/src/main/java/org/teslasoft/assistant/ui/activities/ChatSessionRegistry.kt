@@ -48,6 +48,16 @@ internal object ChatSessionRegistry {
     }.distinct().joinToString(", ")
     @Synchronized fun ownsMicrophone(session: ChatSession): Boolean = microphoneOwner == session.owner
     @Synchronized fun releaseMicrophone(session: ChatSession) { if (microphoneOwner == session.owner) microphoneOwner = null }
+    /** A retry uses the shared decoder but must never hang up a different chat. */
+    @Synchronized fun claimForRetry(session: ChatSession): Boolean {
+        if (session.closed || session.isRecording || session.transcriptionInProgress ||
+            session.isHandsFreeEngaged()) return false
+        val other = sessions.firstOrNull { it.owner == microphoneOwner && it !== session && !it.closed }
+        if (other != null && (other.isRecording || other.transcriptionInProgress ||
+                other.isHandsFreeEngaged())) return false
+        microphoneOwner = session.owner
+        return true
+    }
     /** Called after the new microphone start has passed configuration and permission checks. */
     @Synchronized fun microphoneWanted(starting: ChatSession) {
         register(starting)

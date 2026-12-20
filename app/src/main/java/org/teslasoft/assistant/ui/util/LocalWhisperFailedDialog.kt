@@ -25,11 +25,31 @@ import org.teslasoft.assistant.stt.LocalWhisperFailure
 import org.teslasoft.assistant.ui.chat.LocalWhisperFailureReport
 
 /**
- * The Transcription Failed pop-up for a push-to-talk recording that
- * on-device Whisper could not transcribe. It stays until the user closes it.
- * Standard dialog theme with the shared single-action layout.
+ * Keep the recovery choice open until the owner retries or discards.
+ * Without retained audio only the original acknowledgment is available.
  */
 object LocalWhisperFailedDialog {
+
+    internal fun showRetry(
+        activity: Activity,
+        failure: LocalWhisperFailure,
+        choose: (retry: Boolean) -> Boolean
+    ): androidx.appcompat.app.AlertDialog {
+        val actions = LayoutInflater.from(activity).inflate(R.layout.dialog_whisper_retry_actions, null)
+        val dialog = MaterialAlertDialogBuilder(activity, R.style.App_MaterialAlertDialog)
+            .setTitle(R.string.local_whisper_transcription_failed_title)
+            .setMessage(LocalWhisperFailureReport.retryMessageRes(failure))
+            .setView(actions)
+            .setCancelable(false)
+            .create()
+        fun select(retry: Boolean) {
+            if (dialog.isShowing && choose(retry)) dialog.dismiss()
+        }
+        actions.findViewById<MaterialButton>(R.id.btn_whisper_discard).setOnClickListener { select(false) }
+        actions.findViewById<MaterialButton>(R.id.btn_whisper_retry).setOnClickListener { select(true) }
+        dialog.show()
+        return dialog
+    }
 
     fun show(activity: Activity, failure: LocalWhisperFailure) {
         if (activity.isFinishing || activity.isDestroyed) return

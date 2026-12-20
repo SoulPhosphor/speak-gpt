@@ -49,8 +49,8 @@ object LocalWhisperModels {
         /**
          * Measured extra memory one transcription needs on top of the loaded
          * weights (its working state, beam 5), in megabytes; null when never
-         * measured. Used only to decide whether the search model must make
-         * room during a transcription.
+         * measured. Used for search relief and scheduling early work.
+         * Android pressure governs the final attempt.
          */
         val workingMemoryMb: Int? = null
     )

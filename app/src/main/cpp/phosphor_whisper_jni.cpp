@@ -32,6 +32,8 @@
 #include <atomic>
 #include <string>
 #include <vector>
+#include <memory>
+#include <new>
 #include <cstring>
 #include <thread>
 #include <algorithm>
@@ -195,15 +197,26 @@ Java_org_teslasoft_assistant_stt_LocalWhisperNative_decodeNative(
     }
 
     // whisper expects float32 PCM in [-1, 1]; AudioRecord hands us int16.
-    std::vector<float> samples(static_cast<size_t>(n));
-    jshort *pcm = env->GetShortArrayElements(jpcm, nullptr);
-    if (pcm == nullptr) {
+    // GetShortArrayElements may copy the entire recording. Bound the temporary
+    // copy even on whole-turn recovery, and surface a failed float allocation
+    // to Kotlin instead of letting a C++ allocation exception escape JNI.
+    std::unique_ptr<float[]> samples(new (std::nothrow) float[static_cast<size_t>(n)]);
+    if (!samples) {
+        jclass error = env->FindClass("java/lang/OutOfMemoryError");
+        if (error) env->ThrowNew(error, "Whisper audio buffer");
         return nullptr;
     }
-    for (jsize i = 0; i < n; i++) {
-        samples[i] = static_cast<float>(pcm[i]) / 32768.0f;
+    constexpr jsize blockSize = 4096;
+    jshort pcm[blockSize];
+    for (jsize offset = 0; offset < n;) {
+        const jsize count = std::min(blockSize, n - offset);
+        env->GetShortArrayRegion(jpcm, offset, count, pcm);
+        if (env->ExceptionCheck()) return nullptr;
+        for (jsize i = 0; i < count; ++i) {
+            samples[offset + i] = static_cast<float>(pcm[i]) / 32768.0f;
+        }
+        offset += count;
     }
-    env->ReleaseShortArrayElements(jpcm, pcm, JNI_ABORT);
 
     // Decode strategy is user-selectable (advanced voice settings). Beam
     // search keeps several candidate continuations alive and commits to the
@@ -287,7 +300,7 @@ Java_org_teslasoft_assistant_stt_LocalWhisperNative_decodeNative(
             }
         };
     }
-    result = model->transcribe(wparams, samples.data(), n, g_abortRequested, windowTokens != nullptr);
+    result = model->transcribe(wparams, samples.get(), n, g_abortRequested, windowTokens != nullptr);
     if (windowTokens && !positions.empty() &&
         positions.size() <= static_cast<size_t>(env->GetArrayLength(windowTokens))) {
         env->SetIntArrayRegion(windowTokens, 0, static_cast<jsize>(positions.size()), positions.data());

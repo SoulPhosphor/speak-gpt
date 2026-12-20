@@ -82,9 +82,16 @@ object AutoBackupController {
         RETRYABLE_FAILURE
     }
 
-    private fun busy(context: Context) =
-        org.teslasoft.assistant.stt.WhisperActivity.shared.whisperActive ||
-            context.getSystemService(android.os.PowerManager::class.java)?.isInteractive == true
+    // The screen can be off and Whisper idle while a reply is generated or
+    // spoken. The next recording still belongs to this hands-free session.
+    internal fun deferAutomaticBackup(whisperActive: Boolean, handsFree: Boolean, interactive: Boolean) =
+        whisperActive || handsFree || interactive
+
+    private fun busy(context: Context) = deferAutomaticBackup(
+        org.teslasoft.assistant.stt.WhisperActivity.shared.whisperActive,
+        org.teslasoft.assistant.service.HandsFreeService.isRunning,
+        context.getSystemService(android.os.PowerManager::class.java)?.isInteractive == true
+    )
 
     private fun memoryScanRunning(): Boolean =
         org.teslasoft.assistant.service.MemoryAnalysisForegroundService.state.value is
