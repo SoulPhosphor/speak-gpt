@@ -130,8 +130,14 @@
                 android:src="@drawable/ic_search"
                 android:tooltipText="@string/memory_search_hint" />
 
-            <!-- Three-dots (vertical) filter button: opens the Memory Filters
-                 slide-out panel. -->
+            <ImageButton
+                android:id="@+id/btn_memory_bulk"
+                style="@style/Widget.App.ListTools.Action"
+                android:contentDescription="@string/import_bulk"
+                android:src="@drawable/ic_memory_cog"
+                android:tooltipText="@string/import_bulk"
+                android:visibility="gone" />
+            <FrameLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
             <ImageButton
                 android:id="@+id/btn_filter"
                 style="@style/Widget.App.ListTools.Action"
@@ -139,6 +145,14 @@
                 android:src="@drawable/ic_more_vert"
                 android:tooltipText="@string/mem_filter_open"
                 android:visibility="gone" />
+                <TextView android:id="@+id/count_memory_filters"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_gravity="top|end" android:gravity="center"
+                    android:minWidth="18dp" android:minHeight="18dp"
+                    android:textAppearance="?android:attr/textAppearanceSmall"
+                    android:textColor="?attr/colorOnPrimary" android:visibility="gone"
+                    android:background="@drawable/bg_memory_filter_count" />
+            </FrameLayout>
         </LinearLayout>
 
         <TextView

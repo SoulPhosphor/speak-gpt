@@ -55,6 +55,11 @@
                     style="@style/Widget.App.Row.Switch"
                     android:enabled="false" />
             </LinearLayout>
+            <TextView style="@style/Widget.App.Row.Title" android:text="@string/import_policy"
+                android:labelFor="@+id/bulk_policy" />
+            <TextView android:id="@+id/bulk_policy" style="@style/Widget.App.Dropdown.CanonicalValue"
+                android:layout_width="match_parent" android:enabled="false" />
+            <TextView android:id="@+id/bulk_description" style="@style/Widget.App.Row.Subtitle" />
         </LinearLayout>
     </ScrollView>
 </androidx.constraintlayout.widget.ConstraintLayout>

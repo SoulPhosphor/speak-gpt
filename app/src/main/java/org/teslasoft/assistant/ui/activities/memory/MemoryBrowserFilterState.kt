@@ -70,7 +70,12 @@ object MemoryBrowserFilterState {
      *  rating independently of whether ratings currently affect ranking. */
     val importance: MutableSet<String> = mutableSetOf()
 
+    var pendingSource = "all"
+    var processingDate = "all"
+
     fun reset() {
+        pendingSource = "all"
+        processingDate = "all"
         sort = "newest"
         source = "all"
         superseded = "hide"

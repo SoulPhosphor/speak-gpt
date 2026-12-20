@@ -381,6 +381,36 @@
             </LinearLayout>
 
             <LinearLayout
+                android:id="@+id/row_import_history"
+                android:visibility="gone"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="56dp"
+                android:orientation="horizontal"
+                android:paddingVertical="12dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/import_history_title"
+                    android:textColor="?attr/appTextColor"
+                    android:textSize="16sp" />
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginStart="12dp"
+                    android:contentDescription="@string/title_tts_lifecycle_log"
+                    android:src="@drawable/ic_chevron_right"
+                    android:tint="?attr/appSubtleTextColor" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/row_tts_lifecycle_log"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

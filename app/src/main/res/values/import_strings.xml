@@ -1,0 +1,17 @@
+<resources>
+    <string name="import_history_title">Imported Memory History</string>
+    <string name="import_bulk">Bulk Actions</string>
+    <string name="import_options">Memory Options</string>
+    <string name="import_policy">Bulk Acceptance Behavior</string>
+    <string-array name="import_policies">
+        <item>Skip Possible Matches</item>
+        <item>Accept as Separate Memories</item>
+        <item>Review Before Accepting</item>
+    </string-array>
+    <string-array name="import_descriptions">
+        <item>Accept memories without possible matches. Leave possible matches pending for individual review.</item>
+        <item>Accept each memory separately, even when a match exists. Existing memories stay unchanged.</item>
+        <item>Show possible matches for individual review before accepting the remaining memories.</item>
+    </string-array>
+    <string name="memory_source_imported">Imported Memory</string>
+</resources>

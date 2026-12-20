@@ -56,4 +56,12 @@ class MemorySourceLinesTest {
     @Test fun noSourcesNoLines() {
         assertTrue(MemorySourceLines.groups(emptyList(), { null }, day).isEmpty())
     }
+
+    @Test fun importedSourceKeepsItsImportDateWithoutChatLookup() {
+        val source = org.teslasoft.assistant.preferences.memory.MemorySource(
+            sourceId="src-1",memoryId="m",kind="import",attachedAt="2026-12-20",attachedBy="import")
+        val group = MemorySourceLines.groups(listOf(source), { error("No chat lookup") }, { it }).single()
+        assertEquals(listOf(MemorySourceLines.Line.Imported,
+            MemorySourceLines.Line.Labeled(MemorySourceLines.Label.DATE,"2026-12-20")), group)
+    }
 }
