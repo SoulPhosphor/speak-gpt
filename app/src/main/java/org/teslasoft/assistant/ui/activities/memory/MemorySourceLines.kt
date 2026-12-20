@@ -47,6 +47,7 @@ object MemorySourceLines {
     sealed class Line {
         data class Labeled(val label: Label, val value: String?) : Line()
         data class Open(val chatId: String, val chatName: String) : Line()
+        object Imported : Line()
         object HandEntered : Line()
         data class MissingConversation(val name: String?, val deleted: Boolean) : Line()
     }
@@ -57,6 +58,9 @@ object MemorySourceLines {
         formatDay: (String?) -> String?
     ): List<List<Line>> = MemorySourceRules.displayOrder(sources).map { s ->
         when (s.kind) {
+            MemorySource.KIND_IMPORT -> listOfNotNull(
+                Line.Imported, formatDay(s.attachedAt)?.let { Line.Labeled(Label.DATE, it) }
+            )
             MemorySource.KIND_USER_ENTRY -> listOf(
                 Line.HandEntered, Line.Labeled(Label.DATE, formatDay(s.statedAt ?: s.attachedAt))
             )
@@ -140,6 +144,8 @@ object MemorySourceLines {
             Label.CONVERSATION_START -> R.string.memory_source_conversation_start
             Label.CONVERSATION_END -> R.string.memory_source_conversation_end
         }), line.value ?: activity.getString(R.string.memory_source_unavailable))
+        Line.Imported -> labeled(activity, inflater, parent, activity.getString(R.string.memory_source_label),
+            activity.getString(R.string.memory_source_imported))
         Line.HandEntered -> labeled(activity, inflater, parent, activity.getString(R.string.memory_source_label),
             activity.getString(R.string.memory_source_hand_entered))
         is Line.Open -> (inflater.inflate(R.layout.item_memory_source_link, parent, false) as TextView).apply {

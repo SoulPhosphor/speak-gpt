@@ -178,12 +178,15 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
             apply = { MemoryBrowserFilterState.sort = it }
         )
 
-        addDropdownSection(
+        if (intent.getBooleanExtra("pendingFilter",false)) {
+            addPendingFilters(root)
+        } else addDropdownSection(
             root, getString(R.string.mem_filter_source),
             options = listOf(
                 "all" to getString(R.string.mem_filter_option_all),
-                "hand" to getString(R.string.mem_source_hand),
-                "learned" to getString(R.string.mem_source_learned)
+                "hand" to "User Entered",
+                "learned" to "Scanned",
+                "import" to "Imported"
             ),
             currentKey = { MemoryBrowserFilterState.source },
             apply = { MemoryBrowserFilterState.source = it }
@@ -252,6 +255,50 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
      * A single-value canonical dropdown row: label on the left, control filling
      * the rest of the same line. Tapping the value opens AppDropdown.
      */
+    private fun addPendingFilters(root: LinearLayout) {
+        val f = MemoryBrowserFilterState
+        if (intent.getBooleanExtra("hasImported",false)) {
+            root.addView(TextView(this,null,0,R.style.Widget_App_Row_Title).apply { text = "Memory Source" })
+            val group = android.widget.RadioGroup(this)
+            for ((key,label) in listOf("all" to "All Memories","regular" to "Regular Memories","import" to "Imported Memories")) {
+                val button = com.google.android.material.radiobutton.MaterialRadioButton(this)
+                button.id = android.view.View.generateViewId()
+                button.text = label
+                group.addView(button)
+                if (key == f.pendingSource) group.check(button.id)
+                button.setOnClickListener { f.pendingSource = key }
+            }
+            root.addView(group)
+        }
+        val row = layoutInflater.inflate(R.layout.view_memory_filter_dropdown,root,false)
+        row.findViewById<TextView>(R.id.label).text = "Processing Date"
+        val value = row.findViewById<TextView>(R.id.value)
+        val choices = listOf("All Dates","Select Date","Unknown Date")
+        fun render() {
+            value.text = when (f.processingDate) {
+                "all" -> choices[0]
+                "unknown" -> choices[2]
+                else -> f.processingDate
+            }
+        }
+        render()
+        value.setOnClickListener {
+            AppDropdown.show(value,choices,when(f.processingDate) { "all" -> 0; "unknown" -> 2; else -> 1 }) { index ->
+                if (index == 1) {
+                    val initial = runCatching { java.time.LocalDate.parse(f.processingDate) }.getOrDefault(java.time.LocalDate.now())
+                    android.app.DatePickerDialog(this,{ _,y,m,d ->
+                        f.processingDate = java.time.LocalDate.of(y,m+1,d).toString()
+                        render()
+                    },initial.year,initial.monthValue-1,initial.dayOfMonth).show()
+                } else {
+                    f.processingDate = if (index == 0) "all" else "unknown"
+                    render()
+                }
+            }
+        }
+        root.addView(row)
+    }
+
     private fun addDropdownSection(
         root: LinearLayout,
         label: String,

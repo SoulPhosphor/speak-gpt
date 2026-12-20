@@ -7221,6 +7221,8 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
         db.beginTransaction()
         try {
             db.delete("memories", null, null) // cascades memory_* joins, change_log, embeddings
+            if (tableExists(db, "transfer_errors")) db.delete("transfer_errors", null, null)
+            db.delete("meta", "key = ?", arrayOf("transfer_report"))
             // Scanner progress names memory runs that no longer exist after
             // a reset; the chats are read again from the start.
             db.delete("analysis_candidates", null, null)

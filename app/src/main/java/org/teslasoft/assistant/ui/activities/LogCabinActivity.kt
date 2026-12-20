@@ -67,6 +67,13 @@ class LogCabinActivity : SettingsPageActivity() {
     private var rowImageGenErrorsLog: LinearLayout? = null
     private var rowImageGenLog: LinearLayout? = null
     private var rowIndexingLog: LinearLayout? = null
+    private val imports = org.teslasoft.assistant.ui.activities.memory.TransferDialogs(this)
+
+    override fun onResume() {
+        super.onResume()
+        imports.bindHistory(findViewById(R.id.row_import_history))
+    }
+
     private var rowTtsLifecycleLog: LinearLayout? = null
     private var rowDamagedChatFiles: LinearLayout? = null
     private var rowSystemLog: LinearLayout? = null

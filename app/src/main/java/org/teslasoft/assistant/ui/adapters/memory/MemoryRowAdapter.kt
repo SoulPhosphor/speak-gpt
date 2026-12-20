@@ -84,7 +84,9 @@ data class MemoryRow(
     val selectable: Boolean = false,
     /** A memory's vibe line ("Vibe: …") on browser and pending cards, or null. */
     val vibeLine: String? = null,
-    val tokenInput: org.teslasoft.assistant.preferences.memory.librarian.MemoryTokenBudget.Input? = null
+    val tokenInput: org.teslasoft.assistant.preferences.memory.librarian.MemoryTokenBudget.Input? = null,
+    val pendingImported: Boolean = false,
+    val processingLabel: String? = null
 )
 
 class MemoryRowAdapter(

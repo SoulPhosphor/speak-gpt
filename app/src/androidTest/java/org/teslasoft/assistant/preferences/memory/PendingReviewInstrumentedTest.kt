@@ -329,4 +329,40 @@ class PendingReviewInstrumentedTest {
         assertEquals(listOf(generated),reopened.memorySources("older-generated"))
     }
 
+
+    @Test fun transferQueuesDraftsAndPreservesTheirSourceOnApproval() {
+        val store = store()
+        val file = java.io.File.createTempFile("transfer",".json",context.cacheDir)
+        try {
+            file.writeText("""{"format":"speakgpt-memory-transfer","version":1,"memories":[
+                {"content":"Example text","scope":"global","status":"active"},
+                {"content":"example   text","scope":"global"},
+                {"content":"Other text","scope":"companion","target_names":["Unknown"]},
+                {"content":"","scope":"global"}
+            ]}""")
+            val uri = android.net.Uri.fromFile(file)
+            val plan = MemoryTransfer.preview(context,uri,store)
+            assertEquals(1,plan.report.duplicates)
+            assertEquals(2,plan.report.errors.size)
+            assertEquals(0,store.countDrafts())
+            MemoryTransfer.save(store,plan)
+            val pending = store.draftMemories().single()
+            assertEquals("draft",pending.status)
+            assertTrue(MemoryTransfer.stamps(store).getValue(pending.memoryId).imported)
+            val report = requireNotNull(MemoryTransfer.report(store))
+            assertEquals(listOf(3,4),report.errors.map { it.index })
+            val export = java.io.StringWriter()
+            MemoryTransfer.exportInvalid(store,report,export)
+            assertEquals(2,org.json.JSONObject(export.toString()).getJSONArray("memories").length())
+            val drafts = PendingReviewStorage(store)
+            val review = requireNotNull(drafts.open(pending.memoryId))
+            assertTrue(store.resolvePendingReview(review,drafts.libraryVersion(),emptySet(),emptySet(),
+                fits={ true }) is MemoryStore.ResolutionResult.Applied)
+            MemoryTransfer.clear(store,report.date)
+            assertNull(MemoryTransfer.report(store))
+            assertEquals("active",store.getMemory(pending.memoryId)?.status)
+            assertEquals(MemorySource.KIND_IMPORT, store.memorySources(pending.memoryId).single().kind)
+            assertEquals(2,MemoryTransfer.preview(context,uri,store).report.duplicates)
+        } finally { file.delete() }
+    }
 }

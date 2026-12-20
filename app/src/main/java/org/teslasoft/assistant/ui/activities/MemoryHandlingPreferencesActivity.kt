@@ -40,6 +40,22 @@ class MemoryHandlingPreferencesActivity : SettingsPageActivity() {
         findViewById<android.view.View>(R.id.btn_back).setOnClickListener { finish() }
         deleteMovesSwitch = findViewById(R.id.switch_delete_moves_to_archived)
         loadPreferences()
+        val choice = findViewById<android.widget.TextView>(R.id.bulk_policy)
+        val description = findViewById<android.widget.TextView>(R.id.bulk_description)
+        val key = org.teslasoft.assistant.preferences.memory.MemoryTransfer.POLICY
+        io.execute {
+            if (!MemoryStore.isProvisioned(this)) return@execute
+            runCatching { MemoryStore.getInstance(this).getMeta(key)?.toIntOrNull() ?: 0 }
+                .onSuccess { index -> runOnUiThread {
+                    if (isDestroyed || isFinishing) return@runOnUiThread
+                    org.teslasoft.assistant.ui.activities.memory.bindBulkPolicy(choice,description,index) { next ->
+                        io.execute {
+                            runCatching { MemoryStore.getInstance(this).setMeta(key,next.toString()) }
+                                .onFailure { runOnUiThread { showFailure(it); recreate() } }
+                        }
+                    }
+                } }.onFailure { runOnUiThread { showFailure(it) } }
+        }
     }
 
     override fun onDestroy() {
