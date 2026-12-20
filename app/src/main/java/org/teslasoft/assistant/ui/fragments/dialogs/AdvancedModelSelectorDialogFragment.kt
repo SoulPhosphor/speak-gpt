@@ -384,14 +384,17 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
             val savedModel = result.data?.getStringExtra(ChooseProviderActivity.EXTRA_MODEL)
                 ?.takeIf { it.isNotBlank() }
                 ?: pendingModel.modelId
+            val savedEndpoint = result.data?.getStringExtra(ChooseProviderActivity.EXTRA_ENDPOINT_ID)
+                ?.takeIf { it.isNotBlank() } ?: pendingModel.endpointId
             if (parallelPicker && result.data != null) {
                 val original = parallelSelection?.models?.firstOrNull {
                     it.identity == ModelIdentity(pendingModel.endpointId, savedModel)
                 }?.settings() ?: favoriteModelsPreferences?.getFavorite(savedModel, pendingModel.endpointId)
                     ?: FavoriteModelObject(savedModel, pendingModel.endpointId)
                 val routing = ParallelPickerRouting.result(result.data!!, original)
-                finishModelSelection(savedModel, pendingModel.endpointId, RoutingChoice.Use(routing), updateParallelSelection = true)
-            } else finishModelSelection(savedModel, pendingModel.endpointId, RoutingChoice.Keep, updateParallelSelection = true)
+                finishModelSelection(savedModel, savedEndpoint, RoutingChoice.Use(routing), updateParallelSelection = true,
+                    previousProfile = pendingModel.takeIf { it.modelId == savedModel && it.endpointId != savedEndpoint })
+            } else finishModelSelection(savedModel, savedEndpoint, RoutingChoice.Keep, updateParallelSelection = true)
         }
         // Cancel/back leaves the selector open on purpose. The not-yet-applied
         // bad model never reached the chat, so choosing another model is a valid
@@ -475,7 +478,8 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
         model: String,
         endpointId: String = resolvedEndpointId,
         choice: RoutingChoice = RoutingChoice.Saved,
-        updateParallelSelection: Boolean = false
+        updateParallelSelection: Boolean = false,
+        previousProfile: ModelIdentity? = null
     ) {
         if (parallelPicker) {
             val settings = when (choice) {
@@ -496,7 +500,9 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
                     getString(R.string.experimental_setup_unavailable, "$model ($endpointId)")
                 return
             }
-            if (replacing && parallelSelection?.contains(identity) != true) {
+            if (previousProfile != null && parallelSelection?.contains(previousProfile) == true) {
+                parallelSelection?.replaceProfile(previousProfile, selected)
+            } else if (replacing && parallelSelection?.contains(identity) != true) {
                 parallelSelection = ParallelModelSelection(org.teslasoft.assistant.conversation.setup.ExperimentalSetupCodec.encode(
                     ExperimentalSetup(models = listOf(selected))))
             } else if (updateParallelSelection) parallelSelection?.update(selected) else parallelSelection?.toggle(selected)

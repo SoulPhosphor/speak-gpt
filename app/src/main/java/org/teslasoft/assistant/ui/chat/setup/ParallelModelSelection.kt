@@ -23,6 +23,13 @@ internal class ParallelModelSelection(raw: String) {
         return true
     }
 
+    fun replaceProfile(previous: ModelIdentity, model: SetupModel): Boolean {
+        if (!contains(previous) || previous == model.identity) return update(model)
+        if (contains(model.identity)) return update(model)
+        models = models.map { if (it.identity == previous) model.copy(id = it.id) else it }
+        return true
+    }
+
     fun update(model: SetupModel): Boolean {
         val existing = models.firstOrNull { it.identity == model.identity } ?: return toggle(model)
         models = models.map { if (it.id == existing.id) model.copy(id = existing.id) else it }

@@ -39,8 +39,7 @@ import org.teslasoft.assistant.ui.reasoning.ReasoningBulbDiagnostics
 
 /** ListView adapter to display list of voices */
 /**
- * [showRoutingGear] turns on the per-row provider-routing gear (OpenRouter
- * favorites only). Off by default so this shared list looks unchanged wherever
+ * [showRoutingGear] turns on the per-row API endpoint and provider gear. Off by default so this shared list looks unchanged wherever
  * favorites are shown; the dedicated Favorite AI Models list opts in.
  */
 class FavoriteModelListAdapter(
@@ -171,8 +170,7 @@ class FavoriteModelListAdapter(
     }
 
     /**
-     * The provider-routing gear, shown only for a favorite whose endpoint is an
-     * OpenRouter endpoint. A FILLED gear means the model already has routing set
+     * The provider-routing gear, also used to change a favorite's API endpoint. A FILLED gear means the model already has routing set
      * up — Only mode, Preferred mode, or at least one banned (ignored) provider;
      * an OUTLINE gear means it is still on the plain Automatic default with no
      * banned providers. Tapping it opens the Choose Provider screen for the
@@ -180,13 +178,6 @@ class FavoriteModelListAdapter(
      */
     private fun bindRoutingGear(viewHolder: ViewHolder, modelId: String, endpointId: String, tintColor: Int) {
         if (!showRoutingGear) {
-            viewHolder.routingSettings.visibility = View.GONE
-            viewHolder.routingSettings.setOnClickListener(null)
-            return
-        }
-
-        val endpoint = endpoint(endpointId)
-        if (!endpoint.isOpenRouterRouting()) {
             viewHolder.routingSettings.visibility = View.GONE
             viewHolder.routingSettings.setOnClickListener(null)
             return

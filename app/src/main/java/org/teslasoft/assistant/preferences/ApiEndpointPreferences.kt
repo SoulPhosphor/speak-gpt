@@ -207,6 +207,11 @@ class ApiEndpointPreferences private constructor(
 
     fun getApiEndpointsList(context: Context): ArrayList<ApiEndpointObject> = getApiEndpointsList()
 
+    /** Only public display metadata is needed to populate the routing menu. */
+    internal fun routingProfiles(): List<Pair<String, String>> =
+        state.read()?.endpoints.orEmpty()
+            .map { it.id to it.label.ifBlank { it.host } }
+
     internal fun getApiEndpointsList(): ArrayList<ApiEndpointObject> = ArrayList(
         state.read()?.endpoints.orEmpty().map { endpoint ->
             endpoint.toObject(secrets.get(endpoint.id + "_api_key"))

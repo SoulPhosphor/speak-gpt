@@ -24,6 +24,7 @@ internal object ParallelPickerRouting {
     }
 
     fun result(data: Intent, original: FavoriteModelObject): FavoriteModelObject = original.copy().apply {
+        endpointId = data.getStringExtra(ChooseProviderActivity.EXTRA_ENDPOINT_ID) ?: endpointId
         modelId = data.getStringExtra(ChooseProviderActivity.EXTRA_MODEL) ?: modelId
         routingType = data.getStringExtra(ChooseProviderActivity.EXTRA_ROUTING_TYPE) ?: routingType
         selectedProvider = data.getStringExtra(ChooseProviderActivity.EXTRA_SELECTED_PROVIDER).orEmpty()

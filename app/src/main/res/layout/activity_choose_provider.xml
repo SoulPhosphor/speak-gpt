@@ -76,7 +76,38 @@
                 android:layout_marginStart="24dp"
                 android:layout_marginTop="24dp"
                 android:layout_marginEnd="24dp"
+                android:id="@+id/provider_route_intro"
                 android:text="@string/choose_provider_intro" />
+
+            <LinearLayout
+                android:id="@+id/row_provider_endpoint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="24dp"
+                android:layout_marginEnd="24dp"
+                android:layout_marginTop="16dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/Widget.App.Row.Title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:labelFor="@id/field_provider_endpoint"
+                    android:maxLines="1"
+                    android:text="@string/quick_api_endpoint_title" />
+
+                <TextView
+                    android:id="@+id/field_provider_endpoint"
+                    style="@style/Widget.App.Dropdown.CanonicalValue"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="12dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/dropdown_select" />
+            </LinearLayout>
 
             <!-- Preferred routing type: section title, the three-paragraph
                  explanation, then the tappable chooser box (defaults to
@@ -85,12 +116,14 @@
                 style="@style/Widget.App.Section.Title"
                 android:layout_marginStart="24dp"
                 android:layout_marginEnd="24dp"
+                android:id="@+id/provider_route_title"
                 android:text="@string/choose_provider_routing_title" />
 
             <TextView
                 style="@style/Widget.App.Section.Hint"
                 android:layout_marginStart="24dp"
                 android:layout_marginEnd="24dp"
+                android:id="@+id/provider_route_hint"
                 android:text="@string/choose_provider_routing_subtext" />
 
             <!-- Approved full-width stacked-field dropdown. -->

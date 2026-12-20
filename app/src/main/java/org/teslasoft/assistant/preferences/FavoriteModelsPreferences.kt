@@ -172,6 +172,46 @@ class FavoriteModelsPreferences private constructor(
         return saved && replaced
     }
 
+    /** Change the profile and provider in one generation. Preserve sampling,
+     * reasoning, pins and future fields. A destination favorite keeps its
+     * independent settings and receives the explicitly selected route. */
+    internal fun moveRoute(from: String, chosen: FavoriteModelObject): Boolean {
+        if (from == chosen.endpointId || chosen.modelId.isBlank()) return false
+        var changed = false
+        val saved = state.edit { ids, current ->
+            changed = false
+            if (chosen.endpointId !in ids || from !in ids) return@edit current
+            fun entryAt(id: String) = current.firstOrNull {
+                it["modelId"] == chosen.modelId && it["endpointId"] == id
+            }
+            val original = entryAt(from) ?: return@edit current
+            val destination = entryAt(chosen.endpointId)
+            val updated = LinkedHashMap(destination ?: original).apply {
+                put("endpointId", chosen.endpointId)
+                put("routingType", chosen.routingType)
+                put("selectedProvider", chosen.selectedProvider)
+                put("allowFallbacks", chosen.allowFallbacks.toString())
+                put("providerOrder", Gson().toJson(chosen.providerOrder))
+                put("ignoredProviders", Gson().toJson(chosen.ignoredProviders))
+                put("favoriteProviders", Gson().toJson(chosen.favoriteProviders))
+                if (original["pinned"] == "true") put("pinned", "true")
+            }
+            changed = true
+            current.mapNotNull {
+                when {
+                    it === original -> updated
+                    it === destination -> null
+                    else -> it
+                }
+            }
+        }
+        if (!saved || !changed) return false
+        recentOnlyProviders?.clear(from, chosen.modelId)
+        if (chosen.routingType == FavoriteModelObject.ROUTING_ONLY)
+            recentOnlyProviders?.record(chosen.endpointId, chosen.modelId, chosen.selectedProvider)
+        return true
+    }
+
     private fun saveFavoriteModel(
         model: FavoriteModelObject,
         pin: Boolean = false,
