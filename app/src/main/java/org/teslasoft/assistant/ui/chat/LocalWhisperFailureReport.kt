@@ -38,6 +38,12 @@ object LocalWhisperFailureReport {
         HANDS_FREE("hands-free", "the hands-free conversation was stopped")
     }
 
+    @StringRes
+    fun retryMessageRes(failure: LocalWhisperFailure): Int =
+        if (messageRes(failure) == R.string.local_whisper_transcription_failed_memory ||
+            failure.errorClass == "OutOfMemoryError") R.string.local_whisper_retry_memory
+        else R.string.local_whisper_retry_other
+
     /** The push-to-talk pop-up's message for [kind]. */
     @StringRes
     fun messageRes(failure: LocalWhisperFailure): Int =

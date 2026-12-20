@@ -6,6 +6,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
+import org.teslasoft.assistant.conversation.voice.SearchModelVoiceYield
 import org.teslasoft.assistant.conversation.voice.VoiceMemoryRelief
 
 class SpeechWindowsTest {
@@ -137,5 +138,132 @@ class SpeechWindowsTest {
         assertEquals(866L,VoiceMemoryRelief.stageNeedMb(690,466,983040,false,400))
         assertEquals(696L,VoiceMemoryRelief.stageNeedMb(690,466,983040,true,400))
         assertTrue(VoiceMemoryRelief.stageNeedMb(690,466,983040,false,700) > 1093)
+    }
+
+    @Test fun loadedFinalDecodeIsNotRefusedByTheSpeculativeEstimate() {
+        val samples = 311040 * 16
+        val need = VoiceMemoryRelief.stageNeedMb(690, 466, samples, true, 216)
+        assertEquals(719L, need)
+        for (available in listOf(697L, 599L)) {
+            val reading = SearchModelVoiceYield.Reading(available, false, 216)
+            assertFalse(VoiceMemoryRelief.shouldDefer(reading, need, duringCapture = false))
+            assertTrue(VoiceMemoryRelief.shouldDefer(reading, need, duringCapture = true))
+        }
+        val pressure = SearchModelVoiceYield.Reading(210, true, 216)
+        assertTrue(VoiceMemoryRelief.shouldDefer(pressure, need, duringCapture = false))
+        val cold = VoiceMemoryRelief.stageNeedMb(690, 466, samples, false, 216)
+        assertTrue(VoiceMemoryRelief.shouldDefer(SearchModelVoiceYield.Reading(599, false, 216),
+            cold, duringCapture = true))
+        assertFalse(VoiceMemoryRelief.shouldDefer(SearchModelVoiceYield.Reading(599, false, 216),
+            cold, duringCapture = false))
+    }
+
+    @Test fun fourthWindowCanRecoverWithoutRepeatingTheFirstThreeOrLosingTheTail() = runBlocking {
+        val audio = RecordingSamples()
+        val session = SpeechWindows()
+        val starts = mutableListOf<Int>()
+        val decode: suspend (ShortArray, Int) -> SpeechWindows.Piece = { pcm, start ->
+            val at = start / second
+            starts += at
+            val times = at until at + pcm.size / second
+            val words = times.joinToString(" ") { if (at == 75 && it == at) "clipped" else "word$it" }
+            piece(words, *times.toList().toIntArray())
+        }
+        repeat(311) {
+            audio.append(ShortArray(second) { 500 }, second)
+            assertNull(session.process(audio, false, decode))
+        }
+        assertEquals(listOf(0, 25, 50, 75, 71), starts.take(5))
+        assertTrue(session.through > 290 * second)
+        assertEquals((0 until 311).joinToString(" ") { "word$it" }, session.process(audio, true, decode))
+        assertEquals(audio.count, session.through)
+    }
+
+    @Test fun aSecondDisagreementRequiresTheUntouchedOriginal() = runBlocking {
+        val session = SpeechWindows()
+        val audio = recording(54)
+        var attempts = 0
+        session.process(audio, false) { _, start ->
+            attempts++
+            if (start == 0) piece("Please do not call 14", 1, 25, 26, 27, 28)
+            else piece("do not call 40", 25, 26, 27, 28)
+        }
+        assertEquals(3, attempts)
+        assertEquals("uncertain-join", session.failure)
+        assertNull(session.process(audio, true) { _, _ -> error("no partial result") })
+        assertArrayEquals(ShortArray(54 * second) { 500 }, audio.consolidate())
+    }
+
+    @Test fun pressureDefersOnlyThePendingRangeAndStopFinishesIt() = runBlocking {
+        var stopping = false
+        val session = SpeechWindows { stopping }
+        val audio = recording(54)
+        session.process(audio, false) { _, start ->
+            if (start == 0) piece("Wait do not call Sam", 1, 25, 26, 27, 28)
+            else {
+                session.deferWindow()
+                null
+            }
+        }
+        assertNull(session.failure)
+        assertEquals(29 * second, session.through)
+        stopping = true
+        session.process(audio, false) { _, _ -> error("no early work after Stop") }
+        val result = session.process(audio, true) { _, start ->
+            assertEquals(25 * second, start)
+            piece("do not call Sam twice.", 25, 26, 27, 28, 51)
+        }
+        assertEquals("Wait do not call Sam twice.", result)
+    }
+
+    @Test fun anExtraWordInTheMiddleOfTheOverlapCannotSlipPastMatchingWords() = runBlocking {
+        val session = SpeechWindows()
+        val audio = recording(30)
+        session.process(audio, false) { _, _ ->
+            piece("do not ever call Sam", 25, 26, 27, 27, 28)
+        }
+        assertNull(session.process(audio, true) { _, _ -> piece("ever call Sam today", 27, 27, 28, 29) })
+        assertEquals("uncertain-join", session.failure)
+    }
+
+    @Test fun cancellingTheRepairCannotCommitTheFailedJoin() = runBlocking {
+        val session = SpeechWindows()
+        val audio = recording(54)
+        val started = CompletableDeferred<Unit>()
+        val job = launch {
+            session.process(audio, false) { _, start ->
+                when (start / second) {
+                    0 -> piece("Wait do not call Sam", 1, 25, 26, 27, 28)
+                    25 -> piece("call Sam now", 27, 28, 29)
+                    else -> {
+                        started.complete(Unit)
+                        kotlinx.coroutines.awaitCancellation()
+                    }
+                }
+            }
+        }
+        kotlinx.coroutines.withTimeout(5000) { started.await() }
+        job.cancelAndJoin()
+        assertEquals(1, session.windows)
+        assertEquals(29 * second, session.through)
+        assertEquals(54 * second, audio.count)
+    }
+
+    @Test fun aFailedTurnKeepsOneExactRecordingBeforeAndAfterConsolidation() = runBlocking {
+        val input = ShortArray(311040 * 16) { (it % 65536 - 32768).toShort() }
+        val blocks = RecordingSamples()
+        for (start in input.indices step 7680) {
+            val block = input.copyOfRange(start, minOf(input.size, start + 7680))
+            blocks.append(block, block.size)
+        }
+        val turn = StoppedRecording(blocks, 2, 5280)
+        assertEquals(input.size, turn.count)
+        val first = turn.samples()
+        assertEquals(0, blocks.count)
+        assertArrayEquals(input, first)
+        assertSame(first, turn.samples())
+        assertEquals(input.size, turn.count)
+        assertEquals(2, turn.turn)
+        assertEquals(5280L, turn.silenceMs)
     }
 }

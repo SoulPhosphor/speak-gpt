@@ -79,13 +79,15 @@ sealed class LocalWhisperTranscription {
 
     /**
      * No transcript, and nothing failed in Whisper itself: Whisper ran and
-     * produced no usable speech, there was no audio, or no model was
-     * available to run. [outcome] is the diagnostic outcome label.
+     * produced no usable speech or there was no audio. [outcome] is the diagnostic outcome label.
      */
     data class NoTranscript(val outcome: String) : LocalWhisperTranscription()
 
     /** Whisper could not produce a result for this recording. */
-    data class Failed(val failure: LocalWhisperFailure) : LocalWhisperTranscription()
+    data class Failed(val failure: LocalWhisperFailure) : LocalWhisperTranscription() {
+        // Keep audio out of failure diagnostics, value equality and generated toString.
+        internal var recording: StoppedRecording? = null
+    }
 }
 
 /**

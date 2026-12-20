@@ -293,6 +293,7 @@ import org.teslasoft.assistant.preferences.dto.ApiEndpointObject
 import org.teslasoft.assistant.stt.LocalWhisperEngine
 import org.teslasoft.assistant.stt.LocalWhisperFailure
 import org.teslasoft.assistant.stt.LocalWhisperTranscription
+import org.teslasoft.assistant.stt.StoppedRecording
 import org.teslasoft.assistant.stt.SpeechTextFormatter
 import org.teslasoft.assistant.stt.LocalWhisperModels
 import org.teslasoft.assistant.stt.LocalWhisperStorage
@@ -2560,7 +2561,9 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             }
         }
     }
-    internal fun stopLocalWhisper() {
+    internal fun stopLocalWhisper() = collectLocalWhisper(null)
+
+    private fun collectLocalWhisper(retry: StoppedRecording?) {
         // This turn is being collected; any capture callback still in flight
         // (a duplicate end-of-turn, a racing error) belongs to the past.
         whisperTurnToken++
@@ -2585,7 +2588,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         val scope = CoroutineScope(Dispatchers.Main)
         whisperScope = scope
         scope.launch {
-            fun ownsTurn() = turnToken == whisperTurnToken && !closed &&
+            fun ownsTurn() = turnToken == whisperTurnToken && !closed && !deletingChat && !holdSavesForDeletion &&
                     ChatSessionRegistry.ownsMicrophone(this@ChatSession)
             if (!ownsTurn()) return@launch
             setProgressStop {
@@ -2615,9 +2618,9 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
 
             try {
                 val activeModel = preferences?.getActiveLocalWhisperModel().orEmpty()
-                val transcription = LocalWhisperEngine.get()
-                    .stopAndTranscribe(this@ChatSession, activeModel) { phase ->
-                        if (!ownsTurn()) return@stopAndTranscribe
+                val engine = LocalWhisperEngine.get()
+                val onPhase: (LocalWhisperEngine.Phase) -> Unit = { phase ->
+                    if (ownsTurn()) {
                         // Surface progress in the input hint so the user can see
                         // whether they're waiting on the model load or the actual
                         // transcription (key for diagnosing the larger models).
@@ -2626,20 +2629,44 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                             LocalWhisperEngine.Phase.TRANSCRIBING -> getString(R.string.hint_transcribing)
                         }
                     }
+                }
+                val transcription = if (retry == null) {
+                    engine.stopAndTranscribe(this@ChatSession, activeModel, onPhase = onPhase)
+                } else {
+                    engine.retryTranscription(this@ChatSession, activeModel, retry, onPhase)
+                }
                 // A replacement recording also owns the controls. Never reset it.
                 if (!ownsTurn()) {
                     if (whisperScope === scope && !isRecording && !closed) restoreUIState()
                     return@launch
                 }
                 when (transcription) {
-                    is LocalWhisperTranscription.Text -> processLocalWhisperTranscript(transcription.text)
-                    is LocalWhisperTranscription.NoTranscript -> processLocalWhisperTranscript(null)
-                    is LocalWhisperTranscription.Failed -> handleLocalWhisperFailure(transcription.failure)
+                    is LocalWhisperTranscription.Text -> if (retry == null) {
+                        processLocalWhisperTranscript(transcription.text)
+                    } else {
+                        // An explicit retry is draft-only, even when auto-send is on.
+                        restoreUIState()
+                        playTranscriptionDoneSignal()
+                        setComposerText(recoveredDraft(composerText(), transcription.text))
+                    }
+                    is LocalWhisperTranscription.NoTranscript -> if (retry == null) {
+                        processLocalWhisperTranscript(null)
+                    } else {
+                        restoreUIState()
+                        offerWhisperRetry(retry, retryFailure(retry, activeModel, transcription.outcome))
+                    }
+                    is LocalWhisperTranscription.Failed ->
+                        handleLocalWhisperFailure(transcription.failure, transcription.recording ?: retry)
                 }
             } catch (_: CancellationException) {
                 if (whisperScope === scope && !isRecording && !closed) restoreUIState()
             } catch (e: Exception) {
                 if (!ownsTurn()) return@launch
+                if (retry != null) {
+                    handleLocalWhisperFailure(retryFailure(retry,
+                        preferences?.getActiveLocalWhisperModel().orEmpty(), e.javaClass.simpleName), retry)
+                    return@launch
+                }
                 // Hands-free: a throwing transcription must not strand the
                 // loop. restoreUIState() alone left HandsFreeService and any
                 // Bluetooth mic route up while the mic never reopened — with
@@ -2656,24 +2683,46 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             }
         }
     }
-    /**
-     * On-device Whisper could not finish this recording. Nothing is added to
-     * the message. Hands-free stops with the give-up cue rather than reopening
-     * the mic as it would for silence; push-to-talk shows the failure pop-up.
-     */
-    internal fun handleLocalWhisperFailure(failure: LocalWhisperFailure) {
+    private fun retryFailure(recording: StoppedRecording, model: String, reason: String) =
+        LocalWhisperFailure(LocalWhisperFailure.Kind.NATIVE_ERROR, null, reason, model,
+            recording.count / 16L, preferences?.getWhisperDecoder().orEmpty(), 0L, recording.turn)
+
+    private fun offerWhisperRetry(recording: StoppedRecording, failure: LocalWhisperFailure) {
+        // Queue before hands-free teardown so even a screen-off failure has an owner.
+        val originalChat = chatId
+        holdForScreen { shown, done ->
+            val dialog = LocalWhisperFailedDialog.showRetry(shown, failure) choose@{ retry ->
+                if (!screenVisible(shown)) return@choose false
+                if (!pendingScreenDialog.waiting || originalChat != chatId || deletingChat || holdSavesForDeletion) {
+                    done()
+                    return@choose true
+                }
+                if (retry && !ChatSessionRegistry.claimForRetry(this)) {
+                    Toast.makeText(shown, R.string.local_whisper_retry_busy, Toast.LENGTH_SHORT).show()
+                    return@choose false
+                }
+                done()
+                if (retry) collectLocalWhisper(recording)
+                true
+            }
+            shown.trackHeldDialog(dialog)
+        }
+    }
+
+    internal fun handleLocalWhisperFailure(failure: LocalWhisperFailure, recording: StoppedRecording? = null) {
         transcriptionInProgress = false
         val handsFree = handsFreeMode && !handsFreeStopped
         val mode = if (handsFree) LocalWhisperFailureReport.Mode.HANDS_FREE
         else LocalWhisperFailureReport.Mode.PUSH_TO_TALK
         LocalWhisperFailureReport.record(this, failure, mode)
+        if (recording != null) offerWhisperRetry(recording, failure)
         if (handsFree) {
             voiceLogGroup.run {
                 val reason = LocalWhisperFailureReport.handsFreeStopReason(failure)
                 logVoiceEventAlways(reason)
                 stopHandsFreeLoop(reason, notify = true)
             }
-        } else {
+        } else if (recording == null) {
             screen?.let { LocalWhisperFailedDialog.show(it, failure) }
         }
         restoreUIState()
@@ -9082,3 +9131,8 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
 
     // @@MOVED@@
 }
+
+/** A recovery must never overwrite an existing draft or a selection in it. */
+internal fun recoveredDraft(draft: String?, text: String): String =
+    if (draft.isNullOrEmpty() || draft.last().isWhitespace()) draft.orEmpty() + text
+    else "$draft $text"

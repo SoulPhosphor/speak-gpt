@@ -41,6 +41,8 @@ For an assigned step, read its linked instructions and the [working rules](CLAUD
 
 ## Transcribe While Speaking
 
+December 20 · A 311-second turn on `5a0ed51` stopped before the final decode. [Repair and temporary recovery](voice-memory-plan-2026-12-14.md#transcribe-while-speaking) await automated checks and a long-turn comparison with other apps open. Keep Step 2 open even if manual retry works.
+
 December 20 · Both local recording modes share one window worker and keep the existing end-of-turn owner. Verify the [voice comparison](voice-memory-plan-2026-12-14.md#transcribe-while-speaking) before closing this step. Use Whisper Performance to compare pending audio, stop delay, join recovery, thermal status and window cost. Keep Step 3 on hold.
 
 ## Dates and Memory Behavior

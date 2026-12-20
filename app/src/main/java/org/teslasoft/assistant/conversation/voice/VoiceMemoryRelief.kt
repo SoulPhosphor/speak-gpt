@@ -62,6 +62,13 @@ object VoiceMemoryRelief {
         if (loaded) requiredMb(working, 0, samples)
         else weights.toLong() + threshold.coerceAtLeast(0)
 
+    // The measured working set tells us when to yield search or defer speculative work.
+    // It is not an allocation failure. After Stop, allow both model loading and
+    // transcription, subject to Android's pressure signal and the search shutdown barrier.
+    internal fun shouldDefer(reading: SearchModelVoiceYield.Reading, needMb: Long,
+                             duringCapture: Boolean): Boolean =
+        reading.lowMemory || (duringCapture && reading.availableMb < needMb)
+
     // The original PCM and any resident weights already reduce Android's
     // available reading. Reserve just the range copy and native float buffer.
     internal suspend fun room(context: Context, id: String, samples: Int, loaded: Boolean, duringCapture: Boolean = false): String? =
@@ -93,7 +100,7 @@ object VoiceMemoryRelief {
             }
             val now = VoiceMemoryReadings.available(context) ?: return@withLock "unknown-memory"
             val stageNeed = stageNeedMb(spec.workingMemoryMb ?: 0, spec.sizeMb, samples, loaded, now.thresholdMb)
-            if (now.lowMemory || now.availableMb < stageNeed)
+            if (shouldDefer(now, stageNeed, duringCapture))
                 "low-memory-${now.availableMb}-need-$stageNeed-${if (loaded) "decode" else "load"}"
             else null
         }

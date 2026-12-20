@@ -4,7 +4,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
 /** Single consumer. All positions refer to the original 16 kHz recording. */
-internal class SpeechWindows {
+internal class SpeechWindows(private val stopping: () -> Boolean = { false }) {
     companion object {
         const val SECOND = 16_000
         const val WINDOW = 29 * SECOND
@@ -65,7 +65,7 @@ internal class SpeechWindows {
 
     // Token times are approximate. Require complete word agreement, with
     // at least three independently close timestamps even for a longer phrase.
-    private fun accept(piece: Piece, start: Int, end: Int) {
+    private fun accept(piece: Piece, start: Int, end: Int): Boolean {
         val old = previous
         if (old != null) {
             val a = old.marks
@@ -105,7 +105,7 @@ internal class SpeechWindows {
                     minOf(a.size,b.size) < 3 -> "too-few-words"
                     else -> "no-aligned-phrase"
                 }
-                return abandon("uncertain-join")
+                return false
             }
             val (n,relaxed) = matches.single()
             val first = a.size - n
@@ -113,7 +113,15 @@ internal class SpeechWindows {
             // overlap could represent a correction or a second utterance.
             if ((first > 0 && a[first - 1].sample >= start && a[first - 1].key == b.first().key) ||
                 (b.size > n && b[n].sample < through && b[n].key == a.last().key)) {
-                return abandon("ambiguous-repeat")
+                abandon("ambiguous-repeat")
+                return false
+            }
+            // A short match at the end of a longer overlap cannot hide unmatched
+            // words definitively inside the overlap on either side.
+            if ((first > 0 && a[first - 1].sample >= start + SECOND) ||
+                (b.size > n && b[n].sample < through - SECOND)) {
+                evidence = "no-aligned-phrase"
+                return false
             }
             if (relaxed) adjusted++ else exact++
             committed.append(old.text.substring(0, a[first].charStart).trimEnd()).append(' ')
@@ -121,6 +129,7 @@ internal class SpeechWindows {
         previous = piece
         through = end
         windows++
+        return true
     }
 
     // The first token of the next window used to be cut exactly four
@@ -156,13 +165,23 @@ internal class SpeechWindows {
         return best
     }
 
+    private var repairing = false
+    private var deferred = false
+
+    fun deferWindow() {
+        deferred = true
+    }
+
     suspend fun process(audio: RecordingSamples, final: Boolean,
                         decode: suspend (ShortArray, Int) -> Piece?): String? {
         while (failure == null) {
             currentCoroutineContext().ensureActive()
-            val start = nextStart
+            if (!final && stopping()) break
+            // Move the left edge back one overlap to get fresh context for a
+            // clipped first word. The original overlap must still agree in full.
+            val start = if (repairing) nextStart - OVERLAP else nextStart
             val remaining = audio.count - start
-            if (remaining > WINDOW * 2) {
+            if (audio.count - nextStart > WINDOW * 2) {
                 abandon("backlog")
                 break
             }
@@ -171,15 +190,28 @@ internal class SpeechWindows {
             if (final && windows == 0) return null
             val pcm = audio.range(start, start + minOf(WINDOW, remaining))
             val length = if (remaining > WINDOW || !final) boundary(pcm) else remaining
+            deferred = false
             val piece = decode(if (length == pcm.size) pcm else pcm.copyOf(length), start)
             currentCoroutineContext().ensureActive()
+            if (deferred && !final) return null
             if (piece == null) {
                 abandon("no-alignment")
                 break
             }
             val before = System.nanoTime()
-            accept(piece, start, start + length)
-            if (failure == null) nextStart = start + overlapStart(pcm, length)
+            if (accept(piece, start, start + length)) {
+                nextStart = start + overlapStart(pcm, length)
+                repairing = false
+            } else if (failure == null) {
+                // Never guess between competing alignments. Only retry once,
+                // while recording, without committing any part of the failed join.
+                if (!repairing && !final && !stopping() && evidence != "multiple" &&
+                    nextStart >= OVERLAP && audio.count - nextStart <= WINDOW * 2) {
+                    repairing = true
+                } else {
+                    abandon("uncertain-join")
+                }
+            }
             assemblyNs += System.nanoTime() - before
             if (final && through == audio.count) break
         }

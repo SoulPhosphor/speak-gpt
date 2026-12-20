@@ -25,6 +25,13 @@ class AutomaticPortableBackupContractTest {
         assertFalse(writer.contains("listFiles"))
     }
 
+    @Test fun aScreenOffReadbackIsStillPartOfTheHandsFreeConversation() {
+        assertTrue(AutoBackupController.deferAutomaticBackup(false, true, false))
+        assertTrue(AutoBackupController.deferAutomaticBackup(true, false, false))
+        assertTrue(AutoBackupController.deferAutomaticBackup(false, false, true))
+        assertFalse(AutoBackupController.deferAutomaticBackup(false, false, false))
+    }
+
     @Test fun allAutomaticTriggersWaitForIdleAndStartupOnlySchedules() {
         val startup = source("app/MainApplication.kt")
         assertFalse(startup.contains("AutoBackupController.runIfDue("))

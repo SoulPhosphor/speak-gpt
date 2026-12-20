@@ -757,6 +757,11 @@
     <string name="local_whisper_download_failed_fmt">Download failed: %1$s</string>
     <string name="local_whisper_delete_confirm_title">Delete this model?</string>
     <string name="local_whisper_delete_confirm_msg_fmt">%1$s will be removed from your phone. You can download it again later.</string>
+    <string name="local_whisper_discard_recording">Discard Recording</string>
+    <string name="local_whisper_retry_transcription">Retry Transcription</string>
+    <string name="local_whisper_retry_memory">There wasn’t enough memory to finish. This chat still has your recording. Retrying adds the text to your draft without sending it. Closing the app or ending this session will erase the recording.</string>
+    <string name="local_whisper_retry_other">Whisper couldn’t finish. This chat still has your recording. Retrying adds the text to your draft without sending it. Closing the app or ending this session will erase the recording.</string>
+    <string name="local_whisper_retry_busy">Voice is busy. Finish the current turn before retrying.</string>
     <string name="local_whisper_transcription_failed_title">Transcription Failed</string>
     <string name="local_whisper_transcription_failed_memory">On-device Whisper could not prepare the memory needed to transcribe this recording. Nothing was added to your message. Close other apps or choose a smaller Whisper model, then try again.</string>
     <string name="local_whisper_transcription_failed_other">On-device Whisper could not finish transcribing this recording. Nothing was added to your message. Try again. If it continues, choose a smaller Whisper model and check the error log.</string>

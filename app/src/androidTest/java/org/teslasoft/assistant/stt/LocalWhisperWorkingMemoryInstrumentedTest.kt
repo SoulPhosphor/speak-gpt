@@ -25,6 +25,8 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.teslasoft.assistant.ui.activities.ChatSession
+import org.teslasoft.assistant.ui.activities.ChatSessionRegistry
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -174,6 +176,54 @@ class LocalWhisperWorkingMemoryInstrumentedTest {
     }
 
     /** Lets Java-side garbage that holds native memory go before a reading. */
+    @Test fun retryNeverTakesOverAnotherRecordingOrTranscription() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.runOnMainSync {
+            val owner = ChatSession(instrumentation.targetContext).apply { chatId = "voice-owner" }
+            val retry = ChatSession(instrumentation.targetContext).apply { chatId = "voice-retry" }
+            try {
+                ChatSessionRegistry.microphoneWanted(owner)
+                owner.isRecording = true
+                org.junit.Assert.assertFalse(ChatSessionRegistry.claimForRetry(retry))
+                owner.isRecording = false
+                owner.transcriptionInProgress = true
+                org.junit.Assert.assertFalse(ChatSessionRegistry.claimForRetry(retry))
+                assertTrue(ChatSessionRegistry.ownsMicrophone(owner))
+                owner.transcriptionInProgress = false
+                assertTrue(ChatSessionRegistry.claimForRetry(retry))
+                retry.transcriptionInProgress = true
+                org.junit.Assert.assertFalse(ChatSessionRegistry.claimForRetry(retry))
+                retry.close()
+                org.junit.Assert.assertFalse(ChatSessionRegistry.claimForRetry(retry))
+            } finally {
+                owner.close()
+                retry.close()
+            }
+        }
+    }
+
+    @Test fun failedRetryReturnsTheSameAudioAndDoesNotOpenTheMicrophone() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val engine = LocalWhisperEngine.get()
+        val input = ShortArray(16_001) { it.toShort() }
+        val blocks = RecordingSamples().apply { append(input, input.size) }
+        val recording = StoppedRecording(blocks, 2, 0)
+        kotlinx.coroutines.runBlocking {
+            repeat(2) {
+                val result = engine.retryTranscription(context, "missing-test-model", recording) {
+                    error("A missing model should not start decoding")
+                }
+                assertTrue(result is LocalWhisperTranscription.Failed)
+                val failure = result as LocalWhisperTranscription.Failed
+                assertEquals("unknown-model", failure.failure.outcome)
+                org.junit.Assert.assertSame(recording, failure.recording)
+                org.junit.Assert.assertArrayEquals(input, recording.samples())
+                org.junit.Assert.assertFalse(engine.isRecording())
+                org.junit.Assert.assertFalse(WhisperActivity.shared.whisperActive)
+            }
+        }
+    }
+
     @Test fun recordedSpeechThroughTimedWindowsAndWholeTurn() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val fixtures = File(context.filesDir, "whisper-validation")

@@ -38,9 +38,10 @@ internal class RecordingSamples {
     }
 
     suspend fun consolidate(): ShortArray = withContext(Dispatchers.Default) {
+        ensureActive()
+        // If the allocation itself fails the original blocks still belong to the turn.
+        val samples = ShortArray(count)
         try {
-            ensureActive()
-            val samples = ShortArray(count)
             var offset = 0
             for (block in blocks) {
                 ensureActive()
@@ -54,4 +55,21 @@ internal class RecordingSamples {
             count = 0
         }
     }
+}
+
+/**
+ * Only PCM and turn metadata can survive a failed attempt. Never hold a recorder,
+ * activity, decoder job or model. Only the serialized transcription owner reads it.
+ */
+internal class StoppedRecording(
+    private val blocks: RecordingSamples,
+    val turn: Int,
+    val silenceMs: Long
+) {
+    private var contiguous: ShortArray? = null
+    val count: Int get() = contiguous?.size ?: blocks.count
+
+    // Transfer ownership once. A retry after decode uses exactly the same array.
+    suspend fun samples(): ShortArray =
+        contiguous ?: blocks.consolidate().also { contiguous = it }
 }
