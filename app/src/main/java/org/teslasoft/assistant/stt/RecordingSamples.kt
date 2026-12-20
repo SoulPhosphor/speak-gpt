@@ -11,8 +11,30 @@ internal class RecordingSamples {
         private set
 
     fun append(buffer: ShortArray, read: Int) {
-        blocks.add(buffer.copyOf(read))
-        count += read
+        val block = buffer.copyOf(read)
+        synchronized(blocks) {
+            blocks.add(block)
+            count += read
+        }
+    }
+
+    // Blocks never change after publication. Copy references under lock,
+    // then do the expensive PCM work without holding up a microphone read.
+    fun range(start: Int, end: Int): ShortArray {
+        require(start in 0..end && end <= count)
+        val snapshot = synchronized(blocks) { blocks.toTypedArray() }
+        val result = ShortArray(end - start)
+        var offset = 0
+        for (block in snapshot) {
+            val next = offset + block.size
+            if (next > start) {
+                val from = maxOf(start - offset, 0)
+                block.copyInto(result, offset + from - start, from, minOf(block.size, end - offset))
+            }
+            offset = next
+            if (offset >= end) break
+        }
+        return result
     }
 
     suspend fun consolidate(): ShortArray = withContext(Dispatchers.Default) {

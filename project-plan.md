@@ -8,8 +8,8 @@
 
 | Step | Work | Status | Finish When |
 | --- | --- | --- | --- |
-| 1 | [Fix Screen Freezes](#fix-screen-freezes) | **Next** | The cause is isolated, the same action works after the fix and a regression test protects it. |
-| 2 | [Transcribe While Speaking](voice-memory-plan-2026-12-14.md#transcribe-while-speaking) | Planned | Long turns finish faster without lost speech, duplicate words, broken cancellation or unsafe memory use. |
+| 1 | [Fix Screen Freezes](#fix-screen-freezes) | Automated Checks Passed · Phone Check Open | The cause is isolated, the same action works after the fix and a regression test protects it. |
+| 2 | [Transcribe While Speaking](voice-memory-plan-2026-12-14.md#transcribe-while-speaking) | **Next** · Verification in Progress | Long turns finish faster without lost speech, duplicate words, broken cancellation or unsafe memory use. |
 | 3 | [Improve Punctuation](voice-memory-plan-2026-12-14.md#improve-punctuation) | Planned | The same recordings demonstrate better sentence boundaries without changing meaning. |
 | 4 | [Verify and Repair Memory Updates](#saved-memory-and-recall) | Planned | A corrected fact survives review and restart, reaches the right conversation and stays out of unrelated replies. |
 | 5 | [Add Dates to Memories](#add-dates-to-memories) | Planned | Dates work across midnight, time zones, edits and restore without requiring always included memories. |
@@ -21,11 +21,11 @@ For an assigned step, read its linked instructions and the [working rules](CLAUD
 
 ## Fix Screen Freezes
 
-**Repairs merged. Verify on Beta next.** On `280d9f9`, both New Chat buttons wait for blank creation before launch. A backup can hold the same monitor through both settings passes and all histories. The repair lets the lock owner initialize an unlisted blank between records. First sends, saved histories and restore still use normal storage exclusion. Drawer reveal now survives a replacement list commit.
+**Repairs merged. Phone confirmation remains open.** On `280d9f9`, both New Chat buttons wait for blank creation before launch. A backup can hold the same monitor through both settings passes and all histories. The repair lets the lock owner initialize an unlisted blank between records. First sends, saved histories and restore still use normal storage exclusion. Drawer reveal now survives a replacement list commit.
 
 - The five retained reports predate the latest repairs. Two show parallel lookup or close blocked during backup. Those paths and the model picker write have since changed. The remaining traces sample layout and stop work, and Android content capture during log viewing. They do not establish a common cause, GC pause or backup failure.
 - [#347](https://github.com/SoulPhosphor/speak-gpt/pull/347) passed [Android Checks](https://github.com/SoulPhosphor/speak-gpt/actions/runs/50574279078). The local monitor comparison blocked in 30 of 30 baseline runs and completed blank initialization at the first checkpoint in 30 of 30 repaired runs. Regression coverage includes drawer reveal, failure handling and a 601-message encrypted history. This measures readiness before launch, not the first editable frame.
-- Next, compare both buttons on Beta while idle, during a changed-message save and during capture. Time tap to launch separately from launch to editable frame. Type a draft, open and close the drawer, return and check draft and saved history. If stalled, match the time to a current ScreenFreeze trace and AutoBackup outcome. The current phone symptom and the separate backup-start error remain unconfirmed. Keep Step 2 on hold.
+- Next, compare both buttons on Beta while idle, during a changed-message save and during capture. Time tap to launch separately from launch to editable frame. Type a draft, open and close the drawer, return and check draft and saved history. If stalled, match the time to a current ScreenFreeze trace and AutoBackup outcome. The current phone symptom and the separate backup-start error remain unconfirmed. December 20 review found no newer trace for the repaired build. Reuse the automated results above and proceed with Step 2 in parallel with phone confirmation per owner direction.
 
 **Investigation instructions.** The earlier fixes below covered specific cases. Start from current `origin/main`. Check existing traces and reports first. Use the [screen and storage investigation](voice-memory-plan-2026-12-14.md#chat-opening-and-closing--source-findings) for earlier evidence.
 
@@ -37,7 +37,11 @@ For an assigned step, read its linked instructions and the [working rules](CLAUD
 ### Voice and Profile Repairs During Step 1
 
 - [#348](https://github.com/SoulPhosphor/speak-gpt/pull/348) passed [Android Checks](https://github.com/SoulPhosphor/speak-gpt/actions/runs/50576558895). Verify actual headset pickup before Record and when connecting mid-turn, then disconnect, reconnect and stop. Check the next turn. New hands-free stop details belong only in Voice Debug.
-- [#349](https://github.com/SoulPhosphor/speak-gpt/pull/349) passed [Android Checks](https://github.com/SoulPhosphor/speak-gpt/actions/runs/50580366493). Every Choose Provider screen now shows API Endpoint. Save pairs the profile and route. Verify with two disposable profiles, including changing only the endpoint, canceling, saving and reopening. Check both Quick Settings and the picker. Direct endpoints omit OpenRouter-only controls. All three code reviews passed. Step 2 has not started.
+- [#349](https://github.com/SoulPhosphor/speak-gpt/pull/349) passed [Android Checks](https://github.com/SoulPhosphor/speak-gpt/actions/runs/50580366493). Every Choose Provider screen now shows API Endpoint. Save pairs the profile and route. Verify with two disposable profiles, including changing only the endpoint, canceling, saving and reopening. Check both Quick Settings and the picker. Direct endpoints omit OpenRouter-only controls. All three code reviews passed. These phone checks remain open.
+
+## Transcribe While Speaking
+
+December 20 · Both local recording modes share one window worker and keep the existing end-of-turn owner. Verify the [voice comparison](voice-memory-plan-2026-12-14.md#transcribe-while-speaking) before closing this step. Use Whisper Performance to compare pending audio, stop delay, join recovery, thermal status and window cost. Keep Step 3 on hold.
 
 ## Dates and Memory Behavior
 

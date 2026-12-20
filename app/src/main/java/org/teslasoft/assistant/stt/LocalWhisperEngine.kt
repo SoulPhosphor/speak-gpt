@@ -27,6 +27,10 @@ import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
+import org.teslasoft.assistant.conversation.voice.VoiceMemoryReadings
+import org.teslasoft.assistant.conversation.voice.VoiceMemoryRelief
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
@@ -204,6 +208,162 @@ class LocalWhisperEngine private constructor() {
     // for a running transcription to stop, which must not block the UI.
     private val releaseScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    private data class WindowOptions(
+        val model: String, val beam: Boolean, val size: Int, val temperature: Float,
+        val blank: Boolean, val single: Boolean, val previous: Boolean, val prompt: String
+    )
+
+    private fun windowOptions(p: Preferences) = WindowOptions(
+        p.getActiveLocalWhisperModel(), p.getWhisperDecoder() != "greedy", p.getWhisperBeamSize(),
+        p.getWhisperTemperature(), p.getWhisperSuppressBlank(), p.getWhisperSingleSegment(),
+        p.getWhisperUsePrevContext(), p.getWhisperInitialPrompt()
+    )
+
+    private inner class EarlyDecode(val capture: ActiveCapture, val app: Context) {
+        val windows = SpeechWindows()
+        val ready = Channel<Unit>(Channel.CONFLATED)
+        var nextSignal = SpeechWindows.WINDOW
+        var options: WindowOptions? = null
+        @Volatile var attempted = 0
+        var nativeMs = 0L
+        var waitMs = 0L
+        var maxPendingMs = 0L
+        var failedStart = 0
+        var minFree = Long.MAX_VALUE
+        var thermal = "none"
+        var stateMs = 0L
+        var slowestMs = 0L
+        var slowestStart = 0
+        @Volatile var atStop = 0
+        @Volatile var completed = 0
+        val job = releaseScope.launch {
+            for (signal in ready) {
+                if (capture.stopping || capture.closed.isClaimed()) break
+                if (capture.audio.count - windows.nextStart < SpeechWindows.WINDOW) continue
+                runWindows(false)
+                if (windows.failure != null) break
+            }
+        }
+
+        fun abort(reason: String) {
+            job.cancel()
+            if (attempted == 0) return
+            LocalWhisperNative.signalAbort()
+            // Wait off the capture thread so a last result cannot race the summary.
+            job.invokeOnCompletion {
+                releaseScope.launch {
+                    try {
+                        if (Preferences.getPreferences(app, "").getWhisperPerfLogging()) {
+                            Logger.logAsync(app, "whisper_perf", "WhisperPerf", "info",
+                                "turn=${capture.turn} outcome=$reason windows=${windows.windows}/$attempted " +
+                                    "windowNative=${nativeMs}ms rangeStart=${failedStart / 16}ms")
+                        }
+                    } catch (_: Exception) { /* diagnostics only */ }
+                }
+            }
+        }
+
+        fun offer() {
+            if (capture.audio.count >= nextSignal) {
+                nextSignal = capture.audio.count + SAMPLE_RATE / 4
+                ready.trySend(Unit)
+            }
+        }
+
+        suspend fun runWindows(final: Boolean): String? {
+            try {
+                val prefs = Preferences.getPreferences(app, "")
+                val config = windowOptions(prefs)
+                if (options == null) options = config
+                if (config != options || config.previous || config.single) {
+                    windows.abandon(if (config != options) "settings-changed" else "context-or-single")
+                    return null
+                }
+                val backlog = capture.audio.count - windows.through
+                maxPendingMs = maxOf(maxPendingMs, backlog / 16L)
+                if (!final && capture.stopping) return null
+                val result = windows.process(capture.audio, final) { pcm, start ->
+                    completed = windows.through
+                    failedStart = start
+                    val model = config.model
+                    thermal = MemoryDiagnostics.thermalStatus(app)
+                    if (thermal in setOf("severe", "critical", "emergency", "shutdown")) {
+                        windows.abandon("thermal-$thermal")
+                        return@process null
+                    }
+                    val since = SystemClock.elapsedRealtime()
+                    suspend fun safe(): Boolean {
+                        val problem = VoiceMemoryRelief.room(app, model, pcm.size, isModelLoaded(model), !final)
+                        if (problem != null) windows.abandon(problem)
+                        return problem == null
+                    }
+                    if (!safe()) return@process null
+                    if (!isModelLoaded(model)) {
+                        if (!ensureContext(app, model)) {
+                            windows.abandon("model-unavailable")
+                            return@process null
+                        }
+                        if (!safe()) return@process null
+                    }
+                    VoiceMemoryReadings.available(app)?.let { minFree = minOf(minFree, it.availableMb) }
+                    val owner = currentCoroutineContext()
+                    modelContext.withTranscription(model) { handle ->
+                        owner.ensureActive()
+                        if (handle == 0L) {
+                            windows.abandon("missing-handle")
+                            return@withTranscription null
+                        }
+                        val begin = SystemClock.elapsedRealtime()
+                        waitMs += begin - since
+                        attempted++
+                        val positions = IntArray(2048)
+                        val out = WhisperNativeResult.newOutArray()
+                        memoryWork.decoding(WhisperMemoryWork.Decode(capture.turn, pcm.size / 16L,
+                            begin, ResourceDiagnostics.nativeHeapMb()))
+                        val text = try {
+                            LocalWhisperNative.transcribeNative(handle, pcm, SAMPLE_RATE, "en",
+                                config.beam, config.size, config.temperature, config.blank,
+                                false, true, config.prompt, out, positions)
+                        } finally {
+                            val elapsed = SystemClock.elapsedRealtime() - begin
+                            nativeMs += elapsed
+                            if (elapsed > slowestMs) {
+                                slowestMs = elapsed
+                                slowestStart = start
+                            }
+                            memoryWork.decoding(null)
+                        }
+                        owner.ensureActive()
+                        val decoded = WhisperNativeResult.read(out, text)
+                        stateMs += decoded.stateBuildMs
+                        if (decoded.status != WhisperNativeResult.Status.SUCCESS) {
+                            windows.abandon("native-${decoded.status}-${decoded.whisperCode}")
+                            null
+                        } else SpeechWindows.Piece.from(text.orEmpty(), positions, start)
+                    }
+                }
+                completed = windows.through
+                return result
+            } catch (cancel: kotlinx.coroutines.CancellationException) {
+                throw cancel
+            } catch (error: Exception) {
+                windows.abandon("window-${error.javaClass.simpleName}")
+                return null
+            }
+        }
+
+        fun fields(total: Int): String {
+            if (options == null && windows.failure == null) return "path=whole"
+            val path = if (windows.failure == null && windows.windows > 0) "incremental" else "whole"
+            return "path=$path windows=${windows.windows}/$attempted pendingAtStop=${(total - atStop) / 16}ms " +
+                "maxPending=${maxPendingMs}ms windowNative=${nativeMs}ms windowWait=${waitMs}ms " +
+                "windowBuild=${stateMs}ms slowest=${slowestMs}ms at=${slowestStart / 16}ms " +
+                "assembly=${windows.assemblyNs / 1000}us windowThermal=$thermal " +
+                (if (minFree == Long.MAX_VALUE) "" else "minAvailable=${minFree}MB ") +
+                (windows.failure?.let { "recovery=$it rangeStart=${failedStart / 16}ms" } ?: "")
+        }
+    }
+
     /**
      * One live recording session. Exists so that every teardown path —
      * user-initiated (stopAndTranscribe / cancel), abnormal (the capture loop
@@ -227,7 +387,9 @@ class LocalWhisperEngine private constructor() {
         val audio = RecordingSamples()
         var releaseRouteListener: (() -> Unit)? = null
         var reader: Job? = null
-        var stopping = false
+        @Volatile var stopping = false
+        var early: EarlyDecode? = null
+        var silenceAtEndMs = 0L
     }
 
     @Volatile private var activeCapture: ActiveCapture? = null
@@ -326,7 +488,11 @@ class LocalWhisperEngine private constructor() {
      * speaking instead of blocking after they stop.
      */
     suspend fun preload(context: Context, activeModelId: String): Boolean =
-        ensureContext(context, activeModelId)
+        withContext(Dispatchers.IO) {
+            isModelLoaded(activeModelId) ||
+                (VoiceMemoryRelief.room(context, activeModelId, SpeechWindows.WINDOW, false, true) == null &&
+                    ensureContext(context, activeModelId))
+        }
 
     /** True iff there's a recording session in progress. */
     fun isRecording(): Boolean = isCapturing
@@ -388,7 +554,7 @@ class LocalWhisperEngine private constructor() {
                 StaleCapturePolicy.Decision.PROCEED -> { /* flag flipped under us; carry on */ }
             }
         }
-        collection?.cancel()
+        collection?.let { it.cancel(); LocalWhisperNative.signalAbort() }
         turnNumber++
         lastVadDiagnostics = ""
         lastAudioHealthDiagnostics = ""
@@ -516,6 +682,7 @@ class LocalWhisperEngine private constructor() {
         // start/stop there, and a cap would cut off intended long dictation.
         val watchdog = if (cfg != null) CaptureWatchdog() else null
         val startedAtMs = SystemClock.elapsedRealtime()
+        capture.logContext?.let { capture.early = EarlyDecode(capture, it) }
         capture.reader = CoroutineScope(Dispatchers.IO).launch {
             // The effective speech gate for log lines — mirrors the detectors'
             // own computation so the logs show the user's tuned values, not
@@ -606,6 +773,7 @@ class LocalWhisperEngine private constructor() {
                     }
                     if (read > 0) {
                         capture.audio.append(readBuffer, read)
+                        capture.early?.offer()
                         if (!isActive || capture.closed.isClaimed()) break
                         totalSamplesRead += read
 
@@ -699,6 +867,7 @@ class LocalWhisperEngine private constructor() {
                                     silenceSampleTarget, softLimitPauseSampleTarget
                                 ) ?: silenceSampleTarget
                                 if (speechStarted && silenceSamples >= effectiveSilenceTarget) {
+                                    capture.silenceAtEndMs = silenceSamples * 1000 / SAMPLE_RATE
                                     if (vadLog) {
                                         val floor = detector.currentNoiseFloor()
                                         Log.w(TAG, "[Turn $tn] FINALIZE END_OF_TURN: rms=${frameRms.toInt()} " +
@@ -827,6 +996,9 @@ class LocalWhisperEngine private constructor() {
         error: Pair<CaptureErrorReason, String>? = null
     ): Boolean {
         if (!capture.closed.tryClaim()) return false
+        if (!keepBufferAndRouting || error != null) {
+            capture.early?.abort(error?.first?.toString() ?: "cancelled")
+        }
         capture.releaseRouteListener?.invoke()
         capture.releaseRouteListener = null
         try { capture.record.stop() } catch (_: Throwable) {}
@@ -873,6 +1045,7 @@ class LocalWhisperEngine private constructor() {
             val current = activeCapture
             if (current == null || !isCapturing || current.stopping) return@coroutineScope LocalWhisperTranscription.NoTranscript("not-recording")
             current.stopping = true
+            current.early?.let { it.atStop = it.completed }
             collection = owner
             current
         }
@@ -888,6 +1061,7 @@ class LocalWhisperEngine private constructor() {
                     capture.reader?.cancel()
                     closeCapture(capture, keepBufferAndRouting = false)
                 }
+                capture.early?.job?.cancel()
                 if (collection === owner) collection = null
             }
         }
@@ -925,6 +1099,74 @@ class LocalWhisperEngine private constructor() {
         checkNotNull(capture.reader).cancelAndJoin()
         check(closeCapture(capture, keepBufferAndRouting = true)) { "Recording closed before collection" }
         val captureShutdownMs = SystemClock.elapsedRealtime() - captureShutdownStartMs
+        val early = capture.early
+        val totalSamples = capture.audio.count
+        val perfLog = prefs.getWhisperPerfLogging()
+        fun timing() = "stopToText=${SystemClock.elapsedRealtime() - totalStartMs}ms " +
+            "shutdown=${captureShutdownMs}ms silence=${capture.silenceAtEndMs}ms " +
+            (early?.fields(totalSamples) ?: "path=whole")
+
+        fun report(outcome: String) {
+            if (!perfLog) return
+            try {
+                Logger.logAsync(appContext, "whisper_perf", "WhisperPerf", "info",
+                    "turn=$captureTurn outcome=$outcome model=$activeModelId audio=${totalSamples / 16}ms " + timing())
+            } catch (_: Exception) { /* diagnostics must not block delivery */ }
+        }
+
+        suspend fun roomProblem(): String? = withContext(Dispatchers.IO) {
+            VoiceMemoryRelief.room(appContext, activeModelId, totalSamples, isModelLoaded(activeModelId))
+        }
+
+        fun unavailable(reason: String): LocalWhisperTranscription {
+            report(reason)
+            return LocalWhisperTranscription.Failed(LocalWhisperFailure(
+                LocalWhisperFailure.Kind.NATIVE_ERROR, null, reason, activeModelId,
+                totalSamples / 16L, prefs.getWhisperDecoder(), 0L, captureTurn))
+        }
+
+        if (early != null) {
+            early.ready.close()
+            try {
+                early.job.join()
+                if (early.windows.windows > 0 && early.windows.failure == null) {
+                    if (early.options?.model != activeModelId || language != "en") {
+                        early.windows.abandon("model-or-language-changed")
+                    } else {
+                        onPhase?.invoke(Phase.TRANSCRIBING)
+                        val text = withContext(Dispatchers.IO) {
+                            early.runWindows(true)?.let {
+                                if (prefs.getWhisperCleanupTranscript()) filterNonSpeechMarkers(it) else it.trim()
+                            }
+                        }
+                        currentCoroutineContext().ensureActive()
+                        if (text != null && text.any { it.isLetterOrDigit() }) {
+                            report("success")
+                            logAudioHealthTiming(message = "Transcription end: turn=$captureTurn outcome=success " +
+                                "total=${SystemClock.elapsedRealtime() - totalStartMs}ms captureShutdown=${captureShutdownMs}ms " +
+                                HandsFreeService.wakeLockDiagnostics().asLogFields())
+                            return LocalWhisperTranscription.Text(text)
+                        }
+                        early.windows.abandon("empty-result")
+                    }
+                }
+            } catch (cancel: kotlinx.coroutines.CancellationException) {
+                early.job.cancel()
+                early.job.invokeOnCompletion { report("cancelled") }
+                throw cancel
+            }
+        }
+        // A competing load may be transient. Keep the original blocks while
+        // waiting and keep cancellation responsive even during recovery.
+        if (totalSamples > 0) {
+            var problem = roomProblem()
+            for (retry in 1..4) {
+                if (problem?.startsWith("low-memory") != true) break
+                delay(250L * retry)
+                problem = roomProblem()
+            }
+            problem?.let { return unavailable(it) }
+        }
         val copyStartMs = SystemClock.elapsedRealtime()
         val samples = capture.audio.consolidate()
         val audioCopyMs = SystemClock.elapsedRealtime() - copyStartMs
@@ -935,6 +1177,7 @@ class LocalWhisperEngine private constructor() {
                     HandsFreeService.wakeLockDiagnostics().asLogFields()
         )
         if (samples.isEmpty()) {
+            report("empty-audio")
             logAudioHealthTiming(
                 message = "Transcription end: turn=$captureTurn outcome=empty-audio " +
                         "total=${SystemClock.elapsedRealtime() - totalStartMs}ms " +
@@ -949,7 +1192,6 @@ class LocalWhisperEngine private constructor() {
         // Whisper performance log is to tell that apart from a genuinely slow
         // decode. loadMs is ~0 when the context was already warm.
         // Memory the search model gave up for this transcription is really free first.
-        withContext(Dispatchers.IO) { WhisperActivity.shared.awaitRoom() }
         val loadStart = SystemClock.elapsedRealtime()
         if (!isModelLoaded(activeModelId)) onPhase?.invoke(Phase.LOADING_MODEL)
         if (!ensureContext(context, activeModelId)) {
@@ -962,9 +1204,11 @@ class LocalWhisperEngine private constructor() {
                         "mutexWait=0ms nativeDecode=0ms " +
                         HandsFreeService.wakeLockDiagnostics().asLogFields()
             )
+            report("model-unavailable")
             return LocalWhisperTranscription.NoTranscript("model-unavailable")
         }
         val loadMs = SystemClock.elapsedRealtime() - loadStart
+        roomProblem()?.let { return unavailable(it) }
 
         onPhase?.invoke(Phase.TRANSCRIBING)
 
@@ -981,7 +1225,6 @@ class LocalWhisperEngine private constructor() {
         val initialPrompt = prefs.getWhisperInitialPrompt()
         val cleanup = prefs.getWhisperCleanupTranscript()
         val debugParams = prefs.getWhisperDebugParams()
-        val perfLog = prefs.getWhisperPerfLogging()
 
         return withContext(Dispatchers.IO) {
             // Ask any still-running transcription to bail. If a previous run
@@ -1089,7 +1332,8 @@ class LocalWhisperEngine private constructor() {
                     // state build / decode, with a compact memory snapshot so a
                     // slow or failed decode can be read against the phone's
                     // memory pressure at that instant.
-                    if (perfLog && outcome != "model-handle-missing") {
+                    if (!coroutineContext.isActive) outcome = "cancelled"
+                    if (perfLog) {
                         try {
                             val perfLine = "turn=$captureTurn outcome=$outcome " +
                                     "sessionMin=${MemoryDiagnostics.processUptimeMinutes()} " +
@@ -1097,7 +1341,7 @@ class LocalWhisperEngine private constructor() {
                                     "decode=${inferenceMs}ms model=$activeModelId decoder=$decoder " +
                                     "nativeBefore=${nativeBeforeDecodeMb}MB | " +
                                     MemoryDiagnostics.snapshotCompact(appContext) + " | " +
-                                    performance.asLogFields() + " thermalBefore=$thermalBefore"
+                                    performance.asLogFields() + " thermalBefore=$thermalBefore " + timing()
                             Logger.log(appContext, "whisper_perf", "WhisperPerf", "info", perfLine)
                         } catch (_: Throwable) { /* diagnostics must never break STT */ }
                     }

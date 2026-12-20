@@ -64,11 +64,15 @@ class OnnxEmbeddingModel private constructor(
     override val storedTextTokenLimit: Int
 ) : EmbeddingModel {
 
+    @Volatile internal var voiceCloseFailed = false
+        private set
+
     private val lifecycle = ModelReadLifecycle {
         try {
             modelSession.close()
             EmbeddingRuntimeDiagnostics.shared.sessionClosed(true)
         } catch (_: Throwable) {
+            voiceCloseFailed = true
             EmbeddingRuntimeDiagnostics.shared.sessionClosed(false)
         }
         org.teslasoft.assistant.util.EmbeddingMemoryCheckpoint.capture(diagnosticsContext, "session-closed")

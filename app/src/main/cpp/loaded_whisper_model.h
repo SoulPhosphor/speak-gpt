@@ -105,11 +105,11 @@ public:
     LoadedWhisperModel & operator=(const LoadedWhisperModel &) = delete;
 
     // Runs one transcription in a working state of its own. The continuity
-    // is saved back after every run that started, whatever its result, as a
+    // is isolated for tentative windows. For whole turns it is saved as a
     // state kept between runs would have kept it.
     TranscriptionResult transcribe(const whisper_full_params & params,
                                    const float * samples, int n_samples,
-                                   const std::atomic<bool> & abort_requested);
+                                   const std::atomic<bool> & abort_requested, bool window = false);
 
 private:
     LoadedWhisperModel(const WhisperBackend & backend, whisper_context * ctx,

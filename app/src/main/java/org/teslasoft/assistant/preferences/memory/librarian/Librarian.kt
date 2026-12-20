@@ -534,7 +534,7 @@ class Librarian private constructor(private val appContext: Context) {
         model?.let { return it }
         if (modelLoadFailed) return null
         // Unloaded for voice under memory pressure: keyword search until the hold ends (Part A).
-        if (WhisperActivity.shared.searchModelHold) return null
+        if (WhisperActivity.shared.busy || !awaitVoiceUnload(0)) return null
         val catalog = EmbeddingModelStorage.activeModel(appContext) ?: return null
         val residentBefore = VoiceMemoryReadings.residentMb()
         var checkingModel = false
@@ -570,7 +570,7 @@ class Librarian private constructor(private val appContext: Context) {
             }
             if (WhisperActivity.shared.searchModelHold) {
                 // Voice took the memory while this load ran: not kept, not a failure.
-                try { m.close() } catch (_: Throwable) { }
+                retireForVoice(m)
                 EmbeddingRuntimeDiagnostics.shared.modelState("none", "unloaded")
                 return null
             }
@@ -718,17 +718,31 @@ class Librarian private constructor(private val appContext: Context) {
      * already running finishes first; a search that reads it afterwards
      * falls back to keywords.
      */
+    @Synchronized
     fun unloadForVoice() {
-        // Not synchronized: called as a transcription starts, it must never wait behind a model load.
+        // Runs on the release worker, ordered after any in-flight load.
         // A load finishing during a voice hold is not kept (ensureModel).
         val m = model ?: return
+        retireForVoice(m)
         model = null
-        try { m.close() } catch (_: Throwable) { }
-        unloadedForVoice = m
         EmbeddingRuntimeDiagnostics.shared.modelState("none", "unloaded")
     }
 
+    // Retain the release ticket until close is confirmed. A reader still owns
+    // the model while it runs. Drop the tokenizer as soon as release is verified.
+    private fun retireForVoice(m: EmbeddingModel) {
+        unloadedForVoice = m
+        try { m.close() } catch (_: Throwable) { voiceReleaseFailed = true }
+    }
+
     @Volatile private var unloadedForVoice: EmbeddingModel? = null
+    @Volatile private var voiceReleaseFailed = false
+
+    fun voiceCloseFailed() = voiceReleaseFailed ||
+        (unloadedForVoice as? OnnxEmbeddingModel)?.voiceCloseFailed == true
+
+    // Wait behind an in-flight load on the release worker, never on the UI.
+    @Synchronized fun voiceBarrier() = Unit
 
     /**
      * Waits until the model unloaded for voice has really released its memory:
@@ -738,7 +752,8 @@ class Librarian private constructor(private val appContext: Context) {
     fun awaitVoiceUnload(timeoutMillis: Long): Boolean {
         val m = unloadedForVoice ?: return true
         val released = try { m.awaitReleased(timeoutMillis) } catch (_: InterruptedException) { Thread.currentThread().interrupt(); false }
-        if (released && unloadedForVoice === m) unloadedForVoice = null
+        if (voiceCloseFailed()) return false
+        if (released) synchronized(this) { if (unloadedForVoice === m) unloadedForVoice = null }
         return released
     }
 

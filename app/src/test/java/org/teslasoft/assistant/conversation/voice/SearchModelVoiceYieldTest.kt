@@ -32,6 +32,17 @@ class SearchModelVoiceYieldTest {
 
     private fun turn() { yielder.transcriptionStarting(); yielder.transcriptionEnded() }
 
+    @Test fun coldWhisperAndAudioNeedMoreRoomThanTheAlreadyLoadedWeights() {
+        available = 900
+        yielder.transcriptionStarting(693)
+        assertEquals(0, unloads)
+        yielder.transcriptionStarting(1159)
+        yielder.transcriptionStarting(1159)
+        assertEquals(1, unloads)
+        yielder.transcriptionEnded()
+        assertEquals(1, reloads)
+    }
+
     @Test fun enoughMemoryChangesNothing() {
         yielder.handsFreeStarted(this)
         repeat(3) { turn() }
