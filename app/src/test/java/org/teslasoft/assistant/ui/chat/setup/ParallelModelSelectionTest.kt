@@ -7,6 +7,33 @@ import org.teslasoft.assistant.conversation.setup.ExperimentalSetupCodec
 import org.teslasoft.assistant.conversation.setup.ExperimentalSetupTest.Companion.model
 
 class ParallelModelSelectionTest {
+    @Test fun cardGearUpdatesTheConnectionAndPreservesCardAndPrimary() {
+        val a = model("a")
+        val b = model("b")
+        val draft = ExperimentalSetup(ExperimentalSetup.Mode.PARALLEL, models = listOf(a, b), primaryId = "a")
+        val profile = org.teslasoft.assistant.preferences.dto.ApiEndpointObject(
+            "New", "https://new.invalid", "fixture-secret", chatEndpoint = "/new/chat", id = "profile-new",
+            authType = "api-key", identity = "openrouter")
+        val settings = a.settings().apply { endpointId = profile.id }
+        val edited = SetupModelResolver.rebind(a, settings, profile)
+        val saved = draft.selectCard(a.id, edited)
+        saved.validate()
+        val raw = ExperimentalSetupCodec.encode(saved)
+        assertFalse(raw.contains("fixture-secret"))
+        val reopened = ExperimentalSetupCodec.decode(raw)
+        assertEquals("a", reopened.primaryId)
+        val card = reopened.models.first()
+        assertEquals("a", card.id)
+        assertEquals(profile.host, card.endpointHost)
+        assertEquals(profile.chatEndpoint, card.chatPath)
+        assertEquals(profile.authType, card.authType)
+        assertEquals(profile.identity, card.endpointIdentity)
+        assertEquals(profile.id, card.endpointId)
+        assertEquals(profile.id, card.settings().endpointId)
+        assertEquals(a.settings().temperature, card.settings().temperature)
+        assertEquals(b, reopened.models.last())
+    }
+
     @Test fun changingProfileToAnExistingCardRemovesTheOldRequestAndUpdatesTheDestination() {
         val a = model("a")
         val b = model("b")

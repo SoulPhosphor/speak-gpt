@@ -37,6 +37,16 @@ internal object SetupModelResolver {
             .also { it.validate() }
     }
 
+    /** Preserve the card's tuning and stable ID, never a credential or old connection. */
+    internal fun rebind(model: SetupModel, settings: FavoriteModelObject,
+                        profile: org.teslasoft.assistant.preferences.dto.ApiEndpointObject): SetupModel {
+        require(profile.id == settings.endpointId && profile.host.isNotBlank())
+        return model.copy(endpointId = profile.id, modelId = settings.modelId,
+            endpointHost = profile.host, chatPath = profile.chatEndpoint, authType = profile.authType,
+            endpointIdentity = profile.identity, endpointLabel = profile.label.ifBlank { profile.host },
+            settingsJson = Gson().toJson(settings))
+    }
+
     /** Uses current protected credentials without ever serializing them into setup. */
     fun unavailable(context: Context, setup: ExperimentalSetup): List<SetupModel> {
         val endpoints = ApiEndpointPreferences.getApiEndpointPreferences(context)

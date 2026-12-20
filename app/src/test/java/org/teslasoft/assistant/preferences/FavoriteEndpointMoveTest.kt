@@ -8,10 +8,12 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.ConscryptMode
 import org.teslasoft.assistant.preferences.dto.FavoriteModelObject
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = Application::class)
+@ConscryptMode(ConscryptMode.Mode.OFF)
 class FavoriteEndpointMoveTest {
     private fun favorites(): FavoriteModelsPreferences {
         val prefs = RuntimeEnvironment.getApplication().getSharedPreferences("move", Context.MODE_PRIVATE)
