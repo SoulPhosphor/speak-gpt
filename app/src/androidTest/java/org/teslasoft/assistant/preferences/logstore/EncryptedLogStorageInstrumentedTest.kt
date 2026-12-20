@@ -109,6 +109,17 @@ class EncryptedLogStorageInstrumentedTest {
         assertEquals("values that are not logs stay", "123", left["last_exit_ts"])
     }
 
+    @Test fun handsFreeEndBelongsOnlyToVoiceDebug() {
+        val marker = "stop-" + UUID.randomUUID()
+        org.teslasoft.assistant.util.ResourceDiagnostics.handsFreeEnded(app, marker)
+        val deadline = android.os.SystemClock.elapsedRealtime() + 5000
+        while (!Logger.getEventLog(app).contains(marker) && android.os.SystemClock.elapsedRealtime() < deadline) {
+            Thread.sleep(50)
+        }
+        assertTrue(Logger.getEventLog(app).contains("hands-free ended: reason=$marker"))
+        assertFalse(Logger.getSystemLog(app).contains(marker))
+    }
+
     @Test fun theLoggerWritesReadsAndClearsThroughTheLogStore() {
         val marker = "log-store-check-" + UUID.randomUUID()
         Logger.log(app, "performance", "LogStoreTest", "info", marker)
