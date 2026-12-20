@@ -5,6 +5,7 @@
 package org.teslasoft.assistant.preferences.backup.portable
 
 import android.content.Context
+import org.teslasoft.assistant.conversation.blankChats
 import com.google.gson.Gson
 import com.google.gson.JsonElement
 import com.google.gson.JsonParser
@@ -42,6 +43,7 @@ internal object PortableBackupPreferenceTokens {
     fun chatSettings(context: Context, chatIds: List<String>): Map<String, String>? {
         val result = LinkedHashMap<String, String>()
         for (id in chatIds) {
+            blankChats.checkpoint()
             val settings = ChatLogicalSerializer.serializeSettings(context, id) ?: return null
             result[id] = digestJson(settings.toString())
         }

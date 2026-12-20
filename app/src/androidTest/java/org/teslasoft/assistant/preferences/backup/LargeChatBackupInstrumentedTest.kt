@@ -21,6 +21,17 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
+import java.io.StringWriter
+import java.util.concurrent.Executors
+import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
+import org.teslasoft.assistant.conversation.NewConversationCoordinator
+import org.teslasoft.assistant.conversation.PendingConversationState
+import org.teslasoft.assistant.preferences.backup.portable.ChatsArtifactWriter
+import org.teslasoft.assistant.preferences.chatstore.ChatSource
+import org.teslasoft.assistant.preferences.ChatStorageHealth.ReadState
+import org.teslasoft.assistant.preferences.damaged.DamagedChatOperation
+import org.teslasoft.assistant.preferences.chatstore.LegacyChatSource
 import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
@@ -72,6 +83,71 @@ class LargeChatBackupInstrumentedTest {
         chatIds.forEach { SecurePrefs.get(context, "chat_$it").edit().clear().commit() }
         SecurePrefs.get(context, "chat_list").edit().clear().commit()
         created.forEach { it.deleteRecursively() }
+    }
+
+    @Test
+    fun blankChatIsReadyBeforeHistoryCaptureEndsAndStaysOutsideTheSnapshot() {
+        val id = UUID.randomUUID().toString().also(chatIds::add)
+        val rows = JSONArray().put(JSONObject().put("id", id).put("name", "Long chat"))
+        val paragraph = "A long hands-free conversation reply with a few sentences in it. ".repeat(24)
+        val history = JSONArray()
+        repeat(601) { i ->
+            history.put(JSONObject().put("message", "$i $paragraph").put("isBot", i % 2 == 1)
+                .put("message_id", UUID.randomUUID().toString()))
+        }
+        val original = history.toString()
+        val saved = SecurePrefs.get(context, "chat_$id")
+        assertTrue(saved.edit().putString("chat", original).commit())
+        assertTrue(SecurePrefs.get(context, "chat_list").edit().putString("data", rows.toString()).commit())
+
+        val coordinator = NewConversationCoordinator(context)
+        val idle = coordinator.createDefaultPendingConversation()
+        val caller = Executors.newSingleThreadExecutor()
+        var requested: FutureTask<PendingConversationState>? = null
+        val out = StringWriter()
+        val stored = LegacyChatSource(context)
+        val source = object : ChatSource by stored {
+            override fun readHistory(
+                chatId: String,
+                detectedDuring: DamagedChatOperation,
+                action: (ChatSource.Message) -> Boolean
+            ): ReadState {
+                var position = 0
+                return stored.readHistory(chatId, detectedDuring) { message ->
+                    if (position++ == 300) {
+                        // Ask from another worker midway through a real encrypted history.
+                        requested = caller.submit<FutureTask<PendingConversationState>> {
+                            coordinator.startBlankChat()
+                        }.get(10, TimeUnit.SECONDS)
+                        assertTrue(!requireNotNull(requested).isDone)
+                    }
+                    val keepReading = action(message)
+                    if (position == 301) {
+                        assertTrue("Blank still waiting after record", requireNotNull(requested).isDone)
+                    }
+                    keepReading
+                }
+            }
+        }
+        try {
+            assertEquals(ChatsArtifactWriter.Result.Ok(1, 601L),
+                ChatsArtifactWriter.write(context, source, out))
+            val blank = requireNotNull(requested).get()
+            assertTrue(blank.id != idle.id && blank.name != idle.name)
+            for (chat in listOf(idle, blank)) {
+                assertTrue(coordinator.isPending(chat.id))
+                assertEquals("[]", SecurePrefs.get(context, "chat_${chat.id}").getString("chat", null))
+            }
+            val chats = JSONObject(out.toString()).getJSONArray("chats")
+            assertEquals(1, chats.length())
+            assertEquals(id, chats.getJSONObject(0).getString("chat_id"))
+            assertEquals(history.toString(), chats.getJSONObject(0).getJSONArray("messages").toString())
+            assertEquals(original, saved.getString("chat", null))
+        } finally {
+            caller.shutdownNow()
+            coordinator.abandonPendingConversation(idle.id)
+            requested?.get(10, TimeUnit.SECONDS)?.let { coordinator.abandonPendingConversation(it.id) }
+        }
     }
 
     @Test

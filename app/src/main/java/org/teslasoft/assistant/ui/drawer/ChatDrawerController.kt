@@ -342,10 +342,11 @@ class ChatDrawerController private constructor(
             (folderContents.adapter as? DrawerHierarchyAdapter)?.submitList(emptyList())
             projection
         }
+        updates.afterRowsShown(onShown)
         adapter.submitList(mainRows) {
             foldersHeaderIndex = mainRows.indexOfFirst { it is DrawerRow.FoldersHeader }
             list.post { updatePinnedFolders() }
-            onShown()
+            updates.rowsShown()
         }
     }
 

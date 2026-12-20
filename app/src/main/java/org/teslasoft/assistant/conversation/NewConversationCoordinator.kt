@@ -14,6 +14,9 @@ import org.teslasoft.assistant.preferences.ChatStorageHealth
 import org.teslasoft.assistant.preferences.Preferences
 import org.teslasoft.assistant.preferences.SecurePrefs
 import java.util.UUID
+import java.util.concurrent.ExecutionException
+
+internal val blankChats = BlankChatHandoff<PendingConversationState>(ChatPreferences.CHAT_LIST_LOCK)
 
 /**
  * The one new-conversation initialization and first-commit entry point.
@@ -34,8 +37,16 @@ class NewConversationCoordinator(private val context: Context) {
 
     private val app = context.applicationContext
 
-    fun createDefaultPendingConversation(): PendingConversationState {
-        return createPendingConversation(StartRequest(nextPlaceholderName()))
+    fun createDefaultPendingConversation(): PendingConversationState = try {
+        startBlankChat().get()
+    } catch (failure: ExecutionException) {
+        throw failure.cause ?: failure
+    }
+
+    // Name selection and initialization run together so overlapping launches
+    // cannot reserve the same placeholder. The backup only sees listed IDs.
+    internal fun startBlankChat() = blankChats.submit {
+        createPendingConversation(StartRequest(nextPlaceholderName()))
     }
 
     /**
