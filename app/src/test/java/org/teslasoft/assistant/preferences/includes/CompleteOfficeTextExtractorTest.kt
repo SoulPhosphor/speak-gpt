@@ -112,6 +112,21 @@ class CompleteOfficeTextExtractorTest {
         } finally { file.delete() }
     }
 
+    @Test fun wordBreaksInsideCellsKeepOneRowAndReportReducedFormatting() {
+        val file = File.createTempFile("cell-break-", ".docx")
+        try {
+            ZipOutputStream(file.outputStream()).use { zip ->
+                zip.add("word/document.xml", """<document xmlns="urn:test"><body><tbl><tr>
+                    <tc><p><r><t>A</t><br/><t>B</t><cr/><t>C</t></r></p></tc>
+                    <tc><p><r><t>D</t></r></p></tc></tr></tbl></body></document>""")
+            }
+            val result = CompleteOfficeTextExtractor.editableDocx(file, ImportMemoryBudget.forTest(32000000L),
+                OfficeArchiveExpansionGuard(file.length(), 256000000L))
+            org.junit.Assert.assertEquals("| A B C | D |\n| --- | --- |", result.first.trimEnd())
+            org.junit.Assert.assertTrue(result.second)
+        } finally { file.delete() }
+    }
+
     private fun workbook(relationships: Map<String, String>): File {
         val file = File.createTempFile("complete-workbook-", ".xlsx")
         ZipOutputStream(file.outputStream()).use { zip ->

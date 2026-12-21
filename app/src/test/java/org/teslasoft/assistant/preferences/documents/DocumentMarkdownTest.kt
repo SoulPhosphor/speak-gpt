@@ -122,4 +122,18 @@ class DocumentMarkdownTest {
         assertEquals("# abc", parse("# \\*abc").replace(0, 1, ""))
         assertTrue(runCatching { parse("a**b**c").replace(0, 3, "x") }.isFailure)
     }
+
+    @Test fun styleBeforeFirstKeystrokeKeepsMarkersOutsideTheText() {
+        for (marker in listOf("# ", "###### ", "- ", "1. ", "> ")) {
+            val heading = marker.startsWith("#")
+            val source = parse("").prefix(0, 0, marker, heading)
+            assertEquals(marker, source)
+            assertEquals("", parse(source).text)
+            val aligned = parse(source).align(0, 0, DocumentAlignment.CENTER)
+            val typed = parse(aligned).replace(0, 0, "Wolf")
+            assertEquals(marker + "Wolf {.center}", typed)
+            assertEquals("Wolf", parse(typed).text)
+            assertEquals("", parse(source).prefix(0, 0, if (heading) "" else marker, heading))
+        }
+    }
 }

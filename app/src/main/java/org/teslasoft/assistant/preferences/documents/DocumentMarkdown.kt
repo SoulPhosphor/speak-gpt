@@ -70,7 +70,26 @@ internal object DocumentMarkdown {
 
     private val alignmentToken = Regex("""(?:^|[ {])\.(left|center|right|justify)(?=[ }])""")
 
+    // A newly styled, still-empty block can lack a Flexmark paragraph.
+    // Keep its prefix and alignment around the insertion point, outside the text.
+    private val emptyBlock = Regex("""(- |1\. |> )?(#{1,6} )?( \{\.(left|right|center|justify)\})?""")
+
     fun parse(source: String): MarkdownView {
+        emptyBlock.matchEntire(source)?.let { match ->
+            val prefix = match.groupValues[1]
+            val heading = match.groupValues[2]
+            val kind = when (prefix) {
+                "- " -> BlockKind.BULLET
+                "1. " -> BlockKind.NUMBER
+                "> " -> BlockKind.QUOTE
+                else -> null
+            }
+            val alignment = DocumentAlignment.entries.find { it.name.lowercase() == match.groupValues[4] }
+            val block = MarkdownBlock(prefix.length, prefix.length + heading.length, source.length,
+                heading.trim().length, alignment, kind, prefix, 0)
+            return MarkdownView(source, listOf(source.indices), emptyList(), listOf(block),
+                emptyList(), emptySet(), emptyList(), java.util.BitSet())
+        }
         val root = parser.parse(source)
         val hidden = mutableListOf<IntRange>()
         val spans = mutableListOf<MarkdownSpan>()
@@ -244,6 +263,10 @@ internal class MarkdownView(
     fun replace(from: Int, until: Int, value: String): String {
         require(from <= until)
         if (text.substring(from, until) == value) return source
+        if (text.isEmpty() && blocks.size == 1 && value != "\n") {
+            val at = blocks.single().contentEnd
+            return source.replaceRange(at, at, value)
+        }
         val row = rows.firstOrNull { from in visual(it.start)..visual(it.end) }
         if (row != null) {
             val cell = row.cells.single { from >= visual(it.start) && until <= visual(it.end) }

@@ -143,7 +143,12 @@ internal class EditableWordHandler(private val write: (String) -> Unit) : Defaul
             "pStyle", "rStyle", "jc", "b", "i", "strike", "vertAlign", "numId", "ilvl", "outlineLvl" -> properties?.put(local, v)
             "t" -> reading = inRun
             "tab" -> if (inRun) content.append('\t')
-            "br", "cr" -> if (inRun) content.append("  \n")
+            "br", "cr" -> if (inRun) {
+                if (table) {
+                    content.append(' ')
+                    reduced = true
+                } else content.append("  \n")
+            }
             "hyperlink" -> {
                 closeMark()
                 begin()
@@ -167,7 +172,14 @@ internal class EditableWordHandler(private val write: (String) -> Unit) : Defaul
     }
 
     override fun characters(ch: CharArray, start: Int, length: Int) {
-        if (reading) content.append(ch, start, length)
+        if (!reading) return
+        if (!table) content.append(ch, start, length)
+        else for (i in start until start + length) {
+            if (ch[i] == '\n' || ch[i] == '\r') {
+                content.append(' ')
+                reduced = true
+            } else content.append(ch[i])
+        }
     }
 
     override fun endElement(uri: String?, local: String, qName: String?) {
