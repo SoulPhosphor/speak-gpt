@@ -21,6 +21,13 @@ internal class DocumentTurn private constructor(
     private val reads = mutableMapOf<String, DocumentPassages>()
     private val calls = mutableSetOf<String>()
     private var written = false
+    private val lease = Any()
+    @Volatile private var closed = false
+
+    fun close() {
+        closed = true
+        DocumentEditing.release(lease)
+    }
 
     fun append(images: List<Tool>?, messages: MutableList<ChatMessage>): List<Tool>? {
         if (messages.isEmpty()) return images
@@ -31,7 +38,7 @@ internal class DocumentTurn private constructor(
     fun withoutMetadata(messages: List<ChatMessage>) = messages.filterNot { it === metadata }
 
     private fun approved(context: Context, settings: Preferences) =
-        settings.getDocumentsEnabled() && settingsGeneration == settings.documentSettingsGeneration() &&
+        !closed && settings.getDocumentsEnabled() && settingsGeneration == settings.documentSettingsGeneration() &&
             generation == ChatSetSourceGeneration.current(context)
 
     fun valid(context: Context, chatId: String): Boolean {
@@ -61,6 +68,14 @@ internal class DocumentTurn private constructor(
             return null
         }
         val target = visible.single { it.id == args.string("id") }
+        val key = DocumentEditing.Key(chat, target.id)
+        if (name == DocumentTools.READ && target.access == DocumentAccess.AVAILABLE) {
+            check(DocumentEditing.acquire(key, lease))
+            if (closed) {
+                DocumentEditing.release(lease)
+                error("Reply ended")
+            }
+        }
         val result = LocalDocuments.withChat(context, chat) { db, owner ->
             check(db.list(owner).single { it.id == target.id } == target && allowed())
             val source = checkNotNull(db.read(owner, target.id))
@@ -80,7 +95,9 @@ internal class DocumentTurn private constructor(
                     require(args.keys == setOf("id","changes"))
                     val next = checkNotNull(reads[target.id]).apply(source, args.getValue("changes").jsonArray)
                     check(next != source)
-                    check(db.save(owner, target.id, target.revision, next, target.accessGeneration, allowed))
+                    check(db.save(owner, target.id, target.revision, next, target.accessGeneration) {
+                        allowed() && DocumentEditing.canWrite(key, lease)
+                    })
                     written = true
                     ""
                 }

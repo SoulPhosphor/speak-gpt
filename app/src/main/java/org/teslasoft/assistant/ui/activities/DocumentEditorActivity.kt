@@ -12,6 +12,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.collect
 import org.teslasoft.assistant.R
 import org.teslasoft.assistant.preferences.documents.*
 import org.teslasoft.assistant.ui.util.SaveIconFlash
@@ -22,6 +23,12 @@ internal class DocumentState : ViewModel() {
     lateinit var draft: DocumentDraft
     var saved = ""
     var pending: String? = null
+    val editor = Any()
+    var key: DocumentEditing.Key? = null
+    override fun onCleared() {
+        key?.let { DocumentEditing.draft(it, editor, false) }
+        super.onCleared()
+    }
     var cursor = 0
     var exporting: String? = null
     val ready get() = ::draft.isInitialized
@@ -35,6 +42,11 @@ class DocumentEditorActivity : FragmentActivity() {
     private lateinit var saveButton: ImageButton
     private lateinit var lock: ImageButton
     private lateinit var view: MarkdownView
+    private val key by lazy { DocumentEditing.Key(chat, id) }
+    private var readOnly = false
+    private val blocked get() = readOnly || key in DocumentEditing.busy.value
+    private fun dirty() = state.pending != null || state.draft.source != state.saved
+    private fun markDraft() = DocumentEditing.draft(key, state.editor, dirty())
     private var busy = false
     private var painting = false
     private var refresh: Job? = null
@@ -75,6 +87,7 @@ class DocumentEditorActivity : FragmentActivity() {
         ScreenChrome.apply(this, bar, back, lock, saveButton, menu)
         ScreenChrome.fitSystemBarsAndKeyboard(findViewById(R.id.root), bar, findViewById(R.id.doc_content))
         field.isEnabled = false
+        state.key = key
         back.setOnClickListener { leave() }
         onBackPressedDispatcher.addCallback(this) { leave() }
         saveButton.setOnClickListener { save(false) }
@@ -102,11 +115,13 @@ class DocumentEditorActivity : FragmentActivity() {
             }
             header()
             field.isEnabled = true
+            markDraft()
             bindToolbar()
             field.moved = { if (!painting && !busy && field.text?.length == view.text.length) selection() }
             field.doAfterTextChanged {
                 if (!painting) {
                     state.pending = it.toString()
+                    DocumentEditing.draft(key, state.editor, true)
                     state.cursor = field.selectionEnd.coerceAtLeast(0)
                     refresh?.cancel()
                     refresh = lifecycleScope.launch {
@@ -114,6 +129,81 @@ class DocumentEditorActivity : FragmentActivity() {
                         if (!busy) runAction { flush() }
                     }
                 }
+            }
+            observeDocument()
+        }
+    }
+
+    private fun observeDocument() {
+        val listener = field.keyListener
+        val movement = field.movementMethod
+        val notice = findViewById<TextView>(R.id.doc_edit_notice)
+        val toolbar = findViewById<View>(R.id.doc_toolbar)
+        fun pause(value: Boolean) {
+            if (readOnly == value) return
+            readOnly = value
+            // Changing selectable mode reassigns the Editable and triggers
+            // TextWatchers. That is a display change, never a user draft.
+            val start = field.selectionStart
+            val end = field.selectionEnd
+            painting = true
+            try {
+                field.setTextIsSelectable(value)
+                field.keyListener = if (value) null else listener
+                field.movementMethod = movement
+                field.isCursorVisible = !value
+                field.isFocusableInTouchMode = true
+                field.isLongClickable = true
+                if (start >= 0 && end >= 0) field.setSelection(start, end)
+                val ime = getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+                if (value) ime.hideSoftInputFromWindow(field.windowToken, 0)
+                ime.restartInput(field)
+            } finally { painting = false }
+            saveButton.isEnabled = !value
+            toolbar.visibility = if (value) View.GONE else View.VISIBLE
+        }
+        lifecycleScope.launch {
+            var previous: Boolean? = null
+            DocumentEditing.busy.collect { active ->
+                val locked = key in active
+                if (previous == locked) return@collect
+                previous = locked
+                if (locked) {
+                    pause(true)
+                    notice.setText(if (dirty()) R.string.doc_ai_draft else R.string.doc_ai_busy)
+                    notice.visibility = View.VISIBLE
+                    return@collect
+                }
+                // A screen opened during generation may still show the prior
+                // revision. Refresh only a clean editor, before enabling input.
+                while (busy) delay(40)
+                notice.visibility = View.GONE
+                try {
+                    val revision = state.item.revision
+                    val updated = database { db, owner ->
+                        val item = db.list(owner).single { it.id == id }
+                        item to if (item.revision != revision) checkNotNull(db.read(owner, id)) else null
+                    }
+                    if (key in DocumentEditing.busy.value || state.item.revision != revision) return@collect
+                    val source = updated.second
+                    if (source != null && dirty()) {
+                        notice.setText(R.string.doc_newer_version)
+                        notice.visibility = View.VISIBLE
+                    } else {
+                        state.item = updated.first
+                        if (source != null) {
+                            pause(true)
+                            val cursor = field.selectionEnd
+                            state.saved = source
+                            state.draft = DocumentDraft(source)
+                            pendingFormats.clear()
+                            paint(cursor)
+                        }
+                        header()
+                    }
+                } catch (cancel: CancellationException) { throw cancel }
+                catch (_: Exception) { toast(R.string.doc_failed) }
+                finally { if (key !in DocumentEditing.busy.value) pause(false) }
             }
         }
     }
@@ -132,7 +222,10 @@ class DocumentEditorActivity : FragmentActivity() {
             catch (_: Exception) {
                 toast(R.string.doc_failed)
                 if (!::view.isInitialized) finish()
-            } finally { busy = false }
+            } finally {
+                if (state.ready) markDraft()
+                busy = false
+            }
         }
     }
 
@@ -235,14 +328,15 @@ class DocumentEditorActivity : FragmentActivity() {
             }
         }
         catch (_: IllegalArgumentException) { toast(R.string.doc_unsupported); return@runAction }
-        if (state.pending != null) return@runAction
+        if (state.pending != null || blocked) return@runAction
+        DocumentEditing.draft(key, state.editor, true)
         state.draft.commit(state.draft.generation, next, start, end)
         paint(start, end)
     }
 
     private fun bindToolbar() {
         fun bind(button: Int, action: () -> Unit) {
-            findViewById<View>(button).setOnClickListener { if (!busy) action() }
+            findViewById<View>(button).setOnClickListener { if (!busy && !blocked) action() }
         }
         formats.forEach { (button, format) -> bind(button) {
             command { start, end ->
@@ -369,7 +463,7 @@ class DocumentEditorActivity : FragmentActivity() {
                 val preview = withContext(Dispatchers.Default) { DocumentMarkdown.parse(old).render() }
                 val review = dialog().setTitle(labels[index]).setMessage(preview)
                     .setNegativeButton(android.R.string.cancel,null)
-                if (state.saved == state.draft.source && state.pending == null) {
+                if (!blocked && state.saved == state.draft.source && state.pending == null) {
                     review.setPositiveButton(R.string.doc_restore) { _,_ -> save(false, old) }
                 }
                 review.show()
@@ -378,7 +472,7 @@ class DocumentEditorActivity : FragmentActivity() {
     }
 
     private fun save(exit: Boolean, restore: String? = null) = runAction {
-        if (!flush()) return@runAction
+        if (blocked || !flush() || blocked) return@runAction
         val source = restore ?: state.draft.source
         val item = state.item
         val success = try {

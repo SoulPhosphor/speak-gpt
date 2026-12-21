@@ -10,15 +10,23 @@ The implementation branch `feature/local-editable-documents` starts at `a9701fd9
 - Direct TXT, Markdown and DOCX import and export, Flexmark source mapping, targeted edits, lists, links, basic tables, inherited Word styles, explicit paragraph alignment, draft undo and redo.
 - Attachment removal and text reattachment, portable chat recovery with separate owner identities, regular chat document tools and transient scoped reads. Image approval uses a separate copy of the original conversation without document results.
 
+**Background Editing · December 21, 2026**
+
+- Regular document reads, continuations and writes belong to the running reply. The original chat and a reopened chat share the operation. Stop and deletion still cancel the work. Process death does not trigger a replay.
+- Reading an AI-editable passage temporarily makes that document read-only for the user until the exchange finishes. The editor shows a notice, allows reading and access changes, and reloads a clean draft on completion. A pre-existing unsaved draft vetoes the AI write. Since the model can decide whether to edit after reading, a discussion can also briefly pause editing.
+- The owner deferred AI document tools for all Experimental Mode configurations, including Parallel Responses. Leave those tools unavailable. Manual access to saved documents remains independent.
+
 **Verification**
 
 81 focused JVM tests passed across document and request checks (27), desktop SQLite storage (6), Office extraction (4), attachment policy (30) and logical import planning (14). These runs used a local compiler harness, Android API jars, selected app stand-ins and a desktop SQLite adapter. AAPT2 compiled resources. Independent python-docx reads checked basic formatting, Unicode, numbering, indentation, superscript, underlining, captions, merged cells and alignment. The serialized request comparison covers the local request model. Provider adapters, cache hits, billing and the disabled baseline still need end-to-end tests.
+
+The background editing change passed 30 focused document and request tests (including three new coordination tests), 17 existing reply tests, and resource compilation. A separate local harness exercised the reply exchange with synthetic provider responses and desktop SQLite. Streaming and non-streaming handoffs each produced one save. Stop, detach followed by reattachment, an open dirty draft, a stale revision, a partial response and switching to Experimental Mode prevented the write. This harness used stand-ins for Android and network services. Test the real screen and foreground service before release.
 
 **Next Unfinished Work**
 
 1. Run Android Checks against this branch in an Android build environment. The local Gradle wrapper could not download Gradle 9.3.1. Compile the full app, run Android SQLCipher and portable recovery tests including interrupted restore and restart, and build Beta only. No full build or phone run has passed yet.
 2. Finish Document Format and Editing and Document Extensions. Check mixed paragraph justification, cross-format selections, empty paragraphs, tables, checklists and long-document performance on device. Add supported embedded images with revision and backup ownership, navigable heading targets and references. Word import currently warns about reduced content for pictures. The remaining extension list below is not a list of shipped features.
-3. Exercise real chat delivery and the verification matrix below. Background document calls currently stop safely and experimental simultaneous replies omit document tools. Finish those paths and re-evaluation after a concurrent manual save. Verify attachment cleanup across restarts, voice, retries, per-provider serialization and revocation races before release. Keep DOC, ODT, RTF and Gander deferred.
+3. Exercise real chat delivery and the verification matrix below. Verify background completion, the read-only banner, reopening and rotation on Android. Check re-evaluation after a concurrent manual save. Keep Experimental Mode excluded. Verify attachment cleanup across restarts, voice, retries, per-provider serialization and revocation races before release. Keep DOC, ODT, RTF and Gander deferred.
 
 A writer can ask for a draft, edit it by hand, then ask for one paragraph to change. The next edit must use the writer’s saved wording. Everything outside the requested change stays intact. A question about the draft should get a chat answer without touching the document.
 
@@ -230,7 +238,7 @@ Start with [ChatSession](app/src/main/java/org/teslasoft/assistant/ui/activities
 - With the feature off, send no document instructions, descriptors or tools. With it on, expose at most accessible IDs, titles, current revisions and permissions for the active chat. No automatic body, version history or outline. When there are no readable documents, omit read/edit tools. Keep creation available only where permitted.
 - Support creation, outline, scoped read, and targeted replacement, insertion, formatting or deletion. Fetch only relevant current passages and enough context. Read the full current document when genuinely needed. Use short results instead of echoing the whole draft. Count every model request, including tool continuations and retries. Avoid another generation solely to say “saved.”
 - Do not retain retrieved passages in subsequent unrelated requests, including cached continuations. Recheck permission before sending a read result. Detachment excludes even the title from future AI discovery. It cannot retract text already sent or remove independent quotes in ordinary chat history.
-- For providers without reliable tool support, preserve normal chat and manual Save as Document. Never interpret arbitrary prose as a write or claim an unsupported edit succeeded. Exercise streaming, non-streaming, retries, background completion and simultaneous model replies.
+- For providers without reliable tool support, preserve normal chat and manual Save as Document. Never interpret arbitrary prose as a write or claim an unsupported edit succeeded. Exercise streaming, non-streaming, retries and background completion. Verify simultaneous model replies omit document tools.
 
 ### Make Saved Changes Authoritative
 

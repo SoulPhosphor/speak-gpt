@@ -49,6 +49,7 @@ class StreamedToolCallAssembler {
     }
 
     fun hasAnyFragments(): Boolean = slots.isNotEmpty()
+    fun allNamed(): Boolean = slots.values.all { !it.name.isNullOrBlank() }
 
     /** The calls in arrival order; a slot whose name never arrived is
      *  dropped — the §7.1 clean-failure rule for a stream cut mid-call. */

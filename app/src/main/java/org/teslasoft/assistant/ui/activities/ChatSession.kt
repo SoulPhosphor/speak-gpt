@@ -377,7 +377,6 @@ import org.teslasoft.assistant.imagegen.ImagineCommand
 import org.teslasoft.assistant.imagegen.StreamedToolCallAssembler
 import kotlinx.serialization.encodeToString
 import org.teslasoft.assistant.preferences.documents.DocumentTurn
-import org.teslasoft.assistant.preferences.documents.DocumentTools
 import org.teslasoft.assistant.imagegen.ToolCapability
 import org.teslasoft.assistant.imagegen.ToolCapabilityScope
 import org.teslasoft.assistant.imagegen.ToolCapabilityStore
@@ -4267,6 +4266,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 setGenerationProgressVisible(false)
                 restoreUIState()
                 calculateCost()
+                if (run.documentExchangeStarted) screen?.documentActions?.refresh()
                 resumeWaitingImageApproval()
             }
         })
@@ -5570,7 +5570,10 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     internal fun chatToolCapabilityScopeKey(selectedModel: String): String =
         replyRun.chatToolCapabilityScopeKey(selectedModel)
     private suspend fun prepareDocumentTurn(selectedModel: String, settings: Preferences): DocumentTurn? {
-        if (!settings.getDocumentsEnabled() || experimentalModeOn() || !chatModelMayReceiveImageTool(selectedModel)) return null
+        // Last-message-only is optional in Experimental Mode. All experimental
+        // configurations, including full-history parallel replies, omit documents.
+        if (!settings.getDocumentsEnabled() || preferences?.getChatExperimentalMode() != false ||
+            !chatModelMayReceiveImageTool(selectedModel)) return null
         return withContext(Dispatchers.IO) {
             try { DocumentTurn.prepare(this@ChatSession, chatId, settings) }
             catch (cancel: CancellationException) { throw cancel }
@@ -5731,53 +5734,9 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         }
         if (owner.handedOff || turnFence.isStale())
             throw CancellationException("Reply continued without this screen")
-        val documentCalls = calls.filter { it.name in DocumentTools.names }
-        val documents = owner.documentTurn
-        if (documentCalls.isNotEmpty()) {
-            val call = documentCalls.singleOrNull()
-            var successful = false
-            val result = if (call != null && calls.size == 1 && documents != null &&
-                originalRequest != null && owner.completedToolStream && !resumed) {
-                try {
-                    val payload = withContext(Dispatchers.IO) {
-                        documents.execute(this@ChatSession, chatId, call.id, call.name, call.arguments) {
-                            !owner.retired && !owner.userStopped && !owner.handedOff && !owner.fence.isStale()
-                        }
-                    }
-                    successful = true
-                    payload
-                } catch (cancel: CancellationException) { throw cancel }
-                  catch (_: Exception) { null }
-            } else null
-            if (owner.handedOff || owner.fence.isStale() || owner.userStopped) throw CancellationException()
-            if (result != null && call != null && originalRequest != null) {
-                val key = ToolId(call.id ?: "document_call")
-                val assistant = ChatMessage(role = ChatRole.Assistant, content = streamedText.ifEmpty { null },
-                    toolCalls = listOf(ToolCall.Function(id = key, function = FunctionCall(call.name, call.arguments))))
-                val data = ChatMessage(role = ChatRole.Tool, content = result, toolCallId = key)
-                val follow = LiveConversationRecall.withMessages(originalRequest,
-                    originalRequest.messages + assistant + data)
-                streamAssistantTextResponse(follow, shouldPronounce, streamingEnabled, activeMemoryReferences)
-                return
-            }
-            owner.documentTurn = null
-            owner.toolTurnRequest = null
-            val status = getString(if (successful) R.string.doc_model_saved else R.string.doc_interrupted)
-            putMessage(status, true)
-            markLastAssistantDone()
-            syncChatProjection(refreshUsage = false)
-            saveSettings()
-            screen?.documentActions?.refresh()
-            pronounce(shouldPronounce, status)
-            btnMicro?.isEnabled = true
-            btnSend?.isEnabled = true
-            setGenerationProgressVisible(false)
-            return
-        }
-        // Approval can outlive this screen. Keep only the original public
-        // conversation, never a document read or its transient tool result.
-        val imageRequest = if (documents == null) originalRequest else owner.toolTurnRequest
-        owner.documentTurn = null
+        // Document requests have already been handled by the reply owner.
+        // An image approval never captures the transient document exchange.
+        val imageRequest = if (resumed) originalRequest else owner.toolTurnRequest ?: originalRequest
         currentToolTurn = ToolTurnSnapshot(
             calls, imageRequest, streamedText, streamingEnabled, activeMemoryReferences
         )
@@ -5966,10 +5925,6 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         attachActiveMemoryAttribution(validatedReferences)
         startLifecycle(ResponseLifecycle.PHASE_TOOL_CONTINUATION, validatedRequest.maxTokens)
         scroll(true)
-        val exchange = replyRun.documentTurn
-        if (exchange != null && !withContext(Dispatchers.IO) { exchange.valid(this@ChatSession, chatId) }) {
-            throw CancellationException("Document permissions changed")
-        }
         if (streamingEnabled) {
             generationRequestActive = true
             try {
@@ -6021,14 +5976,6 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         // reply, and its rows now belong to the conversation that remains.
         if (turnFence.isStale()) throw CancellationException("Retired by message deletion")
         applyProviderWarnings(providerDiagnostics)
-        if (exchange != null) {
-            val nextCalls = replyRun.toolCalls.assembled()
-            if (nextCalls.isNotEmpty()) {
-                handleAssistantToolCalls(nextCalls, validatedRequest, response, shouldPronounce, streamingEnabled, validatedReferences)
-                return
-            }
-            replyRun.documentTurn = null
-        }
         messages[messages.size - 1]["message"] = "$response\n"
         markLastAssistantDone()
         adapter?.notifyItemChanged(messages.size - 1)
@@ -7613,7 +7560,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                         // failing retry) falls through to the normal error
                         // funnel below.
                         if (toolsError !is CancellationException &&
-                            lastRegularRequestCarriedImageTools &&
+                            lastRegularRequestCarriedImageTools && !run.documentExchangeStarted &&
                             ToolSupportClassifier.isToolsNotSupportedError(toolsError.message)
                         ) {
                             // The first attempt was a real visible streamed
@@ -8669,14 +8616,13 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         // §8 retry support: remembered so a failure of THIS request can be
         // judged as a tools rejection by the wrapper in generateResponse.
         val authorization = documentTurn
-        if (authorization != null && !withContext(Dispatchers.IO) {
-                authorization.valid(this@ChatSession, chatId)
-            }) {
+        if (authorization != null && (preferences?.getChatExperimentalMode() != false ||
+            !withContext(Dispatchers.IO) { authorization.valid(this@ChatSession, chatId) })) {
             chatCompletionRequest = rebuildRequestWithoutTools(chatCompletionRequest,
                 authorization.withoutMetadata(chatCompletionRequest.messages), streamingEnabled)
             documentTurn = null
         }
-        replyRun.documentTurn = documentTurn
+        replyRun.bindDocuments(documentTurn, chatCompletionRequest, ai, currentTurnNativePdfs)
         lastRegularRequestCarriedImageTools = chatCompletionRequest.tools != null
         replyRun.requestCarriedTools = chatCompletionRequest.tools != null
         replyRun.toolTurnRequest = documentTurn?.let {
@@ -8773,6 +8719,12 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         // §7: an actual tool call is the ONLY thing that triggers a second
         // conversation-model request. Ordinary text responses fall through
         // to the normal completion below with exactly one request made.
+        val documentOwner = replyRun
+        if (documentOwner.finishDocumentCalls()) {
+            if (documentOwner.handedOff || documentOwner.retired || turnFence.isStale()) throw CancellationException()
+            response = documentOwner.text
+            screen?.documentActions?.refresh()
+        }
         val assembledToolCalls = replyRun.toolCalls.assembled()
         if (assembledToolCalls.isNotEmpty()) {
             handleAssistantToolCalls(
