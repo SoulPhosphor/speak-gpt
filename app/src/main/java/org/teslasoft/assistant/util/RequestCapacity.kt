@@ -82,7 +82,8 @@ data class FrozenChatPayload(
     val presencePenalty: Double?,
     val seed: Int?,
     val logitBias: Map<String, Int>?,
-    val nativeDocuments: List<FrozenNativeDocumentPayload> = emptyList()
+    val nativeDocuments: List<FrozenNativeDocumentPayload> = emptyList(),
+    val toolDefinitions: String? = null
 ) {
     val frozenMessages: List<FrozenPayloadMessage> = messages.toList()
     val frozenLogitBias: Map<String, Int>? = logitBias?.toMap()
@@ -208,6 +209,11 @@ object RequestCapacity {
             counter.ascii('}')
         }
         counter.ascii(',')
+        payload.toolDefinitions?.let {
+            counter.fieldName("tools")
+            counter.rawJson(it)
+            counter.ascii(',')
+        }
         counter.fieldName("stream")
         counter.literal("true")
         counter.ascii('}')
@@ -252,7 +258,7 @@ object RequestCapacity {
      * display is therefore represented honestly as one approximate value.
      */
     fun approximateInputTokens(payload: FrozenChatPayload): TokenMeasurement {
-        var total = 0L
+        var total = payload.toolDefinitions?.let { IncludeTextPolicy.estimateTokens(it).toLong() } ?: 0L
         for (message in payload.frozenMessages) {
             val parts = message.frozenParts
             if (parts == null) {
@@ -292,6 +298,11 @@ object RequestCapacity {
         fun literal(value: String) {
             characters += value.length
             utf8Bytes += value.length
+        }
+
+        fun rawJson(value: String) {
+            characters += value.length
+            utf8Bytes += value.toByteArray().size
         }
 
         fun fieldName(value: String) {

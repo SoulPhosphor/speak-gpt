@@ -2,6 +2,7 @@
 
 package org.teslasoft.assistant.conversation.recall
 
+import kotlinx.serialization.encodeToString
 import android.content.Context
 import com.aallam.openai.api.chat.ChatCompletionRequest
 import com.aallam.openai.api.chat.ChatMessage
@@ -182,7 +183,8 @@ object LiveConversationRecall {
         maximumResponseTokens = request.maxTokens ?: 0,
         temperature = request.temperature, topP = request.topP,
         frequencyPenalty = request.frequencyPenalty, presencePenalty = request.presencePenalty,
-        seed = request.seed, logitBias = request.logitBias, nativeDocuments = nativeDocuments
+        seed = request.seed, logitBias = request.logitBias, nativeDocuments = nativeDocuments,
+        toolDefinitions = request.tools?.let { kotlinx.serialization.json.Json.encodeToString(it) }
     )
 
     fun nativeDocuments(pdfs: List<org.teslasoft.assistant.preferences.includes.NativePdfPayload>) = pdfs.map { pdf ->

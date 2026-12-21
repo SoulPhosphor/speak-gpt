@@ -15,7 +15,8 @@ internal data class DocumentSummary(
     val revision: Long,
     val access: DocumentAccess,
     val editedAt: Long,
-    val author: DocumentAuthor
+    val author: DocumentAuthor,
+    val accessGeneration: Long = 0
 )
 
 internal sealed interface DocumentCreation {
@@ -88,7 +89,7 @@ internal class EditableDocumentStore(
 
     fun list(owner: String): List<DocumentSummary> =
         readableDatabase.rawQuery(
-            "SELECT id,title,revision,access,edited_at,author FROM documents WHERE owner=? ORDER BY rowid",
+            "SELECT id,title,revision,access,edited_at,author,access_generation FROM documents WHERE owner=? ORDER BY rowid",
             arrayOf(owner)
         ).use { cursor ->
             buildList {
@@ -96,14 +97,14 @@ internal class EditableDocumentStore(
                     DocumentSummary(
                         cursor.getString(0), cursor.getString(1), cursor.getLong(2),
                         DocumentAccess.valueOf(cursor.getString(3)), cursor.getLong(4),
-                        DocumentAuthor.valueOf(cursor.getString(5))
+                        DocumentAuthor.valueOf(cursor.getString(5)), cursor.getLong(6)
                     )
                 )
             }
         }
 
     fun create(
-        owner: String, markdown: String, author: DocumentAuthor, requestedTitle: String = ""
+        owner: String, markdown: String, author: DocumentAuthor, requestedTitle: String = "", allowed: () -> Boolean = { true }
     ): DocumentCreation {
         require(owner.isNotBlank())
         // Split UTF-8 bytes, not UTF-16 characters. Reassemble before decoding
@@ -123,6 +124,7 @@ internal class EditableDocumentStore(
                 arrayOf<Any>(item.id, owner, title, item.revision, item.access.name, item.editedAt, author.name, count)
             )
             writeParts(db, item.id, bytes, count)
+            check(allowed())
             DocumentCreation.Saved(item)
         }
     }
@@ -138,9 +140,17 @@ internal class EditableDocumentStore(
         }
     }
 
-    fun save(owner: String, id: String, revision: Long, markdown: String): Boolean = transaction { db ->
+    fun save(
+        owner: String, id: String, revision: Long, markdown: String,
+        modelAccessGeneration: Long? = null, allowed: () -> Boolean = { true }
+    ): Boolean = transaction { db ->
         val current = list(owner).singleOrNull { it.id == id && it.revision == revision }
             ?: return@transaction false
+        val author = if (modelAccessGeneration == null) DocumentAuthor.USER else {
+            if (current.access != DocumentAccess.AVAILABLE || current.accessGeneration != modelAccessGeneration ||
+                !allowed()) return@transaction false
+            DocumentAuthor.MODEL
+        }
         if (readBody(db, owner, id, null) == markdown) return@transaction true
         val bytes = markdown.encodeToByteArray(throwOnInvalidSequence = true)
         val count = if (bytes.isEmpty()) 0 else 1 + (bytes.size - 1) / chunkSize
@@ -151,9 +161,10 @@ internal class EditableDocumentStore(
         db.delete("document_parts", "document=?", arrayOf(id))
         writeParts(db, id, bytes, count)
         db.execSQL("UPDATE documents SET revision=revision+1,edited_at=?,author=?,parts=? WHERE id=?",
-            arrayOf<Any>(System.currentTimeMillis(), DocumentAuthor.USER.name, count, id))
+            arrayOf<Any>(System.currentTimeMillis(), author.name, count, id))
         db.execSQL("DELETE FROM versions WHERE document=? AND revision NOT IN " +
             "(SELECT revision FROM versions WHERE document=? ORDER BY revision DESC LIMIT 3)", arrayOf<Any>(id,id))
+        check(allowed())
         true
     }
 

@@ -37,7 +37,7 @@ internal object LocalDocuments {
     @Synchronized
     fun create(
         context: Context, settings: Preferences, chatId: String, generation: Long, markdown: String,
-        author: DocumentAuthor = DocumentAuthor.USER, title: String = ""
+        author: DocumentAuthor = DocumentAuthor.USER, title: String = "", allowed: () -> Boolean = { true }
     ): DocumentCreation {
         if (chatId.isBlank() || !settings.getDocumentsEnabled() ||
             generation != ChatSetSourceGeneration.current(context)
@@ -50,7 +50,7 @@ internal object LocalDocuments {
             if (!settings.getDocumentsEnabled() || generation != ChatSetSourceGeneration.current(context) ||
                 chats.documentOwner(context, chatId, create = false) != owner
             ) return DocumentCreation.Unavailable
-            store.create(owner, markdown, author, title)
+            store.create(owner, markdown, author, title, allowed)
         }
     }
 

@@ -39,4 +39,6 @@
     <string name="doc_user">User</string>
     <string name="doc_model">Model</string>
     <string name="doc_reattach">Reattach to Chat</string>
+    <string name="doc_model_saved">Document saved.</string>
+    <string name="doc_interrupted">The document action couldn’t be completed. Check the latest saved version.</string>
 </resources>

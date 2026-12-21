@@ -115,4 +115,22 @@ class EditableDocumentStoreTest {
             assertEquals(6L, db.list("a").single().revision)
         }
     }
+
+    @Test fun staleReadCannotWriteAfterRelockingOrDisableDuringCommit() {
+        open().use { db ->
+            val item = (db.create("a", "first", DocumentAuthor.USER) as DocumentCreation.Saved).document
+            assertTrue(db.setAccess("a", item.id, DocumentAccess.AVAILABLE, DocumentAccess.LOCKED))
+            assertTrue(db.setAccess("a", item.id, DocumentAccess.LOCKED, DocumentAccess.AVAILABLE))
+            assertFalse(db.save("a", item.id, 1, "stale", item.accessGeneration))
+            val current = db.list("a").single()
+            var checks = 0
+            assertTrue(runCatching {
+                db.save("a", item.id, 1, "expired", current.accessGeneration) { ++checks == 1 }
+            }.isFailure)
+            assertEquals("first", db.read("a", item.id))
+            assertTrue(db.history("a", item.id).isEmpty())
+            assertTrue(db.save("a", item.id, 1, "second", current.accessGeneration))
+            assertEquals(DocumentAuthor.MODEL, db.list("a").single().author)
+        }
+    }
 }

@@ -202,6 +202,9 @@ internal class ReplyRun(
     }
 
     /** The current request's tool-call pieces as received so far. */
+    @Volatile var documentTurn: org.teslasoft.assistant.preferences.documents.DocumentTurn? = null
+    @Volatile var completedToolStream = false
+        private set
     @Volatile var toolCalls: StreamedToolCallAssembler = StreamedToolCallAssembler()
         private set
 
@@ -216,6 +219,9 @@ internal class ReplyRun(
             piece.finishReason, piece.id, piece.contentLength,
             piece.promptTokens, piece.completionTokens, piece.totalTokens
         )
+        if (piece.finishReason != null || piece.whole) {
+            completedToolStream = piece.finishReason in setOf("tool_calls", "stop", "function_call")
+        }
         piece.toolCalls.forEach { toolCalls.accept(it.index, it.id, it.name, it.arguments) }
         if (piece.whole) {
             replaceText(piece.content.orEmpty())
@@ -233,6 +239,7 @@ internal class ReplyRun(
     /** Starts a new request phase: no text or tool calls received yet. */
     private fun beginReceiving() {
         replaceText("")
+        completedToolStream = false
         toolCalls = StreamedToolCallAssembler()
     }
 
@@ -1010,6 +1017,7 @@ internal class ReplyRun(
         get() = host.lastRow()?.let { org.teslasoft.assistant.preferences.MessageIdentity.idOf(it) }.orEmpty()
 
     private fun releaseRequestPayload() {
+        documentTurn = null
         toolTurnRequest = null
         toolTurnRecallDelivery = null
         toolTurnMemoryReferences = emptyList()
@@ -1119,7 +1127,11 @@ internal class ReplyRun(
         applyProviderWarnings(diagnostics)
         if (requestCarriedTools) recordChatToolCapability(host.model, org.teslasoft.assistant.imagegen.ToolCapability.SUPPORTED)
         val calls = toolCalls.assembled()
-        if (calls.isNotEmpty()) {
+        if (calls.any { it.name in org.teslasoft.assistant.preferences.documents.DocumentTools.names }) {
+            // Never persist a private read or serialize document arguments as image approval.
+            replaceText(app.getString(org.teslasoft.assistant.R.string.doc_interrupted))
+            documentTurn = null
+        } else if (calls.isNotEmpty()) {
             finishToolCallsWithoutScreen(calls)
             return
         }
