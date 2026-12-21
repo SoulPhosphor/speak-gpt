@@ -14,8 +14,34 @@ When assigned, start at **Save and Edit Locally** and work down this page. Start
 
 - Give every document a permanent ID tied to its chat ID. Titles are display text. Support renaming and use Document 1, Document 2 and Document 3 when titles are missing. Never use a title or list position to authorize a change.
 - Enforce the limit atomically for every creation path. At capacity, explain the limit locally and keep all three intact. Never overwrite, detach or delete another document to make room. Keep existing documents readable if a restored chat exceeds a future limit.
-- Keep current Markdown, revision, access state, edit time and author locally. Use a separate store with the same privacy protections as chats. Load titles and states for the picker without loading all text and history. Keep writes and rendering work off the main thread where practical.
+- Keep current extended Markdown, revision, access state, edit time and author locally. Use a separate store with the same privacy protections as chats. Load titles and states for the picker without loading all text and history. Keep writes and rendering work off the main thread where practical.
 - Reuse the chat response menu for **Save as Document**. This copies an existing answer locally without another model request. The original answer remains ordinary chat history. AI creation directly into a document is covered below.
+
+### Document Format and Editing
+
+Build the production feature in this order and test each part as it lands. Skip a separate proof of concept. An **editable artifact** is the saved document in this plan. In the attachment code, `IncludeForm.ARTIFACT` means a short reminder left by **Remove**. Those are separate records with different purposes.
+
+Use extended Markdown as the editable source. Keep Markwon for chat messages. Use Flexmark-Java for documents with its core and selected modules at one compatible version (start with [0.64.8](https://central.sonatype.com/artifact/com.vladsch.flexmark/flexmark-all)). Register the extensions explicitly. Skip `flexmark-all`. Installing an extension supplies syntax handling. Connect each supported feature to visual editing, saved source, AI reads and writes, and the relevant exporters.
+
+1. **Preserve the source.** Keep the original Markdown and use Flexmark’s source positions to map visual edits to precise ranges. Apply changes only to those ranges. Reparse affected structure as needed. Never run the whole draft through a formatter on save. Preserve untouched whitespace, nested lists, tables, code fences, escapes and unknown syntax byte for byte. Preserve unsupported blocks intact through neighboring edits.
+2. **Share formatting rules.** Maintain one definition of allowed formatting, its syntax, scope, defaults and supported outputs. Use it for editor commands, rendering, validation, import, export and AI tool instructions. Keep unsupported attributes inert. Avoid arbitrary styling or executing embedded content. Preserve literal braces in prose and code.
+3. **Make alignment editable.** With [flexmark-ext-attributes](https://github.com/vsch/flexmark-java/wiki/Attributes-Extension), define `{.left}`, `{.center}`, `{.right}` and `{.justify}` for paragraphs and headings. SpeakGPT supplies the visual meaning. Use one separating space before the trailing attribute. Verify the parsed owner, especially after bold, a link or punctuation. Apply alignment to the entire block, never just its last word. Keep table column alignment independent. Handle new empty paragraphs, wrapping, split, join, selection, undo and redo without leaking alignment into neighbors.
+4. **Keep the editor responsive.** Reuse parser configuration, do expensive import, parsing and export off the main thread, and discard stale results. Avoid rebuilding a full document on each keystroke or loading inactive documents for chat. Check memory and responsiveness on long documents.
+
+#### Document Extensions
+
+Use these Flexmark modules as each feature is connected. Prefix each module name with `flexmark-ext-`. The AI should only see features that work end to end in the installed version.
+
+| Modules | What to Support |
+| --- | --- |
+| `attributes` | Paragraph and heading alignment first. Use the same mechanism for named styles, font size, text color, highlighting, indentation and line spacing as support is added. Keep internal editing identities under app control. |
+| `tables`, `gfm-tasklist` | Tables with column alignment, captions and column spans, plus editable checklists. |
+| `gfm-strikethrough`, `ins`, `superscript` | Strikethrough, inserted text displayed with an underline, and superscript. Preserve the distinction between insertion markup and ordinary imported underlining. |
+| `autolink`, `anchorlink`, `toc` | Recognize links, generate heading targets and build a navigable table of contents. Keep references valid after headings change. |
+| `footnotes`, `definition`, `enumerated-reference` | Footnotes, glossaries and numbered references to sections, tables and figures. Check renumbering after insertion and deletion. |
+| `resizable-image` | Preserve image dimensions and resolvable references with the document and its versions. Never fetch external images just by opening a file. |
+
+Keep callouts, abbreviations, wiki links, reusable macros and automatic typography optional. Leave issue tracker, site publishing, video embed and legacy parser integrations out. Avoid automatic punctuation changes to saved writing.
 
 ### Settings and Navigation
 
@@ -35,6 +61,42 @@ In the [chat header](app/src/main/res/layout/activity_chat.xml), insert the docu
 - One — show its state and open it directly.
 - Two or three — open a list with each title and state icon, including detached documents. For the header, show the editable icon if any document is editable, otherwise the locked icon if any is readable, otherwise the detached icon. This describes saved access. The global switch always overrides AI permissions.
 - Choosing a document opens it for the user. It never implicitly authorizes an AI write.
+
+### Import and Convert Attachments
+
+In the chat plus menu, use **Create Document** (Lucide `file-pen-line`) for a blank draft and **Import Document** (`file-up`) for Android’s file picker. Reuse the same local importer for eligible past attachments. Keep the existing ordinary attachment action separate. Use text-only actions inside existing attachment menus.
+
+| Source | Editable Copy |
+| --- | --- |
+| Plain text (`.txt`) | Preserve literal text, blank lines, spacing and Unicode. Escape Markdown where necessary so a line beginning with a number sign or asterisks remains literal. |
+| Markdown (`.md`, including the existing `.markdown` alias) | Preserve the source, including supported attributes and unknown constructs. |
+| Word (`.docx`) | Read paragraphs, character formatting, styles, headings, lists, links, tables and supported images from the file. Resolve direct alignment and inherited paragraph styles. Map supported structure directly to extended Markdown locally. |
+
+Limit editable file creation to these three formats. Keep PDF out of document import and attachment conversion. Leave ordinary chat attachment support and the existing PDF export requirement separate. Legacy Word (`.doc`) and OpenDocument Text (`.odt`) are outside the initial import scope. Do not mislabel either as DOCX.
+
+For Word, reuse the existing bounded file handling and a maintained reader where Android compatibility allows. Apache POI’s XWPF is a candidate for reading and writing DOCX. Check its Android dependencies before adopting it. Flexmark’s [DOCX renderer](https://github.com/vsch/flexmark-java/wiki/Docx-Renderer-Extension) handles output only and has limited style support. Explicitly map paragraph alignment in both directions. Avoid routing the document through HTML or a model. Preserve unsupported material in the retained source when available and identify conversion losses before committing a reduced copy. Never overwrite the original file.
+
+#### Preserve Formatting Before Extraction Discards It
+
+At `c440239`, [DocumentImporter](app/src/main/java/org/teslasoft/assistant/preferences/includes/DocumentImporter.kt) extracts text and deletes the temporary source. [ChatInclude](app/src/main/java/org/teslasoft/assistant/preferences/includes/ChatInclude.kt) saves `fullText` separately from the summary and reminder. Ordinary text-based attachments can still have all their words after removal. DOCX layout cannot be recovered from those words alone.
+
+- For new eligible uploads, preserve a local formatting source at attachment time, even when document tools are off or the receiving model gets plain text. Reuse exact TXT/Markdown content where intact. For DOCX, capture a private, durable formatting-preserving representation before the temporary file is deleted. Prefer one protected DOCX copy and convert it on demand so unsupported elements survive in the original. Do not retain temporary paths, depend on renewed access to the source app or store large binary data inline in chat history.
+- Link the source to the correct chat and attachment by permanent identifiers. Keep it separate from the current content sent to the model. Condensing or removing a sent item changes what the model sees. Keep conversion available for as long as the full source survives, including after restart, chat rename and restore. A future cleanup policy must check actual source availability. Never rely on accidental leftovers.
+- Apply chat privacy protections, file and archive expansion limits, cancellation, storage failure handling and reference-aware cleanup. Remove unsent copies on discard. Cover failed imports, orphan recovery, chat deletion and backup/restore with identifier remapping. A converted document owns its content and required assets independently. Deleting either copy must leave the other usable. Avoid injecting retained data into model requests, memory, summaries, logs or token estimates.
+
+#### Sent Attachment Menus
+
+Extend [IncludesPopupController](app/src/main/java/org/teslasoft/assistant/ui/util/IncludesPopupController.kt) and the callbacks in [ChatActivity](app/src/main/java/org/teslasoft/assistant/ui/activities/ChatActivity.kt). Use the same eligibility rules at each sent attachment entry point. The current removed row goes straight to **Edit**. Give it a three-dot menu when more actions are available, preserving **Edit** and existing reminder access. Keep the original message’s bookmark usable even when all attachments are removed and the composer paperclip disappears. Preserve the pending strip’s existing removal behavior.
+
+| Action | When to Offer It | Result |
+| --- | --- | --- |
+| **Convert to Artifact** | Supported full, condensed or removed document with recoverable full content. | Create an independent editable document from the richest retained source. Respect document settings and the shared capacity check. Leave the attachment, bookmark and model-facing form unchanged. |
+| **Reattach to Chat** | Previously sent condensed or removed document with a usable full payload, or a reduced or removed image with its own valid retained file reference and readable bytes. | Restore the same attachment to full form in its original chat for subsequent requests. Keep the original message, order, attachment ID and historical token count. |
+
+- For older DOCX uploads with only complete extracted text, keep conversion available. Explain that only text remains and allow a text-only copy or import of the original for formatting. Never silently convert a summary, edited reminder or filename into the full document. If the source is gone, leave the reminder editable. Reattachment and conversion are independent. A retained full chat payload can be reattached even when its format is outside editable import scope.
+- Conversion runs locally without a model call or automatic reattachment. Create copies from removed or condensed attachments in the detached state. Only **Restore AI Access** or the equivalent confirmed lock action can grant access to such a copy. **Reattach to Chat** concerns the attachment alone and must leave saved document access untouched.
+- Current image removal and reduction call `withoutImageBytes()` and release unreferenced files through [ChatSession](app/src/main/java/org/teslasoft/assistant/ui/activities/ChatSession.kt). Keep that cleanup policy. A thumbnail, text description, shared hash or file left temporarily for an in-flight request does not establish a recoverable image. Never recover an unrelated copy by name or by scanning storage.
+- Re-resolve the current chat, message, attachment, form and source when the action runs and again before saving. Reject stale results after removal, deletion, restore or intervening edits. Invalidate pending reminder or condensation work so late callbacks cannot undo reattachment. Commit once, refresh the popup, transcript, full-size indicator, future token estimates and affected request caches. Keep normal send limits and model capability checks. No immediate send, duplicate row, or second copy in the composer. On failure retain the previous state.
 
 ### Access and Reattachment
 
@@ -57,7 +119,7 @@ Read the [style guide](ui-style-guide.md) and [adoption map](ui-style-adoption.m
 
 Use an icon-only header with a back chevron on the left and lock, floppy-disc save and overflow on the right. Put **Rename**, **Version History**, **Export**, the access action and **Delete Document** in that order in overflow.
 
-Open formatted, readable text immediately. Tap to type without an edit-mode switch. Keep the keyboard closed until requested. Offer headings, bold, italics, lists, quotes, links and undo/redo. Preserve Markdown for tables, fenced code, nested lists, significant whitespace and unsupported constructs. Markwon already renders Markdown. Test round trips through the editable representation before relying on it for saving. Opening and closing must never normalize the source.
+Open formatted, readable text immediately. Tap to type without an edit-mode switch. Keep the keyboard closed until requested. Offer headings, bold, italics, lists, quotes, links, paragraph alignment and undo/redo. Render the supported document extensions above. Hide formatting markers in the visual editor. Test source preservation through the real editing and saving paths. Opening and closing must never normalize the source.
 
 - Follow [ConversationSummaryActivity](app/src/main/java/org/teslasoft/assistant/ui/activities/ConversationSummaryActivity.kt) and [SaveIconFlash](app/src/main/java/org/teslasoft/assistant/ui/util/SaveIconFlash.kt). Use `Widget.App.ActionBar.SaveButton` and the existing disc drawable. After a successful write call `SaveIconFlash.flash(button)` for the standard green feedback and show the existing short saved toast. Keep the editor open on ordinary Save. On failure use `flashError` and the standard error feedback. Keep the draft open and dirty.
 - Compare the draft to the saved content. If unchanged, leave immediately. If changed, both the chevron and Android back navigation use the standard unsaved changes popup with [Cancel, Discard, Save](app/src/main/res/layout/dialog_cancel_discard_save_row.xml). Keep those labels in that order on one line when they fit. Let the shared row wrap at larger font sizes. Cancel stays, Discard leaves without writing, Save leaves only after success.
@@ -65,15 +127,35 @@ Open formatted, readable text immediately. Tap to type without an edit-mode swit
 
 ### Version History and Export
 
-Keep the current document plus the last **three previous saved versions**. Show time and author (user or model). Allow reading and restoring a previous version. Restoring different text creates a fresh revision and preserves the displaced current version. Leave current access permissions alone.
+Keep the current document plus the last **three previous saved versions**. Show time and author (user or model). Allow reading and restoring a previous version. Restoring different text or formatting creates a fresh revision and preserves the displaced current version. Leave current access permissions alone.
 
-One changed manual save or one successful AI edit, even with several changes, creates one revision. Opening, reading, typing, undoing back to the original, discarding, saving unchanged text, renaming, changing permissions and failed operations create none. Advance the revision and trim history in the same transaction. A failed write must leave the previous state recoverable.
+A formatting change counts as an edit even when the wording is identical. One changed manual save or one successful AI edit, even with several changes, creates one revision. Opening, reading, typing, undoing back to the original, discarding, saving unchanged content, renaming, changing permissions and failed operations create none. Advance the revision and trim history in the same transaction. A failed write must leave the previous state recoverable.
 
-Export via Android’s file picker. Markdown (.md) preserves source, plain text (.txt) keeps readable paragraphs and lists without markup, and PDF (.pdf) renders formatting with margins and page breaks. Check multiline tables, long paragraphs, Unicode and clipped lines across page boundaries. Handle cancellation without changing the document.
+Export via Android’s file picker. Markdown (.md) preserves extended source. Other readers may display unrecognized attributes literally. Plain text (.txt) keeps readable paragraphs and lists without formatting markers. Word (.docx) writes supported styles and paragraph alignment as native Word properties. PDF (.pdf) renders formatting with margins and page breaks. Check multiline tables, long paragraphs, Unicode and clipped lines across page boundaries. Handle cancellation without changing the document.
 
 Include current text, versions, IDs, access state and settings in the applicable [backup and restore paths](chat-storage-and-backup-plan.md). Test older backups with no documents, ID remapping, chat deletion, interrupted restore and restart. Never reconnect a detached document during restore or expose one chat’s text to another.
 
 ## Connect the AI
+
+### Teach the Model to Create and Edit Formatting
+
+Use the shared formatting rules to generate compact instructions for the document creation and editing tools. Include enough syntax for a first-turn creation with no prior read. Keep general discovery instructions short. Omit write rules where no write is available. Never send the entire formatting manual on ordinary turns. Count tool definitions in usage measurements.
+
+A model may author a complete new document, insert multiple differently aligned blocks in one edit, change alignment alone or change wording alone. Use this example in tool documentation and tests.
+
+```markdown
+# Meeting Notes {.center}
+
+December 20, 2026 {.right}
+
+The committee met to review the proposal. {.justify}
+
+Next Steps {.left}
+```
+
+- Return the current formatting with each scoped read. Bind targets to app-issued passage identifiers or exact current text and revision. Keep identifiers separate from user-defined heading anchors. A model must never gain access by inventing an identifier.
+- For new blocks, honor each explicit alignment independently. Use the document default when omitted. For wording-only edits to existing blocks, preserve their current alignment and other unaffected formatting even if the model omits the marker. For formatting-only edits, change only the requested property. Support explicit left alignment and clearing an override to inherit the default.
+- Apply the same parser and validation to AI and manual changes. Reject conflicting or invalid formatting instructions before committing. Preserve literal examples inside code. Never rewrite the rest of the document to change one paragraph. The app handles rendering, saving and export locally.
 
 ### Keep Discussion in Chat
 
@@ -93,7 +175,7 @@ Start with [ChatSession](app/src/main/java/org/teslasoft/assistant/ui/activities
 
 - Keep editable documents separate from [attachment bookmarks](document-includes-plan.md). Never insert document bodies or old versions into recurring chat history, folded attachments, summaries, memory scanning, search embeddings or diagnostic logs as a side effect of document work.
 - With the feature off, send no document instructions, descriptors or tools. With it on, expose at most accessible IDs, titles, current revisions and permissions for the active chat. No automatic body, version history or outline. When there are no readable documents, omit read/edit tools. Keep creation available only where permitted.
-- Support create, outline, scoped read, and targeted replacement, insertion or deletion. Fetch only relevant current passages and enough context. Read the full current document when genuinely needed. Use short results instead of echoing the whole draft. Count every model request, including tool continuations and retries. Avoid another generation solely to say “saved.”
+- Support creation, outline, scoped read, and targeted replacement, insertion, formatting or deletion. Fetch only relevant current passages and enough context. Read the full current document when genuinely needed. Use short results instead of echoing the whole draft. Count every model request, including tool continuations and retries. Avoid another generation solely to say “saved.”
 - Do not retain retrieved passages in subsequent unrelated requests, including cached continuations. Recheck permission before sending a read result. Detachment excludes even the title from future AI discovery. It cannot retract text already sent or remove independent quotes in ordinary chat history.
 - For providers without reliable tool support, preserve normal chat and manual Save as Document. Never interpret arbitrary prose as a write or claim an unsupported edit succeeded. Exercise streaming, non-streaming, retries, background completion and simultaneous model replies.
 
@@ -108,10 +190,14 @@ A model remembering an older draft is never evidence of the current content. Sup
 
 ## Verify Before Calling It Complete
 
-Use disposable fixtures. Record automated results separately from physical phone and live provider checks.
+Run these checks against the production implementation with synthetic documents and images. Record automated results separately from physical phone and live provider checks.
 
 | Test | Evidence to Collect |
 | --- | --- |
+| Formatting survives | Create the four blocks above by voice and by typing. Insert a right-aligned paragraph between two differently aligned ones. Edit its wording manually, change only its alignment by AI, undo, save, reopen, restore a version and export. Check that unrelated bytes, literal braces, links, lists, table columns and code fences survive. |
+| Extension coverage | For each enabled feature, compare visual output, saved source, scoped model input, targeted edits and relevant exports. Open DOCX independently and reimport it. Test direct and inherited alignment, Unicode, images, missing resources and unsupported styling. |
+| Retained documents | Attach a styled DOCX while the model receives text only. Condense, remove, restart and convert from the original message. Check formatting, unchanged reminder, no extra request and no new AI access to removed content. Repeat with older text-only records, Markdown, literal TXT, a missing source, capacity reached, cancellation and a failed write. Verify excluded formats stay out of conversion. |
+| Reattachment | Test single and mixed menus, all items removed, duplicate filenames and identical images. Restore a document and a legitimately retained image, then inspect the next request for exactly one full payload each. Verify no reattachment for a deleted image. Race delayed reminders and deletion. Check historical token counts, backup, restore, rename and cross-chat isolation. |
 | Manual edit wins | Save a unique phrase by hand, switch models, then edit a neighboring sentence. Inspect the actual model input for the new phrase and verify unchanged text survives byte for byte. Repeat with a delayed stale edit. |
 | Reversible detachment | Detach, manually change text, restart, then try both reattachment paths. Confirm zero document metadata or text while detached, unchanged ID and history on reconnect, and latest text on the next read. |
 | Permissions during a wait | Lock, detach, disable, restore or delete during a delayed read/write. Re-enable before completion. Verify no stale dispatch, write or success message. |
