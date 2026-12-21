@@ -1214,6 +1214,11 @@ open class MemoryBackupRestoreActivity : SettingsPageActivity() {
 
         val dialog = MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
             .setTitle(R.string.portable_chat_collision_title)
+            .apply {
+                if (collision.current.documents != collision.incoming.documents) {
+                    setMessage(R.string.doc_restore_conflict)
+                }
+            }
             .setView(content)
             .setCancelable(false)
             .create()

@@ -1,0 +1,160 @@
+package org.teslasoft.assistant.preferences.documents
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class EditableDocumentStoreTest {
+    private val context: Context get() = ApplicationProvider.getApplicationContext()
+    private val name = "documents-test-${System.nanoTime()}.db"
+    private fun open() = EditableDocumentStore(context, "test-key".toByteArray(), name)
+
+    @After fun cleanup() {
+        context.deleteDatabase(name)
+    }
+
+    @Test fun exactSourceSurvivesReopenAndRenameWithoutCrossingChats() {
+        val source = "x".repeat(131071) + "🐺\r\n# **Title** {.center}\n\n" +
+            "  `{.unknown}`  \n".repeat(150000)
+        val item = open().use { db ->
+            val saved = db.create("a", source, DocumentAuthor.MODEL) as DocumentCreation.Saved
+            assertEquals("Document 1", saved.document.title)
+            assertEquals(1L, saved.document.revision)
+            assertEquals(DocumentAuthor.MODEL, saved.document.author)
+            assertTrue(db.rename("a", saved.document.id, "Same"))
+            db.create("a", "", DocumentAuthor.USER, "Same")
+            db.create("b", "other", DocumentAuthor.USER, "Same")
+            saved.document
+        }
+        open().use { db ->
+            val rows = db.list("a")
+            assertEquals(item.copy(title = "Same"), rows.first())
+            assertNotEquals(item.id, rows.last().id)
+            assertEquals("", db.read("a", rows.last().id))
+            assertFalse(db.rename("b", item.id, "Wrong"))
+            assertNull(db.read("b", item.id))
+            assertEquals(source, db.read("a", item.id))
+            db.deleteOwner("a")
+            assertTrue(db.list("a").isEmpty())
+            assertEquals("other", db.read("b", db.list("b").single().id))
+            db.readableDatabase.rawQuery("SELECT count(*) FROM document_parts", emptyArray<String>()).use {
+                assertTrue(it.moveToFirst())
+                assertEquals(1, it.getInt(0))
+            }
+        }
+    }
+
+    @Test fun onlyOneWriterGetsLastSlotIncludingDetached() {
+        open().use { db ->
+            db.create("a", "one", DocumentAuthor.USER)
+            db.create("a", "two", DocumentAuthor.USER)
+            db.writableDatabase.execSQL("UPDATE documents SET access='DETACHED'")
+            val before = db.list("a")
+            val pool = Executors.newFixedThreadPool(2)
+            val start = CountDownLatch(1)
+            try {
+                val results = (1..2).map { number ->
+                    pool.submit<DocumentCreation> {
+                        start.await()
+                        db.create("a", "race $number", DocumentAuthor.MODEL)
+                    }
+                }
+                start.countDown()
+                val outcomes = results.map { it.get(15, TimeUnit.SECONDS) }
+                assertEquals(1, outcomes.count { it is DocumentCreation.Saved })
+                assertEquals(1, outcomes.count { it == DocumentCreation.Full })
+                assertEquals(before, db.list("a").take(2))
+                assertEquals("Document 3", db.list("a").last().title)
+                assertEquals("one", db.read("a", before.first().id))
+                assertEquals("two", db.read("a", before.last().id))
+            } finally {
+                pool.shutdownNow()
+            }
+        }
+    }
+
+    @Test fun failedBodyInsertRollsBackAndExistingOverLimitRowsRemainReadable() {
+        open().use { db ->
+            db.writableDatabase.execSQL(
+                "CREATE TRIGGER reject_part BEFORE INSERT ON document_parts " +
+                    "BEGIN SELECT RAISE(ABORT, 'test'); END"
+            )
+            assertTrue(runCatching { db.create("a", "failure", DocumentAuthor.USER) }.isFailure)
+            assertTrue(db.list("a").isEmpty())
+            db.writableDatabase.execSQL("DROP TRIGGER reject_part")
+            repeat(4) { db.create("owner$it", "text$it", DocumentAuthor.USER) }
+            db.writableDatabase.execSQL("UPDATE documents SET owner='restored'")
+            assertEquals(DocumentCreation.Full, db.create("restored", "new", DocumentAuthor.USER))
+            assertEquals((0..3).map { "text$it" }, db.list("restored").map { db.read("restored", it.id) })
+        }
+    }
+
+    @Test fun historyIsAtomicAndManualEditsRespectRevisionEvenWhenDetached() {
+        open().use { db ->
+            val id = (db.create("a", "1", DocumentAuthor.MODEL) as DocumentCreation.Saved).document.id
+            assertTrue(db.setAccess("a", id, DocumentAccess.AVAILABLE, DocumentAccess.DETACHED))
+            assertTrue(db.save("a", id, 1, "1"))
+            assertTrue(db.history("a", id).isEmpty())
+            for (i in 1L..4L) assertTrue(db.save("a", id, i, (i + 1).toString()))
+            assertFalse(db.save("a", id, 3, "stale"))
+            assertEquals(listOf(4L,3L,2L), db.history("a", id).map { it.revision })
+            assertNull(db.read("b", id, 3))
+            assertNull(db.read("a", id, 1))
+            assertTrue(db.save("a", id, 5, db.read("a", id, 2)!!))
+            assertEquals("2", db.read("a", id))
+            assertEquals("5", db.read("a", id, 5))
+            assertEquals(DocumentAccess.DETACHED, db.list("a").single().access)
+            assertEquals(6L, db.list("a").single().revision)
+        }
+    }
+
+    @Test fun staleReadCannotWriteAfterRelockingOrDisableDuringCommit() {
+        open().use { db ->
+            val item = (db.create("a", "first", DocumentAuthor.USER) as DocumentCreation.Saved).document
+            assertTrue(db.setAccess("a", item.id, DocumentAccess.AVAILABLE, DocumentAccess.LOCKED))
+            assertTrue(db.setAccess("a", item.id, DocumentAccess.LOCKED, DocumentAccess.AVAILABLE))
+            assertFalse(db.save("a", item.id, 1, "stale", item.accessGeneration))
+            val current = db.list("a").single()
+            var checks = 0
+            assertTrue(runCatching {
+                db.save("a", item.id, 1, "expired", current.accessGeneration) { ++checks == 1 }
+            }.isFailure)
+            assertEquals("first", db.read("a", item.id))
+            assertTrue(db.history("a", item.id).isEmpty())
+            assertTrue(db.save("a", item.id, 1, "second", current.accessGeneration))
+            assertEquals(DocumentAuthor.MODEL, db.list("a").single().author)
+        }
+    }
+
+    @Test fun recoveryPreservesDetachedHistoryAndIsolatesKeepBothCopies() {
+        open().use { db ->
+            assertNull(db.snapshot("empty"))
+            val doc = (db.create("a", "first", DocumentAuthor.MODEL) as DocumentCreation.Saved).document
+            assertTrue(db.save("a", doc.id, 1, "🐺".repeat(40000)))
+            assertTrue(db.setAccess("a", doc.id, DocumentAccess.AVAILABLE, DocumentAccess.DETACHED))
+            val data = checkNotNull(db.snapshot("a"))
+            db.restore("copy", data)
+            db.restore("copy", data)
+            val copy = db.list("copy").single()
+            assertNotEquals(doc.id, copy.id)
+            assertEquals(DocumentAccess.DETACHED, copy.access)
+            assertEquals("first", db.read("copy", copy.id, 1))
+            assertEquals(DocumentAuthor.MODEL, db.history("copy", copy.id).single().author)
+            assertNull(db.read("copy", doc.id))
+            db.deleteOwner("a")
+            db.restore("fresh", data)
+            assertEquals(data, db.snapshot("fresh"))
+            assertEquals("🐺".repeat(40000), db.read("copy", copy.id))
+            assertTrue(runCatching { db.restore("bad", data.replace("DETACHED", "INVALID")) }.isFailure)
+            assertTrue(db.list("bad").isEmpty())
+        }
+    }
+}

@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.preferences.backup.portable
 
+import org.teslasoft.assistant.preferences.documents.LocalDocuments
+import org.teslasoft.assistant.preferences.documents.DocumentArchive
 import android.content.Context
 import org.teslasoft.assistant.conversation.blankChats
 import com.google.gson.Gson
@@ -100,7 +102,14 @@ internal object ChatsArtifactWriter {
             val storedName = row["name"]
             header.put("name", storedName ?: JSONObject.NULL)
             header.put("chat_id", chatId)
+            (row[LocalDocuments.OWNER] as? String)?.let { owner ->
+                val snapshot = try { LocalDocuments.backup(context, owner) } catch (_: Exception) {
+                    return Result.Unavailable(FailureCategory.HISTORY)
+                }
+                if (snapshot != null) header.put(DocumentArchive.KEY, snapshot)
+            }
             for ((key, value) in row) {
+                if (key == LocalDocuments.OWNER) continue
                 if (key != "name" && key != "first_message") header.put("list_$key", value)
             }
             val storedModifiedAt =

@@ -17,6 +17,7 @@
 package org.teslasoft.assistant.preferences
 
 import android.content.Context
+import org.teslasoft.assistant.preferences.documents.LocalDocuments
 import android.content.SharedPreferences
 import android.os.Handler
 import android.os.Looper
@@ -184,6 +185,7 @@ class ChatPreferences private constructor() {
                 return false
             }
             org.teslasoft.assistant.util.summarizer.SummarizerControllerRegistry.cancel(chatId)
+            val documentsCleared = LocalDocuments.cleanup(context, chatId)
             val historyCleared = history.edit().clear().commit()
             val settingsCleared = settings.edit().clear().commit()
             val includesCleared = org.teslasoft.assistant.preferences.includes.ImageImporter
@@ -192,7 +194,7 @@ class ChatPreferences private constructor() {
                 .deleteChatPdfs(context, chatId)
             if (historyCleared) ChatStorageHealth.clearReadFailure(context, historyName)
             if (settingsCleared) ChatStorageHealth.clearReadFailure(context, settingsName)
-            historyCleared && settingsCleared && includesCleared && pdfsCleared
+            historyCleared && settingsCleared && includesCleared && pdfsCleared && documentsCleared
         } catch (_: Exception) {
             false
         }
@@ -388,6 +390,26 @@ class ChatPreferences private constructor() {
 
         putMetadataToChatById(context, chatId, "timestamp", timestamp)
     }
+
+    // A legacy rename may change the chat ID. This opaque key travels with the
+    // row and is never derived from the title, copied into messages or reused.
+    internal fun documentOwner(context: Context, chatId: String, create: Boolean): String? =
+        synchronized(CHAT_LIST_LOCK) {
+            val result = getChatListResult(context, includeFirstMessage = false)
+            if (!ChatStorageHealth.isAuthoritative(result.state)) return@synchronized null
+            val row = result.chats.singleOrNull { storedChatId(it) == chatId } ?: return@synchronized null
+            val key = LocalDocuments.OWNER
+            val existing = row[key]
+            if (existing != null) return@synchronized existing.takeIf {
+                it.isNotBlank() && result.chats.count { candidate -> candidate[key] == it } == 1
+            }
+            if (!create || chatWriteBlocked(context, "chat_list", "save a document")) return@synchronized null
+            val owner = java.util.UUID.randomUUID().toString()
+            row[key] = owner
+            val prefs = SecurePrefs.get(context, "chat_list")
+            val editor = prefs.edit().putString("data", Gson().toJson(result.chats))
+            owner.takeIf { PreferenceCommitRollback.commit(prefs, editor, setOf("data")) }
+        }
 
     private fun putMetadataToChatById(context: Context, chatId: String, key: String, value: String) {
         if (chatWriteBlocked(context, "chat_list", "update chat metadata")) return

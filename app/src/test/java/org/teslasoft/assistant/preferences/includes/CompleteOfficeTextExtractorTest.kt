@@ -60,6 +60,73 @@ class CompleteOfficeTextExtractorTest {
         }
     }
 
+    @Test fun editableWordPreservesStyleOverridesWithoutChangingOrdinaryChat() {
+        val file = File.createTempFile("editable-", ".docx")
+        try {
+            ZipOutputStream(file.outputStream()).use { zip ->
+                zip.add("word/styles.xml", """<styles xmlns="urn:test">
+                    <style styleId="Base"><pPr><jc val="center"/></pPr><rPr><b/></rPr></style>
+                    <style styleId="Child"><basedOn val="Base"/></style></styles>""")
+                zip.add("word/document.xml", """<document xmlns="urn:test"><body>
+                    <p><pPr><pStyle val="Child"/></pPr><r><t>Title</t></r></p>
+                    <p><pPr><pStyle val="Child"/><jc val="left"/></pPr>
+                    <r><rPr><b val="0"/></rPr><t>Plain</t></r></p></body></document>""")
+            }
+            fun budget() = ImportMemoryBudget.forTest(32000000L)
+            fun guard() = OfficeArchiveExpansionGuard(file.length(), 256000000L)
+            val result = CompleteOfficeTextExtractor.editableDocx(file, budget(), guard())
+            org.junit.Assert.assertEquals("**Title** {.center}\n\nPlain {.left}", result.first)
+            val ordinary = CompleteOfficeTextExtractor.extractDocx(file, budget(), guard())
+            org.junit.Assert.assertEquals("Title\nPlain", (ordinary as CompleteOfficeTextExtractor.Result.Success).text)
+        } finally { file.delete() }
+    }
+
+    @Test fun editableWordTableRetainsColumnAlignmentAndHorizontalSpan() {
+        val file = File.createTempFile("editable-table-", ".docx")
+        try {
+            ZipOutputStream(file.outputStream()).use { zip ->
+                zip.add("word/document.xml", """<document xmlns="urn:test"><body><tbl>
+                    <tr><tc><p><pPr><jc val="center"/></pPr><r><t>A</t></r></p></tc>
+                    <tc><p><pPr><jc val="right"/></pPr><r><t>B</t></r></p></tc></tr>
+                    <tr><tc><tcPr><gridSpan val="2"/></tcPr><p><r><t>Both</t></r></p></tc></tr>
+                    </tbl></body></document>""")
+            }
+            val result = CompleteOfficeTextExtractor.editableDocx(file, ImportMemoryBudget.forTest(32000000L),
+                OfficeArchiveExpansionGuard(file.length(), 256000000L))
+            org.junit.Assert.assertEquals("| A | B |\n| :---: | ---: |\n| Both ||", result.first.trimEnd())
+        } finally { file.delete() }
+    }
+
+    @Test fun adjacentWordRunsShareDelimitersUntilStyleOrParagraphChanges() {
+        val file = File.createTempFile("split-word-", ".docx")
+        try {
+            ZipOutputStream(file.outputStream()).use { zip ->
+                zip.add("word/document.xml", """<document xmlns="urn:test"><body>
+                    <p><r><rPr><b/></rPr><t>Hel</t></r><r><rPr><b/></rPr><t>lo </t></r>
+                    <r><rPr><b/></rPr><t>there </t></r><r><t>again</t></r></p>
+                    <p><r><rPr><b/></rPr><t>Next</t></r></p></body></document>""")
+            }
+            val result = CompleteOfficeTextExtractor.editableDocx(file, ImportMemoryBudget.forTest(32000000L),
+                OfficeArchiveExpansionGuard(file.length(), 256000000L))
+            org.junit.Assert.assertEquals("**Hello there** again\n\n**Next**", result.first)
+        } finally { file.delete() }
+    }
+
+    @Test fun wordBreaksInsideCellsKeepOneRowAndReportReducedFormatting() {
+        val file = File.createTempFile("cell-break-", ".docx")
+        try {
+            ZipOutputStream(file.outputStream()).use { zip ->
+                zip.add("word/document.xml", """<document xmlns="urn:test"><body><tbl><tr>
+                    <tc><p><r><t>A</t><br/><t>B</t><cr/><t>C</t></r></p></tc>
+                    <tc><p><r><t>D</t></r></p></tc></tr></tbl></body></document>""")
+            }
+            val result = CompleteOfficeTextExtractor.editableDocx(file, ImportMemoryBudget.forTest(32000000L),
+                OfficeArchiveExpansionGuard(file.length(), 256000000L))
+            org.junit.Assert.assertEquals("| A B C | D |\n| --- | --- |", result.first.trimEnd())
+            org.junit.Assert.assertTrue(result.second)
+        } finally { file.delete() }
+    }
+
     private fun workbook(relationships: Map<String, String>): File {
         val file = File.createTempFile("complete-workbook-", ".xlsx")
         ZipOutputStream(file.outputStream()).use { zip ->

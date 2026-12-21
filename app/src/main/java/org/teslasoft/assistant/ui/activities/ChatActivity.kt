@@ -1083,7 +1083,8 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         val nativePdfs: List<NativePdfPayload>,
         /** Records the message in context assistance once it is sent. */
         val commitContext: () -> Unit = {},
-        val recallDelivery: org.teslasoft.assistant.conversation.recall.LiveRecallDelivery = org.teslasoft.assistant.conversation.recall.LiveRecallDelivery()
+        val recallDelivery: org.teslasoft.assistant.conversation.recall.LiveRecallDelivery = org.teslasoft.assistant.conversation.recall.LiveRecallDelivery(),
+        val documentTurn: org.teslasoft.assistant.preferences.documents.DocumentTurn? = null
     )
 
     internal data class FrozenRegularRequest(
@@ -1094,7 +1095,8 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         /** Records the message in context assistance once it is sent. */
         val commitContext: () -> Unit = {},
         val stablePrefixCount: Int = 0,
-        val recallDelivery: org.teslasoft.assistant.conversation.recall.LiveRecallDelivery = org.teslasoft.assistant.conversation.recall.LiveRecallDelivery()
+        val recallDelivery: org.teslasoft.assistant.conversation.recall.LiveRecallDelivery = org.teslasoft.assistant.conversation.recall.LiveRecallDelivery(),
+        val documentTurn: org.teslasoft.assistant.preferences.documents.DocumentTurn? = null
     )
 
     /** One fully resolved conversation snapshot shared by measurement/send. */
@@ -1665,6 +1667,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         preloadAmoled()
         reloadAmoled()
 
+        if (chatStartupComplete) documentActions.refresh()
         if (chatStartupComplete && chatId != "") {
             preferences = Preferences.getPreferences(this, chatId)
             org.teslasoft.assistant.conversation.recall.LiveConversationRecall.warmUp(applicationContext, chatId)
@@ -2690,6 +2693,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         }
 
         chatStartupComplete = true
+        documentActions.refresh()
         org.teslasoft.assistant.conversation.recall.LiveConversationRecall.warmUp(applicationContext, chatId)
         session.showHeldDialog()
         // Opened from the bookmark star in the chat list.
@@ -3289,6 +3293,10 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
 
                     override fun onIncludeRemove(includeId: String, onRemoved: () -> Unit) {
                         requestIncludeRemoval(includeId, onRemoved)
+                    }
+
+                    override fun onIncludeReattach(include: ChatInclude) {
+                        this@ChatActivity.onIncludeReattach(include)
                     }
 
                     override fun onIncludeCondense(includeId: String) {
@@ -4014,6 +4022,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
     private fun requestIncludeRemoval(includeId: String, onRemoved: (() -> Unit)? = null) {
         val include = findIncludeById(includeId) ?: return
         if (include.form == IncludeForm.ARTIFACT) return
+        val originalChat = chatId
         val actions = layoutInflater.inflate(R.layout.dialog_two_actions_cancel_first, null)
         val dialog = MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
             .setTitle(getString(R.string.include_remove_title, include.fileName))
@@ -4029,7 +4038,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             setOnClickListener {
                 dialog.dismiss()
                 val current = findIncludeById(includeId) ?: return@setOnClickListener
-                if (current.form == IncludeForm.ARTIFACT) return@setOnClickListener
+                if (chatId != originalChat || current != include || current.form == IncludeForm.ARTIFACT) return@setOnClickListener
                 removeConfirmedInclude(current)
                 onRemoved?.invoke()
             }
@@ -4127,17 +4136,14 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
 
         // Show the cheap form at once so the transcript responds to the tap;
         // the model-written reminder replaces the fallback when/if it arrives.
-        updateInclude(
-            include.copy(
-                form = IncludeForm.ARTIFACT,
-                artifactLine = fallback,
-                notice = IncludeNotice.None
-            )
-        )
+        val originalChat = chatId
+        val reminder = include.reminder(fallback)
+        updateInclude(reminder)
 
         artifactJobs.remove(include.id)?.cancel()
         val job = CoroutineScope(Dispatchers.Main).launch {
             val written = requestArtifactLine(include)
+            if (chatId != originalChat || findIncludeById(include.id) != reminder) return@launch
             if (isFinishing || isDestroyed || written == null) return@launch
             val latest = findIncludeById(include.id) ?: return@launch
             // Only replace the placeholder — never overwrite text the user
@@ -5609,7 +5615,10 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
     }
 
     /** Create Image appears in the plus menu only when an image generator is set up. */
+    internal val documentActions = ChatDocuments(this)
+
     private fun refreshComposerTools() {
+        documentActions.bindMenu { visionActions?.visibility = View.GONE }
         val imageAvailable = imageGeneratorConfigured()
         btnToolCreateImage?.visibility = if (imageAvailable) View.VISIBLE else View.GONE
     }
@@ -8268,6 +8277,16 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
 
     override fun onIncludeRemove(includeId: String, onRemoved: (() -> Unit)?) {
         requestIncludeRemoval(includeId, onRemoved)
+    }
+
+    override fun onIncludeReattach(include: ChatInclude) {
+        if (!include.canReattach()) return
+        val owners = messages.filter { row -> includesOf(row).any { it.id == include.id } }
+        if (owners.size != 1 || pendingIncludes.any { it.id == include.id }) return
+        val latest = includesOf(owners.single()).singleOrNull { it.id == include.id } ?: return
+        if (latest != include) return
+        artifactJobs.remove(include.id)?.cancel()
+        updateInclude(latest.reattached())
     }
 
     override fun onIncludeCondense(includeId: String) {

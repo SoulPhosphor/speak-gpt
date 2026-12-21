@@ -296,6 +296,7 @@ internal object ChatsArtifactScanner {
             ),
             lastMessageTime
         )
+        identity.documents?.let { digest.update(it.toByteArray(Charsets.UTF_8)) }
         val state = ChatState(
             digest = digest.digest().joinToString("") { "%02x".format(it) },
             settings = settings,

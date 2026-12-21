@@ -375,6 +375,8 @@ import org.teslasoft.assistant.imagegen.imageFailureProviderDetailBlock
 import org.teslasoft.assistant.imagegen.ImageProviderAdapters
 import org.teslasoft.assistant.imagegen.ImagineCommand
 import org.teslasoft.assistant.imagegen.StreamedToolCallAssembler
+import kotlinx.serialization.encodeToString
+import org.teslasoft.assistant.preferences.documents.DocumentTurn
 import org.teslasoft.assistant.imagegen.ToolCapability
 import org.teslasoft.assistant.imagegen.ToolCapabilityScope
 import org.teslasoft.assistant.imagegen.ToolCapabilityStore
@@ -4264,6 +4266,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 setGenerationProgressVisible(false)
                 restoreUIState()
                 calculateCost()
+                if (run.documentExchangeStarted) screen?.documentActions?.refresh()
                 resumeWaitingImageApproval()
             }
         })
@@ -5566,6 +5569,18 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     internal var lastRegularRequestCarriedImageTools = false
     internal fun chatToolCapabilityScopeKey(selectedModel: String): String =
         replyRun.chatToolCapabilityScopeKey(selectedModel)
+    private suspend fun prepareDocumentTurn(selectedModel: String, settings: Preferences): DocumentTurn? {
+        // Last-message-only is optional in Experimental Mode. All experimental
+        // configurations, including full-history parallel replies, omit documents.
+        if (!settings.getDocumentsEnabled() || preferences?.getChatExperimentalMode() != false ||
+            !chatModelMayReceiveImageTool(selectedModel)) return null
+        return withContext(Dispatchers.IO) {
+            try { DocumentTurn.prepare(this@ChatSession, chatId, settings) }
+            catch (cancel: CancellationException) { throw cancel }
+            catch (_: Exception) { null }
+        }
+    }
+
     internal fun chatModelMayReceiveImageTool(selectedModel: String): Boolean {
         if (preferences?.readExperimentalSetup()?.let { it.enabled && !it.allowImages } == true) return false
         return try {
@@ -5719,8 +5734,11 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         }
         if (owner.handedOff || turnFence.isStale())
             throw CancellationException("Reply continued without this screen")
+        // Document requests have already been handled by the reply owner.
+        // An image approval never captures the transient document exchange.
+        val imageRequest = if (resumed) originalRequest else owner.toolTurnRequest ?: originalRequest
         currentToolTurn = ToolTurnSnapshot(
-            calls, originalRequest, streamedText, streamingEnabled, activeMemoryReferences
+            calls, imageRequest, streamedText, streamingEnabled, activeMemoryReferences
         )
 
         val globalPreferences = Preferences.getPreferences(this, "")
@@ -5784,10 +5802,10 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         currentToolTurn = null
         // A turn resumed after the app was closed has no exact original
         // request: no follow-up is rebuilt from anything else.
-        if (originalRequest == null) return
+        if (imageRequest == null) return
         val followUpRequest = rebuildRequestWithoutTools(
-            originalRequest,
-            originalRequest.messages + assistantToolCallMessage + toolResultMessages,
+            imageRequest,
+            imageRequest.messages + assistantToolCallMessage + toolResultMessages,
             streamingEnabled
         )
         streamAssistantTextResponse(
@@ -6228,7 +6246,8 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                     contextDecision = decision,
                     nativePdfs = frozen.nativePdfs,
                     commitContext = frozen.commitContext,
-                    recallDelivery = frozen.recallDelivery
+                    recallDelivery = frozen.recallDelivery,
+                    documentTurn = frozen.documentTurn
                 )
                 val hasFullImages = preparedRequest.first.second
 
@@ -7541,7 +7560,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                         // failing retry) falls through to the normal error
                         // funnel below.
                         if (toolsError !is CancellationException &&
-                            lastRegularRequestCarriedImageTools &&
+                            lastRegularRequestCarriedImageTools && !run.documentExchangeStarted &&
                             ToolSupportClassifier.isToolsNotSupportedError(toolsError.message)
                         ) {
                             // The first attempt was a real visible streamed
@@ -8097,6 +8116,8 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             null
         }
 
+        val documentTurn = prepareDocumentTurn(selectedModel, globalImagePreferences)
+        val regularTools = documentTurn?.append(imageTools, msgs) ?: imageTools
         var request = ChatCompletionRequest(
             model = ModelId(selectedModel),
             maxTokens = maximumResponseTokens,
@@ -8107,7 +8128,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             seed = seed,
             logitBias = logitBias,
             messages = msgs.toList(),
-            tools = imageTools
+            tools = regularTools
         )
         val payloadMessages = msgs.map { message ->
             val role = when (message.role) {
@@ -8129,6 +8150,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             presencePenalty = presencePenalty,
             seed = seed,
             logitBias = logitBias,
+            toolDefinitions = regularTools?.let { kotlinx.serialization.json.Json.encodeToString(it) },
             nativeDocuments = conversationProjection.nativePdfs.map { pdf ->
                 FrozenNativeDocumentPayload(
                     base64Characters = pdf.base64Data.length.toLong().takeIf { it > 0 } ?: ((pdf.originalByteSize + 2L) / 3L * 4L),
@@ -8164,7 +8186,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         ) + recallDelivery.references
         return FrozenRegularRequest(
             request, payload, activeMemoryReferences, conversationProjection.nativePdfs, commitContext,
-            if (effectiveSystemMessage.isNotEmpty()) 1 else 0, recallDelivery
+            if (effectiveSystemMessage.isNotEmpty()) 1 else 0, recallDelivery, documentTurn
         )
     }
     // streamOptions (include-usage) is beta-gated in the client library, like
@@ -8179,6 +8201,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         val preSendDeadline = PreSendDeadline.start(isHandsFreeEngaged(),
             processing = org.teslasoft.assistant.preferences.memory.MemoryConfiguration.read(this).processing.preSend)
         var recallContext = RecallContext()
+        var documentTurn = preparedTurn?.documentTurn.takeUnless { suppressImageTools }
         var recallDelivery = preparedTurn?.recallDelivery ?: LiveRecallDelivery()
         val streamingEnabled = preferences?.getStreaming() ?: true
         val legacyExperimental = preparedTurn == null && experimentalModeOn()
@@ -8222,7 +8245,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             chatCompletionRequest = if (suppressImageTools) {
                 rebuildRequestWithoutTools(
                     preparedTurn.request,
-                    preparedTurn.request.messages,
+                    preparedTurn.documentTurn?.withoutMetadata(preparedTurn.request.messages) ?: preparedTurn.request.messages,
                     streamingEnabled
                 )
             } else {
@@ -8506,6 +8529,8 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             null
         }
 
+        if (!suppressImageTools) documentTurn = prepareDocumentTurn(model, globalImagePreferences)
+        val legacyTools = documentTurn?.append(legacyPathImageTools, msgs) ?: legacyPathImageTools
         chatCompletionRequest = if (preferences?.getLogitBiasesConfigId() == null || preferences?.getLogitBiasesConfigId() == "null" || preferences?.getLogitBiasesConfigId() == "") {
             ChatCompletionRequest(
                 model = ModelId(model),
@@ -8517,7 +8542,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 seed = preferences!!.getSeed().takeIf { it.isNotEmpty() }?.toIntOrNull(),
                 logitBias = if (model.contains("gpt-5") || model.contains("o1") || model.contains("o3")) null else logitBiasPreferences?.getLogitBiasesMap(),
                 messages = msgs,
-                tools = legacyPathImageTools,
+                tools = legacyTools,
                 // Ask supported providers to include token usage in the stream
                 // for the Response Lifecycle Log; ignored where unsupported.
                 streamOptions = if (streamingEnabled) StreamOptions(includeUsage = true) else null
@@ -8532,7 +8557,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 presencePenalty = if (preferences!!.getPresencePenalty().toDouble() == 0.0) null else preferences!!.getPresencePenalty().toDouble(),
                 seed = preferences!!.getSeed().takeIf { it.isNotEmpty() }?.toIntOrNull(),
                 messages = msgs,
-                tools = legacyPathImageTools,
+                tools = legacyTools,
                 // Ask supported providers to include token usage in the stream
                 // for the Response Lifecycle Log; ignored where unsupported.
                 streamOptions = if (streamingEnabled) StreamOptions(includeUsage = true) else null
@@ -8590,9 +8615,19 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
 
         // §8 retry support: remembered so a failure of THIS request can be
         // judged as a tools rejection by the wrapper in generateResponse.
+        val authorization = documentTurn
+        if (authorization != null && (preferences?.getChatExperimentalMode() != false ||
+            !withContext(Dispatchers.IO) { authorization.valid(this@ChatSession, chatId) })) {
+            chatCompletionRequest = rebuildRequestWithoutTools(chatCompletionRequest,
+                authorization.withoutMetadata(chatCompletionRequest.messages), streamingEnabled)
+            documentTurn = null
+        }
+        replyRun.bindDocuments(documentTurn, chatCompletionRequest, ai, currentTurnNativePdfs)
         lastRegularRequestCarriedImageTools = chatCompletionRequest.tools != null
         replyRun.requestCarriedTools = chatCompletionRequest.tools != null
-        replyRun.toolTurnRequest = chatCompletionRequest
+        replyRun.toolTurnRequest = documentTurn?.let {
+            rebuildRequestWithoutTools(chatCompletionRequest, it.withoutMetadata(chatCompletionRequest.messages), streamingEnabled)
+        } ?: chatCompletionRequest
         replyRun.toolTurnRecallDelivery = recallDelivery
         replyRun.toolTurnStreaming = streamingEnabled
         replyRun.toolTurnMemoryReferences = activeMemoryReferences
@@ -8684,6 +8719,12 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         // §7: an actual tool call is the ONLY thing that triggers a second
         // conversation-model request. Ordinary text responses fall through
         // to the normal completion below with exactly one request made.
+        val documentOwner = replyRun
+        if (documentOwner.finishDocumentCalls()) {
+            if (documentOwner.handedOff || documentOwner.retired || turnFence.isStale()) throw CancellationException()
+            response = documentOwner.text
+            screen?.documentActions?.refresh()
+        }
         val assembledToolCalls = replyRun.toolCalls.assembled()
         if (assembledToolCalls.isNotEmpty()) {
             handleAssistantToolCalls(

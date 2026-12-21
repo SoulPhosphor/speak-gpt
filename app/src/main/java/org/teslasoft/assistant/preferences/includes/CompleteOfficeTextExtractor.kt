@@ -65,6 +65,28 @@ internal object CompleteOfficeTextExtractor {
         0xA1.toByte(), 0xB1.toByte(), 0x1A.toByte(), 0xE1.toByte()
     )
 
+    fun editableDocx(file: File, budget: ImportMemoryBudget, expansion: OfficeArchiveExpansionGuard): Pair<String, Boolean> {
+        require(encryptedContainerResult(file, budget) == null)
+        return ZipFile(file).use { zip ->
+            preflightArchive(zip, budget, expansion)
+            val main = requireNotNull(zip.getEntry(DOCX_DOCUMENT))
+            val output = BudgetedTextBuilder(budget)
+            val handler = EditableWordHandler { appendOutput(output, it, expansion) }
+            val total = XmlCharTotal(MAX_XML_CHARS_PER_PART)
+            try {
+                for (path in listOf("word/styles.xml", "word/numbering.xml", "word/_rels/document.xml.rels")) {
+                    val entry = zip.getEntry(path) ?: continue
+                    parseEntry(zip, entry, budget, expansion, MAX_XML_CHARS_PER_PART, total, handler)
+                }
+                parseEntry(zip, main, budget, expansion, MAX_XML_CHARS_PER_PART, total, handler)
+                output.finish() to handler.reduced
+            } catch (failure: Throwable) {
+                output.discard()
+                throw failure
+            }
+        }
+    }
+
     fun extractDocx(
         file: File,
         budget: ImportMemoryBudget,

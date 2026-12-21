@@ -24,7 +24,7 @@ import org.json.JSONObject
  * `document-includes-plan.md` for the current design.
  *
  * The ladder (heaviest to lightest) is FULL -> CONDENSED -> ARTIFACT, and it
- * only ever moves DOWN, by an explicit user action. Nothing automatic changes
+ * a condensed text document can be explicitly reattached. Nothing automatic changes
  * an include's form.
  *
  * One record carries two views of the same item, deliberately:
@@ -151,7 +151,25 @@ data class ChatInclude(
         pdfFallbackProvenance = null
     )
 
-    fun toJson(): JSONObject = JSONObject().apply {
+    fun canReattach() = form == IncludeForm.CONDENSED && !kind.isImage() &&
+        kind != IncludeKind.PDF && fullText.isNotBlank()
+
+    fun reattached(): ChatInclude {
+        require(canReattach())
+        return copy(form = IncludeForm.FULL, condensedText = null, artifactLine = null)
+    }
+
+    fun reminder(line: String?): ChatInclude = copy(
+        form = IncludeForm.ARTIFACT, artifactLine = line, fullText = "",
+        condensedText = null, sourceFingerprint = null, notice = IncludeNotice.None
+    ).withoutPdfBytes().withoutImageBytes()
+
+    private fun sanitized(): ChatInclude = if (form == IncludeForm.ARTIFACT && !kind.isImage() &&
+        kind != IncludeKind.PDF) reminder(artifactLine) else this
+
+    fun toJson(): JSONObject = sanitized().serialize()
+
+    private fun serialize(): JSONObject = JSONObject().apply {
         put(KEY_ID, id)
         put(KEY_NAME, fileName)
         put(KEY_KIND, kind.key)
@@ -231,7 +249,7 @@ data class ChatInclude(
                 pdfFallbackProvenance = PdfFallbackProvenance.fromKey(
                     o.optString(KEY_PDF_FALLBACK_PROVENANCE)
                 )
-            )
+            ).sanitized()
         }
 
         fun listToJson(items: List<ChatInclude>): String {

@@ -209,7 +209,13 @@ class MessageDeletionWiringContractTest {
         // The definition; on the chat screen two safe callers and the
         // no-carrier drop; with no screen open, the safe caller ending a reply,
         // the two safe callers ending a tool-call reply, and its no-carrier drop.
-        assertEquals(8, takers)
+        // Each document read must also settle its usage before the next request.
+        assertEquals(9, takers)
+        val exchange = runFunction("runDocumentCalls")
+        val receipt = exchange.indexOf(
+            "recordTakenUsageSafely(row, mirrorCompactMetadata = false) { listOfNotNull(completePendingUsageRecord()) }"
+        )
+        assertTrue(receipt in 0 until exchange.indexOf("startLifecycle("))
         assertTrue(run.contains("recordTakenUsageSafely(row) { listOfNotNull(completePendingUsageRecord()) }"))
         assertTrue(runFunction("finishToolCallsWithoutScreen").split("recordTakenUsageSafely(").size - 1 == 2)
         val safe = runFunction("recordTakenUsageSafely")

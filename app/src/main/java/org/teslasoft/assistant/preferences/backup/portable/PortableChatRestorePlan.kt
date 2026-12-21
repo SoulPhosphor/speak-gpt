@@ -1,5 +1,6 @@
 package org.teslasoft.assistant.preferences.backup.portable
 
+import org.teslasoft.assistant.preferences.documents.LocalDocuments
 import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONException
@@ -90,7 +91,7 @@ object PortableChatRestorePlan {
                 // the same recoverable conversation. Consolidate only when the
                 // shared ID-backed data agrees; divergent history/settings is
                 // genuinely ambiguous and remains a hard rejection.
-                if (previous.messagesJson != planned.messagesJson ||
+                if (previous.documents != planned.documents || previous.messagesJson != planned.messagesJson ||
                     previous.settings != planned.settings
                 ) {
                     return rejected(
@@ -176,7 +177,8 @@ object PortableChatRestorePlan {
                     messages.toString(),
                     messages.length(),
                     settings,
-                    historySaved = identity.historySaved
+                    historySaved = identity.historySaved,
+                    documents = identity.documents
                 ),
                 messageIds
             )
@@ -190,7 +192,8 @@ object PortableChatRestorePlan {
         class Ok(
             val declaredId: String,
             val listRow: LinkedHashMap<String, String>,
-            val historySaved: Boolean
+            val historySaved: Boolean,
+            val documents: String? = null
         ) : IdentityResult()
         class Rejected(val reason: Reason, val detail: String) : IdentityResult()
     }
@@ -221,6 +224,10 @@ object PortableChatRestorePlan {
             val key = keys.next()
             if (key.startsWith("list_")) listRow[key.removePrefix("list_")] = entry.optString(key)
         }
+        listRow.remove(LocalDocuments.OWNER)
+        val documents = try { ChatLogicalImportPlan.documentPayload(entry) } catch (_: Exception) {
+            return IdentityResult.Rejected(Reason.MALFORMED, "invalid editable documents")
+        }
         val sourceResolvedId = listRow["id"] ?: Hash.hash(listRow["name"].toString())
         if (sourceResolvedId != declaredId) {
             return IdentityResult.Rejected(
@@ -244,7 +251,7 @@ object PortableChatRestorePlan {
             }
             entry.getBoolean(HISTORY_SAVED_KEY)
         } else true
-        return IdentityResult.Ok(declaredId, listRow, historySaved)
+        return IdentityResult.Ok(declaredId, listRow, historySaved, documents)
     }
 
     /**

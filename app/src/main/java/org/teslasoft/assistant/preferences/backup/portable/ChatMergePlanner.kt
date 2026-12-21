@@ -94,6 +94,9 @@ object ChatMergePlanner {
                 else -> false
             }
             val choice = chatResolutions[source.chatId] ?: when {
+                // Chat timestamps cannot order independently edited documents,
+                // permission changes or deletion. Require an explicit decision.
+                existing.documents != source.documents -> null
                 options.keepBothWhenOlderHasMore && olderHasMore -> ChatResolution.KeepBoth
                 incomingChangedAt > currentChangedAt &&
                     (!olderHasMore || options.alwaysUseNewer) -> ChatResolution.UseIncoming
@@ -248,6 +251,7 @@ object ChatMergePlanner {
         backup: ChatLogicalImportPlan.ChatPlan
     ): Boolean = contentRow(current.listRow) == contentRow(backup.listRow) &&
         current.settings == backup.settings &&
+        current.documents == backup.documents &&
         current.messagesJson == backup.messagesJson
 
     internal fun timestamp(value: Any?): Long? = when (value) {

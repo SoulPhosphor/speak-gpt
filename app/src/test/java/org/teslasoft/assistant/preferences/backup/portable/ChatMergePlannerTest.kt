@@ -232,6 +232,19 @@ class ChatMergePlannerTest {
         folders: List<PortableChatRestorePlan.FolderPlan> = emptyList()
     ) = PortableChatRestorePlan.Plan(chats, folders)
 
+    @Test fun newerChatMessagesCannotSilentlyReplaceDifferentDocuments() {
+        val current = chat(chatId, "[]", mapOf("timestamp" to "100")).copy(documents = "local draft")
+        for (archive in listOf("older draft", null)) {
+            val incoming = chat(chatId, """[{"message":"newer"}]""",
+                mapOf("timestamp" to "200")).copy(documents = archive)
+            assertTrue(ChatMergePlanner.plan(plan(current), plan(incoming)) is ChatMergePlanner.Result.NeedsChatDecisions)
+            assertTrue(ChatMergePlanner.plan(plan(incoming), plan(current)) is ChatMergePlanner.Result.NeedsChatDecisions)
+            val result = ChatMergePlanner.plan(plan(current), plan(incoming),
+                chatResolutions = mapOf(chatId to ChatMergePlanner.ChatResolution.KeepBoth)) as ChatMergePlanner.Result.Ready
+            assertEquals(listOf("local draft", archive), result.plan.chats.map { it.documents })
+        }
+    }
+
     private fun plan(vararg chats: ChatLogicalImportPlan.ChatPlan) = plan(chats.toList())
 
     private fun chat(

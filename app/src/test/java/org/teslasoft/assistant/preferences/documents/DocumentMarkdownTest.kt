@@ -1,0 +1,139 @@
+package org.teslasoft.assistant.preferences.documents
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class DocumentMarkdownTest {
+    private fun parse(s: String) = DocumentMarkdown.parse(s)
+
+    @Test fun changeOnlyVisibleWordInsideFormatting() {
+        val s = "## **Wolf** {.center}\r\n\r\n- nested\r\n  - next\r\n\r\n" +
+            "| a | b |\n|:---|---:|\n| 🎵 | c |\n\n~~~md\n# code {.left}\n~~~\n\n\\* {x=y}"
+        val view = parse(s)
+        assertTrue(view.text.startsWith("Wolf\r\n"))
+        assertEquals(s.replace("Wolf", "Raven"), view.replace(0, 4, "Raven"))
+        assertEquals(s, view.replace(0, view.text.length, view.text))
+        assertEquals(s.replace("center", "right"), view.align(0, 0, DocumentAlignment.RIGHT))
+    }
+
+    @Test fun blockAttributesHaveExactOwners() {
+        val source = "# Meeting Notes {.center}\n\n**December** {.right}\n\n[Hello](https://test.invalid) {.justify}\n\nNext! {.left}"
+        val view = parse(source)
+        assertEquals("Meeting Notes\n\nDecember\n\nHello\n\nNext!", view.text)
+        assertEquals(listOf("CENTER","RIGHT","JUSTIFY","LEFT"), view.blocks.map { it.alignment?.name })
+        assertEquals(source.replace(" {.right}", ""), view.align(16, 16, null))
+        assertEquals(source.replace("justify", "left"), view.align(26, 26, DocumentAlignment.LEFT))
+    }
+
+    @Test fun unsupportedSyntaxAndCodeStayInert() {
+        val source = "~~~\ncode {.right}\n~~~\n\nLiteral {.other}\n\n`{.justify}`\n\n| A | B |\n|:---|---:|\n| a {.left} | b |"
+        assertTrue(parse(source).blocks.none { it.alignment != null })
+        assertEquals(source, parse(source).align(2, 2, DocumentAlignment.CENTER))
+    }
+
+    @Test fun toggleOnlyRequestedCharacters() {
+        for (format in InlineFormat.entries) {
+            val s = "A word here."
+            val result = parse(s).toggle(2, 6, format)
+            assertEquals(s, parse(result).text)
+            assertEquals(s, parse(result).toggle(2, 6, format))
+        }
+    }
+
+    @Test fun rejectStaleOverlappingAndBrokenUnicodeEdits() {
+        val source = "🐺abc"
+        val valid = SourceEdit(2, 4, "ab", "cd")
+        for (bad in listOf(SourceEdit(1,1,"","!"), SourceEdit(4,5,"x","!"), SourceEdit(3,4,"b","!"))) {
+            assertTrue(runCatching { DocumentMarkdown.apply(source, listOf(valid,bad)) }.isFailure)
+        }
+        assertEquals("🐺cdc", DocumentMarkdown.apply(source, listOf(valid)))
+    }
+
+    @Test fun splitJoinAndUndoPreserveNeighbor() {
+        val draft = DocumentDraft("abcd {.right}\n\nNext {.center}")
+        val split = draft.view().replace(2, 2, "\n")
+        assertEquals("ab {.right}\n\ncd {.right}\n\nNext {.center}", split)
+        draft.commit(0, split, 2, 4)
+        val left = draft.view().align(4, 4, DocumentAlignment.LEFT)
+        draft.commit(1, left, 4, 4)
+        assertEquals("abcd {.right}\n\nNext {.center}", draft.view().replace(2, 4, ""))
+        assertEquals(4, draft.undo())
+        assertEquals(split, draft.source)
+        assertEquals(4, draft.redo())
+        assertEquals(left, draft.source)
+        assertTrue(runCatching { draft.commit(0, "stale", 0, 0) }.isFailure)
+    }
+
+    @Test fun emptyParagraphCanCarryAlignment() {
+        val empty = parse("").align(0, 0, DocumentAlignment.JUSTIFY)
+        assertEquals("", parse(empty).text)
+        assertEquals("word {.justify}", parse(empty).replace(0, 0, "word"))
+    }
+
+    @Test fun textRemainsLiteralAndMarkdownExportsExactly() {
+        val text = "# hello\n\n*hi* {.left} [a](b) 🐺"
+        val source = DocumentMarkdown.literal(text)
+        assertEquals(text, parse(source).text)
+        for (ext in listOf("md","txt")) {
+            val output = java.io.ByteArrayOutputStream()
+            DocumentExport.write(source, ext, output)
+            assertEquals(if (ext == "md") source else text, output.toString("UTF-8"))
+        }
+    }
+
+    @Test fun listsAndQuotesHaveVisibleTextAndReversibleControls() {
+        val source = "1. One\n2. **Two**\n\n> Quote\n\n- Item"
+        val view = parse(source)
+        assertEquals("One\nTwo\n\nQuote\n\nItem", view.text)
+        assertEquals(listOf(BlockKind.NUMBER, BlockKind.NUMBER, BlockKind.QUOTE, BlockKind.BULLET),
+            view.blocks.map { it.kind })
+        assertEquals("One\n**Two**\n\n> Quote\n\n- Item", view.prefix(0, 7, "1. ", false))
+        assertEquals(source.replace("One","First"), view.replace(0,3,"First"))
+        val bytes = java.io.ByteArrayOutputStream()
+        DocumentExport.write(source, "txt", bytes)
+        assertEquals(source.replace("**",""), bytes.toString("UTF-8"))
+    }
+
+    @Test fun insertionAndSuperscriptStayDistinctFromLiteralPunctuation() {
+        val view = parse("++word++ and x^2^")
+        assertEquals("word and x2", view.text)
+        assertEquals(listOf(InlineFormat.INSERTED, InlineFormat.SUPERSCRIPT), view.spans.map { it.format })
+        assertEquals("x^2^", parse(DocumentMarkdown.literal("x^2^")).text)
+    }
+
+    @Test fun editOneTableCellWithoutChangingColumnsOrCaption() {
+        val source = "| Name | Size | Other |\n|:---|---:|:---:|\n| **Wolf** | 20 ||\n[Caption]"
+        val view = parse(source)
+        assertEquals("Name\tSize\tOther\nWolf\t20\nCaption", view.text)
+        val start = view.text.indexOf("Wolf")
+        assertEquals(source.replace("Wolf", "Fox"), view.replace(start, start + 4, "Fox"))
+        assertEquals(2, view.rows.last().cells.last().span)
+        assertEquals("right", view.rows.last().cells.last().alignment)
+        assertTrue(runCatching { view.replace(start, start + 6, "bad") }.isFailure)
+    }
+
+    @Test fun escapedPunctuationMovesWithItsVisibleCharacter() {
+        val view = parse("\\*abc")
+        assertEquals("abc", view.replace(0, 1, ""))
+        assertEquals("x\\*abc", view.replace(0, 0, "x"))
+        assertEquals("xabc", view.replace(0, 1, "x"))
+        val multiple = parse(DocumentMarkdown.literal("a*b.c!"))
+        assertEquals("aX\\!", multiple.replace(1, 5, "X"))
+        assertEquals("# abc", parse("# \\*abc").replace(0, 1, ""))
+        assertTrue(runCatching { parse("a**b**c").replace(0, 3, "x") }.isFailure)
+    }
+
+    @Test fun styleBeforeFirstKeystrokeKeepsMarkersOutsideTheText() {
+        for (marker in listOf("# ", "###### ", "- ", "1. ", "> ")) {
+            val heading = marker.startsWith("#")
+            val source = parse("").prefix(0, 0, marker, heading)
+            assertEquals(marker, source)
+            assertEquals("", parse(source).text)
+            val aligned = parse(source).align(0, 0, DocumentAlignment.CENTER)
+            val typed = parse(aligned).replace(0, 0, "Wolf")
+            assertEquals(marker + "Wolf {.center}", typed)
+            assertEquals("Wolf", parse(typed).text)
+            assertEquals("", parse(source).prefix(0, 0, if (heading) "" else marker, heading))
+        }
+    }
+}

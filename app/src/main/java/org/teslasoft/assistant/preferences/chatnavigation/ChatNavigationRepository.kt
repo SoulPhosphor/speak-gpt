@@ -7,6 +7,7 @@
 package org.teslasoft.assistant.preferences.chatnavigation
 
 import android.content.Context
+import org.teslasoft.assistant.preferences.documents.LocalDocuments
 import android.content.SharedPreferences
 import com.google.gson.Gson
 import com.google.gson.JsonArray
@@ -323,7 +324,20 @@ class ChatNavigationRepository internal constructor(
         val editor = chatListPreferences.edit()
             .putString("data", Gson().toJson(remainingChats))
         if (folderId != null) editor.putString(FOLDERS_KEY, encodeFolders(remainingFolders))
-        if (!editor.commit()) return@synchronized failure(ChatNavigationFailure.COMMIT_FAILED)
+        val keys = mutableSetOf("data")
+        if (folderId != null) keys.add(FOLDERS_KEY)
+        for (row in chats) {
+            val owner = row[LocalDocuments.OWNER] ?: continue
+            val id = ChatPreferences.storedChatId(row)
+            if (id !in chatIds) continue
+            val key = LocalDocuments.pendingKey(id)
+            if (chatListPreferences.contains(key)) return@synchronized unavailable()
+            editor.putString(key, owner)
+            keys.add(key)
+        }
+        if (!PreferenceCommitRollback.commit(chatListPreferences, editor, keys)) {
+            return@synchronized failure(ChatNavigationFailure.COMMIT_FAILED)
+        }
 
         // Presentation cleanup happens only after the durable organization
         // transaction. Failure here cannot resurrect or partially delete data.

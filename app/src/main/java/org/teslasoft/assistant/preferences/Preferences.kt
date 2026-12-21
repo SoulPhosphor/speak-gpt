@@ -637,6 +637,21 @@ class Preferences internal constructor(
         putGlobalBoolean("show_chat_memory_scan_status", state, true)
     }
 
+    fun getDocumentsEnabled(): Boolean = getGlobalBoolean("documents_enabled", false)
+    fun documentSettingsGeneration(): Long = gp.getLong("documents_generation", 0L)
+
+    private fun documentSetting(key: String, value: Boolean) = synchronized(gp) {
+        if (gp.getBoolean(key, false) != value) {
+            gp.edit().putBoolean(key, value).putLong("documents_generation", documentSettingsGeneration() + 1).apply()
+        }
+    }
+
+    fun setDocumentsEnabled(value: Boolean) = documentSetting("documents_enabled", value)
+    fun getAutomaticDocumentCreation() = getGlobalBoolean("documents_auto_create", false)
+    fun setAutomaticDocumentCreation(value: Boolean) = documentSetting("documents_auto_create", value)
+    fun getAutomaticDocumentEditing() = getGlobalBoolean("documents_auto_edit", false)
+    fun setAutomaticDocumentEditing(value: Boolean) = documentSetting("documents_auto_edit", value)
+
     /** Enable Model Settings (App Appearance). Off by default: no settings are
      *  saved per model and every chat starts from the API profile's defaults. */
     fun getModelSettingsEnabled(): Boolean =

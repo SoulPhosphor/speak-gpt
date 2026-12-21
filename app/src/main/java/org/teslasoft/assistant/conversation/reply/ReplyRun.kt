@@ -18,6 +18,18 @@ package org.teslasoft.assistant.conversation.reply
 
 import android.content.Context
 import android.util.Log
+import com.aallam.openai.api.chat.ChatCompletionRequest
+import com.aallam.openai.api.chat.ChatMessage
+import com.aallam.openai.api.chat.ChatRole
+import com.aallam.openai.api.chat.ToolCall
+import com.aallam.openai.api.chat.ToolId
+import com.aallam.openai.api.chat.FunctionCall
+import com.aallam.openai.client.OpenAI
+import kotlinx.coroutines.flow.collect
+import org.teslasoft.assistant.conversation.recall.LiveConversationRecall
+import org.teslasoft.assistant.preferences.documents.DocumentTools
+import org.teslasoft.assistant.preferences.documents.DocumentTurn
+import org.teslasoft.assistant.preferences.includes.NativePdfPayload
 import com.aallam.ktoken.Encoding
 import com.aallam.ktoken.Tokenizer
 import com.aallam.openai.api.logging.Logger
@@ -201,7 +213,125 @@ internal class ReplyRun(
         observed = value
     }
 
-    /** The current request's tool-call pieces as received so far. */
+    // Only the active reply may retain the request used for a private read.
+    @Volatile private var documentTurn: DocumentTurn? = null
+    private var documentRequest: ChatCompletionRequest? = null
+    private var documentClient: OpenAI? = null
+    private var documentPdfs: List<NativePdfPayload> = emptyList()
+    private val documentWork = org.teslasoft.assistant.preferences.documents.DocumentWork()
+
+    val documentExchangeStarted get() = documentWork.started
+
+    fun bindDocuments(turn: DocumentTurn?, request: ChatCompletionRequest, client: OpenAI?, pdfs: List<NativePdfPayload>) {
+        if (documentTurn !== turn) clearDocuments()
+        documentTurn = turn
+        if (turn != null) {
+            documentRequest = request
+            documentClient = client
+            documentPdfs = pdfs
+        }
+    }
+
+    private fun clearDocuments() {
+        documentTurn?.close()
+        documentTurn = null
+        documentRequest = null
+        documentClient = null
+        documentPdfs = emptyList()
+    }
+
+    // Called inside the SQL transaction too. Use the registry's own lock,
+    // avoiding the chat list lock held by backup while it reads documents.
+    private fun documentActive() = !ended && !retired && !userStopped && !fence.isStale() &&
+        state.chatPreferences?.getChatExperimentalMode() == false &&
+        ReplyRunRegistry.ownsRow(state.chatId, replyRowId, ownership)
+
+    // A single reply-owned job spans read, model continuation and commit. Closing
+    // the screen cancels its await, never the job or the already billed request.
+    suspend fun finishDocumentCalls(): Boolean {
+        if (!documentWork.started && toolCalls.assembled().none { it.name in DocumentTools.names }) return false
+        documentWork.await(scope, Dispatchers.Main + fence.element()) {
+            try {
+                runDocumentCalls()
+            } finally {
+                clearDocuments()
+            }
+        }
+        return true
+    }
+
+    private fun documentStatus(message: Int) {
+        toolCalls = StreamedToolCallAssembler()
+        replaceText(app.getString(message))
+        publishText(text)
+    }
+
+    private suspend fun runDocumentCalls() {
+        val turn = documentTurn ?: return documentStatus(R.string.doc_interrupted)
+        var request = documentRequest ?: return documentStatus(R.string.doc_interrupted)
+        val client = documentClient ?: return documentStatus(R.string.doc_interrupted)
+        while (documentActive()) {
+            val calls = toolCalls.assembled()
+            if (calls.none { it.name in DocumentTools.names }) return
+            val call = calls.singleOrNull()
+            if (call == null || !completedToolStream || !toolCalls.allNamed()) return documentStatus(R.string.doc_interrupted)
+            val result = try {
+                withContext(Dispatchers.IO) {
+                    turn.execute(app, state.chatId, call.id, call.name, call.arguments, ::documentActive)
+                }
+            } catch (cancel: CancellationException) { throw cancel }
+              catch (_: Exception) { return documentStatus(R.string.doc_interrupted) }
+            if (!documentActive()) throw CancellationException("Reply ended")
+            if (result == null) return documentStatus(R.string.doc_model_saved)
+            val id = ToolId(call.id ?: "document_call")
+            val assistant = ChatMessage(role = ChatRole.Assistant, content = text.ifEmpty { null },
+                toolCalls = listOf(ToolCall.Function(id = id, function = FunctionCall(call.name, call.arguments))))
+            val data = ChatMessage(role = ChatRole.Tool, content = result, toolCallId = id)
+            request = LiveConversationRecall.withMessages(request, request.messages + assistant + data)
+            val row = host.lastRow() ?: return
+            recordTakenUsageSafely(row, mirrorCompactMetadata = false) { listOfNotNull(completePendingUsageRecord()) }
+            val delivery = toolTurnRecallDelivery
+            if (delivery?.prompt != null) {
+                val history = host.conversationSnapshot().map { HashMap(it) }
+                val stripped = LiveConversationRecall.withMessages(request, delivery.withoutRecall(request.messages))
+                val valid = withContext(Dispatchers.IO) {
+                    LiveConversationRecall.validForSend(app, state.chatId, delivery, history) &&
+                        LiveConversationRecall.fits(stripped, delivery.prompt!!,
+                            state.endpoint?.takeIf { it.contextWindowModelId == request.model.id }?.contextWindowTokens,
+                            LiveConversationRecall.nativeDocuments(documentPdfs))
+                }
+                if (!valid) {
+                    request = stripped
+                    toolTurnRecallDelivery = null
+                }
+            }
+            startLifecycle(ResponseLifecycle.PHASE_TOOL_CONTINUATION, request.maxTokens, document = true)
+            val context = GenerationRequestContext(state.currentUsageAttempt, state.currentLifecycle, pricingCatalog,
+                documentPdfs, pricingCatalogEndpointFingerprint, messageId = replyRowId,
+                reasoningAccumulator = turnReasoning, reasoningObserved = turnReasoningObserved,
+                canDeliver = fence.deliveryGuard(), reasoningSink = ::deliverReasoning)
+            beginReceiving()
+            state.generationRequestActive = true
+            try {
+                val authorized = withContext(Dispatchers.IO + state.requestContext.asContextElement(context)) {
+                    if (!turn.valid(app, state.chatId) || !documentActive()) return@withContext false
+                    if (toolTurnStreaming) client.chatCompletions(request).collect { accept(ReplyPiece.of(it)) }
+                    else accept(ReplyPiece.of(client.chatCompletion(request)))
+                    true
+                }
+                if (!authorized) {
+                    finalizeLifecycleTerminal(ResponseLifecycle.Outcome.INCOMPLETE, "missing", true,
+                        ResponseLifecycle.Termination.STREAM_CLOSED, "Document access changed")
+                    return documentStatus(R.string.doc_interrupted)
+                }
+            } finally { state.generationRequestActive = false }
+            applyProviderWarnings(finalizeLifecycleSuccess())
+        }
+        throw CancellationException("Reply ended")
+    }
+
+    @Volatile var completedToolStream = false
+        private set
     @Volatile var toolCalls: StreamedToolCallAssembler = StreamedToolCallAssembler()
         private set
 
@@ -216,6 +346,9 @@ internal class ReplyRun(
             piece.finishReason, piece.id, piece.contentLength,
             piece.promptTokens, piece.completionTokens, piece.totalTokens
         )
+        if (piece.finishReason != null || piece.whole) {
+            completedToolStream = piece.finishReason in setOf("tool_calls", "stop", "function_call")
+        }
         piece.toolCalls.forEach { toolCalls.accept(it.index, it.id, it.name, it.arguments) }
         if (piece.whole) {
             replaceText(piece.content.orEmpty())
@@ -233,6 +366,7 @@ internal class ReplyRun(
     /** Starts a new request phase: no text or tool calls received yet. */
     private fun beginReceiving() {
         replaceText("")
+        completedToolStream = false
         toolCalls = StreamedToolCallAssembler()
     }
 
@@ -282,14 +416,17 @@ internal class ReplyRun(
     /** Begin recording one generation request when Response Lifecycle logging is
      *  on. A still-pending recorder (e.g. the §8 first attempt that is about to
      *  be retried) is closed first so its record is never dropped. */
-    internal suspend fun startLifecycle(phase: String, requestedMaxOutput: Int?) {
+    internal suspend fun startLifecycle(phase: String, requestedMaxOutput: Int?, document: Boolean = false) {
         // A reply retired by a message deletion never starts another request
         // phase, even if a setup step swallowed its cancellation.
         if (fence.isStale()) throw CancellationException("Retired by message deletion")
-        requireScreenRequestOwner()
-        dispatched = false
+        if (!document) {
+            requireScreenRequestOwner()
+            dispatched = false
+        }
         org.teslasoft.assistant.preferences.ChatHistoryWriteOrder.shared.awaitSaved(state.chatId)
-        requireScreenRequestOwner()
+        if (!document) requireScreenRequestOwner()
+        else if (!documentActive()) throw CancellationException("Document reply ended")
         if (fence.isStale()) throw CancellationException("Retired by message deletion")
         state.currentLifecycle?.let {
             if (!it.finalized) finalizeLifecycleTerminal(
@@ -1010,6 +1147,8 @@ internal class ReplyRun(
         get() = host.lastRow()?.let { org.teslasoft.assistant.preferences.MessageIdentity.idOf(it) }.orEmpty()
 
     private fun releaseRequestPayload() {
+        documentWork.cancel()
+        clearDocuments()
         toolTurnRequest = null
         toolTurnRecallDelivery = null
         toolTurnMemoryReferences = emptyList()
@@ -1054,6 +1193,7 @@ internal class ReplyRun(
     /** Stop: the request ends now; the text received so far is kept as stopped. */
     fun stopByUser() {
         userStopped = true
+        documentWork.cancel()
         requests.cancelCurrent()
     }
 
@@ -1062,6 +1202,7 @@ internal class ReplyRun(
         retired = true
         detachScreen()
         host.released()
+        documentWork.cancel()
         requests.cancelCurrent()
     }
 
@@ -1114,10 +1255,23 @@ internal class ReplyRun(
     }
 
     private suspend fun finishCompleted() {
-        val diagnostics = finalizeLifecycleSuccess()
-        if (retired || fence.isStale()) return
-        applyProviderWarnings(diagnostics)
+        // An exchange already started on screen owns its continuation receipts.
+        if (!documentWork.started) {
+            val diagnostics = finalizeLifecycleSuccess()
+            if (retired || fence.isStale()) return
+            applyProviderWarnings(diagnostics)
+        }
         if (requestCarriedTools) recordChatToolCapability(host.model, org.teslasoft.assistant.imagegen.ToolCapability.SUPPORTED)
+        try {
+            finishDocumentCalls()
+        } catch (cancel: CancellationException) {
+            if (!retired && !fence.isStale()) finishStopped()
+            return
+        } catch (failure: Exception) {
+            finishFailed(failure)
+            return
+        }
+        if (retired || fence.isStale()) return
         val calls = toolCalls.assembled()
         if (calls.isNotEmpty()) {
             finishToolCallsWithoutScreen(calls)

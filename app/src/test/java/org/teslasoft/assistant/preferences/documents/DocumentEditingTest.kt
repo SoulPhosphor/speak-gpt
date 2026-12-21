@@ -1,0 +1,81 @@
+package org.teslasoft.assistant.preferences.documents
+
+import kotlinx.coroutines.*
+import org.junit.Assert.*
+import org.junit.Test
+import kotlin.coroutines.EmptyCoroutineContext
+
+class DocumentEditingTest {
+    @Test fun closingScreenDuringReadDoesNotRestartOrCancelEdit() = runBlocking {
+        val work = DocumentWork()
+        val received = CompletableDeferred<Unit>()
+        val allowSave = CompletableDeferred<Unit>()
+        var reads = 0
+        var saves = 0
+        val owner = this
+        val screen = launch {
+            work.await(owner, EmptyCoroutineContext) {
+                reads++
+                received.complete(Unit)
+                allowSave.await()
+                saves++
+            }
+        }
+        received.await()
+        screen.cancelAndJoin()
+        allowSave.complete(Unit)
+        work.await(owner, EmptyCoroutineContext) { error("repeated after handoff") }
+        work.await(owner, EmptyCoroutineContext) { error("repeated after reopening") }
+        assertEquals(1, reads)
+        assertEquals(1, saves)
+    }
+
+    @Test fun stopEndsWaitingEditAndReleasesOnlyItsOwnDocument() = runBlocking {
+        val a = DocumentEditing.Key("chat", "a")
+        val b = a.copy(id = "b")
+        val first = Any()
+        val second = Any()
+        val owner = this
+        val work = DocumentWork()
+        val started = CompletableDeferred<Unit>()
+        try {
+            assertTrue(DocumentEditing.acquire(b, second))
+            val waiting = launch {
+                work.await(owner, EmptyCoroutineContext) {
+                    try {
+                        assertTrue(DocumentEditing.acquire(a, first))
+                        started.complete(Unit)
+                        awaitCancellation()
+                    } finally { DocumentEditing.release(first) }
+                }
+            }
+            started.await()
+            assertFalse(DocumentEditing.acquire(a, second))
+            work.cancel()
+            waiting.join()
+            assertFalse(a in DocumentEditing.busy.value)
+            assertTrue(DocumentEditing.canWrite(b, second))
+        } finally { DocumentEditing.release(second) }
+    }
+
+    @Test fun unsavedDraftSurvivesRotationAndBlocksOnlyMatchingWrite() {
+        val key = DocumentEditing.Key("a", "document")
+        val other = key.copy(chat = "b")
+        val editor = Any()
+        val turn = Any()
+        try {
+            DocumentEditing.draft(key, editor, true)
+            assertTrue(DocumentEditing.acquire(key, turn))
+            assertTrue(DocumentEditing.acquire(other, turn))
+            assertFalse(DocumentEditing.canWrite(key, turn))
+            assertTrue(DocumentEditing.canWrite(other, turn))
+            DocumentEditing.draft(key, editor, false)
+            assertTrue(DocumentEditing.canWrite(key, turn))
+            DocumentEditing.release(turn)
+            assertFalse(DocumentEditing.canWrite(key, turn))
+        } finally {
+            DocumentEditing.draft(key, editor, false)
+            DocumentEditing.release(turn)
+        }
+    }
+}

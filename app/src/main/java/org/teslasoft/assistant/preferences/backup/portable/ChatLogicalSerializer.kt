@@ -16,6 +16,8 @@
 
 package org.teslasoft.assistant.preferences.backup.portable
 
+import org.teslasoft.assistant.preferences.documents.LocalDocuments
+import org.teslasoft.assistant.preferences.documents.DocumentArchive
 import org.teslasoft.assistant.preferences.damaged.DamagedChatOperation
 import android.content.Context
 import com.google.gson.Gson
@@ -157,7 +159,14 @@ object ChatLogicalSerializer {
                 // app had, not an invented one.
                 obj.put("name", storedName ?: JSONObject.NULL)
                 obj.put("chat_id", chatId)
+                (chat[LocalDocuments.OWNER] as? String)?.let { owner ->
+                    val snapshot = try { LocalDocuments.backup(context, owner) } catch (_: Exception) {
+                        return Result.Unavailable(FailureCategory.HISTORY)
+                    }
+                    if (snapshot != null) obj.put(DocumentArchive.KEY, snapshot)
+                }
                 for ((key, value) in chat) {
+                    if (key == LocalDocuments.OWNER) continue
                     if (key != "name" && key != "first_message") obj.put("list_$key", value)
                 }
                 val storedModifiedAt = try {
