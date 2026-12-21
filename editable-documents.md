@@ -83,6 +83,17 @@ Verify the path before coding. On `main`, [ChatActivity.openDocumentPicker](app/
 - Preserve the established attachment behavior for DOC by extracting full plain text. For direct **Import Document**, capture whatever formatting the reader reliably supports into the same extended Markdown format used for DOCX. If conversion would silently drop material content, report it and leave the original untouched.
 - Test real DOC fixtures supplied as `.doc` with `application/msword` and generic MIME, DOCX controls, corrupted and protected inputs, and a Google-native file. Verify the selected DOC arrives as an ordinary attachment, becomes model-facing text, can be condensed and removed, and directly imports as a formatted editable document. Do not infer DOC support from a picker entry or a DOCX test.
 
+#### Free DOC and ODT Reader Options
+
+Use only libraries that are free to ship in the app. Do not add a trial or paid runtime. DOC and ODT need different readers if we stay with the currently identified free libraries.
+
+- **DOC** is binary Word. Apache POI's HWPF is the free Java reader candidate. [POI documents HWPF](https://poi.apache.org/components/document/), and a [community Android sample](https://github.com/centic9/poi-on-android) shows POI integration but demonstrates DOCX rather than verifying DOC support. Confirm a real DOC fixture, Android build, memory use and the formatting API in the production implementation.
+- **ODT** uses OpenDocument. [ODF Toolkit's ODFDOM](https://odftoolkit.org/odfdom/) is a free Java reader candidate. Its site lists a Xerces XML parser dependency. Confirm Android compatibility, memory use and access to paragraph and character styles. Its old Simple API is deprecated and must not be the basis for new work.
+- [Aspose.Words for Android](https://docs.aspose.com/words/java/aspose-words-for-android-via-java-features/) advertises DOC and ODT in one library. Its [evaluation restrictions and paid licensing](https://docs.aspose.com/words/java/licensing/) conflict with the owner's free-library requirement. Do not integrate it.
+- Keep Flexmark for the document's extended Markdown representation. It is not a DOC or ODT importer. The same formatted Markdown source and editor can be fed by separate importers. Do not claim that ODT support exists until a real importer passes Android and round-trip tests. ODT is a future format unless explicitly scheduled into this release.
+
+**Separate licensing concern.** The repository's current `LICENSE.md` is Apache License 2.0. That license permits others to redistribute copies commercially. Free dependencies do not impose a ban on selling the app. Changing distribution rights for the owner's original work requires a deliberate, separately reviewed licensing decision, including checking upstream and contributor rights. Do not relabel the existing Apache-licensed code or imply that adding a dependency changes its license.
+
 #### Extend the Existing Word Reader
 
 Start with [CompleteOfficeTextExtractor.extractDocx](app/src/main/java/org/teslasoft/assistant/preferences/includes/CompleteOfficeTextExtractor.kt). The existing reader already opens the Word archive, checks expansion limits and streams the main document through an XML parser. Its `WordHandler` extracts text, tabs and breaks, trims some whitespace and collapses repeated blank lines. By the time it returns a string, the styles and some spacing are gone.
