@@ -60,6 +60,27 @@ class CompleteOfficeTextExtractorTest {
         }
     }
 
+    @Test fun editableWordPreservesStyleOverridesWithoutChangingOrdinaryChat() {
+        val file = File.createTempFile("editable-", ".docx")
+        try {
+            ZipOutputStream(file.outputStream()).use { zip ->
+                zip.add("word/styles.xml", """<styles xmlns="urn:test">
+                    <style styleId="Base"><pPr><jc val="center"/></pPr><rPr><b/></rPr></style>
+                    <style styleId="Child"><basedOn val="Base"/></style></styles>""")
+                zip.add("word/document.xml", """<document xmlns="urn:test"><body>
+                    <p><pPr><pStyle val="Child"/></pPr><r><t>Title</t></r></p>
+                    <p><pPr><pStyle val="Child"/><jc val="left"/></pPr>
+                    <r><rPr><b val="0"/></rPr><t>Plain</t></r></p></body></document>""")
+            }
+            fun budget() = ImportMemoryBudget.forTest(32000000L)
+            fun guard() = OfficeArchiveExpansionGuard(file.length(), 256000000L)
+            val result = CompleteOfficeTextExtractor.editableDocx(file, budget(), guard())
+            org.junit.Assert.assertEquals("**Title** {.center}\n\nPlain {.left}", result.first)
+            val ordinary = CompleteOfficeTextExtractor.extractDocx(file, budget(), guard())
+            org.junit.Assert.assertEquals("Title\nPlain", (ordinary as CompleteOfficeTextExtractor.Result.Success).text)
+        } finally { file.delete() }
+    }
+
     private fun workbook(relationships: Map<String, String>): File {
         val file = File.createTempFile("complete-workbook-", ".xlsx")
         ZipOutputStream(file.outputStream()).use { zip ->

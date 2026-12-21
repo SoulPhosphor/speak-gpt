@@ -303,6 +303,41 @@ object DocumentImporter {
         }
     }
 
+    internal data class EditableCopy(val title: String, val markdown: String, val reduced: Boolean)
+
+    internal fun editableCopy(context: Context, uri: Uri): EditableCopy {
+        val admission = ImportMemoryBudget.admission()
+        require(admission.canBegin)
+        val budget = ImportMemoryBudget.fromAdmission(admission)
+        val storage = ImportStorageGuard(context.cacheDir)
+        val mime = context.contentResolver.getType(uri)
+        val export = if (GoogleExport.isSupportedNative(mime)) {
+            requireNotNull(GoogleExport.chooseExport(mime, context.contentResolver.getStreamTypes(uri, "*/*")))
+        } else null
+        val name = displayNameSafely(context, uri)
+        val filename = export?.let { GoogleExport.exportedFileName(name, it) } ?: name
+        val ext = filename.substringAfterLast('.', "").lowercase()
+        require(ext in setOf("txt", "md", "markdown", "docx"))
+        val kind = kindFromMime(mime)
+        require(export != null || kind == null || kind == IncludeKind.fromFileName(filename) ||
+            (kind == IncludeKind.TXT && ext in setOf("md", "markdown")))
+        val copied = copySourceToPrivateFile(context, uri, export, filename, storage, budget)
+        require(copied is SourceCopy.Success)
+        try {
+            val title = filename.substringBeforeLast('.')
+            if (ext == "docx") {
+                val guard = OfficeArchiveExpansionGuard(copied.bytes, storage.snapshot().maximumExpandedBytes)
+                val (source, loss) = CompleteOfficeTextExtractor.editableDocx(copied.file, budget, guard)
+                return EditableCopy(title, source, loss)
+            }
+            val text = requireNotNull(decodeCompleteText(copied.file, budget))
+            val source = if (ext == "txt") org.teslasoft.assistant.preferences.documents.DocumentMarkdown.literal(text) else text
+            return EditableCopy(title, source, false)
+        } finally {
+            copied.file.delete()
+        }
+    }
+
     private sealed class SourceCopy {
         data class Success(val file: File, val bytes: Long) : SourceCopy()
         data class Failure(val result: Result) : SourceCopy()

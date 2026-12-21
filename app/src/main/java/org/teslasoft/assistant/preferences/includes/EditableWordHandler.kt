@@ -1,0 +1,168 @@
+package org.teslasoft.assistant.preferences.includes
+
+import org.teslasoft.assistant.preferences.documents.DocumentMarkdown
+import org.xml.sax.Attributes
+import org.xml.sax.helpers.DefaultHandler
+
+/** Streams Word parts in dependency order. No relationship is dereferenced. */
+internal class EditableWordHandler(private val write: (String) -> Unit) : DefaultHandler() {
+    private val styles = mutableMapOf<String, MutableMap<String, String>>()
+    private val defaults = mutableMapOf<String, String>()
+    private val links = mutableMapOf<String, String>()
+    private val numbering = mutableMapOf<String, String>()
+    private val formats = mutableMapOf<Pair<String, String>, String>()
+    private var abstractId = ""
+    private var numId = ""
+    private var level = ""
+    private var style: MutableMap<String, String>? = null
+    private var defaultStyle = ""
+    private val paragraph = mutableMapOf<String, String>()
+    private val run = mutableMapOf<String, String>()
+    private var properties: MutableMap<String, String>? = null
+    private var reading = false
+    private var started = false
+    private var link: String? = null
+    private var inRun = false
+    private var table = false
+    private var firstRow = true
+    private var columns = 0
+    private var firstBlock = true
+    var reduced = false
+        private set
+
+    private fun applyStyle(id: String, target: MutableMap<String, String>) {
+        val seen = hashSetOf<String>()
+        var current = id
+        val chain = mutableListOf<Map<String,String>>()
+        while (current.isNotEmpty()) {
+            if (!seen.add(current) || chain.size >= 64) { reduced = true; break }
+            val entry = styles[current] ?: break
+            chain.add(entry)
+            current = entry["basedOn"].orEmpty()
+        }
+        chain.asReversed().forEach { target.putAll(it) }
+    }
+
+    private fun resolved(): MutableMap<String, String> {
+        val values = defaults.toMutableMap()
+        applyStyle(defaultStyle, values)
+        applyStyle(paragraph["pStyle"].orEmpty(), values)
+        values.putAll(paragraph)
+        applyStyle(run["rStyle"].orEmpty(), values)
+        values.putAll(run)
+        return values
+    }
+
+    private fun begin() {
+        if (started) return
+        started = true
+        if (!firstBlock && !table) write("\n\n")
+        firstBlock = false
+        val p = resolved()
+        val heading = p["outlineLvl"]?.toIntOrNull()?.plus(1)
+            ?: p["pStyle"]?.lowercase()?.removePrefix("heading")?.toIntOrNull()
+        if (heading != null && heading in 1..6) write("#".repeat(heading) + " ")
+        val number = p["numId"]
+        if (number != null && number != "0") {
+            val depth = p["ilvl"] ?: "0"
+            write("    ".repeat(depth.toIntOrNull()?.coerceIn(0, 8) ?: 0))
+            write(if (formats[numbering[number].orEmpty() to depth] == "bullet") "- " else "1. ")
+        }
+    }
+
+    private val content = StringBuilder()
+    override fun startElement(uri: String?, local: String, qName: String?, a: Attributes) {
+        fun attr(key: String): String? = (0 until a.length).firstOrNull { a.getLocalName(it) == key }
+            ?.let { a.getValue(it) }
+        val v = attr("val") ?: "1"
+        when (local) {
+            "Relationship" -> {
+                val url = attr("Target").orEmpty()
+                if (attr("Type")?.endsWith("/hyperlink") == true &&
+                    (url.startsWith("https://") || url.startsWith("http://")) &&
+                    url.none { it.isWhitespace() || it in "()<>\\" }
+                ) links[attr("Id").orEmpty()] = url
+            }
+            "abstractNum" -> abstractId = attr("abstractNumId").orEmpty()
+            "lvl" -> level = attr("ilvl").orEmpty()
+            "numFmt" -> formats[abstractId to level] = v
+            "num" -> numId = attr("numId").orEmpty()
+            "abstractNumId" -> numbering[numId] = v
+            "style" -> {
+                val id = attr("styleId").orEmpty()
+                style = styles.getOrPut(id) { mutableMapOf() }
+                if (attr("type") == "paragraph" && attr("default") == "1") defaultStyle = id
+            }
+            "basedOn" -> style?.put(local, v)
+            "docDefaults" -> style = defaults
+            "p" -> { paragraph.clear(); run.clear(); started = false }
+            "r" -> { run.clear(); inRun = true; content.clear() }
+            "pPr", "rPr" -> properties = style ?: if (inRun) run else paragraph
+            "pStyle", "rStyle", "jc", "b", "i", "strike", "numId", "ilvl", "outlineLvl" -> properties?.put(local, v)
+            "t" -> reading = inRun
+            "tab" -> if (inRun) content.append('\t')
+            "br", "cr" -> if (inRun) content.append("  \n")
+            "hyperlink" -> {
+                begin()
+                link = links[attr("id")]
+                if (link != null) write("[") else reduced = true
+            }
+            "tbl" -> {
+                require(!table)
+                if (!firstBlock) write("\n\n")
+                firstBlock = false
+                table = true
+                firstRow = true
+            }
+            "tr" -> { columns = 0; write("|") }
+            "tc" -> { columns++; write(" ") }
+            "drawing", "pict", "object", "u", "highlight", "footnoteReference", "vMerge", "gridSpan" -> reduced = true
+        }
+    }
+
+    override fun characters(ch: CharArray, start: Int, length: Int) {
+        if (reading) content.append(ch, start, length)
+    }
+
+    override fun endElement(uri: String?, local: String, qName: String?) {
+        when (local) {
+            "style", "docDefaults" -> style = null
+            "pPr", "rPr" -> properties = null
+            "t" -> reading = false
+            "hyperlink" -> { link?.let { write("]($it)") }; link = null }
+            "r" -> {
+                inRun = false
+                if (content.isEmpty()) return
+                begin()
+                val p = resolved()
+                val raw = content.toString()
+                fun on(key: String) = p[key]?.lowercase() !in listOf(null, "0", "false", "off")
+                val mark = (if (on("strike")) "~~" else "") +
+                    (if (on("b")) "**" else "") + (if (on("i")) "*" else "")
+                if (mark.isEmpty() || raw.isBlank()) write(DocumentMarkdown.literal(raw))
+                else {
+                    write(raw.takeWhile { it.isWhitespace() })
+                    write(mark + DocumentMarkdown.literal(raw.trim()) + mark.reversed())
+                    write(raw.takeLastWhile { it.isWhitespace() })
+                }
+            }
+            "p" -> {
+                run.clear()
+                begin()
+                if (!table) when (resolved()["jc"]) {
+                    "left", "start" -> write(" {.left}")
+                    "right", "end" -> write(" {.right}")
+                    "center" -> write(" {.center}")
+                    "both" -> write(" {.justify}")
+                }
+            }
+            "tc" -> write(" |")
+            "tr" -> {
+                if (firstRow) write("\n|" + " --- |".repeat(columns))
+                firstRow = false
+                write("\n")
+            }
+            "tbl" -> table = false
+        }
+    }
+}
