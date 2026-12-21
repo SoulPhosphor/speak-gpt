@@ -7,7 +7,6 @@ import org.teslasoft.assistant.preferences.ChatPreferences
 import org.teslasoft.assistant.preferences.ChatSetSourceGeneration
 import org.teslasoft.assistant.preferences.Preferences
 import org.teslasoft.assistant.preferences.chatnavigation.ChatNavigationRepository
-import org.teslasoft.assistant.ui.activities.refreshStyles
 import org.teslasoft.assistant.ui.activities.render
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -34,7 +33,7 @@ class EditableDocumentStoreTest {
         val field = empty.render()
         field.append("First words")
         val typed = DocumentMarkdown.parse(empty.replace(0, 0, field.toString()))
-        typed.refreshStyles(field)
+        assertEquals(typed.text, field.toString())
         assertEquals("First words", field.toString())
         assertTrue(field.getSpans(0, field.length, RelativeSizeSpan::class.java).single().sizeChange > 1f)
         val next = DocumentMarkdown.parse(typed.prefix(0, field.length, "## ", true)).render()

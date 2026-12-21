@@ -8,6 +8,7 @@ The implementation branch `feature/local-editable-documents` starts at `a9701fd9
 
 - A document can belong to a pending chat before the first message. Sending promotes its owner with the chat. Switching away prompts Save or Discard. Save uses the first imported title or Empty Document Chat. Discard removes only that pending chat’s documents.
 - Keep the full assistant message through reads, continuations and writes. Check both success and interrupted calls, including when the screen closes.
+- Keystrokes record changed ranges. Android draws the text and maintains heading spans. A pause only separates undo groups when another edit arrives. Save and formatting commands resolve pending ranges against Markdown.
 - Test typing with pauses, heading selection before and after typing, and reopening saved text with the minified beta.
 
 **Implemented on this branch**

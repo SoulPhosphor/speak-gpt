@@ -71,6 +71,13 @@ internal object DocumentMarkdown {
         require(invalid.isEmpty()) { "Conflicting paragraph alignment" }
     }
 
+    fun validateParsed(before: MarkdownView, after: MarkdownView) {
+        if (after.conflicts.isEmpty()) return
+        val invalid = after.conflicts.toMutableList()
+        for (existing in before.conflicts) invalid.remove(existing)
+        require(invalid.isEmpty()) { "Conflicting paragraph alignment" }
+    }
+
     private val alignmentToken = Regex("""(?:^|[ {])\.(left|center|right|justify)(?=[ }])""")
 
     // A newly styled, still-empty block can lack a Flexmark paragraph.
@@ -276,12 +283,15 @@ internal class MarkdownView(
     private fun change(start: Int, end: Int, value: String) =
         SourceEdit(start, end, source.substring(start, end), value)
 
-    fun replace(from: Int, until: Int, value: String): String {
+    fun replace(from: Int, until: Int, value: String): String =
+        DocumentMarkdown.apply(source, replacement(from, until, value))
+
+    fun replacement(from: Int, until: Int, value: String): List<SourceEdit> {
         require(from <= until)
-        if (text.substring(from, until) == value) return source
+        if (text.substring(from, until) == value) return emptyList()
         if (text.isEmpty() && blocks.size == 1 && value != "\n") {
             val at = blocks.single().contentEnd
-            return source.replaceRange(at, at, value)
+            return listOf(change(at, at, value))
         }
         val row = rows.firstOrNull { from in visual(it.start)..visual(it.end) }
         if (row != null) {
@@ -291,7 +301,7 @@ internal class MarkdownView(
                 else original(from, true).coerceAtMost(cell.end)
             val end = if (from == until) start else original(until, false)
             require(editableRange(start, end, until - from))
-            return DocumentMarkdown.apply(source, listOf(change(start, end, value.replace("|", "\\|"))))
+            return listOf(change(start, end, value.replace("|", "\\|")))
         }
         val owner = blocks.singleOrNull { from in visual(it.start)..visual(it.contentEnd) }
         if (owner != null && from == until && value == "\n") {
@@ -302,15 +312,14 @@ internal class MarkdownView(
             require(active.all { it.format != null })
             val close = active.asReversed().joinToString("") { source.substring(it.contentEnd, it.end) }
             val open = active.joinToString("") { source.substring(it.start, it.content) }
-            return source.replaceRange(at, at, close + suffix + lineBreak + lineBreak + open)
+            return listOf(change(at, at, close + suffix + lineBreak + lineBreak + open))
         }
         if (owner != null && value.isEmpty() && from == visual(owner.contentEnd) &&
             text.substring(from, until) in listOf("\n\n", "\r\n\r\n")) {
             val next = blocks.singleOrNull { visual(it.start) == until && it.level == 0 }
             if (next != null) {
                 val suffix = source.substring(owner.contentEnd, owner.end)
-                return source.replaceRange(next.contentEnd, next.end, suffix)
-                    .removeRange(owner.contentEnd, next.start)
+                return listOf(change(owner.contentEnd, next.start, ""), change(next.contentEnd, next.end, suffix))
             }
         }
         val start = if (from == until && blocks.any { visual(it.contentEnd) == from })
@@ -318,7 +327,7 @@ internal class MarkdownView(
         val end = if (from == until) start else original(until, false)
         // Never silently consume hidden syntax in an edit spanning distinct runs.
         require(editableRange(start, end, until - from))
-        return DocumentMarkdown.apply(source, listOf(change(start, end, value)))
+        return listOf(change(start, end, value))
     }
 
     fun selected(from: Int, until: Int) = blocks.filter {

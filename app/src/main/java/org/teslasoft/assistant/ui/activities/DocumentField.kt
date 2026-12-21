@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Typeface
 import android.text.Layout
 import android.text.SpannableStringBuilder
-import android.text.Spannable
 import android.text.Spanned
 import android.text.style.*
 import android.util.AttributeSet
@@ -22,23 +21,6 @@ class DocumentField(context: Context, attrs: AttributeSet) : AppCompatEditText(c
 
 internal fun MarkdownView.render(): SpannableStringBuilder {
     val result = SpannableStringBuilder(text)
-    applyStyles(result)
-    return result
-}
-
-internal fun MarkdownView.refreshStyles(result: Spannable) {
-    if (result.length != text.length) return
-    for (style in result.getSpans(0, result.length, Any::class.java)) {
-        if (result.getSpanFlags(style) and Spanned.SPAN_COMPOSING != 0) continue
-        if (style is RelativeSizeSpan || style is StyleSpan || style is StrikethroughSpan ||
-            style is UnderlineSpan || style is SuperscriptSpan || style is TypefaceSpan ||
-            style is BulletSpan || style is QuoteSpan || style is NumberMargin ||
-            style is AlignmentSpan.Standard) result.removeSpan(style)
-    }
-    applyStyles(result)
-}
-
-private fun MarkdownView.applyStyles(result: Spannable) {
     fun span(style: Any, from: Int, end: Int) {
         if (visual(from) < visual(end)) result.setSpan(style, visual(from), visual(end), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     }
@@ -61,8 +43,12 @@ private fun MarkdownView.applyStyles(result: Spannable) {
             null -> Unit
         }
         if (block.level > 0) {
-            span(RelativeSizeSpan(1.8f - block.level * .12f), block.start, block.contentEnd)
-            span(StyleSpan(Typeface.BOLD), block.start, block.contentEnd)
+            // Inclusive boundaries let Android style the very first letter and
+            // subsequent insertions without resetting text or the composing region.
+            val start = visual(block.start)
+            val end = visual(block.contentEnd)
+            result.setSpan(RelativeSizeSpan(1.8f - block.level * .12f), start, end, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+            result.setSpan(StyleSpan(Typeface.BOLD), start, end, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
         }
         val alignment = when (block.alignment) {
             DocumentAlignment.CENTER -> Layout.Alignment.ALIGN_CENTER
@@ -71,6 +57,7 @@ private fun MarkdownView.applyStyles(result: Spannable) {
         }
         span(AlignmentSpan.Standard(alignment), block.start, block.contentEnd)
     }
+    return result
 }
 
 private class NumberMargin(private val number: String) : LeadingMarginSpan {

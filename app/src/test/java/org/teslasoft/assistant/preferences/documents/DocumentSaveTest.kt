@@ -24,13 +24,13 @@ class DocumentSaveTest {
             }
         }
         started.await()
-        state.pending = "third"
+        state.pending = PendingTyping().apply { change(0, 6, "third") }
         screen.cancelAndJoin()
         finish.complete(true)
         state.awaitSave()
         assertEquals(2L, state.item.revision)
         assertEquals("second", state.saved)
-        assertEquals("third", state.pending)
+        assertEquals("third", state.pending?.visible("second"))
         assertFalse(state.save(null, retained) { revision, _ -> assertEquals(2L, revision); false })
         assertEquals(2L, state.item.revision)
     }

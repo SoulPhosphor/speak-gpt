@@ -6,6 +6,55 @@ import org.junit.Test
 class DocumentMarkdownTest {
     private fun parse(s: String) = DocumentMarkdown.parse(s)
 
+    @Test fun undoAndRedoOperateOnTypingGroupsWithoutRebuildingTheDocument() {
+        val edits = TypingHistory()
+        val text = StringBuilder("abC")
+        edits.record(0, "", "a", 0)
+        edits.record(1, "", "b", 10)
+        edits.record(2, "", "C", 900)
+        fun replay(forward: Boolean) = edits.replay(forward) { start, count, value ->
+            text.replace(start, start + count, value)
+        }
+        replay(false)
+        assertEquals("ab", text.toString())
+        replay(false)
+        assertEquals("", text.toString())
+        replay(true)
+        assertEquals("ab", text.toString())
+        replay(true)
+        assertEquals("abC", text.toString())
+    }
+
+    @Test fun editsStayLocalAndSurviveCompositionAcrossMultipleRanges() {
+        val original = "a".repeat(100000) + " tail"
+        val pending = PendingTyping()
+        repeat(1000) { pending.change(50000 + it, 0, "x") }
+        assertEquals(1, pending.snapshot().size)
+        assertEquals(1000, pending.snapshot().single().replacement.length)
+        pending.change(50000, 1000, "")
+        assertTrue(pending.empty)
+        val random = kotlin.random.Random(92)
+        val base = original.takeLast(100)
+        var expected = base
+        repeat(2000) {
+            val start = random.nextInt(expected.length + 1)
+            val end = (start + random.nextInt(5)).coerceAtMost(expected.length)
+            val insert = "wolf".take(random.nextInt(5))
+            pending.change(start, end - start, insert)
+            expected = expected.replaceRange(start, end, insert)
+            assertEquals(expected, pending.visible(base))
+        }
+    }
+
+    @Test fun editsOnBothSidesOfBoldKeepTheMiddleIntact() {
+        val original = parse("first **middle** last")
+        val pending = PendingTyping()
+        pending.change(0, 5, "beginning")
+        pending.change(17, 4, "end")
+        val edits = pending.snapshot().flatMap { original.replacement(it.from, it.until, it.replacement) }
+        assertEquals("beginning **middle** end", DocumentMarkdown.apply(original.source, edits))
+    }
+
     @Test fun typingPausesAndChangingHeadingKeepEveryWord() {
         val draft = DocumentDraft("")
         for (word in listOf("First", " words", " here", ".")) {
