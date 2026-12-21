@@ -53,6 +53,7 @@ internal class DocumentTurn private constructor(
             require(capabilities.create && args.keys.all { it == "title" || it == "markdown" })
             val source = args.string("markdown")
             require(source.isNotBlank())
+            DocumentMarkdown.validateChange("", source)
             val title = if ("title" in args) args.string("title") else ""
             check(LocalDocuments.create(context, settings, chat, generation, source, DocumentAuthor.MODEL,
                 title, allowed) is DocumentCreation.Saved)
@@ -164,7 +165,7 @@ internal class DocumentPassages {
                 SourceEdit(start, end, expected, replacement)
             }
         }
-        return DocumentMarkdown.apply(source, edits)
+        return DocumentMarkdown.apply(source, edits).also { DocumentMarkdown.validateChange(source, it) }
     }
 
     companion object {

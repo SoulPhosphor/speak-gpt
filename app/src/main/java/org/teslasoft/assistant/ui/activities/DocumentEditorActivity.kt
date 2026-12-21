@@ -94,8 +94,12 @@ class DocumentEditorActivity : FragmentActivity() {
                 state.draft = DocumentDraft(source)
             }
             view = withContext(Dispatchers.Default) { state.draft.view() }
-            flush()
-            paint(state.cursor)
+            if (flush()) paint(state.cursor) else {
+                // Keep a still-unmapped edit visible after recreation, including
+                // a selection spanning protected syntax. Undo can discard it.
+                field.setText(state.pending.orEmpty())
+                field.setSelection(state.cursor.coerceIn(0, field.length()))
+            }
             header()
             field.isEnabled = true
             bindToolbar()
@@ -202,7 +206,11 @@ class DocumentEditorActivity : FragmentActivity() {
             val insertion = latest.substring(prefix, latest.length - suffix)
             val typed = if (marker.isEmpty() || insertion.isBlank()) insertion
                 else marker + insertion + marker.reversed()
-            runCatching { previous.replace(prefix, old.length - suffix, typed) }.getOrNull()
+            runCatching {
+                previous.replace(prefix, old.length - suffix, typed).also {
+                    if ('{' in insertion || '}' in insertion) DocumentMarkdown.validateChange(previous.source, it)
+                }
+            }.getOrNull()
         }
         if (state.pending !== latest) return false
         if (next == null) {
@@ -221,8 +229,13 @@ class DocumentEditorActivity : FragmentActivity() {
     private fun command(operation: (Int, Int) -> String) = runAction {
         if (!flush()) return@runAction
         val (start, end) = bounds()
-        val next = try { operation(start, end) }
+        val next = try {
+            withContext(Dispatchers.Default) {
+                operation(start, end).also { if (it != view.source) DocumentMarkdown.validateChange(view.source, it) }
+            }
+        }
         catch (_: IllegalArgumentException) { toast(R.string.doc_unsupported); return@runAction }
+        if (state.pending != null) return@runAction
         state.draft.commit(state.draft.generation, next, start, end)
         paint(start, end)
     }

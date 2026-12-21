@@ -317,10 +317,7 @@ object DocumentImporter {
         val name = displayNameSafely(context, uri)
         val filename = export?.let { GoogleExport.exportedFileName(name, it) } ?: name
         val ext = filename.substringAfterLast('.', "").lowercase()
-        require(ext in setOf("txt", "md", "markdown", "docx"))
-        val kind = kindFromMime(mime)
-        require(export != null || kind == null || kind == IncludeKind.fromFileName(filename) ||
-            (kind == IncludeKind.TXT && ext in setOf("md", "markdown")))
+        require(org.teslasoft.assistant.preferences.documents.EditableFormats.accepts(ext, export?.mimeType ?: mime))
         val copied = copySourceToPrivateFile(context, uri, export, filename, storage, budget)
         require(copied is SourceCopy.Success)
         try {

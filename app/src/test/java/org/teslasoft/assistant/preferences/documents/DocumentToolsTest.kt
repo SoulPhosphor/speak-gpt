@@ -52,4 +52,21 @@ class DocumentToolsTest {
         assertTrue(runCatching { scoped.apply(source.replace("Wolf","Dog"),changes) }.isFailure)
         assertTrue(runCatching { scoped.apply(source,JsonArray(changes + changes)) }.isFailure)
     }
+
+    @Test fun changeOnlyAlignmentWhilePreservingOtherBlocksAndCode() {
+        val source = "# Meeting Notes {.center}\n\nDecember 20, 2026 {.right}\n\n" +
+            "The committee met to review the proposal. {.justify}\n\nNext Steps {.left}"
+        val target = DocumentPassages()
+        target.read(source, 5, 1)
+        val alignment = Json.parseToJsonElement(
+            """[{"passage":"p5","expected":"committee","alignment":"right"}]"""
+        ).jsonArray
+        assertEquals(source.replace("justify", "right"), target.apply(source, alignment))
+        val broken = Json.parseToJsonElement(
+            """[{"passage":"p5","expected":"proposal.","replacement":"proposal. {.center}"}]"""
+        ).jsonArray
+        assertTrue(runCatching { target.apply(source, broken) }.isFailure)
+        DocumentMarkdown.validateChange("", "~~~\nExample {.center} {.right}\n~~~")
+        DocumentMarkdown.validateChange("", "Literal `{.left} {.center}`")
+    }
 }

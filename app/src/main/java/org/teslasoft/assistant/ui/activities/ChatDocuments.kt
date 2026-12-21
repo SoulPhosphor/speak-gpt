@@ -48,8 +48,7 @@ internal class ChatDocuments(private val screen: ChatActivity) {
                 if (id == R.id.action_doc_create) create(target, null)
                 else {
                     pending = target
-                    picker.launch(arrayOf("text/plain", "text/markdown", "text/x-markdown",
-                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"))
+                    picker.launch(EditableFormats.pickerTypes)
                 }
             }
         }

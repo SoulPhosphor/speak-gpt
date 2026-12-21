@@ -59,12 +59,24 @@ internal object DocumentMarkdown {
         }
     }
 
+    // Only inspect parsed attribute nodes. Code and escaped examples are data.
+    // Existing unsupported syntax can still round-trip on unrelated edits.
+    fun validateChange(before: String, after: String) {
+        val invalid = parse(after).conflicts.toMutableList()
+        if (invalid.isEmpty()) return
+        if (before.isNotEmpty()) for (existing in parse(before).conflicts) invalid.remove(existing)
+        require(invalid.isEmpty()) { "Conflicting paragraph alignment" }
+    }
+
+    private val alignmentToken = Regex("""(?:^|[ {])\.(left|center|right|justify)(?=[ }])""")
+
     fun parse(source: String): MarkdownView {
         val root = parser.parse(source)
         val hidden = mutableListOf<IntRange>()
         val spans = mutableListOf<MarkdownSpan>()
         val blocks = mutableListOf<MarkdownBlock>()
         val rows = mutableListOf<MarkdownRow>()
+        val conflicts = mutableListOf<String>()
         val tabs = mutableSetOf<Int>()
         fun hide(start: Int, end: Int) {
             if (end > start) hidden.add(start until end)
@@ -114,6 +126,10 @@ internal object DocumentMarkdown {
                     hide(start, if (hasTitle) heading.text.startOffset else end)
                     hide(end, node.endOffset)
                 }
+                val attrs = node.children.filterIsInstance<AttributesNode>()
+                if (attrs.sumOf { alignmentToken.findAll(it.chars.toString()).count() } > 1) {
+                    conflicts.add(source.substring(start, end))
+                }
                 val last = node.lastChild as? AttributesNode
                 val alignment = last?.takeIf {
                     it.endOffset == end && it.startOffset > 0 && source[it.startOffset - 1] == ' '
@@ -157,7 +173,7 @@ internal object DocumentMarkdown {
             spans.add(MarkdownSpan(node.startOffset, text.startOffset, text.endOffset, node.endOffset,
                 format, (node as? Link)?.url?.toString(), node is Code))
         }
-        return MarkdownView(source, hidden, spans, blocks, rows, tabs)
+        return MarkdownView(source, hidden, spans, blocks, rows, tabs, conflicts)
     }
 }
 
@@ -180,7 +196,7 @@ internal data class MarkdownBlock(
  * original source, including the exact delimiter chosen by the writer. */
 internal class MarkdownView(
     val source: String, hidden: List<IntRange>, val spans: List<MarkdownSpan>, val blocks: List<MarkdownBlock>,
-    val rows: List<MarkdownRow>, tabs: Set<Int>
+    val rows: List<MarkdownRow>, tabs: Set<Int>, val conflicts: List<String>
 ) {
     private val offsets = IntArray(source.length + 1)
     val text = buildString {
