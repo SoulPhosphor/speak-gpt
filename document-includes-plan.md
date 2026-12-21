@@ -1,13 +1,11 @@
 # Document & Image Includes — Build Plan
 
 
-## Planned Document Conversion and Reattachment
+## Planned Document Import and Attachment Cleanup
 
-Follow [Import and Convert Attachments](editable-documents.md#import-and-convert-attachments) for the new sent-item actions. The attachment behavior below describes the earlier workflow. The linked plan governs formatting retention, conversion and reattachment when that work is implemented.
+Follow [Ordinary Chat Attachments](editable-documents.md#ordinary-chat-attachments) for the changes to sent document menus and storage. **Import Document** creates an editable document from the user’s selected file. Conversion from chat history is deferred. Keep ordinary text extraction and existing PDF delivery separate.
 
-- **Convert to Artifact** creates a separate editable document from retained TXT, Markdown or DOCX content, including after condensation or removal. The short reminder called an artifact in this file remains a bookmark.
-- **Reattach to Chat** restores an existing sent attachment to full form when its complete payload is still available. Keep **Edit** reachable on removed rows. Preserve image cleanup and offer image reattachment only with a valid retained reference and readable bytes.
-- Keep the formatting source local and separate from the text sent to the model. Preserve existing PDF chat delivery.
+**Condense** preserves full document text for **Reattach to Chat**. **Remove** clears attachment content and retains only the short reminder and necessary history metadata. The term artifact below refers to that reminder. Preserve image cleanup.
 
 ## Current PDF Delivery
 
@@ -416,7 +414,7 @@ dialog containing the approved error descriptor.
   `PerChatSettingKeys` (test-enforced). Rename safety goes through the
   existing wholesale-copy rename transaction — no hand-maintained copy
   blocks.
-- The existing text importer retains extracted text after deleting its temporary copy. For eligible new uploads, follow the [formatting source rules](editable-documents.md#preserve-formatting-before-extraction-discards-it) so an editable copy can still be created later.
+- Ordinary text-based attachments keep extracted text until removal. Clear all local attachment content on **Remove**, including the full text behind a condensed document. See [Ordinary Chat Attachments](editable-documents.md#ordinary-chat-attachments).
 - Image bytes persist on disk (per-chat content-hash files) as long as the
   image is in FULL form. Reducing or removing the image deletes the on-disk
   bytes; only the AI-written text description or artifact line survives.
