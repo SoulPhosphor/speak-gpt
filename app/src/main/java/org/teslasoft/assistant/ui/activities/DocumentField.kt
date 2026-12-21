@@ -29,11 +29,19 @@ internal fun MarkdownView.render(): SpannableStringBuilder {
             InlineFormat.BOLD -> StyleSpan(Typeface.BOLD)
             InlineFormat.ITALIC -> StyleSpan(Typeface.ITALIC)
             InlineFormat.STRIKE -> StrikethroughSpan()
+            InlineFormat.INSERTED -> UnderlineSpan()
+            InlineFormat.SUPERSCRIPT -> SuperscriptSpan()
             null -> if (item.code) TypefaceSpan("monospace") else UnderlineSpan()
         }
         span(style, item.content, item.contentEnd)
     }
     for (block in blocks) {
+        when (block.kind) {
+            BlockKind.BULLET -> span(BulletSpan(12), block.start, block.contentEnd)
+            BlockKind.QUOTE -> span(QuoteSpan(), block.start, block.contentEnd)
+            BlockKind.NUMBER -> span(NumberMargin(block.prefix.trim()), block.start, block.contentEnd)
+            null -> Unit
+        }
         if (block.level > 0) {
             span(RelativeSizeSpan(1.8f - block.level * .12f), block.start, block.contentEnd)
             span(StyleSpan(Typeface.BOLD), block.start, block.contentEnd)
@@ -46,4 +54,13 @@ internal fun MarkdownView.render(): SpannableStringBuilder {
         span(AlignmentSpan.Standard(alignment), block.start, block.contentEnd)
     }
     return result
+}
+
+private class NumberMargin(private val number: String) : LeadingMarginSpan {
+    override fun getLeadingMargin(first: Boolean) = 64
+    override fun drawLeadingMargin(canvas: android.graphics.Canvas, paint: android.graphics.Paint,
+        x: Int, dir: Int, top: Int, baseline: Int, bottom: Int, text: CharSequence,
+        start: Int, end: Int, first: Boolean, layout: Layout?) {
+        if (first) canvas.drawText(number, x.toFloat(), baseline.toFloat(), paint)
+    }
 }

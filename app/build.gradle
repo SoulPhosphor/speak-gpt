@@ -203,7 +203,7 @@ dependencies {
     // Documents keep the original source. Chat rendering stays on Markwon.
     def flexmarkVersion = '0.64.8'
     ['flexmark', 'flexmark-ext-attributes', 'flexmark-ext-tables',
-     'flexmark-ext-gfm-strikethrough', 'flexmark-ext-gfm-tasklist'].each { module ->
+     'flexmark-ext-gfm-strikethrough', 'flexmark-ext-gfm-tasklist', 'flexmark-ext-ins', 'flexmark-ext-superscript'].each { module ->
         implementation "com.vladsch.flexmark:$module:$flexmarkVersion"
     }
     implementation 'io.noties.markwon:core:4.6.2'

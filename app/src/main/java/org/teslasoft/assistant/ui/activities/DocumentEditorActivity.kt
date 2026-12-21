@@ -166,6 +166,16 @@ class DocumentEditorActivity : FragmentActivity() {
     private fun selection() {
         val (start, end) = bounds()
         val blocks = view.selected(start, end)
+        fun selected(id: Int, condition: (MarkdownBlock) -> Boolean) {
+            findViewById<View>(id).isSelected = blocks.isNotEmpty() && blocks.all(condition)
+        }
+        selected(R.id.document_format_list) { it.kind == BlockKind.BULLET }
+        selected(R.id.document_format_list_ordered) { it.kind == BlockKind.NUMBER }
+        selected(R.id.document_format_quote) { it.kind == BlockKind.QUOTE }
+        selected(R.id.document_format_type) { it.level > 0 && it.level == blocks.first().level }
+        findViewById<View>(R.id.document_format_link).isSelected = view.spans.any {
+            it.link != null && view.visual(it.content) <= start && view.visual(it.contentEnd) >= end
+        }
         alignments.forEach { (button, value) ->
             findViewById<View>(button).isSelected = blocks.isNotEmpty() &&
                 blocks.all { (it.alignment ?: DocumentAlignment.LEFT) == value }
@@ -233,7 +243,12 @@ class DocumentEditorActivity : FragmentActivity() {
             command { start, end -> view.align(start, end, alignment) }
         } }
         bind(R.id.document_format_undo_2) { runAction {
-            if (flush()) state.draft.undo()?.let { paint(it) }
+            if (!flush()) {
+                refresh?.cancel()
+                state.pending = null
+                pendingFormats.clear()
+                paint(state.cursor)
+            } else state.draft.undo()?.let { paint(it) }
         } }
         bind(R.id.document_format_redo_2) { runAction {
             if (flush()) state.draft.redo()?.let { paint(it) }

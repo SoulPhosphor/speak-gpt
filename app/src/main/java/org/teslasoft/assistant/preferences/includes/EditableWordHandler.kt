@@ -98,7 +98,7 @@ internal class EditableWordHandler(private val write: (String) -> Unit) : Defaul
             "p" -> { paragraph.clear(); run.clear(); started = false }
             "r" -> { run.clear(); inRun = true; content.clear() }
             "pPr", "rPr" -> properties = style ?: if (inRun) run else paragraph
-            "pStyle", "rStyle", "jc", "b", "i", "strike", "numId", "ilvl", "outlineLvl" -> properties?.put(local, v)
+            "pStyle", "rStyle", "jc", "b", "i", "strike", "vertAlign", "numId", "ilvl", "outlineLvl" -> properties?.put(local, v)
             "t" -> reading = inRun
             "tab" -> if (inRun) content.append('\t')
             "br", "cr" -> if (inRun) content.append("  \n")
@@ -137,7 +137,8 @@ internal class EditableWordHandler(private val write: (String) -> Unit) : Defaul
                 val p = resolved()
                 val raw = content.toString()
                 fun on(key: String) = p[key]?.lowercase() !in listOf(null, "0", "false", "off")
-                val mark = (if (on("strike")) "~~" else "") +
+                val mark = (if (p["vertAlign"] == "superscript") "^" else "") +
+                    (if (on("strike")) "~~" else "") +
                     (if (on("b")) "**" else "") + (if (on("i")) "*" else "")
                 if (mark.isEmpty() || raw.isBlank()) write(DocumentMarkdown.literal(raw))
                 else {

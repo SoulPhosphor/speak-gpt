@@ -80,4 +80,24 @@ class DocumentMarkdownTest {
             assertEquals(if (ext == "md") source else text, output.toString("UTF-8"))
         }
     }
+
+    @Test fun listsAndQuotesHaveVisibleTextAndReversibleControls() {
+        val source = "1. One\n2. **Two**\n\n> Quote\n\n- Item"
+        val view = parse(source)
+        assertEquals("One\nTwo\n\nQuote\n\nItem", view.text)
+        assertEquals(listOf(BlockKind.NUMBER, BlockKind.NUMBER, BlockKind.QUOTE, BlockKind.BULLET),
+            view.blocks.map { it.kind })
+        assertEquals("One\n**Two**\n\n> Quote\n\n- Item", view.prefix(0, 7, "1. ", false))
+        assertEquals(source.replace("One","First"), view.replace(0,3,"First"))
+        val bytes = java.io.ByteArrayOutputStream()
+        DocumentExport.write(source, "txt", bytes)
+        assertEquals(source.replace("**",""), bytes.toString("UTF-8"))
+    }
+
+    @Test fun insertionAndSuperscriptStayDistinctFromLiteralPunctuation() {
+        val view = parse("++word++ and x^2^")
+        assertEquals("word and x2", view.text)
+        assertEquals(listOf(InlineFormat.INSERTED, InlineFormat.SUPERSCRIPT), view.spans.map { it.format })
+        assertEquals("x^2^", parse(DocumentMarkdown.literal("x^2^")).text)
+    }
 }

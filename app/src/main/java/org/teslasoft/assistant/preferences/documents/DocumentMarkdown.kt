@@ -8,6 +8,10 @@ import com.vladsch.flexmark.ext.gfm.strikethrough.StrikethroughExtension
 import com.vladsch.flexmark.ext.gfm.tasklist.TaskListExtension
 import com.vladsch.flexmark.ext.tables.TablesExtension
 import com.vladsch.flexmark.parser.Parser
+import com.vladsch.flexmark.ext.ins.Ins
+import com.vladsch.flexmark.ext.ins.InsExtension
+import com.vladsch.flexmark.ext.superscript.Superscript
+import com.vladsch.flexmark.ext.superscript.SuperscriptExtension
 
 internal enum class DocumentAlignment {
     LEFT, CENTER, RIGHT, JUSTIFY;
@@ -15,7 +19,7 @@ internal enum class DocumentAlignment {
 }
 
 internal enum class InlineFormat(val marker: String) {
-    BOLD("**"), ITALIC("*"), STRIKE("~~")
+    BOLD("**"), ITALIC("*"), STRIKE("~~"), INSERTED("++"), SUPERSCRIPT("^")
 }
 
 /** Offsets are half-open UTF-16 ranges, as in Android's Editable and Flexmark. */
@@ -25,7 +29,7 @@ internal object DocumentMarkdown {
     private val parser by lazy {
         Parser.builder().extensions(listOf(
             AttributesExtension.create(), TablesExtension.create(), TaskListExtension.create(),
-            StrikethroughExtension.create()
+            StrikethroughExtension.create(), InsExtension.create(), SuperscriptExtension.create()
         )).build()
     }
 
@@ -50,7 +54,7 @@ internal object DocumentMarkdown {
 
     fun literal(text: String): String = buildString {
         for (c in text) {
-            if (c in "\\`*_{}[]<>()#+-.!|~>=") append('\\')
+            if (c in "\\`*_{}[]<>()#+-.!|~>=^") append('\\')
             append(c)
         }
     }
@@ -67,10 +71,20 @@ internal object DocumentMarkdown {
             if (node is Heading || node is Paragraph) {
                 val heading = node as? Heading
                 val start = node.startOffset
-                var end = heading?.text?.endOffset ?: node.endOffset
+                val line = source.lastIndexOf('\n', start - 1) + 1
+                val prefix = source.substring(line, start)
+                val kind = when {
+                    node.parent is BulletListItem && prefix.trim() in listOf("-", "*", "+") -> BlockKind.BULLET
+                    node.parent is OrderedListItem && prefix.trim().matches(Regex("[0-9]+[.)]")) -> BlockKind.NUMBER
+                    node.parent is BlockQuote && prefix.trim() == ">" -> BlockKind.QUOTE
+                    else -> null
+                }
+                if (kind != null) hide(line, start)
+                val hasTitle = heading != null && heading.text.isNotEmpty()
+                var end = if (hasTitle) checkNotNull(heading).text.endOffset else node.endOffset
                 while (end > start && source[end - 1] in "\r\n") end--
                 if (heading != null) {
-                    hide(start, heading.text.startOffset)
+                    hide(start, if (hasTitle) heading.text.startOffset else end)
                     hide(end, node.endOffset)
                 }
                 val last = node.lastChild as? AttributesNode
@@ -79,12 +93,13 @@ internal object DocumentMarkdown {
                 }?.let { attr -> DocumentAlignment.entries.find { it.attribute == attr.chars.toString() } }
                 val contentEnd = if (alignment == null) end else checkNotNull(last).startOffset - 1
                 hide(contentEnd, end)
-                blocks.add(MarkdownBlock(minOf(start, contentEnd), contentEnd, end, heading?.level ?: 0, alignment))
+                blocks.add(MarkdownBlock(minOf(start, contentEnd), contentEnd, end, heading?.level ?: 0, alignment,
+                    kind, if (kind == null) "" else prefix, node.parent?.parent?.startOffset ?: 0))
             }
             if (node is Text && node.parent !is Code) {
                 var i = node.startOffset
                 while (i + 1 < node.endOffset) {
-                    if (source[i] == '\\' && source[i + 1] in "\\`*_{}[]<>()#+-.!|~>=") {
+                    if (source[i] == '\\' && source[i + 1] in "\\`*_{}[]<>()#+-.!|~>=^") {
                         hide(i, i + 1)
                         i++
                     }
@@ -95,12 +110,16 @@ internal object DocumentMarkdown {
                 is StrongEmphasis -> InlineFormat.BOLD
                 is Emphasis -> InlineFormat.ITALIC
                 is Strikethrough -> InlineFormat.STRIKE
+                is Ins -> InlineFormat.INSERTED
+                is Superscript -> InlineFormat.SUPERSCRIPT
                 else -> null
             }
             val text = when (node) {
                 is StrongEmphasis -> node.text
                 is Emphasis -> node.text
                 is Strikethrough -> node.text
+                is Ins -> node.text
+                is Superscript -> node.text
                 is Link -> node.text
                 is Code -> node.text
                 else -> continue
@@ -120,8 +139,11 @@ internal data class MarkdownSpan(
     val format: InlineFormat?, val link: String?, val code: Boolean
 )
 
+internal enum class BlockKind { BULLET, NUMBER, QUOTE }
+
 internal data class MarkdownBlock(
-    val start: Int, val contentEnd: Int, val end: Int, val level: Int, val alignment: DocumentAlignment?
+    val start: Int, val contentEnd: Int, val end: Int, val level: Int, val alignment: DocumentAlignment?,
+    val kind: BlockKind?, val prefix: String, val group: Int
 )
 
 /** One immutable visual projection. Hidden punctuation always belongs to the
@@ -221,7 +243,21 @@ internal class MarkdownView(
 }
 
 internal fun MarkdownView.prefix(from: Int, until: Int, marker: String, heading: Boolean): String {
-    val lines = selected(from, until).map { source.lastIndexOf('\n', it.start - 1) + 1 }.distinct()
+    val targets = selected(from, until)
+    if (!heading) {
+        val requested = when (marker) {
+            "> " -> BlockKind.QUOTE
+            "1. " -> BlockKind.NUMBER
+            else -> BlockKind.BULLET
+        }
+        val remove = targets.all { it.kind == requested }
+        return DocumentMarkdown.apply(source, targets.mapIndexed { index, block ->
+            val start = block.start - block.prefix.length
+            val new = if (remove) "" else if (requested == BlockKind.NUMBER) "${index + 1}. " else marker
+            SourceEdit(start, block.start, block.prefix, block.prefix.takeWhile { it.isWhitespace() } + new)
+        })
+    }
+    val lines = targets.map { it.start }.distinct()
     val edits = lines.map { start ->
         val old = if (heading) Regex("^#{1,6} ").find(source.substring(start, minOf(start + 7, source.length)))?.value.orEmpty()
             else if (source.startsWith(marker, start)) marker else ""

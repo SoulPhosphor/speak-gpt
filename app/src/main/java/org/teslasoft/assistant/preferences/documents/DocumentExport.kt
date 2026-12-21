@@ -8,7 +8,20 @@ internal object DocumentExport {
     fun write(source: String, format: String, output: OutputStream) {
         when (format) {
             "md" -> output.write(source.toByteArray())
-            "txt" -> output.write(DocumentMarkdown.parse(source).text.toByteArray())
+            "txt" -> {
+                val view = DocumentMarkdown.parse(source)
+                val plain = buildString {
+                    var last = 0
+                    for (block in view.blocks) if (block.kind != null) {
+                        val at = view.visual(block.start)
+                        append(view.text, last, at)
+                        append(block.prefix)
+                        last = at
+                    }
+                    append(view.text, last, view.text.length)
+                }
+                output.write(plain.toByteArray())
+            }
             "docx" -> word(DocumentMarkdown.parse(source), output)
             else -> error("Unknown document format")
         }
@@ -35,6 +48,7 @@ internal object DocumentExport {
                 <Default Extension="xml" ContentType="application/xml"/>
                 <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
                 <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
+                <Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/>
                 </Types>""")
             part("_rels/.rels", """<Relationships xmlns="$PACKAGE"><Relationship Id="rId1" Type="$REL/officeDocument" Target="word/document.xml"/></Relationships>""")
             val styles = (1..6).joinToString("") { level ->
@@ -43,6 +57,22 @@ internal object DocumentExport {
                     <w:rPr><w:b/><w:sz w:val="${40-level*3}"/></w:rPr></w:style>"""
             }
             part("word/styles.xml", """<w:styles xmlns:w="$WORD"><w:style w:type="paragraph" w:styleId="Normal" w:default="1"><w:name w:val="Normal"/></w:style>$styles</w:styles>""")
+            val lists = view.blocks.filter { it.kind == BlockKind.NUMBER || it.kind == BlockKind.BULLET }
+                .distinctBy { it.group }
+            val numbers = lists.mapIndexed { index, block -> block.group to index + 1 }.toMap()
+            val definitions = lists.mapIndexed { index, block ->
+                val ordered = block.kind == BlockKind.NUMBER
+                val first = if (ordered) block.prefix.trim().dropLast(1).toIntOrNull() ?: 1 else 1
+                val style = if (ordered) "decimal" else "bullet"
+                val label = if (ordered) "%1." else "•"
+                """<w:abstractNum w:abstractNumId="$index"><w:lvl w:ilvl="0"><w:start w:val="$first"/>
+                    <w:numFmt w:val="$style"/><w:lvlText w:val="$label"/>
+                    <w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr></w:lvl></w:abstractNum>"""
+            }.joinToString("")
+            val instances = lists.indices.joinToString("") {
+                """<w:num w:numId="${it + 1}"><w:abstractNumId w:val="$it"/></w:num>"""
+            }
+            part("word/numbering.xml", """<w:numbering xmlns:w="$WORD">$definitions$instances</w:numbering>""")
             val links = mutableListOf<String>()
             zip.putNextEntry(ZipEntry("word/document.xml"))
             writer.write("""<w:document xmlns:w="$WORD" xmlns:r="$REL"><w:body>""")
@@ -57,6 +87,10 @@ internal object DocumentExport {
                 val block = blocks[start]
                 writer.write("<w:p><w:pPr>")
                 if (block != null && block.level > 0) writer.write("""<w:pStyle w:val="Heading${block.level}"/>""")
+                if (block?.kind == BlockKind.QUOTE) writer.write("""<w:ind w:left="720"/>""")
+                if (block != null && (block.kind == BlockKind.NUMBER || block.kind == BlockKind.BULLET)) {
+                    writer.write("""<w:numPr><w:ilvl w:val="0"/><w:numId w:val="${numbers.getValue(block.group)}"/></w:numPr>""")
+                }
                 block?.alignment?.let {
                     val value = if (it == DocumentAlignment.JUSTIFY) "both" else it.name.lowercase()
                     writer.write("""<w:jc w:val="$value"/>""")
@@ -79,6 +113,8 @@ internal object DocumentExport {
                     if (active.any { it.format == InlineFormat.BOLD }) writer.write("<w:b/>")
                     if (active.any { it.format == InlineFormat.ITALIC }) writer.write("<w:i/>")
                     if (active.any { it.format == InlineFormat.STRIKE }) writer.write("<w:strike/>")
+                    if (active.any { it.format == InlineFormat.INSERTED }) writer.write("""<w:u w:val="single"/>""")
+                    if (active.any { it.format == InlineFormat.SUPERSCRIPT }) writer.write("""<w:vertAlign w:val="superscript"/>""")
                     writer.write("""</w:rPr><w:t xml:space="preserve">""")
                     writer.write(escape(view.text.substring(pos,limit)).replace("\t", """</w:t><w:tab/><w:t xml:space="preserve">"""))
                     writer.write("</w:t></w:r>")
@@ -98,7 +134,7 @@ internal object DocumentExport {
             val relationships = links.mapIndexed { i, url ->
                 """<Relationship Id="link${i+1}" Type="$REL/hyperlink" Target="${escape(url)}" TargetMode="External"/>"""
             }.joinToString("")
-            part("word/_rels/document.xml.rels", """<Relationships xmlns="$PACKAGE"><Relationship Id="styles" Type="$REL/styles" Target="styles.xml"/>$relationships</Relationships>""")
+            part("word/_rels/document.xml.rels", """<Relationships xmlns="$PACKAGE"><Relationship Id="styles" Type="$REL/styles" Target="styles.xml"/><Relationship Id="numbering" Type="$REL/numbering" Target="numbering.xml"/>$relationships</Relationships>""")
         }
     }
 }

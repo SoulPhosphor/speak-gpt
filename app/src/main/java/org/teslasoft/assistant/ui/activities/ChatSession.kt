@@ -5774,8 +5774,12 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             setGenerationProgressVisible(false)
             return
         }
+        // Approval can outlive this screen. Keep only the original public
+        // conversation, never a document read or its transient tool result.
+        val imageRequest = if (documents == null) originalRequest else owner.toolTurnRequest
+        owner.documentTurn = null
         currentToolTurn = ToolTurnSnapshot(
-            calls, originalRequest, streamedText, streamingEnabled, activeMemoryReferences
+            calls, imageRequest, streamedText, streamingEnabled, activeMemoryReferences
         )
 
         val globalPreferences = Preferences.getPreferences(this, "")
@@ -5839,12 +5843,10 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         currentToolTurn = null
         // A turn resumed after the app was closed has no exact original
         // request: no follow-up is rebuilt from anything else.
-        if (originalRequest == null) return
-        owner.documentTurn = null
-        val baseMessages = documents?.withoutMetadata(originalRequest.messages) ?: originalRequest.messages
+        if (imageRequest == null) return
         val followUpRequest = rebuildRequestWithoutTools(
-            originalRequest,
-            baseMessages + assistantToolCallMessage + toolResultMessages,
+            imageRequest,
+            imageRequest.messages + assistantToolCallMessage + toolResultMessages,
             streamingEnabled
         )
         streamAssistantTextResponse(
@@ -8677,7 +8679,9 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         replyRun.documentTurn = documentTurn
         lastRegularRequestCarriedImageTools = chatCompletionRequest.tools != null
         replyRun.requestCarriedTools = chatCompletionRequest.tools != null
-        replyRun.toolTurnRequest = chatCompletionRequest
+        replyRun.toolTurnRequest = documentTurn?.let {
+            rebuildRequestWithoutTools(chatCompletionRequest, it.withoutMetadata(chatCompletionRequest.messages), streamingEnabled)
+        } ?: chatCompletionRequest
         replyRun.toolTurnRecallDelivery = recallDelivery
         replyRun.toolTurnStreaming = streamingEnabled
         replyRun.toolTurnMemoryReferences = activeMemoryReferences
