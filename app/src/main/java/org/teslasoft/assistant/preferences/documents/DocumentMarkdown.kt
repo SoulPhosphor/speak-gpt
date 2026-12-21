@@ -6,7 +6,7 @@ import com.vladsch.flexmark.ext.attributes.AttributesNode
 import com.vladsch.flexmark.ext.gfm.strikethrough.Strikethrough
 import com.vladsch.flexmark.ext.gfm.strikethrough.StrikethroughExtension
 import com.vladsch.flexmark.ext.gfm.tasklist.TaskListExtension
-import com.vladsch.flexmark.ext.tables.TablesExtension
+import com.vladsch.flexmark.ext.tables.*
 import com.vladsch.flexmark.parser.Parser
 import com.vladsch.flexmark.ext.ins.Ins
 import com.vladsch.flexmark.ext.ins.InsExtension
@@ -64,10 +64,37 @@ internal object DocumentMarkdown {
         val hidden = mutableListOf<IntRange>()
         val spans = mutableListOf<MarkdownSpan>()
         val blocks = mutableListOf<MarkdownBlock>()
+        val rows = mutableListOf<MarkdownRow>()
+        val tabs = mutableSetOf<Int>()
         fun hide(start: Int, end: Int) {
             if (end > start) hidden.add(start until end)
         }
         for (node in root.descendants) {
+            if (node is TableSeparator) {
+                val newline = source.indexOf('\n', node.endOffset)
+                hide(node.startOffset, if (newline < 0) node.endOffset else newline + 1)
+            }
+            if (node is TableCaption) {
+                hide(node.startOffset, node.startOffset + 1)
+                hide(node.endOffset - 1, node.endOffset)
+            }
+            if (node is TableRow && node.parent !is TableSeparator) {
+                val cells = node.children.filterIsInstance<TableCell>().map {
+                    MarkdownCell(it.text.startOffset, it.text.endOffset, it.span,
+                        it.alignment?.name?.lowercase())
+                }
+                if (cells.isNotEmpty() && cells.all { it.start >= node.startOffset && it.end <= node.endOffset }) {
+                    var cursor = node.startOffset
+                    for ((index, cell) in cells.withIndex()) {
+                        if (index > 0 && cursor < cell.start) tabs.add(cursor++)
+                        hide(cursor, cell.start)
+                        cursor = cell.end
+                    }
+                    hide(cursor, node.endOffset)
+                    rows.add(MarkdownRow(node.startOffset, node.endOffset,
+                        checkNotNull(node.parent?.parent).startOffset, node.parent is TableHead, cells))
+                }
+            }
             if (node is Heading || node is Paragraph) {
                 val heading = node as? Heading
                 val start = node.startOffset
@@ -130,7 +157,7 @@ internal object DocumentMarkdown {
             spans.add(MarkdownSpan(node.startOffset, text.startOffset, text.endOffset, node.endOffset,
                 format, (node as? Link)?.url?.toString(), node is Code))
         }
-        return MarkdownView(source, hidden, spans, blocks)
+        return MarkdownView(source, hidden, spans, blocks, rows, tabs)
     }
 }
 
@@ -141,6 +168,9 @@ internal data class MarkdownSpan(
 
 internal enum class BlockKind { BULLET, NUMBER, QUOTE }
 
+internal data class MarkdownCell(val start: Int, val end: Int, val span: Int, val alignment: String?)
+internal data class MarkdownRow(val start: Int, val end: Int, val group: Int, val header: Boolean, val cells: List<MarkdownCell>)
+
 internal data class MarkdownBlock(
     val start: Int, val contentEnd: Int, val end: Int, val level: Int, val alignment: DocumentAlignment?,
     val kind: BlockKind?, val prefix: String, val group: Int
@@ -149,7 +179,8 @@ internal data class MarkdownBlock(
 /** One immutable visual projection. Hidden punctuation always belongs to the
  * original source, including the exact delimiter chosen by the writer. */
 internal class MarkdownView(
-    val source: String, hidden: List<IntRange>, val spans: List<MarkdownSpan>, val blocks: List<MarkdownBlock>
+    val source: String, hidden: List<IntRange>, val spans: List<MarkdownSpan>, val blocks: List<MarkdownBlock>,
+    val rows: List<MarkdownRow>, tabs: Set<Int>
 ) {
     private val offsets = IntArray(source.length + 1)
     val text = buildString {
@@ -160,7 +191,7 @@ internal class MarkdownView(
             while (index < ranges.size && ranges[index].first <= i) {
                 skipTo = maxOf(skipTo, ranges[index++].last + 1)
             }
-            if (i >= skipTo) append(source[i])
+            if (i >= skipTo) append(if (tabs.isNotEmpty() && i in tabs) '\t' else source[i])
             offsets[i + 1] = length
         }
     }
@@ -185,6 +216,16 @@ internal class MarkdownView(
     fun replace(from: Int, until: Int, value: String): String {
         require(from <= until)
         if (text.substring(from, until) == value) return source
+        val row = rows.firstOrNull { from in visual(it.start)..visual(it.end) }
+        if (row != null) {
+            val cell = row.cells.single { from >= visual(it.start) && until <= visual(it.end) }
+            require('\n' !in value && '\r' !in value && '\t' !in value)
+            val start = if (from == visual(cell.end)) original(from, false).coerceAtLeast(cell.start)
+                else original(from, true).coerceAtMost(cell.end)
+            val end = if (from == until) start else original(until, false)
+            require(end - start == until - from)
+            return DocumentMarkdown.apply(source, listOf(change(start, end, value.replace("|", "\\|"))))
+        }
         val owner = blocks.singleOrNull { from in visual(it.start)..visual(it.contentEnd) }
         if (owner != null && from == until && value == "\n") {
             val lineBreak = if ("\r\n" in source) "\r\n" else "\n"

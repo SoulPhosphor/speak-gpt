@@ -25,7 +25,9 @@ internal class EditableWordHandler(private val write: (String) -> Unit) : Defaul
     private var inRun = false
     private var table = false
     private var firstRow = true
-    private var columns = 0
+    private var span = 1
+    private val separators = mutableListOf<String>()
+    private var cellParagraph = false
     private var firstBlock = true
     var reduced = false
         private set
@@ -95,7 +97,13 @@ internal class EditableWordHandler(private val write: (String) -> Unit) : Defaul
             }
             "basedOn" -> style?.put(local, v)
             "docDefaults" -> style = defaults
-            "p" -> { paragraph.clear(); run.clear(); started = false }
+            "p" -> {
+                if (table && cellParagraph) { write(" "); reduced = true }
+                cellParagraph = table
+                paragraph.clear()
+                run.clear()
+                started = false
+            }
             "r" -> { run.clear(); inRun = true; content.clear() }
             "pPr", "rPr" -> properties = style ?: if (inRun) run else paragraph
             "pStyle", "rStyle", "jc", "b", "i", "strike", "vertAlign", "numId", "ilvl", "outlineLvl" -> properties?.put(local, v)
@@ -114,9 +122,12 @@ internal class EditableWordHandler(private val write: (String) -> Unit) : Defaul
                 table = true
                 firstRow = true
             }
-            "tr" -> { columns = 0; write("|") }
-            "tc" -> { columns++; write(" ") }
-            "drawing", "pict", "object", "u", "highlight", "footnoteReference", "vMerge", "gridSpan" -> reduced = true
+            "tr" -> { separators.clear(); write("|") }
+            "tc" -> { span = 1; cellParagraph = false; write(" ") }
+            "gridSpan" -> if (table) {
+                span = v.toInt().also { require(it in 1..16384) }
+            }
+            "drawing", "pict", "object", "u", "highlight", "footnoteReference", "vMerge" -> reduced = true
         }
     }
 
@@ -157,9 +168,20 @@ internal class EditableWordHandler(private val write: (String) -> Unit) : Defaul
                     "both" -> write(" {.justify}")
                 }
             }
-            "tc" -> write(" |")
+            "tc" -> {
+                if (firstRow) {
+                    val separator = when (resolved()["jc"]) {
+                        "left", "start" -> " :--- |"
+                        "right", "end" -> " ---: |"
+                        "center" -> " :---: |"
+                        else -> " --- |"
+                    }
+                    repeat(span) { separators.add(separator) }
+                }
+                write(" " + "|".repeat(span))
+            }
             "tr" -> {
-                if (firstRow) write("\n|" + " --- |".repeat(columns))
+                if (firstRow) write("\n|" + separators.joinToString(""))
                 firstRow = false
                 write("\n")
             }

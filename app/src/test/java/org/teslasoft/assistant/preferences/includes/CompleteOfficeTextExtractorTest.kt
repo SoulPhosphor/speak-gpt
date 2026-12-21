@@ -81,6 +81,22 @@ class CompleteOfficeTextExtractorTest {
         } finally { file.delete() }
     }
 
+    @Test fun editableWordTableRetainsColumnAlignmentAndHorizontalSpan() {
+        val file = File.createTempFile("editable-table-", ".docx")
+        try {
+            ZipOutputStream(file.outputStream()).use { zip ->
+                zip.add("word/document.xml", """<document xmlns="urn:test"><body><tbl>
+                    <tr><tc><p><pPr><jc val="center"/></pPr><r><t>A</t></r></p></tc>
+                    <tc><p><pPr><jc val="right"/></pPr><r><t>B</t></r></p></tc></tr>
+                    <tr><tc><tcPr><gridSpan val="2"/></tcPr><p><r><t>Both</t></r></p></tc></tr>
+                    </tbl></body></document>""")
+            }
+            val result = CompleteOfficeTextExtractor.editableDocx(file, ImportMemoryBudget.forTest(32000000L),
+                OfficeArchiveExpansionGuard(file.length(), 256000000L))
+            org.junit.Assert.assertEquals("| A | B |\n| :---: | ---: |\n| Both ||", result.first.trimEnd())
+        } finally { file.delete() }
+    }
+
     private fun workbook(relationships: Map<String, String>): File {
         val file = File.createTempFile("complete-workbook-", ".xlsx")
         ZipOutputStream(file.outputStream()).use { zip ->

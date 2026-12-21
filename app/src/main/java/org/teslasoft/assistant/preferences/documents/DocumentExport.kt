@@ -80,22 +80,7 @@ internal object DocumentExport {
             val runs = view.spans.sortedBy { it.content }
             val active = mutableListOf<MarkdownSpan>()
             var index = 0
-            var start = 0
-            while (start <= view.text.length) {
-                val newline = view.text.indexOf('\n', start).let { if (it < 0) view.text.length else it }
-                val end = if (newline > start && view.text[newline - 1] == '\r') newline - 1 else newline
-                val block = blocks[start]
-                writer.write("<w:p><w:pPr>")
-                if (block != null && block.level > 0) writer.write("""<w:pStyle w:val="Heading${block.level}"/>""")
-                if (block?.kind == BlockKind.QUOTE) writer.write("""<w:ind w:left="720"/>""")
-                if (block != null && (block.kind == BlockKind.NUMBER || block.kind == BlockKind.BULLET)) {
-                    writer.write("""<w:numPr><w:ilvl w:val="0"/><w:numId w:val="${numbers.getValue(block.group)}"/></w:numPr>""")
-                }
-                block?.alignment?.let {
-                    val value = if (it == DocumentAlignment.JUSTIFY) "both" else it.name.lowercase()
-                    writer.write("""<w:jc w:val="$value"/>""")
-                }
-                writer.write("</w:pPr>")
+            fun writeRuns(start: Int, end: Int) {
                 var pos = start
                 while (pos < end) {
                     while (index < runs.size && view.visual(runs[index].content) <= pos) active.add(runs[index++])
@@ -121,6 +106,52 @@ internal object DocumentExport {
                     if (link != null) writer.write("</w:hyperlink>")
                     pos = limit
                 }
+            }
+            val tables = view.rows.groupBy { it.group }.values.associateBy { view.visual(it.first().start) }
+            var start = 0
+            while (start <= view.text.length) {
+                val table = tables[start]
+                if (table != null) {
+                    val width = table.maxOf { row -> row.cells.sumOf { it.span } }
+                    writer.write("<w:tbl><w:tblPr/><w:tblGrid>")
+                    repeat(width) { writer.write("<w:gridCol/>") }
+                    writer.write("</w:tblGrid>")
+                    for (row in table) {
+                        writer.write("<w:tr>")
+                        if (row.header) writer.write("<w:trPr><w:tblHeader/></w:trPr>")
+                        for (cell in row.cells) {
+                            writer.write("<w:tc><w:tcPr>")
+                            if (cell.span > 1) writer.write("""<w:gridSpan w:val="${cell.span}"/>""")
+                            writer.write("</w:tcPr><w:p>")
+                            cell.alignment?.takeIf { it in setOf("left", "right", "center") }?.let {
+                                writer.write("""<w:pPr><w:jc w:val="$it"/></w:pPr>""")
+                            }
+                            writeRuns(view.visual(cell.start), view.visual(cell.end))
+                            writer.write("</w:p></w:tc>")
+                        }
+                        writer.write("</w:tr>")
+                    }
+                    writer.write("</w:tbl>")
+                    val after = view.text.indexOf('\n', view.visual(table.last().end))
+                    if (after < 0) break
+                    start = after + 1
+                    continue
+                }
+                val newline = view.text.indexOf('\n', start).let { if (it < 0) view.text.length else it }
+                val end = if (newline > start && view.text[newline - 1] == '\r') newline - 1 else newline
+                val block = blocks[start]
+                writer.write("<w:p><w:pPr>")
+                if (block != null && block.level > 0) writer.write("""<w:pStyle w:val="Heading${block.level}"/>""")
+                if (block?.kind == BlockKind.QUOTE) writer.write("""<w:ind w:left="720"/>""")
+                if (block != null && (block.kind == BlockKind.NUMBER || block.kind == BlockKind.BULLET)) {
+                    writer.write("""<w:numPr><w:ilvl w:val="0"/><w:numId w:val="${numbers.getValue(block.group)}"/></w:numPr>""")
+                }
+                block?.alignment?.let {
+                    val value = if (it == DocumentAlignment.JUSTIFY) "both" else it.name.lowercase()
+                    writer.write("""<w:jc w:val="$value"/>""")
+                }
+                writer.write("</w:pPr>")
+                writeRuns(start, end)
                 writer.write("</w:p>")
                 if (newline == view.text.length) break
                 start = newline + 1

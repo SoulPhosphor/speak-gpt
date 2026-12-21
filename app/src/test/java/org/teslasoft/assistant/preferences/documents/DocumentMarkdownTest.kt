@@ -100,4 +100,15 @@ class DocumentMarkdownTest {
         assertEquals(listOf(InlineFormat.INSERTED, InlineFormat.SUPERSCRIPT), view.spans.map { it.format })
         assertEquals("x^2^", parse(DocumentMarkdown.literal("x^2^")).text)
     }
+
+    @Test fun editOneTableCellWithoutChangingColumnsOrCaption() {
+        val source = "| Name | Size | Other |\n|:---|---:|:---:|\n| **Wolf** | 20 ||\n[Caption]"
+        val view = parse(source)
+        assertEquals("Name\tSize\tOther\nWolf\t20\nCaption", view.text)
+        val start = view.text.indexOf("Wolf")
+        assertEquals(source.replace("Wolf", "Fox"), view.replace(start, start + 4, "Fox"))
+        assertEquals(2, view.rows.last().cells.last().span)
+        assertEquals("right", view.rows.last().cells.last().alignment)
+        assertTrue(runCatching { view.replace(start, start + 6, "bad") }.isFailure)
+    }
 }
