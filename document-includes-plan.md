@@ -1,6 +1,14 @@
 # Document & Image Includes — Build Plan
 
 
+## Planned Document Conversion and Reattachment
+
+Follow [Import and Convert Attachments](editable-documents.md#import-and-convert-attachments) for the new sent-item actions. The attachment behavior below describes the earlier workflow. The linked plan governs formatting retention, conversion and reattachment when that work is implemented.
+
+- **Convert to Artifact** creates a separate editable document from retained TXT, Markdown or DOCX content, including after condensation or removal. The short reminder called an artifact in this file remains a bookmark.
+- **Reattach to Chat** restores an existing sent attachment to full form when its complete payload is still available. Keep **Edit** reachable on removed rows. Preserve image cleanup and offer image reattachment only with a valid retained reference and readable bytes.
+- Keep the formatting source local and separate from the text sent to the model. Preserve existing PDF chat delivery.
+
 ## Current PDF Delivery
 
 Direct Gemini PDF requests use the native generateContent/streamGenerateContent API through the existing chat-client boundary. The original PDF is sent inline with ordered text/image attachments, system instructions, supported generation settings and tool calls. Replies are normalized for the existing streaming, reasoning, usage and failure observers. Parallel replies use the same wire adapter. Text-only requests keep their existing transport. Gemini classification requires Google's exact API hostname; a provider display label does not select this transport.
@@ -408,9 +416,7 @@ dialog containing the approved error descriptor.
   `PerChatSettingKeys` (test-enforced). Rename safety goes through the
   existing wholesale-copy rename transaction — no hand-maintained copy
   blocks.
-- Attached source files (documents) are not retained beyond extraction; what
-  persists is the extracted text (chat content storage is already encrypted
-  at rest).
+- The existing text importer retains extracted text after deleting its temporary copy. For eligible new uploads, follow the [formatting source rules](editable-documents.md#preserve-formatting-before-extraction-discards-it) so an editable copy can still be created later.
 - Image bytes persist on disk (per-chat content-hash files) as long as the
   image is in FULL form. Reducing or removing the image deletes the on-disk
   bytes; only the AI-written text description or artifact line survives.
