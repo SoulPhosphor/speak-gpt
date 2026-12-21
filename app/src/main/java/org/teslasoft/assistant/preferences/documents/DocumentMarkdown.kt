@@ -62,6 +62,9 @@ internal object DocumentMarkdown {
     // Only inspect parsed attribute nodes. Code and escaped examples are data.
     // Existing unsupported syntax can still round-trip on unrelated edits.
     fun validateChange(before: String, after: String) {
+        // Without two alignment tokens no paragraph can have a conflict.
+        // Do not invoke the renderer to authorize a plain document write.
+        if (alignmentToken.findAll(after).take(2).count() < 2) return
         val invalid = parse(after).conflicts.toMutableList()
         if (invalid.isEmpty()) return
         if (before.isNotEmpty()) for (existing in parse(before).conflicts) invalid.remove(existing)
@@ -73,6 +76,8 @@ internal object DocumentMarkdown {
     // A newly styled, still-empty block can lack a Flexmark paragraph.
     // Keep its prefix and alignment around the insertion point, outside the text.
     private val emptyBlock = Regex("""(- |1\. |> )?(#{1,6} )?( \{\.(left|right|center|justify)\})?""")
+
+    private val orderedList = Regex("""^[0-9]{1,9}[.)](?: |$)""")
 
     fun parse(source: String): MarkdownView {
         emptyBlock.matchEntire(source)?.let { match ->
@@ -88,6 +93,17 @@ internal object DocumentMarkdown {
             val block = MarkdownBlock(prefix.length, prefix.length + heading.length, source.length,
                 heading.trim().length, alignment, kind, prefix, 0)
             return MarkdownView(source, listOf(source.indices), emptyList(), listOf(block),
+                emptyList(), emptySet(), emptyList(), java.util.BitSet())
+        }
+        // The editor frequently reparses a single ordinary paragraph or heading.
+        // Avoid constructing a syntax tree when there is no other Markdown syntax.
+        val level = source.takeWhile { it == '#' }.length
+        val body = if (level in 1..6 && source.getOrNull(level) == ' ') level + 1 else 0
+        if (body < source.length && source[body].isLetterOrDigit() &&
+            (body until source.length).all { source[it].isLetterOrDigit() || source[it] in " .,!?;:’'()-" } &&
+            !orderedList.containsMatchIn(source)) {
+            val block = MarkdownBlock(0, source.length, source.length, level, null, null, "", 0)
+            return MarkdownView(source, listOf(0 until body), emptyList(), listOf(block),
                 emptyList(), emptySet(), emptyList(), java.util.BitSet())
         }
         val root = parser.parse(source)

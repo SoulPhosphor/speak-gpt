@@ -200,6 +200,7 @@ internal class ReplyRun(
 
     // The relay writes on IO. The screen and detached reader can sample
     // concurrently. Only immutable snapshots cross this lock.
+    private val documentReply = org.teslasoft.assistant.preferences.documents.DocumentReply()
     private val textLock = Any()
     private var accumulated: StringBuilder? = null
     private var observed: String? = ""
@@ -252,6 +253,7 @@ internal class ReplyRun(
         if (!documentWork.started && toolCalls.assembled().none { it.name in DocumentTools.names }) return false
         documentWork.await(scope, Dispatchers.Main + fence.element()) {
             try {
+                persistDocumentText()
                 runDocumentCalls()
             } finally {
                 clearDocuments()
@@ -260,9 +262,21 @@ internal class ReplyRun(
         return true
     }
 
+    private fun persistDocumentText() {
+        if (!documentActive() || text.isBlank()) return
+        val row = host.lastRow()?.takeIf { it["isBot"] == true } ?: return
+        row["message"] = text
+        publishText(text)
+        host.saveInBackground()
+    }
+
     private fun documentStatus(message: Int) {
         toolCalls = StreamedToolCallAssembler()
-        replaceText(app.getString(message))
+        val reply = text
+        replaceText(documentReply.status(reply, app.getString(message)))
+        if (reply.isNotBlank() && !handedOff && documentActive()) {
+            android.widget.Toast.makeText(app, message, android.widget.Toast.LENGTH_SHORT).show()
+        }
         publishText(text)
     }
 
@@ -284,7 +298,7 @@ internal class ReplyRun(
             if (!documentActive()) throw CancellationException("Reply ended")
             if (result == null) return documentStatus(R.string.doc_model_saved)
             val id = ToolId(call.id ?: "document_call")
-            val assistant = ChatMessage(role = ChatRole.Assistant, content = text.ifEmpty { null },
+            val assistant = ChatMessage(role = ChatRole.Assistant, content = documentReply.current(text),
                 toolCalls = listOf(ToolCall.Function(id = id, function = FunctionCall(call.name, call.arguments))))
             val data = ChatMessage(role = ChatRole.Tool, content = result, toolCallId = id)
             request = LiveConversationRecall.withMessages(request, request.messages + assistant + data)
@@ -310,7 +324,11 @@ internal class ReplyRun(
                 documentPdfs, pricingCatalogEndpointFingerprint, messageId = replyRowId,
                 reasoningAccumulator = turnReasoning, reasoningObserved = turnReasoningObserved,
                 canDeliver = fence.deliveryGuard(), reasoningSink = ::deliverReasoning)
-            beginReceiving()
+            // Only the current phase belongs in the next tool request.
+            // Keep all visible phases in the same assistant row, even on failure.
+            documentReply.nextPhase(text)
+            completedToolStream = false
+            toolCalls = StreamedToolCallAssembler()
             state.generationRequestActive = true
             try {
                 val authorized = withContext(Dispatchers.IO + state.requestContext.asContextElement(context)) {
@@ -324,7 +342,10 @@ internal class ReplyRun(
                         ResponseLifecycle.Termination.STREAM_CLOSED, "Document access changed")
                     return documentStatus(R.string.doc_interrupted)
                 }
-            } finally { state.generationRequestActive = false }
+            } finally {
+                state.generationRequestActive = false
+                persistDocumentText()
+            }
             applyProviderWarnings(finalizeLifecycleSuccess())
         }
         throw CancellationException("Reply ended")
@@ -351,7 +372,7 @@ internal class ReplyRun(
         }
         piece.toolCalls.forEach { toolCalls.accept(it.index, it.id, it.name, it.arguments) }
         if (piece.whole) {
-            replaceText(piece.content.orEmpty())
+            replaceText(documentReply.whole(text, piece.content))
             state.currentLifecycle?.markNonStreamingResponse()
         } else {
             val delta = piece.content
@@ -365,6 +386,7 @@ internal class ReplyRun(
 
     /** Starts a new request phase: no text or tool calls received yet. */
     private fun beginReceiving() {
+        documentReply.reset()
         replaceText("")
         completedToolStream = false
         toolCalls = StreamedToolCallAssembler()

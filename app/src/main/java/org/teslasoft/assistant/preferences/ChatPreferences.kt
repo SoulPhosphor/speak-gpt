@@ -393,11 +393,28 @@ class ChatPreferences private constructor() {
 
     // A legacy rename may change the chat ID. This opaque key travels with the
     // row and is never derived from the title, copied into messages or reused.
-    internal fun documentOwner(context: Context, chatId: String, create: Boolean): String? =
+    internal fun documentOwner(context: Context, chatId: String, create: Boolean,
+                               allowPending: Boolean = false): String? =
         synchronized(CHAT_LIST_LOCK) {
             val result = getChatListResult(context, includeFirstMessage = false)
             if (!ChatStorageHealth.isAuthoritative(result.state)) return@synchronized null
-            val row = result.chats.singleOrNull { storedChatId(it) == chatId } ?: return@synchronized null
+            val matches = result.chats.filter { storedChatId(it) == chatId }
+            if (matches.isEmpty()) {
+                val settings = SecurePrefs.get(context, "settings.$chatId")
+                if (!settings.getBoolean(ConversationMode.PENDING_KEY, false)) return@synchronized null
+                val key = LocalDocuments.draftKey(chatId)
+                val existing = settings.getString(key, null)
+                if (existing != null) return@synchronized existing.takeIf { value ->
+                    value.isNotBlank() && result.chats.none { it[LocalDocuments.OWNER] == value }
+                }
+                if (!create || !allowPending || chatWriteBlocked(context, "settings.$chatId", "save a document"))
+                    return@synchronized null
+                val owner = java.util.UUID.randomUUID().toString()
+                return@synchronized owner.takeIf {
+                    PreferenceCommitRollback.commit(settings, settings.edit().putString(key, owner), setOf(key))
+                }
+            }
+            val row = matches.singleOrNull() ?: return@synchronized null
             val key = LocalDocuments.OWNER
             val existing = row[key]
             if (existing != null) return@synchronized existing.takeIf {
@@ -890,9 +907,10 @@ class ChatPreferences private constructor() {
         chatId: String,
         chatName: String,
         mode: ConversationMode,
-        messages: ArrayList<HashMap<String, Any>>
+        messages: ArrayList<HashMap<String, Any>>,
+        documentOwnerToSave: String? = null
     ): PendingConversationCommitResult {
-        if (chatId.isBlank() || chatName.isBlank() || messages.isEmpty()) {
+        if (chatId.isBlank() || chatName.isBlank() || (messages.isEmpty() && documentOwnerToSave == null)) {
             return PendingConversationCommitResult.CommitFailed
         }
         val historyName = "chat_$chatId"
@@ -917,6 +935,41 @@ class ChatPreferences private constructor() {
                 SecurePrefs.get(context, "pending_conversation_journal")
                     .edit().remove(chatId).commit()
                 return PendingConversationCommitResult.AlreadyCommitted
+            }
+            val settings = SecurePrefs.get(context, settingsName)
+            val draftKey = LocalDocuments.draftKey(chatId)
+            val draftOwner = settings.getString(draftKey, null)
+            if (draftOwner != null && (draftOwner.isBlank() || listResult.chats.any { it[LocalDocuments.OWNER] == draftOwner }))
+                return PendingConversationCommitResult.CommitFailed
+            if (documentOwnerToSave != null) {
+                // The pending history is already initialized. Never overwrite it
+                // with an empty array or create an empty first-turn journal.
+                if (draftOwner != documentOwnerToSave || messages.isNotEmpty() ||
+                    !settings.getBoolean(ConversationMode.PENDING_KEY, false) ||
+                    SecurePrefs.get(context, historyName).getString("chat", null) != "[]" ||
+                    SecurePrefs.get(context, "pending_conversation_journal").contains(chatId)
+                ) return PendingConversationCommitResult.CommitFailed
+                val title = generateSequence(1) { it + 1 }
+                    .map { if (it == 1) chatName else "$chatName ($it)" }
+                    .first { !hasChatTitle(listResult.chats, it) }
+                val now = System.currentTimeMillis().toString()
+                val row = hashMapOf(
+                    "name" to title, "id" to chatId, "timestamp" to now, "created_at" to now,
+                    CHAT_CONTENT_MODIFIED_AT_KEY to now, "pinned" to "false",
+                    "search_title_revision" to ChatSearchIndexManager.newRevision(),
+                    ConversationMode.MODE_KEY to mode.storedValue,
+                    ConversationMode.MODE_VERSION_KEY to ConversationMode.SCHEMA_VERSION.toString(),
+                    LocalDocuments.OWNER to documentOwnerToSave
+                )
+                val prefs = SecurePrefs.get(context, "chat_list")
+                if (!PreferenceCommitRollback.commit(prefs, prefs.edit()
+                        .putString("data", Gson().toJson(listResult.chats + listOf(row))), setOf("data")))
+                    return PendingConversationCommitResult.CommitFailed
+                settings.edit().putBoolean(ConversationMode.PENDING_KEY, false)
+                    .remove(ConversationMode.PENDING_NAME_KEY).remove(draftKey).commit()
+                ChatListIndex.chatCreated(context, chatId)
+                org.teslasoft.assistant.conversation.index.ConversationIndexHooks.chatSaved(context, chatId)
+                return PendingConversationCommitResult.Ok
             }
             // Two provisional conversations can be handed the same placeholder
             // title before either owns a row. Take the next free placeholder
@@ -949,7 +1002,6 @@ class ChatPreferences private constructor() {
                 ).commit()
             if (!historyCommitted) return PendingConversationCommitResult.CommitFailed
 
-            val settings = SecurePrefs.get(context, settingsName)
             val settingsCommitted = settings.edit()
                 .putString(ConversationMode.MODE_KEY, mode.storedValue)
                 .putInt(ConversationMode.MODE_VERSION_KEY, ConversationMode.SCHEMA_VERSION)
@@ -970,6 +1022,7 @@ class ChatPreferences private constructor() {
                 ConversationMode.MODE_KEY to mode.storedValue,
                 ConversationMode.MODE_VERSION_KEY to ConversationMode.SCHEMA_VERSION.toString()
             )
+            if (draftOwner != null) row[LocalDocuments.OWNER] = draftOwner
             val updated = ArrayList(listResult.chats)
             updated.add(row)
             val listCommitted = SecurePrefs.get(context, "chat_list").edit()
@@ -981,6 +1034,7 @@ class ChatPreferences private constructor() {
                 return PendingConversationCommitResult.CommitFailed
             }
 
+            if (draftOwner != null) settings.edit().remove(draftKey).commit()
             journal.edit().remove(chatId).commit()
             ChatSearchIndexManager.get(context).scheduleChatRefresh(chatId, searchRevision)
             ChatListIndex.chatCreated(context, chatId)

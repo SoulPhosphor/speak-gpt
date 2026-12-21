@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Typeface
 import android.text.Layout
 import android.text.SpannableStringBuilder
+import android.text.Spannable
 import android.text.Spanned
 import android.text.style.*
 import android.util.AttributeSet
@@ -21,6 +22,23 @@ class DocumentField(context: Context, attrs: AttributeSet) : AppCompatEditText(c
 
 internal fun MarkdownView.render(): SpannableStringBuilder {
     val result = SpannableStringBuilder(text)
+    applyStyles(result)
+    return result
+}
+
+internal fun MarkdownView.refreshStyles(result: Spannable) {
+    if (result.length != text.length) return
+    for (style in result.getSpans(0, result.length, Any::class.java)) {
+        if (result.getSpanFlags(style) and Spanned.SPAN_COMPOSING != 0) continue
+        if (style is RelativeSizeSpan || style is StyleSpan || style is StrikethroughSpan ||
+            style is UnderlineSpan || style is SuperscriptSpan || style is TypefaceSpan ||
+            style is BulletSpan || style is QuoteSpan || style is NumberMargin ||
+            style is AlignmentSpan.Standard) result.removeSpan(style)
+    }
+    applyStyles(result)
+}
+
+private fun MarkdownView.applyStyles(result: Spannable) {
     fun span(style: Any, from: Int, end: Int) {
         if (visual(from) < visual(end)) result.setSpan(style, visual(from), visual(end), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     }
@@ -53,7 +71,6 @@ internal fun MarkdownView.render(): SpannableStringBuilder {
         }
         span(AlignmentSpan.Standard(alignment), block.start, block.contentEnd)
     }
-    return result
 }
 
 private class NumberMargin(private val number: String) : LeadingMarginSpan {

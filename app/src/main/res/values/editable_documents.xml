@@ -3,7 +3,7 @@
     <string name="save_as_document">Save as Document</string>
     <string name="document_saved_as">Saved as %1$s.</string>
     <string name="document_limit">This chat already has the maximum of %1$d documents, including detached documents.</string>
-    <string name="document_save_failed">Couldn’t save the document. The original response is unchanged.</string>
+    <string name="document_save_failed">Couldn’t save the document.</string>
     <string name="tile_documents_title">Documents</string>
     <string name="tile_documents_desc">Create and edit documents in chat</string>
     <string name="doc_enabled">Enable Documents</string>
@@ -40,9 +40,13 @@
     <string name="doc_model">Model</string>
     <string name="doc_reattach">Reattach to Chat</string>
     <string name="doc_model_saved">Document saved.</string>
-    <string name="doc_interrupted">The document action couldn’t be completed. Check the latest saved version.</string>
+    <string name="doc_interrupted">Couldn’t complete the document action.</string>
     <string name="doc_ai_busy">AI is working on this document. You can read it while editing is paused.</string>
     <string name="doc_ai_draft">Your unsaved draft is protected. Editing will resume when the AI finishes.</string>
     <string name="doc_newer_version">A newer version was saved. Your unsaved draft is still open.</string>
     <string name="doc_restore_conflict">The saved documents differ. Choosing one chat also replaces the other chat’s documents and version history. Choose Keep Both to preserve both copies.</string>
+    <string name="doc_discard_artifact">Discard Artifact?</string>
+    <string name="doc_discard_artifact_message">A document was created in a brand new chat where no conversation was started with the AI. Saving will create a chat with a generic name. Discarding will remove the document.</string>
+    <string name="doc_discard_artifacts_message">Documents were created in a brand new chat where no conversation was started with the AI. Saving will create a chat. Discarding will remove all of these documents.</string>
+    <string name="doc_empty_chat">Empty Document Chat</string>
 </resources>

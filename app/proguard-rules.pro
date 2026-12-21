@@ -173,3 +173,7 @@ org.apache.hc.core5.**
 # enqueued — without this rule R8 could strip the constructor and the Automatic
 # Backups job would crash on instantiation. Keep the worker whole.
 -keep class org.teslasoft.assistant.preferences.backup.AutoBackupWorker { *; }
+
+# Flexmark resolves extensions and parser components by runtime class identity.
+# Keep the document parser consistent with the unminified test build.
+-keep class com.vladsch.flexmark.** { *; }

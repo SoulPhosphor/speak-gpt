@@ -6,6 +6,27 @@ import org.junit.Test
 class DocumentMarkdownTest {
     private fun parse(s: String) = DocumentMarkdown.parse(s)
 
+    @Test fun typingPausesAndChangingHeadingKeepEveryWord() {
+        val draft = DocumentDraft("")
+        for (word in listOf("First", " words", " here", ".")) {
+            val view = draft.view()
+            val end = view.text.length
+            val source = view.replace(end, end, word)
+            draft.commit(draft.generation, source, end, end + word.length, parse(source))
+        }
+        val words = "First words here."
+        for (level in listOf(1, 6, 2, 0)) {
+            val marker = if (level == 0) "" else "#".repeat(level) + " "
+            val next = draft.view().prefix(0, words.length, marker, true)
+            draft.commit(draft.generation, next, 0, words.length, parse(next))
+            assertEquals(words, draft.view().text)
+            assertEquals(level, draft.view().blocks.single().level)
+            assertEquals(marker + words, draft.source)
+        }
+        assertTrue(runCatching { draft.commit(draft.generation, "", 0, 0, parse("wrong")) }.isFailure)
+        assertEquals(words, draft.source)
+    }
+
     @Test fun changeOnlyVisibleWordInsideFormatting() {
         val s = "## **Wolf** {.center}\r\n\r\n- nested\r\n  - next\r\n\r\n" +
             "| a | b |\n|:---|---:|\n| 🎵 | c |\n\n~~~md\n# code {.left}\n~~~\n\n\\* {x=y}"

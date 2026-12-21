@@ -1,6 +1,14 @@
 package org.teslasoft.assistant.preferences.documents
 
 import android.content.Context
+import android.text.style.RelativeSizeSpan
+import org.teslasoft.assistant.conversation.NewConversationCoordinator
+import org.teslasoft.assistant.preferences.ChatPreferences
+import org.teslasoft.assistant.preferences.ChatSetSourceGeneration
+import org.teslasoft.assistant.preferences.Preferences
+import org.teslasoft.assistant.preferences.chatnavigation.ChatNavigationRepository
+import org.teslasoft.assistant.ui.activities.refreshStyles
+import org.teslasoft.assistant.ui.activities.render
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.util.concurrent.CountDownLatch
@@ -19,6 +27,69 @@ class EditableDocumentStoreTest {
 
     @After fun cleanup() {
         context.deleteDatabase(name)
+    }
+
+    @Test fun headingBeforeTypingAndAfterSelectionKeepsWordsAndChangesSize() {
+        val empty = DocumentMarkdown.parse("# ")
+        val field = empty.render()
+        field.append("First words")
+        val typed = DocumentMarkdown.parse(empty.replace(0, 0, field.toString()))
+        typed.refreshStyles(field)
+        assertEquals("First words", field.toString())
+        assertTrue(field.getSpans(0, field.length, RelativeSizeSpan::class.java).single().sizeChange > 1f)
+        val next = DocumentMarkdown.parse(typed.prefix(0, field.length, "## ", true)).render()
+        assertEquals(field.toString(), next.toString())
+        assertTrue(next.getSpans(0, next.length, RelativeSizeSpan::class.java).single().sizeChange > 1f)
+        assertEquals("Title\n\nAn AI document.", DocumentMarkdown.parse("# Title\n\nAn **AI** document.").text)
+    }
+
+    @Test fun pendingDocumentCanBeDiscardedSavedOrPromotedByFirstMessage() {
+        val coordinator = NewConversationCoordinator(context)
+        val chats = ChatPreferences.getChatPreferences()
+        val settings = Preferences.getPreferences(context, "")
+        val enabled = settings.getDocumentsEnabled()
+        try {
+            settings.setDocumentsEnabled(true)
+            for (action in listOf("discard", "save", "import", "send")) {
+                val pending = coordinator.createDefaultPendingConversation()
+                val chat = pending.id
+                val title = if (action == "import") "Imported $chat" else ""
+                try {
+                    val item = (LocalDocuments.create(context, settings, chat,
+                        ChatSetSourceGeneration.current(context), "First words", title = title)
+                        as DocumentCreation.Saved).document
+                    val draft = checkNotNull(LocalDocuments.draft(context, chat))
+                    assertFalse(coordinator.abandonPendingConversation(chat))
+                    assertTrue(chats.getChatListResult(context, false).chats.none { it["id"] == chat })
+                    if (action == "send") {
+                        val first = hashMapOf<String, Any>("message" to "Hi", "isBot" to false)
+                        assertTrue(coordinator.commitPendingConversation(pending, arrayListOf(first)).succeeded)
+                    } else {
+                        assertTrue(LocalDocuments.resolveDraft(context, chat, draft, action != "discard"))
+                    }
+                    assertFalse(LocalDocuments.resolveDraft(context, chat, draft, false))
+                    if (action == "discard") {
+                        assertTrue(coordinator.isPending(chat))
+                        assertNull(chats.documentOwner(context, chat, false))
+                    } else {
+                        assertEquals(draft.owner, chats.documentOwner(context, chat, false))
+                        assertEquals("First words", LocalDocuments.withChat(context, chat) { db, key ->
+                            db.read(key, item.id)
+                        })
+                        if (action == "import") assertEquals(title, chats.getChatName(context, chat))
+                        if (action == "save") assertTrue(chats.getChatName(context, chat).startsWith("Empty Document Chat"))
+                    }
+                } finally {
+                    if (coordinator.isPending(chat)) {
+                        LocalDocuments.draft(context, chat)?.let { LocalDocuments.resolveDraft(context, chat, it, false) }
+                        coordinator.abandonPendingConversation(chat)
+                    } else {
+                        ChatNavigationRepository.get(context).removeChatMetadataBatch(setOf(chat))
+                        chats.cleanupDeletedChatData(context, chat)
+                    }
+                }
+            }
+        } finally { settings.setDocumentsEnabled(enabled) }
     }
 
     @Test fun exactSourceSurvivesReopenAndRenameWithoutCrossingChats() {

@@ -12,6 +12,7 @@ import org.teslasoft.assistant.preferences.ApiEndpointPreferences
 import org.teslasoft.assistant.preferences.ChatPreferences
 import org.teslasoft.assistant.preferences.ChatStorageHealth
 import org.teslasoft.assistant.preferences.Preferences
+import org.teslasoft.assistant.preferences.documents.LocalDocuments
 import org.teslasoft.assistant.preferences.SecurePrefs
 import java.util.UUID
 import java.util.concurrent.ExecutionException
@@ -97,6 +98,12 @@ class NewConversationCoordinator(private val context: Context) {
                 )
             }
         }
+        // A drawer-created draft can also survive process death.
+        pendingConversationIds().firstOrNull { hasDraft(it) }?.let { draft ->
+            val history = ChatPreferences.getChatPreferences().getChatByIdResult(app, draft, DamagedChatOperation.NEW_CHAT)
+            if (ChatStorageHealth.isAuthoritative(history.state) && history.messages.isEmpty())
+                return PendingConversationState(draft, retainedName(draft), readMode(draft))
+        }
         session.edit().clear().commit()
         return createDefaultPendingConversation().also { pending ->
             check(
@@ -143,14 +150,16 @@ class NewConversationCoordinator(private val context: Context) {
 
     fun commitPendingConversation(
         state: PendingConversationState,
-        messages: ArrayList<HashMap<String, Any>>
+        messages: ArrayList<HashMap<String, Any>>,
+        documentOwnerToSave: String? = null
     ): PendingConversationCommitResult {
         val result = ChatPreferences.getChatPreferences().commitPendingConversation(
             app,
             state.id,
             state.name,
             state.mode,
-            messages
+            messages,
+            documentOwnerToSave
         )
         if (result.succeeded) {
             clearStartupSession(state.id)
@@ -169,6 +178,9 @@ class NewConversationCoordinator(private val context: Context) {
         SecurePrefs.get(app, "settings.$chatId")
             .getString(ConversationMode.MODE_KEY, ConversationMode.CHAT.storedValue)
     )
+
+    private fun hasDraft(chatId: String) = SecurePrefs.get(app, "settings.$chatId")
+        .contains(LocalDocuments.draftKey(chatId))
 
     fun isPending(chatId: String): Boolean =
         SecurePrefs.get(app, "settings.$chatId")
@@ -221,7 +233,7 @@ class NewConversationCoordinator(private val context: Context) {
                     if (chatId in listedIds) return@any false
                     val history = ChatPreferences.getChatPreferences()
                         .getChatByIdResult(app, chatId, DamagedChatOperation.NEW_CHAT)
-                    !ChatStorageHealth.isAuthoritative(history.state) || history.messages.isNotEmpty()
+                    hasDraft(chatId) || !ChatStorageHealth.isAuthoritative(history.state) || history.messages.isNotEmpty()
                 }
             }
         }
@@ -443,14 +455,17 @@ class NewConversationCoordinator(private val context: Context) {
             )
             return false
         }
-        val history = SecurePrefs.get(app, "chat_$chatId").edit().clear().commit()
-        val settings = SecurePrefs.get(app, "$SETTINGS_PREFIX$chatId").edit().clear().commit()
-        val abandoned = history && settings
-        if (abandoned) {
-            clearStartupSession(chatId)
-            clearPendingIndex(chatId)
+        return synchronized(ChatPreferences.CHAT_LIST_LOCK) {
+            if (!isPending(chatId) || hasDraft(chatId)) return@synchronized false
+            val history = SecurePrefs.get(app, "chat_$chatId").edit().clear().commit()
+            val settings = SecurePrefs.get(app, "$SETTINGS_PREFIX$chatId").edit().clear().commit()
+            val abandoned = history && settings
+            if (abandoned) {
+                clearStartupSession(chatId)
+                clearPendingIndex(chatId)
+            }
+            abandoned
         }
-        return abandoned
     }
 
     private fun allocateUniqueId(): String {

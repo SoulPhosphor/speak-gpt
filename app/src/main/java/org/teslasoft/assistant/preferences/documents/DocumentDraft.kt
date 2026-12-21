@@ -22,7 +22,8 @@ internal class DocumentDraft(initial: String) {
         generation++
     }
 
-    fun commit(expectedGeneration: Long, next: String, before: Int, after: Int) {
+    fun commit(expectedGeneration: Long, next: String, before: Int, after: Int, parsed: MarkdownView? = null) {
+        require(parsed == null || parsed.source == next)
         check(expectedGeneration == generation)
         var start = 0
         while (start < minOf(buffer.length, next.length) && buffer[start] == next[start]) start++
@@ -35,6 +36,7 @@ internal class DocumentDraft(initial: String) {
         val end = buffer.length - suffix
         val edit = SourceEdit(start, end, buffer.substring(start, end), next.substring(start, next.length - suffix))
         apply(edit)
+        projection = parsed
         undo.addLast(Step(edit, before, after))
         redo.clear()
     }

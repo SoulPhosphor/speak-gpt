@@ -152,7 +152,13 @@ class DocumentEditorActivity : FragmentActivity() {
                     refresh?.cancel()
                     refresh = lifecycleScope.launch {
                         delay(350)
-                        if (!busy) runAction { flush() }
+                        if (!busy) runAction {
+                            // A typing pause is not a Save request. Leave incomplete
+                            // syntax in the field until the next edit or explicit action.
+                            try { flush(typing = true) }
+                            catch (cancel: CancellationException) { throw cancel }
+                            catch (_: Exception) { /* Keep the pending input for retry. */ }
+                        }
                     }
                 }
             }
@@ -313,12 +319,12 @@ class DocumentEditorActivity : FragmentActivity() {
     }
 
     /** Coalesce keyboard composition. A newer keystroke always wins over an older parse. */
-    private suspend fun flush(): Boolean {
+    private suspend fun flush(typing: Boolean = false): Boolean {
         val latest = state.pending ?: return true
         val previous = view
         val cursor = state.cursor
         val marker = pendingFormats.joinToString("") { it.marker }
-        val next = withContext(Dispatchers.Default) {
+        val parsed = withContext(Dispatchers.Default) {
             val old = previous.text
             val prefix = old.commonPrefixWith(latest).length
             val suffix = old.substring(prefix).commonSuffixWith(latest.substring(prefix)).length
@@ -329,34 +335,40 @@ class DocumentEditorActivity : FragmentActivity() {
                 previous.replace(prefix, old.length - suffix, typed).also {
                     if ('{' in insertion || '}' in insertion) DocumentMarkdown.validateChange(previous.source, it)
                 }
-            }.getOrNull()
+            }.getOrNull()?.let(DocumentMarkdown::parse)
         }
-        if (state.pending !== latest) return false
-        if (next == null) {
-            toast(R.string.doc_unsupported)
+        if (state.pending !== latest || view !== previous) return false
+        if (parsed == null) {
+            if (!typing) toast(R.string.doc_unsupported)
             return false
         }
+        state.draft.commit(state.draft.generation, parsed.source, cursor, cursor, parsed)
+        view = parsed
         state.pending = null
         pendingFormats.clear()
-        state.draft.commit(state.draft.generation, next, cursor, cursor)
-        view = withContext(Dispatchers.Default) { state.draft.view() }
-        if (state.pending != null) return false
-        if (view.text != latest || marker.isNotEmpty()) paint(cursor) else selection()
+        if (view.text != latest || marker.isNotEmpty()) paint(cursor) else {
+            // An exclusive span applied to an empty heading has zero width.
+            // Refresh styles without resetting the IME's composition or selection.
+            field.text?.let { view.refreshStyles(it) }
+            selection()
+        }
         return state.pending == null
     }
 
     private fun command(operation: (Int, Int) -> String) = runAction {
         if (!flush()) return@runAction
         val (start, end) = bounds()
-        val next = try {
+        val original = view
+        val parsed = try {
             withContext(Dispatchers.Default) {
-                operation(start, end).also { if (it != view.source) DocumentMarkdown.validateChange(view.source, it) }
+                operation(start, end).also { if (it != view.source) DocumentMarkdown.validateChange(original.source, it) }.let(DocumentMarkdown::parse)
             }
         }
         catch (_: IllegalArgumentException) { toast(R.string.doc_unsupported); return@runAction }
-        if (state.pending != null || blocked) return@runAction
+        if (state.pending != null || blocked || view !== original) return@runAction
         DocumentEditing.draft(key, state.editor, true)
-        state.draft.commit(state.draft.generation, next, start, end)
+        state.draft.commit(state.draft.generation, parsed.source, start, end, parsed)
+        view = parsed
         paint(start, end)
     }
 
@@ -389,7 +401,11 @@ class DocumentEditorActivity : FragmentActivity() {
         bind(R.id.document_format_type) {
             val names = (0..6).map { if (it == 0) getString(R.string.doc_normal) else getString(R.string.doc_heading, it) }
             dialog().setTitle(R.string.document_format_type).setItems(names.toTypedArray()) { _, level ->
-                command { a,b -> view.prefix(a,b, if (level == 0) "" else "#".repeat(level) + " ", true) }
+                command { a,b ->
+                    val next = view.prefix(a,b, if (level == 0) "" else "#".repeat(level) + " ", true)
+                    require(DocumentMarkdown.parse(next).text == view.text)
+                    next
+                }
             }.show()
         }
         mapOf(R.id.document_format_list to "- ", R.id.document_format_list_ordered to "1. ",
@@ -469,6 +485,7 @@ class DocumentEditorActivity : FragmentActivity() {
             dialog().setMessage(R.string.doc_delete_prompt).setNegativeButton(android.R.string.cancel,null)
                 .setPositiveButton(R.string.btn_delete) { _,_ -> runAction {
                     check(database { db, owner -> db.delete(owner, id) })
+                    withContext(Dispatchers.IO) { LocalDocuments.draft(applicationContext, chat) }
                     finish()
                 } }.show()
         }

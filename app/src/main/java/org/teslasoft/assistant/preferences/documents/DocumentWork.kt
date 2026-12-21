@@ -28,3 +28,13 @@ internal class DocumentWork {
         job?.cancel()
     }
 }
+
+/** Keep provider messages phase-local while showing a single continuous reply. */
+internal class DocumentReply {
+    private var start = 0
+    fun reset() { start = 0 }
+    fun nextPhase(reply: String) { start = reply.length }
+    fun current(reply: String): String? = reply.substring(start).ifEmpty { null }
+    fun whole(reply: String, content: String?): String = reply.take(start) + content.orEmpty()
+    fun status(reply: String, fallback: String): String = reply.ifBlank { fallback }
+}

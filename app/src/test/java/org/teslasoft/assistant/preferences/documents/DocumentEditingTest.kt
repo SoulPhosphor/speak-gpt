@@ -6,6 +6,27 @@ import org.junit.Test
 import kotlin.coroutines.EmptyCoroutineContext
 
 class DocumentEditingTest {
+    @Test fun documentStatusesNeverReplaceAssistantWordsOrRepeatThemInToolHistory() {
+        val phases = DocumentReply()
+        val first = "Here is the plan.\n"
+        assertEquals(first, phases.current(first))
+        phases.nextPhase(first)
+        assertNull(phases.current(first))
+        assertEquals(first, phases.whole(first, null))
+        val whole = phases.whole(first, "Next step.")
+        assertEquals(first + "Next step.", whole)
+        assertEquals("Next step.", phases.current(whole))
+        phases.nextPhase(whole)
+        val streamed = whole + " Look" + " here."
+        assertEquals(" Look here.", phases.current(streamed))
+        for (status in listOf("saved", "failed")) {
+            assertEquals(streamed, phases.status(streamed, status))
+            assertEquals(status, phases.status("", status))
+        }
+        phases.reset()
+        assertEquals("new", phases.whole(streamed, "new"))
+    }
+
     @Test fun closingScreenDuringReadDoesNotRestartOrCancelEdit() = runBlocking {
         val work = DocumentWork()
         val received = CompletableDeferred<Unit>()

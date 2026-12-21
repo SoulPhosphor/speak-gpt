@@ -4,6 +4,12 @@
 
 The implementation branch `feature/local-editable-documents` starts at `a9701fd9` on main. The assigned [planning branch](https://github.com/SoulPhosphor/speak-gpt/blob/docs/document-tool-cache-reuse/editable-documents.md) remains read-only. The sections below describe the target, including work still open.
 
+**Beta Corrections Awaiting Verification**
+
+- A document can belong to a pending chat before the first message. Sending promotes its owner with the chat. Switching away prompts Save or Discard. Save uses the first imported title or Empty Document Chat. Discard removes only that pending chat’s documents.
+- Keep the full assistant message through reads, continuations and writes. Check both success and interrupted calls, including when the screen closes.
+- Test typing with pauses, heading selection before and after typing, and reopening saved text with the minified beta.
+
 **Implemented on this branch**
 
 - Encrypted chat-owned documents, three previous versions, save from a response, settings, access controls, chat navigation, Android View editor and Lucide toolbar.
@@ -156,12 +162,12 @@ Use an icon-only header with a back chevron on the left and lock, floppy-disc sa
 
 Open formatted, readable text immediately. Tap to place the cursor, select text or type without an edit-mode switch. Keep the keyboard closed until requested. Hide formatting markers in the visual editor. Render the supported document extensions above. Test source preservation through the real editing and saving paths. Opening and closing must never normalize the source.
 
-Provide a horizontally scrollable formatting toolbar that remains available while the user edits. Place it directly above the editor keyboard when the keyboard is open and at the bottom of the editor when the keyboard is closed, without covering document text. Use the existing themed icon-button components and accessible labels. The first release includes paragraph style, bold, italics, strikethrough, bulleted list, numbered list, quote, link, left/center/right/justify alignment, undo and redo. Add underline and text highlighting only when their saved syntax, DOCX import and DOCX export work end to end.
+Provide one continuous formatting bar with two rows of seven icons that remains available while the user edits. Place it directly above the editor keyboard when the keyboard is open and at the bottom of the editor when the keyboard is closed, without covering document text. Use the existing themed icon-button components and accessible labels. The first release includes paragraph style, bold, italics, strikethrough, bulleted list, numbered list, quote, link, left/center/right/justify alignment, undo and redo. Add underline and text highlighting only when their saved syntax, DOCX import and DOCX export work end to end.
 
 - Reflect the current cursor or selection in the toolbar. Highlight an active inline or paragraph button. Show a neutral mixed state when a selection contains different values. Disabled actions remain visibly disabled. Updating the toolbar must not move the cursor, clear the selection, close the keyboard or create a revision.
 - Inline controls apply to the selected characters. With no selection, they set typing attributes for new text and deactivate when the cursor leaves that pending state. Block controls apply to the current paragraph when there is only a cursor and to every covered paragraph when text is selected. Alignment never applies to only the last word.
 - Paragraph style is a labeled dropdown for normal text and supported heading levels. Link opens a small editor for the selected text or current link. Undo and redo cover typing and formatting in one ordered history and return the toolbar to the restored state.
-- Keep the toolbar usable at large font sizes and in portrait orientation. Allow horizontal scrolling instead of shrinking touch targets. Preserve selection handles and ensure the toolbar stays attached to the keyboard as its height changes.
+- Keep the toolbar usable at large font sizes and in portrait orientation. Fit both rows to the available width without horizontal scrolling or individual button backgrounds. Preserve selection handles and ensure the toolbar stays attached to the keyboard as its height changes.
 
 #### Editing Engine Choice
 

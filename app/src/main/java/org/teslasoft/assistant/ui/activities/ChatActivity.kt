@@ -1777,19 +1777,18 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         drawerController?.refresh()
     }
 
-    /** New Chat shows once this chat has an assistant reply with text. */
-    private fun refreshNewChatButton() {
+    internal fun refreshNewChatButton() {
         val hasReply = messages.any { row ->
             row["isBot"] == true &&
                 row[ChatAdapter.KEY_IMAGE_CONFIRMATION] != true &&
                 row[ChatAdapter.KEY_IMAGE_PROGRESS] != true &&
                 row["message"]?.toString().orEmpty().isNotBlank()
         }
-        btnNewChat?.visibility = if (hasReply) View.VISIBLE else View.GONE
+        btnNewChat?.visibility = if (hasReply || (pendingConversation && findViewById<View>(R.id.btn_documents)?.visibility == View.VISIBLE)) View.VISIBLE else View.GONE
     }
 
     /** Opens a fresh chat, the same way the drawer's New Chat does. */
-    private fun openNewChat() {
+    private fun openNewChat() = documentActions.beforeLeaving {
         lifecycleScope.launch {
             val pending = withContext(Dispatchers.IO) {
                 NewConversationCoordinator(this@ChatActivity).createDefaultPendingConversation()
@@ -8529,6 +8528,11 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
     }
 
     private fun finishActivity() {
+        if (chatStartupComplete && !recreatingForSettings && !session.chatStorageUnavailable) documentActions.beforeLeaving { finishChatScreen() }
+        else finishChatScreen()
+    }
+
+    private fun finishChatScreen() {
         val root: View = findViewById(R.id.root)
         root.animate().alpha(0f).setDuration(200)
         supportFinishAfterTransition()
