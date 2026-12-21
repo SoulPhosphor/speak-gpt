@@ -44,4 +44,5 @@
     <string name="doc_ai_busy">AI is working on this document. You can read it while editing is paused.</string>
     <string name="doc_ai_draft">Your unsaved draft is protected. Editing will resume when the AI finishes.</string>
     <string name="doc_newer_version">A newer version was saved. Your unsaved draft is still open.</string>
+    <string name="doc_restore_conflict">The saved documents differ. Choosing one chat also replaces the other chat’s documents and version history. Choose Keep Both to preserve both copies.</string>
 </resources>

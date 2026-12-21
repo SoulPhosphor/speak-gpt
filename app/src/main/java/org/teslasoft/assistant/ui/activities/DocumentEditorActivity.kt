@@ -9,6 +9,7 @@ import androidx.activity.viewModels
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.*
@@ -32,6 +33,30 @@ internal class DocumentState : ViewModel() {
     var cursor = 0
     var exporting: String? = null
     val ready get() = ::draft.isInitialized
+    private var saving: Deferred<Boolean>? = null
+
+    suspend fun awaitSave() { saving?.join() }
+
+    // Both the commit and the bookkeeping survive a replaced Activity. The
+    // caller supplies only app storage and stable IDs, never a screen.
+    suspend fun save(restore: String?, owner: CoroutineScope = viewModelScope,
+                     write: suspend (Long, String) -> Boolean): Boolean {
+        val source = restore ?: draft.source
+        val revision = item.revision
+        val job = owner.async {
+            val committed = try { write(revision, source) }
+            catch (cancel: CancellationException) { throw cancel }
+            catch (_: Exception) { false }
+            if (!committed) return@async false
+            if (source != saved) item = item.copy(revision = revision + 1)
+            saved = source
+            if (restore != null && pending == null) draft = DocumentDraft(restore)
+            key?.let { DocumentEditing.draft(it, editor, pending != null || draft.source != saved) }
+            true
+        }
+        saving = job
+        return job.await()
+    }
 }
 
 class DocumentEditorActivity : FragmentActivity() {
@@ -97,6 +122,7 @@ class DocumentEditorActivity : FragmentActivity() {
         }
         menu.setOnClickListener { if (state.ready && !busy) options(it) }
         runAction {
+            state.awaitSave()
             if (!state.ready) {
                 val (item, source) = database { db, owner ->
                     val item = db.list(owner).single { it.id == id }
@@ -473,23 +499,21 @@ class DocumentEditorActivity : FragmentActivity() {
 
     private fun save(exit: Boolean, restore: String? = null) = runAction {
         if (blocked || !flush() || blocked) return@runAction
-        val source = restore ?: state.draft.source
-        val item = state.item
-        val success = try {
-            database { db, owner -> db.save(owner, id, item.revision, source) }
-        } catch (cancel: CancellationException) { throw cancel }
-        catch (_: Exception) { false }
+        val app = applicationContext
+        val target = key
+        val success = state.save(restore) { revision, source ->
+            withContext(Dispatchers.IO) {
+                LocalDocuments.withChat(app, target.chat) { db, owner ->
+                    db.save(owner, target.id, revision, source)
+                } == true
+            }
+        }
         if (!success) {
             SaveIconFlash.flashError(saveButton)
             toast(R.string.doc_conflict)
             return@runAction
         }
-        if (source != state.saved) state.item = item.copy(revision = item.revision + 1)
-        state.saved = source
-        if (restore != null && state.pending == null) {
-            state.draft = DocumentDraft(restore)
-            paint(0)
-        }
+        if (restore != null && state.pending == null) paint(0)
         SaveIconFlash.flash(saveButton)
         toast(R.string.companion_editor_saved_toast)
         if (exit && state.pending == null) finish()
