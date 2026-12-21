@@ -91,6 +91,7 @@ class SettingsActivity : SettingsPageActivity() {
         transition.excludeTarget(R.id.action_bar, true)
         transition.excludeTarget(R.id.constraintLayout8, true)
         transition.excludeTarget(R.id.tile_images, true)
+        transition.excludeTarget(R.id.tile_documents, true)
         transition.excludeTarget(R.id.tile_voice_settings, true)
         transition.excludeTarget(R.id.constraintLayout14, true)
         transition.excludeTarget(R.id.constraintLayout16, true)
@@ -121,6 +122,7 @@ class SettingsActivity : SettingsPageActivity() {
         transition2.excludeTarget(R.id.action_bar, true)
         transition2.excludeTarget(R.id.constraintLayout8, true)
         transition2.excludeTarget(R.id.tile_images, true)
+        transition2.excludeTarget(R.id.tile_documents, true)
         transition2.excludeTarget(R.id.tile_voice_settings, true)
         transition2.excludeTarget(R.id.constraintLayout14, true)
         transition2.excludeTarget(R.id.constraintLayout16, true)
@@ -283,6 +285,30 @@ class SettingsActivity : SettingsPageActivity() {
         // fixed-list Image model and Resolution tiles.
         rowImages?.setOnClickListener {
             startActivity(Intent(this, ImageGenerationSettingsActivity::class.java))
+        }
+
+        findViewById<View>(R.id.tile_documents).setOnClickListener {
+            val settings = Preferences.getPreferences(this, "")
+            val panel = layoutInflater.inflate(R.layout.dialog_document_settings, null)
+            val enabled = panel.findViewById<android.widget.CompoundButton>(R.id.doc_enabled)
+            val create = panel.findViewById<android.widget.CompoundButton>(R.id.doc_automatic_creation)
+            val edit = panel.findViewById<android.widget.CompoundButton>(R.id.doc_automatic_editing)
+            fun refresh() {
+                create.isEnabled = enabled.isChecked
+                edit.isEnabled = enabled.isChecked
+            }
+            enabled.isChecked = settings.getDocumentsEnabled()
+            create.isChecked = settings.getAutomaticDocumentCreation()
+            edit.isChecked = settings.getAutomaticDocumentEditing()
+            refresh()
+            enabled.setOnCheckedChangeListener { _, value ->
+                settings.setDocumentsEnabled(value)
+                refresh()
+            }
+            create.setOnCheckedChangeListener { _, value -> settings.setAutomaticDocumentCreation(value) }
+            edit.setOnCheckedChangeListener { _, value -> settings.setAutomaticDocumentEditing(value) }
+            MaterialAlertDialogBuilder(this).setTitle(R.string.tile_documents_title)
+                .setView(panel).setPositiveButton(android.R.string.ok, null).show()
         }
 
         rowAppearance?.setOnClickListener {

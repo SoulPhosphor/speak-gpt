@@ -1665,6 +1665,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         preloadAmoled()
         reloadAmoled()
 
+        if (chatStartupComplete) documentActions.refresh()
         if (chatStartupComplete && chatId != "") {
             preferences = Preferences.getPreferences(this, chatId)
             org.teslasoft.assistant.conversation.recall.LiveConversationRecall.warmUp(applicationContext, chatId)
@@ -2690,6 +2691,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         }
 
         chatStartupComplete = true
+        documentActions.refresh()
         org.teslasoft.assistant.conversation.recall.LiveConversationRecall.warmUp(applicationContext, chatId)
         session.showHeldDialog()
         // Opened from the bookmark star in the chat list.
@@ -5609,7 +5611,10 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
     }
 
     /** Create Image appears in the plus menu only when an image generator is set up. */
+    internal val documentActions = ChatDocuments(this)
+
     private fun refreshComposerTools() {
+        documentActions.bindMenu { visionActions?.visibility = View.GONE }
         val imageAvailable = imageGeneratorConfigured()
         btnToolCreateImage?.visibility = if (imageAvailable) View.VISIBLE else View.GONE
     }

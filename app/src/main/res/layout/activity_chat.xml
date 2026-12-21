@@ -286,13 +286,24 @@
                  Topic while that condensed form is in use; Docs Add On while
                  the full conversation is sent. -->
             <ImageButton
+                android:id="@+id/btn_documents"
+                style="@style/Widget.App.Chat.HeaderAction"
+                android:contentDescription="@string/tile_documents_title"
+                android:tooltipText="@string/tile_documents_title"
+                android:visibility="gone"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toStartOf="@+id/btn_chat_menu"
+                app:layout_constraintTop_toTopOf="parent"
+                app:srcCompat="@drawable/ic_doc_file_text" />
+
+            <ImageButton
                 android:id="@+id/btn_conversation_summary"
                 style="@style/Widget.App.Chat.HeaderAction"
                 android:contentDescription="@string/compaction_icon_desc"
                 android:tooltipText="@string/compaction_icon_desc"
                 android:visibility="gone"
                 app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toStartOf="@+id/btn_chat_menu"
+                app:layout_constraintEnd_toStartOf="@+id/btn_documents"
                 app:layout_constraintTop_toTopOf="parent"
                 app:srcCompat="@drawable/ic_topic" />
 
@@ -375,7 +386,7 @@
                 android:layout_height="wrap_content"
                 app:barrierAllowsGoneWidgets="false"
                 app:barrierDirection="start"
-                app:constraint_referenced_ids="btn_summarizer_errors,btn_active_profile,btn_new_chat,btn_settings,btn_conversation_summary,btn_chat_menu" />
+                app:constraint_referenced_ids="btn_summarizer_errors,btn_active_profile,btn_new_chat,btn_settings,btn_conversation_summary,btn_documents,btn_chat_menu" />
 
             <ImageButton
                 android:id="@+id/btn_back"
@@ -666,6 +677,32 @@
                             <TextView
                                 style="@style/Widget.App.Chat.ActionMenu.Label"
                                 android:text="@string/btn_attach_document" />
+                        </LinearLayout>
+                        <LinearLayout
+                            style="@style/Widget.App.Chat.ActionMenu.Row"
+                            android:id="@+id/action_doc_create"
+                            android:visibility="gone">
+
+                            <ImageView
+                                style="@style/Widget.App.Chat.ActionMenu.Icon"
+                                android:src="@drawable/ic_doc_file_pen_line" />
+
+                            <TextView
+                                style="@style/Widget.App.Chat.ActionMenu.Label"
+                                android:text="@string/doc_create" />
+                        </LinearLayout>
+                        <LinearLayout
+                            style="@style/Widget.App.Chat.ActionMenu.Row"
+                            android:id="@+id/action_doc_import"
+                            android:visibility="gone">
+
+                            <ImageView
+                                style="@style/Widget.App.Chat.ActionMenu.Icon"
+                                android:src="@drawable/ic_doc_file_up" />
+
+                            <TextView
+                                style="@style/Widget.App.Chat.ActionMenu.Label"
+                                android:text="@string/doc_import" />
                         </LinearLayout>
 
                         <LinearLayout android:id="@+id/action_add_memory" style="@style/Widget.App.Chat.ActionMenu.Row">

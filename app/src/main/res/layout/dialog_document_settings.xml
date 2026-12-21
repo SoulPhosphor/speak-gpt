@@ -1,0 +1,33 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingHorizontal="24dp" android:paddingBottom="16dp" android:orientation="vertical">
+        <LinearLayout style="@style/Widget.App.Row.Toggle">
+            <LinearLayout style="@style/Widget.App.Row.TextColumn">
+                <TextView style="@style/Widget.App.Row.Title" android:text="@string/doc_enabled" />
+            </LinearLayout>
+            <com.google.android.material.materialswitch.MaterialSwitch
+                style="@style/Widget.App.Row.Switch"
+                android:id="@+id/doc_enabled"
+                android:contentDescription="@string/doc_enabled" />
+        </LinearLayout>
+        <LinearLayout style="@style/Widget.App.Row.Toggle">
+            <LinearLayout style="@style/Widget.App.Row.TextColumn">
+                <TextView style="@style/Widget.App.Row.Title" android:text="@string/doc_automatic_creation" />
+            </LinearLayout>
+            <com.google.android.material.materialswitch.MaterialSwitch
+                style="@style/Widget.App.Row.Switch"
+                android:id="@+id/doc_automatic_creation"
+                android:contentDescription="@string/doc_automatic_creation" />
+        </LinearLayout>
+        <LinearLayout style="@style/Widget.App.Row.Toggle">
+            <LinearLayout style="@style/Widget.App.Row.TextColumn">
+                <TextView style="@style/Widget.App.Row.Title" android:text="@string/doc_automatic_editing" />
+            </LinearLayout>
+            <com.google.android.material.materialswitch.MaterialSwitch
+                style="@style/Widget.App.Row.Switch"
+                android:id="@+id/doc_automatic_editing"
+                android:contentDescription="@string/doc_automatic_editing" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

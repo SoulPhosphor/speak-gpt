@@ -2721,6 +2721,7 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
                         DocumentCreation.Unavailable
                     }
                 }
+                if (result is DocumentCreation.Saved) (context as? ChatActivity)?.documentActions?.refresh()
                 val feedback = when (result) {
                     is DocumentCreation.Saved -> context.getString(R.string.document_saved_as, result.document.title)
                     DocumentCreation.Full -> context.getString(R.string.document_limit, DocumentPolicy.LIMIT)

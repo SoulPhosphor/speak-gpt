@@ -81,6 +81,16 @@ internal object DocumentMarkdown {
                 hide(contentEnd, end)
                 blocks.add(MarkdownBlock(minOf(start, contentEnd), contentEnd, end, heading?.level ?: 0, alignment))
             }
+            if (node is Text && node.parent !is Code) {
+                var i = node.startOffset
+                while (i + 1 < node.endOffset) {
+                    if (source[i] == '\\' && source[i + 1] in "\\`*_{}[]<>()#+-.!|~>=") {
+                        hide(i, i + 1)
+                        i++
+                    }
+                    i++
+                }
+            }
             val format = when (node) {
                 is StrongEmphasis -> InlineFormat.BOLD
                 is Emphasis -> InlineFormat.ITALIC
@@ -208,4 +218,14 @@ internal class MarkdownView(
         }
         return DocumentMarkdown.apply(source, edits)
     }
+}
+
+internal fun MarkdownView.prefix(from: Int, until: Int, marker: String, heading: Boolean): String {
+    val lines = selected(from, until).map { source.lastIndexOf('\n', it.start - 1) + 1 }.distinct()
+    val edits = lines.map { start ->
+        val old = if (heading) Regex("^#{1,6} ").find(source.substring(start, minOf(start + 7, source.length)))?.value.orEmpty()
+            else if (source.startsWith(marker, start)) marker else ""
+        SourceEdit(start, start + old.length, old, if (!heading && old == marker) "" else marker)
+    }
+    return DocumentMarkdown.apply(source, edits)
 }

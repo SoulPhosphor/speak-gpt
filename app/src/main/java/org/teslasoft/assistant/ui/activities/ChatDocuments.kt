@@ -1,0 +1,127 @@
+package org.teslasoft.assistant.ui.activities
+
+import android.content.Intent
+import android.net.Uri
+import android.view.View
+import android.widget.ImageButton
+import android.widget.PopupMenu
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.lifecycleScope
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.*
+import org.teslasoft.assistant.R
+import org.teslasoft.assistant.preferences.ChatSetSourceGeneration
+import org.teslasoft.assistant.preferences.Preferences
+import org.teslasoft.assistant.preferences.documents.*
+import org.teslasoft.assistant.preferences.includes.DocumentImporter
+
+internal val DocumentAccess.icon get() = when (this) {
+    DocumentAccess.AVAILABLE -> R.drawable.ic_doc_file_text
+    DocumentAccess.LOCKED -> R.drawable.ic_doc_file_lock
+    DocumentAccess.DETACHED -> R.drawable.ic_doc_sticky_note_off
+}
+
+internal val DocumentAccess.description get() = when (this) {
+    DocumentAccess.AVAILABLE -> R.string.doc_available
+    DocumentAccess.LOCKED -> R.string.doc_locked
+    DocumentAccess.DETACHED -> R.string.doc_detached
+}
+
+internal class ChatDocuments(private val screen: ChatActivity) {
+    private var pending: Pair<String, Long>? = null
+    private var loading: Job? = null
+    private val picker = screen.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val target = pending
+        pending = null
+        if (uri != null && target != null && screen.chatId == target.first) create(target, uri)
+    }
+
+    fun bindMenu(close: () -> Unit) {
+        val enabled = screen.chatId.isNotBlank() && Preferences.getPreferences(screen, screen.chatId).getDocumentsEnabled()
+        for (id in listOf(R.id.action_doc_create, R.id.action_doc_import)) {
+            val row = screen.findViewById<View>(id) ?: continue
+            row.visibility = if (enabled) View.VISIBLE else View.GONE
+            row.setOnClickListener {
+                close()
+                val target = screen.chatId to ChatSetSourceGeneration.current(screen)
+                if (id == R.id.action_doc_create) create(target, null)
+                else {
+                    pending = target
+                    picker.launch(arrayOf("text/plain", "text/markdown", "text/x-markdown",
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"))
+                }
+            }
+        }
+    }
+
+    private fun create(target: Pair<String, Long>, uri: Uri?) = screen.lifecycleScope.launch {
+        try {
+            val copy = uri?.let { withContext(Dispatchers.IO) { DocumentImporter.editableCopy(screen, it) } }
+            if (screen.chatId != target.first) return@launch
+            if (copy?.reduced == true) {
+                MaterialAlertDialogBuilder(screen).setMessage(R.string.doc_loss)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.btn_save) { _, _ -> store(target, copy) }.show()
+            } else store(target, copy)
+        } catch (cancel: CancellationException) { throw cancel }
+        catch (_: Exception) { toast(R.string.doc_import_problem) }
+    }
+
+    private fun store(target: Pair<String, Long>, copy: DocumentImporter.EditableCopy?) =
+        screen.lifecycleScope.launch {
+            val chat = target.first
+            if (chat != screen.chatId) return@launch
+            val result = withContext(Dispatchers.IO) {
+                try {
+                    LocalDocuments.create(screen, Preferences.getPreferences(screen, chat), chat, target.second,
+                        copy?.markdown.orEmpty(), title = copy?.title.orEmpty())
+                } catch (_: Exception) { DocumentCreation.Unavailable }
+            }
+            when (result) {
+                is DocumentCreation.Saved -> open(chat, result.document)
+                DocumentCreation.Full -> Toast.makeText(screen,
+                    screen.getString(R.string.document_limit, DocumentPolicy.LIMIT), Toast.LENGTH_LONG).show()
+                DocumentCreation.Unavailable -> toast(R.string.document_save_failed)
+            }
+        }
+
+    private fun open(chat: String, item: DocumentSummary) {
+        if (screen.chatId == chat) screen.startActivity(Intent(screen, DocumentEditorActivity::class.java)
+            .putExtra("chat", chat).putExtra("document", item.id))
+    }
+
+    private fun toast(message: Int) = Toast.makeText(screen, message, Toast.LENGTH_LONG).show()
+
+    fun refresh() {
+        loading?.cancel()
+        val chat = screen.chatId
+        val button = screen.findViewById<ImageButton>(R.id.btn_documents) ?: return
+        button.visibility = View.GONE
+        if (chat.isBlank()) return
+        loading = screen.lifecycleScope.launch {
+            val items = withContext(Dispatchers.IO) {
+                try { LocalDocuments.withChat(screen, chat) { db, owner -> db.list(owner) }.orEmpty() }
+                catch (_: Exception) { emptyList() }
+            }
+            if (screen.chatId != chat || items.isEmpty()) return@launch
+            val access = items.minBy { it.access.ordinal }.access
+            button.setImageResource(access.icon)
+            button.contentDescription = screen.getString(R.string.doc_description,
+                screen.getString(R.string.tile_documents_title), screen.getString(access.description))
+            button.visibility = View.VISIBLE
+            button.setOnClickListener {
+                if (items.size == 1) open(chat, items.single())
+                else PopupMenu(screen, button).apply {
+                    if (android.os.Build.VERSION.SDK_INT >= 29) setForceShowIcon(true)
+                    for (item in items) {
+                        menu.add(screen.getString(R.string.doc_description, item.title,
+                            screen.getString(item.access.description))).setIcon(item.access.icon)
+                            .setOnMenuItemClickListener { open(chat, item); true }
+                    }
+                    show()
+                }
+            }
+        }
+    }
+}

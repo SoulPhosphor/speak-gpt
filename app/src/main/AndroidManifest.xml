@@ -353,6 +353,10 @@
         </activity>
 
         <activity
+            android:name=".ui.activities.DocumentEditorActivity" android:exported="false"
+            android:windowSoftInputMode="stateAlwaysHidden|adjustResize" />
+
+        <activity
             android:name=".ui.activities.ConversationSummaryActivity"
             android:exported="false"
             android:label="@string/title_conversation_summary">

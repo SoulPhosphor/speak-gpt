@@ -69,4 +69,15 @@ class DocumentMarkdownTest {
         assertEquals("", parse(empty).text)
         assertEquals("word {.justify}", parse(empty).replace(0, 0, "word"))
     }
+
+    @Test fun textRemainsLiteralAndMarkdownExportsExactly() {
+        val text = "# hello\n\n*hi* {.left} [a](b) 🐺"
+        val source = DocumentMarkdown.literal(text)
+        assertEquals(text, parse(source).text)
+        for (ext in listOf("md","txt")) {
+            val output = java.io.ByteArrayOutputStream()
+            DocumentExport.write(source, ext, output)
+            assertEquals(if (ext == "md") source else text, output.toString("UTF-8"))
+        }
+    }
 }

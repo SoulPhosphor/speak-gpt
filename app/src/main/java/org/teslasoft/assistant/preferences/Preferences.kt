@@ -638,6 +638,11 @@ class Preferences internal constructor(
     }
 
     fun getDocumentsEnabled(): Boolean = getGlobalBoolean("documents_enabled", false)
+    fun setDocumentsEnabled(value: Boolean) = putGlobalBoolean("documents_enabled", value)
+    fun getAutomaticDocumentCreation() = getGlobalBoolean("documents_auto_create", false)
+    fun setAutomaticDocumentCreation(value: Boolean) = putGlobalBoolean("documents_auto_create", value)
+    fun getAutomaticDocumentEditing() = getGlobalBoolean("documents_auto_edit", false)
+    fun setAutomaticDocumentEditing(value: Boolean) = putGlobalBoolean("documents_auto_edit", value)
 
     /** Enable Model Settings (App Appearance). Off by default: no settings are
      *  saved per model and every chat starts from the API profile's defaults. */

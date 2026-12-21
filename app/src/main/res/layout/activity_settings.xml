@@ -290,6 +290,36 @@
             </LinearLayout>
 
             <LinearLayout
+                android:id="@+id/tile_documents"
+                style="@style/Widget.App.Row.WithSubtitle"
+                android:paddingHorizontal="20dp"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@+id/tile_images">
+
+                <ImageView
+                    style="@style/Widget.App.Row.Icon"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_doc_pencil_sparkles"
+                    android:tint="?attr/colorPrimary" />
+
+                <LinearLayout style="@style/Widget.App.Row.TextColumn">
+
+                    <TextView
+                        style="@style/Widget.App.Row.Title"
+                        android:text="@string/tile_documents_title" />
+
+                    <TextView
+                        style="@style/Widget.App.Row.Subtitle"
+                        android:text="@string/tile_documents_desc" />
+                </LinearLayout>
+
+                <ImageView
+                    style="@style/Widget.App.Row.Chevron"
+                    android:contentDescription="@string/tile_documents_title" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/tile_voice_settings"
                 style="@style/Widget.App.Row.WithSubtitle"
                 android:paddingHorizontal="20dp"
@@ -325,7 +355,7 @@
                 android:paddingHorizontal="20dp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/tile_images">
+                app:layout_constraintTop_toBottomOf="@+id/tile_documents">
 
                 <ImageView
                     style="@style/Widget.App.Row.Icon"
