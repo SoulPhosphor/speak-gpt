@@ -1,0 +1,211 @@
+package org.teslasoft.assistant.preferences.documents
+
+import com.vladsch.flexmark.ast.*
+import com.vladsch.flexmark.ext.attributes.AttributesExtension
+import com.vladsch.flexmark.ext.attributes.AttributesNode
+import com.vladsch.flexmark.ext.gfm.strikethrough.Strikethrough
+import com.vladsch.flexmark.ext.gfm.strikethrough.StrikethroughExtension
+import com.vladsch.flexmark.ext.gfm.tasklist.TaskListExtension
+import com.vladsch.flexmark.ext.tables.TablesExtension
+import com.vladsch.flexmark.parser.Parser
+
+internal enum class DocumentAlignment {
+    LEFT, CENTER, RIGHT, JUSTIFY;
+    val attribute get() = "{." + name.lowercase() + "}"
+}
+
+internal enum class InlineFormat(val marker: String) {
+    BOLD("**"), ITALIC("*"), STRIKE("~~")
+}
+
+/** Offsets are half-open UTF-16 ranges, as in Android's Editable and Flexmark. */
+internal data class SourceEdit(val from: Int, val until: Int, val expected: String, val replacement: String)
+
+internal object DocumentMarkdown {
+    private val parser by lazy {
+        Parser.builder().extensions(listOf(
+            AttributesExtension.create(), TablesExtension.create(), TaskListExtension.create(),
+            StrikethroughExtension.create()
+        )).build()
+    }
+
+    fun apply(source: String, edits: List<SourceEdit>): String = buildString(source.length) {
+        var cursor = 0
+        var previousStart = -1
+        for (edit in edits.sortedBy { it.from }) {
+            val (start, end, expected, replacement) = edit
+            require(start >= cursor && start > previousStart && end in start..source.length)
+            require(expected.length == end - start && source.startsWith(expected, start))
+            for (offset in listOf(start, end)) {
+                require(offset == 0 || offset == source.length ||
+                    !(source[offset].isLowSurrogate() && source[offset - 1].isHighSurrogate()))
+            }
+            append(source, cursor, start)
+            append(replacement)
+            previousStart = start
+            cursor = end
+        }
+        append(source, cursor, source.length)
+    }
+
+    fun literal(text: String): String = buildString {
+        for (c in text) {
+            if (c in "\\`*_{}[]<>()#+-.!|~>=") append('\\')
+            append(c)
+        }
+    }
+
+    fun parse(source: String): MarkdownView {
+        val root = parser.parse(source)
+        val hidden = mutableListOf<IntRange>()
+        val spans = mutableListOf<MarkdownSpan>()
+        val blocks = mutableListOf<MarkdownBlock>()
+        fun hide(start: Int, end: Int) {
+            if (end > start) hidden.add(start until end)
+        }
+        for (node in root.descendants) {
+            if (node is Heading || node is Paragraph) {
+                val heading = node as? Heading
+                val start = node.startOffset
+                var end = heading?.text?.endOffset ?: node.endOffset
+                while (end > start && source[end - 1] in "\r\n") end--
+                if (heading != null) {
+                    hide(start, heading.text.startOffset)
+                    hide(end, node.endOffset)
+                }
+                val last = node.lastChild as? AttributesNode
+                val alignment = last?.takeIf {
+                    it.endOffset == end && it.startOffset > 0 && source[it.startOffset - 1] == ' '
+                }?.let { attr -> DocumentAlignment.entries.find { it.attribute == attr.chars.toString() } }
+                val contentEnd = if (alignment == null) end else checkNotNull(last).startOffset - 1
+                hide(contentEnd, end)
+                blocks.add(MarkdownBlock(minOf(start, contentEnd), contentEnd, end, heading?.level ?: 0, alignment))
+            }
+            val format = when (node) {
+                is StrongEmphasis -> InlineFormat.BOLD
+                is Emphasis -> InlineFormat.ITALIC
+                is Strikethrough -> InlineFormat.STRIKE
+                else -> null
+            }
+            val text = when (node) {
+                is StrongEmphasis -> node.text
+                is Emphasis -> node.text
+                is Strikethrough -> node.text
+                is Link -> node.text
+                is Code -> node.text
+                else -> continue
+            }
+            if (text.isEmpty()) continue
+            hide(node.startOffset, text.startOffset)
+            hide(text.endOffset, node.endOffset)
+            spans.add(MarkdownSpan(node.startOffset, text.startOffset, text.endOffset, node.endOffset,
+                format, (node as? Link)?.url?.toString(), node is Code))
+        }
+        return MarkdownView(source, hidden, spans, blocks)
+    }
+}
+
+internal data class MarkdownSpan(
+    val start: Int, val content: Int, val contentEnd: Int, val end: Int,
+    val format: InlineFormat?, val link: String?, val code: Boolean
+)
+
+internal data class MarkdownBlock(
+    val start: Int, val contentEnd: Int, val end: Int, val level: Int, val alignment: DocumentAlignment?
+)
+
+/** One immutable visual projection. Hidden punctuation always belongs to the
+ * original source, including the exact delimiter chosen by the writer. */
+internal class MarkdownView(
+    val source: String, hidden: List<IntRange>, val spans: List<MarkdownSpan>, val blocks: List<MarkdownBlock>
+) {
+    private val offsets = IntArray(source.length + 1)
+    val text = buildString {
+        val ranges = hidden.sortedBy { it.first }
+        var index = 0
+        var skipTo = 0
+        for (i in source.indices) {
+            while (index < ranges.size && ranges[index].first <= i) {
+                skipTo = maxOf(skipTo, ranges[index++].last + 1)
+            }
+            if (i >= skipTo) append(source[i])
+            offsets[i + 1] = length
+        }
+    }
+
+    fun visual(offset: Int) = offsets[offset]
+
+    fun original(position: Int, afterMarkers: Boolean): Int {
+        require(position in 0..text.length)
+        var low = 0
+        var high = offsets.size
+        while (low < high) {
+            val mid = (low + high) ushr 1
+            if (offsets[mid] < position || (afterMarkers && offsets[mid] == position)) low = mid + 1
+            else high = mid
+        }
+        return if (afterMarkers) low - 1 else low
+    }
+
+    private fun change(start: Int, end: Int, value: String) =
+        SourceEdit(start, end, source.substring(start, end), value)
+
+    fun replace(from: Int, until: Int, value: String): String {
+        require(from <= until)
+        if (text.substring(from, until) == value) return source
+        val owner = blocks.singleOrNull { from in visual(it.start)..visual(it.contentEnd) }
+        if (owner != null && from == until && value == "\n") {
+            val lineBreak = if ("\r\n" in source) "\r\n" else "\n"
+            val at = if (from == visual(owner.contentEnd)) owner.contentEnd else original(from, true)
+            val suffix = source.substring(owner.contentEnd, owner.end)
+            val active = spans.filter { at > it.content && at < it.contentEnd }
+            require(active.all { it.format != null })
+            val close = active.asReversed().joinToString("") { source.substring(it.contentEnd, it.end) }
+            val open = active.joinToString("") { source.substring(it.start, it.content) }
+            return source.replaceRange(at, at, close + suffix + lineBreak + lineBreak + open)
+        }
+        if (owner != null && value.isEmpty() && from == visual(owner.contentEnd) &&
+            text.substring(from, until) in listOf("\n\n", "\r\n\r\n")) {
+            val next = blocks.singleOrNull { visual(it.start) == until && it.level == 0 }
+            if (next != null) {
+                val suffix = source.substring(owner.contentEnd, owner.end)
+                return source.replaceRange(next.contentEnd, next.end, suffix)
+                    .removeRange(owner.contentEnd, next.start)
+            }
+        }
+        val start = if (from == until && blocks.any { visual(it.contentEnd) == from })
+            original(from, false) else original(from, true)
+        val end = if (from == until) start else original(until, false)
+        // Never silently consume hidden syntax in an edit spanning distinct runs.
+        require(end - start == until - from)
+        return DocumentMarkdown.apply(source, listOf(change(start, end, value)))
+    }
+
+    fun selected(from: Int, until: Int) = blocks.filter {
+        if (from == until) from in visual(it.start)..visual(it.contentEnd)
+        else visual(it.start) < until && visual(it.contentEnd) >= from
+    }
+
+    fun align(from: Int, until: Int, alignment: DocumentAlignment?): String {
+        val targets = selected(from, until)
+        val suffix = alignment?.let { " " + it.attribute }.orEmpty()
+        if (targets.isEmpty() && from == until && text.isEmpty()) return suffix
+        return DocumentMarkdown.apply(source, targets.map { change(it.contentEnd, it.end, suffix) })
+    }
+
+    fun toggle(from: Int, until: Int, format: InlineFormat): String {
+        require(from < until)
+        val found = spans.firstOrNull {
+            it.format == format && visual(it.content) == from && visual(it.contentEnd) == until
+        }
+        val edits = if (found != null) listOf(
+            change(found.start, found.content, ""), change(found.contentEnd, found.end, "")
+        ) else {
+            val start = original(from, true)
+            val end = original(until, false)
+            require(end - start == until - from && '\n' !in text.substring(from, until))
+            listOf(change(start, start, format.marker), change(end, end, format.marker))
+        }
+        return DocumentMarkdown.apply(source, edits)
+    }
+}

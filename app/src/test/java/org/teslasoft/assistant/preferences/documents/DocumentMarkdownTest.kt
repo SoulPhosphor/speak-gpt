@@ -1,0 +1,72 @@
+package org.teslasoft.assistant.preferences.documents
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class DocumentMarkdownTest {
+    private fun parse(s: String) = DocumentMarkdown.parse(s)
+
+    @Test fun changeOnlyVisibleWordInsideFormatting() {
+        val s = "## **Wolf** {.center}\r\n\r\n- nested\r\n  - next\r\n\r\n" +
+            "| a | b |\n|:---|---:|\n| 🎵 | c |\n\n~~~md\n# code {.left}\n~~~\n\n\\* {x=y}"
+        val view = parse(s)
+        assertTrue(view.text.startsWith("Wolf\r\n"))
+        assertEquals(s.replace("Wolf", "Raven"), view.replace(0, 4, "Raven"))
+        assertEquals(s, view.replace(0, view.text.length, view.text))
+        assertEquals(s.replace("center", "right"), view.align(0, 0, DocumentAlignment.RIGHT))
+    }
+
+    @Test fun blockAttributesHaveExactOwners() {
+        val source = "# Meeting Notes {.center}\n\n**December** {.right}\n\n[Hello](https://test.invalid) {.justify}\n\nNext! {.left}"
+        val view = parse(source)
+        assertEquals("Meeting Notes\n\nDecember\n\nHello\n\nNext!", view.text)
+        assertEquals(listOf("CENTER","RIGHT","JUSTIFY","LEFT"), view.blocks.map { it.alignment?.name })
+        assertEquals(source.replace(" {.right}", ""), view.align(16, 16, null))
+        assertEquals(source.replace("justify", "left"), view.align(26, 26, DocumentAlignment.LEFT))
+    }
+
+    @Test fun unsupportedSyntaxAndCodeStayInert() {
+        val source = "~~~\ncode {.right}\n~~~\n\nLiteral {.other}\n\n`{.justify}`\n\n| A | B |\n|:---|---:|\n| a {.left} | b |"
+        assertTrue(parse(source).blocks.none { it.alignment != null })
+        assertEquals(source, parse(source).align(2, 2, DocumentAlignment.CENTER))
+    }
+
+    @Test fun toggleOnlyRequestedCharacters() {
+        for (format in InlineFormat.entries) {
+            val s = "A word here."
+            val result = parse(s).toggle(2, 6, format)
+            assertEquals(s, parse(result).text)
+            assertEquals(s, parse(result).toggle(2, 6, format))
+        }
+    }
+
+    @Test fun rejectStaleOverlappingAndBrokenUnicodeEdits() {
+        val source = "🐺abc"
+        val valid = SourceEdit(2, 4, "ab", "cd")
+        for (bad in listOf(SourceEdit(1,1,"","!"), SourceEdit(4,5,"x","!"), SourceEdit(3,4,"b","!"))) {
+            assertTrue(runCatching { DocumentMarkdown.apply(source, listOf(valid,bad)) }.isFailure)
+        }
+        assertEquals("🐺cdc", DocumentMarkdown.apply(source, listOf(valid)))
+    }
+
+    @Test fun splitJoinAndUndoPreserveNeighbor() {
+        val draft = DocumentDraft("abcd {.right}\n\nNext {.center}")
+        val split = draft.view().replace(2, 2, "\n")
+        assertEquals("ab {.right}\n\ncd {.right}\n\nNext {.center}", split)
+        draft.commit(0, split, 2, 4)
+        val left = draft.view().align(4, 4, DocumentAlignment.LEFT)
+        draft.commit(1, left, 4, 4)
+        assertEquals("abcd {.right}\n\nNext {.center}", draft.view().replace(2, 4, ""))
+        assertEquals(4, draft.undo())
+        assertEquals(split, draft.source)
+        assertEquals(4, draft.redo())
+        assertEquals(left, draft.source)
+        assertTrue(runCatching { draft.commit(0, "stale", 0, 0) }.isFailure)
+    }
+
+    @Test fun emptyParagraphCanCarryAlignment() {
+        val empty = parse("").align(0, 0, DocumentAlignment.JUSTIFY)
+        assertEquals("", parse(empty).text)
+        assertEquals("word {.justify}", parse(empty).replace(0, 0, "word"))
+    }
+}
