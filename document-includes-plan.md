@@ -3,7 +3,7 @@
 
 ## Planned Document Import and Attachment Cleanup
 
-Follow [Ordinary Chat Attachments](editable-documents.md#ordinary-chat-attachments) for the changes to sent document menus and storage. **Import Document** creates an editable document from the user’s selected file. Conversion from chat history is deferred. Keep ordinary text extraction and existing PDF delivery separate.
+Follow [Ordinary Chat Attachments](editable-documents.md#ordinary-chat-attachments) for the changes to sent document menus and storage. **Import Document** creates an editable document from the user’s selected file. Conversion from chat history is deferred. On current `main`, `.docx` works as a plain-text attachment, while `.doc` is rejected even if Android’s picker shows it. The [editable document plan](editable-documents.md#current-doc-behavior-and-required-support) requires a separate binary DOC reader before either ordinary DOC attachment or DOC import can claim support. Keep existing PDF delivery separate.
 
 **Condense** preserves full document text for **Reattach to Chat**. **Remove** clears attachment content and retains only the short reminder and necessary history metadata. The term artifact below refers to that reminder. Preserve image cleanup.
 
