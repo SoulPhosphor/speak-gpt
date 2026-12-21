@@ -94,13 +94,17 @@ class EditableDocumentStoreTest {
                 screen.onActivity {
                     val field = it.findViewById<EditText>(R.id.doc_field)
                     buffer = field.text
-                    buffer.append("First")
+                    assertTrue(field.requestFocus())
+                    val input = checkNotNull(field.onCreateInputConnection(android.view.inputmethod.EditorInfo()))
+                    assertTrue(input.setComposingText("Fir", 1))
+                    assertTrue(input.commitText("First", 1))
                 }
                 SystemClock.sleep(500)
                 screen.onActivity {
                     val field = it.findViewById<EditText>(R.id.doc_field)
                     assertSame(buffer, field.text)
-                    buffer.append(" words")
+                    val input = checkNotNull(field.onCreateInputConnection(android.view.inputmethod.EditorInfo()))
+                    assertTrue(input.commitText(" words", 1))
                     field.setSelection(0, field.length())
                 }
                 SystemClock.sleep(500)
@@ -129,8 +133,10 @@ class EditableDocumentStoreTest {
                         button.performClick()
                         assertTrue(button.isSelected)
                     }
-                    text.append("\nFirst")
-                    text.append("\nSecond")
+                    assertTrue(field.requestFocus())
+                    val input = checkNotNull(field.onCreateInputConnection(android.view.inputmethod.EditorInfo()))
+                    assertTrue(input.commitText("\nFirst", 1))
+                    assertTrue(input.commitText("\nSecond", 1))
                     for (button in buttons) {
                         assertTrue(button.isSelected)
                         button.performClick()
@@ -139,8 +145,29 @@ class EditableDocumentStoreTest {
                     val stop = text.length
                     val styles = text.getSpans(stop - 1, stop, TypedStyle::class.java)
                     assertTrue(styles.any { it.formats == setOf(InlineFormat.BOLD, InlineFormat.ITALIC, InlineFormat.STRIKE) })
-                    text.append(" plain")
+                    assertTrue(input.commitText(" plain", 1))
                     assertTrue(text.getSpans(stop, text.length, TypedStyle::class.java).isEmpty())
+                    activity.findViewById<View>(R.id.btn_save).performClick()
+                }
+                eventually { LocalDocuments.withChat(context, chat) { db, owner ->
+                    db.list(owner).single().revision == 3L
+                } == true }
+            }
+            launchEditor().use { screen ->
+                awaitField(screen, false)
+                screen.onActivity { activity ->
+                    val field = activity.findViewById<EditText>(R.id.doc_field)
+                    val text = field.text
+                    assertEquals("First words\nFirst\nSecond plain", text.toString())
+                    for (word in listOf("\nFirst", "\nSecond", " plain")) {
+                        val start = text.indexOf(word) + 1
+                        val styles = text.getSpans(start, start + 1, android.text.style.StyleSpan::class.java)
+                        val strike = text.getSpans(start, start + 1, android.text.style.StrikethroughSpan::class.java)
+                        val active = word != " plain"
+                        assertEquals(active, styles.any { it.style == android.graphics.Typeface.BOLD })
+                        assertEquals(active, styles.any { it.style == android.graphics.Typeface.ITALIC })
+                        assertEquals(active, strike.isNotEmpty())
+                    }
                 }
             }
         } finally {

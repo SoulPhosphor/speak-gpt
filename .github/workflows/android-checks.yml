@@ -329,6 +329,7 @@ jobs:
             org.teslasoft.assistant.ui.activities.ChatSessionContinuityInstrumentedTest \
             org.teslasoft.assistant.ui.activities.QueuedTurnProcessTest#prepareQueuedTurn \
             org.teslasoft.assistant.ui.activities.QueuedTurnProcessTest#recoverQueuedTurn \
+            org.teslasoft.assistant.preferences.documents.EditableDocumentStoreTest \
             org.teslasoft.assistant.preferences.logstore.EncryptedLogStorageInstrumentedTest \
             org.teslasoft.assistant.ui.activities.StreamingReplySaveInstrumentedTest \
             org.teslasoft.assistant.ui.activities.ChatMessageDeleteInstrumentedTest \
