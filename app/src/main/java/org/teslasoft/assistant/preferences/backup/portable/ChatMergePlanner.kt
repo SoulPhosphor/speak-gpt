@@ -248,6 +248,7 @@ object ChatMergePlanner {
         backup: ChatLogicalImportPlan.ChatPlan
     ): Boolean = contentRow(current.listRow) == contentRow(backup.listRow) &&
         current.settings == backup.settings &&
+        current.documents == backup.documents &&
         current.messagesJson == backup.messagesJson
 
     internal fun timestamp(value: Any?): Long? = when (value) {

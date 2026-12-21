@@ -7,6 +7,8 @@
 
 package org.teslasoft.assistant.preferences.backup.portable
 
+import org.teslasoft.assistant.preferences.documents.LocalDocuments
+import org.teslasoft.assistant.preferences.documents.DocumentArchive
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -59,7 +61,8 @@ object ChatLogicalImportPlan {
         val messageCount: Int,
         val settings: List<SettingEntry>,
         /** False only for a v3 chat whose history was never saved. */
-        val historySaved: Boolean = true
+        val historySaved: Boolean = true,
+        val documents: String? = null
     )
 
     data class Plan(
@@ -158,7 +161,7 @@ object ChatLogicalImportPlan {
             }
             val previous = bySourceId[plan.chatId]
             if (previous != null) {
-                if (previous.messagesJson != plan.messagesJson || previous.settings != plan.settings) {
+                if (previous.documents != plan.documents || previous.messagesJson != plan.messagesJson || previous.settings != plan.settings) {
                     return Result.Rejected(
                         Reason.DUPLICATE_CHAT_ID,
                         "id ${plan.chatId} appears twice with different content"
@@ -205,6 +208,13 @@ object ChatLogicalImportPlan {
         }
     }
 
+    internal fun documentPayload(entry: JSONObject): String? {
+        if (!entry.has(DocumentArchive.KEY)) return null
+        val payload = entry.get(DocumentArchive.KEY) as String
+        DocumentArchive.decode(payload)
+        return payload
+    }
+
     private fun planChat(entry: JSONObject, index: Int): Result {
         val declaredId = entry.optString("chat_id", "")
         if (declaredId.isEmpty()) {
@@ -223,6 +233,10 @@ object ChatLogicalImportPlan {
             listRow[key.removePrefix("list_")] = entry.optString(key)
         }
 
+        listRow.remove(LocalDocuments.OWNER)
+        val documents = try { documentPayload(entry) } catch (_: Exception) {
+            return Result.Rejected(Reason.MALFORMED, "invalid editable documents")
+        }
         val rebuiltId = listRow["id"] ?: Hash.hash(listRow["name"].toString())
         if (rebuiltId != declaredId) {
             return Result.Rejected(
@@ -278,7 +292,8 @@ object ChatLogicalImportPlan {
                         listRow = listRow,
                         messagesJson = messages.toString(),
                         messageCount = messages.length(),
-                        settings = settings
+                        settings = settings,
+                        documents = documents
                     )
                 )
             )

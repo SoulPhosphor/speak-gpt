@@ -1817,6 +1817,7 @@ object UnifiedPortableRestore {
             plan.chats.forEach { chat ->
                 append(chat.chatId).append(':').append(chat.listRow).append(':')
                     .append(chat.messagesJson).append(':').append(chat.settings).append('|')
+                chat.documents?.let { append(it).append('|') }
             }
         }
     )

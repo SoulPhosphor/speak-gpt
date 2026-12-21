@@ -56,6 +56,7 @@ object AppSettingsPortabilityPolicy {
     )
 
     private val exactDenied = setOf(
+        "documents_generation",
         "api_key",
         "system_message",
         "unavailable_tts_voice",

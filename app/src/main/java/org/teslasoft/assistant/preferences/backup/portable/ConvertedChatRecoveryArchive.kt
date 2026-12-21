@@ -5,6 +5,7 @@
 
 package org.teslasoft.assistant.preferences.backup.portable
 
+import org.teslasoft.assistant.preferences.documents.LocalDocuments
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
@@ -96,9 +97,22 @@ object ConvertedChatRecoveryArchive {
             }
 
             val listName = "enc.chat_list"
-            val listJson = Gson().toJson(chats.map { it.listRow })
             val listPreferences = encrypted(listName)
-            val listEditor = listPreferences.edit().putString("data", listJson)
+            val listEditor = listPreferences.edit()
+            // Stage the payload in the same encrypted file as the remapped
+            // list, outside the rows read by navigation and chat projections.
+            val rows = chats.map { chat ->
+                LinkedHashMap(chat.listRow).apply {
+                    remove(LocalDocuments.OWNER)
+                    chat.documents?.let { data ->
+                        val owner = java.util.UUID.randomUUID().toString()
+                        put(LocalDocuments.OWNER, owner)
+                        listEditor.putString(LocalDocuments.stagedKey(owner), data)
+                    }
+                }
+            }
+            val listJson = Gson().toJson(rows)
+            listEditor.putString("data", listJson)
             if (folders != null) {
                 listEditor
                     .putString(

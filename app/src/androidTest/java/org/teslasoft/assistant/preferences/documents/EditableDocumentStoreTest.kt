@@ -133,4 +133,28 @@ class EditableDocumentStoreTest {
             assertEquals(DocumentAuthor.MODEL, db.list("a").single().author)
         }
     }
+
+    @Test fun recoveryPreservesDetachedHistoryAndIsolatesKeepBothCopies() {
+        open().use { db ->
+            assertNull(db.snapshot("empty"))
+            val doc = (db.create("a", "first", DocumentAuthor.MODEL) as DocumentCreation.Saved).document
+            assertTrue(db.save("a", doc.id, 1, "🐺".repeat(40000)))
+            assertTrue(db.setAccess("a", doc.id, DocumentAccess.AVAILABLE, DocumentAccess.DETACHED))
+            val data = checkNotNull(db.snapshot("a"))
+            db.restore("copy", data)
+            db.restore("copy", data)
+            val copy = db.list("copy").single()
+            assertNotEquals(doc.id, copy.id)
+            assertEquals(DocumentAccess.DETACHED, copy.access)
+            assertEquals("first", db.read("copy", copy.id, 1))
+            assertEquals(DocumentAuthor.MODEL, db.history("copy", copy.id).single().author)
+            assertNull(db.read("copy", doc.id))
+            db.deleteOwner("a")
+            db.restore("fresh", data)
+            assertEquals(data, db.snapshot("fresh"))
+            assertEquals("🐺".repeat(40000), db.read("copy", copy.id))
+            assertTrue(runCatching { db.restore("bad", data.replace("DETACHED", "INVALID")) }.isFailure)
+            assertTrue(db.list("bad").isEmpty())
+        }
+    }
 }

@@ -16,6 +16,27 @@ internal object LocalDocuments {
     private const val FILE = "editable_documents.db"
     fun pendingKey(chatId: String) = "deleted_document_owner.$chatId"
 
+    fun stagedKey(owner: String) = "restored_documents.$owner"
+
+    // Backup may already hold the chat list lock. Never acquire the editor
+    // monitor here. SQL provides a single consistent current/history snapshot.
+    fun backup(context: Context, owner: String): String? {
+        val prefs = SecurePrefs.get(context, "chat_list")
+        check(!SecurePrefs.isLockedName("chat_list"))
+        prefs.getString(stagedKey(owner), null)?.let { return it }
+        check(context.getDatabasePath(FILE).exists())
+        return open(context).use { it.snapshot(owner) }
+    }
+
+    private fun hydrate(context: Context, store: EditableDocumentStore, owner: String) {
+        val prefs = SecurePrefs.get(context, "chat_list")
+        check(!SecurePrefs.isLockedName("chat_list"))
+        val key = stagedKey(owner)
+        val data = prefs.getString(key, null) ?: return
+        store.restore(owner, data)
+        check(PreferenceCommitRollback.commit(prefs, prefs.edit().remove(key), setOf(key)))
+    }
+
     private fun open(context: Context): EditableDocumentStore {
         val key = checkNotNull(DatabaseKeys.getOrCreate(
             context, DatabaseKeys.KEY_DOCUMENTS, context.getDatabasePath(FILE).exists()
@@ -26,7 +47,10 @@ internal object LocalDocuments {
     @Synchronized
     fun <T> withChat(context: Context, chatId: String, action: (EditableDocumentStore, String) -> T): T? {
         val owner = ChatPreferences.getChatPreferences().documentOwner(context, chatId, false) ?: return null
-        return open(context).use { action(it, owner) }
+        return open(context).use {
+            hydrate(context, it, owner)
+            action(it, owner)
+        }
     }
 
     fun saveResponse(
@@ -46,6 +70,7 @@ internal object LocalDocuments {
         val owner = chats.documentOwner(context, chatId, create = true)
             ?: return DocumentCreation.Unavailable
         return open(context).use { store ->
+            hydrate(context, store, owner)
             store.writableDatabase
             if (!settings.getDocumentsEnabled() || generation != ChatSetSourceGeneration.current(context) ||
                 chats.documentOwner(context, chatId, create = false) != owner
@@ -71,6 +96,7 @@ internal object LocalDocuments {
             }
             open(context).use { it.deleteOwner(owner) }
         }
-        return PreferenceCommitRollback.commit(prefs, prefs.edit().remove(key), setOf(key))
+        return PreferenceCommitRollback.commit(prefs, prefs.edit().remove(key).remove(stagedKey(owner)),
+            setOf(key, stagedKey(owner)))
     }
 }

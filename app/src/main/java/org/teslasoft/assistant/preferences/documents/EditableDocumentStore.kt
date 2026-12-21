@@ -170,11 +170,54 @@ internal class EditableDocumentStore(
 
     fun history(owner: String, id: String): List<DocumentSummary> = transaction { db ->
         val current = list(owner).singleOrNull { it.id == id } ?: return@transaction emptyList()
-        db.rawQuery("SELECT revision,edited_at,author FROM versions WHERE document=? ORDER BY revision DESC",
+        previous(db, current)
+    }
+
+    private fun previous(db: SQLiteDatabase, current: DocumentSummary): List<DocumentSummary> {
+        val id = current.id
+        return db.rawQuery("SELECT revision,edited_at,author FROM versions WHERE document=? ORDER BY revision DESC",
             arrayOf(id)).use { cursor ->
             buildList {
                 while (cursor.moveToNext()) add(current.copy(revision = cursor.getLong(0),
                     editedAt = cursor.getLong(1), author = DocumentAuthor.valueOf(cursor.getString(2))))
+            }
+        }
+    }
+
+    fun snapshot(owner: String): String? = transaction { db ->
+        val entries = list(owner).map { doc ->
+            val versions = (listOf(doc) + previous(db, doc)).map { row ->
+                val body = checkNotNull(readBody(db, owner, doc.id, row.revision.takeUnless { it == doc.revision }))
+                DocumentArchive.Version(row.revision, row.editedAt, row.author, body)
+            }
+            DocumentArchive.Entry(doc.id, doc.title, doc.access, versions)
+        }
+        if (entries.isEmpty()) null else DocumentArchive.encode(entries)
+    }
+
+    // Only called with a fresh, locally assigned restore owner. An interrupted
+    // handoff can retry after the SQL commit and before removing the staged data.
+    fun restore(owner: String, data: String) = transaction { db ->
+        if (list(owner).isNotEmpty()) return@transaction
+        for (entry in DocumentArchive.decode(data)) {
+            val collision = db.rawQuery("SELECT 1 FROM documents WHERE id=?", arrayOf(entry.id)).use { it.moveToFirst() }
+            val id = if (collision) UUID.randomUUID().toString() else entry.id
+            entry.versions.forEachIndexed { index, row ->
+                val bytes = row.text.encodeToByteArray(throwOnInvalidSequence = true)
+                val count = if (bytes.isEmpty()) 0 else 1 + (bytes.size - 1) / chunkSize
+                if (index == 0) {
+                    db.execSQL("INSERT INTO documents(id,owner,title,revision,access,edited_at,author,parts) VALUES(?,?,?,?,?,?,?,?)",
+                        arrayOf<Any>(id, owner, entry.title, row.revision, entry.access.name, row.time, row.author.name, count))
+                    writeParts(db, id, bytes, count)
+                } else {
+                    db.execSQL("INSERT INTO versions VALUES(?,?,?,?,?)",
+                        arrayOf<Any>(id, row.revision, row.time, row.author.name, count))
+                    repeat(count) { part ->
+                        val start = part * chunkSize
+                        db.execSQL("INSERT INTO version_parts VALUES(?,?,?,?)", arrayOf<Any>(id, row.revision, part,
+                            bytes.copyOfRange(start, start + minOf(chunkSize, bytes.size - start))))
+                    }
+                }
             }
         }
     }

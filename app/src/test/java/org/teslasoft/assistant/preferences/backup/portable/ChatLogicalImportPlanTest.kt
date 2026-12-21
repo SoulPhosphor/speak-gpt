@@ -238,6 +238,24 @@ class ChatLogicalImportPlanTest {
         assertEquals(1, plan.settingCount)
     }
 
+    @Test fun remappedChatKeepsDocumentsButNeverAcceptsALocalOwnerFromBackup() {
+        val id = Hash.hash("Draft")
+        val row = chat(id, "Draft", mapOf("document_owner" to "another-chat"))
+        val payload = """[{"id":"$convertedUuid","title":"Draft","access":"DETACHED","versions":[{"revision":1,"time":1,"author":"USER","text":"private"}]}]"""
+        val key = "editable_documents_v1"
+        val legacy = (ChatLogicalImportPlan.parse(artifact(row)) as ChatLogicalImportPlan.Result.Ok).plan.chats.single()
+        assertEquals(null, legacy.documents)
+        assertFalse(legacy.listRow.containsKey("document_owner"))
+        row.put(key, payload)
+        val plan = (ChatLogicalImportPlan.parse(artifact(row)) as ChatLogicalImportPlan.Result.Ok).plan.chats.single()
+        assertFalse(plan.chatId == id)
+        assertFalse(plan.listRow.containsKey("document_owner"))
+        assertEquals(payload, plan.documents)
+        assertEquals("[]", plan.messagesJson)
+        row.put(key, payload.replace("DETACHED", "UNKNOWN"))
+        assertTrue(ChatLogicalImportPlan.parse(artifact(row)) is ChatLogicalImportPlan.Result.Rejected)
+    }
+
     private fun chat(
         id: String,
         name: String,
