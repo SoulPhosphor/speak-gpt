@@ -637,6 +637,8 @@ class Preferences internal constructor(
         putGlobalBoolean("show_chat_memory_scan_status", state, true)
     }
 
+    fun getDocumentsEnabled(): Boolean = getGlobalBoolean("documents_enabled", false)
+
     /** Enable Model Settings (App Appearance). Off by default: no settings are
      *  saved per model and every chat starts from the API profile's defaults. */
     fun getModelSettingsEnabled(): Boolean =

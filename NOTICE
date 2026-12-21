@@ -16,3 +16,8 @@ If code under another license is incorporated in the future, that code remains s
 
 Conversation keyword stemming uses Snowball (com.github.rholder:snowball-stemmer:1.3.0.581.1),
 available under the BSD license. See app/src/main/assets/licenses/SNOWBALL-BSD.txt.
+
+Document formatting icons were converted from Lucide 0.468.0 (https://github.com/lucide-icons/lucide).
+Copyright (c) 2026 Lucide Icons and Contributors. ISC License.
+The complete ISC notice and the MIT notice for Feather-derived icons are
+included in app/src/main/assets/lucide-license.txt.

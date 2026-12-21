@@ -108,6 +108,10 @@ import org.teslasoft.assistant.preferences.memory.ActiveMemoryAttribution
 import org.teslasoft.assistant.ui.activities.ActiveMemoriesActivity
 import org.teslasoft.assistant.ui.activities.ChatActivity
 import org.teslasoft.assistant.preferences.ChatPreferences
+import org.teslasoft.assistant.preferences.ChatSetSourceGeneration
+import org.teslasoft.assistant.preferences.documents.DocumentCreation
+import org.teslasoft.assistant.preferences.documents.DocumentPolicy
+import org.teslasoft.assistant.preferences.documents.LocalDocuments
 import org.teslasoft.assistant.preferences.MessageCompletionState
 import org.teslasoft.assistant.reasoning.ReasoningIndicator
 import org.teslasoft.assistant.preferences.Preferences
@@ -292,6 +296,7 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
         private const val MENU_SUMMARY_SECTION = 107
         private const val MENU_COMPACT_TO_HERE = 109
         private const val MENU_MESSAGE_VISIBILITY = 110
+        private const val MENU_SAVE_DOCUMENT = 113
 
         /** Compact to Here starts at the 3rd AI response (owner ruling,
          *  Oct 31 2026). */
@@ -2704,6 +2709,27 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
             }
         }
 
+        private fun saveResponse(chat: String, generation: Long, markdown: String) {
+            val app = context.applicationContext
+            context.lifecycleScope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    try {
+                        LocalDocuments.saveResponse(app, preferences, chat, generation, markdown)
+                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        DocumentCreation.Unavailable
+                    }
+                }
+                val feedback = when (result) {
+                    is DocumentCreation.Saved -> context.getString(R.string.document_saved_as, result.document.title)
+                    DocumentCreation.Full -> context.getString(R.string.document_limit, DocumentPolicy.LIMIT)
+                    DocumentCreation.Unavailable -> context.getString(R.string.document_save_failed)
+                }
+                Toast.makeText(context, feedback, Toast.LENGTH_SHORT).show()
+            }
+        }
+
         private fun showMessageActionsPopup(
             anchor: View,
             chatMessage: HashMap<String, Any>,
@@ -2756,6 +2782,17 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
                 if (group.slots.size > 1) popup.menu.add(0, MENU_REMOVE_RESPONSE, 0, R.string.parallel_remove_response)
                 popup.menu.add(0, MENU_REPLACE_MODEL, 0, R.string.parallel_replace_model)
             }
+            // Capture the displayed variant, including a selected parallel answer.
+            // A recycled holder must never supply a different message on click.
+            val sourceChat = chatId
+            val response = display["message"] as? String
+            val generation = if (chatMessage["isBot"] == true && sourceChat.isNotBlank() &&
+                !response.isNullOrBlank() && !response.trimStart().startsWith("~file:") &&
+                preferences.getDocumentsEnabled()
+            ) {
+                popup.menu.add(0, MENU_SAVE_DOCUMENT, 0, R.string.save_as_document)
+                ChatSetSourceGeneration.current(context)
+            } else null
             popup.menu.add(0, MENU_MESSAGE_SHARE, 1, R.string.message_share_action)
             popup.menu.add(0, MENU_MESSAGE_DELETE, 2, R.string.btn_delete)
             popup.setOnMenuItemClickListener { item ->
@@ -2773,6 +2810,12 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
                     MENU_MESSAGE_BOOKMARK -> {
                         val currentPosition = dataArray.indexOfFirst { it === chatMessage }
                         if (currentPosition >= 0) listener?.onBookmarkToggle(currentPosition)
+                        true
+                    }
+                    MENU_SAVE_DOCUMENT -> {
+                        if (generation != null && response != null && sourceChat == chatId &&
+                            dataArray.any { it === chatMessage }
+                        ) saveResponse(sourceChat, generation, response)
                         true
                     }
                     MENU_MESSAGE_SHARE -> {

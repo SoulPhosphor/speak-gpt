@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Widget.App.DocumentFormatButton" parent="Widget.App.ActionBar.ChainedButton">
+        <item name="android:padding">12dp</item>
+        <item name="android:scaleType">center</item>
+        <item name="android:background">@drawable/document_format_background</item>
+        <item name="android:tint">@color/document_format_tint</item>
+    </style>
+
+    <string name="document_format_type">Paragraph Style</string>
+    <string name="document_format_bold">Bold</string>
+    <string name="document_format_italic">Italic</string>
+    <string name="document_format_strikethrough">Strikethrough</string>
+    <string name="document_format_list">Bulleted List</string>
+    <string name="document_format_list_ordered">Numbered List</string>
+    <string name="document_format_quote">Quote</string>
+    <string name="document_format_link">Link</string>
+    <string name="document_format_align_left">Align Left</string>
+    <string name="document_format_align_center">Align Center</string>
+    <string name="document_format_align_right">Align Right</string>
+    <string name="document_format_align_justify">Justify</string>
+    <string name="document_format_undo_2">Undo</string>
+    <string name="document_format_redo_2">Redo</string>
+</resources>

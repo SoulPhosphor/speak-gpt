@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="save_as_document">Save as Document</string>
+    <string name="document_saved_as">Saved as %1$s.</string>
+    <string name="document_limit">This chat already has the maximum of %1$d documents, including detached documents.</string>
+    <string name="document_save_failed">Couldn’t save the document. The original response is unchanged.</string>
+</resources>

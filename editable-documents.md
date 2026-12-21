@@ -1,6 +1,12 @@
 # Editable Documents in Chat
 
-**Implementation handoff · December 20, 2026 · Planned, no app changes yet**
+**Implementation checkpoint · December 21, 2026 · Local document storage**
+
+On `feature/local-editable-documents`, the first section adds encrypted storage, atomic creation, title changes, cleanup with chat deletion and the response menu action. The action stays hidden until the later settings step enables documents. The toolbar resources are ready for binding. No editor screen or provider changes yet.
+
+**Next** — Follow **Document Format and Editing → Preserve the Source** in [the assigned plan](https://github.com/SoulPhosphor/speak-gpt/blob/docs/document-tool-cache-reuse/editable-documents.md). Use that plan for subsequent sections too. Its import and toolbar instructions supersede the older ones below. Do not retain ordinary attachment originals for conversion.
+
+**Verification** — The policy and navigation source checks passed on the JVM. Three store tests passed using a desktop SQLite adapter. The store and Android test source compiled against SQLCipher, and AAPT2 compiled the resources. Android execution, the Beta build and device checks remain open.
 
 A writer can ask for a draft, edit it by hand, then ask for one paragraph to change. The next edit must use the writer’s saved wording. Everything outside the requested change stays intact. A question about the draft should get a chat answer without touching the document.
 
