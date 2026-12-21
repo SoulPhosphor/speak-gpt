@@ -1,6 +1,6 @@
 # Editable Documents in Chat
 
-**Implementation Checkpoint · December 21, 2026 · Beta Verification Pending**
+**Implementation Checkpoint · December 21, 2026 · Beta Build Verified on GitHub**
 
 The implementation branch `feature/local-editable-documents` starts at `a9701fd9` on main. The assigned [planning branch](https://github.com/SoulPhosphor/speak-gpt/blob/docs/document-tool-cache-reuse/editable-documents.md) remains read-only. The sections below describe the target, including work still open.
 
@@ -18,13 +18,15 @@ The implementation branch `feature/local-editable-documents` starts at `a9701fd9
 
 **Verification**
 
-81 focused JVM tests passed across document and request checks (27), desktop SQLite storage (6), Office extraction (4), attachment policy (30) and logical import planning (14). These runs used a local compiler harness, Android API jars, selected app stand-ins and a desktop SQLite adapter. AAPT2 compiled resources. Independent python-docx reads checked basic formatting, Unicode, numbering, indentation, superscript, underlining, captions, merged cells and alignment. The serialized request comparison covers the local request model. Provider adapters, cache hits, billing and the disabled baseline still need end-to-end tests.
+[PR #357](https://github.com/SoulPhosphor/speak-gpt/pull/357) passed [Android Checks](https://github.com/SoulPhosphor/speak-gpt/actions/runs/50831433889) at `4d51ff6`. GitHub built and verified the side-by-side Beta, ran unit tests, and passed the Android 16 hands-free notification check and recovery fault matrix. Codex reported no further findings after fixes for escaped punctuation, split Word runs, divergent backup documents, rotation during save, table line breaks and styling before the first keystroke. Backup merge now requires a choice when saved documents differ. Manual phone and live-provider checks remain open.
+
+Independent python-docx reads checked basic formatting, Unicode, numbering, indentation, superscript, underlining, captions, merged cells and alignment. Serialized request comparison covers the local request model.
 
 The background editing change passed 30 focused document and request tests (including three new coordination tests), 17 existing reply tests, and resource compilation. A separate local harness exercised the reply exchange with synthetic provider responses and desktop SQLite. Streaming and non-streaming handoffs each produced one save. Stop, detach followed by reattachment, an open dirty draft, a stale revision, a partial response and switching to Experimental Mode prevented the write. This harness used stand-ins for Android and network services. Test the real screen and foreground service before release.
 
 **Next Unfinished Work**
 
-1. Run Android Checks against this branch in an Android build environment. The local Gradle wrapper could not download Gradle 9.3.1. Compile the full app, run Android SQLCipher and portable recovery tests including interrupted restore and restart, and build Beta only. No full build or phone run has passed yet.
+1. Verify editable-document recovery with real encrypted storage and interrupted restore on a device. The general recovery suite does not establish every document-specific scenario below.
 2. Finish Document Format and Editing and Document Extensions. Check mixed paragraph justification, cross-format selections, empty paragraphs, tables, checklists and long-document performance on device. Add supported embedded images with revision and backup ownership, navigable heading targets and references. Word import currently warns about reduced content for pictures. The remaining extension list below is not a list of shipped features.
 3. Exercise real chat delivery and the verification matrix below. Verify background completion, the read-only banner, reopening and rotation on Android. Check re-evaluation after a concurrent manual save. Keep Experimental Mode excluded. Verify attachment cleanup across restarts, voice, retries, per-provider serialization and revocation races before release. Keep DOC, ODT, RTF and Gander deferred.
 
