@@ -43,7 +43,7 @@ internal object DocumentPolicy {
 internal class EditableDocumentStore(
     context: Context, password: ByteArray, name: String
 ) : SQLiteOpenHelper(
-    context.applicationContext, name, password, null, 1, 0, ChatStore.CloseOnCorruption, null, true
+    context.applicationContext, name, password, null, 2, 0, ChatStore.CloseOnCorruption, null, true
 ) {
     override fun onConfigure(db: SQLiteDatabase) {
         super.onConfigure(db)
@@ -66,10 +66,24 @@ internal class EditableDocumentStore(
                 PRIMARY KEY(document, ordinal)
             )"""
         )
+        addHistory(db)
+    }
+
+    private fun addHistory(db: SQLiteDatabase) {
+        db.execSQL("ALTER TABLE documents ADD COLUMN access_generation INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("""CREATE TABLE versions (
+            document TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+            revision INTEGER NOT NULL, edited_at INTEGER NOT NULL, author TEXT NOT NULL,
+            parts INTEGER NOT NULL, PRIMARY KEY(document, revision))""")
+        db.execSQL("""CREATE TABLE version_parts (
+            document TEXT NOT NULL, revision INTEGER NOT NULL, ordinal INTEGER NOT NULL, body BLOB NOT NULL,
+            PRIMARY KEY(document,revision,ordinal),
+            FOREIGN KEY(document,revision) REFERENCES versions(document,revision) ON DELETE CASCADE)""")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        error("Unsupported document database upgrade")
+        check(oldVersion == 1 && newVersion == 2)
+        addHistory(db)
     }
 
     fun list(owner: String): List<DocumentSummary> =
@@ -95,7 +109,7 @@ internal class EditableDocumentStore(
         // Split UTF-8 bytes, not UTF-16 characters. Reassemble before decoding
         // so a split inside an emoji is lossless and each cursor row stays small.
         val bytes = markdown.encodeToByteArray(throwOnInvalidSequence = true)
-        val chunkSize = 128 * 1024
+
         val count = if (bytes.isEmpty()) 0 else 1 + (bytes.size - 1) / chunkSize
         return transaction { db ->
             val title = DocumentPolicy.nextTitle(list(owner).map { it.title }, requestedTitle)
@@ -108,25 +122,81 @@ internal class EditableDocumentStore(
                 "INSERT INTO documents(id,owner,title,revision,access,edited_at,author,parts) VALUES(?,?,?,?,?,?,?,?)",
                 arrayOf<Any>(item.id, owner, title, item.revision, item.access.name, item.editedAt, author.name, count)
             )
-            repeat(count) { index ->
-                val start = index * chunkSize
-                val part = bytes.copyOfRange(start, start + minOf(chunkSize, bytes.size - start))
-                db.execSQL(
-                    "INSERT INTO document_parts(document,ordinal,body) VALUES(?,?,?)",
-                    arrayOf<Any>(item.id, index, part)
-                )
-            }
+            writeParts(db, item.id, bytes, count)
             DocumentCreation.Saved(item)
         }
     }
 
-    fun read(owner: String, id: String): String? = transaction { db ->
+    private fun writeParts(db: SQLiteDatabase, id: String, bytes: ByteArray, count: Int) {
+        repeat(count) { index ->
+            val start = index * chunkSize
+            val part = bytes.copyOfRange(start, start + minOf(chunkSize, bytes.size - start))
+            db.execSQL(
+                "INSERT INTO document_parts(document,ordinal,body) VALUES(?,?,?)",
+                arrayOf<Any>(id, index, part)
+            )
+        }
+    }
+
+    fun save(owner: String, id: String, revision: Long, markdown: String): Boolean = transaction { db ->
+        val current = list(owner).singleOrNull { it.id == id && it.revision == revision }
+            ?: return@transaction false
+        if (readBody(db, owner, id, null) == markdown) return@transaction true
+        val bytes = markdown.encodeToByteArray(throwOnInvalidSequence = true)
+        val count = if (bytes.isEmpty()) 0 else 1 + (bytes.size - 1) / chunkSize
+        db.execSQL("INSERT INTO versions SELECT id,revision,edited_at,author,parts FROM documents WHERE id=?",
+            arrayOf<Any>(id))
+        db.execSQL("INSERT INTO version_parts SELECT document,?,ordinal,body FROM document_parts WHERE document=?",
+            arrayOf<Any>(current.revision, id))
+        db.delete("document_parts", "document=?", arrayOf(id))
+        writeParts(db, id, bytes, count)
+        db.execSQL("UPDATE documents SET revision=revision+1,edited_at=?,author=?,parts=? WHERE id=?",
+            arrayOf<Any>(System.currentTimeMillis(), DocumentAuthor.USER.name, count, id))
+        db.execSQL("DELETE FROM versions WHERE document=? AND revision NOT IN " +
+            "(SELECT revision FROM versions WHERE document=? ORDER BY revision DESC LIMIT 3)", arrayOf<Any>(id,id))
+        true
+    }
+
+    fun history(owner: String, id: String): List<DocumentSummary> = transaction { db ->
+        val current = list(owner).singleOrNull { it.id == id } ?: return@transaction emptyList()
+        db.rawQuery("SELECT revision,edited_at,author FROM versions WHERE document=? ORDER BY revision DESC",
+            arrayOf(id)).use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) add(current.copy(revision = cursor.getLong(0),
+                    editedAt = cursor.getLong(1), author = DocumentAuthor.valueOf(cursor.getString(2))))
+            }
+        }
+    }
+
+    fun setAccess(owner: String, id: String, from: DocumentAccess, to: DocumentAccess): Boolean =
+        writableDatabase.compileStatement("UPDATE documents SET access=?,access_generation=access_generation+1 " +
+            "WHERE owner=? AND id=? AND access=?").use {
+            it.bindString(1, to.name)
+            it.bindString(2, owner)
+            it.bindString(3, id)
+            it.bindString(4, from.name)
+            it.executeUpdateDelete() == 1
+        }
+
+    fun delete(owner: String, id: String): Boolean =
+        writableDatabase.delete("documents", "owner=? AND id=?", arrayOf(owner,id)) == 1
+
+    fun read(owner: String, id: String, version: Long? = null): String? = transaction { db ->
+        readBody(db, owner, id, version)
+    }
+
+    private fun readBody(db: SQLiteDatabase, owner: String, id: String, version: Long?): String? {
+        val history = version != null
         val expected = db.rawQuery(
-            "SELECT parts FROM documents WHERE owner=? AND id=?", arrayOf(owner, id)
-        ).use { if (it.moveToFirst()) it.getInt(0) else return@transaction null }
+            if (history) "SELECT parts FROM versions WHERE document IN (SELECT id FROM documents WHERE owner=? AND id=?) AND revision=?"
+            else "SELECT parts FROM documents WHERE owner=? AND id=?",
+            if (history) arrayOf(owner,id,version.toString()) else arrayOf(owner, id)
+        ).use { if (it.moveToFirst()) it.getInt(0) else return null }
         val bytes = java.io.ByteArrayOutputStream()
         db.rawQuery(
-            "SELECT ordinal,body FROM document_parts WHERE document=? ORDER BY ordinal", arrayOf(id)
+            if (history) "SELECT ordinal,body FROM version_parts WHERE document=? AND revision=? ORDER BY ordinal"
+            else "SELECT ordinal,body FROM document_parts WHERE document=? ORDER BY ordinal",
+            if (history) arrayOf(id,version.toString()) else arrayOf(id)
         ).use { cursor ->
             var index = 0
             while (cursor.moveToNext()) {
@@ -135,7 +205,7 @@ internal class EditableDocumentStore(
             }
             check(index == expected)
         }
-        bytes.toByteArray().decodeToString(throwOnInvalidSequence = true)
+        return bytes.toByteArray().decodeToString(throwOnInvalidSequence = true)
     }
 
     fun rename(owner: String, id: String, title: String): Boolean = transaction { db ->
@@ -165,6 +235,7 @@ internal class EditableDocumentStore(
     }
 
     companion object {
+        private const val chunkSize = 128 * 1024
         init { System.loadLibrary("sqlcipher") }
     }
 }

@@ -96,4 +96,23 @@ class EditableDocumentStoreTest {
             assertEquals((0..3).map { "text$it" }, db.list("restored").map { db.read("restored", it.id) })
         }
     }
+
+    @Test fun historyIsAtomicAndManualEditsRespectRevisionEvenWhenDetached() {
+        open().use { db ->
+            val id = (db.create("a", "1", DocumentAuthor.MODEL) as DocumentCreation.Saved).document.id
+            assertTrue(db.setAccess("a", id, DocumentAccess.AVAILABLE, DocumentAccess.DETACHED))
+            assertTrue(db.save("a", id, 1, "1"))
+            assertTrue(db.history("a", id).isEmpty())
+            for (i in 1L..4L) assertTrue(db.save("a", id, i, (i + 1).toString()))
+            assertFalse(db.save("a", id, 3, "stale"))
+            assertEquals(listOf(4L,3L,2L), db.history("a", id).map { it.revision })
+            assertNull(db.read("b", id, 3))
+            assertNull(db.read("a", id, 1))
+            assertTrue(db.save("a", id, 5, db.read("a", id, 2)!!))
+            assertEquals("2", db.read("a", id))
+            assertEquals("5", db.read("a", id, 5))
+            assertEquals(DocumentAccess.DETACHED, db.list("a").single().access)
+            assertEquals(6L, db.list("a").single().revision)
+        }
+    }
 }

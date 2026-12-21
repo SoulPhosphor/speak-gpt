@@ -24,10 +24,22 @@ internal object LocalDocuments {
     }
 
     @Synchronized
+    fun <T> withChat(context: Context, chatId: String, action: (EditableDocumentStore, String) -> T): T? {
+        val owner = ChatPreferences.getChatPreferences().documentOwner(context, chatId, false) ?: return null
+        return open(context).use { action(it, owner) }
+    }
+
     fun saveResponse(
         context: Context, settings: Preferences, chatId: String, generation: Long, markdown: String
+    ): DocumentCreation = if (markdown.isBlank()) DocumentCreation.Unavailable
+        else create(context, settings, chatId, generation, markdown, DocumentAuthor.MODEL)
+
+    @Synchronized
+    fun create(
+        context: Context, settings: Preferences, chatId: String, generation: Long, markdown: String,
+        author: DocumentAuthor = DocumentAuthor.USER, title: String = ""
     ): DocumentCreation {
-        if (chatId.isBlank() || markdown.isBlank() || !settings.getDocumentsEnabled() ||
+        if (chatId.isBlank() || !settings.getDocumentsEnabled() ||
             generation != ChatSetSourceGeneration.current(context)
         ) return DocumentCreation.Unavailable
         val chats = ChatPreferences.getChatPreferences()
@@ -38,7 +50,7 @@ internal object LocalDocuments {
             if (!settings.getDocumentsEnabled() || generation != ChatSetSourceGeneration.current(context) ||
                 chats.documentOwner(context, chatId, create = false) != owner
             ) return DocumentCreation.Unavailable
-            store.create(owner, markdown, DocumentAuthor.MODEL)
+            store.create(owner, markdown, author, title)
         }
     }
 
