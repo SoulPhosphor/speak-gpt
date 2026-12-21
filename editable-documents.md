@@ -7,7 +7,7 @@ The implementation branch `feature/local-editable-documents` starts at `a9701fd9
 **Beta Corrections Awaiting Verification**
 
 - A document can belong to a pending chat before the first message. Sending promotes its owner with the chat. Switching away prompts Save or Discard. Save uses the first imported title or Empty Document Chat. Discard removes only that pending chat’s documents.
-- Keep the full assistant message through reads, continuations and writes. Check both success and interrupted calls, including when the screen closes.
+- Keep the full assistant message through reads, continuations and writes. Show action errors separately. Validate all AI writes together and commit them atomically. Check both success and interrupted calls, including when the screen closes.
 - Keystrokes record changed ranges. Android draws the text and maintains heading spans. A pause only separates undo groups when another edit arrives. Save and formatting commands resolve pending ranges against Markdown.
 - Test typing with pauses, heading selection before and after typing, and reopening saved text with the minified beta.
 
@@ -166,7 +166,7 @@ Open formatted, readable text immediately. Tap to place the cursor, select text 
 Provide one continuous formatting bar with two rows of seven icons that remains available while the user edits. Place it directly above the editor keyboard when the keyboard is open and at the bottom of the editor when the keyboard is closed, without covering document text. Use the existing themed icon-button components and accessible labels. The first release includes paragraph style, bold, italics, strikethrough, bulleted list, numbered list, quote, link, left/center/right/justify alignment, undo and redo. Add underline and text highlighting only when their saved syntax, DOCX import and DOCX export work end to end.
 
 - Reflect the current cursor or selection in the toolbar. Highlight an active inline or paragraph button. Show a neutral mixed state when a selection contains different values. Disabled actions remain visibly disabled. Updating the toolbar must not move the cursor, clear the selection, close the keyboard or create a revision.
-- Inline controls apply to the selected characters. With no selection, they set typing attributes for new text and deactivate when the cursor leaves that pending state. Block controls apply to the current paragraph when there is only a cursor and to every covered paragraph when text is selected. Alignment never applies to only the last word.
+- Inline controls apply to the selected characters. With no selection, bold, italic and strikethrough stay visibly pressed and apply to new text across paragraphs until switched off. Applying a style to selected text does not turn on that typing mode. Block controls apply to the current paragraph when there is only a cursor and to every covered paragraph when text is selected. Alignment never applies to only the last word.
 - Paragraph style is a labeled dropdown for normal text and supported heading levels. Link opens a small editor for the selected text or current link. Undo and redo cover typing and formatting in one ordered history and return the toolbar to the restored state.
 - Keep the toolbar usable at large font sizes and in portrait orientation. Fit both rows to the available width without horizontal scrolling or individual button backgrounds. Preserve selection handles and ensure the toolbar stays attached to the keyboard as its height changes.
 

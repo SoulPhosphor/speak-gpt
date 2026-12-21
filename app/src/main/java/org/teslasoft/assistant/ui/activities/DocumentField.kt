@@ -3,6 +3,8 @@ package org.teslasoft.assistant.ui.activities
 import android.content.Context
 import android.graphics.Typeface
 import android.text.Layout
+import android.text.Spannable
+import android.text.TextPaint
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.*
@@ -11,6 +13,13 @@ import androidx.appcompat.widget.AppCompatEditText
 import org.teslasoft.assistant.preferences.documents.*
 
 class DocumentField(context: Context, attrs: AttributeSet) : AppCompatEditText(context, attrs) {
+    private val spacing by lazy { ParagraphSpacing(this) }
+    internal fun changed(start: Int, end: Int) = spacing.changed(start, end)
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        if (w != oldw && w > 0) changed(0, length())
+    }
+
     internal var moved: (() -> Unit)? = null
 
     override fun onSelectionChanged(selStart: Int, selEnd: Int) {
@@ -21,10 +30,40 @@ class DocumentField(context: Context, attrs: AttributeSet) : AppCompatEditText(c
 
 internal fun MarkdownView.render(): SpannableStringBuilder {
     val result = SpannableStringBuilder(text)
+    applyStyles(result, 0, text.length)
+    return result
+}
+
+/** Reuse the live Editable and selection when a command changes only style. */
+internal fun MarkdownView.restyle(field: DocumentField, start: Int, end: Int) {
+    val result = field.text ?: return
+    if (result.length != text.length) return
+    val left = text.lastIndexOf('\n', start - 1) + 1
+    val right = text.indexOf('\n', end).let { if (it < 0) text.length else it }
+    for (span in result.getSpans(left, right, Any::class.java)) {
+        if (result.getSpanFlags(span) and Spanned.SPAN_COMPOSING != 0) continue
+        if (span is StyleSpan || span is RelativeSizeSpan || span is StrikethroughSpan ||
+            span is UnderlineSpan || span is SuperscriptSpan || span is TypefaceSpan ||
+            span is BulletSpan || span is QuoteSpan || span is NumberMargin ||
+            span is AlignmentSpan.Standard || span is TypedStyle || span is JustifiedParagraph)
+            result.removeSpan(span)
+    }
+    applyStyles(result, left, right)
+    field.changed(left, right)
+}
+
+private fun MarkdownView.applyStyles(result: Spannable, left: Int, right: Int) {
+    fun intersects(a: Int, b: Int): Boolean {
+        val from = visual(a)
+        val end = visual(b)
+        return if (from == end || left == right) from <= right && end >= left
+               else from < right && end > left
+    }
     fun span(style: Any, from: Int, end: Int) {
         if (visual(from) < visual(end)) result.setSpan(style, visual(from), visual(end), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     }
     for (item in spans) {
+        if (!intersects(item.content, item.contentEnd)) continue
         val style = when (item.format) {
             InlineFormat.BOLD -> StyleSpan(Typeface.BOLD)
             InlineFormat.ITALIC -> StyleSpan(Typeface.ITALIC)
@@ -36,6 +75,7 @@ internal fun MarkdownView.render(): SpannableStringBuilder {
         span(style, item.content, item.contentEnd)
     }
     for (block in blocks) {
+        if (!intersects(block.start, block.contentEnd)) continue
         when (block.kind) {
             BlockKind.BULLET -> span(BulletSpan(12), block.start, block.contentEnd)
             BlockKind.QUOTE -> span(QuoteSpan(), block.start, block.contentEnd)
@@ -55,9 +95,34 @@ internal fun MarkdownView.render(): SpannableStringBuilder {
             DocumentAlignment.RIGHT -> Layout.Alignment.ALIGN_OPPOSITE
             else -> Layout.Alignment.ALIGN_NORMAL
         }
-        span(AlignmentSpan.Standard(alignment), block.start, block.contentEnd)
+        if (block.alignment == DocumentAlignment.JUSTIFY) {
+            result.setSpan(JustifiedParagraph(), visual(block.start), visual(block.contentEnd),
+                Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+        } else if (block.alignment != null) {
+            result.setSpan(AlignmentSpan.Standard(alignment), visual(block.start), visual(block.contentEnd),
+                Spanned.SPAN_INCLUSIVE_INCLUSIVE)
+        }
     }
-    return result
+}
+
+internal class TypedStyle(val formats: Set<InlineFormat>) : MetricAffectingSpan() {
+    override fun updateDrawState(tp: TextPaint) = updateMeasureState(tp)
+    override fun updateMeasureState(tp: TextPaint) {
+        if (InlineFormat.BOLD in formats) StyleSpan(Typeface.BOLD).updateMeasureState(tp)
+        if (InlineFormat.ITALIC in formats) StyleSpan(Typeface.ITALIC).updateMeasureState(tp)
+        if (InlineFormat.STRIKE in formats) tp.isStrikeThruText = true
+    }
+}
+
+internal fun DocumentField.styleInsertion(start: Int, end: Int, formats: Set<InlineFormat>) {
+    val value = text ?: return
+    if (formats.isEmpty() || start == end) return
+    val existing = value.getSpans(start, start, TypedStyle::class.java).firstOrNull {
+        it.formats == formats && value.getSpanEnd(it) >= start
+    }
+    val first = existing?.let { value.getSpanStart(it) } ?: start
+    val last = existing?.let { maxOf(end, value.getSpanEnd(it)) } ?: end
+    value.setSpan(existing ?: TypedStyle(formats.toSet()), first, last, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
 }
 
 private class NumberMargin(private val number: String) : LeadingMarginSpan {

@@ -12,7 +12,7 @@ class DocumentMarkdownTest {
         edits.record(0, "", "a", 0)
         edits.record(1, "", "b", 10)
         edits.record(2, "", "C", 900)
-        fun replay(forward: Boolean) = edits.replay(forward) { start, count, value ->
+        fun replay(forward: Boolean) = edits.replay(forward) { start, count, value, _ ->
             text.replace(start, start + count, value)
         }
         replay(false)
@@ -53,6 +53,59 @@ class DocumentMarkdownTest {
         pending.change(17, 4, "end")
         val edits = pending.snapshot().flatMap { original.replacement(it.from, it.until, it.replacement) }
         assertEquals("beginning **middle** end", DocumentMarkdown.apply(original.source, edits))
+    }
+
+    @Test fun typingModeSurvivesParagraphsButSelectionFormattingStopsAtTheBoundary() {
+        for (format in listOf(InlineFormat.BOLD, InlineFormat.ITALIC, InlineFormat.STRIKE)) {
+            val marker = format.marker
+            val edits = PendingTyping()
+            edits.change(0, 0, "One", listOf(format))
+            edits.change(3, 0, "\n", listOf(format))
+            edits.change(4, 0, "Two", listOf(format))
+            edits.change(7, 0, " plain")
+            val source = edits.snapshot(true).single().replacement
+            assertEquals("${marker}One$marker\n${marker}Two$marker plain", source)
+            assertEquals("One\nTwo plain", parse(source).text)
+            val selected = parse(parse("One").toggle(0, 3, format))
+            assertEquals("${marker}One$marker plain",
+                DocumentMarkdown.apply(selected.source, selected.typingEdits(3, 3, " plain")))
+            assertEquals("${marker}OneTwo$marker",
+                DocumentMarkdown.apply(selected.source, selected.typingEdits(3, 3, "${marker}Two$marker")))
+        }
+    }
+
+    @Test fun addingItalicsInsideBoldKeepsTheOuterRunOpen() {
+        val input = PendingTyping()
+        input.change(0, 0, "One", listOf(InlineFormat.BOLD))
+        input.change(3, 0, "Two", listOf(InlineFormat.BOLD, InlineFormat.ITALIC))
+        input.change(6, 0, "Three", listOf(InlineFormat.BOLD))
+        val source = input.snapshot(true).single().replacement
+        assertEquals("**One*Two*Three**", source)
+        assertEquals("OneTwoThree", parse(source).text)
+    }
+
+    @Test fun togglingSeveralParagraphsWrapsOnlyTheirWords() {
+        val original = "One\n\nTwo"
+        for (format in listOf(InlineFormat.BOLD, InlineFormat.ITALIC, InlineFormat.STRIKE)) {
+            val styled = parse(original).toggle(0, original.length, format)
+            assertEquals(original, parse(styled).text)
+            assertEquals(original, parse(styled).toggle(0, original.length, format))
+        }
+    }
+
+    @Test fun typingBreakDoesNotDependOnKeyboardBatchSize() {
+        val view = parse("Left")
+        for (parts in listOf(listOf("\n", "Right"), listOf("\nRight"))) {
+            val input = PendingTyping()
+            var at = 4
+            for (part in parts) {
+                input.change(at, 0, part)
+                at += part.length
+            }
+            val edits = input.snapshot().flatMap { view.typingEdits(it.from, it.until, it.replacement) }
+            assertEquals("Left\nRight", DocumentMarkdown.apply(view.source, edits))
+        }
+        assertEquals("Left\n", DocumentMarkdown.apply("Left", view.typingEdits(4, 4, "\n")))
     }
 
     @Test fun typingPausesAndChangingHeadingKeepEveryWord() {
@@ -190,7 +243,9 @@ class DocumentMarkdownTest {
         val multiple = parse(DocumentMarkdown.literal("a*b.c!"))
         assertEquals("aX\\!", multiple.replace(1, 5, "X"))
         assertEquals("# abc", parse("# \\*abc").replace(0, 1, ""))
-        assertTrue(runCatching { parse("a**b**c").replace(0, 3, "x") }.isFailure)
+        assertEquals("x", parse("a**b**c").replace(0, 3, "x"))
+        assertEquals("**ab**X*gh*", parse("**abcd** to *efgh*").replace(2, 10, "X"))
+        assertEquals("X after", parse("before **bold** after").replace(0, 11, "X"))
     }
 
     @Test fun styleBeforeFirstKeystrokeKeepsMarkersOutsideTheText() {

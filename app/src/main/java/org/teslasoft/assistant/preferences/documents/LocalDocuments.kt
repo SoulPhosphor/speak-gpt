@@ -57,6 +57,19 @@ internal object LocalDocuments {
         }
     }
 
+    @Synchronized
+    fun <T : Any> modelBatch(context: Context, chatId: String, create: Boolean,
+                             action: (EditableDocumentStore, String) -> T): T {
+        val chats = ChatPreferences.getChatPreferences()
+        val owner = checkNotNull(chats.documentOwner(context, chatId, create))
+        return open(context).use { store ->
+            hydrate(context, store, owner)
+            store.writableDatabase
+            check(chats.documentOwner(context, chatId, false) == owner)
+            action(store, owner)
+        }
+    }
+
     fun saveResponse(
         context: Context, settings: Preferences, chatId: String, generation: Long, markdown: String
     ): DocumentCreation = if (markdown.isBlank()) DocumentCreation.Unavailable

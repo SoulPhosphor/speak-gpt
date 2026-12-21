@@ -44,7 +44,13 @@ class StreamedToolCallAssembler {
     fun accept(index: Int?, id: String?, name: String?, argumentsFragment: String?) {
         val slot = slots.getOrPut(index ?: 0) { Slot() }
         if (!id.isNullOrEmpty()) slot.id = id
-        if (!name.isNullOrEmpty()) slot.name = name
+        if (!name.isNullOrEmpty()) {
+            val previous = slot.name
+            slot.name = when {
+                previous == null || name.startsWith(previous) -> name
+                else -> previous + name
+            }
+        }
         if (argumentsFragment != null) slot.arguments.append(argumentsFragment)
     }
 

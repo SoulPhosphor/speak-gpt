@@ -19,6 +19,7 @@ import org.teslasoft.assistant.preferences.ChatSetSourceGeneration
 import org.teslasoft.assistant.preferences.Preferences
 import org.teslasoft.assistant.preferences.chatnavigation.ChatNavigationRepository
 import org.teslasoft.assistant.ui.activities.render
+import org.teslasoft.assistant.ui.activities.TypedStyle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.util.concurrent.CountDownLatch
@@ -116,11 +117,76 @@ class EditableDocumentStoreTest {
                     db.read(owner, doc.id)
                 } == "# First words" }
             }
-            launchEditor().use { awaitField(it, true) }
+            launchEditor().use { screen ->
+                awaitField(screen, true)
+                screen.onActivity { activity ->
+                    val field = activity.findViewById<EditText>(R.id.doc_field)
+                    val text = field.text
+                    field.setSelection(text.length)
+                    val buttons = listOf(R.id.document_format_bold, R.id.document_format_italic,
+                        R.id.document_format_strikethrough).map { activity.findViewById<View>(it) }
+                    for (button in buttons) {
+                        button.performClick()
+                        assertTrue(button.isSelected)
+                    }
+                    text.append("\nFirst")
+                    text.append("\nSecond")
+                    for (button in buttons) {
+                        assertTrue(button.isSelected)
+                        button.performClick()
+                        assertFalse(button.isSelected)
+                    }
+                    val stop = text.length
+                    val styles = text.getSpans(stop - 1, stop, TypedStyle::class.java)
+                    assertTrue(styles.any { it.formats == setOf(InlineFormat.BOLD, InlineFormat.ITALIC, InlineFormat.STRIKE) })
+                    text.append(" plain")
+                    assertTrue(text.getSpans(stop, text.length, TypedStyle::class.java).isEmpty())
+                }
+            }
         } finally {
             settings.setDocumentsEnabled(enabled)
             LocalDocuments.draft(context, chat)?.let { LocalDocuments.resolveDraft(context, chat, it, false) }
             coordinator.abandonPendingConversation(chat)
+        }
+    }
+
+    @Test fun modelCreatesTwoFreshDocumentsAndAnInterruptedBatchRollsBack() {
+        val coordinator = NewConversationCoordinator(context)
+        val settings = Preferences.getPreferences(context, "")
+        val enabled = settings.getDocumentsEnabled()
+        val pending = coordinator.createDefaultPendingConversation()
+        val chat = pending.id
+        try {
+            settings.setDocumentsEnabled(true)
+            val first = hashMapOf<String, Any>("message" to "Write two drafts", "isBot" to false)
+            assertTrue(coordinator.commitPendingConversation(pending, arrayListOf(first)).succeeded)
+            val turn = checkNotNull(DocumentTurn.prepare(context, chat, settings))
+            try {
+                val assembler = org.teslasoft.assistant.imagegen.StreamedToolCallAssembler()
+                assembler.accept(0, "a", "create_", """{"title":null,"markdown":"First""")
+                assembler.accept(1, "b", "create_document", """{"markdown":"Second"}""")
+                assembler.accept(0, null, "document", """ draft"}""")
+                assertNull(turn.executeBatch(context, chat, assembler.assembled()) { true })
+            } finally { turn.close() }
+            LocalDocuments.withChat(context, chat) { db, owner ->
+                val rows = db.list(owner)
+                assertEquals(listOf("First draft", "Second"), rows.map { db.read(owner, it.id) })
+                assertTrue(runCatching {
+                    db.atomic {
+                        check(db.save(owner, rows.first().id, 1, "updated"))
+                        db.create(owner, "third", DocumentAuthor.MODEL) { false }
+                    }
+                }.isFailure)
+                assertEquals(rows, db.list(owner))
+                assertEquals("First draft", db.read(owner, rows.first().id))
+            } ?: fail("Missing document owner")
+        } finally {
+            settings.setDocumentsEnabled(enabled)
+            if (coordinator.isPending(chat)) coordinator.abandonPendingConversation(chat)
+            else {
+                ChatNavigationRepository.get(context).removeChatMetadataBatch(setOf(chat))
+                ChatPreferences.getChatPreferences().cleanupDeletedChatData(context, chat)
+            }
         }
     }
 

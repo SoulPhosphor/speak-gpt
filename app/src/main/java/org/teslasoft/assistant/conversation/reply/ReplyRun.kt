@@ -263,21 +263,20 @@ internal class ReplyRun(
     }
 
     private fun persistDocumentText() {
-        if (!documentActive() || text.isBlank()) return
+        if (ended || retired || fence.isStale() || text.isEmpty() ||
+            !ReplyRunRegistry.ownsRow(state.chatId, replyRowId, ownership)) return
         val row = host.lastRow()?.takeIf { it["isBot"] == true } ?: return
         row["message"] = text
         publishText(text)
         host.saveInBackground()
     }
 
+    private var documentNotice: Int? = null
+    fun takeDocumentNotice(): Int? = documentNotice.also { documentNotice = null }
+
     private fun documentStatus(message: Int) {
         toolCalls = StreamedToolCallAssembler()
-        val reply = text
-        replaceText(documentReply.status(reply, app.getString(message)))
-        if (reply.isNotBlank() && !handedOff && documentActive()) {
-            android.widget.Toast.makeText(app, message, android.widget.Toast.LENGTH_SHORT).show()
-        }
-        publishText(text)
+        documentNotice = message
     }
 
     private suspend fun runDocumentCalls() {
@@ -287,20 +286,28 @@ internal class ReplyRun(
         while (documentActive()) {
             val calls = toolCalls.assembled()
             if (calls.none { it.name in DocumentTools.names }) return
-            val call = calls.singleOrNull()
-            if (call == null || !completedToolStream || !toolCalls.allNamed()) return documentStatus(R.string.doc_interrupted)
-            val result = try {
+            if (!completedToolStream || !toolCalls.allNamed() || calls.any { it.name !in DocumentTools.names })
+                return documentStatus(R.string.doc_interrupted)
+            val results = try {
                 withContext(Dispatchers.IO) {
-                    turn.execute(app, state.chatId, call.id, call.name, call.arguments, ::documentActive)
+                    turn.executeBatch(app, state.chatId, calls, ::documentActive)
                 }
             } catch (cancel: CancellationException) { throw cancel }
-              catch (_: Exception) { return documentStatus(R.string.doc_interrupted) }
+              catch (_: org.teslasoft.assistant.preferences.documents.DocumentLimitReached) {
+                  return documentStatus(R.string.document_limit)
+              } catch (_: Exception) { return documentStatus(R.string.doc_interrupted) }
             if (!documentActive()) throw CancellationException("Reply ended")
-            if (result == null) return documentStatus(R.string.doc_model_saved)
-            val id = ToolId(call.id ?: "document_call")
+            if (results == null) return documentStatus(R.string.doc_model_saved)
+            val ids = calls.mapIndexed { index, call ->
+                ToolId(call.id?.takeIf { it.isNotBlank() } ?: "document_${request.messages.size}_$index")
+            }
             val assistant = ChatMessage(role = ChatRole.Assistant, content = documentReply.current(text),
-                toolCalls = listOf(ToolCall.Function(id = id, function = FunctionCall(call.name, call.arguments))))
-            val data = ChatMessage(role = ChatRole.Tool, content = result, toolCallId = id)
+                toolCalls = calls.mapIndexed { index, call ->
+                    ToolCall.Function(id = ids[index], function = FunctionCall(call.name, call.arguments))
+                })
+            val data = results.mapIndexed { index, result ->
+                ChatMessage(role = ChatRole.Tool, content = result, toolCallId = ids[index])
+            }
             request = LiveConversationRecall.withMessages(request, request.messages + assistant + data)
             val row = host.lastRow() ?: return
             recordTakenUsageSafely(row, mirrorCompactMetadata = false) { listOfNotNull(completePendingUsageRecord()) }
@@ -357,20 +364,11 @@ internal class ReplyRun(
         private set
 
     /**
-     * Records one piece of the provider's reply: its lifecycle and usage
-     * figures, its tool-call pieces and its text, in that order. Throws when
-     * the piece ends the reply with a provider error. Called where the
+     * Retain any final text before lifecycle classification can throw.
+     * Reject tool execution if the piece ends with a provider error. Called where the
      * request is collected, so the reply stays complete whoever displays it.
      */
     fun accept(piece: ReplyPiece) {
-        noteLifecycleChunk(
-            piece.finishReason, piece.id, piece.contentLength,
-            piece.promptTokens, piece.completionTokens, piece.totalTokens
-        )
-        if (piece.finishReason != null || piece.whole) {
-            completedToolStream = piece.finishReason in setOf("tool_calls", "stop", "function_call")
-        }
-        piece.toolCalls.forEach { toolCalls.accept(it.index, it.id, it.name, it.arguments) }
         if (piece.whole) {
             replaceText(documentReply.whole(text, piece.content))
             state.currentLifecycle?.markNonStreamingResponse()
@@ -382,6 +380,14 @@ internal class ReplyRun(
                 observed = null
             }
         }
+        noteLifecycleChunk(
+            piece.finishReason, piece.id, piece.contentLength,
+            piece.promptTokens, piece.completionTokens, piece.totalTokens
+        )
+        if (piece.finishReason != null || piece.whole) {
+            completedToolStream = documentReply.completed(piece.finishReason, piece.whole)
+        }
+        piece.toolCalls.forEach { toolCalls.accept(it.index, it.id, it.name, it.arguments) }
     }
 
     /** Starts a new request phase: no text or tool calls received yet. */

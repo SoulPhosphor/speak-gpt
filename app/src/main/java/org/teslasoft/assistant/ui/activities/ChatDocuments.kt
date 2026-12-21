@@ -151,6 +151,20 @@ internal class ChatDocuments(private val screen: ChatActivity) {
 
     private fun toast(message: Int) = Toast.makeText(screen, message, Toast.LENGTH_LONG).show()
 
+    fun complete(run: org.teslasoft.assistant.conversation.reply.ReplyRun) {
+        if (screen.isFinishing || screen.isDestroyed || screen.chatId != run.state.chatId) return
+        refresh()
+        val notice = run.takeDocumentNotice() ?: return
+        if (notice == R.string.doc_model_saved) {
+            toast(notice)
+            return
+        }
+        val message = if (notice == R.string.document_limit)
+            screen.getString(notice, DocumentPolicy.LIMIT) else screen.getString(notice)
+        MaterialAlertDialogBuilder(screen, R.style.App_MaterialAlertDialog)
+            .setMessage(message).setPositiveButton(R.string.btn_ok, null).show()
+    }
+
     fun refresh() {
         loading?.cancel()
         val chat = screen.chatId

@@ -19,10 +19,13 @@ class DocumentEditingTest {
         phases.nextPhase(whole)
         val streamed = whole + " Look" + " here."
         assertEquals(" Look here.", phases.current(streamed))
-        for (status in listOf("saved", "failed")) {
-            assertEquals(streamed, phases.status(streamed, status))
-            assertEquals(status, phases.status("", status))
-        }
+        assertEquals(streamed, phases.whole(streamed, ""))
+        assertTrue(phases.completed(" STOP ", false))
+        assertTrue(phases.completed("TOOL_CALLS", false))
+        assertTrue(phases.completed(null, true))
+        assertFalse(phases.completed(null, false))
+        assertFalse(phases.completed("length", true))
+        assertFalse(phases.completed("content_filter", false))
         phases.reset()
         assertEquals("new", phases.whole(streamed, "new"))
     }

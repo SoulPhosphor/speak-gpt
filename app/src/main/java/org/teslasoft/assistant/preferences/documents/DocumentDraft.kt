@@ -6,39 +6,55 @@ internal class DocumentDraft(initial: String) {
     private data class Step(val edit: SourceEdit, val before: Int, val after: Int)
     private val undo = ArrayDeque<Step>()
     private val redo = ArrayDeque<Step>()
-    private val buffer = StringBuilder(initial)
+    var source: String = initial
+        private set
     private var projection: MarkdownView? = null
     var generation = 0L
         private set
     val canUndo get() = undo.isNotEmpty()
     val canRedo get() = redo.isNotEmpty()
-    val source get() = projection?.source ?: buffer.toString()
     fun view(): MarkdownView = projection ?: DocumentMarkdown.parse(source).also { projection = it }
 
     private fun apply(edit: SourceEdit) {
-        check(buffer.substring(edit.from, edit.until) == edit.expected)
-        buffer.replace(edit.from, edit.until, edit.replacement)
+        check(source.startsWith(edit.expected, edit.from))
+        source = source.replaceRange(edit.from, edit.until, edit.replacement)
         projection = null
         generation++
+    }
+
+    class Prepared(val old: String, val view: MarkdownView) {
+        val edit: SourceEdit? = difference(old, view.source)
+    }
+
+    companion object {
+        private fun difference(old: String, next: String): SourceEdit? {
+            if (old == next) return null
+            var start = 0
+            val limit = minOf(old.length, next.length)
+            while (start < limit && old[start] == next[start]) start++
+            if (start > 0 && old[start - 1].isHighSurrogate()) start--
+            var suffix = 0
+            while (suffix < limit - start && old[old.lastIndex - suffix] == next[next.lastIndex - suffix]) suffix++
+            if (suffix > 0 && old[old.length - suffix].isLowSurrogate()) suffix--
+            val end = old.length - suffix
+            return SourceEdit(start, end, old.substring(start, end), next.substring(start, next.length - suffix))
+        }
+    }
+
+    fun commit(prepared: Prepared, before: Int, after: Int) {
+        check(source == prepared.old)
+        val edit = prepared.edit ?: return
+        source = prepared.view.source
+        projection = prepared.view
+        generation++
+        undo.addLast(Step(edit, before, after))
+        redo.clear()
     }
 
     fun commit(expectedGeneration: Long, next: String, before: Int, after: Int, parsed: MarkdownView? = null) {
         require(parsed == null || parsed.source == next)
         check(expectedGeneration == generation)
-        var start = 0
-        while (start < minOf(buffer.length, next.length) && buffer[start] == next[start]) start++
-        if (start == buffer.length && start == next.length) return
-        if (start > 0 && buffer[start - 1].isHighSurrogate()) start--
-        var suffix = 0
-        while (suffix < minOf(buffer.length, next.length) - start &&
-            buffer[buffer.length - suffix - 1] == next[next.length - suffix - 1]) suffix++
-        if (suffix > 0 && buffer[buffer.length - suffix].isLowSurrogate()) suffix--
-        val end = buffer.length - suffix
-        val edit = SourceEdit(start, end, buffer.substring(start, end), next.substring(start, next.length - suffix))
-        apply(edit)
-        projection = parsed
-        undo.addLast(Step(edit, before, after))
-        redo.clear()
+        commit(Prepared(source, parsed ?: DocumentMarkdown.parse(next)), before, after)
     }
 
     fun undo(): Int? {
@@ -62,12 +78,41 @@ internal class DocumentDraft(initial: String) {
 internal class PendingTyping {
     private class Range(val from: Int, val until: Int, val value: StringBuilder)
     private val ranges = mutableListOf<Range>()
+    private data class Styled(val start: Int, val end: Int, val formats: List<InlineFormat>)
+    private var styles = mutableListOf<Styled>()
+
+    private fun moveStyles(start: Int, end: Int, added: Int, formats: List<InlineFormat>) {
+        if (styles.isEmpty() && formats.isEmpty()) return
+        val delta = start + added - end
+        val tail = styles.lastOrNull()
+        if (tail != null && start >= tail.end) {
+            if (added == 0 || formats.isEmpty()) return
+            if (start == tail.end && tail.formats == formats)
+                styles[styles.lastIndex] = tail.copy(end = start + added)
+            else styles.add(Styled(start, start + added, formats))
+            return
+        }
+        val next = mutableListOf<Styled>()
+        fun add(a: Int, b: Int, style: List<InlineFormat>) {
+            if (a >= b || style.isEmpty()) return
+            val last = next.lastOrNull()
+            if (last != null && last.end == a && last.formats == style)
+                next[next.lastIndex] = last.copy(end = b)
+            else next.add(Styled(a, b, style))
+        }
+        for (s in styles) add(s.start, minOf(s.end, start), s.formats)
+        add(start, start + added, formats)
+        for (s in styles) add(maxOf(s.start, end) + delta, s.end + delta, s.formats)
+        styles = next
+    }
+
     var version = 0L
         private set
     val empty get() = ranges.isEmpty()
 
-    fun change(start: Int, removed: Int, inserted: String) {
+    fun change(start: Int, removed: Int, inserted: String, formats: List<InlineFormat> = emptyList()) {
         val end = start + removed
+        moveStyles(start, end, inserted.length, formats)
         var shift = 0
         var index = 0
         while (index < ranges.size) {
@@ -112,7 +157,77 @@ internal class PendingTyping {
         version++
     }
 
-    fun snapshot(): List<SourceEdit> = ranges.map { SourceEdit(it.from, it.until, "", it.value.toString()) }
+    fun forEachStyle(start: Int, end: Int, apply: (Int, Int, List<InlineFormat>) -> Unit) {
+        for (s in styles.asReversed()) {
+            if (s.end <= start) break
+            if (s.start < end) apply(maxOf(start, s.start), minOf(end, s.end), s.formats)
+        }
+    }
+
+    fun original(position: Int): Int {
+        var shift = 0
+        for (r in ranges) {
+            val left = r.from + shift
+            if (position < left) break
+            val right = left + r.value.length
+            if (position <= right) return if (position == right) r.until else r.from
+            shift = right - r.until
+        }
+        return position - shift
+    }
+
+    data class Change(val from: Int, val until: Int, val replacement: String)
+
+    fun snapshot(literal: Boolean = false): List<Change> {
+        var shift = 0
+        return ranges.map { range ->
+            val start = range.from + shift
+            val end = start + range.value.length
+            shift = end - range.until
+            fun encode(value: String) = if (literal && value.any { it in "\\`*_{}[]<>#+-=|~^" } ||
+                literal && value.any { it == '.' || it == ')' } && value.any { it.isDigit() })
+                DocumentMarkdown.literal(value) else value
+            val styled = if (styles.isEmpty()) encode(range.value.toString()) else buildString {
+                var p = 0
+                var previous = emptyList<InlineFormat>()
+                for (s in styles) {
+                    if (s.end <= start || s.start >= end) continue
+                    val a = maxOf(s.start, start) - start
+                    val b = minOf(s.end, end) - start
+                    append(encode(range.value.substring(p, a)))
+                    val run = range.value.substring(a, b)
+                    // Keep shared outer styles open when another button is
+                    // pressed mid-word. Adjacent closing and opening stars
+                    // otherwise become one ambiguous Markdown delimiter.
+                    if (a != p) previous = emptyList()
+                    val marker = s.formats.joinToString("") { it.marker }
+                    run.split('\n').forEachIndexed { index, line ->
+                        if (index > 0) { append('\n'); previous = emptyList() }
+                        val word = line.trim()
+                        if (word.isEmpty()) {
+                            append(line)
+                            previous = emptyList()
+                        } else {
+                            var shared = 0
+                            if (!line.first().isWhitespace()) {
+                                for ((i, format) in previous.withIndex()) {
+                                    if (s.formats.getOrNull(i) != format) break
+                                    shared += format.marker.length
+                                }
+                            }
+                            if (shared > 0) delete(length - shared, length)
+                            val wrapped = marker.drop(shared) + encode(word) + marker.reversed()
+                            append(line.replaceFirst(word, wrapped))
+                            previous = if (line.last().isWhitespace()) emptyList() else s.formats
+                        }
+                    }
+                    p = b
+                }
+                append(encode(range.value.substring(p)))
+            }
+            Change(range.from, range.until, styled)
+        }
+    }
 
     fun visible(original: String): String = StringBuilder(original).apply {
         for (r in ranges.asReversed()) replace(r.from, r.until, r.value.toString())
@@ -122,15 +237,16 @@ internal class PendingTyping {
 /** Keep undo local while typing. A pause groups edits only when another
  * keystroke arrives. No scheduled work, full strings or editor references. */
 internal class TypingHistory {
-    private data class Edit(val start: Int, val old: String, val newText: String, val time: Long)
+    private data class Edit(val start: Int, val old: String, val newText: String, val time: Long,
+                            val formats: Set<InlineFormat>)
     private val undo = ArrayDeque<Edit>()
     private val redo = ArrayDeque<Edit>()
     val canUndo get() = undo.isNotEmpty()
     val canRedo get() = redo.isNotEmpty()
 
-    fun record(start: Int, old: String, newText: String, time: Long) {
+    fun record(start: Int, old: String, newText: String, time: Long, formats: Set<InlineFormat> = emptySet()) {
         if (old == newText) return
-        undo.addLast(Edit(start, old, newText, time))
+        undo.addLast(Edit(start, old, newText, time, formats.toSet()))
         redo.clear()
     }
 
@@ -139,18 +255,18 @@ internal class TypingHistory {
         redo.clear()
     }
 
-    fun replay(forward: Boolean, replace: (Int, Int, String) -> Unit) {
+    fun replay(forward: Boolean, replace: (Int, Int, String, Set<InlineFormat>) -> Unit) {
         val from = if (forward) redo else undo
         val to = if (forward) undo else redo
         while (from.isNotEmpty()) {
             val step = from.removeLast()
-            if (forward) replace(step.start, step.old.length, step.newText)
-            else replace(step.start, step.newText.length, step.old)
+            if (forward) replace(step.start, step.old.length, step.newText, step.formats)
+            else replace(step.start, step.newText.length, step.old, step.formats)
             to.addLast(step)
             val next = from.lastOrNull() ?: break
             val earlier = if (forward) step else next
             val later = if (forward) next else step
-            if (later.time - earlier.time > 350 ||
+            if (earlier.formats != later.formats || later.time - earlier.time > 350 ||
                 later.start !in earlier.start..(earlier.start + earlier.newText.length)) break
         }
     }
