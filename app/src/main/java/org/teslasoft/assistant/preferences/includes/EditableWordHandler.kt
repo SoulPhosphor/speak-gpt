@@ -72,6 +72,40 @@ internal class EditableWordHandler(private val write: (String) -> Unit) : Defaul
         }
     }
 
+    // A Word run can end mid-word. Keep matching Markdown delimiters open
+    // across runs and defer trailing spaces until their position is known.
+    private var openMark = ""
+    private val spaces = StringBuilder()
+
+    private fun closeMark() {
+        if (openMark.isNotEmpty()) write(openMark.reversed())
+        openMark = ""
+        if (spaces.isNotEmpty()) write(spaces.toString())
+        spaces.clear()
+    }
+
+    private fun emitRun(mark: String, raw: String) {
+        if (mark != openMark) closeMark()
+        if (mark.isEmpty()) {
+            write(DocumentMarkdown.literal(raw))
+            return
+        }
+        if (raw.isBlank()) {
+            if (openMark.isEmpty()) write(raw) else spaces.append(raw)
+            return
+        }
+        if (spaces.isNotEmpty()) write(spaces.toString())
+        spaces.clear()
+        val leading = raw.takeWhile { it.isWhitespace() }
+        if (leading.isNotEmpty()) write(leading)
+        if (openMark.isEmpty()) {
+            write(mark)
+            openMark = mark
+        }
+        write(DocumentMarkdown.literal(raw.trim()))
+        spaces.append(raw.takeLastWhile { it.isWhitespace() })
+    }
+
     private val content = StringBuilder()
     override fun startElement(uri: String?, local: String, qName: String?, a: Attributes) {
         fun attr(key: String): String? = (0 until a.length).firstOrNull { a.getLocalName(it) == key }
@@ -111,6 +145,7 @@ internal class EditableWordHandler(private val write: (String) -> Unit) : Defaul
             "tab" -> if (inRun) content.append('\t')
             "br", "cr" -> if (inRun) content.append("  \n")
             "hyperlink" -> {
+                closeMark()
                 begin()
                 link = links[attr("id")]
                 if (link != null) write("[") else reduced = true
@@ -140,7 +175,7 @@ internal class EditableWordHandler(private val write: (String) -> Unit) : Defaul
             "style", "docDefaults" -> style = null
             "pPr", "rPr" -> properties = null
             "t" -> reading = false
-            "hyperlink" -> { link?.let { write("]($it)") }; link = null }
+            "hyperlink" -> { closeMark(); link?.let { write("]($it)") }; link = null }
             "r" -> {
                 inRun = false
                 if (content.isEmpty()) return
@@ -151,14 +186,10 @@ internal class EditableWordHandler(private val write: (String) -> Unit) : Defaul
                 val mark = (if (p["vertAlign"] == "superscript") "^" else "") +
                     (if (on("strike")) "~~" else "") +
                     (if (on("b")) "**" else "") + (if (on("i")) "*" else "")
-                if (mark.isEmpty() || raw.isBlank()) write(DocumentMarkdown.literal(raw))
-                else {
-                    write(raw.takeWhile { it.isWhitespace() })
-                    write(mark + DocumentMarkdown.literal(raw.trim()) + mark.reversed())
-                    write(raw.takeLastWhile { it.isWhitespace() })
-                }
+                emitRun(mark, raw)
             }
             "p" -> {
+                closeMark()
                 run.clear()
                 begin()
                 if (!table) when (resolved()["jc"]) {

@@ -97,6 +97,21 @@ class CompleteOfficeTextExtractorTest {
         } finally { file.delete() }
     }
 
+    @Test fun adjacentWordRunsShareDelimitersUntilStyleOrParagraphChanges() {
+        val file = File.createTempFile("split-word-", ".docx")
+        try {
+            ZipOutputStream(file.outputStream()).use { zip ->
+                zip.add("word/document.xml", """<document xmlns="urn:test"><body>
+                    <p><r><rPr><b/></rPr><t>Hel</t></r><r><rPr><b/></rPr><t>lo </t></r>
+                    <r><rPr><b/></rPr><t>there </t></r><r><t>again</t></r></p>
+                    <p><r><rPr><b/></rPr><t>Next</t></r></p></body></document>""")
+            }
+            val result = CompleteOfficeTextExtractor.editableDocx(file, ImportMemoryBudget.forTest(32000000L),
+                OfficeArchiveExpansionGuard(file.length(), 256000000L))
+            org.junit.Assert.assertEquals("**Hello there** again\n\n**Next**", result.first)
+        } finally { file.delete() }
+    }
+
     private fun workbook(relationships: Map<String, String>): File {
         val file = File.createTempFile("complete-workbook-", ".xlsx")
         ZipOutputStream(file.outputStream()).use { zip ->

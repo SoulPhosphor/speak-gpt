@@ -111,4 +111,15 @@ class DocumentMarkdownTest {
         assertEquals("right", view.rows.last().cells.last().alignment)
         assertTrue(runCatching { view.replace(start, start + 6, "bad") }.isFailure)
     }
+
+    @Test fun escapedPunctuationMovesWithItsVisibleCharacter() {
+        val view = parse("\\*abc")
+        assertEquals("abc", view.replace(0, 1, ""))
+        assertEquals("x\\*abc", view.replace(0, 0, "x"))
+        assertEquals("xabc", view.replace(0, 1, "x"))
+        val multiple = parse(DocumentMarkdown.literal("a*b.c!"))
+        assertEquals("aX\\!", multiple.replace(1, 5, "X"))
+        assertEquals("# abc", parse("# \\*abc").replace(0, 1, ""))
+        assertTrue(runCatching { parse("a**b**c").replace(0, 3, "x") }.isFailure)
+    }
 }

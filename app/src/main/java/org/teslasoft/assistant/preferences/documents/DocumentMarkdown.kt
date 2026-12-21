@@ -78,6 +78,7 @@ internal object DocumentMarkdown {
         val rows = mutableListOf<MarkdownRow>()
         val conflicts = mutableListOf<String>()
         val tabs = mutableSetOf<Int>()
+        val escapes = java.util.BitSet()
         fun hide(start: Int, end: Int) {
             if (end > start) hidden.add(start until end)
         }
@@ -143,6 +144,7 @@ internal object DocumentMarkdown {
                 var i = node.startOffset
                 while (i + 1 < node.endOffset) {
                     if (source[i] == '\\' && source[i + 1] in "\\`*_{}[]<>()#+-.!|~>=^") {
+                        escapes.set(i)
                         hide(i, i + 1)
                         i++
                     }
@@ -173,7 +175,7 @@ internal object DocumentMarkdown {
             spans.add(MarkdownSpan(node.startOffset, text.startOffset, text.endOffset, node.endOffset,
                 format, (node as? Link)?.url?.toString(), node is Code))
         }
-        return MarkdownView(source, hidden, spans, blocks, rows, tabs, conflicts)
+        return MarkdownView(source, hidden, spans, blocks, rows, tabs, conflicts, escapes)
     }
 }
 
@@ -196,7 +198,7 @@ internal data class MarkdownBlock(
  * original source, including the exact delimiter chosen by the writer. */
 internal class MarkdownView(
     val source: String, hidden: List<IntRange>, val spans: List<MarkdownSpan>, val blocks: List<MarkdownBlock>,
-    val rows: List<MarkdownRow>, tabs: Set<Int>, val conflicts: List<String>
+    val rows: List<MarkdownRow>, tabs: Set<Int>, val conflicts: List<String>, private val escapes: java.util.BitSet
 ) {
     private val offsets = IntArray(source.length + 1)
     val text = buildString {
@@ -223,7 +225,17 @@ internal class MarkdownView(
             if (offsets[mid] < position || (afterMarkers && offsets[mid] == position)) low = mid + 1
             else high = mid
         }
-        return if (afterMarkers) low - 1 else low
+        if (!afterMarkers) return low
+        // Keep the leading slash with its visible character, even when it
+        // immediately follows a hidden heading or emphasis delimiter.
+        return if (low >= 2 && escapes[low - 2]) low - 2 else low - 1
+    }
+
+    private fun editableRange(start: Int, end: Int, visibleLength: Int): Boolean {
+        if (end < start) return false
+        val hidden = end - start - visibleLength
+        if (hidden == 0) return true
+        return hidden > 0 && escapes.get(start, end).cardinality() == hidden
     }
 
     private fun change(start: Int, end: Int, value: String) =
@@ -239,7 +251,7 @@ internal class MarkdownView(
             val start = if (from == visual(cell.end)) original(from, false).coerceAtLeast(cell.start)
                 else original(from, true).coerceAtMost(cell.end)
             val end = if (from == until) start else original(until, false)
-            require(end - start == until - from)
+            require(editableRange(start, end, until - from))
             return DocumentMarkdown.apply(source, listOf(change(start, end, value.replace("|", "\\|"))))
         }
         val owner = blocks.singleOrNull { from in visual(it.start)..visual(it.contentEnd) }
@@ -266,7 +278,7 @@ internal class MarkdownView(
             original(from, false) else original(from, true)
         val end = if (from == until) start else original(until, false)
         // Never silently consume hidden syntax in an edit spanning distinct runs.
-        require(end - start == until - from)
+        require(editableRange(start, end, until - from))
         return DocumentMarkdown.apply(source, listOf(change(start, end, value)))
     }
 
@@ -292,7 +304,7 @@ internal class MarkdownView(
         ) else {
             val start = original(from, true)
             val end = original(until, false)
-            require(end - start == until - from && '\n' !in text.substring(from, until))
+            require(editableRange(start, end, until - from) && '\n' !in text.substring(from, until))
             listOf(change(start, start, format.marker), change(end, end, format.marker))
         }
         return DocumentMarkdown.apply(source, edits)
