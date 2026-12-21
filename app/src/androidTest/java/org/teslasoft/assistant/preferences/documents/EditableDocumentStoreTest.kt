@@ -1,6 +1,17 @@
 package org.teslasoft.assistant.preferences.documents
 
 import android.content.Context
+import android.content.Intent
+import android.os.SystemClock
+import android.view.View
+import android.widget.EditText
+import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import org.teslasoft.assistant.R
+import org.teslasoft.assistant.ui.activities.DocumentEditorActivity
 import android.text.style.RelativeSizeSpan
 import org.teslasoft.assistant.conversation.NewConversationCoordinator
 import org.teslasoft.assistant.preferences.ChatPreferences
@@ -40,6 +51,77 @@ class EditableDocumentStoreTest {
         assertEquals(field.toString(), next.toString())
         assertTrue(next.getSpans(0, next.length, RelativeSizeSpan::class.java).single().sizeChange > 1f)
         assertEquals("Title\n\nAn AI document.", DocumentMarkdown.parse("# Title\n\nAn **AI** document.").text)
+    }
+
+    @Test fun typePauseChooseHeadingSaveAndReopenBeforeFirstMessage() {
+        val coordinator = NewConversationCoordinator(context)
+        val settings = Preferences.getPreferences(context, "")
+        val enabled = settings.getDocumentsEnabled()
+        val chat = coordinator.createDefaultPendingConversation().id
+        fun eventually(condition: () -> Boolean) {
+            val deadline = SystemClock.elapsedRealtime() + 10000
+            while (!condition()) {
+                check(SystemClock.elapsedRealtime() < deadline) { "Editor did not reach the expected state" }
+                SystemClock.sleep(50)
+            }
+        }
+        try {
+            settings.setDocumentsEnabled(true)
+            val doc = (LocalDocuments.create(context, settings, chat, ChatSetSourceGeneration.current(context),
+                "") as DocumentCreation.Saved).document
+            fun launchEditor() = ActivityScenario.launch<DocumentEditorActivity>(
+                Intent(context, DocumentEditorActivity::class.java)
+                    .putExtra("chat", chat).putExtra("document", doc.id)
+            )
+            fun awaitField(screen: ActivityScenario<DocumentEditorActivity>, heading: Boolean) {
+                eventually {
+                    var ready = false
+                    screen.onActivity {
+                        val field = it.findViewById<EditText>(R.id.doc_field)
+                        val text = field.text
+                        ready = field.isEnabled && (!heading || (text.toString() == "First words" &&
+                            text.getSpans(0, text.length, RelativeSizeSpan::class.java).any { size ->
+                                size.sizeChange > 1f
+                            }))
+                    }
+                    ready
+                }
+            }
+            launchEditor().use { screen ->
+                awaitField(screen, false)
+                lateinit var buffer: android.text.Editable
+                screen.onActivity {
+                    val field = it.findViewById<EditText>(R.id.doc_field)
+                    buffer = field.text
+                    buffer.append("First")
+                }
+                SystemClock.sleep(500)
+                screen.onActivity {
+                    val field = it.findViewById<EditText>(R.id.doc_field)
+                    assertSame(buffer, field.text)
+                    buffer.append(" words")
+                    field.setSelection(0, field.length())
+                }
+                SystemClock.sleep(500)
+                screen.onActivity {
+                    assertSame(buffer, it.findViewById<EditText>(R.id.doc_field).text)
+                    it.findViewById<View>(R.id.document_format_type).performClick()
+                }
+                val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+                val label = context.getString(R.string.doc_heading, 1)
+                checkNotNull(device.wait(Until.findObject(By.text(label)), 5000L)).click()
+                awaitField(screen, true)
+                screen.onActivity { it.findViewById<View>(R.id.btn_save).performClick() }
+                eventually { LocalDocuments.withChat(context, chat) { db, owner ->
+                    db.read(owner, doc.id)
+                } == "# First words" }
+            }
+            launchEditor().use { awaitField(it, true) }
+        } finally {
+            settings.setDocumentsEnabled(enabled)
+            LocalDocuments.draft(context, chat)?.let { LocalDocuments.resolveDraft(context, chat, it, false) }
+            coordinator.abandonPendingConversation(chat)
+        }
     }
 
     @Test fun pendingDocumentCanBeDiscardedSavedOrPromotedByFirstMessage() {
