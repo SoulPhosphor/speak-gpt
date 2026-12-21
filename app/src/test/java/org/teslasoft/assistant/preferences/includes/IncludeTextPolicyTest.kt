@@ -216,7 +216,7 @@ class IncludeTextPolicyTest {
         assertEquals(image, restored)
     }
 
-    @Test fun oldPartialIncludesSurviveAJsonRoundTrip() {
+    @Test fun oldRemovedDocumentsDropTheirPayloadOnRoundTrip() {
         val items = listOf(
             ChatInclude(
                 id = "inc-1",
@@ -237,7 +237,24 @@ class IncludeTextPolicyTest {
                 notice = IncludeNotice.CsvTrimmed(500, 47_000)
             )
         )
-        assertEquals(items, ChatInclude.listFromJson(ChatInclude.listToJson(items)))
+        val decoded = ChatInclude.listFromJson(ChatInclude.listToJson(items))
+        assertEquals(items.first(), decoded.first())
+        assertEquals(items.last().reminder(items.last().artifactLine), decoded.last())
+    }
+
+    @Test fun reattachmentPreservesIdentityAndHistoricalTokens() {
+        val input = ChatInclude("abc","notes.md",IncludeKind.MARKDOWN,IncludeForm.CONDENSED,
+            "original", "summary", sentTokens = 91)
+        assertEquals("summary", input.modelText())
+        val full = input.reattached()
+        assertEquals("abc", full.id)
+        assertEquals(91, full.sentTokens)
+        assertEquals("original", full.modelText())
+        assertFalse(full.canReattach())
+        val removed = input.reminder("note")
+        assertFalse(removed.canReattach())
+        assertFalse(removed.toJson().toString().contains("original"))
+        assertFalse(removed.toJson().toString().contains("summary"))
     }
 
     @Test fun malformedStorageYieldsNothingRatherThanCrashing() {

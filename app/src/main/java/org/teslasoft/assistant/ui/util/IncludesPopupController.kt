@@ -48,8 +48,10 @@ object IncludesPopupController {
         fun onIncludeEdit(includeId: String)
         fun onIncludeRemove(includeId: String, onRemoved: () -> Unit)
         fun onIncludeCondense(includeId: String)
+        fun onIncludeReattach(include: ChatInclude)
     }
 
+    private const val MENU_REATTACH = 4
     private const val MENU_EDIT = 1
     private const val MENU_REMOVE = 2
     private const val MENU_CONDENSE = 3
@@ -205,6 +207,7 @@ object IncludesPopupController {
 
             IncludeForm.CONDENSED -> {
                 popup.menu.add(0, MENU_EDIT, 0, R.string.include_action_edit)
+                if (include.canReattach()) popup.menu.add(0, MENU_REATTACH, 0, R.string.doc_reattach)
                 popup.menu.add(0, MENU_REMOVE, 1, R.string.include_action_remove)
             }
 
@@ -215,6 +218,10 @@ object IncludesPopupController {
 
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
+                MENU_REATTACH -> {
+                    onAction()
+                    callbacks.onIncludeReattach(include)
+                }
                 MENU_EDIT -> {
                     onAction()
                     callbacks.onIncludeEdit(include.id)

@@ -286,6 +286,7 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
         private const val TYPE_IMAGE_CONFIRMATION = 2
         private const val MENU_INCLUDE_REMOVE = 101
         private const val MENU_INCLUDE_CONDENSE = 102
+        private const val MENU_INCLUDE_REATTACH = 114
         private const val MENU_INCLUDE_EDIT = 103
         private const val MENU_REMOVE_RESPONSE = 111
         private const val MENU_REPLACE_MODEL = 112
@@ -1180,6 +1181,10 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
                             listener?.onIncludeRemove(includeId, onRemoved)
                         }
 
+                        override fun onIncludeReattach(include: ChatInclude) {
+                            listener?.onIncludeReattach(include)
+                        }
+
                         override fun onIncludeCondense(includeId: String) {
                             listener?.onIncludeCondense(includeId)
                         }
@@ -2012,8 +2017,13 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
                 1,
                 R.string.include_action_remove
             )
+            if (include.canReattach()) popup.menu.add(0, MENU_INCLUDE_REATTACH, 0, R.string.doc_reattach)
             popup.setOnMenuItemClickListener { item ->
                 when (item.itemId) {
+                    MENU_INCLUDE_REATTACH -> {
+                        listener?.onIncludeReattach(include)
+                        true
+                    }
                     MENU_INCLUDE_EDIT -> {
                         listener?.onIncludeEdit(include.id)
                         true
@@ -3788,6 +3798,7 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
         fun onIncludeEdit(includeId: String)
         fun onIncludeRemove(includeId: String, onRemoved: (() -> Unit)? = null)
         fun onIncludeCondense(includeId: String)
+        fun onIncludeReattach(include: ChatInclude) {}
         fun onBulkSelectionChanged(position: Int, selected: Boolean)
         fun onSpeakClick(message: String, position: Int)
 
