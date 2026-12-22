@@ -106,7 +106,7 @@ import kotlin.time.Duration.Companion.seconds
  * chat is the source"), asks the Archivist model what is worth
  * remembering, and files EVERY result as a draft — memory drafts land in the
  * existing Pending screen (`memories.status='draft'`, their one home, rules
- * §14), model-rule drafts in the Model rules Pending area (§11). Nothing is
+ * §14), unassigned rules in the model rule library. Nothing is
  * ever auto-applied, nothing is written mid-conversation (runs are user-
  * triggered), and the companion/persona/mode/directive/protection surfaces
  * are untouchable — see `owner_approved_rules.md` + the July 8 2026 addendum.
@@ -1627,7 +1627,7 @@ object Archivist {
                     ScanSourceRows.build(chatId, chatNow, unreadNow.first, unreadNow.second, resolveScope).isNotEmpty()
                 ) throw SourceChangedDuringFilingException(alreadyRead = false)
                 val preparedMemories = reconciled.prepared
-                val preparedRules = prepareRuleDrafts(context, store, sourceModel, staged.flatMap { it.rules })
+                val preparedRules = prepareUnassignedRules(context, store, sourceModel, staged.flatMap { it.rules })
                 val stored = store.commitScanRange(
                     range, newBookmark, preparedMemories.records, preparedRules, emptyList(),
                     relationshipHintsByMemoryId = preparedMemories.relationshipHintsByMemoryId,
@@ -2699,7 +2699,7 @@ object Archivist {
             .take(1)
     }
 
-    private fun prepareRuleDrafts(
+    private fun prepareUnassignedRules(
         context: Context,
         store: MemoryStore,
         sourceModel: String?,
@@ -2712,11 +2712,7 @@ object Archivist {
         for (d in drafts) {
             val identity = MemoryMatch.normalizeContent(d.text)
             if (!existing.add(identity)) continue
-            // Validate through the Model Rule candidate path (review finding 2):
-            // a valid Draft needs only nonblank text — the model list stays empty
-            // until the user assigns it on approval (§11). A blank-text draft is
-            // rejected here, never filed. Model Rules never touch Associative
-            // Memory filing.
+            // Scanned rules enter the library without any model assignment.
             val validated = MemoryCandidateValidator.validateModelRule(d.text, sourceModelString = sourceModel)
             if (validated is CandidateResult.Invalid) {
                 MemoryLog.log(context, "Archivist", "info", "rule draft rejected (${validated.error}) — not filed")
@@ -2726,10 +2722,8 @@ object Archivist {
             val rule = ModelRuleRecord(
                 ruleId = MemoryStore.newId("mr_"),
                 text = candidate.text,
-                // §11 Revision 6: the user assigns exact endpoint/model targets
-                // on accept. A Draft is filed with no exact or legacy target.
                 modelStringsJson = "[]",
-                status = "draft",
+                status = "active",
                 sourceModelString = candidate.sourceModelString,
                 createdAt = Instant.now().toString(),
                 updatedAt = null

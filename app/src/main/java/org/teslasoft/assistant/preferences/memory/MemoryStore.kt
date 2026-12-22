@@ -6515,9 +6515,9 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
     private fun modelRuleValues(r: ModelRuleRecord) = ContentValues().apply {
         put("rule_id", r.ruleId)
         put("text", r.text)
-        put("model_strings_json", r.modelStringsJson)
-        put("model_targets_json", r.modelTargetsJson)
-        put("status", r.status)
+        put("model_strings_json", if (r.status == "draft") "[]" else r.modelStringsJson)
+        put("model_targets_json", if (r.status == "draft") "[]" else r.modelTargetsJson)
+        put("status", "active")
         put("source_model_string", r.sourceModelString)
         put("created_at", r.createdAt.ifEmpty { nowIso() })
         put("updated_at", r.updatedAt)

@@ -18,6 +18,17 @@ import org.teslasoft.assistant.preferences.models.ModelIdentityCodec
 
 @RunWith(AndroidJUnit4::class)
 class RuleBooksTest {
+    private fun awaitEditor(scenario: ActivityScenario<ModelRuleEditorActivity>) {
+        val deadline = android.os.SystemClock.elapsedRealtime() + 10000
+        while (android.os.SystemClock.elapsedRealtime() < deadline) {
+            var ready = false
+            scenario.onActivity { ready = it.findViewById<View>(R.id.btn_rule_save).isEnabled }
+            if (ready) return
+            android.os.SystemClock.sleep(50)
+        }
+        fail("Book editor did not finish loading")
+    }
+
     @Test fun rulesAndBookControlsInflate() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         ActivityScenario.launch(ModelRulesActivity::class.java).use { scenario ->
@@ -45,10 +56,19 @@ class RuleBooksTest {
         }
         val book = android.content.Intent(context, ModelRuleEditorActivity::class.java).putExtra("metadata", true)
         ActivityScenario.launch<ModelRuleEditorActivity>(book).use { scenario ->
+            awaitEditor(scenario)
             scenario.onActivity { activity ->
                 assertEquals(View.GONE, activity.findViewById<View>(R.id.rule_models_group).visibility)
                 assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.rule_tags_group).visibility)
-                assertNotNull(activity.findViewById<EditText>(R.id.field_rule_text))
+                activity.findViewById<EditText>(R.id.field_rule_text).setText("Gemini Corrections")
+                activity.findViewById<EditText>(R.id.field_tag_input).setText("Style")
+                activity.findViewById<View>(R.id.btn_add_tag).performClick()
+            }
+            scenario.recreate()
+            awaitEditor(scenario)
+            scenario.onActivity { activity ->
+                assertEquals("Gemini Corrections", activity.findViewById<EditText>(R.id.field_rule_text).text.toString())
+                assertEquals(1, activity.findViewById<android.view.ViewGroup>(R.id.chips_tags).childCount)
             }
         }
     }
@@ -66,7 +86,9 @@ class RuleBooksTest {
                 modelStringsJson = "[]", modelTargetsJson = "[]", status = "active",
                 sourceModelString = null, createdAt = MemoryStore.nowIso(), updatedAt = null
             )
-            books.saveRule(rule, emptyList(), ids.first())
+            store.upsertModelRule(rule.copy(status = "draft"))
+            assertEquals("active", store.getModelRule(rule.ruleId)?.status)
+            books.add(ids.first(), listOf(rule.ruleId))
             fun matches() = store.getActiveModelRulesForModel("endpoint", "model")
             assertTrue(matches().isEmpty())
             ids.forEach {

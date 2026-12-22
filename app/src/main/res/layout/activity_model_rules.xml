@@ -56,8 +56,7 @@
                 android:layout_weight="1"
                 android:hint="@string/model_rules_search_hint"
                 android:imeOptions="actionSearch"
-                android:inputType="text"
-                android:saveEnabled="false" />
+                android:inputType="text" />
           </LinearLayout>
           <ImageView android:id="@+id/filtered_marker" style="@style/Widget.App.ListTools.FilteredIcon" />
           <ImageButton android:id="@+id/btn_filter" style="@style/RuleFilterButton"

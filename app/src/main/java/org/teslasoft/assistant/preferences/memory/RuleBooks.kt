@@ -20,6 +20,10 @@ class RuleBooks(private val store: MemoryStore) {
             db.execSQL("CREATE TABLE rule_books (book_id TEXT PRIMARY KEY, title TEXT NOT NULL, tags TEXT NOT NULL, targets TEXT NOT NULL DEFAULT '[]')")
             db.execSQL("CREATE TABLE rule_book_members (book_id TEXT NOT NULL REFERENCES rule_books(book_id) ON DELETE CASCADE, rule_id TEXT NOT NULL REFERENCES model_rules(rule_id) ON DELETE CASCADE, PRIMARY KEY(book_id,rule_id))")
             db.execSQL("CREATE INDEX rule_members_by_rule ON rule_book_members(rule_id)")
+            clearLegacyDrafts(db)
+        }
+
+        fun clearLegacyDrafts(db: SQLiteDatabase) {
             db.execSQL("UPDATE model_rules SET status='active',model_targets_json='[]',model_strings_json='[]' WHERE status='draft'")
         }
     }

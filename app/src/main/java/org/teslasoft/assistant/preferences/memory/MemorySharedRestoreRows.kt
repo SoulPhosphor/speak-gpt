@@ -335,6 +335,7 @@ object MemorySharedRestoreRowFormat {
                 val liveColumns = columns(db, spec.table)
                 for (row in rows) insert(db, spec.table, liveColumns, row)
             }
+            if ("model_rules" in affectedTables) RuleBooks.clearLegacyDrafts(db)
             if ("scan_chat_progress" in affectedTables) {
                 stage = "insert"
                 currentTable = "transcripts"

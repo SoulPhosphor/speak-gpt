@@ -108,6 +108,8 @@ class ModelRulesActivity : MemoryScreenActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        filters = savedInstanceState?.getBundle("appliedFilters") ?: Bundle()
+        resetOnReturn = savedInstanceState?.getBoolean("resetOnReturn") == true
         selection.addAll(savedInstanceState?.getStringArrayList("selected").orEmpty())
         super.onCreate(savedInstanceState)
         if (searchCollapsible()) findViewById<View>(R.id.btn_search_toggle).visibility = View.VISIBLE
@@ -119,6 +121,8 @@ class ModelRulesActivity : MemoryScreenActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBundle("appliedFilters", filters)
+        outState.putBoolean("resetOnReturn", resetOnReturn)
         outState.putStringArrayList("selected", ArrayList(selection))
         super.onSaveInstanceState(outState)
     }

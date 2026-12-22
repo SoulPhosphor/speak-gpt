@@ -171,6 +171,7 @@ object MemoryPortableRowFormat {
                     db.insertOrThrow(spec.table, null, values)
                 }
             }
+            if (group == MemoryPortableGroup.MODEL_RULES) RuleBooks.clearLegacyDrafts(db)
             if (group == MemoryPortableGroup.MEMORIES) {
                 stageLegacyScanRows(db, data)
                 endScansAfterRestore(db)

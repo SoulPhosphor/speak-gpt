@@ -75,6 +75,8 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
     private var ruleId: String? = null
     private var existing: ModelRuleRecord? = null
     private var ready = false
+    private var restoredEditor: Bundle? = null
+    private var pendingTarget: ModelIdentity? = null
 
     private var actionBar: ConstraintLayout? = null
     private var btnBack: ImageButton? = null
@@ -109,6 +111,7 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        restoredEditor = savedInstanceState?.getBundle("ruleEditor")
         ThemeManager.getThemeManager().applyPalette(this)
         setContentView(R.layout.activity_model_rule_editor)
 
@@ -128,6 +131,7 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
         fieldTagInput = findViewById(R.id.field_tag_input)
         btnAddTag = findViewById(R.id.btn_add_tag)
         btnSave = findViewById(R.id.btn_rule_save)
+        btnSave?.isEnabled = false
 
         titleView?.setText(if (ruleId == null) R.string.model_rule_edit_title_new else R.string.model_rule_edit_title_edit)
 
@@ -185,8 +189,7 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
                 // on save. Nothing to load for a new rule.
                 if (ruleId == null) {
                     runOnUiThread {
-                        ready = true
-                        initialSnapshot = snapshot()
+                        finishLoading()
                     }
                     return@runOffThread
                 }
@@ -202,6 +205,10 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
             val book = books.find { it.id == bookId }
             val record = ruleId?.let { store.getModelRule(it) }
             val tags = ruleId?.let { store.getTagsForRule(it) } ?: emptyList()
+            val restoredTags = restoredEditor?.getStringArrayList("ruleTags")?.let { ids ->
+                val pool = store.getModelRuleTags().associateBy { it.tagId }
+                ids.mapNotNull { pool[it] }
+            }
             runOnUiThread {
                 if ((bookId != null && book == null) || (ruleId != null && record == null)) {
                     finish()
@@ -227,10 +234,43 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
                     tagChips?.setInitial(tags)
                     refreshSize()
                 }
-                ready = true
-                initialSnapshot = snapshot()
+                finishLoading()
+                restoredTags?.let { tagChips?.setInitial(it) }
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        val editor = if (ready) Bundle().apply {
+            putString("text", fieldText?.text?.toString())
+            putString("pendingTag", fieldTagInput?.text?.toString())
+            putString("models", ModelIdentityCodec.encode(targets))
+            putStringArrayList("bookTags", ArrayList(bookTags))
+            putStringArrayList("ruleTags", ArrayList(tagChips?.selectedTagIds().orEmpty()))
+        } else restoredEditor
+        outState.putBundle("ruleEditor", editor)
+    }
+
+    private fun finishLoading() {
+        initialSnapshot = snapshot()
+        ready = true
+        btnSave?.isEnabled = true
+        restoredEditor?.let { state ->
+            fieldText?.setText(state.getString("text"))
+            fieldTagInput?.setText(state.getString("pendingTag"), false)
+            targets.clear()
+            targets.addAll(ModelIdentityCodec.decode(state.getString("models")))
+            renderModelTargets()
+            if (metadata) {
+                bookTags.clear()
+                bookTags.addAll(state.getStringArrayList("bookTags").orEmpty())
+                renderBookTags()
+            }
+        }
+        restoredEditor = null
+        pendingTarget?.let { addTarget(it.endpointId, it.modelId) }
+        pendingTarget = null
     }
 
     /* ------------------------------ model targets ------------------------------ */
@@ -238,6 +278,10 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
     private fun addTarget(endpointId: String, modelId: String) {
         val target = ModelIdentity(endpointId, modelId)
         if (target.endpointId.isBlank() || target.modelId.isBlank()) return
+        if (!ready) {
+            pendingTarget = target
+            return
+        }
         if (target in targets) return
         targets.add(target)
         renderModelTargets()
