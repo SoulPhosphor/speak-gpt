@@ -13,6 +13,8 @@
     <string name="doc_locked">Locked</string>
     <string name="doc_detached">Detached</string>
     <string name="doc_description">%1$s, %2$s</string>
+    <string name="doc_confirm_creation">Allow Document Creation?</string>
+    <string name="doc_confirm_create">Create</string>
     <string name="doc_create">Create Document</string>
     <string name="doc_import">Import Document</string>
     <string name="doc_import_problem">Couldn’t import this file. Choose a readable TXT, Markdown or DOCX file.</string>
@@ -21,6 +23,9 @@
     <string name="doc_rename">Rename</string>
     <string name="doc_history">Version History</string>
     <string name="doc_restore">Restore Version</string>
+    <string name="doc_export_md">Markdown (.md)</string>
+    <string name="doc_export_txt">Plain Text (.txt)</string>
+    <string name="doc_export_docx">Word (.docx)</string>
     <string name="doc_export">Export</string>
     <string name="doc_remove_access">Remove AI Access</string>
     <string name="doc_restore_access">Restore AI Access</string>

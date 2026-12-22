@@ -12,6 +12,8 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import org.teslasoft.assistant.R
 import org.teslasoft.assistant.ui.activities.DocumentEditorActivity
+import org.teslasoft.assistant.ui.activities.showDocumentExport
+import org.teslasoft.assistant.ui.activities.paintedBounds
 import android.text.style.RelativeSizeSpan
 import org.teslasoft.assistant.conversation.NewConversationCoordinator
 import org.teslasoft.assistant.preferences.ChatPreferences
@@ -36,6 +38,29 @@ class EditableDocumentStoreTest {
     private val name = "documents-test-${System.nanoTime()}.db"
     private fun open() = EditableDocumentStore(context, "test-key".toByteArray(), name)
 
+    @Test fun savingNormalizedModelTextThenEditingUsesCommittedRevision() = kotlinx.coroutines.runBlocking {
+        open().use { db ->
+            val raw = "Text .center"
+            val item = (db.create("a", raw, DocumentAuthor.MODEL) as DocumentCreation.Saved).document
+            val state = org.teslasoft.assistant.ui.activities.DocumentState()
+            state.item = item
+            state.loadBaseline(org.teslasoft.assistant.ui.activities.DocumentBaseline(item, raw))
+            assertEquals("Text {.center}", state.draft.source)
+            assertEquals(state.saved, state.draft.source)
+            val scope = this
+            suspend fun saveDraft() = state.save(null, scope) { revision, source ->
+                db.save("a", item.id, revision, source)
+            }
+            assertTrue(saveDraft())
+            assertEquals(item.revision + 1, state.item.revision)
+            assertTrue(saveDraft())
+            assertEquals(item.revision + 1, state.item.revision)
+            state.draft = DocumentDraft("Edited {.center}")
+            assertTrue(saveDraft())
+            assertEquals("Edited {.center}", db.read("a", item.id))
+        }
+    }
+
     @After fun cleanup() {
         context.deleteDatabase(name)
     }
@@ -52,6 +77,126 @@ class EditableDocumentStoreTest {
         assertEquals(field.toString(), next.toString())
         assertTrue(next.getSpans(0, next.length, RelativeSizeSpan::class.java).single().sizeChange > 1f)
         assertEquals("Title\n\nAn AI document.", DocumentMarkdown.parse("# Title\n\nAn **AI** document.").text)
+    }
+
+    @Test fun keyboardResizeHoldsBottomLineWithoutMovingSelection() {
+        val coordinator = NewConversationCoordinator(context)
+        val settings = Preferences.getPreferences(context, "")
+        val enabled = settings.getDocumentsEnabled()
+        val chat = coordinator.createDefaultPendingConversation().id
+        try {
+            settings.setDocumentsEnabled(true)
+            val source = (1..180).joinToString("\n") { "Line $it" }
+            val doc = (LocalDocuments.create(context, settings, chat, ChatSetSourceGeneration.current(context),
+                source) as DocumentCreation.Saved).document
+            val intent = Intent(context, DocumentEditorActivity::class.java)
+                .putExtra("chat", chat).putExtra("document", doc.id)
+            ActivityScenario.launch<DocumentEditorActivity>(intent).use { screen ->
+                fun awaitFrame(condition: (EditText) -> Boolean) {
+                    val deadline = SystemClock.elapsedRealtime() + 10000
+                    var last = ""
+                    while (SystemClock.elapsedRealtime() < deadline) {
+                        var ready = false
+                        screen.onActivity {
+                            val field = it.findViewById<EditText>(R.id.doc_field)
+                            ready = condition(field)
+                            last = "height=${field.height} scroll=${field.scrollY} lines=${field.layout?.lineCount}"
+                        }
+                        if (ready) return
+                        SystemClock.sleep(50)
+                    }
+                    fail("Document viewport did not settle ($last)")
+                }
+                awaitFrame { it.isEnabled && it.height > 0 && (it.layout?.lineCount ?: 0) >= 180 }
+                var height = 0
+                var bottom = 0
+                var nav = 0
+                var start = 0
+                var end = 0
+                fun inset(px: Int) {
+                    screen.onActivity {
+                        val host = it.findViewById<org.teslasoft.assistant.ui.chat.ChatImeInsetLayout>(R.id.doc_content)
+                        host.applyBottomInsets(androidx.core.view.WindowInsetsCompat.Builder()
+                            .setInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars(),
+                                androidx.core.graphics.Insets.of(0, 0, 0, nav))
+                            .setInsets(androidx.core.view.WindowInsetsCompat.Type.ime(),
+                                androidx.core.graphics.Insets.of(0, 0, 0, px))
+                            .setVisible(androidx.core.view.WindowInsetsCompat.Type.ime(), px > 0).build())
+                    }
+                }
+                screen.onActivity {
+                    val field = it.findViewById<EditText>(R.id.doc_field)
+                    nav = it.findViewById<View>(R.id.doc_content).paddingBottom
+                    height = field.height
+                    field.scrollTo(0, height)
+                    bottom = field.scrollY + height
+                    start = field.selectionStart
+                    end = field.selectionEnd
+                }
+                inset(nav + height / 3)
+                awaitFrame { it.height < height && it.scrollY + it.height == bottom }
+                inset(0)
+                awaitFrame { it.height == height && it.scrollY + it.height == bottom }
+                screen.onActivity {
+                    val field = it.findViewById<EditText>(R.id.doc_field)
+                    assertEquals(start, field.selectionStart)
+                    assertEquals(end, field.selectionEnd)
+                    assertEquals(source, field.text.toString())
+                }
+            }
+        } finally {
+            settings.setDocumentsEnabled(enabled)
+            LocalDocuments.draft(context, chat)?.let { LocalDocuments.resolveDraft(context, chat, it, false) }
+            coordinator.abandonPendingConversation(chat)
+        }
+    }
+
+    @Test fun exportWaitsForOkayAndCancelForgetsTheChoice() {
+        val coordinator = NewConversationCoordinator(context)
+        val settings = Preferences.getPreferences(context, "")
+        val enabled = settings.getDocumentsEnabled()
+        val chat = coordinator.createDefaultPendingConversation().id
+        try {
+            settings.setDocumentsEnabled(true)
+            val doc = (LocalDocuments.create(context, settings, chat, ChatSetSourceGeneration.current(context),
+                "Draft") as DocumentCreation.Saved).document
+            val intent = Intent(context, DocumentEditorActivity::class.java)
+                .putExtra("chat", chat).putExtra("document", doc.id)
+            ActivityScenario.launch<DocumentEditorActivity>(intent).use { screen ->
+                screen.onActivity { activity ->
+                    val exports = mutableListOf<String>()
+                    val first = activity.showDocumentExport { exports.add(it) }
+                    val okay = checkNotNull(first.findViewById<View>(R.id.btn_dialog_primary_action))
+                    assertFalse(okay.isEnabled)
+                    val markdown = checkNotNull(first.findViewById<android.widget.RadioButton>(R.id.doc_export_md))
+                    val word = checkNotNull(first.findViewById<android.widget.RadioButton>(R.id.doc_export_docx))
+                    markdown.performClick()
+                    assertTrue(markdown.isChecked && okay.isEnabled)
+                    word.performClick()
+                    assertTrue(!markdown.isChecked && word.isChecked && first.isShowing)
+                    assertTrue(exports.isEmpty())
+                    checkNotNull(first.findViewById<View>(R.id.btn_dialog_destructive_action)).performClick()
+                    assertFalse(first.isShowing)
+                    assertTrue(exports.isEmpty())
+                    for ((id, extension) in listOf(R.id.doc_export_md to "md", R.id.doc_export_txt to "txt",
+                        R.id.doc_export_docx to "docx")) {
+                        val dialog = activity.showDocumentExport { exports.add(it) }
+                        val confirm = checkNotNull(dialog.findViewById<View>(R.id.btn_dialog_primary_action))
+                        assertFalse(confirm.isEnabled)
+                        checkNotNull(dialog.findViewById<View>(id)).performClick()
+                        assertTrue(confirm.isEnabled && dialog.isShowing)
+                        confirm.performClick()
+                        assertFalse(dialog.isShowing)
+                        assertEquals(listOf(extension), exports)
+                        exports.clear()
+                    }
+                }
+            }
+        } finally {
+            settings.setDocumentsEnabled(enabled)
+            LocalDocuments.draft(context, chat)?.let { LocalDocuments.resolveDraft(context, chat, it, false) }
+            coordinator.abandonPendingConversation(chat)
+        }
     }
 
     @Test fun typePauseChooseHeadingSaveAndReopenBeforeFirstMessage() {
@@ -90,6 +235,23 @@ class EditableDocumentStoreTest {
             }
             launchEditor().use { screen ->
                 awaitField(screen, false)
+                screen.onActivity { activity ->
+                    if (android.os.Build.VERSION.SDK_INT >= 29) {
+                        val field = activity.findViewById<EditText>(R.id.doc_field)
+                        val target = checkNotNull(field.textSelectHandleLeft?.paintedBounds())
+                        val dot = checkNotNull(field.textSelectHandle?.paintedBounds())
+                        assertTrue("target=$target dot=$dot", kotlin.math.abs(target.width() - dot.width()) <= 2)
+                        assertTrue("target=$target dot=$dot", kotlin.math.abs(target.height() - dot.height()) <= 2)
+                        val highlight = com.google.android.material.color.MaterialColors.getColor(
+                            field, R.attr.appTextSelectionHighlightColor)
+                        assertEquals(highlight, field.highlightColor)
+                    }
+                    val menu = activity.findViewById<android.widget.ImageButton>(R.id.doc_options)
+                    val save = activity.findViewById<android.widget.ImageButton>(R.id.btn_save)
+                    assertTrue(menu.isShown && menu.drawable != null)
+                    assertNotNull(menu.imageTintList)
+                    assertEquals(save.imageTintList?.defaultColor, menu.imageTintList?.defaultColor)
+                }
                 lateinit var buffer: android.text.Editable
                 screen.onActivity {
                     val field = it.findViewById<EditText>(R.id.doc_field)
@@ -196,9 +358,15 @@ class EditableDocumentStoreTest {
             try {
                 val assembler = org.teslasoft.assistant.imagegen.StreamedToolCallAssembler()
                 assembler.accept(0, "a", "create_", """{"title":null,"markdown":"First""")
-                assembler.accept(1, "b", "create_document", """{"markdown":"Second"}""")
+                assembler.accept(1, "b", "create_document", "{}")
+                assembler.accept(1, null, null, """{"markdown":"Second"}""")
                 assembler.accept(0, null, "document", """ draft"}""")
-                assertNull(turn.executeBatch(context, chat, assembler.assembled()) { true })
+                kotlinx.coroutines.runBlocking {
+                    assertNull(turn.executeBatch(context, chat, assembler.assembled(), { titles ->
+                        assertEquals(listOf("Document 1", "Document 2"), titles)
+                        true
+                    }) { true })
+                }
             } finally { turn.close() }
             LocalDocuments.withChat(context, chat) { db, owner ->
                 val rows = db.list(owner)
@@ -213,6 +381,95 @@ class EditableDocumentStoreTest {
                 assertEquals("First draft", db.read(owner, rows.first().id))
             } ?: fail("Missing document owner")
         } finally {
+            settings.setDocumentsEnabled(enabled)
+            if (coordinator.isPending(chat)) coordinator.abandonPendingConversation(chat)
+            else {
+                ChatNavigationRepository.get(context).removeChatMetadataBatch(setOf(chat))
+                ChatPreferences.getChatPreferences().cleanupDeletedChatData(context, chat)
+            }
+        }
+    }
+
+    @Test fun modelCreationDecisionAndReadThenEditUseRealStorage() = kotlinx.coroutines.runBlocking {
+        val coordinator = NewConversationCoordinator(context)
+        val settings = Preferences.getPreferences(context, "")
+        val enabled = settings.getDocumentsEnabled()
+        val automatic = settings.getAutomaticDocumentCreation()
+        val pending = coordinator.createDefaultPendingConversation()
+        val chat = pending.id
+        fun call(name: String, body: String) = listOf(
+            org.teslasoft.assistant.imagegen.StreamedToolCallAssembler.AssembledToolCall("0", name, body)
+        )
+        val create = call(DocumentTools.CREATE, """{"title":"Draft","markdown":"Body"}""")
+        suspend fun turn(block: suspend (DocumentTurn) -> Unit) {
+            val value = checkNotNull(DocumentTurn.prepare(context, chat, settings))
+            try { block(value) } finally { value.close() }
+        }
+        try {
+            settings.setDocumentsEnabled(true)
+            settings.setAutomaticDocumentCreation(false)
+            val first = hashMapOf<String, Any>("message" to "Write", "isBot" to false)
+            assertTrue(coordinator.commitPendingConversation(pending, arrayListOf(first)).succeeded)
+            turn { value ->
+                val denied = runCatching {
+                    value.executeBatch(context, chat, create, {
+                        assertEquals(listOf("Draft"), it)
+                        false
+                    }) { true }
+                }
+                assertTrue(denied.exceptionOrNull() is CreationDeclined)
+            }
+            turn { value ->
+                val changed = runCatching {
+                    value.executeBatch(context, chat, create, {
+                        settings.setAutomaticDocumentCreation(true)
+                        true
+                    }) { true }
+                }
+                assertTrue(changed.isFailure)
+            }
+            assertTrue(LocalDocuments.withChat(context, chat) { db, owner -> db.list(owner) }.isNullOrEmpty())
+            turn { value ->
+                assertNull(value.executeBatch(context, chat, create, { error("unexpected prompt") }) { true })
+            }
+            val id = checkNotNull(LocalDocuments.withChat(context, chat) { db, owner ->
+                (db.create(owner, "Old", DocumentAuthor.USER) as DocumentCreation.Saved).document.id
+            })
+            turn { value ->
+                val read = call(DocumentTools.READ, """{"id":"$id","start":null,"count":null}""")
+                val lines = value.executeBatch(context, chat, read, { error("unexpected prompt") }) { true }
+                assertTrue(checkNotNull(lines).single().contains("p1"))
+                val edit = call(DocumentTools.EDIT,
+                    """{"id":"$id","changes":[{"passage":"p1","expected":"Old","replacement":"First words","alignment":null}]}""")
+                assertNull(value.executeBatch(context, chat, edit, { error("unexpected prompt") }) { true })
+            }
+            assertEquals("First words", LocalDocuments.withChat(context, chat) { db, owner -> db.read(owner, id) })
+            val blank = checkNotNull(LocalDocuments.withChat(context, chat) { db, owner ->
+                (db.create(owner, "", DocumentAuthor.USER, "Document 1") as DocumentCreation.Saved).document
+            })
+            assertEquals("Document 2", blank.title)
+            assertTrue(blank.empty)
+            val stale = checkNotNull(DocumentTurn.prepare(context, chat, settings))
+            try {
+                turn { value ->
+                    val fill = call(DocumentTools.FILL,
+                        """{"id":"${blank.id}","markdown":"# Heading\n\n**New draft**"}""")
+                    assertNull(value.executeBatch(context, chat, fill, { error("unexpected prompt") }) { true })
+                }
+                val late = call(DocumentTools.FILL, """{"id":"${blank.id}","markdown":"Late draft"}""")
+                assertTrue(runCatching {
+                    stale.executeBatch(context, chat, late, { error("unexpected prompt") }) { true }
+                }.isFailure)
+            } finally { stale.close() }
+            LocalDocuments.withChat(context, chat) { db, owner ->
+                assertEquals(3, db.list(owner).size)
+                assertEquals("# Heading\n\n**New draft**", db.read(owner, blank.id))
+                assertFalse(db.list(owner).single { it.id == blank.id }.empty)
+                assertEquals("First words", db.read(owner, id))
+            }
+            Unit
+        } finally {
+            settings.setAutomaticDocumentCreation(automatic)
             settings.setDocumentsEnabled(enabled)
             if (coordinator.isPending(chat)) coordinator.abandonPendingConversation(chat)
             else {

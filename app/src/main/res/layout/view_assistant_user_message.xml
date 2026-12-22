@@ -83,6 +83,7 @@
 
             <org.teslasoft.assistant.ui.chat.PortraitAwareMessageTextView
                 android:id="@+id/message"
+                style="@style/Widget.App.Chat.TextSelection.User"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:tag="user"

@@ -51,7 +51,16 @@ class StreamedToolCallAssembler {
                 else -> previous + name
             }
         }
-        if (argumentsFragment != null) slot.arguments.append(argumentsFragment)
+        if (!argumentsFragment.isNullOrEmpty()) {
+            // A streamed function header can carry an empty object before
+            // the actual argument deltas. Never splice two populated calls.
+            if (slot.arguments.length == 2 && slot.arguments.toString() == "{}" &&
+                argumentsFragment.trimStart().startsWith("{") &&
+                slot.name?.endsWith("_document") == true) {
+                slot.arguments.clear()
+            }
+            slot.arguments.append(argumentsFragment)
+        }
     }
 
     fun hasAnyFragments(): Boolean = slots.isNotEmpty()

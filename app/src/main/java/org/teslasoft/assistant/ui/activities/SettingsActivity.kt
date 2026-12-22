@@ -307,8 +307,8 @@ class SettingsActivity : SettingsPageActivity() {
             }
             create.setOnCheckedChangeListener { _, value -> settings.setAutomaticDocumentCreation(value) }
             edit.setOnCheckedChangeListener { _, value -> settings.setAutomaticDocumentEditing(value) }
-            MaterialAlertDialogBuilder(this).setTitle(R.string.tile_documents_title)
-                .setView(panel).setPositiveButton(android.R.string.ok, null).show()
+            documentDialog().setTitle(R.string.tile_documents_title)
+                .showDocumentActions(body = panel, secondary = null)
         }
 
         rowAppearance?.setOnClickListener {

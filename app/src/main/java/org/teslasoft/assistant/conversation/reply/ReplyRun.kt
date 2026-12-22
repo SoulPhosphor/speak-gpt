@@ -29,6 +29,9 @@ import kotlinx.coroutines.flow.collect
 import org.teslasoft.assistant.conversation.recall.LiveConversationRecall
 import org.teslasoft.assistant.preferences.documents.DocumentTools
 import org.teslasoft.assistant.preferences.documents.DocumentTurn
+import org.teslasoft.assistant.preferences.documents.DocumentApproval
+import org.teslasoft.assistant.preferences.documents.CreationDeclined
+import org.teslasoft.assistant.preferences.documents.logDocumentFailure
 import org.teslasoft.assistant.preferences.includes.NativePdfPayload
 import com.aallam.ktoken.Encoding
 import com.aallam.ktoken.Tokenizer
@@ -109,6 +112,7 @@ internal interface ReplyRunHost {
     fun replyUpdated(text: String)
     /** The reply's ending was written. Main thread. */
     fun replyFinished()
+    fun documentApprovalChanged() {}
     /** Another host took over this reply: stop saving it. Main thread. */
     fun released() {}
     /** Saves [row] (another row of the conversation, by its permanent ID). */
@@ -255,6 +259,11 @@ internal class ReplyRun(
             try {
                 persistDocumentText()
                 runDocumentCalls()
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (error: Exception) {
+                logDocumentFailure(app, "continuation", error)
+                throw error
             } finally {
                 clearDocuments()
             }
@@ -279,23 +288,61 @@ internal class ReplyRun(
         documentNotice = message
     }
 
+    var documentApproval: DocumentApproval? = null
+        private set
+
+    private fun publishApproval(value: DocumentApproval?) {
+        documentApproval = value
+        host.documentApprovalChanged()
+        screenObserver?.documentApprovalChanged()
+    }
+
+    private suspend fun confirmCreation(titles: List<String>) = withContext(Dispatchers.Main) {
+        check(documentActive())
+        val pending = DocumentApproval(titles)
+        try {
+            publishApproval(pending)
+            pending.await()
+        } finally {
+            publishApproval(null)
+        }
+    }
+
+    private fun documentFailure(stage: String, error: Exception? = null) {
+        logDocumentFailure(app, stage, error)
+        documentStatus(R.string.doc_interrupted)
+    }
+
     private suspend fun runDocumentCalls() {
-        val turn = documentTurn ?: return documentStatus(R.string.doc_interrupted)
-        var request = documentRequest ?: return documentStatus(R.string.doc_interrupted)
-        val client = documentClient ?: return documentStatus(R.string.doc_interrupted)
+        val turn = documentTurn ?: return documentFailure("missing documentTurn")
+        var request = documentRequest ?: return documentFailure("missing documentRequest")
+        val client = documentClient ?: return documentFailure("missing documentClient")
         while (documentActive()) {
             val calls = toolCalls.assembled()
             if (calls.none { it.name in DocumentTools.names }) return
-            if (!completedToolStream || !toolCalls.allNamed() || calls.any { it.name !in DocumentTools.names })
-                return documentStatus(R.string.doc_interrupted)
+            if (!completedToolStream) {
+                val reason = when (typedFinish?.trim()?.lowercase()) {
+                    "length", "max_tokens" -> "output limit"
+                    null, "" -> "no finish reason"
+                    else -> "unsupported or interrupted finish"
+                }
+                return documentFailure("incomplete tool response / $reason")
+            }
+            if (!toolCalls.allNamed()) return documentFailure("unnamed tool")
+            if (calls.any { it.name !in DocumentTools.names }) return documentFailure("mixed tools")
             val results = try {
                 withContext(Dispatchers.IO) {
-                    turn.executeBatch(app, state.chatId, calls, ::documentActive)
+                    turn.executeBatch(app, state.chatId, calls, ::confirmCreation, ::documentActive)
                 }
             } catch (cancel: CancellationException) { throw cancel }
-              catch (_: org.teslasoft.assistant.preferences.documents.DocumentLimitReached) {
+              catch (_: CreationDeclined) {
+                  toolCalls = StreamedToolCallAssembler()
+                  return
+              } catch (_: org.teslasoft.assistant.preferences.documents.DocumentLimitReached) {
                   return documentStatus(R.string.document_limit)
-              } catch (_: Exception) { return documentStatus(R.string.doc_interrupted) }
+              } catch (error: Exception) {
+                  return documentFailure("${calls.joinToString { it.name }} / ${turn.stage}", error)
+              }
             if (!documentActive()) throw CancellationException("Reply ended")
             if (results == null) return documentStatus(R.string.doc_model_saved)
             val ids = calls.mapIndexed { index, call ->
@@ -303,7 +350,8 @@ internal class ReplyRun(
             }
             val assistant = ChatMessage(role = ChatRole.Assistant, content = documentReply.current(text),
                 toolCalls = calls.mapIndexed { index, call ->
-                    ToolCall.Function(id = ids[index], function = FunctionCall(call.name, call.arguments))
+                    ToolCall.Function(id = ids[index], function = FunctionCall(call.name,
+                        org.teslasoft.assistant.preferences.documents.documentArguments(call.arguments).toString()))
                 })
             val data = results.mapIndexed { index, result ->
                 ChatMessage(role = ChatRole.Tool, content = result, toolCallId = ids[index])
@@ -334,6 +382,7 @@ internal class ReplyRun(
             // Only the current phase belongs in the next tool request.
             // Keep all visible phases in the same assistant row, even on failure.
             documentReply.nextPhase(text)
+            typedFinish = null
             completedToolStream = false
             toolCalls = StreamedToolCallAssembler()
             state.generationRequestActive = true
@@ -347,7 +396,7 @@ internal class ReplyRun(
                 if (!authorized) {
                     finalizeLifecycleTerminal(ResponseLifecycle.Outcome.INCOMPLETE, "missing", true,
                         ResponseLifecycle.Termination.STREAM_CLOSED, "Document access changed")
-                    return documentStatus(R.string.doc_interrupted)
+                    return documentFailure("access changed before continuation")
                 }
             } finally {
                 state.generationRequestActive = false
@@ -358,6 +407,7 @@ internal class ReplyRun(
         throw CancellationException("Reply ended")
     }
 
+    @Volatile private var typedFinish: String? = null
     @Volatile var completedToolStream = false
         private set
     @Volatile var toolCalls: StreamedToolCallAssembler = StreamedToolCallAssembler()
@@ -387,8 +437,9 @@ internal class ReplyRun(
             piece.finishReason, piece.id, piece.contentLength,
             piece.promptTokens, piece.completionTokens, piece.totalTokens
         )
-        if (piece.finishReason != null || piece.whole) {
-            completedToolStream = documentReply.completed(piece.finishReason, piece.whole)
+        if (!piece.finishReason.isNullOrBlank() || piece.whole) {
+            typedFinish = piece.finishReason
+            completedToolStream = documentReply.completed(typedFinish, piece.whole)
         }
         piece.toolCalls.forEach { toolCalls.accept(it.index, it.id, it.name, it.arguments) }
     }
@@ -397,6 +448,7 @@ internal class ReplyRun(
     private fun beginReceiving() {
         documentReply.reset()
         replaceText("")
+        typedFinish = null
         completedToolStream = false
         toolCalls = StreamedToolCallAssembler()
     }
@@ -539,6 +591,15 @@ internal class ReplyRun(
     internal suspend fun finalizeLifecycleSuccess(): ProviderDiagnosticSnapshot? {
         val usageAttempt = state.currentUsageAttempt
         val providerDiagnostics = usageAttempt?.diagnosticSnapshot()
+        // An adapter may omit the final reason from the typed chunks. Accept
+        // explicit completion evidence only from this same provider request.
+        if (documentTurn != null && toolCalls.hasAnyFragments()) {
+            val raw = providerDiagnostics?.finishReason?.takeIf { it.isNotBlank() }
+            if (raw != null && (typedFinish.isNullOrBlank() ||
+                    raw.lowercase() in setOf("length", "content_filter", "error", "safety", "prohibited_content"))) {
+                completedToolStream = documentReply.completed(raw, false)
+            }
+        }
         usageAttempt?.let {
             pendingUsageSnapshot = it.snapshot()
             pendingPricingCatalog = pricingCatalog
@@ -1168,6 +1229,7 @@ internal class ReplyRun(
     fun attach(next: ReplyRunHost): () -> Unit {
         screenObserver = next
         next.replyUpdated(text)
+        next.documentApprovalChanged()
         // A previous screen may be destroyed after its replacement attaches.
         // Its cleanup may remove only its own subscription.
         return { if (screenObserver === next) screenObserver = null }
