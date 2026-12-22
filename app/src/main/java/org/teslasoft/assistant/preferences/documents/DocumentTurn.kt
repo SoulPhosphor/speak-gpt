@@ -1,6 +1,7 @@
 package org.teslasoft.assistant.preferences.documents
 
 import android.content.Context
+import org.teslasoft.assistant.imagegen.StreamedToolCallAssembler.AssembledToolCall
 import com.aallam.openai.api.chat.ChatMessage
 import com.aallam.openai.api.chat.Tool
 import kotlinx.serialization.json.*
@@ -47,64 +48,90 @@ internal class DocumentTurn private constructor(
         return current == all
     }
 
-    /** A null result is a completed write. Reads return only scoped Markdown. */
+    /** Null means all writes committed. Reads return one scoped result per call. */
     @Synchronized
-    fun execute(context: Context, chatId: String, callId: String?, name: String, arguments: String,
-                active: () -> Boolean): String? {
-        check(calls.size < 10 && calls.add(callId ?: name + arguments))
-        check(active() && valid(context, chatId))
-        val args = Json.parseToJsonElement(arguments).jsonObject
+    fun executeBatch(context: Context, chatId: String, batch: List<AssembledToolCall>,
+                     active: () -> Boolean): List<String>? {
+        require(batch.isNotEmpty() && calls.size + batch.size <= 10)
         val settings = Preferences.getPreferences(context, "")
-        val allowed = { active() && approved(context, settings) }
-        if (name == DocumentTools.CREATE) {
-            require(capabilities.create && args.keys.all { it == "title" || it == "markdown" })
-            val source = args.string("markdown")
-            require(source.isNotBlank())
-            DocumentMarkdown.validateChange("", source)
-            val title = if ("title" in args) args.string("title") else ""
-            check(LocalDocuments.create(context, settings, chat, generation, source, DocumentAuthor.MODEL,
-                title, allowed) is DocumentCreation.Saved)
-            written = true
-            return null
-        }
-        val target = visible.single { it.id == args.string("id") }
-        val key = DocumentEditing.Key(chat, target.id)
-        if (name == DocumentTools.READ && target.access == DocumentAccess.AVAILABLE) {
-            check(DocumentEditing.acquire(key, lease))
-            if (closed) {
-                DocumentEditing.release(lease)
-                error("Reply ended")
+        val allowed = { active() && !written && chat == chatId && approved(context, settings) }
+        check(allowed())
+        val creates = mutableListOf<Pair<String, String>>()
+        val changes = linkedMapOf<DocumentSummary, MutableList<JsonElement>>()
+        val requests = mutableListOf<Triple<String, DocumentSummary, JsonObject>>()
+        for (call in batch) {
+            require(calls.add(call.id?.takeIf { it.isNotBlank() } ?: call.name + call.arguments))
+            val args = Json.parseToJsonElement(call.arguments).jsonObject
+            if (call.name == DocumentTools.CREATE) {
+                require(capabilities.create && args.keys.all { it == "title" || it == "markdown" })
+                val source = args.string("markdown")
+                require(source.isNotBlank())
+                DocumentMarkdown.validateChange("", source)
+                val title = if (args["title"] == null || args["title"] == JsonNull) "" else args.string("title")
+                creates.add(title to source)
+                continue
             }
-        }
-        val result = LocalDocuments.withChat(context, chat) { db, owner ->
-            check(db.list(owner).single { it.id == target.id } == target && allowed())
-            val source = checkNotNull(db.read(owner, target.id))
-            when (name) {
-                DocumentTools.OUTLINE -> {
-                    require(args.keys == setOf("id"))
-                    DocumentPassages.outline(source)
-                }
-                DocumentTools.READ -> {
-                    require(args.keys.all { it in setOf("id","start","count") })
-                    val start = args["start"]?.jsonPrimitive?.int ?: 1
-                    val count = args["count"]?.jsonPrimitive?.int ?: Int.MAX_VALUE
-                    reads.getOrPut(target.id) { DocumentPassages() }.read(source, start, count)
-                }
+            val target = visible.single { it.id == args.string("id") }
+            when (call.name) {
                 DocumentTools.EDIT -> {
                     require(capabilities.edit && target.access == DocumentAccess.AVAILABLE)
-                    require(args.keys == setOf("id","changes"))
-                    val next = checkNotNull(reads[target.id]).apply(source, args.getValue("changes").jsonArray)
-                    check(next != source)
-                    check(db.save(owner, target.id, target.revision, next, target.accessGeneration) {
-                        allowed() && DocumentEditing.canWrite(key, lease)
-                    })
-                    written = true
-                    ""
+                    require(args.keys == setOf("id", "changes") && target.id in reads)
+                    val edits = args.getValue("changes").jsonArray
+                    require(edits.isNotEmpty())
+                    changes.getOrPut(target) { mutableListOf() }.addAll(edits)
                 }
+                DocumentTools.OUTLINE, DocumentTools.READ -> requests.add(Triple(call.name, target, args))
                 else -> error("Unknown document operation")
             }
         }
-        return if (written) null else checkNotNull(result)
+        val writing = creates.isNotEmpty() || changes.isNotEmpty()
+        if (creates.size + all.size > DocumentPolicy.LIMIT && creates.isNotEmpty()) throw DocumentLimitReached()
+        // A new read cannot authorize a simultaneous write. Only passages issued
+        // on a previous request are valid edit targets.
+        val results = LocalDocuments.modelBatch(context, chat, creates.isNotEmpty()) { db, owner ->
+            check(allowed() && db.list(owner) == all)
+            val bodies = mutableMapOf<String, String>()
+            fun body(target: DocumentSummary) = bodies.getOrPut(target.id) { checkNotNull(db.read(owner, target.id)) }
+            val revisions = changes.mapValues { (target, edits) ->
+                val source = body(target)
+                reads.getValue(target.id).apply(source, JsonArray(edits)).also { check(it != source) }
+            }
+            val answers = requests.map { (name, target, args) ->
+                if (name == DocumentTools.OUTLINE) {
+                    require(args.keys == setOf("id"))
+                    DocumentPassages.outline(body(target))
+                } else {
+                    require(args.keys.all { it in setOf("id", "start", "count") })
+                    if (target.access == DocumentAccess.AVAILABLE) {
+                        check(DocumentEditing.acquire(DocumentEditing.Key(chat, target.id), lease))
+                        if (closed) {
+                            DocumentEditing.release(lease)
+                            error("Reply ended")
+                        }
+                    }
+                    reads.getOrPut(target.id) { DocumentPassages() }.read(body(target),
+                        args["start"]?.jsonPrimitive?.int ?: 1, args["count"]?.jsonPrimitive?.int ?: Int.MAX_VALUE)
+                }
+            }
+            if (writing) {
+                fun writable() = allowed() && changes.keys.all {
+                    DocumentEditing.canWrite(DocumentEditing.Key(chat, it.id), lease)
+                }
+                db.atomic {
+                    check(writable() && db.list(owner) == all)
+                    for ((target, next) in revisions) {
+                        check(db.save(owner, target.id, target.revision, next, target.accessGeneration, ::writable))
+                    }
+                    for ((title, source) in creates) {
+                        check(db.create(owner, source, DocumentAuthor.MODEL, title, ::writable) is DocumentCreation.Saved)
+                    }
+                    check(writable())
+                }
+                written = true
+            }
+            answers
+        }
+        return if (written) null else results
     }
 
     companion object {
@@ -121,6 +148,8 @@ internal class DocumentTurn private constructor(
         }
     }
 }
+
+internal class DocumentLimitReached : IllegalStateException()
 
 private fun JsonObject.string(name: String) = getValue(name).jsonPrimitive.let {
     require(it.isString)

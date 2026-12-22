@@ -1,94 +1,172 @@
 <?xml version="1.0" encoding="utf-8"?>
-<HorizontalScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:scrollbars="none">
+    android:background="@drawable/bg_surface_level4_rounded"
+    android:orientation="vertical">
     <LinearLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
         android:orientation="horizontal">
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/document_format_type"
-            style="@style/Widget.App.DocumentFormatButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/document_format_background"
+            android:padding="10dp"
+            android:scaleType="centerInside"
+            app:tint="@color/document_format_tint"
             android:contentDescription="@string/document_format_type"
             android:src="@drawable/ic_document_format_type" />
-
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/document_format_bold"
-            style="@style/Widget.App.DocumentFormatButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/document_format_background"
+            android:padding="10dp"
+            android:scaleType="centerInside"
+            app:tint="@color/document_format_tint"
             android:contentDescription="@string/document_format_bold"
             android:src="@drawable/ic_document_format_bold" />
-
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/document_format_italic"
-            style="@style/Widget.App.DocumentFormatButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/document_format_background"
+            android:padding="10dp"
+            android:scaleType="centerInside"
+            app:tint="@color/document_format_tint"
             android:contentDescription="@string/document_format_italic"
             android:src="@drawable/ic_document_format_italic" />
-
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/document_format_strikethrough"
-            style="@style/Widget.App.DocumentFormatButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/document_format_background"
+            android:padding="10dp"
+            android:scaleType="centerInside"
+            app:tint="@color/document_format_tint"
             android:contentDescription="@string/document_format_strikethrough"
             android:src="@drawable/ic_document_format_strikethrough" />
-
-        <androidx.appcompat.widget.AppCompatImageButton
-            android:id="@+id/document_format_list"
-            style="@style/Widget.App.DocumentFormatButton"
-            android:contentDescription="@string/document_format_list"
-            android:src="@drawable/ic_document_format_list" />
-
-        <androidx.appcompat.widget.AppCompatImageButton
-            android:id="@+id/document_format_list_ordered"
-            style="@style/Widget.App.DocumentFormatButton"
-            android:contentDescription="@string/document_format_list_ordered"
-            android:src="@drawable/ic_document_format_list_ordered" />
-
-        <androidx.appcompat.widget.AppCompatImageButton
-            android:id="@+id/document_format_quote"
-            style="@style/Widget.App.DocumentFormatButton"
-            android:contentDescription="@string/document_format_quote"
-            android:src="@drawable/ic_document_format_quote" />
-
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/document_format_link"
-            style="@style/Widget.App.DocumentFormatButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/document_format_background"
+            android:padding="10dp"
+            android:scaleType="centerInside"
+            app:tint="@color/document_format_tint"
             android:contentDescription="@string/document_format_link"
             android:src="@drawable/ic_document_format_link" />
-
-        <androidx.appcompat.widget.AppCompatImageButton
-            android:id="@+id/document_format_align_left"
-            style="@style/Widget.App.DocumentFormatButton"
-            android:contentDescription="@string/document_format_align_left"
-            android:src="@drawable/ic_document_format_align_left" />
-
-        <androidx.appcompat.widget.AppCompatImageButton
-            android:id="@+id/document_format_align_center"
-            style="@style/Widget.App.DocumentFormatButton"
-            android:contentDescription="@string/document_format_align_center"
-            android:src="@drawable/ic_document_format_align_center" />
-
-        <androidx.appcompat.widget.AppCompatImageButton
-            android:id="@+id/document_format_align_right"
-            style="@style/Widget.App.DocumentFormatButton"
-            android:contentDescription="@string/document_format_align_right"
-            android:src="@drawable/ic_document_format_align_right" />
-
-        <androidx.appcompat.widget.AppCompatImageButton
-            android:id="@+id/document_format_align_justify"
-            style="@style/Widget.App.DocumentFormatButton"
-            android:contentDescription="@string/document_format_align_justify"
-            android:src="@drawable/ic_document_format_align_justify" />
-
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/document_format_undo_2"
-            style="@style/Widget.App.DocumentFormatButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/document_format_background"
+            android:padding="10dp"
+            android:scaleType="centerInside"
+            app:tint="@color/document_format_tint"
             android:contentDescription="@string/document_format_undo_2"
             android:src="@drawable/ic_document_format_undo_2" />
-
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/document_format_redo_2"
-            style="@style/Widget.App.DocumentFormatButton"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/document_format_background"
+            android:padding="10dp"
+            android:scaleType="centerInside"
+            app:tint="@color/document_format_tint"
             android:contentDescription="@string/document_format_redo_2"
             android:src="@drawable/ic_document_format_redo_2" />
     </LinearLayout>
-</HorizontalScrollView>
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:orientation="horizontal">
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/document_format_list"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/document_format_background"
+            android:padding="10dp"
+            android:scaleType="centerInside"
+            app:tint="@color/document_format_tint"
+            android:contentDescription="@string/document_format_list"
+            android:src="@drawable/ic_document_format_list" />
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/document_format_list_ordered"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/document_format_background"
+            android:padding="10dp"
+            android:scaleType="centerInside"
+            app:tint="@color/document_format_tint"
+            android:contentDescription="@string/document_format_list_ordered"
+            android:src="@drawable/ic_document_format_list_ordered" />
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/document_format_quote"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/document_format_background"
+            android:padding="10dp"
+            android:scaleType="centerInside"
+            app:tint="@color/document_format_tint"
+            android:contentDescription="@string/document_format_quote"
+            android:src="@drawable/ic_document_format_quote" />
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/document_format_align_left"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/document_format_background"
+            android:padding="10dp"
+            android:scaleType="centerInside"
+            app:tint="@color/document_format_tint"
+            android:contentDescription="@string/document_format_align_left"
+            android:src="@drawable/ic_document_format_align_left" />
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/document_format_align_center"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/document_format_background"
+            android:padding="10dp"
+            android:scaleType="centerInside"
+            app:tint="@color/document_format_tint"
+            android:contentDescription="@string/document_format_align_center"
+            android:src="@drawable/ic_document_format_align_center" />
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/document_format_align_right"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/document_format_background"
+            android:padding="10dp"
+            android:scaleType="centerInside"
+            app:tint="@color/document_format_tint"
+            android:contentDescription="@string/document_format_align_right"
+            android:src="@drawable/ic_document_format_align_right" />
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/document_format_align_justify"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/document_format_background"
+            android:padding="10dp"
+            android:scaleType="centerInside"
+            app:tint="@color/document_format_tint"
+            android:contentDescription="@string/document_format_align_justify"
+            android:src="@drawable/ic_document_format_align_justify" />
+    </LinearLayout>
+</LinearLayout>

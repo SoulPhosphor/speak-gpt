@@ -1,6 +1,9 @@
 package org.teslasoft.assistant.preferences.documents
 
 import android.content.Context
+import org.teslasoft.assistant.conversation.ConversationMode
+import org.teslasoft.assistant.conversation.NewConversationCoordinator
+import org.teslasoft.assistant.conversation.PendingConversationState
 import org.teslasoft.assistant.preferences.ChatPreferences
 import org.teslasoft.assistant.preferences.ChatSetSourceGeneration
 import org.teslasoft.assistant.preferences.ChatStorageHealth
@@ -14,6 +17,7 @@ import org.teslasoft.assistant.preferences.memory.DatabaseKeys
 internal object LocalDocuments {
     const val OWNER = "document_owner"
     private const val FILE = "editable_documents.db"
+    fun draftKey(chatId: String) = "pending_document_owner.$chatId"
     fun pendingKey(chatId: String) = "deleted_document_owner.$chatId"
 
     fun stagedKey(owner: String) = "restored_documents.$owner"
@@ -53,6 +57,19 @@ internal object LocalDocuments {
         }
     }
 
+    @Synchronized
+    fun <T : Any> modelBatch(context: Context, chatId: String, create: Boolean,
+                             action: (EditableDocumentStore, String) -> T): T {
+        val chats = ChatPreferences.getChatPreferences()
+        val owner = checkNotNull(chats.documentOwner(context, chatId, create))
+        return open(context).use { store ->
+            hydrate(context, store, owner)
+            store.writableDatabase
+            check(chats.documentOwner(context, chatId, false) == owner)
+            action(store, owner)
+        }
+    }
+
     fun saveResponse(
         context: Context, settings: Preferences, chatId: String, generation: Long, markdown: String
     ): DocumentCreation = if (markdown.isBlank()) DocumentCreation.Unavailable
@@ -67,7 +84,7 @@ internal object LocalDocuments {
             generation != ChatSetSourceGeneration.current(context)
         ) return DocumentCreation.Unavailable
         val chats = ChatPreferences.getChatPreferences()
-        val owner = chats.documentOwner(context, chatId, create = true)
+        val owner = chats.documentOwner(context, chatId, create = true, allowPending = author == DocumentAuthor.USER)
             ?: return DocumentCreation.Unavailable
         return open(context).use { store ->
             hydrate(context, store, owner)
@@ -75,7 +92,60 @@ internal object LocalDocuments {
             if (!settings.getDocumentsEnabled() || generation != ChatSetSourceGeneration.current(context) ||
                 chats.documentOwner(context, chatId, create = false) != owner
             ) return DocumentCreation.Unavailable
-            store.create(owner, markdown, author, title, allowed)
+            store.create(owner, markdown, author, title, allowed).also { result ->
+                if (result is DocumentCreation.Saved && title.isNotBlank() &&
+                    NewConversationCoordinator(context).isPending(chatId)) {
+                    SecurePrefs.get(context, "settings.$chatId").edit()
+                        .putBoolean("imported.${result.document.id}", true).apply()
+                }
+            }
+        }
+    }
+
+    data class Draft(val owner: String, val items: List<DocumentSummary>)
+
+    @Synchronized
+    fun draft(context: Context, chat: String): Draft? {
+        val prefs = SecurePrefs.get(context, "settings.$chat")
+        check(!SecurePrefs.isLockedName("settings.$chat"))
+        val owner = prefs.getString(draftKey(chat), null) ?: return null
+        if (!NewConversationCoordinator(context).isPending(chat)) return null
+        val items = checkNotNull(withChat(context, chat) { db, key ->
+            check(key == owner)
+            db.list(key)
+        })
+        if (items.isEmpty()) {
+            check(prefs.edit().remove(draftKey(chat)).commit())
+            return null
+        }
+        return Draft(owner, items)
+    }
+
+    @Synchronized
+    fun resolveDraft(context: Context, chat: String, expected: Draft, save: Boolean): Boolean {
+        if (draft(context, chat) != expected) return false
+        val coordinator = NewConversationCoordinator(context)
+        val prefs = SecurePrefs.get(context, "settings.$chat")
+        val title = expected.items.firstOrNull { prefs.getBoolean("imported.${it.id}", false) }
+            ?.title ?: context.getString(org.teslasoft.assistant.R.string.doc_empty_chat)
+        if (save) return coordinator.commitPendingConversation(
+            PendingConversationState(chat, title, ConversationMode.CHAT), arrayListOf(), expected.owner
+        ).succeeded
+        // Open before taking the list lock. A concurrent first send promotes
+        // this same owner, so recheck under the lock before deleting anything.
+        return open(context).use { db ->
+            db.writableDatabase
+            synchronized(ChatPreferences.CHAT_LIST_LOCK) {
+                val list = ChatPreferences.getChatPreferences().getChatListResult(context, false)
+                if (!ChatStorageHealth.isAuthoritative(list.state) ||
+                    list.chats.any { ChatPreferences.storedChatId(it) == chat || it[OWNER] == expected.owner } ||
+                    !coordinator.isPending(chat) || coordinator.hasCommitJournal(chat) ||
+                    prefs.getString(draftKey(chat), null) != expected.owner ||
+                    SecurePrefs.get(context, "chat_$chat").getString("chat", null) != "[]"
+                ) return@synchronized false
+                db.deleteOwner(expected.owner)
+                prefs.edit().remove(draftKey(chat)).commit()
+            }
         }
     }
 

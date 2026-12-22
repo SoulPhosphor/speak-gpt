@@ -6,7 +6,8 @@ import android.widget.*
 import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.core.widget.doAfterTextChanged
+import androidx.core.widget.doBeforeTextChanged
+import androidx.core.widget.doOnTextChanged
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -23,7 +24,9 @@ internal class DocumentState : ViewModel() {
     lateinit var item: DocumentSummary
     lateinit var draft: DocumentDraft
     var saved = ""
-    var pending: String? = null
+    var pending: PendingTyping? = null
+    val typing = TypingHistory()
+    val pendingFormats = mutableSetOf<InlineFormat>()
     val editor = Any()
     var key: DocumentEditing.Key? = null
     override fun onCleared() {
@@ -74,7 +77,8 @@ class DocumentEditorActivity : FragmentActivity() {
     private fun markDraft() = DocumentEditing.draft(key, state.editor, dirty())
     private var busy = false
     private var painting = false
-    private var refresh: Job? = null
+    private var replayFormats: Set<InlineFormat>? = null
+    private val replaying get() = replayFormats != null
     private val formats = mapOf(
         R.id.document_format_bold to InlineFormat.BOLD,
         R.id.document_format_italic to InlineFormat.ITALIC,
@@ -86,7 +90,7 @@ class DocumentEditorActivity : FragmentActivity() {
         R.id.document_format_align_right to DocumentAlignment.RIGHT,
         R.id.document_format_align_justify to DocumentAlignment.JUSTIFY
     )
-    private val pendingFormats = mutableSetOf<InlineFormat>()
+    private val pendingFormats get() = state.pendingFormats
     private val exportPicker = registerForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
         val ext = state.exporting
         state.exporting = null
@@ -136,24 +140,52 @@ class DocumentEditorActivity : FragmentActivity() {
             if (flush()) paint(state.cursor) else {
                 // Keep a still-unmapped edit visible after recreation, including
                 // a selection spanning protected syntax. Undo can discard it.
-                field.setText(state.pending.orEmpty())
+                field.setText(state.pending?.visible(view.text) ?: view.text)
                 field.setSelection(state.cursor.coerceIn(0, field.length()))
             }
             header()
             field.isEnabled = true
             markDraft()
             bindToolbar()
-            field.moved = { if (!painting && !busy && field.text?.length == view.text.length) selection() }
-            field.doAfterTextChanged {
-                if (!painting) {
-                    state.pending = it.toString()
-                    DocumentEditing.draft(key, state.editor, true)
+            var hadSelection = false
+            field.moved = {
+                if (!painting && !busy && field.selectionStart >= 0 &&
+                    (hadSelection || field.selectionStart != field.selectionEnd || field.selectionEnd != state.cursor)) {
+                    hadSelection = field.selectionStart != field.selectionEnd
+                    selection()
                     state.cursor = field.selectionEnd.coerceAtLeast(0)
-                    refresh?.cancel()
-                    refresh = lifecycleScope.launch {
-                        delay(350)
-                        if (!busy) runAction { flush() }
+                }
+            }
+            var deleted = ""
+            field.doBeforeTextChanged { chars, start, count, _ ->
+                if (!painting && !replaying && chars != null) {
+                    deleted = if (count == 0) "" else android.text.TextUtils.substring(chars, start, start + count)
+                }
+            }
+            field.doOnTextChanged { chars, start, removed, added ->
+                if (!painting && chars != null && (removed != 0 || added != 0)) {
+                    val changes = state.pending ?: PendingTyping()
+                    val inserted = android.text.TextUtils.substring(chars, start, start + added)
+                    // Keyboards often resend the whole composing word. Record only
+                    // the changed part so toggling a button cannot restyle its prefix.
+                    val prefix = if (replaying || removed == 0) 0 else deleted.commonPrefixWith(inserted).length
+                    if (prefix > 0) changes.forEachStyle(start, start + prefix) { a, b, formats ->
+                        field.styleInsertion(a, b, formats.toSet())
                     }
+                    if (!replaying && prefix == removed && prefix == added) return@doOnTextChanged
+                    val at = start + prefix
+                    val delta = inserted.substring(prefix)
+                    val hadRedo = state.typing.canRedo
+                    val active = replayFormats ?: pendingFormats
+                    if (!replaying) state.typing.record(at, deleted.substring(prefix), delta, android.os.SystemClock.uptimeMillis(), active, changes)
+                    changes.change(at, removed - prefix, delta, active.toList())
+                    field.styleInsertion(at, start + added, active)
+                    field.changed(start, start + added)
+                    val first = state.pending == null
+                    state.pending = changes.takeUnless { it.empty }
+                    state.cursor = start + added
+                    if (first || changes.empty) markDraft()
+                    if (!replaying && (first || changes.empty || hadRedo)) updateHistoryButtons()
                 }
             }
             observeDocument()
@@ -222,6 +254,7 @@ class DocumentEditorActivity : FragmentActivity() {
                             val cursor = field.selectionEnd
                             state.saved = source
                             state.draft = DocumentDraft(source)
+                            state.typing.clear()
                             pendingFormats.clear()
                             paint(cursor)
                         }
@@ -275,14 +308,16 @@ class DocumentEditorActivity : FragmentActivity() {
         painting = true
         try {
             field.setText(styled)
+            field.changed(0, styled.length)
             field.setSelection(cursor.coerceIn(0, styled.length), end.coerceIn(0, styled.length))
         } finally { painting = false }
         selection()
     }
 
     private fun bounds(): Pair<Int, Int> {
-        val a = field.selectionStart.coerceIn(0, view.text.length)
-        val b = field.selectionEnd.coerceIn(0, view.text.length)
+        fun offset(value: Int) = (state.pending?.original(value) ?: value).coerceIn(0, view.text.length)
+        val a = offset(field.selectionStart)
+        val b = offset(field.selectionEnd)
         return minOf(a,b) to maxOf(a,b)
     }
 
@@ -304,60 +339,89 @@ class DocumentEditorActivity : FragmentActivity() {
                 blocks.all { (it.alignment ?: DocumentAlignment.LEFT) == value }
         }
         formats.forEach { (button, value) ->
-            findViewById<View>(button).isSelected = value in pendingFormats || view.spans.any {
-                it.format == value && view.visual(it.content) <= start && view.visual(it.contentEnd) >= end
+            val rangeSelected = field.selectionStart != field.selectionEnd
+            val active = if (!rangeSelected) value in pendingFormats else {
+                val buffer = field.text
+                val a = minOf(field.selectionStart, field.selectionEnd).coerceAtLeast(0)
+                val b = maxOf(field.selectionStart, field.selectionEnd).coerceAtLeast(a)
+                (buffer != null && buffer.getSpans(a, b, TypedStyle::class.java).any {
+                    value in it.formats && buffer.getSpanStart(it) <= a && buffer.getSpanEnd(it) >= b
+                }) || (start != end && view.spans.any {
+                    it.format == value && view.visual(it.content) <= start && view.visual(it.contentEnd) >= end
+                })
             }
+            findViewById<View>(button).isSelected = active
         }
-        findViewById<View>(R.id.document_format_undo_2).isEnabled = state.draft.canUndo || state.pending != null
-        findViewById<View>(R.id.document_format_redo_2).isEnabled = state.draft.canRedo && state.pending == null
+        updateHistoryButtons()
     }
 
-    /** Coalesce keyboard composition. A newer keystroke always wins over an older parse. */
+    private fun updateHistoryButtons() {
+        findViewById<View>(R.id.document_format_undo_2).isEnabled = state.typing.canUndo || state.draft.canUndo || state.pending != null
+        findViewById<View>(R.id.document_format_redo_2).isEnabled = state.typing.canRedo || (state.pending == null && !state.typing.canUndo && state.draft.canRedo)
+    }
+
+    /** Materialize changes only at an explicit editor action or recreation. */
     private suspend fun flush(): Boolean {
         val latest = state.pending ?: return true
+        val version = latest.version
+        val changes = latest.snapshot(literal = true, view = view)
         val previous = view
         val cursor = state.cursor
-        val marker = pendingFormats.joinToString("") { it.marker }
-        val next = withContext(Dispatchers.Default) {
-            val old = previous.text
-            val prefix = old.commonPrefixWith(latest).length
-            val suffix = old.substring(prefix).commonSuffixWith(latest.substring(prefix)).length
-            val insertion = latest.substring(prefix, latest.length - suffix)
-            val typed = if (marker.isEmpty() || insertion.isBlank()) insertion
-                else marker + insertion + marker.reversed()
-            runCatching {
-                previous.replace(prefix, old.length - suffix, typed).also {
-                    if ('{' in insertion || '}' in insertion) DocumentMarkdown.validateChange(previous.source, it)
+        val prepared = withContext(Dispatchers.Default) {
+            try {
+                val edits = changes.flatMap { edit ->
+                    previous.typingEdits(edit.from, edit.until, edit.replacement)
                 }
-            }.getOrNull()
+                val next = DocumentMarkdown.apply(previous.source, edits)
+                DocumentDraft.Prepared(previous.source, DocumentMarkdown.parse(next).also {
+                    DocumentMarkdown.validateParsed(previous, it)
+                })
+            } catch (_: IllegalArgumentException) { null }
         }
-        if (state.pending !== latest) return false
-        if (next == null) {
+        if (state.pending !== latest || version != latest.version || view !== previous) return false
+        if (prepared == null || (field.isEnabled && !prepared.view.text.contentEquals(field.text ?: ""))) {
             toast(R.string.doc_unsupported)
             return false
         }
+        state.draft.commit(prepared, changes.first().from, cursor)
+        view = prepared.view
         state.pending = null
-        pendingFormats.clear()
-        state.draft.commit(state.draft.generation, next, cursor, cursor)
-        view = withContext(Dispatchers.Default) { state.draft.view() }
-        if (state.pending != null) return false
-        if (view.text != latest || marker.isNotEmpty()) paint(cursor) else selection()
+        state.typing.clear()
+        if (field.isEnabled) {
+            // Reconcile Android's expanding spans with the saved paragraph
+            // boundaries without replacing the Editable or moving the caret.
+            view.restyle(field, changes.first().visibleRange.first, changes.last().visibleRange.last)
+            selection()
+        } else updateHistoryButtons()
         return state.pending == null
     }
 
-    private fun command(operation: (Int, Int) -> String) = runAction {
+    private fun command(preserveText: Boolean = false, operation: (Int, Int) -> String) = runAction {
         if (!flush()) return@runAction
         val (start, end) = bounds()
-        val next = try {
+        val original = view
+        val prepared = try {
             withContext(Dispatchers.Default) {
-                operation(start, end).also { if (it != view.source) DocumentMarkdown.validateChange(view.source, it) }
+                val next = operation(start, end)
+                val result = if (next == original.source) original else DocumentMarkdown.parse(next).also {
+                    DocumentMarkdown.validateParsed(original, it)
+                    if (preserveText) require(it.text == original.text)
+                }
+                DocumentDraft.Prepared(original.source, result)
             }
         }
         catch (_: IllegalArgumentException) { toast(R.string.doc_unsupported); return@runAction }
-        if (state.pending != null || blocked) return@runAction
+        if (state.pending != null || blocked || view !== original) return@runAction
+        val parsed = prepared.view
+        if (parsed === original) { selection(); return@runAction }
         DocumentEditing.draft(key, state.editor, true)
-        state.draft.commit(state.draft.generation, next, start, end)
-        paint(start, end)
+        state.typing.clear()
+        state.draft.commit(prepared, start, end)
+        view = parsed
+        if (parsed.text == original.text) {
+            parsed.restyle(field, start, end)
+            selection()
+        } else paint(start, end)
     }
 
     private fun bindToolbar() {
@@ -365,38 +429,54 @@ class DocumentEditorActivity : FragmentActivity() {
             findViewById<View>(button).setOnClickListener { if (!busy && !blocked) action() }
         }
         formats.forEach { (button, format) -> bind(button) {
-            command { start, end ->
-                if (start == end) {
-                    if (!pendingFormats.add(format)) pendingFormats.remove(format)
-                    view.source
-                } else view.toggle(start, end, format)
+            if (field.selectionStart >= 0 && field.selectionStart == field.selectionEnd) {
+                if (!pendingFormats.add(format)) pendingFormats.remove(format)
+                selection()
+            } else {
+                pendingFormats.remove(format)
+                command(preserveText = true) { start, end -> view.toggle(start, end, format) }
             }
         } }
         alignments.forEach { (button, alignment) -> bind(button) {
             command { start, end -> view.align(start, end, alignment) }
         } }
+        fun replay(redo: Boolean) {
+            try {
+                state.typing.replay(redo) { start, removed, inserted, active ->
+                    replayFormats = active
+                    field.text?.replace(start, start + removed, inserted)
+                    field.setSelection(start + inserted.length)
+                }
+                if (!state.typing.canUndo) state.pending = null
+                markDraft()
+                updateHistoryButtons()
+            } finally { replayFormats = null }
+        }
         bind(R.id.document_format_undo_2) { runAction {
-            if (!flush()) {
-                refresh?.cancel()
-                state.pending = null
-                pendingFormats.clear()
-                paint(state.cursor)
-            } else state.draft.undo()?.let { paint(it) }
+            if (state.typing.canUndo) replay(false)
+            else if (state.pending == null) {
+                state.typing.clear()
+                state.draft.undo()?.let { paint(it) }
+            }
         } }
         bind(R.id.document_format_redo_2) { runAction {
-            if (flush()) state.draft.redo()?.let { paint(it) }
+            if (state.typing.canRedo) replay(true)
+            else if (state.pending == null) state.draft.redo()?.let { paint(it) }
         } }
         bind(R.id.document_format_type) {
             val names = (0..6).map { if (it == 0) getString(R.string.doc_normal) else getString(R.string.doc_heading, it) }
             dialog().setTitle(R.string.document_format_type).setItems(names.toTypedArray()) { _, level ->
-                command { a,b -> view.prefix(a,b, if (level == 0) "" else "#".repeat(level) + " ", true) }
+                command(preserveText = true) { a,b ->
+                    view.prefix(a,b, if (level == 0) "" else "#".repeat(level) + " ", true)
+                }
             }.show()
         }
         mapOf(R.id.document_format_list to "- ", R.id.document_format_list_ordered to "1. ",
             R.id.document_format_quote to "> ").forEach { (button, marker) ->
             bind(button) { command { a,b -> view.prefix(a,b,marker,false) } }
         }
-        bind(R.id.document_format_link) {
+        bind(R.id.document_format_link) { runAction {
+            if (!flush()) return@runAction
             val (start,end) = bounds()
             val existing = view.spans.firstOrNull {
                 it.link != null && view.visual(it.content) <= start && view.visual(it.contentEnd) >= end
@@ -412,7 +492,7 @@ class DocumentEditorActivity : FragmentActivity() {
                     }
                 }
             }
-        }
+        } }
     }
 
     private fun dialog() = MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
@@ -469,6 +549,7 @@ class DocumentEditorActivity : FragmentActivity() {
             dialog().setMessage(R.string.doc_delete_prompt).setNegativeButton(android.R.string.cancel,null)
                 .setPositiveButton(R.string.btn_delete) { _,_ -> runAction {
                     check(database { db, owner -> db.delete(owner, id) })
+                    withContext(Dispatchers.IO) { LocalDocuments.draft(applicationContext, chat) }
                     finish()
                 } }.show()
         }
@@ -513,7 +594,10 @@ class DocumentEditorActivity : FragmentActivity() {
             toast(R.string.doc_conflict)
             return@runAction
         }
-        if (restore != null && state.pending == null) paint(0)
+        if (restore != null && state.pending == null) {
+            state.typing.clear()
+            paint(0)
+        }
         SaveIconFlash.flash(saveButton)
         toast(R.string.companion_editor_saved_toast)
         if (exit && state.pending == null) finish()
@@ -521,6 +605,8 @@ class DocumentEditorActivity : FragmentActivity() {
 
     private fun leave() {
         if (busy) return
+        if (state.ready && state.pending != null && state.draft.source == state.saved &&
+            view.text.contentEquals(field.text ?: "")) state.pending = null
         if (!state.ready || (state.pending == null && state.draft.source == state.saved)) {
             finish()
             return

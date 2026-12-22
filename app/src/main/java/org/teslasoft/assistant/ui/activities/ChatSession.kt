@@ -4266,7 +4266,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 setGenerationProgressVisible(false)
                 restoreUIState()
                 calculateCost()
-                if (run.documentExchangeStarted) screen?.documentActions?.refresh()
+                if (run.documentExchangeStarted) screen?.documentActions?.complete(run)
                 resumeWaitingImageApproval()
             }
         })
@@ -7638,6 +7638,9 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             // The row this failure belongs to, chosen before the usage record
             // is completed (which can wait).
             val failedRowBefore = messages.lastOrNull()
+            if (failedRowBefore?.get("isBot") == true && run.text.isNotEmpty() && run.ownsRow()) {
+                failedRowBefore["message"] = run.text
+            }
             // Classification, the Error Log entry, the Response Lifecycle entry,
             // usage and the Provider Failure Log are the reply's (ReplyRun), so a
             // reply that fails with no screen open records them the same way.
@@ -8723,7 +8726,6 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         if (documentOwner.finishDocumentCalls()) {
             if (documentOwner.handedOff || documentOwner.retired || turnFence.isStale()) throw CancellationException()
             response = documentOwner.text
-            screen?.documentActions?.refresh()
         }
         val assembledToolCalls = replyRun.toolCalls.assembled()
         if (assembledToolCalls.isNotEmpty()) {
@@ -8752,6 +8754,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         pronounce(shouldPronounce, response)
 
         saveSettings()
+        if (documentOwner.documentExchangeStarted) screen?.documentActions?.complete(documentOwner)
 
         // The next eligible summarizer cycle (decision 15 + errors doc §3):
         // a completed turn may have pushed a full batch past the window, and

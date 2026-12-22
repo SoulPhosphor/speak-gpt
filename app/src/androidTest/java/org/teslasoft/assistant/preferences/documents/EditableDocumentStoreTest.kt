@@ -1,6 +1,25 @@
 package org.teslasoft.assistant.preferences.documents
 
 import android.content.Context
+import android.content.Intent
+import android.os.SystemClock
+import android.view.View
+import android.widget.EditText
+import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import org.teslasoft.assistant.R
+import org.teslasoft.assistant.ui.activities.DocumentEditorActivity
+import android.text.style.RelativeSizeSpan
+import org.teslasoft.assistant.conversation.NewConversationCoordinator
+import org.teslasoft.assistant.preferences.ChatPreferences
+import org.teslasoft.assistant.preferences.ChatSetSourceGeneration
+import org.teslasoft.assistant.preferences.Preferences
+import org.teslasoft.assistant.preferences.chatnavigation.ChatNavigationRepository
+import org.teslasoft.assistant.ui.activities.render
+import org.teslasoft.assistant.ui.activities.TypedStyle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.util.concurrent.CountDownLatch
@@ -19,6 +38,237 @@ class EditableDocumentStoreTest {
 
     @After fun cleanup() {
         context.deleteDatabase(name)
+    }
+
+    @Test fun headingBeforeTypingAndAfterSelectionKeepsWordsAndChangesSize() {
+        val empty = DocumentMarkdown.parse("# ")
+        val field = empty.render()
+        field.append("First words")
+        val typed = DocumentMarkdown.parse(empty.replace(0, 0, field.toString()))
+        assertEquals(typed.text, field.toString())
+        assertEquals("First words", field.toString())
+        assertTrue(field.getSpans(0, field.length, RelativeSizeSpan::class.java).single().sizeChange > 1f)
+        val next = DocumentMarkdown.parse(typed.prefix(0, field.length, "## ", true)).render()
+        assertEquals(field.toString(), next.toString())
+        assertTrue(next.getSpans(0, next.length, RelativeSizeSpan::class.java).single().sizeChange > 1f)
+        assertEquals("Title\n\nAn AI document.", DocumentMarkdown.parse("# Title\n\nAn **AI** document.").text)
+    }
+
+    @Test fun typePauseChooseHeadingSaveAndReopenBeforeFirstMessage() {
+        val coordinator = NewConversationCoordinator(context)
+        val settings = Preferences.getPreferences(context, "")
+        val enabled = settings.getDocumentsEnabled()
+        val chat = coordinator.createDefaultPendingConversation().id
+        fun eventually(condition: () -> Boolean) {
+            val deadline = SystemClock.elapsedRealtime() + 10000
+            while (!condition()) {
+                check(SystemClock.elapsedRealtime() < deadline) { "Editor did not reach the expected state" }
+                SystemClock.sleep(50)
+            }
+        }
+        try {
+            settings.setDocumentsEnabled(true)
+            val doc = (LocalDocuments.create(context, settings, chat, ChatSetSourceGeneration.current(context),
+                "") as DocumentCreation.Saved).document
+            fun launchEditor() = ActivityScenario.launch<DocumentEditorActivity>(
+                Intent(context, DocumentEditorActivity::class.java)
+                    .putExtra("chat", chat).putExtra("document", doc.id)
+            )
+            fun awaitField(screen: ActivityScenario<DocumentEditorActivity>, heading: Boolean) {
+                eventually {
+                    var ready = false
+                    screen.onActivity {
+                        val field = it.findViewById<EditText>(R.id.doc_field)
+                        val text = field.text
+                        ready = field.isEnabled && (!heading || (text.toString() == "First words" &&
+                            text.getSpans(0, text.length, RelativeSizeSpan::class.java).any { size ->
+                                size.sizeChange > 1f
+                            }))
+                    }
+                    ready
+                }
+            }
+            launchEditor().use { screen ->
+                awaitField(screen, false)
+                lateinit var buffer: android.text.Editable
+                screen.onActivity {
+                    val field = it.findViewById<EditText>(R.id.doc_field)
+                    buffer = field.text
+                    assertTrue(field.requestFocus())
+                    val input = checkNotNull(field.onCreateInputConnection(android.view.inputmethod.EditorInfo()))
+                    assertTrue(input.setComposingText("Fir", 1))
+                    assertTrue(input.commitText("First", 1))
+                }
+                SystemClock.sleep(500)
+                screen.onActivity {
+                    val field = it.findViewById<EditText>(R.id.doc_field)
+                    assertSame(buffer, field.text)
+                    val input = checkNotNull(field.onCreateInputConnection(android.view.inputmethod.EditorInfo()))
+                    assertTrue(input.commitText(" words", 1))
+                    field.setSelection(0, field.length())
+                }
+                SystemClock.sleep(500)
+                screen.onActivity {
+                    assertSame(buffer, it.findViewById<EditText>(R.id.doc_field).text)
+                    it.findViewById<View>(R.id.document_format_type).performClick()
+                }
+                val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+                val label = context.getString(R.string.doc_heading, 1)
+                checkNotNull(device.wait(Until.findObject(By.text(label)), 5000L)).click()
+                awaitField(screen, true)
+                screen.onActivity { it.findViewById<View>(R.id.btn_save).performClick() }
+                eventually { LocalDocuments.withChat(context, chat) { db, owner ->
+                    db.read(owner, doc.id)
+                } == "# First words" }
+            }
+            launchEditor().use { screen ->
+                awaitField(screen, true)
+                screen.onActivity { activity ->
+                    val field = activity.findViewById<EditText>(R.id.doc_field)
+                    val text = field.text
+                    field.setSelection(text.length)
+                    val buttons = listOf(R.id.document_format_bold, R.id.document_format_italic,
+                        R.id.document_format_strikethrough).map { activity.findViewById<View>(it) }
+                    for (button in buttons) {
+                        button.performClick()
+                        assertTrue(button.isSelected)
+                    }
+                    assertTrue(field.requestFocus())
+                    val input = checkNotNull(field.onCreateInputConnection(android.view.inputmethod.EditorInfo()))
+                    assertTrue(input.commitText("\nFirst", 1))
+                    assertTrue(input.commitText("\nSecond", 1))
+                    for (button in buttons) {
+                        assertTrue(button.isSelected)
+                        button.performClick()
+                        assertFalse(button.isSelected)
+                    }
+                    val stop = text.length
+                    val styles = text.getSpans(stop - 1, stop, TypedStyle::class.java)
+                    assertTrue(styles.any { it.formats == setOf(InlineFormat.BOLD, InlineFormat.ITALIC, InlineFormat.STRIKE) })
+                    assertTrue(input.commitText(" plain", 1))
+                    assertTrue(text.getSpans(stop, text.length, TypedStyle::class.java).isEmpty())
+                    activity.findViewById<View>(R.id.btn_save).performClick()
+                }
+                eventually { LocalDocuments.withChat(context, chat) { db, owner ->
+                    db.list(owner).single().revision == 3L
+                } == true }
+                screen.onActivity {
+                    val text = it.findViewById<EditText>(R.id.doc_field).text
+                    val start = text.indexOf("Second")
+                    assertTrue(text.getSpans(start, start + 1, RelativeSizeSpan::class.java).isEmpty())
+                }
+            }
+            launchEditor().use { screen ->
+                awaitField(screen, false)
+                screen.onActivity { activity ->
+                    val field = activity.findViewById<EditText>(R.id.doc_field)
+                    val text = field.text
+                    assertEquals("First words\nFirst\nSecond plain", text.toString())
+                    for (word in listOf("\nFirst", "\nSecond", " plain")) {
+                        val start = text.indexOf(word) + 1
+                        val styles = text.getSpans(start, start + 1, android.text.style.StyleSpan::class.java)
+                        val strike = text.getSpans(start, start + 1, android.text.style.StrikethroughSpan::class.java)
+                        val active = word != " plain"
+                        assertEquals(active, styles.any { it.style == android.graphics.Typeface.BOLD })
+                        assertEquals(active, styles.any { it.style == android.graphics.Typeface.ITALIC })
+                        assertEquals(active, strike.isNotEmpty())
+                    }
+                }
+            }
+        } finally {
+            settings.setDocumentsEnabled(enabled)
+            LocalDocuments.draft(context, chat)?.let { LocalDocuments.resolveDraft(context, chat, it, false) }
+            coordinator.abandonPendingConversation(chat)
+        }
+    }
+
+    @Test fun modelCreatesTwoFreshDocumentsAndAnInterruptedBatchRollsBack() {
+        val coordinator = NewConversationCoordinator(context)
+        val settings = Preferences.getPreferences(context, "")
+        val enabled = settings.getDocumentsEnabled()
+        val pending = coordinator.createDefaultPendingConversation()
+        val chat = pending.id
+        try {
+            settings.setDocumentsEnabled(true)
+            val first = hashMapOf<String, Any>("message" to "Write two drafts", "isBot" to false)
+            assertTrue(coordinator.commitPendingConversation(pending, arrayListOf(first)).succeeded)
+            val turn = checkNotNull(DocumentTurn.prepare(context, chat, settings))
+            try {
+                val assembler = org.teslasoft.assistant.imagegen.StreamedToolCallAssembler()
+                assembler.accept(0, "a", "create_", """{"title":null,"markdown":"First""")
+                assembler.accept(1, "b", "create_document", """{"markdown":"Second"}""")
+                assembler.accept(0, null, "document", """ draft"}""")
+                assertNull(turn.executeBatch(context, chat, assembler.assembled()) { true })
+            } finally { turn.close() }
+            LocalDocuments.withChat(context, chat) { db, owner ->
+                val rows = db.list(owner)
+                assertEquals(listOf("First draft", "Second"), rows.map { db.read(owner, it.id) })
+                assertTrue(runCatching {
+                    db.atomic {
+                        check(db.save(owner, rows.first().id, 1, "updated"))
+                        db.create(owner, "third", DocumentAuthor.MODEL) { false }
+                    }
+                }.isFailure)
+                assertEquals(rows, db.list(owner))
+                assertEquals("First draft", db.read(owner, rows.first().id))
+            } ?: fail("Missing document owner")
+        } finally {
+            settings.setDocumentsEnabled(enabled)
+            if (coordinator.isPending(chat)) coordinator.abandonPendingConversation(chat)
+            else {
+                ChatNavigationRepository.get(context).removeChatMetadataBatch(setOf(chat))
+                ChatPreferences.getChatPreferences().cleanupDeletedChatData(context, chat)
+            }
+        }
+    }
+
+    @Test fun pendingDocumentCanBeDiscardedSavedOrPromotedByFirstMessage() {
+        val coordinator = NewConversationCoordinator(context)
+        val chats = ChatPreferences.getChatPreferences()
+        val settings = Preferences.getPreferences(context, "")
+        val enabled = settings.getDocumentsEnabled()
+        try {
+            settings.setDocumentsEnabled(true)
+            for (action in listOf("discard", "save", "import", "send")) {
+                val pending = coordinator.createDefaultPendingConversation()
+                val chat = pending.id
+                val title = if (action == "import") "Imported $chat" else ""
+                try {
+                    val item = (LocalDocuments.create(context, settings, chat,
+                        ChatSetSourceGeneration.current(context), "First words", title = title)
+                        as DocumentCreation.Saved).document
+                    val draft = checkNotNull(LocalDocuments.draft(context, chat))
+                    assertFalse(coordinator.abandonPendingConversation(chat))
+                    assertTrue(chats.getChatListResult(context, false).chats.none { it["id"] == chat })
+                    if (action == "send") {
+                        val first = hashMapOf<String, Any>("message" to "Hi", "isBot" to false)
+                        assertTrue(coordinator.commitPendingConversation(pending, arrayListOf(first)).succeeded)
+                    } else {
+                        assertTrue(LocalDocuments.resolveDraft(context, chat, draft, action != "discard"))
+                    }
+                    assertFalse(LocalDocuments.resolveDraft(context, chat, draft, false))
+                    if (action == "discard") {
+                        assertTrue(coordinator.isPending(chat))
+                        assertNull(chats.documentOwner(context, chat, false))
+                    } else {
+                        assertEquals(draft.owner, chats.documentOwner(context, chat, false))
+                        assertEquals("First words", LocalDocuments.withChat(context, chat) { db, key ->
+                            db.read(key, item.id)
+                        })
+                        if (action == "import") assertEquals(title, chats.getChatName(context, chat))
+                        if (action == "save") assertTrue(chats.getChatName(context, chat).startsWith("Empty Document Chat"))
+                    }
+                } finally {
+                    if (coordinator.isPending(chat)) {
+                        LocalDocuments.draft(context, chat)?.let { LocalDocuments.resolveDraft(context, chat, it, false) }
+                        coordinator.abandonPendingConversation(chat)
+                    } else {
+                        ChatNavigationRepository.get(context).removeChatMetadataBatch(setOf(chat))
+                        chats.cleanupDeletedChatData(context, chat)
+                    }
+                }
+            }
+        } finally { settings.setDocumentsEnabled(enabled) }
     }
 
     @Test fun exactSourceSurvivesReopenAndRenameWithoutCrossingChats() {

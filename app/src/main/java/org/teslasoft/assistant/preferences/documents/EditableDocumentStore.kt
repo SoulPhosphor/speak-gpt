@@ -276,8 +276,12 @@ internal class EditableDocumentStore(
         writableDatabase.delete("documents", "owner=?", arrayOf(owner))
     }
 
+    /** A provider batch must either commit every document change or none. */
+    fun <T> atomic(block: () -> T): T = transaction { block() }
+
     private fun <T> transaction(block: (SQLiteDatabase) -> T): T {
         val db = writableDatabase
+        if (db.inTransaction()) return block(db)
         db.beginTransaction()
         try {
             val result = block(db)

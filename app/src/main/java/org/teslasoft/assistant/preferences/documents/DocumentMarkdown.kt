@@ -62,9 +62,19 @@ internal object DocumentMarkdown {
     // Only inspect parsed attribute nodes. Code and escaped examples are data.
     // Existing unsupported syntax can still round-trip on unrelated edits.
     fun validateChange(before: String, after: String) {
+        // Without two alignment tokens no paragraph can have a conflict.
+        // Do not invoke the renderer to authorize a plain document write.
+        if (alignmentToken.findAll(after).take(2).count() < 2) return
         val invalid = parse(after).conflicts.toMutableList()
         if (invalid.isEmpty()) return
         if (before.isNotEmpty()) for (existing in parse(before).conflicts) invalid.remove(existing)
+        require(invalid.isEmpty()) { "Conflicting paragraph alignment" }
+    }
+
+    fun validateParsed(before: MarkdownView, after: MarkdownView) {
+        if (after.conflicts.isEmpty()) return
+        val invalid = after.conflicts.toMutableList()
+        for (existing in before.conflicts) invalid.remove(existing)
         require(invalid.isEmpty()) { "Conflicting paragraph alignment" }
     }
 
@@ -73,6 +83,8 @@ internal object DocumentMarkdown {
     // A newly styled, still-empty block can lack a Flexmark paragraph.
     // Keep its prefix and alignment around the insertion point, outside the text.
     private val emptyBlock = Regex("""(- |1\. |> )?(#{1,6} )?( \{\.(left|right|center|justify)\})?""")
+
+    private val orderedList = Regex("""^[0-9]{1,9}[.)](?: |$)""")
 
     fun parse(source: String): MarkdownView {
         emptyBlock.matchEntire(source)?.let { match ->
@@ -88,6 +100,17 @@ internal object DocumentMarkdown {
             val block = MarkdownBlock(prefix.length, prefix.length + heading.length, source.length,
                 heading.trim().length, alignment, kind, prefix, 0)
             return MarkdownView(source, listOf(source.indices), emptyList(), listOf(block),
+                emptyList(), emptySet(), emptyList(), java.util.BitSet())
+        }
+        // The editor frequently reparses a single ordinary paragraph or heading.
+        // Avoid constructing a syntax tree when there is no other Markdown syntax.
+        val level = source.takeWhile { it == '#' }.length
+        val body = if (level in 1..6 && source.getOrNull(level) == ' ') level + 1 else 0
+        if (body < source.length && source[body].isLetterOrDigit() &&
+            (body until source.length).all { source[it].isLetterOrDigit() || source[it] in " .,!?;:’'()-" } &&
+            !orderedList.containsMatchIn(source)) {
+            val block = MarkdownBlock(0, source.length, source.length, level, null, null, "", 0)
+            return MarkdownView(source, listOf(0 until body), emptyList(), listOf(block),
                 emptyList(), emptySet(), emptyList(), java.util.BitSet())
         }
         val root = parser.parse(source)
@@ -260,12 +283,49 @@ internal class MarkdownView(
     private fun change(start: Int, end: Int, value: String) =
         SourceEdit(start, end, source.substring(start, end), value)
 
-    fun replace(from: Int, until: Int, value: String): String {
+    fun replace(from: Int, until: Int, value: String): String =
+        DocumentMarkdown.apply(source, replacement(from, until, value))
+
+    fun insideCode(from: Int, until: Int): Boolean = spans.any {
+        it.code && from >= visual(it.content) && until <= visual(it.contentEnd) &&
+            (from != until || from > visual(it.content) && until < visual(it.contentEnd))
+    }
+
+    /** Android supplies the actual line breaks. Never infer an extra break
+     * from the size of a keyboard event or from how soon Save was tapped. */
+    fun typingEdits(from: Int, until: Int, value: String): List<SourceEdit> {
+        if (from == until && rows.none { from in visual(it.start)..visual(it.end) }) {
+            if (text.isEmpty() && blocks.size == 1) {
+                val at = blocks.single().contentEnd
+                return listOf(change(at, at, value))
+            }
+            // Inserting beside a selected run must not extend the selection's
+            // formatting. Remain inside the paragraph, before its attributes.
+            val ending = spans.filter { visual(it.contentEnd) == from }
+            val left = ending.maxOfOrNull { it.end }
+            if (left != null && ending.all { it.format != null }) {
+                val opening = ending.joinToString("") { source.substring(it.start, it.content) }
+                val closing = ending.asReversed().joinToString("") { source.substring(it.contentEnd, it.end) }
+                if (opening.isNotEmpty() && value.startsWith(opening) && value.endsWith(closing) &&
+                    value.length > opening.length + closing.length) {
+                    val at = ending.minOf { it.contentEnd }
+                    return listOf(change(at, left, value.removePrefix(opening)))
+                }
+            }
+            val right = spans.filter { visual(it.content) == from }.minOfOrNull { it.start }
+            val at = left ?: right ?: blocks.firstOrNull { visual(it.contentEnd) == from }?.contentEnd
+                ?: original(from, true)
+            return listOf(change(at, at, value))
+        }
+        return replacement(from, until, value, encoded = true)
+    }
+
+    fun replacement(from: Int, until: Int, value: String, encoded: Boolean = false): List<SourceEdit> {
         require(from <= until)
-        if (text.substring(from, until) == value) return source
+        if (text.substring(from, until) == value) return emptyList()
         if (text.isEmpty() && blocks.size == 1 && value != "\n") {
             val at = blocks.single().contentEnd
-            return source.replaceRange(at, at, value)
+            return listOf(change(at, at, value))
         }
         val row = rows.firstOrNull { from in visual(it.start)..visual(it.end) }
         if (row != null) {
@@ -275,7 +335,7 @@ internal class MarkdownView(
                 else original(from, true).coerceAtMost(cell.end)
             val end = if (from == until) start else original(until, false)
             require(editableRange(start, end, until - from))
-            return DocumentMarkdown.apply(source, listOf(change(start, end, value.replace("|", "\\|"))))
+            return listOf(change(start, end, if (encoded) value else value.replace("|", "\\|")))
         }
         val owner = blocks.singleOrNull { from in visual(it.start)..visual(it.contentEnd) }
         if (owner != null && from == until && value == "\n") {
@@ -286,23 +346,43 @@ internal class MarkdownView(
             require(active.all { it.format != null })
             val close = active.asReversed().joinToString("") { source.substring(it.contentEnd, it.end) }
             val open = active.joinToString("") { source.substring(it.start, it.content) }
-            return source.replaceRange(at, at, close + suffix + lineBreak + lineBreak + open)
+            return listOf(change(at, at, close + suffix + lineBreak + lineBreak + open))
         }
         if (owner != null && value.isEmpty() && from == visual(owner.contentEnd) &&
             text.substring(from, until) in listOf("\n\n", "\r\n\r\n")) {
             val next = blocks.singleOrNull { visual(it.start) == until && it.level == 0 }
             if (next != null) {
                 val suffix = source.substring(owner.contentEnd, owner.end)
-                return source.replaceRange(next.contentEnd, next.end, suffix)
-                    .removeRange(owner.contentEnd, next.start)
+                return listOf(change(owner.contentEnd, next.start, ""), change(next.contentEnd, next.end, suffix))
             }
         }
         val start = if (from == until && blocks.any { visual(it.contentEnd) == from })
             original(from, false) else original(from, true)
         val end = if (from == until) start else original(until, false)
-        // Never silently consume hidden syntax in an edit spanning distinct runs.
-        require(editableRange(start, end, until - from))
-        return DocumentMarkdown.apply(source, listOf(change(start, end, value)))
+        if (editableRange(start, end, until - from) && !(value.isEmpty() && spans.any {
+            visual(it.content) == from && visual(it.contentEnd) == until
+        })) return listOf(change(start, end, value))
+        return replaceAcrossRuns(from, until, value)
+    }
+
+    /** Only remove delimiters belonging to selected content. Close any run
+     * continuing on the left and reopen the runs continuing on the right. */
+    private fun replaceAcrossRuns(from: Int, until: Int, value: String): List<SourceEdit> {
+        require(rows.none { visual(it.start) < until && visual(it.end) > from })
+        var start = original(from, true)
+        var end = original(until, false)
+        val close = StringBuilder()
+        val open = StringBuilder()
+        for (span in spans) {
+            val a = visual(span.content)
+            val b = visual(span.contentEnd)
+            if (a >= until || b <= from || (a < from && b > until)) continue
+            if (a >= from) start = minOf(start, span.start)
+            if (b <= until) end = maxOf(end, span.end)
+            if (a < from) close.insert(0, source.substring(span.contentEnd, span.end))
+            if (b > until) open.append(source, span.start, span.content)
+        }
+        return listOf(change(start, end, close.toString() + value + open))
     }
 
     fun selected(from: Int, until: Int) = blocks.filter {
@@ -319,16 +399,47 @@ internal class MarkdownView(
 
     fun toggle(from: Int, until: Int, format: InlineFormat): String {
         require(from < until)
-        val found = spans.firstOrNull {
-            it.format == format && visual(it.content) == from && visual(it.contentEnd) == until
+        val lines = mutableListOf<IntRange>()
+        var offset = from
+        while (offset < until) {
+            val newline = text.indexOf('\n', offset).let { if (it < 0) until else minOf(it, until) }
+            var a = offset
+            var b = newline
+            while (a < b && text[a].isWhitespace()) a++
+            while (b > a && text[b - 1].isWhitespace()) b--
+            if (a < b) lines.add(a until b)
+            offset = newline + 1
         }
-        val edits = if (found != null) listOf(
-            change(found.start, found.content, ""), change(found.contentEnd, found.end, "")
-        ) else {
-            val start = original(from, true)
-            val end = original(until, false)
-            require(editableRange(start, end, until - from) && '\n' !in text.substring(from, until))
-            listOf(change(start, start, format.marker), change(end, end, format.marker))
+        val runs = spans.filter { it.format == format }
+        fun covering(line: IntRange) = runs.firstOrNull {
+            visual(it.content) <= line.first && visual(it.contentEnd) > line.last
+        }
+        val remove = lines.all { covering(it) != null }
+        val edits = mutableListOf<SourceEdit>()
+        for (line in lines) {
+            val found = covering(line)
+            val a = original(line.first, true)
+            val b = original(line.last + 1, false)
+            if (found != null) {
+                if (!remove) continue
+                if (line.first == visual(found.content)) edits.add(change(found.start, found.content, ""))
+                else edits.add(change(a, a, format.marker))
+                if (line.last + 1 == visual(found.contentEnd)) edits.add(change(found.contentEnd, found.end, ""))
+                else edits.add(change(b, b, format.marker))
+            } else {
+                var start = a
+                var end = b
+                for (span in spans) {
+                    if (visual(span.content) < line.first || visual(span.contentEnd) > line.last + 1) continue
+                    start = minOf(start, span.start)
+                    end = maxOf(end, span.end)
+                }
+                val inner = StringBuilder(source.substring(start, end))
+                val contained = runs.filter { it.start >= start && it.end <= end }
+                val markers = contained.flatMap { listOf(it.start to it.content, it.contentEnd to it.end) }
+                for ((first, last) in markers.sortedByDescending { it.first }) inner.delete(first - start, last - start)
+                edits.add(change(start, end, format.marker + inner + format.marker))
+            }
         }
         return DocumentMarkdown.apply(source, edits)
     }

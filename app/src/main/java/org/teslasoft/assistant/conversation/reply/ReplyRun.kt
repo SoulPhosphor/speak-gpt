@@ -200,6 +200,7 @@ internal class ReplyRun(
 
     // The relay writes on IO. The screen and detached reader can sample
     // concurrently. Only immutable snapshots cross this lock.
+    private val documentReply = org.teslasoft.assistant.preferences.documents.DocumentReply()
     private val textLock = Any()
     private var accumulated: StringBuilder? = null
     private var observed: String? = ""
@@ -252,6 +253,7 @@ internal class ReplyRun(
         if (!documentWork.started && toolCalls.assembled().none { it.name in DocumentTools.names }) return false
         documentWork.await(scope, Dispatchers.Main + fence.element()) {
             try {
+                persistDocumentText()
                 runDocumentCalls()
             } finally {
                 clearDocuments()
@@ -260,10 +262,21 @@ internal class ReplyRun(
         return true
     }
 
+    private fun persistDocumentText() {
+        if (ended || retired || fence.isStale() || text.isEmpty() ||
+            !ReplyRunRegistry.ownsRow(state.chatId, replyRowId, ownership)) return
+        val row = host.lastRow()?.takeIf { it["isBot"] == true } ?: return
+        row["message"] = text
+        publishText(text)
+        host.saveInBackground()
+    }
+
+    private var documentNotice: Int? = null
+    fun takeDocumentNotice(): Int? = documentNotice.also { documentNotice = null }
+
     private fun documentStatus(message: Int) {
         toolCalls = StreamedToolCallAssembler()
-        replaceText(app.getString(message))
-        publishText(text)
+        documentNotice = message
     }
 
     private suspend fun runDocumentCalls() {
@@ -273,20 +286,28 @@ internal class ReplyRun(
         while (documentActive()) {
             val calls = toolCalls.assembled()
             if (calls.none { it.name in DocumentTools.names }) return
-            val call = calls.singleOrNull()
-            if (call == null || !completedToolStream || !toolCalls.allNamed()) return documentStatus(R.string.doc_interrupted)
-            val result = try {
+            if (!completedToolStream || !toolCalls.allNamed() || calls.any { it.name !in DocumentTools.names })
+                return documentStatus(R.string.doc_interrupted)
+            val results = try {
                 withContext(Dispatchers.IO) {
-                    turn.execute(app, state.chatId, call.id, call.name, call.arguments, ::documentActive)
+                    turn.executeBatch(app, state.chatId, calls, ::documentActive)
                 }
             } catch (cancel: CancellationException) { throw cancel }
-              catch (_: Exception) { return documentStatus(R.string.doc_interrupted) }
+              catch (_: org.teslasoft.assistant.preferences.documents.DocumentLimitReached) {
+                  return documentStatus(R.string.document_limit)
+              } catch (_: Exception) { return documentStatus(R.string.doc_interrupted) }
             if (!documentActive()) throw CancellationException("Reply ended")
-            if (result == null) return documentStatus(R.string.doc_model_saved)
-            val id = ToolId(call.id ?: "document_call")
-            val assistant = ChatMessage(role = ChatRole.Assistant, content = text.ifEmpty { null },
-                toolCalls = listOf(ToolCall.Function(id = id, function = FunctionCall(call.name, call.arguments))))
-            val data = ChatMessage(role = ChatRole.Tool, content = result, toolCallId = id)
+            if (results == null) return documentStatus(R.string.doc_model_saved)
+            val ids = calls.mapIndexed { index, call ->
+                ToolId(call.id?.takeIf { it.isNotBlank() } ?: "document_${request.messages.size}_$index")
+            }
+            val assistant = ChatMessage(role = ChatRole.Assistant, content = documentReply.current(text),
+                toolCalls = calls.mapIndexed { index, call ->
+                    ToolCall.Function(id = ids[index], function = FunctionCall(call.name, call.arguments))
+                })
+            val data = results.mapIndexed { index, result ->
+                ChatMessage(role = ChatRole.Tool, content = result, toolCallId = ids[index])
+            }
             request = LiveConversationRecall.withMessages(request, request.messages + assistant + data)
             val row = host.lastRow() ?: return
             recordTakenUsageSafely(row, mirrorCompactMetadata = false) { listOfNotNull(completePendingUsageRecord()) }
@@ -310,7 +331,11 @@ internal class ReplyRun(
                 documentPdfs, pricingCatalogEndpointFingerprint, messageId = replyRowId,
                 reasoningAccumulator = turnReasoning, reasoningObserved = turnReasoningObserved,
                 canDeliver = fence.deliveryGuard(), reasoningSink = ::deliverReasoning)
-            beginReceiving()
+            // Only the current phase belongs in the next tool request.
+            // Keep all visible phases in the same assistant row, even on failure.
+            documentReply.nextPhase(text)
+            completedToolStream = false
+            toolCalls = StreamedToolCallAssembler()
             state.generationRequestActive = true
             try {
                 val authorized = withContext(Dispatchers.IO + state.requestContext.asContextElement(context)) {
@@ -324,7 +349,10 @@ internal class ReplyRun(
                         ResponseLifecycle.Termination.STREAM_CLOSED, "Document access changed")
                     return documentStatus(R.string.doc_interrupted)
                 }
-            } finally { state.generationRequestActive = false }
+            } finally {
+                state.generationRequestActive = false
+                persistDocumentText()
+            }
             applyProviderWarnings(finalizeLifecycleSuccess())
         }
         throw CancellationException("Reply ended")
@@ -336,22 +364,16 @@ internal class ReplyRun(
         private set
 
     /**
-     * Records one piece of the provider's reply: its lifecycle and usage
-     * figures, its tool-call pieces and its text, in that order. Throws when
-     * the piece ends the reply with a provider error. Called where the
+     * Retain any final text before lifecycle classification can throw.
+     * Reject tool execution if the piece ends with a provider error. Called where the
      * request is collected, so the reply stays complete whoever displays it.
      */
     fun accept(piece: ReplyPiece) {
-        noteLifecycleChunk(
-            piece.finishReason, piece.id, piece.contentLength,
-            piece.promptTokens, piece.completionTokens, piece.totalTokens
-        )
-        if (piece.finishReason != null || piece.whole) {
-            completedToolStream = piece.finishReason in setOf("tool_calls", "stop", "function_call")
-        }
-        piece.toolCalls.forEach { toolCalls.accept(it.index, it.id, it.name, it.arguments) }
         if (piece.whole) {
-            replaceText(piece.content.orEmpty())
+            // Only a document turn has prior phases to preserve. For an
+            // ordinary response the whole payload replaces the buffer, even if empty.
+            replaceText(if (documentTurn != null) documentReply.whole(text, piece.content)
+                else piece.content.orEmpty())
             state.currentLifecycle?.markNonStreamingResponse()
         } else {
             val delta = piece.content
@@ -361,10 +383,19 @@ internal class ReplyRun(
                 observed = null
             }
         }
+        noteLifecycleChunk(
+            piece.finishReason, piece.id, piece.contentLength,
+            piece.promptTokens, piece.completionTokens, piece.totalTokens
+        )
+        if (piece.finishReason != null || piece.whole) {
+            completedToolStream = documentReply.completed(piece.finishReason, piece.whole)
+        }
+        piece.toolCalls.forEach { toolCalls.accept(it.index, it.id, it.name, it.arguments) }
     }
 
     /** Starts a new request phase: no text or tool calls received yet. */
     private fun beginReceiving() {
+        documentReply.reset()
         replaceText("")
         completedToolStream = false
         toolCalls = StreamedToolCallAssembler()

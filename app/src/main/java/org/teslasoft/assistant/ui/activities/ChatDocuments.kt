@@ -29,6 +29,7 @@ internal val DocumentAccess.description get() = when (this) {
 }
 
 internal class ChatDocuments(private val screen: ChatActivity) {
+    private var creating = false
     private var pending: Pair<String, Long>? = null
     private var loading: Job? = null
     private val picker = screen.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -70,13 +71,14 @@ internal class ChatDocuments(private val screen: ChatActivity) {
     private fun store(target: Pair<String, Long>, copy: DocumentImporter.EditableCopy?) =
         screen.lifecycleScope.launch {
             val chat = target.first
-            if (chat != screen.chatId) return@launch
-            val result = withContext(Dispatchers.IO) {
+            if (chat != screen.chatId || deciding || creating) return@launch
+            creating = true
+            val result = try { withContext(Dispatchers.IO) {
                 try {
                     LocalDocuments.create(screen, Preferences.getPreferences(screen, chat), chat, target.second,
                         copy?.markdown.orEmpty(), title = copy?.title.orEmpty())
                 } catch (_: Exception) { DocumentCreation.Unavailable }
-            }
+            } } finally { creating = false }
             when (result) {
                 is DocumentCreation.Saved -> open(chat, result.document)
                 DocumentCreation.Full -> Toast.makeText(screen,
@@ -85,6 +87,63 @@ internal class ChatDocuments(private val screen: ChatActivity) {
             }
         }
 
+    private var deciding = false
+
+    fun beforeLeaving(proceed: () -> Unit) {
+        if (deciding || creating) return
+        val session = screen.session
+        val chat = screen.chatId
+        if (!session.pendingConversation || session.messages.isNotEmpty() || chat.isBlank()) {
+            proceed()
+            return
+        }
+        fun current() = screen.chatId == chat && !screen.isFinishing && !screen.isDestroyed
+        deciding = true
+        screen.lifecycleScope.launch {
+            try {
+                val draft = withContext(Dispatchers.IO) { LocalDocuments.draft(screen, chat) }
+                if (!current()) return@launch
+                if (draft == null || !session.pendingConversation || session.messages.isNotEmpty()) {
+                    deciding = false
+                    proceed()
+                    return@launch
+                }
+                fun choose(save: Boolean) {
+                    screen.lifecycleScope.launch decision@{
+                        try {
+                            if (!current() || !session.pendingConversation || session.messages.isNotEmpty()) return@decision
+                            val done = withContext(Dispatchers.IO) {
+                                LocalDocuments.resolveDraft(screen, chat, draft, save)
+                            }
+                            if (!current()) return@decision
+                            if (!done) {
+                                toast(R.string.doc_failed)
+                                return@decision
+                            }
+                            if (save) session.finishPendingCommit()
+                            refresh()
+                            proceed()
+                        } catch (cancel: CancellationException) { throw cancel }
+                        catch (_: Exception) { toast(R.string.doc_failed) }
+                        finally { deciding = false }
+                    }
+                }
+                MaterialAlertDialogBuilder(screen, R.style.App_MaterialAlertDialog)
+                    .setTitle(R.string.doc_discard_artifact)
+                    .setMessage(if (draft.items.size == 1) R.string.doc_discard_artifact_message
+                        else R.string.doc_discard_artifacts_message)
+                    .setNegativeButton(R.string.btn_save) { _, _ -> choose(true) }
+                    .setPositiveButton(R.string.doc_discard) { _, _ -> choose(false) }
+                    .setOnCancelListener { deciding = false }
+                    .show()
+            } catch (cancel: CancellationException) { throw cancel }
+            catch (_: Exception) {
+                deciding = false
+                toast(R.string.doc_failed)
+            }
+        }
+    }
+
     private fun open(chat: String, item: DocumentSummary) {
         if (screen.chatId == chat) screen.startActivity(Intent(screen, DocumentEditorActivity::class.java)
             .putExtra("chat", chat).putExtra("document", item.id))
@@ -92,11 +151,26 @@ internal class ChatDocuments(private val screen: ChatActivity) {
 
     private fun toast(message: Int) = Toast.makeText(screen, message, Toast.LENGTH_LONG).show()
 
+    fun complete(run: org.teslasoft.assistant.conversation.reply.ReplyRun) {
+        if (screen.isFinishing || screen.isDestroyed || screen.chatId != run.state.chatId) return
+        refresh()
+        val notice = run.takeDocumentNotice() ?: return
+        if (notice == R.string.doc_model_saved) {
+            toast(notice)
+            return
+        }
+        val message = if (notice == R.string.document_limit)
+            screen.getString(notice, DocumentPolicy.LIMIT) else screen.getString(notice)
+        MaterialAlertDialogBuilder(screen, R.style.App_MaterialAlertDialog)
+            .setMessage(message).setPositiveButton(R.string.btn_ok, null).show()
+    }
+
     fun refresh() {
         loading?.cancel()
         val chat = screen.chatId
         val button = screen.findViewById<ImageButton>(R.id.btn_documents) ?: return
         button.visibility = View.GONE
+        screen.refreshNewChatButton()
         if (chat.isBlank()) return
         loading = screen.lifecycleScope.launch {
             val items = withContext(Dispatchers.IO) {
@@ -109,6 +183,7 @@ internal class ChatDocuments(private val screen: ChatActivity) {
             button.contentDescription = screen.getString(R.string.doc_description,
                 screen.getString(R.string.tile_documents_title), screen.getString(access.description))
             button.visibility = View.VISIBLE
+            screen.refreshNewChatButton()
             button.setOnClickListener {
                 if (items.size == 1) open(chat, items.single())
                 else PopupMenu(screen, button).apply {

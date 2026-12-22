@@ -402,12 +402,16 @@ class ChatDrawerController private constructor(
         )
     }
 
-    private fun openNewChat() {
+    private fun beforeSwitch(action: () -> Unit) {
+        if (activity is ChatActivity) activity.documentActions.beforeLeaving(action) else action()
+    }
+
+    private fun openNewChat() = beforeSwitch {
         activity.lifecycleScope.launch {
             val pending = withContext(Dispatchers.IO) {
                 NewConversationCoordinator(activity).createDefaultPendingConversation()
             }
-            openConversationFromDrawer(
+            launchConversation(
                 ChatActivity.rootIntent(activity, pending.id, pending.name, pendingConversation = true)
             )
         }
@@ -418,7 +422,9 @@ class ChatDrawerController private constructor(
      * chat screen opens on top of this one instead of replacing the app's screens, so this
      * screen and its open drawer stay visible until the new one has drawn its own drawer.
      */
-    private fun openConversationFromDrawer(intent: Intent) {
+    private fun openConversationFromDrawer(intent: Intent) = beforeSwitch { launchConversation(intent) }
+
+    private fun launchConversation(intent: Intent) {
         if (opening) return
         opening = true
         val manager = list.layoutManager as? LinearLayoutManager
