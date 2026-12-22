@@ -370,7 +370,10 @@ internal class ReplyRun(
      */
     fun accept(piece: ReplyPiece) {
         if (piece.whole) {
-            replaceText(documentReply.whole(text, piece.content))
+            // Only a document turn has prior phases to preserve. For an
+            // ordinary response the whole payload replaces the buffer, even if empty.
+            replaceText(if (documentTurn != null) documentReply.whole(text, piece.content)
+                else piece.content.orEmpty())
             state.currentLifecycle?.markNonStreamingResponse()
         } else {
             val delta = piece.content

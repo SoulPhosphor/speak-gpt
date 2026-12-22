@@ -176,4 +176,6 @@ org.apache.hc.core5.**
 
 # Flexmark resolves extensions and parser components by runtime class identity.
 # Keep the document parser consistent with the unminified test build.
--keep class com.vladsch.flexmark.** { *; }
+# The optional Swing and AWT helpers cannot run on Android. Let R8
+# discard them instead of pulling desktop graphics into the APK.
+-keep class !com.vladsch.flexmark.util.html.ui.**,!com.vladsch.flexmark.util.misc.ImageUtils*,com.vladsch.flexmark.** { *; }
