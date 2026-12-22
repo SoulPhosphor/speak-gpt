@@ -1,6 +1,9 @@
 package org.teslasoft.assistant.preferences.documents
 
+import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
+import org.teslasoft.assistant.conversation.reply.ReplyPiece
+import org.teslasoft.assistant.imagegen.StreamedToolCallAssembler
 import kotlinx.serialization.json.*
 import com.aallam.openai.api.chat.*
 import com.aallam.openai.api.model.ModelId
@@ -8,6 +11,29 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class DocumentToolsTest {
+    @Test fun streamedDocumentCallSurvivesSplitArgumentsAndUsageTrailer() {
+        val json = Json { ignoreUnknownKeys = true }
+        val assembler = StreamedToolCallAssembler()
+        val reply = DocumentReply()
+        var completed = false
+        fun receive(choices: String) {
+            val wire = """{"id":"fixture","object":"chat.completion.chunk","created":1,"model":"fixture","choices":$choices}"""
+            val piece = ReplyPiece.of(json.decodeFromString<ChatCompletionChunk>(wire))
+            if (!piece.finishReason.isNullOrBlank()) completed = reply.completed(piece.finishReason, piece.whole)
+            piece.toolCalls.forEach { assembler.accept(it.index, it.id, it.name, it.arguments) }
+        }
+        receive("""[{"index":0,"delta":{"role":"assistant","tool_calls":[{"index":0,"id":"a","type":"function","function":{"name":"create_document","arguments":""}}]},"finish_reason":null}]""")
+        receive("""[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"{\"markdown\":\"# First"}}]},"finish_reason":null}]""")
+        assertFalse(completed)
+        receive("""[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":" line\\n\\n**Second**\"}"}}]},"finish_reason":null}]""")
+        receive("""[{"index":0,"delta":{},"finish_reason":"tool_calls"}]""")
+        receive("[]")
+        assertTrue(completed)
+        val call = assembler.assembled().single()
+        assertEquals(DocumentTools.CREATE, call.name)
+        assertEquals("# First line\n\n**Second**", documentArguments(call.arguments).getValue("markdown").jsonPrimitive.content)
+    }
+
     @Test fun nullableArgumentsAndBlankDocumentInsertion() {
         val args = documentArguments(JsonPrimitive("""{"id":"abc","start":null,"count":null}""").toString())
         assertEquals(setOf("id"), args.keys)
