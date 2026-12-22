@@ -93,6 +93,7 @@ object ModelCleanupReferencesLoader {
             try {
                 val store = MemoryStore.getInstance(context)
                 store.migrateUnambiguousLegacyModelTargets()
+                store.ruleBooks.all().forEach { book -> byRule[book.id] = book.models.toSet() }
                 store.getModelRules().forEach { rule ->
                     byRule[rule.ruleId] = ModelIdentityCodec.decode(rule.modelTargetsJson).toSet()
                     legacyCount += try {

@@ -54,7 +54,9 @@ object MemoryPortableRowFormat {
     val modelRuleSpecs = listOf(
         Spec("model_rules", listOf("rule_id")),
         Spec("model_rule_tags", listOf("tag_id")),
-        Spec("model_rule_tag_links", listOf("rule_id", "tag_id"))
+        Spec("model_rule_tag_links", listOf("rule_id", "tag_id")),
+        Spec("rule_books", listOf("book_id")),
+        Spec("rule_book_members", listOf("book_id", "rule_id"))
     )
 
     /**
@@ -63,6 +65,7 @@ object MemoryPortableRowFormat {
      * reads as having none of its rows, never as an error.
      */
     val tablesAddedLater: Set<String> = setOf(
+        "rule_books", "rule_book_members",
         "memory_readers", "memory_sources", "memory_handling_preferences", "scan_chat_progress", "pending_memory_reviews", "pending_review_members", "pending_review_exclusions"
     )
 
@@ -168,6 +171,7 @@ object MemoryPortableRowFormat {
                     db.insertOrThrow(spec.table, null, values)
                 }
             }
+            if (group == MemoryPortableGroup.MODEL_RULES) RuleBooks.clearLegacyDrafts(db)
             if (group == MemoryPortableGroup.MEMORIES) {
                 stageLegacyScanRows(db, data)
                 endScansAfterRestore(db)

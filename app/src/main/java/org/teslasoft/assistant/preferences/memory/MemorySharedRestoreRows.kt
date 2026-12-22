@@ -69,6 +69,8 @@ object MemorySharedRestoreRowFormat {
         Spec("model_rules", listOf("rule_id")),
         Spec("model_rule_tags", listOf("tag_id")),
         Spec("model_rule_tag_links", listOf("rule_id", "tag_id")),
+        Spec("rule_books", listOf("book_id")),
+        Spec("rule_book_members", listOf("book_id", "rule_id")),
         Spec("generated_pending_drafts", listOf("memory_id")),
         Spec("embeddings", listOf("memory_id", "embedding_model")),
         Spec("deleted_ids", listOf("record_type", "record_id")),
@@ -333,6 +335,7 @@ object MemorySharedRestoreRowFormat {
                 val liveColumns = columns(db, spec.table)
                 for (row in rows) insert(db, spec.table, liveColumns, row)
             }
+            if ("model_rules" in affectedTables) RuleBooks.clearLegacyDrafts(db)
             if ("scan_chat_progress" in affectedTables) {
                 stage = "insert"
                 currentTable = "transcripts"

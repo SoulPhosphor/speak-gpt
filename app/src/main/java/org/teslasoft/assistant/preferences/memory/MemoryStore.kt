@@ -84,7 +84,7 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
         }
 
         const val DATABASE_NAME = "companion_memory.db"
-        private const val DATABASE_VERSION = 41
+        private const val DATABASE_VERSION = 42
 
         // Freshness-cooldown source types (rules §10 / Stage 3.3): the
         // composite key (chat_id, source_type, entry_id) keeps ids from
@@ -1017,6 +1017,7 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
         db.execSQL("CREATE INDEX idx_card_entries_card ON card_entries(card_type, card_id)")
         db.execSQL("CREATE INDEX idx_cpm_member ON campaign_party_members(party_member_id)")
         db.execSQL("CREATE INDEX idx_rp_tag_links_target ON rp_tag_links(target_type, target_id)")
+        RuleBooks.create(db)
         db.execSQL("CREATE INDEX idx_model_rules_status ON model_rules(status)")
         db.execSQL("CREATE INDEX idx_model_rule_tag_links_tag ON model_rule_tag_links(tag_id)")
 
@@ -2269,7 +2270,13 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
             createSharing(db)
             db.execSQL("INSERT OR REPLACE INTO meta(key,value) VALUES (?,?)", arrayOf(META_DB_MIGRATION,"41"))
         }
+        if (oldVersion < 42) {
+            RuleBooks.create(db)
+            db.execSQL("INSERT OR REPLACE INTO meta(key,value) VALUES (?,?)", arrayOf(META_DB_MIGRATION,"42"))
+        }
     }
+
+    val ruleBooks = RuleBooks(this)
 
     private fun createSharing(db: SQLiteDatabase) {
         if (!hasColumn(db, "memories", "companion_category"))
@@ -6447,13 +6454,12 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
      * carries exact model_targets_json, preserved legacy model_strings_json,
      * and any number of tags
      * (organizing labels only — a separate pool that never decides injection).
-     * A rule with status='draft' is a Phase 6 Archivist suggestion awaiting
-     * review. Injection matches by endpoint + exact model (with a legacy-only
+     * Injection matches by endpoint + exact model (with a legacy-only
      * compatibility path); the on/off decision is the
      * global default + per-chat toggle in Preferences, never in this store. */
 
-    /** All rules, or only those with [status] ('active' | 'draft'). Oldest
-     *  first, id tiebreak — the browser and Pending screens share this order. */
+    /** Raw assignments in stable order. RulePolicy derives the visible status from
+     *  assignments and book membership, independent of the legacy storage flag. */
     fun getModelRules(status: String? = null): List<ModelRuleRecord> {
         val out = ArrayList<ModelRuleRecord>()
         val selection = if (status == null) null else "status = ?"
@@ -6479,7 +6485,12 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
     fun getActiveModelRulesForModel(endpointId: String, chatModelId: String): List<ModelRuleRecord> {
         if (endpointId.isBlank() || chatModelId.isBlank()) return emptyList()
         migrateUnambiguousLegacyModelTargets()
+        // Test each UUID once even when several books and a direct assignment match.
+        val inherited = ruleBooks.all().filter { book ->
+            book.models.any { it.endpointId == endpointId && it.modelId == chatModelId }
+        }.flatMapTo(hashSetOf()) { it.members }
         return getModelRules("active").filter {
+            it.ruleId in inherited ||
             org.teslasoft.assistant.preferences.memory.enforcer.ModelRuleMatcher
                 .ruleMatches(
                     modelTargetsJson = it.modelTargetsJson,
@@ -6504,18 +6515,20 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
     private fun modelRuleValues(r: ModelRuleRecord) = ContentValues().apply {
         put("rule_id", r.ruleId)
         put("text", r.text)
-        put("model_strings_json", r.modelStringsJson)
-        put("model_targets_json", r.modelTargetsJson)
-        put("status", r.status)
+        put("model_strings_json", if (r.status == "draft") "[]" else r.modelStringsJson)
+        put("model_targets_json", if (r.status == "draft") "[]" else r.modelTargetsJson)
+        put("status", "active")
         put("source_model_string", r.sourceModelString)
         put("created_at", r.createdAt.ifEmpty { nowIso() })
         put("updated_at", r.updatedAt)
     }
 
     fun upsertModelRule(r: ModelRuleRecord) {
-        writableDatabase.insertWithOnConflict(
-            "model_rules", null, modelRuleValues(r), SQLiteDatabase.CONFLICT_REPLACE
-        )
+        // REPLACE deletes the original row, cascading into book memberships.
+        val db = writableDatabase
+        val values = modelRuleValues(r)
+        if (db.update("model_rules", values, "rule_id=?", arrayOf(r.ruleId)) == 0)
+            db.insertOrThrow("model_rules", null, values)
     }
 
     fun deleteModelRule(ruleId: String) {
@@ -6594,7 +6607,6 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
         if (targetsToRemove.isEmpty()) return ModelRuleTargetRemoval(0, 0, 0)
         var removedTargets = 0
         var updatedRules = 0
-        var deletedRules = 0
         val db = writableDatabase
         db.beginTransaction()
         try {
@@ -6608,32 +6620,25 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
                 val removedHere = before.size - after.size
                 if (removedHere == 0) continue
                 removedTargets += removedHere
-                if (after.isEmpty()) {
-                    db.delete("model_rule_tag_links", "rule_id = ?", arrayOf(rule.ruleId))
-                    db.delete("model_rules", "rule_id = ?", arrayOf(rule.ruleId))
-                    recordDeletionTx(db, "model_rule", rule.ruleId)
-                    deletedRules++
-                } else {
-                    db.update(
-                        "model_rules",
-                        ContentValues().apply {
-                            put("model_targets_json", ModelIdentityCodec.encode(after))
-                            // A touched rule is now governed only by the exact
-                            // endpoint/model targets retained above.
-                            put("model_strings_json", "[]")
-                            put("updated_at", nowIso())
-                        },
-                        "rule_id = ?",
-                        arrayOf(rule.ruleId)
-                    )
-                    updatedRules++
+                db.update("model_rules", ContentValues().apply {
+                    put("model_targets_json", ModelIdentityCodec.encode(after))
+                    put("model_strings_json", "[]")
+                    put("updated_at", nowIso())
+                }, "rule_id = ?", arrayOf(rule.ruleId))
+                updatedRules++
+            }
+            for (book in ruleBooks.all()) {
+                val kept = book.models.filterNot { it in targetsToRemove }
+                if (kept.size != book.models.size) {
+                    removedTargets += book.models.size - kept.size
+                    ruleBooks.assign(book.id, kept)
                 }
             }
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
         }
-        return ModelRuleTargetRemoval(removedTargets, updatedRules, deletedRules)
+        return ModelRuleTargetRemoval(removedTargets, updatedRules, 0)
     }
 
     private fun parseStringArray(json: String): List<String> = try {
@@ -6647,23 +6652,6 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
 
     private fun stringArrayJson(values: Collection<String>): String =
         org.json.JSONArray(values.toList()).toString()
-
-    /** Accept a draft (§11): draft -> active. The user assigns the model
-     *  strings and tags separately (via the editor) before accepting. */
-    fun acceptModelRule(ruleId: String) {
-        writableDatabase.update(
-            "model_rules", ContentValues().apply { put("status", "active"); put("updated_at", nowIso()) },
-            "rule_id = ?", arrayOf(ruleId)
-        )
-    }
-
-    /** Draft rules — what the pinned Pending banner and other pointer rows
-     *  count (§11 / work order). Stays 0 until Phase 6 files drafts. */
-    fun countModelRuleDrafts(): Int {
-        readableDatabase.rawQuery(
-            "SELECT COUNT(*) FROM model_rules WHERE status = 'draft'", null
-        ).use { return if (it.moveToFirst()) it.getInt(0) else 0 }
-    }
 
     /* ---- model-rule tags (own pool; plain labels, no colors) ---- */
 
@@ -6720,6 +6708,17 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
         } finally {
             db.endTransaction()
         }
+    }
+
+    fun ruleTagsById(): Map<String, List<ModelRuleTagRecord>> {
+        val out = mutableMapOf<String, MutableList<ModelRuleTagRecord>>()
+        readableDatabase.rawQuery(
+            "SELECT t.tag_id,t.name,t.created_at,l.rule_id FROM model_rule_tags t " +
+                "JOIN model_rule_tag_links l ON l.tag_id=t.tag_id ORDER BY t.name", null
+        ).use { c ->
+            while (c.moveToNext()) out.getOrPut(c.getString(3)) { arrayListOf() }.add(readModelRuleTag(c))
+        }
+        return out
     }
 
     fun getTagsForRule(ruleId: String): List<ModelRuleTagRecord> {

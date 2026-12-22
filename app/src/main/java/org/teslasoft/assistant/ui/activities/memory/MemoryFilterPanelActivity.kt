@@ -75,6 +75,12 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
     private var availableTypes: Set<String> = emptySet()
     private var typeOptions: List<Pair<String, String>> = emptyList()
 
+    private val ruleMode by lazy { intent.getBooleanExtra("rules", false) }
+    private val models = linkedSetOf<String>()
+    private val tags = linkedSetOf<String>()
+    private var status = "all"
+    private var sort = "newest"
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ThemeManager.getThemeManager().applyPalette(this)
@@ -91,6 +97,14 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
         btnClose = findViewById(R.id.btn_close)
         sectionsContainer = findViewById(R.id.sections)
 
+        if (ruleMode) {
+            findViewById<TextView>(R.id.activity_title).setText(R.string.rule_filters)
+            val state = savedInstanceState ?: intent.extras
+            models.addAll(state?.getStringArrayList("models").orEmpty())
+            tags.addAll(state?.getStringArrayList("tags").orEmpty())
+            status = state?.getString("status") ?: "all"
+            sort = state?.getString("sort") ?: "newest"
+        }
         applyTheme()
         btnClose?.setOnClickListener { finish() }
 
@@ -99,12 +113,36 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
         findViewById<MaterialButton>(R.id.btn_reset_filters)?.apply {
             layoutParams = layoutParams.apply { width = resources.displayMetrics.widthPixels / 3 }
             setOnClickListener {
-                MemoryBrowserFilterState.reset()
+                if (ruleMode) {
+                    models.clear()
+                    tags.clear()
+                    status = "all"
+                    sort = "newest"
+                } else MemoryBrowserFilterState.reset()
                 buildSections()
             }
         }
 
         buildSections()
+        if (ruleMode) findViewById<MaterialButton>(R.id.rule_apply).apply {
+            visibility = View.VISIBLE
+            setOnClickListener {
+                setResult(RESULT_OK, android.content.Intent().putExtras(ruleState()))
+                finish()
+            }
+        }
+    }
+
+    private fun ruleState() = Bundle().apply {
+        putStringArrayList("models", ArrayList(models))
+        putStringArrayList("tags", ArrayList(tags))
+        putString("status", status)
+        putString("sort", sort)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        if (ruleMode) outState.putAll(ruleState())
+        super.onSaveInstanceState(outState)
     }
 
     @Suppress("DEPRECATION")
@@ -165,6 +203,25 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
     private fun buildSections() {
         val root = sectionsContainer ?: return
         root.removeAllViews()
+        if (ruleMode) {
+            addDropdownSection(root, getString(R.string.mem_filter_sort), listOf(
+                "newest" to getString(R.string.mem_filter_sort_newest),
+                "oldest" to getString(R.string.mem_filter_sort_oldest)
+            ), { sort }) { sort = it }
+            fun multi(key: String, label: Int, chosen: MutableSet<String>) {
+                val options = intent.getStringArrayListExtra(key + "Keys").orEmpty()
+                    .zip(intent.getStringArrayListExtra(key + "Labels").orEmpty())
+                addMultiDropdownSection(root, getString(label), options, options.map { it.first }.toSet(), chosen)
+            }
+            multi("models", R.string.model_rule_edit_label_models, models)
+            multi("tags", R.string.model_rule_edit_label_tags, tags)
+            addDropdownSection(root, getString(R.string.mem_filter_status), listOf(
+                "all" to getString(R.string.mem_filter_all),
+                "active" to getString(R.string.mem_status_active),
+                "empty" to getString(R.string.rule_empty)
+            ), { status }) { status = it }
+            return
+        }
 
         // Sort and Source use the canonical shared dropdown style,
         // with Source directly under Sort (owner ruling, Aug 3 2026).

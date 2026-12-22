@@ -2697,3 +2697,7 @@ extend the existing checkbox, field, dropdown and page styles for full-width
 checkbox tap targets, the inline duration/unit controls, and the bounded,
 scrollable summary/footer. Prepared-file actions use `Dialog.Content` and
 `Dialog.Actions` with `DialogActionRow`/`EndRowFlow` and primary inline buttons.
+
+### Model Rules and Rule Books
+
+The library and picker use SearchPill with a trailing filter action. The book directory and open book use the collapsible variant. RuleBack, RuleTags and RuleAdd apply the header title palette color to the shared action bar buttons. RuleFilterButton uses ListTools.Action. The rule status and chevron use the memory browser action column. The memory filter panel supplies the dropdowns and removable selections. Book model assignment uses the rule editor’s Applied Models controls and save action.

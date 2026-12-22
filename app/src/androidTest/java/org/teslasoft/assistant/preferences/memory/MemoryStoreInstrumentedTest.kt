@@ -324,12 +324,15 @@ class MemoryStoreInstrumentedTest {
 
         val second = store.removeModelTargets(setOf(stillAvailable))
         assertEquals(1, second.removedTargets)
-        assertEquals(1, second.deletedRules)
-        assertNull(store.getModelRule("multi-target-rule"))
+        assertEquals(0, second.deletedRules)
+        assertEquals(1, second.updatedRules)
+        val retained = requireNotNull(store.getModelRule("multi-target-rule"))
+        assertEquals("Keep the useful rule.", retained.text)
+        assertEquals("[]", retained.modelTargetsJson)
     }
 
     @Test
-    fun cleanupDoesNotKeepRuleForObsoleteFuzzyTarget() {
+    fun cleanupPreservesRuleWithoutRevivingObsoleteFuzzyTarget() {
         val store = open(freshDbName())
         val unavailable = ModelIdentity("openrouter", "openai/gpt-5.1")
         store.upsertModelRule(
@@ -344,7 +347,9 @@ class MemoryStoreInstrumentedTest {
         )
 
         store.removeModelTargets(setOf(unavailable))
-        assertNull(store.getModelRule("obsolete-fuzzy-target"))
+        val retained = requireNotNull(store.getModelRule("obsolete-fuzzy-target"))
+        assertEquals("[]", retained.modelStringsJson)
+        assertEquals("[]", retained.modelTargetsJson)
     }
 
     /* ------------- Stage 6A: scan progress, checkpoints, resume ------------ */

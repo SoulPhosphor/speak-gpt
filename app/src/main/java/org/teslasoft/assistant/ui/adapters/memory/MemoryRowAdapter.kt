@@ -97,6 +97,7 @@ class MemoryRowAdapter(
 
     interface OnRowListener {
         fun editablePendingCard(row: MemoryRow, parent: ViewGroup?): View? = null
+        fun onRuleIcon(row: MemoryRow) = onClick(row)
         fun onSelectionToggle(row: MemoryRow) {}
         fun onClick(row: MemoryRow)
         fun onAction(row: MemoryRow, anchor: View)
@@ -283,6 +284,21 @@ class MemoryRowAdapter(
         } else {
             action.visibility = if (row.browserCard) View.INVISIBLE else View.GONE
             action.setOnClickListener(null)
+        }
+
+        if (normalRowLayoutRes == R.layout.view_model_rule_row) {
+            if (row.selectable) {
+                icon.isSelected = row.id in selectedMemoryIds
+                icon.setImageResource(if (icon.isSelected) R.drawable.ic_check_circle else R.drawable.ic_rule_unchecked)
+            }
+            action.setOnClickListener { listener?.onClick(row) }
+            icon.contentDescription = context.getString(when (row.iconRes) {
+                R.drawable.ic_rule_ghost -> R.string.rule_delete
+                R.drawable.ic_book -> R.string.rule_books
+                R.drawable.ic_rule_unchecked -> R.string.rule_pick
+                else -> R.string.action_edit
+            })
+            icon.setOnClickListener { listener?.onRuleIcon(row) }
         }
 
         val note = view.findViewById<TextView>(R.id.row_note)

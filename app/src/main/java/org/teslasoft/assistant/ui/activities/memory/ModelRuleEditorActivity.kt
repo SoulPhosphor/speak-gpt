@@ -40,7 +40,8 @@ import androidx.core.widget.doAfterTextChanged
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.elevation.SurfaceColors
-import com.google.android.material.snackbar.Snackbar
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.teslasoft.assistant.ui.widgets.AppRemovableChip
 import org.teslasoft.assistant.ui.activities.SettingsPageActivity
 import org.teslasoft.assistant.R
 import org.teslasoft.assistant.ui.util.SaveIconFlash
@@ -48,6 +49,7 @@ import org.teslasoft.assistant.preferences.ApiEndpointPreferences
 import org.teslasoft.assistant.preferences.Preferences
 import org.teslasoft.assistant.preferences.dto.ApiEndpointObject
 import org.teslasoft.assistant.preferences.memory.ModelRuleRecord
+import org.teslasoft.assistant.preferences.memory.RulePolicy
 import org.teslasoft.assistant.preferences.memory.MemoryStore
 import org.teslasoft.assistant.preferences.models.ModelCleanupReportStore
 import org.teslasoft.assistant.preferences.models.ModelIdentity
@@ -64,10 +66,6 @@ import org.teslasoft.assistant.ui.util.DiscardChangesDialog
  * character count gives the honest size readout §11 asks for, warning softly
  * when the rule gets long but never blocking a save.
  *
- * A NEW hand-written rule is active immediately (the user authored it). Editing
- * a DRAFT (a Phase 6 Archivist suggestion) shows an Accept button that saves +
- * activates; plain Save keeps a draft a draft. All store work is off the main
- * thread; failures degrade to a toast.
  */
 class ModelRuleEditorActivity : SettingsPageActivity() {
 
@@ -76,7 +74,12 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
 
     private var ruleId: String? = null
     private var existing: ModelRuleRecord? = null
+    private val saving by lazy {
+        androidx.lifecycle.ViewModelProvider(this)[RuleEditorSave::class.java]
+    }
     private var ready = false
+    private var restoredEditor: Bundle? = null
+    private var pendingTarget: ModelIdentity? = null
 
     private var actionBar: ConstraintLayout? = null
     private var btnBack: ImageButton? = null
@@ -90,7 +93,11 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
     private var fieldTagInput: AutoCompleteTextView? = null
     private var btnAddTag: MaterialButton? = null
     private var btnSave: ImageButton? = null
-    private var btnAccept: MaterialButton? = null
+    private val bookId by lazy { intent.getStringExtra("bookId") }
+    private val metadata by lazy { intent.getBooleanExtra("metadata", false) }
+    private val assignments by lazy { intent.getBooleanExtra("assignments", false) }
+    private val bookTags = linkedSetOf<String>()
+    private var inBook = false
 
     private var tagChips: ModelRuleTagChips? = null
 
@@ -107,6 +114,7 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        restoredEditor = savedInstanceState?.getBundle("ruleEditor")
         ThemeManager.getThemeManager().applyPalette(this)
         setContentView(R.layout.activity_model_rule_editor)
 
@@ -126,13 +134,25 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
         fieldTagInput = findViewById(R.id.field_tag_input)
         btnAddTag = findViewById(R.id.btn_add_tag)
         btnSave = findViewById(R.id.btn_rule_save)
-        btnAccept = findViewById(R.id.btn_rule_accept)
+        btnSave?.isEnabled = false
 
         titleView?.setText(if (ruleId == null) R.string.model_rule_edit_title_new else R.string.model_rule_edit_title_edit)
 
         applyTheme()
 
-        tagChips = ModelRuleTagChips(this, chipsTags!!, fieldTagInput!!)
+        if (metadata) {
+            titleView?.setText(R.string.rule_book)
+            findViewById<TextView>(R.id.rule_label).setText(R.string.book_title)
+            fieldText?.setSingleLine(true)
+            textSize?.visibility = View.GONE
+            findViewById<View>(R.id.rule_models_group).visibility = View.GONE
+        } else if (assignments) {
+            titleView?.setText(R.string.model_rule_edit_label_models)
+            findViewById<View>(R.id.rule_label).visibility = View.GONE
+            fieldText?.visibility = View.GONE
+            textSize?.visibility = View.GONE
+            findViewById<View>(R.id.rule_tags_group).visibility = View.GONE
+        } else tagChips = ModelRuleTagChips(this, chipsTags!!, fieldTagInput!!)
         unavailableTargets = ModelCleanupReportStore.get(this).load().unavailable
         currentChatTarget()?.let { current ->
             findViewById<View>(R.id.current_model_section).visibility = View.VISIBLE
@@ -155,14 +175,27 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
             currentChatTarget()?.let { addTarget(it.endpointId, it.modelId) }
         }
         btnChooseModel?.setOnClickListener { openModelPicker() }
-        btnAddTag?.setOnClickListener { tagChips?.confirmText() }
-        btnSave?.setOnClickListener { save(activate = false) }
-        btnAccept?.setOnClickListener { save(activate = true) }
+        btnAddTag?.setOnClickListener { if (metadata) confirmBookTag() else tagChips?.confirmText() }
+        btnSave?.setOnClickListener { save() }
 
         fieldText?.doAfterTextChanged { refreshSize() }
         refreshSize()
         renderModelTargets()
 
+        saving.completion.observe(this) { outcome ->
+            if (outcome == null || isFinishing || isDestroyed || isChangingConfigurations) return@observe
+            if (outcome.error != null) {
+                saving.allowRetry()
+                btnSave?.isEnabled = ready
+                btnSave?.let { SaveIconFlash.flashError(it) }
+                notice(getString(R.string.mem_edit_op_failed, outcome.error))
+            } else {
+                btnSave?.let { SaveIconFlash.flash(it) }
+                if (metadata && bookId == null) startActivity(android.content.Intent(this,
+                    ModelRulesActivity::class.java).putExtra("bookId", outcome.id).putExtra("chatId", chatId))
+                finish()
+            }
+        }
         loadEverything()
     }
 
@@ -173,8 +206,7 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
                 // on save. Nothing to load for a new rule.
                 if (ruleId == null) {
                     runOnUiThread {
-                        ready = true
-                        initialSnapshot = snapshot()
+                        finishLoading()
                     }
                     return@runOffThread
                 }
@@ -186,9 +218,30 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
                 return@runOffThread
             }
             val store = MemoryStore.getInstance(this)
+            val books = store.ruleBooks.all()
+            val book = books.find { it.id == bookId }
             val record = ruleId?.let { store.getModelRule(it) }
             val tags = ruleId?.let { store.getTagsForRule(it) } ?: emptyList()
+            val restoredTags = restoredEditor?.getStringArrayList("ruleTags")?.let { ids ->
+                val pool = store.getModelRuleTags().associateBy { it.tagId }
+                ids.mapNotNull { pool[it] }
+            }
             runOnUiThread {
+                if ((bookId != null && book == null) || (ruleId != null && record == null)) {
+                    finish()
+                    return@runOnUiThread
+                }
+                inBook = book != null || books.any { it.members.contains(ruleId.orEmpty()) }
+                if (metadata) {
+                    fieldText?.setText(book?.title.orEmpty())
+                    fieldTagInput?.setAdapter(android.widget.ArrayAdapter(this,
+                        android.R.layout.simple_dropdown_item_1line, books.flatMap { it.tags }.distinct()))
+                    bookTags.addAll(book?.tags.orEmpty())
+                    renderBookTags()
+                } else if (assignments) {
+                    targets.addAll(book?.models.orEmpty())
+                    renderModelTargets()
+                }
                 existing = record
                 if (record != null) {
                     fieldText?.setText(record.text)
@@ -196,13 +249,47 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
                     targets.addAll(ModelIdentityCodec.decode(record.modelTargetsJson))
                     renderModelTargets()
                     tagChips?.setInitial(tags)
-                    if (record.status == "draft") btnAccept?.visibility = View.VISIBLE
                     refreshSize()
                 }
-                ready = true
-                initialSnapshot = snapshot()
+                finishLoading()
+                restoredTags?.let { tagChips?.setInitial(it) }
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        val editor = if (ready) Bundle().apply {
+            putString("text", fieldText?.text?.toString())
+            putString("pendingTag", fieldTagInput?.text?.toString())
+            putString("models", ModelIdentityCodec.encode(targets))
+            putStringArrayList("bookTags", ArrayList(bookTags))
+            putStringArrayList("newRuleTags", ArrayList(tagChips?.pendingNames().orEmpty()))
+            putStringArrayList("ruleTags", ArrayList(tagChips?.selectedTagIds().orEmpty()))
+        } else restoredEditor
+        outState.putBundle("ruleEditor", editor)
+    }
+
+    private fun finishLoading() {
+        initialSnapshot = snapshot()
+        ready = true
+        btnSave?.isEnabled = !saving.pending
+        restoredEditor?.let { state ->
+            fieldText?.setText(state.getString("text"))
+            fieldTagInput?.setText(state.getString("pendingTag"), false)
+            tagChips?.restorePending(state.getStringArrayList("newRuleTags").orEmpty())
+            targets.clear()
+            targets.addAll(ModelIdentityCodec.decode(state.getString("models")))
+            renderModelTargets()
+            if (metadata) {
+                bookTags.clear()
+                bookTags.addAll(state.getStringArrayList("bookTags").orEmpty())
+                renderBookTags()
+            }
+        }
+        restoredEditor = null
+        pendingTarget?.let { addTarget(it.endpointId, it.modelId) }
+        pendingTarget = null
     }
 
     /* ------------------------------ model targets ------------------------------ */
@@ -210,6 +297,10 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
     private fun addTarget(endpointId: String, modelId: String) {
         val target = ModelIdentity(endpointId, modelId)
         if (target.endpointId.isBlank() || target.modelId.isBlank()) return
+        if (!ready) {
+            pendingTarget = target
+            return
+        }
         if (target in targets) return
         targets.add(target)
         renderModelTargets()
@@ -297,11 +388,14 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
     private fun snapshot(): String = listOf(
         fieldText?.text?.toString().orEmpty(),
         ModelIdentityCodec.encode(targets),
+        bookTags.joinToString("\u0002"),
+        tagChips?.pendingNames()?.joinToString("\u0002").orEmpty(),
         tagChips?.selectedTagIds()?.sorted()?.joinToString("\u0002").orEmpty(),
         fieldTagInput?.text?.toString().orEmpty()
     ).joinToString("\u0001")
 
     private fun attemptExit() {
+        if (saving.pending) return
         if (ready && snapshot() != initialSnapshot) {
             DiscardChangesDialog.show(this) { finish() }
         } else {
@@ -309,41 +403,82 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
         }
     }
 
-    private fun save(activate: Boolean) {
-        if (!ready) {
-            btnSave?.let { SaveIconFlash.flashError(it) }
-            Toast.makeText(this, R.string.mem_edit_still_loading, Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        // Flush a typed-but-unconfirmed tag before reading the selected ids.
-        // A newly typed tag is created off-thread, so saving continues only
-        // after that work has finished and its chip is part of the selection.
-        tagChips?.confirmText { saveAfterTagFlush(activate) }
-            ?: saveAfterTagFlush(activate)
+    private fun confirmBookTag() {
+        val tag = fieldTagInput?.text?.toString().orEmpty().trim()
+        if (tag.isNotEmpty()) bookTags.add(tag)
+        fieldTagInput?.setText("")
+        renderBookTags()
     }
 
-    private fun saveAfterTagFlush(activate: Boolean) {
-        val text = fieldText?.text?.toString()?.trim().orEmpty()
-        if (text.isEmpty()) {
-            btnSave?.let { SaveIconFlash.flashError(it) }
-            Toast.makeText(this, R.string.model_rule_edit_required, Toast.LENGTH_SHORT).show()
+    private fun renderBookTags() {
+        chipsTags?.removeAllViews()
+        for (tag in bookTags) {
+            chipsTags?.addView(AppRemovableChip.create(this, requireNotNull(chipsTags)).apply {
+                text = tag
+                isCloseIconVisible = true
+                setOnCloseIconClickListener { bookTags.remove(tag); renderBookTags() }
+            })
+        }
+    }
+
+    private fun notice(message: Int) = notice(getString(message))
+
+    private fun notice(message: String) {
+        val actions = layoutInflater.inflate(R.layout.dialog_single_action, null)
+        val dialog = MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
+            .setMessage(message).setView(actions).create()
+        actions.findViewById<MaterialButton>(R.id.btn_dialog_action).apply {
+            setText(R.string.okay)
+            setOnClickListener { dialog.dismiss() }
+        }
+        dialog.show()
+    }
+
+    private fun validateRule(): Boolean {
+        val short = !RulePolicy.hasThreeWords(fieldText?.text?.toString().orEmpty())
+        val unassigned = existing == null && RulePolicy.empty(inBook, targets.isNotEmpty())
+        when {
+            short && unassigned -> notice(R.string.rule_need_both)
+            short -> notice(R.string.rule_need_words)
+            unassigned -> notice(R.string.rule_need_model)
+            else -> return true
+        }
+        return false
+    }
+
+    private fun save() {
+        if (saving.pending) return
+        if (!ready) return notice(R.string.mem_edit_still_loading)
+        if (metadata || assignments) {
+            val title = fieldText?.text.toString().trim()
+            if (metadata && title.isBlank()) return notice(R.string.book_need_title)
+            if (metadata) confirmBookTag()
+            val tags = bookTags.toList()
+            val models = targets.toList()
+            btnSave?.isEnabled = false
+            val app = applicationContext
+            val key = bookId
+            val editingTitle = metadata
+            saving.submit {
+                val books = MemoryStore.getInstance(app).ruleBooks
+                if (editingTitle) books.save(key, title, tags)
+                else requireNotNull(key).also { books.assign(it, models) }
+            }
             return
         }
+        if (!validateRule()) return
+        tagChips?.confirmText()
+        val newTags = tagChips?.pendingNames().orEmpty()
+        btnSave?.isEnabled = false
+        val text = fieldText?.text.toString().trim()
         val targetsJson = ModelIdentityCodec.encode(targets)
         val tagIds = tagChips?.selectedTagIds() ?: emptyList()
 
-        runOffThread(onFailure = { btnSave?.let { SaveIconFlash.flashError(it) } }) {
-            val store = MemoryStore.getInstance(this)
-            val prior = existing ?: ruleId?.let { store.getModelRule(it) }
-            val willBeActive = prior == null || prior.status == "active" || activate
-            if (willBeActive && targets.isEmpty()) {
-                runOnUiThread {
-                    btnSave?.let { SaveIconFlash.flashError(it) }
-                    showValidationSnackbar(R.string.model_rule_edit_model_required)
-                }
-                return@runOffThread
-            }
+        val app = applicationContext
+        val parentBook = bookId
+        val prior = existing
+        saving.submit {
+            val store = MemoryStore.getInstance(app)
             val id = prior?.ruleId ?: MemoryStore.newId("mr_")
             val record = if (prior == null) {
                 ModelRuleRecord(
@@ -363,41 +498,23 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
                     // with the exact endpoint/model chips shown on this screen.
                     modelStringsJson = "[]",
                     modelTargetsJson = targetsJson,
-                    // Save keeps a draft a draft; Accept activates it.
-                    status = if (activate) "active" else prior.status,
+                    status = "active",
                     updatedAt = MemoryStore.nowIso()
                 )
             }
-            store.upsertModelRule(record)
-            store.setTagsForRule(id, tagIds)
-            runOnUiThread {
-                btnSave?.let { SaveIconFlash.flash(it) }
-                Toast.makeText(this, R.string.message_saved, Toast.LENGTH_SHORT).show()
-                finish()
-            }
+            store.ruleBooks.saveRule(record, tagIds, parentBook, newTags)
+            id
         }
     }
 
-    /** Persistent validation notice using the app's canonical snackbar action. */
-    private fun showValidationSnackbar(messageRes: Int) {
-        val root = findViewById<View>(R.id.root) ?: return
-        Snackbar.make(root, getString(messageRes), Snackbar.LENGTH_INDEFINITE)
-            .setAction(R.string.okay) { /* dismiss */ }
-            .show()
-    }
-
-    private fun runOffThread(onFailure: (() -> Unit)? = null, work: () -> Unit) {
+    private fun runOffThread(work: () -> Unit) {
         Thread {
             try {
                 work()
             } catch (e: Exception) {
                 runOnUiThread {
-                    onFailure?.invoke()
-                    Toast.makeText(
-                        this,
-                        getString(R.string.mem_edit_op_failed, e.message ?: e.javaClass.simpleName),
-                        Toast.LENGTH_LONG
-                    ).show()
+                    if (!isDestroyed && !isFinishing)
+                        notice(getString(R.string.mem_edit_op_failed, e.message ?: e.javaClass.simpleName))
                 }
             }
         }.start()
