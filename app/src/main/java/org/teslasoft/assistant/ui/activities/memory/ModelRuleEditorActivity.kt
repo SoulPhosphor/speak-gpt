@@ -49,6 +49,7 @@ import org.teslasoft.assistant.preferences.ApiEndpointPreferences
 import org.teslasoft.assistant.preferences.Preferences
 import org.teslasoft.assistant.preferences.dto.ApiEndpointObject
 import org.teslasoft.assistant.preferences.memory.ModelRuleRecord
+import org.teslasoft.assistant.preferences.memory.RulePolicy
 import org.teslasoft.assistant.preferences.memory.MemoryStore
 import org.teslasoft.assistant.preferences.models.ModelCleanupReportStore
 import org.teslasoft.assistant.preferences.models.ModelIdentity
@@ -355,7 +356,9 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
         }
     }
 
-    private fun notice(message: Int) {
+    private fun notice(message: Int) = notice(getString(message))
+
+    private fun notice(message: String) {
         val actions = layoutInflater.inflate(R.layout.dialog_single_action, null)
         val dialog = MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
             .setMessage(message).setView(actions).create()
@@ -367,9 +370,8 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
     }
 
     private fun validateRule(): Boolean {
-        val short = Regex("""\S+""").findAll(fieldText?.text.toString())
-            .filter { word -> word.value.any { it.isLetterOrDigit() } }.take(3).count() < 3
-        val unassigned = targets.isEmpty() && !inBook && existing == null
+        val short = !RulePolicy.hasThreeWords(fieldText?.text?.toString().orEmpty())
+        val unassigned = existing == null && RulePolicy.empty(inBook, targets.isNotEmpty())
         when {
             short && unassigned -> notice(R.string.rule_need_both)
             short -> notice(R.string.rule_need_words)
@@ -453,11 +455,8 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
             } catch (e: Exception) {
                 runOnUiThread {
                     onFailure?.invoke()
-                    Toast.makeText(
-                        this,
-                        getString(R.string.mem_edit_op_failed, e.message ?: e.javaClass.simpleName),
-                        Toast.LENGTH_LONG
-                    ).show()
+                    if (!isDestroyed && !isFinishing)
+                        notice(getString(R.string.mem_edit_op_failed, e.message ?: e.javaClass.simpleName))
                 }
             }
         }.start()

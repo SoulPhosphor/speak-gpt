@@ -6454,13 +6454,12 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
      * carries exact model_targets_json, preserved legacy model_strings_json,
      * and any number of tags
      * (organizing labels only — a separate pool that never decides injection).
-     * A rule with status='draft' is a Phase 6 Archivist suggestion awaiting
-     * review. Injection matches by endpoint + exact model (with a legacy-only
+     * Injection matches by endpoint + exact model (with a legacy-only
      * compatibility path); the on/off decision is the
      * global default + per-chat toggle in Preferences, never in this store. */
 
-    /** All rules, or only those with [status] ('active' | 'draft'). Oldest
-     *  first, id tiebreak — the browser and Pending screens share this order. */
+    /** Raw assignments in stable order. RulePolicy derives the visible status from
+     *  assignments and book membership, independent of the legacy storage flag. */
     fun getModelRules(status: String? = null): List<ModelRuleRecord> {
         val out = ArrayList<ModelRuleRecord>()
         val selection = if (status == null) null else "status = ?"
@@ -6623,6 +6622,7 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
                 removedTargets += removedHere
                 db.update("model_rules", ContentValues().apply {
                     put("model_targets_json", ModelIdentityCodec.encode(after))
+                    put("model_strings_json", "[]")
                     put("updated_at", nowIso())
                 }, "rule_id = ?", arrayOf(rule.ruleId))
                 updatedRules++
@@ -6652,23 +6652,6 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
 
     private fun stringArrayJson(values: Collection<String>): String =
         org.json.JSONArray(values.toList()).toString()
-
-    /** Accept a draft (§11): draft -> active. The user assigns the model
-     *  strings and tags separately (via the editor) before accepting. */
-    fun acceptModelRule(ruleId: String) {
-        writableDatabase.update(
-            "model_rules", ContentValues().apply { put("status", "active"); put("updated_at", nowIso()) },
-            "rule_id = ?", arrayOf(ruleId)
-        )
-    }
-
-    /** Draft rules — what the pinned Pending banner and other pointer rows
-     *  count (§11 / work order). Stays 0 until Phase 6 files drafts. */
-    fun countModelRuleDrafts(): Int {
-        readableDatabase.rawQuery(
-            "SELECT COUNT(*) FROM model_rules WHERE status = 'draft'", null
-        ).use { return if (it.moveToFirst()) it.getInt(0) else 0 }
-    }
 
     /* ---- model-rule tags (own pool; plain labels, no colors) ---- */
 

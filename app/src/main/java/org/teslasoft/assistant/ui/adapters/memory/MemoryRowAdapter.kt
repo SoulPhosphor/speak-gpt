@@ -287,6 +287,10 @@ class MemoryRowAdapter(
         }
 
         if (normalRowLayoutRes == R.layout.view_model_rule_row) {
+            if (row.selectable) {
+                icon.isSelected = row.id in selectedMemoryIds
+                icon.setImageResource(if (icon.isSelected) R.drawable.ic_check_circle else R.drawable.ic_rule_unchecked)
+            }
             action.setOnClickListener { listener?.onClick(row) }
             icon.contentDescription = context.getString(when (row.iconRes) {
                 R.drawable.ic_rule_ghost -> R.string.rule_delete

@@ -24,6 +24,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import org.json.JSONArray
 import org.teslasoft.assistant.R
 import org.teslasoft.assistant.preferences.ApiEndpointPreferences
+import org.teslasoft.assistant.preferences.memory.RulePolicy
 import org.teslasoft.assistant.preferences.memory.MemoryStore
 import org.teslasoft.assistant.preferences.models.ModelCleanupReportStore
 import org.teslasoft.assistant.preferences.models.ModelIdentity
@@ -40,6 +41,7 @@ class ModelRulesActivity : MemoryScreenActivity() {
     private val picking by lazy { intent.getBooleanExtra("picking", false) }
     private val inside get() = bookId != null && !picking
     private val selection = linkedSetOf<String>()
+    private var adapter: MemoryRowAdapter? = null
     private var books = emptyList<RuleBook>()
     private var choices = Bundle()
     @Volatile private var filters = Bundle()
@@ -152,7 +154,11 @@ class ModelRulesActivity : MemoryScreenActivity() {
         findViewById<TextView>(R.id.activity_title).text = screenTitle()
         setFilteredMarker(filters.getString("status", "all") != "all" ||
             listOf("models", "tags").any { !filters.getStringArrayList(it).isNullOrEmpty() })
-        return MemoryRowAdapter(rows, this, R.layout.view_model_rule_row).also { it.setOnRowListener(this) }
+        return MemoryRowAdapter(rows, this, R.layout.view_model_rule_row).also {
+            adapter = it
+            it.setOnRowListener(this)
+            if (picking) it.setSelectedMemoryIds(selection.toList())
+        }
     }
 
     override fun loadRows(query: String): List<MemoryRow> {
@@ -182,7 +188,6 @@ class ModelRulesActivity : MemoryScreenActivity() {
         val labels = mutableMapOf<ModelIdentity, String>()
         val unavailable = ModelCleanupReportStore.get(this).load().unavailable
         val ordered = if (state.getString("sort") == "oldest") all else all.asReversed()
-        val selected = synchronized(selection) { selection.toSet() }
         val tags = store.ruleTagsById()
         val rows = ordered.mapNotNull { rule ->
             val id = rule.ruleId
@@ -195,15 +200,14 @@ class ModelRulesActivity : MemoryScreenActivity() {
                 targets["legacy\u0000$legacy"] = getString(R.string.model_rule_legacy_target_label, legacy)
             }
             modelOptions.putAll(targets)
-            val empty = parents.isEmpty() && targets.isEmpty()
+            val empty = RulePolicy.empty(parents.isNotEmpty(), targets.isNotEmpty())
             val ruleTags = tags[id].orEmpty()
-            if (!rule.text.contains(q, true) ||
-                (selectedStatus == "empty" && !empty) || (selectedStatus == "active" && empty) ||
-                (selectedModels.isNotEmpty() && targets.keys.none { it in selectedModels }) ||
-                (selectedTags.isNotEmpty() && ruleTags.none { it.tagId in selectedTags })
-            ) return@mapNotNull null
+            if (!rule.text.contains(q, true) || !RulePolicy.matches(
+                    selectedStatus, empty, targets.keys, ruleTags.mapTo(hashSetOf()) { it.tagId },
+                    selectedModels, selectedTags
+                )) return@mapNotNull null
             val icon = when {
-                picking -> if (id in selected) R.drawable.ic_check_circle else R.drawable.ic_rule_unchecked
+                picking -> R.drawable.ic_rule_unchecked
                 parents.isNotEmpty() -> R.drawable.ic_book
                 empty -> R.drawable.ic_rule_ghost
                 else -> R.drawable.ic_check_circle
@@ -211,7 +215,7 @@ class ModelRulesActivity : MemoryScreenActivity() {
             MemoryRow(id, rule.text.substringBefore('\n').trim(),
                 (targets.values + parents.map { it.title }).joinToString(" · "),
                 badge = if (models.any { it in unavailable }) getString(R.string.model_cleanup_unavailable) else null,
-                hasAction = true, tagsLine = ruleTags.joinToString(" · ") { it.name }, iconRes = icon)
+                hasAction = true, selectable = picking, tagsLine = ruleTags.joinToString(" · ") { it.name }, iconRes = icon)
         }
         val options = Bundle()
         fun choices(name: String, values: Map<String, String>) {
@@ -259,8 +263,8 @@ class ModelRulesActivity : MemoryScreenActivity() {
         when {
             directory -> navigate(browser().putExtra("bookId", row.id))
             picking -> {
-                synchronized(selection) { if (!selection.add(row.id)) selection.remove(row.id) }
-                reload()
+                if (!selection.add(row.id)) selection.remove(row.id)
+                adapter?.setSelectedMemoryIds(selection.toList())
             }
             else -> navigate(editor().putExtra("ruleId", row.id))
         }

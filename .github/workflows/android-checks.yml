@@ -7,7 +7,6 @@ on:
   push:
     branches:
       - main
-      - feature/rule-books-and-filters
   pull_request:
     branches:
       - main
@@ -339,6 +338,9 @@ jobs:
             org.teslasoft.assistant.ui.util.PromptLibrarySearchInstrumentedTest \
             org.teslasoft.assistant.preferences.backup.PortableRecoveryMatrixInstrumentedTest \
             org.teslasoft.assistant.preferences.backup.DirectDatabaseRestoreInstrumentedTest \
+            org.teslasoft.assistant.preferences.memory.RuleBooksTest \
+            org.teslasoft.assistant.preferences.memory.MemoryStoreInstrumentedTest#cleanupRemovesOnlyUnavailableTargetsAndKeepsMultiModelRule \
+            org.teslasoft.assistant.preferences.memory.MemoryStoreInstrumentedTest#cleanupPreservesRuleWithoutRevivingObsoleteFuzzyTarget \
             org.teslasoft.assistant.preferences.memory.MemorySharedRestoreInstrumentedTest \
             org.teslasoft.assistant.preferences.memory.ScannerComparisonCacheInstrumentedTest \
             org.teslasoft.assistant.preferences.memory.ScanFilingInstrumentedTest \
