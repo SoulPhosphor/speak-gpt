@@ -99,6 +99,7 @@
         <item name="appFieldAccentColor">@color/button</item>
         <item name="appImageBackdropColor">@color/image_backdrop</item>
         <item name="appOnImageColor">@color/on_image</item>
+        <item name="appTextSelectionHighlightColor">@color/document_selection_highlight</item>
         <item name="appSelectedTextColor">@color/accent_250</item>
         <item name="appInverseTitleTextColor">@color/text_title_inv</item>
         <item name="appInverseSubtitleTextColor">@color/text_subtitle_inv</item>
@@ -3633,6 +3634,7 @@
         <item name="appFieldAccentColor">@color/button</item>
         <item name="appImageBackdropColor">@color/image_backdrop</item>
         <item name="appOnImageColor">@color/on_image</item>
+        <item name="appTextSelectionHighlightColor">@color/document_selection_highlight</item>
         <item name="appSelectedTextColor">@color/accent_250</item>
         <item name="appInverseTitleTextColor">@color/text_title_inv</item>
         <item name="appInverseSubtitleTextColor">@color/text_subtitle_inv</item>
@@ -4034,6 +4036,7 @@
         <item name="appFieldAccentColor">@color/button</item>
         <item name="appImageBackdropColor">@color/image_backdrop</item>
         <item name="appOnImageColor">@color/on_image</item>
+        <item name="appTextSelectionHighlightColor">@color/document_selection_highlight</item>
         <item name="appSelectedTextColor">@color/accent_250</item>
         <item name="appInverseTitleTextColor">@color/text_title_inv</item>
         <item name="appInverseSubtitleTextColor">@color/text_subtitle_inv</item>
@@ -5015,5 +5018,31 @@
         <item name="android:textColorHint">?attr/appSubtleTextColor</item>
         <item name="android:textSize">@dimen/typography_body</item>
         <item name="android:fontFamily">?attr/appFontFamily</item>
+    </style>
+    <style name="Widget.App.Document.Field" parent="Widget.App.VersionTabs.Field">
+        <item name="android:minLines">1</item>
+        <item name="android:imeOptions">flagNoExtractUi|flagNoFullscreen</item>
+        <item name="android:textColorHighlight">?attr/appTextSelectionHighlightColor</item>
+        <item name="android:textColor">?attr/appTextColor</item>
+    </style>
+
+    <style name="Widget.App.Document.Notice" parent="">
+        <item name="android:paddingHorizontal">16dp</item>
+        <item name="android:paddingVertical">8dp</item>
+        <item name="android:textColor">?attr/appTextColor</item>
+    </style>
+
+    <style name="Widget.App.Document.Toolbar" parent="">
+        <item name="android:background">@drawable/bg_surface_level4_rounded</item>
+    </style>
+
+    <style name="Widget.App.Document.FormatButton" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">@drawable/document_format_background</item>
+        <item name="android:padding">10dp</item>
+        <item name="android:scaleType">centerInside</item>
+        <item name="tint">@color/document_format_tint</item>
     </style>
 </resources>

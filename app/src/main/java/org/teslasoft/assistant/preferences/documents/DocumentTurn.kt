@@ -78,7 +78,7 @@ internal class DocumentTurn private constructor(
             if (call.name == DocumentTools.CREATE) {
                 stage = "creation fields"
                 require(capabilities.create && args.keys.all { it == "title" || it == "markdown" })
-                val source = args.string("markdown")
+                val source = DocumentMarkdown.modelSource(args.string("markdown"))
                 require(source.isNotBlank())
                 stage = "validate Markdown"
                 DocumentMarkdown.validateChange("", source)
@@ -93,7 +93,7 @@ internal class DocumentTurn private constructor(
                     stage = "fill empty document"
                     require(capabilities.fill && target.empty && target.access == DocumentAccess.AVAILABLE)
                     require(args.keys == setOf("id", "markdown") && target !in fills)
-                    val source = args.string("markdown")
+                    val source = DocumentMarkdown.modelSource(args.string("markdown"))
                     require(source.isNotBlank())
                     DocumentMarkdown.validateChange("", source)
                     fills[target] = source
@@ -274,7 +274,9 @@ internal class DocumentPassages {
             } else {
                 var replacement = change.string("replacement")
                 val end = start + expected.length
-                val block = view.blocks.singleOrNull { it.end == end && it.alignment != null }
+                val owner = view.blocks.singleOrNull { start >= it.start && it.end == end }
+                if (owner != null && start == owner.start) replacement = DocumentMarkdown.modelSource(replacement)
+                val block = owner?.takeIf { it.alignment != null }
                 if (block != null && start <= block.contentEnd && replacement.isNotEmpty() &&
                     DocumentAlignment.entries.none { replacement.endsWith(" " + it.attribute) }) {
                     replacement += source.substring(block.contentEnd, block.end)

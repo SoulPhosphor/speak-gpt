@@ -139,6 +139,8 @@
     <attr name="appOnImageColor" format="color" />
 
     <!-- Theme color roles for colors that were fixed in app code. -->
+    <!-- Highlight behind a range of selected editable text. -->
+    <attr name="appTextSelectionHighlightColor" format="color" />
     <!-- Text of the selected row in the model lists. -->
     <attr name="appSelectedTextColor" format="color" />
     <!-- Title text on an accent-filled tile or selected prompt. -->

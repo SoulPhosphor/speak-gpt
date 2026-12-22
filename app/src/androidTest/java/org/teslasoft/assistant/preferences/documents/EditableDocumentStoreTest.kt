@@ -13,6 +13,7 @@ import androidx.test.uiautomator.Until
 import org.teslasoft.assistant.R
 import org.teslasoft.assistant.ui.activities.DocumentEditorActivity
 import org.teslasoft.assistant.ui.activities.showDocumentExport
+import org.teslasoft.assistant.ui.activities.paintedBounds
 import android.text.style.RelativeSizeSpan
 import org.teslasoft.assistant.conversation.NewConversationCoordinator
 import org.teslasoft.assistant.preferences.ChatPreferences
@@ -53,6 +54,72 @@ class EditableDocumentStoreTest {
         assertEquals(field.toString(), next.toString())
         assertTrue(next.getSpans(0, next.length, RelativeSizeSpan::class.java).single().sizeChange > 1f)
         assertEquals("Title\n\nAn AI document.", DocumentMarkdown.parse("# Title\n\nAn **AI** document.").text)
+    }
+
+    @Test fun keyboardResizeHoldsBottomLineWithoutMovingSelection() {
+        val coordinator = NewConversationCoordinator(context)
+        val settings = Preferences.getPreferences(context, "")
+        val enabled = settings.getDocumentsEnabled()
+        val chat = coordinator.createDefaultPendingConversation().id
+        try {
+            settings.setDocumentsEnabled(true)
+            val source = (1..180).joinToString("\n") { "Line $it" }
+            val doc = (LocalDocuments.create(context, settings, chat, ChatSetSourceGeneration.current(context),
+                source) as DocumentCreation.Saved).document
+            val intent = Intent(context, DocumentEditorActivity::class.java)
+                .putExtra("chat", chat).putExtra("document", doc.id)
+            ActivityScenario.launch<DocumentEditorActivity>(intent).use { screen ->
+                fun awaitFrame(condition: (EditText) -> Boolean) {
+                    val deadline = SystemClock.elapsedRealtime() + 10000
+                    while (SystemClock.elapsedRealtime() < deadline) {
+                        var ready = false
+                        screen.onActivity { ready = condition(it.findViewById(R.id.doc_field)) }
+                        if (ready) return
+                        SystemClock.sleep(50)
+                    }
+                    fail("Document viewport did not settle")
+                }
+                awaitFrame { it.isEnabled && it.height > 0 && (it.layout?.lineCount ?: 0) >= 180 }
+                var height = 0
+                var bottom = 0
+                var nav = 0
+                var start = 0
+                var end = 0
+                fun inset(px: Int) {
+                    screen.onActivity {
+                        val host = it.findViewById<org.teslasoft.assistant.ui.chat.ChatImeInsetLayout>(R.id.doc_content)
+                        host.applyBottomInsets(androidx.core.view.WindowInsetsCompat.Builder()
+                            .setInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars(),
+                                androidx.core.graphics.Insets.of(0, 0, 0, nav))
+                            .setInsets(androidx.core.view.WindowInsetsCompat.Type.ime(),
+                                androidx.core.graphics.Insets.of(0, 0, 0, px)).build())
+                    }
+                }
+                screen.onActivity {
+                    val field = it.findViewById<EditText>(R.id.doc_field)
+                    nav = it.findViewById<View>(R.id.doc_content).paddingBottom
+                    height = field.height
+                    field.scrollTo(0, height)
+                    bottom = field.scrollY + height
+                    start = field.selectionStart
+                    end = field.selectionEnd
+                }
+                inset(nav + height / 3)
+                awaitFrame { it.height < height && it.scrollY + it.height == bottom }
+                inset(0)
+                awaitFrame { it.height == height && it.scrollY + it.height == bottom }
+                screen.onActivity {
+                    val field = it.findViewById<EditText>(R.id.doc_field)
+                    assertEquals(start, field.selectionStart)
+                    assertEquals(end, field.selectionEnd)
+                    assertEquals(source, field.text.toString())
+                }
+            }
+        } finally {
+            settings.setDocumentsEnabled(enabled)
+            LocalDocuments.draft(context, chat)?.let { LocalDocuments.resolveDraft(context, chat, it, false) }
+            coordinator.abandonPendingConversation(chat)
+        }
     }
 
     @Test fun exportWaitsForOkayAndCancelForgetsTheChoice() {
@@ -140,6 +207,16 @@ class EditableDocumentStoreTest {
             launchEditor().use { screen ->
                 awaitField(screen, false)
                 screen.onActivity { activity ->
+                    if (android.os.Build.VERSION.SDK_INT >= 29) {
+                        val field = activity.findViewById<EditText>(R.id.doc_field)
+                        val target = checkNotNull(field.textSelectHandleLeft?.paintedBounds())
+                        val dot = checkNotNull(field.textSelectHandle?.paintedBounds())
+                        assertTrue(kotlin.math.abs(target.width() - dot.width()) <= 2)
+                        assertTrue(kotlin.math.abs(target.height() - dot.height()) <= 2)
+                        val highlight = com.google.android.material.color.MaterialColors.getColor(
+                            field, R.attr.appTextSelectionHighlightColor)
+                        assertEquals(highlight, field.highlightColor)
+                    }
                     val menu = activity.findViewById<android.widget.ImageButton>(R.id.doc_options)
                     val save = activity.findViewById<android.widget.ImageButton>(R.id.btn_save)
                     assertTrue(menu.isShown && menu.drawable != null)

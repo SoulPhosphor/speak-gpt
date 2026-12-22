@@ -172,6 +172,22 @@ class DocumentMarkdownTest {
         assertEquals(s.replace("center", "right"), view.align(0, 0, DocumentAlignment.RIGHT))
     }
 
+    @Test fun modelAlignmentOnAdjacentLinesSurvivesEditingWithoutExtraBlankLines() {
+        val lines = "The last sentence. .center\n— Signed .right"
+        val source = DocumentMarkdown.modelSource(lines)
+        assertEquals("The last sentence. {.center}\n— Signed {.right}", source)
+        DocumentMarkdown.validateChange("", source)
+        val view = parse(source)
+        assertEquals("The last sentence.\n— Signed", view.text)
+        assertEquals(listOf(DocumentAlignment.CENTER, DocumentAlignment.RIGHT), view.blocks.map { it.alignment })
+        assertEquals(source.replace("right", "left"), view.align(view.text.length, view.text.length, DocumentAlignment.LEFT))
+        assertEquals(source, DocumentMarkdown.modelSource(source))
+        assertEquals(lines, parse(lines).text)
+        val code = "~~~\nLiteral .center\n~~~\n\n" + "`Example .right`"
+        assertEquals(code, DocumentMarkdown.modelSource(code))
+        assertTrue(runCatching { DocumentMarkdown.validateChange("", "Bad {.center} {.right}") }.isFailure)
+    }
+
     @Test fun blockAttributesHaveExactOwners() {
         val source = "# Meeting Notes {.center}\n\n**December** {.right}\n\n[Hello](https://test.invalid) {.justify}\n\nNext! {.left}"
         val view = parse(source)

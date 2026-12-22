@@ -78,6 +78,30 @@ internal object DocumentMarkdown {
         require(invalid.isEmpty()) { "Conflicting paragraph alignment" }
     }
 
+    // Accept a missing pair of braces only in model output, at the end of
+    // ordinary text. Never process code blocks, links, escapes or inline code.
+    private val bareAlignment = Regex(""" \.(center|right|left|justify)(?=[ \t]*\r?$)""", RegexOption.MULTILINE)
+
+    fun modelSource(source: String): String {
+        if (!bareAlignment.containsMatchIn(source)) return source
+        val edits = mutableListOf<SourceEdit>()
+        for (node in parser.parse(source).descendants) {
+            if (node !is Text || (node.parent !is Paragraph && node.parent !is Heading)) continue
+            val text = node.chars.toString()
+            for (match in bareAlignment.findAll(text)) {
+                val from = node.startOffset + match.range.first
+                val end = from + match.value.length
+                if (!source.startsWith(match.value, from)) continue
+                var until = end
+                while (until < source.length && source[until] in " \t") until++
+                if (until < source.length && source[until] !in "\r\n") continue
+                val alignment = DocumentAlignment.entries.single { it.name.lowercase() == match.groupValues[1] }
+                edits.add(SourceEdit(from, until, source.substring(from, until), " " + alignment.attribute))
+            }
+        }
+        return if (edits.isEmpty()) source else apply(source, edits)
+    }
+
     private val alignmentToken = Regex("""(?:^|[ {])\.(left|center|right|justify)(?=[ }])""")
 
     // A newly styled, still-empty block can lack a Flexmark paragraph.
@@ -170,16 +194,32 @@ internal object DocumentMarkdown {
                     hide(end, node.endOffset)
                 }
                 val attrs = node.children.filterIsInstance<AttributesNode>()
-                if (attrs.sumOf { alignmentToken.findAll(it.chars.toString()).count() } > 1) {
-                    conflicts.add(source.substring(start, end))
+                // A soft line break normally stays in one Markdown paragraph.
+                // An explicit alignment at a line end closes its own block
+                // without adding a second newline to the user's document.
+                var first = start
+                var markers = 0
+                for (attr in attrs) {
+                    markers += alignmentToken.findAll(attr.chars.toString()).count()
+                    val after = attr.endOffset
+                    if (heading != null || kind != null || after >= end || source[after] !in "\r\n" ||
+                        attr.startOffset <= first || source[attr.startOffset - 1] != ' ') continue
+                    val align = DocumentAlignment.entries.find { it.attribute == attr.chars.toString() } ?: continue
+                    if (markers > 1) conflicts.add(source.substring(first, after))
+                    val stop = attr.startOffset - 1
+                    hide(stop, after)
+                    blocks.add(MarkdownBlock(first, stop, after, 0, align, null, "", 0))
+                    first = after + if (source.startsWith("\r\n", after)) 2 else 1
+                    markers = 0
                 }
+                if (markers > 1) conflicts.add(source.substring(first, end))
                 val last = node.lastChild as? AttributesNode
                 val alignment = last?.takeIf {
-                    it.endOffset == end && it.startOffset > 0 && source[it.startOffset - 1] == ' '
+                    it.endOffset == end && it.startOffset > first && source[it.startOffset - 1] == ' '
                 }?.let { attr -> DocumentAlignment.entries.find { it.attribute == attr.chars.toString() } }
                 val contentEnd = if (alignment == null) end else checkNotNull(last).startOffset - 1
                 hide(contentEnd, end)
-                blocks.add(MarkdownBlock(minOf(start, contentEnd), contentEnd, end, heading?.level ?: 0, alignment,
+                blocks.add(MarkdownBlock(minOf(first, contentEnd), contentEnd, end, heading?.level ?: 0, alignment,
                     kind, if (kind == null) "" else prefix, node.parent?.parent?.startOffset ?: 0))
             }
             if (node is Text && node.parent !is Code) {
@@ -349,7 +389,7 @@ internal class MarkdownView(
             return listOf(change(at, at, close + suffix + lineBreak + lineBreak + open))
         }
         if (owner != null && value.isEmpty() && from == visual(owner.contentEnd) &&
-            text.substring(from, until) in listOf("\n\n", "\r\n\r\n")) {
+            text.substring(from, until) in listOf("\n", "\r\n", "\n\n", "\r\n\r\n")) {
             val next = blocks.singleOrNull { visual(it.start) == until && it.level == 0 }
             if (next != null) {
                 val suffix = source.substring(owner.contentEnd, owner.end)

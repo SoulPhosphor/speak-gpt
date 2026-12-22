@@ -106,6 +106,7 @@ class DocumentEditorActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.activity_document_editor)
         field = findViewById(R.id.doc_field)
         lock = findViewById(R.id.doc_lock)
@@ -114,7 +115,8 @@ class DocumentEditorActivity : FragmentActivity() {
         val menu = findViewById<View>(R.id.doc_options)
         val bar = findViewById<View>(R.id.action_bar)
         ScreenChrome.apply(this, bar, back, lock, saveButton, menu)
-        ScreenChrome.fitSystemBarsAndKeyboard(findViewById(R.id.root), bar, findViewById(R.id.doc_content))
+        if (android.os.Build.VERSION.SDK_INT >= 29) field.matchChatHandleSize()
+        field.bindKeyboard(findViewById(R.id.root), bar, findViewById(R.id.doc_content))
         field.isEnabled = false
         state.key = key
         back.setOnClickListener { leave() }
@@ -130,7 +132,7 @@ class DocumentEditorActivity : FragmentActivity() {
             if (!state.ready) {
                 val (item, source) = database { db, owner ->
                     val item = db.list(owner).single { it.id == id }
-                    item to checkNotNull(db.read(owner, id))
+                    item to editorSource(item, checkNotNull(db.read(owner, id)))
                 }
                 state.item = item
                 state.saved = source
@@ -240,7 +242,7 @@ class DocumentEditorActivity : FragmentActivity() {
                     val revision = state.item.revision
                     val updated = database { db, owner ->
                         val item = db.list(owner).single { it.id == id }
-                        item to if (item.revision != revision) checkNotNull(db.read(owner, id)) else null
+                        item to if (item.revision != revision) editorSource(item, checkNotNull(db.read(owner, id))) else null
                     }
                     if (key in DocumentEditing.busy.value || state.item.revision != revision) return@collect
                     val source = updated.second
@@ -295,6 +297,11 @@ class DocumentEditorActivity : FragmentActivity() {
     private suspend fun <T : Any> database(block: (EditableDocumentStore, String) -> T): T =
         withContext(Dispatchers.IO) { checkNotNull(LocalDocuments.withChat(applicationContext, chat, block)) }
 
+    // Older model drafts can contain unbraced alignment suffixes. Resolve
+    // these for the editor without rewriting storage just by opening a page.
+    private fun editorSource(item: DocumentSummary, source: String): String =
+        if (item.author == DocumentAuthor.MODEL) DocumentMarkdown.modelSource(source) else source
+
     private fun header() {
         title = state.item.title
         lock.contentDescription = getString(state.item.access.description)
@@ -306,7 +313,8 @@ class DocumentEditorActivity : FragmentActivity() {
 
     private suspend fun paint(cursor: Int, end: Int = cursor) {
         val projection = withContext(Dispatchers.Default) { state.draft.view() }
-        val styled = withContext(Dispatchers.Default) { projection.render() }
+        val color = field.currentTextColor
+        val styled = withContext(Dispatchers.Default) { projection.render(color) }
         view = projection
         if (state.pending != null) return
         painting = true
@@ -578,7 +586,8 @@ class DocumentEditorActivity : FragmentActivity() {
         documentDialog().setTitle(R.string.doc_history).setItems(labels.toTypedArray()) { _, index ->
             runAction {
                 val old = database { db, owner -> checkNotNull(db.read(owner, id, versions[index].revision)) }
-                val preview = withContext(Dispatchers.Default) { DocumentMarkdown.parse(old).render() }
+                val color = field.currentTextColor
+                val preview = withContext(Dispatchers.Default) { DocumentMarkdown.parse(old).render(color) }
                 val review = documentDialog().setTitle(labels[index]).setMessage(preview)
                 if (!blocked && state.saved == state.draft.source && state.pending == null) {
                     review.showDocumentActions(primary = R.string.doc_restore) { save(false, old) }

@@ -13,19 +13,17 @@
         <ImageButton android:id="@+id/doc_options" style="@style/Widget.App.ActionBar.SaveButton"
             android:contentDescription="@string/doc_more" android:src="@drawable/ic_more_vert" />
     </androidx.constraintlayout.widget.ConstraintLayout>
-    <LinearLayout android:id="@+id/doc_content" android:orientation="vertical"
+    <org.teslasoft.assistant.ui.chat.ChatImeInsetLayout android:id="@+id/doc_content" android:orientation="vertical"
         android:layout_width="match_parent" android:layout_height="0dp"
         app:layout_constraintTop_toBottomOf="@id/action_bar" app:layout_constraintBottom_toBottomOf="parent">
         <TextView android:id="@+id/doc_edit_notice"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:paddingHorizontal="16dp" android:paddingVertical="8dp"
-            android:textColor="?attr/appTextColor" android:accessibilityLiveRegion="polite"
+            style="@style/Widget.App.Document.Notice" android:accessibilityLiveRegion="polite"
             android:visibility="gone" />
         <org.teslasoft.assistant.ui.activities.DocumentField
-            android:id="@+id/doc_field" style="@style/Widget.App.VersionTabs.Field"
+            android:id="@+id/doc_field" style="@style/Widget.App.Document.Field"
             android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
-            android:saveEnabled="false" android:allowUndo="false" android:scrollbars="vertical"
-            android:textColor="?attr/appTextColor" />
+            android:saveEnabled="false" android:allowUndo="false" android:scrollbars="vertical" />
         <include android:id="@+id/doc_toolbar" layout="@layout/view_document_format_toolbar" />
-    </LinearLayout>
+    </org.teslasoft.assistant.ui.chat.ChatImeInsetLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

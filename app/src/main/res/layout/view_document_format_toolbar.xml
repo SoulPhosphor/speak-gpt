@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/bg_surface_level4_rounded"
+    style="@style/Widget.App.Document.Toolbar"
     android:orientation="vertical">
     <LinearLayout
         android:layout_width="match_parent"
@@ -11,79 +11,37 @@
         android:orientation="horizontal">
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/document_format_type"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="@drawable/document_format_background"
-            android:padding="10dp"
-            android:scaleType="centerInside"
-            app:tint="@color/document_format_tint"
+            style="@style/Widget.App.Document.FormatButton"
             android:contentDescription="@string/document_format_type"
             android:src="@drawable/ic_document_format_type" />
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/document_format_bold"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="@drawable/document_format_background"
-            android:padding="10dp"
-            android:scaleType="centerInside"
-            app:tint="@color/document_format_tint"
+            style="@style/Widget.App.Document.FormatButton"
             android:contentDescription="@string/document_format_bold"
             android:src="@drawable/ic_document_format_bold" />
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/document_format_italic"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="@drawable/document_format_background"
-            android:padding="10dp"
-            android:scaleType="centerInside"
-            app:tint="@color/document_format_tint"
+            style="@style/Widget.App.Document.FormatButton"
             android:contentDescription="@string/document_format_italic"
             android:src="@drawable/ic_document_format_italic" />
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/document_format_strikethrough"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="@drawable/document_format_background"
-            android:padding="10dp"
-            android:scaleType="centerInside"
-            app:tint="@color/document_format_tint"
+            style="@style/Widget.App.Document.FormatButton"
             android:contentDescription="@string/document_format_strikethrough"
             android:src="@drawable/ic_document_format_strikethrough" />
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/document_format_link"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="@drawable/document_format_background"
-            android:padding="10dp"
-            android:scaleType="centerInside"
-            app:tint="@color/document_format_tint"
+            style="@style/Widget.App.Document.FormatButton"
             android:contentDescription="@string/document_format_link"
             android:src="@drawable/ic_document_format_link" />
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/document_format_undo_2"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="@drawable/document_format_background"
-            android:padding="10dp"
-            android:scaleType="centerInside"
-            app:tint="@color/document_format_tint"
+            style="@style/Widget.App.Document.FormatButton"
             android:contentDescription="@string/document_format_undo_2"
             android:src="@drawable/ic_document_format_undo_2" />
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/document_format_redo_2"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="@drawable/document_format_background"
-            android:padding="10dp"
-            android:scaleType="centerInside"
-            app:tint="@color/document_format_tint"
+            style="@style/Widget.App.Document.FormatButton"
             android:contentDescription="@string/document_format_redo_2"
             android:src="@drawable/ic_document_format_redo_2" />
     </LinearLayout>
@@ -93,79 +51,37 @@
         android:orientation="horizontal">
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/document_format_list"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="@drawable/document_format_background"
-            android:padding="10dp"
-            android:scaleType="centerInside"
-            app:tint="@color/document_format_tint"
+            style="@style/Widget.App.Document.FormatButton"
             android:contentDescription="@string/document_format_list"
             android:src="@drawable/ic_document_format_list" />
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/document_format_list_ordered"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="@drawable/document_format_background"
-            android:padding="10dp"
-            android:scaleType="centerInside"
-            app:tint="@color/document_format_tint"
+            style="@style/Widget.App.Document.FormatButton"
             android:contentDescription="@string/document_format_list_ordered"
             android:src="@drawable/ic_document_format_list_ordered" />
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/document_format_quote"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="@drawable/document_format_background"
-            android:padding="10dp"
-            android:scaleType="centerInside"
-            app:tint="@color/document_format_tint"
+            style="@style/Widget.App.Document.FormatButton"
             android:contentDescription="@string/document_format_quote"
             android:src="@drawable/ic_document_format_quote" />
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/document_format_align_left"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="@drawable/document_format_background"
-            android:padding="10dp"
-            android:scaleType="centerInside"
-            app:tint="@color/document_format_tint"
+            style="@style/Widget.App.Document.FormatButton"
             android:contentDescription="@string/document_format_align_left"
             android:src="@drawable/ic_document_format_align_left" />
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/document_format_align_center"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="@drawable/document_format_background"
-            android:padding="10dp"
-            android:scaleType="centerInside"
-            app:tint="@color/document_format_tint"
+            style="@style/Widget.App.Document.FormatButton"
             android:contentDescription="@string/document_format_align_center"
             android:src="@drawable/ic_document_format_align_center" />
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/document_format_align_right"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="@drawable/document_format_background"
-            android:padding="10dp"
-            android:scaleType="centerInside"
-            app:tint="@color/document_format_tint"
+            style="@style/Widget.App.Document.FormatButton"
             android:contentDescription="@string/document_format_align_right"
             android:src="@drawable/ic_document_format_align_right" />
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/document_format_align_justify"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="@drawable/document_format_background"
-            android:padding="10dp"
-            android:scaleType="centerInside"
-            app:tint="@color/document_format_tint"
+            style="@style/Widget.App.Document.FormatButton"
             android:contentDescription="@string/document_format_align_justify"
             android:src="@drawable/ic_document_format_align_justify" />
     </LinearLayout>

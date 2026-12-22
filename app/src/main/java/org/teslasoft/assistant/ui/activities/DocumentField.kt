@@ -9,10 +9,66 @@ import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.*
 import android.util.AttributeSet
+import android.view.View
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.doOnPreDraw
+import androidx.core.view.updatePadding
+import org.teslasoft.assistant.ui.chat.ChatImeInsetLayout
+import org.teslasoft.assistant.ui.util.KeyboardPositionHold
 import androidx.appcompat.widget.AppCompatEditText
 import org.teslasoft.assistant.preferences.documents.*
 
 class DocumentField(context: Context, attrs: AttributeSet) : AppCompatEditText(context, attrs) {
+    internal fun bindKeyboard(root: View, header: View, content: ChatImeInsetLayout) {
+        val headerTop = header.paddingTop
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            view.updatePadding(left = bars.left, right = bars.right)
+            header.updatePadding(top = headerTop + bars.top)
+            // ChatImeInsetLayout alone owns the space below the toolbar.
+            insets
+        }
+        content.onBottomInsetChanging = { _, _ -> holdVisibleLines() }
+        ViewCompat.requestApplyInsets(root)
+    }
+
+    private var holding = false
+
+    // The field scrolls its own text. Capture before the keyboard resizes it,
+    // then settle after TextView has performed its normal focus scrolling.
+    private fun holdVisibleLines() {
+        val before = layout ?: return
+        if (holding || height == 0) return
+        val viewport = height - totalPaddingTop - totalPaddingBottom
+        if (viewport <= 0) return
+        val bottom = KeyboardPositionHold.visibleBottom(scrollY, viewport, 0)
+        val oldWidth = width
+        val oldHeight = height
+        val cursor = selectionEnd
+        val line = before.getLineForOffset(cursor.coerceIn(0, before.text.length))
+        val visibleCursor = isFocused && cursor >= 0 &&
+            before.getLineTop(line) < bottom && before.getLineBottom(line) > scrollY
+        holding = true
+        doOnPreDraw {
+            holding = false
+            val lines = layout ?: return@doOnPreDraw
+            val available = height - totalPaddingTop - totalPaddingBottom
+            if (width != oldWidth || height == oldHeight || available <= 0 || cursor != selectionEnd) return@doOnPreDraw
+            var y = KeyboardPositionHold.heldScrollY(bottom, available, 0)
+            if (visibleCursor && isFocused) {
+                val active = lines.getLineForOffset(cursor.coerceIn(0, length()))
+                y = KeyboardPositionHold.keepInView(y, lines.getLineTop(active), lines.getLineBottom(active), available)
+            }
+            scrollTo(scrollX, y.coerceIn(0, (lines.height - available).coerceAtLeast(0)))
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        holding = false
+        super.onDetachedFromWindow()
+    }
+
     private val spacing by lazy { ParagraphSpacing(this) }
     internal fun changed(start: Int, end: Int) = spacing.changed(start, end)
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -28,9 +84,9 @@ class DocumentField(context: Context, attrs: AttributeSet) : AppCompatEditText(c
     }
 }
 
-internal fun MarkdownView.render(): SpannableStringBuilder {
+internal fun MarkdownView.render(textColor: Int? = null): SpannableStringBuilder {
     val result = SpannableStringBuilder(text)
-    applyStyles(result, 0, text.length)
+    applyStyles(result, 0, text.length, textColor)
     return result
 }
 
@@ -48,11 +104,11 @@ internal fun MarkdownView.restyle(field: DocumentField, start: Int, end: Int) {
             span is AlignmentSpan.Standard || span is TypedStyle || span is JustifiedParagraph)
             result.removeSpan(span)
     }
-    applyStyles(result, left, right)
+    applyStyles(result, left, right, field.currentTextColor)
     field.changed(left, right)
 }
 
-private fun MarkdownView.applyStyles(result: Spannable, left: Int, right: Int) {
+private fun MarkdownView.applyStyles(result: Spannable, left: Int, right: Int, textColor: Int?) {
     fun intersects(a: Int, b: Int): Boolean {
         val from = visual(a)
         val end = visual(b)
@@ -78,7 +134,7 @@ private fun MarkdownView.applyStyles(result: Spannable, left: Int, right: Int) {
         if (!intersects(block.start, block.contentEnd)) continue
         when (block.kind) {
             BlockKind.BULLET -> span(BulletSpan(12), block.start, block.contentEnd)
-            BlockKind.QUOTE -> span(QuoteSpan(), block.start, block.contentEnd)
+            BlockKind.QUOTE -> textColor?.let { span(QuoteSpan(it), block.start, block.contentEnd) }
             BlockKind.NUMBER -> span(NumberMargin(block.prefix.trim()), block.start, block.contentEnd)
             null -> Unit
         }
