@@ -1,0 +1,23 @@
+<resources>
+    <string name="rule_filters">Rule Filters</string>
+    <string name="rule_empty">Empty</string>
+    <string name="rule_apply">Apply Filters</string>
+    <string name="rule_search">Search</string>
+    <string name="rule_book">Rule Book</string>
+    <string name="rule_books">Rule Books</string>
+    <string name="book_title">Book Title</string>
+    <string name="book_search">Search Books and Rules</string>
+    <string name="model_rules_search_hint">Search Rules</string>
+    <string name="book_need_title">Enter a book title.</string>
+    <string name="rule_need_model">Add at least one AI model to save this rule outside a book.</string>
+    <string name="rule_need_words">Enter at least three words to save this rule.</string>
+    <string name="rule_need_both">Enter at least three words and add at least one AI model.</string>
+    <string name="new_book">New Rule Book</string>
+    <string name="rule_pick">Add Rules</string>
+    <string name="book_summary">%1$d Rules · %2$d AI Models</string>
+    <string name="rule_remove">Remove From Book</string>
+    <string name="rule_delete">Delete Rule</string>
+    <string name="book_delete">Delete Book</string>
+    <string name="book_confirm">Delete “%1$s”? Its rules will stay in your library.</string>
+    <string name="rule_confirm">Delete this rule from the library and all rule books?\n\n%1$s</string>
+</resources>

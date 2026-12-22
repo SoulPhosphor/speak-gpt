@@ -73,6 +73,13 @@
                      MemoryFilterPanelActivity. -->
             </LinearLayout>
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/rule_apply"
+                style="@style/AppButton.Primary.Inline"
+                android:layout_gravity="center_horizontal"
+                android:text="@string/rule_apply"
+                android:visibility="gone" />
+
             <!-- Reset Filters: the shared destructive button, one third of the
                  screen width (set in code) and centered, with its label
                  centered inside it. -->

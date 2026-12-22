@@ -18,193 +18,211 @@ package org.teslasoft.assistant.ui.activities.memory
 
 import android.content.Intent
 import android.view.View
+import android.widget.TextView
 import android.widget.PopupMenu
-import android.widget.Toast
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import org.json.JSONArray
 import org.teslasoft.assistant.R
 import org.teslasoft.assistant.preferences.ApiEndpointPreferences
-import org.teslasoft.assistant.preferences.memory.ModelRuleRecord
-import org.teslasoft.assistant.preferences.memory.ModelRuleTagRecord
 import org.teslasoft.assistant.preferences.memory.MemoryStore
 import org.teslasoft.assistant.preferences.models.ModelCleanupReportStore
 import org.teslasoft.assistant.preferences.models.ModelIdentity
 import org.teslasoft.assistant.preferences.models.ModelIdentityCodec
 import org.teslasoft.assistant.ui.adapters.memory.MemoryRow
+import org.teslasoft.assistant.preferences.memory.RuleBook
+import org.teslasoft.assistant.ui.adapters.memory.MemoryRowAdapter
+import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts
 
-/**
- * The Model rules browser (§11 Revision 6): the memory-browser-style
- * list of model-specific rules. Endpoint + exact model id is the identity — each row shows
- * the rule text, its endpoint/model targets, legacy strings, and tags. A filter/sort chip row (sort,
- * model, tag, status) narrows the view; picking a specific model also shows the
- * honest size readout §11 asks for (≈ characters that model pulls, with a soft
- * warning when large). A tag action in the bar opens the tag index; tapping a
- * rule opens the full-screen editor. Drafts (Phase 6 Archivist suggestions)
- * surface via the pinned Pending banner, which opens this screen in pending-only
- * mode — empty until Phase 6 files any. All store work is off the main thread.
- */
 class ModelRulesActivity : MemoryScreenActivity() {
+    private val bookId by lazy { intent.getStringExtra("bookId") }
+    private val directory by lazy { intent.getBooleanExtra("books", false) }
+    private val picking by lazy { intent.getBooleanExtra("picking", false) }
+    private val inside get() = bookId != null && !picking
+    private val selection = linkedSetOf<String>()
+    private var books = emptyList<RuleBook>()
+    private var choices = Bundle()
+    @Volatile private var filters = Bundle()
+    private var resetOnReturn = false
 
-    private data class ModelFilterOption(
-        val key: String,
-        val label: String,
-        val target: ModelIdentity? = null,
-        val legacy: String? = null
-    )
+    private class Results(
+        rows: List<MemoryRow>, val books: List<RuleBook>, val choices: Bundle
+    ) : List<MemoryRow> by rows
 
-    /** Filter/sort state, held statically so it survives leaving to the editor
-     *  and back (same pattern as the memory browser). */
-    private object F {
-        var sort = "newest"   // newest | oldest
-        var model = "all"     // all | <model string>
-        var tag = "all"       // all | <tagId>
-        var status = "all"    // all | active | draft
-        fun reset() { sort = "newest"; model = "all"; tag = "all"; status = "all" }
+    override fun contentLayoutRes() = R.layout.activity_model_rules
+    override fun screenTitle() = when {
+        directory -> getString(R.string.rule_books)
+        picking -> getString(R.string.rule_pick)
+        inside -> books.find { it.id == bookId }?.title ?: getString(R.string.rule_book)
+        else -> getString(R.string.row_model_rules_title)
     }
 
-    private var pendingOnly = false
+    override fun searchCollapsible() = directory || inside
+    override fun showFilterButton() = !searchCollapsible()
+    override fun actionIcon() = when {
+        inside -> R.drawable.ic_rule_list
+        picking -> R.drawable.ic_check_circle
+        else -> R.drawable.ic_add
+    }
+    override fun actionLabel() = getString(when {
+        inside -> R.string.model_rule_edit_label_models
+        picking -> R.string.rule_pick
+        directory -> R.string.new_book
+        else -> R.string.model_rules_btn_new
+    })
+    override fun secondaryActionIcon(): Int? = when {
+        directory || picking -> null
+        inside -> R.drawable.ic_rule_add
+        else -> R.drawable.ic_book
+    }
+    override fun secondaryActionLabel() = getString(if (inside) R.string.rule_pick else R.string.rule_books)
 
-    @Volatile private var availableModels: List<ModelFilterOption> = emptyList()
-    @Volatile private var availableTags: List<ModelRuleTagRecord> = emptyList()
-    @Volatile private var pendingCount: Int = 0
-    @Volatile private var unavailableTargets: Set<ModelIdentity> = emptySet()
+    private fun navigate(next: Intent) {
+        resetOnReturn = true
+        startActivity(next.putExtra("chatId", chatId))
+    }
 
-    override fun screenTitle(): String =
-        if (pendingOnly) getString(R.string.model_rules_pending_title) else getString(R.string.row_model_rules_title)
-    override fun showSearch(): Boolean = true
-    override fun actionIcon(): Int = R.drawable.ic_add
-    override fun actionLabel(): String = getString(R.string.model_rules_btn_new)
-    override fun onActionClick() = onAddClick()
-
-    override fun buildListAdapter(rows: List<MemoryRow>): android.widget.ListAdapter =
-        org.teslasoft.assistant.ui.adapters.memory.MemoryRowAdapter(
-            rows, this, R.layout.view_model_rule_row
-        ).also { it.setOnRowListener(this) }
-    override fun showFilterBar(): Boolean = !pendingOnly
-    override fun renderFilterBar() { buildFilterChips() }
-
-    // The tag index lives behind the bar's secondary action (normal view only).
-    override fun secondaryActionIcon(): Int? = if (pendingOnly) null else R.drawable.ic_book
-    override fun secondaryActionLabel(): String? = getString(R.string.model_rule_tags_title)
+    private fun browser() = Intent(this, ModelRulesActivity::class.java)
+    private fun editor() = Intent(this, ModelRuleEditorActivity::class.java)
     override fun onSecondaryActionClick() {
-        startActivity(Intent(this, ModelRuleTagsActivity::class.java).putExtra("chatId", chatId))
+        if (inside) navigate(browser().putExtra("bookId", bookId).putExtra("picking", true))
+        else navigate(browser().putExtra("books", true))
     }
 
-    override fun onRowsRendered() {
-        if (!pendingOnly && pendingCount > 0) {
-            setPendingBanner(getString(R.string.model_rules_pending_banner, pendingCount)) {
-                startActivity(
-                    Intent(this, ModelRulesActivity::class.java)
-                        .putExtra("chatId", chatId)
-                        .putExtra("pendingOnly", true)
-                )
+    override fun onActionClick() {
+        when {
+            directory -> navigate(editor().putExtra("metadata", true))
+            inside -> navigate(editor().putExtra("assignments", true).putExtra("bookId", bookId))
+            picking -> {
+                val ids = selection.toList()
+                if (ids.isEmpty()) return
+                runOffThread {
+                    MemoryStore.getInstance(this).ruleBooks.add(requireNotNull(bookId), ids)
+                    runOnUiThread { finish() }
+                }
             }
-        } else {
-            setPendingBanner(null, null)
+            else -> navigate(editor())
         }
     }
 
-    override fun onCreate(savedInstanceState: android.os.Bundle?) {
-        pendingOnly = intent.getBooleanExtra("pendingOnly", false)
+    override fun onCreate(savedInstanceState: Bundle?) {
+        selection.addAll(savedInstanceState?.getStringArrayList("selected").orEmpty())
         super.onCreate(savedInstanceState)
+        if (searchCollapsible()) findViewById<View>(R.id.btn_search_toggle).visibility = View.VISIBLE
+        if (directory) findViewById<TextView>(R.id.field_search).setHint(R.string.book_search)
+        if (inside) findViewById<View>(R.id.rule_create).apply {
+            visibility = View.VISIBLE
+            setOnClickListener { navigate(editor().putExtra("bookId", bookId)) }
+        }
     }
 
-    /* ------------------------------ data ------------------------------ */
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putStringArrayList("selected", ArrayList(selection))
+        super.onSaveInstanceState(outState)
+    }
+
+    override fun onResume() {
+        if (resetOnReturn) {
+            resetOnReturn = false
+            filters = Bundle()
+            searchQuery = ""
+            findViewById<TextView>(R.id.field_search).text = ""
+        }
+        super.onResume()
+    }
+
+    private val drawer = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (it.resultCode == RESULT_OK) {
+            filters = it.data?.extras ?: Bundle()
+            if (lifecycle.currentState == androidx.lifecycle.Lifecycle.State.RESUMED) reload()
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onFilterButtonClick() {
+        drawer.launch(Intent(this, MemoryFilterPanelActivity::class.java)
+            .putExtra("rules", true).putExtras(choices).putExtras(filters))
+        if (!usesSettingsPageMotion) overridePendingTransition(R.anim.slide_in_right, R.anim.anim_hold)
+    }
+
+    override fun buildListAdapter(rows: List<MemoryRow>): android.widget.ListAdapter {
+        val result = rows as? Results
+        books = result?.books.orEmpty()
+        choices = result?.choices ?: Bundle()
+        findViewById<TextView>(R.id.activity_title).text = screenTitle()
+        setFilteredMarker(filters.getString("status", "all") != "all" ||
+            listOf("models", "tags").any { !filters.getStringArrayList(it).isNullOrEmpty() })
+        return MemoryRowAdapter(rows, this, R.layout.view_model_rule_row).also { it.setOnRowListener(this) }
+    }
 
     override fun loadRows(query: String): List<MemoryRow> {
         if (!MemoryStore.isProvisioned(this)) return emptyList()
         val store = MemoryStore.getInstance(this)
         store.migrateUnambiguousLegacyModelTargets()
-
-        val all = store.getModelRules(null)
-        val exactOptions = all.flatMap { ModelIdentityCodec.decode(it.modelTargetsJson) }
-            .distinct()
-            .map { target ->
-                ModelFilterOption(
-                    key = exactFilterKey(target),
-                    label = targetLabel(target),
-                    target = target
-                )
+        val all = store.getModelRules()
+        val library = store.ruleBooks.all()
+        val q = query.trim()
+        if (directory) {
+            val matches = all.filter { it.text.contains(q, true) }.mapTo(hashSetOf()) { it.ruleId }
+            val rows = library.filter { book ->
+                book.title.contains(q, true) || book.tags.any { it.contains(q, true) } || book.members.any { it in matches }
+            }.map { book ->
+                MemoryRow(book.id, book.title, getString(R.string.book_summary, book.members.size, book.models.size),
+                    hasAction = true, tagsLine = book.tags.joinToString(" · "))
             }
-        val legacyOptions = all.flatMap { parseModels(it.modelStringsJson) }
-            .distinct()
-            .map { legacy ->
-                ModelFilterOption(
-                    key = "legacy\u0000$legacy",
-                    label = getString(R.string.model_rule_legacy_target_label, legacy),
-                    legacy = legacy
-                )
+            return Results(rows, library, Bundle())
+        }
+        val state = filters
+        val selectedModels = state.getStringArrayList("models").orEmpty().toSet()
+        val selectedTags = state.getStringArrayList("tags").orEmpty().toSet()
+        val selectedStatus = state.getString("status", "all")
+        val members = library.find { it.id == bookId }?.members.orEmpty()
+        val memberships = library.flatMap { b -> b.members.map { it to b } }.groupBy({ it.first }, { it.second })
+        val modelOptions = linkedMapOf<String, String>()
+        val labels = mutableMapOf<ModelIdentity, String>()
+        val unavailable = ModelCleanupReportStore.get(this).load().unavailable
+        val ordered = if (state.getString("sort") == "oldest") all else all.asReversed()
+        val selected = synchronized(selection) { selection.toSet() }
+        val tags = store.ruleTagsById()
+        val rows = ordered.mapNotNull { rule ->
+            val id = rule.ruleId
+            if (bookId != null && (id in members) == picking) return@mapNotNull null
+            val parents = memberships[id].orEmpty()
+            val models = (ModelIdentityCodec.decode(rule.modelTargetsJson).toList() + parents.flatMap { it.models }).distinct()
+            val targets = linkedMapOf<String, String>()
+            for (model in models) targets[exactFilterKey(model)] = labels.getOrPut(model) { targetLabel(model) }
+            for (legacy in parseModels(rule.modelStringsJson)) {
+                targets["legacy\u0000$legacy"] = getString(R.string.model_rule_legacy_target_label, legacy)
             }
-        availableModels = (exactOptions + legacyOptions).sortedBy { it.label.lowercase() }
-        if (F.model != "all" && availableModels.none { it.key == F.model }) {
-            F.model = "all"
+            modelOptions.putAll(targets)
+            val empty = parents.isEmpty() && targets.isEmpty()
+            val ruleTags = tags[id].orEmpty()
+            if (!rule.text.contains(q, true) ||
+                (selectedStatus == "empty" && !empty) || (selectedStatus == "active" && empty) ||
+                (selectedModels.isNotEmpty() && targets.keys.none { it in selectedModels }) ||
+                (selectedTags.isNotEmpty() && ruleTags.none { it.tagId in selectedTags })
+            ) return@mapNotNull null
+            val icon = when {
+                picking -> if (id in selected) R.drawable.ic_check_circle else R.drawable.ic_rule_unchecked
+                parents.isNotEmpty() -> R.drawable.ic_book
+                empty -> R.drawable.ic_rule_ghost
+                else -> R.drawable.ic_check_circle
+            }
+            MemoryRow(id, rule.text.substringBefore('\n').trim(),
+                (targets.values + parents.map { it.title }).joinToString(" · "),
+                badge = if (models.any { it in unavailable }) getString(R.string.model_cleanup_unavailable) else null,
+                hasAction = true, tagsLine = ruleTags.joinToString(" · ") { it.name }, iconRes = icon)
         }
-        availableTags = store.getModelRuleTags()
-        pendingCount = all.count { it.status == "draft" }
-        unavailableTargets = ModelCleanupReportStore.get(this).load().unavailable
-
-        // Tag filter is by id; resolve the member rule-ids once when active.
-        val tagRuleIds: Set<String>? = if (F.tag != "all") {
-            store.getModelRulesForTag(F.tag).map { it.ruleId }.toSet()
-        } else null
-
-        val q = query.trim().lowercase()
-        var list = all
-        list = if (pendingOnly) list.filter { it.status == "draft" }
-        else if (F.status != "all") list.filter { it.status == F.status } else list
-        if (q.isNotEmpty()) list = list.filter { it.text.lowercase().contains(q) }
-        val selectedModel = availableModels.firstOrNull { it.key == F.model }
-        if (F.model != "all") {
-            list = if (selectedModel == null) emptyList()
-            else list.filter { ruleMatchesFilter(it, selectedModel) }
+        val options = Bundle()
+        fun choices(name: String, values: Map<String, String>) {
+            val sorted = values.entries.sortedBy { it.value.lowercase() }
+            options.putStringArrayList(name + "Keys", ArrayList(sorted.map { it.key }))
+            options.putStringArrayList(name + "Labels", ArrayList(sorted.map { it.value }))
         }
-        if (tagRuleIds != null) list = list.filter { tagRuleIds.contains(it.ruleId) }
-        list = if (F.sort == "oldest") list.sortedBy { it.createdAt } else list.sortedByDescending { it.createdAt }
-
-        val rows = ArrayList<MemoryRow>()
-        // Honest size readout (§11): with a specific model picked, show how many
-        // characters that model actually pulls (sum of active matching rules).
-        if (!pendingOnly && F.model != "all") {
-            val chars = all.filter {
-                it.status == "active" && selectedModel != null && ruleMatchesFilter(it, selectedModel)
-            }.sumOf { it.text.length }
-            val selectedLabel = selectedModel?.label ?: F.model
-            val header = if (chars >= SIZE_WARN_CHARS)
-                getString(R.string.model_rules_size_header_warn, selectedLabel, chars)
-            else getString(R.string.model_rules_size_header, selectedLabel, chars)
-            rows.add(MemoryRow(id = "size", title = header, isHeader = true))
-        }
-        list.forEach { rows.add(rowFor(it)) }
-        return rows
+        choices("models", modelOptions)
+        choices("tags", tags.values.flatten().associate { it.tagId to it.name })
+        return Results(rows, library, options)
     }
-
-    private fun rowFor(r: ModelRuleRecord): MemoryRow {
-        val firstLine = r.text.substringBefore('\n').trim()
-        val targetLabels = ModelIdentityCodec.decode(r.modelTargetsJson).map(::targetLabel)
-        val legacyLabels = parseModels(r.modelStringsJson).map {
-            getString(R.string.model_rule_legacy_target_label, it)
-        }
-        val modelLabels = targetLabels + legacyLabels
-        val modelsLine = if (modelLabels.isEmpty()) getString(R.string.model_rules_no_models)
-        else modelLabels.joinToString(", ")
-        val tags = tagNamesFor(r.ruleId)
-        val badge = if (r.status == "draft") getString(R.string.mem_status_draft) else null
-        val hasUnavailableTarget = ModelIdentityCodec.decode(r.modelTargetsJson).any { it in unavailableTargets }
-        return MemoryRow(
-            id = r.ruleId,
-            title = firstLine,
-            subtitle = modelsLine,
-            badge = badge,
-            hasAction = true,
-            tagsLine = tags.takeIf { it.isNotEmpty() }?.joinToString(" · "),
-            iconRes = if (hasUnavailableTarget) R.drawable.ic_report else null,
-            iconTintError = hasUnavailableTarget
-        )
-    }
-
-    private fun tagNamesFor(ruleId: String): List<String> = try {
-        MemoryStore.getInstance(this).getTagsForRule(ruleId).map { it.name }
-    } catch (_: Exception) { emptyList() }
 
     private fun parseModels(json: String?): List<String> = try {
         if (json.isNullOrBlank()) emptyList() else {
@@ -213,61 +231,8 @@ class ModelRulesActivity : MemoryScreenActivity() {
         }
     } catch (_: Exception) { emptyList() }
 
-    /* ------------------------------ filter chips ------------------------------ */
-
-    private fun buildFilterChips() {
-        val group = filterChipGroup() ?: return
-        group.removeAllViews()
-        addFilterChip(group, getString(R.string.mem_filter_sort), sortLabel()) { showSortDialog() }
-        addFilterChip(group, getString(R.string.model_rules_filter_model), modelFilterLabel()) { showModelDialog() }
-        addFilterChip(group, getString(R.string.mem_filter_tag), tagFilterLabel()) { showTagDialog() }
-        addFilterChip(group, getString(R.string.mem_filter_status), statusFilterLabel()) { showStatusDialog() }
-        val reset = com.google.android.material.chip.Chip(this).apply {
-            text = getString(R.string.mem_filter_reset)
-            setOnClickListener { F.reset(); buildFilterChips(); reload() }
-        }
-        group.addView(reset)
-    }
-
-    private fun addFilterChip(group: android.view.ViewGroup, label: String, value: String, onClick: () -> Unit) {
-        val chip = com.google.android.material.chip.Chip(this).apply {
-            text = getString(R.string.mem_filter_chip, label, value)
-            setOnClickListener { onClick() }
-        }
-        group.addView(chip)
-    }
-
-    private fun allLabel() = getString(R.string.mem_filter_all)
-    private fun sortLabel() = getString(if (F.sort == "oldest") R.string.mem_filter_sort_oldest else R.string.mem_filter_sort_newest)
-    private fun modelFilterLabel() = if (F.model == "all") allLabel()
-        else availableModels.firstOrNull { it.key == F.model }?.label ?: allLabel()
-    private fun tagFilterLabel() = if (F.tag == "all") allLabel() else (availableTags.firstOrNull { it.tagId == F.tag }?.name ?: allLabel())
-    private fun statusFilterLabel() = when (F.status) {
-        "active" -> getString(R.string.mem_status_active)
-        "draft" -> getString(R.string.mem_status_draft)
-        else -> allLabel()
-    }
-
-    private fun showSortDialog() = pickFilter(
-        R.string.mem_filter_sort,
-        arrayOf(getString(R.string.mem_filter_sort_newest), getString(R.string.mem_filter_sort_oldest)),
-        listOf("newest", "oldest"), F.sort
-    ) { F.sort = it }
-
-    private fun showModelDialog() {
-        val keys = listOf("all") + availableModels.map { it.key }
-        val labels = (listOf(allLabel()) + availableModels.map { it.label }).toTypedArray()
-        pickFilter(R.string.model_rules_filter_model, labels, keys, F.model) { F.model = it }
-    }
-
     private fun exactFilterKey(target: ModelIdentity): String =
         "exact\u0000${target.endpointId}\u0000${target.modelId}"
-
-    private fun ruleMatchesFilter(rule: ModelRuleRecord, option: ModelFilterOption): Boolean = when {
-        option.target != null -> option.target in ModelIdentityCodec.decode(rule.modelTargetsJson)
-        option.legacy != null -> option.legacy in parseModels(rule.modelStringsJson)
-        else -> false
-    }
 
     private fun targetLabel(target: ModelIdentity): String = getString(
         R.string.model_rule_target_label,
@@ -290,80 +255,68 @@ class ModelRulesActivity : MemoryScreenActivity() {
         getString(R.string.model_rule_missing_endpoint)
     }
 
-    private fun showTagDialog() {
-        val keys = listOf("all") + availableTags.map { it.tagId }
-        val labels = (listOf(allLabel()) + availableTags.map { it.name }).toTypedArray()
-        pickFilter(R.string.mem_filter_tag, labels, keys, F.tag) { F.tag = it }
-    }
-
-    private fun showStatusDialog() {
-        val keys = listOf("all", "active", "draft")
-        val labels = arrayOf(allLabel(), getString(R.string.mem_status_active), getString(R.string.mem_status_draft))
-        pickFilter(R.string.mem_filter_status, labels, keys, F.status) { F.status = it }
-    }
-
-    private fun pickFilter(titleRes: Int, labels: Array<String>, keys: List<String>, current: String, apply: (String) -> Unit) {
-        val idx = keys.indexOf(current).coerceAtLeast(0)
-        MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
-            .setTitle(titleRes)
-            .setSingleChoiceItems(labels, idx) { d, which ->
-                apply(keys[which]); buildFilterChips(); reload(); d.dismiss()
-            }
-            .setNegativeButton(R.string.btn_cancel) { _, _ -> }
-            .show()
-    }
-
-    /* ------------------------------ rows ------------------------------ */
-
-    override fun onAddClick() {
-        openEditor(null)
-    }
-
     override fun onClick(row: MemoryRow) {
-        if (row.isHeader) return
-        openEditor(row.id)
+        when {
+            directory -> navigate(browser().putExtra("bookId", row.id))
+            picking -> {
+                synchronized(selection) { if (!selection.add(row.id)) selection.remove(row.id) }
+                reload()
+            }
+            else -> navigate(editor().putExtra("ruleId", row.id))
+        }
+    }
+
+    override fun onRuleIcon(row: MemoryRow) {
+        if (picking) return onClick(row)
+        when (row.iconRes) {
+            R.drawable.ic_rule_ghost -> confirmDelete(row)
+            R.drawable.ic_book -> {
+                val containing = books.filter { row.id in it.members }
+                fun open(book: RuleBook) {
+                    if (book.id != bookId) navigate(browser().putExtra("bookId", book.id))
+                }
+                if (containing.size == 1) open(containing.first())
+                else MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
+                    .setTitle(R.string.rule_books)
+                    .setItems(containing.map { it.title }.toTypedArray()) { _, index -> open(containing[index]) }
+                    .setNegativeButton(R.string.btn_cancel, null).show()
+            }
+            else -> onClick(row)
+        }
     }
 
     override fun onAction(row: MemoryRow, anchor: View) {
-        if (row.isHeader) return
+        if (picking) return onClick(row)
         val menu = PopupMenu(this, anchor)
-        menu.menu.add(0, 1, 0, getString(R.string.action_edit))
-        menu.menu.add(0, 2, 0, getString(R.string.action_delete))
-        menu.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
-                1 -> openEditor(row.id)
+        if (inside) menu.menu.add(0, 1, 0, R.string.rule_remove)
+        menu.menu.add(0, 2, 1, if (directory) R.string.book_delete else R.string.rule_delete)
+        menu.menu.add(0, 3, 2, R.string.action_edit)
+        menu.setOnMenuItemClickListener {
+            when (it.itemId) {
+                1 -> runOffThread {
+                    MemoryStore.getInstance(this).ruleBooks.remove(requireNotNull(bookId), row.id)
+                    runOnUiThread { reload() }
+                }
                 2 -> confirmDelete(row)
+                3 -> if (directory) navigate(editor().putExtra("metadata", true).putExtra("bookId", row.id))
+                    else onClick(row)
             }
             true
         }
         menu.show()
     }
 
-    private fun openEditor(ruleId: String?) {
-        val intent = Intent(this, ModelRuleEditorActivity::class.java).putExtra("chatId", chatId)
-        if (ruleId != null) intent.putExtra("ruleId", ruleId)
-        startActivity(intent)
-    }
-
     private fun confirmDelete(row: MemoryRow) {
         MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
-            .setTitle(R.string.model_rules_delete_confirm_title)
-            .setMessage(getString(R.string.model_rules_delete_confirm_msg, row.title))
+            .setTitle(if (directory) R.string.book_delete else R.string.model_rules_delete_confirm_title)
+            .setMessage(getString(if (directory) R.string.book_confirm else R.string.rule_confirm, row.title))
             .setPositiveButton(R.string.btn_delete) { _, _ ->
                 runOffThread {
-                    MemoryStore.getInstance(this).deleteModelRule(row.id)
-                    runOnUiThread {
-                        Toast.makeText(this, R.string.memory_deleted, Toast.LENGTH_SHORT).show()
-                        reload()
-                    }
+                    val store = MemoryStore.getInstance(this)
+                    if (directory) store.ruleBooks.delete(row.id) else store.deleteModelRule(row.id)
+                    runOnUiThread { reload() }
                 }
             }
-            .setNegativeButton(R.string.btn_cancel) { _, _ -> }
-            .show()
-    }
-
-    companion object {
-        /** Soft-warning threshold for the per-model size readout header (§11). */
-        private const val SIZE_WARN_CHARS = 2000
+            .setNegativeButton(R.string.btn_cancel, null).show()
     }
 }

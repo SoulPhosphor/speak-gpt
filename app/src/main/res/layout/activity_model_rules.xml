@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/action_bar"
+        style="@style/Widget.App.ActionBar">
+
+        <ImageButton android:id="@+id/btn_back" style="@style/RuleBack" />
+
+        <TextView
+            android:id="@+id/activity_title"
+            style="@style/Widget.App.ActionBar.Title.NearBack"
+            app:layout_constraintEnd_toStartOf="@id/btn_search_toggle" />
+
+        <ImageButton android:id="@+id/btn_search_toggle" style="@style/RuleTags"
+            android:contentDescription="@string/rule_search" android:src="@drawable/ic_search"
+            android:visibility="gone" app:layout_constraintEnd_toStartOf="@id/rule_create" />
+
+        <ImageButton android:id="@+id/rule_create" style="@style/RuleTags"
+            android:contentDescription="@string/model_rules_btn_new" android:src="@drawable/ic_rule_edit"
+            android:visibility="gone" app:layout_constraintEnd_toStartOf="@id/btn_action_secondary" />
+
+        <ImageButton
+            android:id="@+id/btn_action_secondary"
+            style="@style/RuleTags"
+            android:visibility="gone"
+            app:layout_constraintEnd_toStartOf="@id/btn_action" />
+
+        <ImageButton android:id="@+id/btn_action" style="@style/RuleAdd" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <LinearLayout
+        android:id="@+id/rule_controls"
+        style="@style/RuleControls"
+        app:layout_constraintTop_toBottomOf="@id/action_bar">
+
+        <LinearLayout
+            android:orientation="horizontal" android:gravity="center_vertical"
+            android:layout_width="match_parent" android:layout_height="wrap_content">
+          <LinearLayout
+            android:id="@+id/search_bar"
+            android:layout_width="0dp" android:layout_weight="1"
+            style="@style/Widget.App.SearchPill"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView style="@style/Widget.App.SearchPill.Icon" android:src="@drawable/ic_search" />
+
+            <EditText
+                android:id="@+id/field_search"
+                style="@style/Widget.App.SearchPill.Field"
+                android:layout_weight="1"
+                android:hint="@string/model_rules_search_hint"
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:saveEnabled="false" />
+          </LinearLayout>
+          <ImageView android:id="@+id/filtered_marker" style="@style/Widget.App.ListTools.FilteredIcon" />
+          <ImageButton android:id="@+id/btn_filter" style="@style/RuleFilterButton"
+              android:contentDescription="@string/rule_filters" android:src="@drawable/ic_rule_filter" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/empty_view"
+        style="@style/RuleEmpty"
+        android:text="@string/memory_list_empty"
+        android:visibility="gone"
+        app:layout_constraintTop_toBottomOf="@id/rule_controls" />
+
+    <ListView
+        android:id="@+id/list_view"
+        style="@style/RuleList"
+        app:layout_constraintTop_toBottomOf="@id/rule_controls"
+        app:layout_constraintBottom_toBottomOf="parent" />
+</androidx.constraintlayout.widget.ConstraintLayout>

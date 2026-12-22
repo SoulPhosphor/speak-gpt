@@ -24,6 +24,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.InputMethodManager
 import android.view.WindowInsets
+import android.widget.EditText
 import android.widget.HorizontalScrollView
 import androidx.activity.OnBackPressedCallback
 import android.widget.ImageButton
@@ -37,8 +38,6 @@ import androidx.core.graphics.drawable.toDrawable
 import androidx.core.widget.doAfterTextChanged
 import com.google.android.material.elevation.SurfaceColors
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
-import com.google.android.material.textfield.TextInputEditText
-import com.google.android.material.textfield.TextInputLayout
 import org.teslasoft.assistant.ui.activities.SettingsPageActivity
 import org.teslasoft.assistant.ui.util.PromptLibrarySearch
 import org.teslasoft.assistant.ui.widgets.AppDropdown
@@ -67,8 +66,8 @@ abstract class MemoryScreenActivity : SettingsPageActivity(), MemoryRowAdapter.O
     private var btnAction: ImageButton? = null
     private var btnActionSecondary: ImageButton? = null
     private var titleView: TextView? = null
-    private var searchBar: TextInputLayout? = null
-    private var fieldSearch: TextInputEditText? = null
+    private var searchBar: View? = null
+    private var fieldSearch: EditText? = null
     private var listView: ListView? = null
     private var emptyView: TextView? = null
     private var btnAdd: ExtendedFloatingActionButton? = null
@@ -346,7 +345,9 @@ abstract class MemoryScreenActivity : SettingsPageActivity(), MemoryRowAdapter.O
             searchQuery = librarySearch?.query.orEmpty()
         } else if (showSearch()) {
             fieldSearch?.doAfterTextChanged {
-                searchQuery = it?.toString() ?: ""
+                val query = it?.toString().orEmpty()
+                if (query == searchQuery) return@doAfterTextChanged
+                searchQuery = query
                 reload()
             }
             if (searchCollapsible()) {

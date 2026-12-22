@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="RuleBack" parent="Widget.App.ActionBar.BackButton">
+        <item name="android:tint">?attr/appTitleTextColor</item>
+    </style>
+
+    <style name="RuleTags" parent="Widget.App.ActionBar.ChainedButton">
+        <item name="android:tint">?attr/appTitleTextColor</item>
+    </style>
+
+    <style name="RuleAdd" parent="Widget.App.ActionBar.SecondaryButton">
+        <item name="android:tint">?attr/appTitleTextColor</item>
+    </style>
+
+    <style name="RuleControls" parent="Widget.App.Page.Content">
+        <item name="android:paddingBottom">@dimen/model_picker_section_gap</item>
+    </style>
+
+    <style name="RuleFilterButton" parent="Widget.App.ListTools.Action">
+        <item name="android:layout_marginTop">@dimen/model_picker_section_gap</item>
+        <item name="android:tint">?attr/appTitleTextColor</item>
+    </style>
+
+    <style name="RuleEmpty" parent="Widget.App.Section.Hint">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:gravity">center</item>
+    </style>
+
+    <style name="RuleList">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">0dp</item>
+        <item name="android:clipToPadding">false</item>
+        <item name="android:divider">@null</item>
+        <item name="android:paddingVertical">@dimen/model_picker_section_gap</item>
+    </style>
+</resources>

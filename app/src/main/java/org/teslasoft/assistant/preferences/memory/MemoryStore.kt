@@ -84,7 +84,7 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
         }
 
         const val DATABASE_NAME = "companion_memory.db"
-        private const val DATABASE_VERSION = 41
+        private const val DATABASE_VERSION = 42
 
         // Freshness-cooldown source types (rules §10 / Stage 3.3): the
         // composite key (chat_id, source_type, entry_id) keeps ids from
@@ -1017,6 +1017,7 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
         db.execSQL("CREATE INDEX idx_card_entries_card ON card_entries(card_type, card_id)")
         db.execSQL("CREATE INDEX idx_cpm_member ON campaign_party_members(party_member_id)")
         db.execSQL("CREATE INDEX idx_rp_tag_links_target ON rp_tag_links(target_type, target_id)")
+        RuleBooks.create(db)
         db.execSQL("CREATE INDEX idx_model_rules_status ON model_rules(status)")
         db.execSQL("CREATE INDEX idx_model_rule_tag_links_tag ON model_rule_tag_links(tag_id)")
 
@@ -2269,7 +2270,13 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
             createSharing(db)
             db.execSQL("INSERT OR REPLACE INTO meta(key,value) VALUES (?,?)", arrayOf(META_DB_MIGRATION,"41"))
         }
+        if (oldVersion < 42) {
+            RuleBooks.create(db)
+            db.execSQL("INSERT OR REPLACE INTO meta(key,value) VALUES (?,?)", arrayOf(META_DB_MIGRATION,"42"))
+        }
     }
+
+    val ruleBooks = RuleBooks(this)
 
     private fun createSharing(db: SQLiteDatabase) {
         if (!hasColumn(db, "memories", "companion_category"))
@@ -6479,7 +6486,12 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
     fun getActiveModelRulesForModel(endpointId: String, chatModelId: String): List<ModelRuleRecord> {
         if (endpointId.isBlank() || chatModelId.isBlank()) return emptyList()
         migrateUnambiguousLegacyModelTargets()
+        // Test each UUID once even when several books and a direct assignment match.
+        val inherited = ruleBooks.all().filter { book ->
+            book.models.any { it.endpointId == endpointId && it.modelId == chatModelId }
+        }.flatMapTo(hashSetOf()) { it.members }
         return getModelRules("active").filter {
+            it.ruleId in inherited ||
             org.teslasoft.assistant.preferences.memory.enforcer.ModelRuleMatcher
                 .ruleMatches(
                     modelTargetsJson = it.modelTargetsJson,
@@ -6513,9 +6525,11 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
     }
 
     fun upsertModelRule(r: ModelRuleRecord) {
-        writableDatabase.insertWithOnConflict(
-            "model_rules", null, modelRuleValues(r), SQLiteDatabase.CONFLICT_REPLACE
-        )
+        // REPLACE deletes the original row, cascading into book memberships.
+        val db = writableDatabase
+        val values = modelRuleValues(r)
+        if (db.update("model_rules", values, "rule_id=?", arrayOf(r.ruleId)) == 0)
+            db.insertOrThrow("model_rules", null, values)
     }
 
     fun deleteModelRule(ruleId: String) {
@@ -6594,7 +6608,6 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
         if (targetsToRemove.isEmpty()) return ModelRuleTargetRemoval(0, 0, 0)
         var removedTargets = 0
         var updatedRules = 0
-        var deletedRules = 0
         val db = writableDatabase
         db.beginTransaction()
         try {
@@ -6608,32 +6621,24 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
                 val removedHere = before.size - after.size
                 if (removedHere == 0) continue
                 removedTargets += removedHere
-                if (after.isEmpty()) {
-                    db.delete("model_rule_tag_links", "rule_id = ?", arrayOf(rule.ruleId))
-                    db.delete("model_rules", "rule_id = ?", arrayOf(rule.ruleId))
-                    recordDeletionTx(db, "model_rule", rule.ruleId)
-                    deletedRules++
-                } else {
-                    db.update(
-                        "model_rules",
-                        ContentValues().apply {
-                            put("model_targets_json", ModelIdentityCodec.encode(after))
-                            // A touched rule is now governed only by the exact
-                            // endpoint/model targets retained above.
-                            put("model_strings_json", "[]")
-                            put("updated_at", nowIso())
-                        },
-                        "rule_id = ?",
-                        arrayOf(rule.ruleId)
-                    )
-                    updatedRules++
+                db.update("model_rules", ContentValues().apply {
+                    put("model_targets_json", ModelIdentityCodec.encode(after))
+                    put("updated_at", nowIso())
+                }, "rule_id = ?", arrayOf(rule.ruleId))
+                updatedRules++
+            }
+            for (book in ruleBooks.all()) {
+                val kept = book.models.filterNot { it in targetsToRemove }
+                if (kept.size != book.models.size) {
+                    removedTargets += book.models.size - kept.size
+                    ruleBooks.assign(book.id, kept)
                 }
             }
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
         }
-        return ModelRuleTargetRemoval(removedTargets, updatedRules, deletedRules)
+        return ModelRuleTargetRemoval(removedTargets, updatedRules, 0)
     }
 
     private fun parseStringArray(json: String): List<String> = try {
@@ -6720,6 +6725,17 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
         } finally {
             db.endTransaction()
         }
+    }
+
+    fun ruleTagsById(): Map<String, List<ModelRuleTagRecord>> {
+        val out = mutableMapOf<String, MutableList<ModelRuleTagRecord>>()
+        readableDatabase.rawQuery(
+            "SELECT t.tag_id,t.name,t.created_at,l.rule_id FROM model_rule_tags t " +
+                "JOIN model_rule_tag_links l ON l.tag_id=t.tag_id ORDER BY t.name", null
+        ).use { c ->
+            while (c.moveToNext()) out.getOrPut(c.getString(3)) { arrayListOf() }.add(readModelRuleTag(c))
+        }
+        return out
     }
 
     fun getTagsForRule(ruleId: String): List<ModelRuleTagRecord> {

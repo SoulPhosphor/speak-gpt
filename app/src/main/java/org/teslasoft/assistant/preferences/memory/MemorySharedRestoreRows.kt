@@ -69,6 +69,8 @@ object MemorySharedRestoreRowFormat {
         Spec("model_rules", listOf("rule_id")),
         Spec("model_rule_tags", listOf("tag_id")),
         Spec("model_rule_tag_links", listOf("rule_id", "tag_id")),
+        Spec("rule_books", listOf("book_id")),
+        Spec("rule_book_members", listOf("book_id", "rule_id")),
         Spec("generated_pending_drafts", listOf("memory_id")),
         Spec("embeddings", listOf("memory_id", "embedding_model")),
         Spec("deleted_ids", listOf("record_type", "record_id")),
