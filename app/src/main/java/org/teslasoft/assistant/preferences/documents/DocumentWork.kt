@@ -30,6 +30,23 @@ internal class DocumentWork {
     }
 }
 
+/** The reply owns the decision. A screen can display it, never replay it. */
+internal class DocumentApproval(val titles: List<String>) {
+    private val decision = kotlinx.coroutines.CompletableDeferred<Boolean>()
+    fun answer(allow: Boolean) = decision.complete(allow)
+    suspend fun await() = decision.await()
+}
+
+internal fun logDocumentFailure(context: android.content.Context, stage: String, error: Exception? = null) {
+    // Exception messages can contain arguments, document text, titles or IDs.
+    val site = error?.stackTrace?.firstOrNull { it.className.startsWith("org.teslasoft.assistant.") }
+    val detail = if (error == null) "" else
+        " cause=${error.javaClass.simpleName} at=${site?.fileName}:${site?.lineNumber}"
+    org.teslasoft.assistant.preferences.Logger.logAsync(
+        context, "crash", "Documents", "error", "stage=$stage$detail"
+    )
+}
+
 /** Keep provider messages phase-local while showing a single continuous reply. */
 internal class DocumentReply {
     private var start = 0
@@ -41,6 +58,7 @@ internal class DocumentReply {
     fun completed(reason: String?, whole: Boolean): Boolean {
         // Use the same provider evidence as the response lifecycle. An absent
         // reason on a whole response is different from a truncated stream.
+        if (reason?.trim().equals("tool_use", ignoreCase = true)) return true
         val result = if (whole) ResponseLifecycle.classifyNonStreamingCompletion(reason, 0)
             else ResponseLifecycle.classifyNormalCompletion(reason, 0)
         return result.outcome == ResponseLifecycle.Outcome.COMPLETE ||

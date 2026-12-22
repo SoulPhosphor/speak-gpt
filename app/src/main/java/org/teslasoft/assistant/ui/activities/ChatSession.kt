@@ -893,7 +893,12 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     private fun screenVisible(shown: ChatActivity): Boolean = screen === shown && shown.chatStartupComplete &&
         !shown.isFinishing && !shown.isDestroyed &&
         shown.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
-    internal fun showHeldDialog() { screen?.takeIf { screenVisible(it) }?.let { pendingScreenDialog.show(it) } }
+    internal fun showHeldDialog() {
+        screen?.takeIf { screenVisible(it) }?.let {
+            pendingScreenDialog.show(it)
+            it.documentActions.showApproval()
+        }
+    }
     private fun holdForScreen(show: (ChatActivity, () -> Unit) -> Unit) {
         heldComposerText = composerText()
         pendingScreenDialog.hold(keepsSession = isHandsFreeEngaged(), show = show)
@@ -4255,6 +4260,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 observation: ReasoningObservationContext,
                 learnedCapability: org.teslasoft.assistant.reasoning.ReasoningCapability?
             ) = replyUpdated(run.text)
+            override fun documentApprovalChanged() { screen?.documentActions?.showApproval() }
             override fun replyFinished() {
                 if (attachedReply !== run || isFinishing || isDestroyed) return
                 run.reconcileInto(messages)
@@ -4344,6 +4350,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         // continued with no screen and was reopened (see attachToRunningReply).
         override fun replyUpdated(text: String) {}
         override fun replyFinished() {}
+        override fun documentApprovalChanged() { screen?.documentActions?.showApproval() }
         override fun saveRow(row: HashMap<String, Any>) = saveSettingsInBackground()
         override fun removeRow(row: HashMap<String, Any>) {
             val index = messages.indexOfFirst { it === row }
@@ -5577,7 +5584,10 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         return withContext(Dispatchers.IO) {
             try { DocumentTurn.prepare(this@ChatSession, chatId, settings) }
             catch (cancel: CancellationException) { throw cancel }
-            catch (_: Exception) { null }
+            catch (error: Exception) {
+                org.teslasoft.assistant.preferences.documents.logDocumentFailure(this@ChatSession, "prepare", error)
+                null
+            }
         }
     }
 
@@ -8783,7 +8793,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 // title-only instruction belongs at the boundary immediately before
                 // the first conversation turn. Appending it as a User message caused
                 // some models to title the naming instruction itself instead.
-                val m = ArrayList(msgs)
+                val m = ArrayList((preparedTurn?.documentTurn ?: authorization)?.withoutMetadata(msgs) ?: msgs)
                 val conversationStart = m.indexOfFirst { it.role != ChatRole.System }
                     .let { if (it >= 0) it else m.size }
 

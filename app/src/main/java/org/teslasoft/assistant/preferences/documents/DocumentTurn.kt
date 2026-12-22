@@ -20,7 +20,10 @@ internal class DocumentTurn private constructor(
     private val visible = all.filter { it.access != DocumentAccess.DETACHED }.sortedBy { it.id }
     private val metadata = DocumentTools.descriptors(visible)
     private val reads = mutableMapOf<String, DocumentPassages>()
-    private val calls = mutableSetOf<String>()
+    // Only fixed labels reach diagnostics. Parser errors can include private source.
+    var stage = "batch validation"
+        private set
+    private var callCount = 0
     private var written = false
     private val lease = Any()
     @Volatile private var closed = false
@@ -49,32 +52,56 @@ internal class DocumentTurn private constructor(
     }
 
     /** Null means all writes committed. Reads return one scoped result per call. */
-    @Synchronized
-    fun executeBatch(context: Context, chatId: String, batch: List<AssembledToolCall>,
-                     active: () -> Boolean): List<String>? {
-        require(batch.isNotEmpty() && calls.size + batch.size <= 10)
+    suspend fun executeBatch(
+        context: Context, chatId: String, batch: List<AssembledToolCall>,
+        confirmCreation: suspend (List<String>) -> Boolean, active: () -> Boolean
+    ): List<String>? {
+        stage = "batch validation"
+        require(batch.isNotEmpty() && callCount + batch.size <= 10)
+        // IDs correlate calls to results within a response. Some endpoints
+        // restart numbering on each continuation, including read then edit.
+        val calls = mutableSetOf<String>()
+        callCount += batch.size
+        stage = "check authorization"
         val settings = Preferences.getPreferences(context, "")
         val allowed = { active() && !written && chat == chatId && approved(context, settings) }
         check(allowed())
         val creates = mutableListOf<Pair<String, String>>()
+        val fills = linkedMapOf<DocumentSummary, String>()
         val changes = linkedMapOf<DocumentSummary, MutableList<JsonElement>>()
         val requests = mutableListOf<Triple<String, DocumentSummary, JsonObject>>()
         for (call in batch) {
+            stage = "duplicate call check"
             require(calls.add(call.id?.takeIf { it.isNotBlank() } ?: call.name + call.arguments))
-            val args = Json.parseToJsonElement(call.arguments).jsonObject
+            stage = "parse arguments"
+            val args = documentArguments(call.arguments)
             if (call.name == DocumentTools.CREATE) {
+                stage = "creation fields"
                 require(capabilities.create && args.keys.all { it == "title" || it == "markdown" })
                 val source = args.string("markdown")
                 require(source.isNotBlank())
+                stage = "validate Markdown"
                 DocumentMarkdown.validateChange("", source)
                 val title = if (args["title"] == null || args["title"] == JsonNull) "" else args.string("title")
                 creates.add(title to source)
                 continue
             }
+            stage = "resolve document ID"
             val target = visible.single { it.id == args.string("id") }
             when (call.name) {
+                DocumentTools.FILL -> {
+                    stage = "fill empty document"
+                    require(capabilities.fill && target.empty && target.access == DocumentAccess.AVAILABLE)
+                    require(args.keys == setOf("id", "markdown") && target !in fills)
+                    val source = args.string("markdown")
+                    require(source.isNotBlank())
+                    DocumentMarkdown.validateChange("", source)
+                    fills[target] = source
+                }
                 DocumentTools.EDIT -> {
-                    require(capabilities.edit && target.access == DocumentAccess.AVAILABLE)
+                    stage = "edit permission"
+                    require(capabilities.edit && !target.empty && target.access == DocumentAccess.AVAILABLE)
+                    stage = "edit fields and prior read"
                     require(args.keys == setOf("id", "changes") && target.id in reads)
                     val edits = args.getValue("changes").jsonArray
                     require(edits.isNotEmpty())
@@ -84,39 +111,63 @@ internal class DocumentTurn private constructor(
                 else -> error("Unknown document operation")
             }
         }
-        val writing = creates.isNotEmpty() || changes.isNotEmpty()
+        val writing = creates.isNotEmpty() || changes.isNotEmpty() || fills.isNotEmpty()
         if (creates.size + all.size > DocumentPolicy.LIMIT && creates.isNotEmpty()) throw DocumentLimitReached()
+        if (creates.isNotEmpty() && !capabilities.autoCreate) {
+            val existing = all.map { it.title }.toMutableList()
+            val titles = creates.map { (title, _) ->
+                checkNotNull(DocumentPolicy.nextTitle(existing, title)).also { existing.add(it) }
+            }
+            // No database, transaction or chat lock is held across the decision.
+            stage = "creation approval"
+            if (!confirmCreation(titles)) throw CreationDeclined()
+            check(allowed())
+        }
         // A new read cannot authorize a simultaneous write. Only passages issued
         // on a previous request are valid edit targets.
+        stage = "open chat storage"
         val results = LocalDocuments.modelBatch(context, chat, creates.isNotEmpty()) { db, owner ->
+            stage = "recheck revision and access"
             check(allowed() && db.list(owner) == all)
             val bodies = mutableMapOf<String, String>()
             fun body(target: DocumentSummary) = bodies.getOrPut(target.id) { checkNotNull(db.read(owner, target.id)) }
-            val revisions = changes.mapValues { (target, edits) ->
-                val source = body(target)
-                reads.getValue(target.id).apply(source, JsonArray(edits)).also { check(it != source) }
+            fun acquire(target: DocumentSummary) {
+                check(DocumentEditing.acquire(DocumentEditing.Key(chat, target.id), lease))
+                if (closed) {
+                    DocumentEditing.release(lease)
+                    error("Reply ended")
+                }
             }
+            val revisions = linkedMapOf<DocumentSummary, String>()
+            for ((target, source) in fills) {
+                stage = "verify empty document"
+                check(body(target).isEmpty())
+                acquire(target)
+                revisions[target] = source
+            }
+            for ((target, edits) in changes) {
+                stage = "read edit target"
+                val source = body(target)
+                stage = "apply passage edits"
+                revisions[target] = reads.getValue(target.id).apply(source, JsonArray(edits)).also { check(it != source) }
+            }
+            stage = "read requested passages"
             val answers = requests.map { (name, target, args) ->
                 if (name == DocumentTools.OUTLINE) {
                     require(args.keys == setOf("id"))
                     DocumentPassages.outline(body(target))
                 } else {
                     require(args.keys.all { it in setOf("id", "start", "count") })
-                    if (target.access == DocumentAccess.AVAILABLE) {
-                        check(DocumentEditing.acquire(DocumentEditing.Key(chat, target.id), lease))
-                        if (closed) {
-                            DocumentEditing.release(lease)
-                            error("Reply ended")
-                        }
-                    }
+                    if (target.access == DocumentAccess.AVAILABLE) acquire(target)
                     reads.getOrPut(target.id) { DocumentPassages() }.read(body(target),
                         args["start"]?.jsonPrimitive?.int ?: 1, args["count"]?.jsonPrimitive?.int ?: Int.MAX_VALUE)
                 }
             }
             if (writing) {
-                fun writable() = allowed() && changes.keys.all {
+                fun writable() = allowed() && revisions.keys.all {
                     DocumentEditing.canWrite(DocumentEditing.Key(chat, it.id), lease)
                 }
+                stage = "commit changes"
                 db.atomic {
                     check(writable() && db.list(owner) == all)
                     for ((target, next) in revisions) {
@@ -141,12 +192,25 @@ internal class DocumentTurn private constructor(
             val epoch = settings.documentSettingsGeneration()
             val rows = LocalDocuments.withChat(context, chat) { db, owner -> db.list(owner) }.orEmpty()
             val tools = DocumentTools(rows.size < DocumentPolicy.LIMIT,
-                rows.any { it.access != DocumentAccess.DETACHED }, rows.any { it.access == DocumentAccess.AVAILABLE },
-                settings.getAutomaticDocumentCreation(), settings.getAutomaticDocumentEditing())
+                rows.any { it.access != DocumentAccess.DETACHED },
+                rows.any { it.access == DocumentAccess.AVAILABLE && !it.empty },
+                settings.getAutomaticDocumentCreation(), settings.getAutomaticDocumentEditing(),
+                fill = rows.any { it.access == DocumentAccess.AVAILABLE && it.empty })
             if (!tools.read && !tools.create) return null
             return DocumentTurn(chat, gen, epoch, rows, tools)
         }
     }
+}
+
+internal class CreationDeclined : Exception()
+
+// Some compatible endpoints quote the entire argument object or emit null for
+// omitted optional fields. Never coerce a null required value to document text.
+internal fun documentArguments(raw: String): JsonObject {
+    val value = Json.parseToJsonElement(raw)
+    val args = if (value is JsonPrimitive && value.isString)
+        Json.parseToJsonElement(value.content).jsonObject else value.jsonObject
+    return JsonObject(args.filterNot { (key, v) -> v == JsonNull && key in setOf("start", "count") })
 }
 
 internal class DocumentLimitReached : IllegalStateException()
@@ -185,14 +249,21 @@ internal class DocumentPassages {
         require(changes.isNotEmpty())
         val view by lazy { DocumentMarkdown.parse(source) }
         val edits = changes.map { entry ->
-            val change = entry.jsonObject
+            val change = JsonObject(entry.jsonObject.filterNot { (key, value) ->
+                value == JsonNull && (key == "replacement" || key == "alignment")
+            })
             require(change.keys.all { it in setOf("passage","expected","replacement","alignment") })
             require(("replacement" in change) xor ("alignment" in change))
             val line = issued.getValue(change.string("passage"))
             require(source.startsWith(line.value, line.start))
             val expected = change.string("expected")
-            val index = line.value.indexOf(expected)
-            require(index >= 0 && index == line.value.lastIndexOf(expected))
+            // Empty text is an unambiguous insertion point only on an empty line.
+            val index = if (expected.isEmpty()) {
+                require(line.value.isEmpty())
+                0
+            } else {
+                line.value.indexOf(expected).also { require(it >= 0 && it == line.value.lastIndexOf(expected)) }
+            }
             val start = line.start + index
             if ("alignment" in change) {
                 val block = view.blocks.single { start in it.start..it.contentEnd }

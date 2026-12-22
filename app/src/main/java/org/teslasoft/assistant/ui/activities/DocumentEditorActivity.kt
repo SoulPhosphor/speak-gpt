@@ -261,7 +261,10 @@ class DocumentEditorActivity : FragmentActivity() {
                         header()
                     }
                 } catch (cancel: CancellationException) { throw cancel }
-                catch (_: Exception) { toast(R.string.doc_failed) }
+                catch (error: Exception) {
+                    logDocumentFailure(this@DocumentEditorActivity, "editor save", error)
+                    toast(R.string.doc_failed)
+                }
                 finally { if (key !in DocumentEditing.busy.value) pause(false) }
             }
         }
@@ -278,7 +281,8 @@ class DocumentEditorActivity : FragmentActivity() {
         lifecycleScope.launch {
             try { action() }
             catch (cancel: CancellationException) { throw cancel }
-            catch (_: Exception) {
+            catch (error: Exception) {
+                logDocumentFailure(this@DocumentEditorActivity, "editor action", error)
                 toast(R.string.doc_failed)
                 if (!::view.isInitialized) finish()
             } finally {

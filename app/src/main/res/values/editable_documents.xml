@@ -13,6 +13,8 @@
     <string name="doc_locked">Locked</string>
     <string name="doc_detached">Detached</string>
     <string name="doc_description">%1$s, %2$s</string>
+    <string name="doc_confirm_creation">Allow Document Creation?</string>
+    <string name="doc_confirm_create">Create</string>
     <string name="doc_create">Create Document</string>
     <string name="doc_import">Import Document</string>
     <string name="doc_import_problem">Couldn’t import this file. Choose a readable TXT, Markdown or DOCX file.</string>

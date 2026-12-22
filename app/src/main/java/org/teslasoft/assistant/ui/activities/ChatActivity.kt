@@ -909,7 +909,8 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         val conversationMode: ConversationMode,
         /** The reply that was being received with no screen when the history was read. */
         val replyRunAtRead: org.teslasoft.assistant.conversation.reply.ReplyRun? = null,
-        val replyReadStamp: org.teslasoft.assistant.conversation.reply.ReplyRunRegistry.ReadStamp
+        val replyReadStamp: org.teslasoft.assistant.conversation.reply.ReplyRunRegistry.ReadStamp,
+        val documents: List<org.teslasoft.assistant.preferences.documents.DocumentSummary>
     )
 
     internal data class ChatStartupResult(
@@ -1639,6 +1640,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
     }
     override fun onPause() {
         super.onPause()
+        documentActions.hideApproval()
         if (session.screen === this) session.pdfSendConversion?.detach()
         detachHeldDialogs()
     }
@@ -2445,7 +2447,8 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                 live.logitBiasPreferences!!, live.apiEndpointObject!!,
                 ChatPreferences.ChatHistoryResult(ChatStorageHealth.ReadState.OK, live.messages),
                 live.pendingConversation, live.conversationMode, null,
-                org.teslasoft.assistant.conversation.reply.ReplyRunRegistry.capture(live.chatId)))
+                org.teslasoft.assistant.conversation.reply.ReplyRunRegistry.capture(live.chatId),
+                documentActions.loadHeader(live.chatId)))
         }
 
         val extras: Bundle? = intent.extras
@@ -2540,7 +2543,8 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                 preparedPending,
                 preparedMode,
                 replyRunAtRead,
-                replyReadStamp
+                replyReadStamp,
+                documentActions.loadHeader(preparedChatId)
             )
         )
     }
@@ -2692,7 +2696,8 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         }
 
         chatStartupComplete = true
-        documentActions.refresh()
+        documentActions.bindHeader(prepared.chatId, prepared.documents)
+        if (prepared.replyRunAtRead != null || session.resumedWithoutReload) documentActions.refresh()
         org.teslasoft.assistant.conversation.recall.LiveConversationRecall.warmUp(applicationContext, chatId)
         session.showHeldDialog()
         // Opened from the bookmark star in the chat list.

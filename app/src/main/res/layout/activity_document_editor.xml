@@ -4,13 +4,13 @@
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/action_bar" style="@style/Widget.App.ActionBar">
         <ImageButton android:id="@+id/btn_back" style="@style/Widget.App.ActionBar.BackButton" />
-        <ImageButton android:id="@+id/doc_lock" style="@style/Widget.App.ActionBar.ChainedButton"
+        <ImageButton android:id="@+id/doc_lock" style="@style/Widget.App.ActionBar.ChainedButton.Plain"
             android:src="@drawable/ic_lock" android:contentDescription="@string/doc_locked"
             app:layout_constraintEnd_toStartOf="@id/btn_save" />
         <ImageButton android:id="@+id/btn_save" style="@style/Widget.App.ActionBar.SaveButton"
             android:src="@drawable/ic_save" android:contentDescription="@string/btn_save"
             app:layout_constraintEnd_toEndOf="@null" app:layout_constraintEnd_toStartOf="@id/doc_options" />
-        <ImageButton android:id="@+id/doc_options" style="@style/Widget.App.ActionBar.SecondaryButton"
+        <ImageButton android:id="@+id/doc_options" style="@style/Widget.App.ActionBar.SaveButton"
             android:contentDescription="@string/doc_more" android:src="@drawable/ic_more_vert" />
     </androidx.constraintlayout.widget.ConstraintLayout>
     <LinearLayout android:id="@+id/doc_content" android:orientation="vertical"

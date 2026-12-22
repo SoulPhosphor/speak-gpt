@@ -8,6 +8,37 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class DocumentToolsTest {
+    @Test fun nullableArgumentsAndBlankDocumentInsertion() {
+        val args = documentArguments(JsonPrimitive("""{"id":"abc","start":null,"count":null}""").toString())
+        assertEquals(setOf("id"), args.keys)
+        val passages = DocumentPassages()
+        passages.read("", 1, 1)
+        val edits = Json.parseToJsonElement(
+            """[{"passage":"p1","expected":"","replacement":"First words","alignment":null}]"""
+        ).jsonArray
+        assertEquals("First words", passages.apply("", edits))
+        passages.read("Existing", 1, 1)
+        assertTrue(runCatching { passages.apply("Existing", edits) }.isFailure)
+        assertTrue(runCatching { documentArguments("""{"markdown":"cut""") }.isFailure)
+    }
+
+    @Test fun aBlankHasAnExplicitWriteToolWithoutAReadOrTitleGuess() {
+        val blank = DocumentSummary("id1", "Document 1", 1, DocumentAccess.AVAILABLE, 0, DocumentAuthor.USER, empty = true)
+        val data = checkNotNull(DocumentTools.descriptors(listOf(blank))).content.orEmpty()
+        assertTrue(data.contains("\"empty\":true"))
+        assertTrue(data.contains("\"write_tool\":\"fill_document\""))
+        val locked = checkNotNull(DocumentTools.descriptors(listOf(blank.copy(access = DocumentAccess.LOCKED))))
+        assertFalse(locked.content.orEmpty().contains("write_tool"))
+        val body = checkNotNull(DocumentTools.descriptors(listOf(blank.copy(empty = false))))
+        assertTrue(body.content.orEmpty().contains("\"write_tool\":\"edit_document\""))
+        val tools = DocumentTools(true, true, false, false, false, fill = true)
+        val schema = Json.encodeToString(tools.definitions)
+        assertTrue(schema.contains("fill_document"))
+        assertFalse(schema.contains("edit_document"))
+        assertFalse(schema.contains(blank.title))
+        assertFalse(Json.encodeToString(tools.copy(fill = false).definitions).contains("fill_document"))
+    }
+
     @Test fun schemasRemainStableAndDetachedDataIsAbsent() {
         val first = DocumentSummary("id1","title-one",1,DocumentAccess.AVAILABLE,0,DocumentAuthor.USER)
         val hidden = first.copy(id="id0",title="private",access=DocumentAccess.DETACHED)

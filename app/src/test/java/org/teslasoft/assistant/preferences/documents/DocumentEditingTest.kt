@@ -22,12 +22,34 @@ class DocumentEditingTest {
         assertEquals(streamed, phases.whole(streamed, ""))
         assertTrue(phases.completed(" STOP ", false))
         assertTrue(phases.completed("TOOL_CALLS", false))
+        assertTrue(phases.completed("tool_use", false))
         assertTrue(phases.completed(null, true))
         assertFalse(phases.completed(null, false))
         assertFalse(phases.completed("length", true))
         assertFalse(phases.completed("content_filter", false))
         phases.reset()
         assertEquals("new", phases.whole(streamed, "new"))
+    }
+
+    @Test fun creationDecisionSurvivesDisplayChangeAndOnlyAcceptsOneAnswer() = runBlocking {
+        val work = DocumentWork()
+        val decision = DocumentApproval(listOf("Draft"))
+        val owner = this
+        var saves = 0
+        val waiting = CompletableDeferred<Unit>()
+        val first = launch {
+            work.await(owner, EmptyCoroutineContext) {
+                waiting.complete(Unit)
+                if (decision.await()) saves++
+            }
+        }
+        waiting.await()
+        first.cancelAndJoin()
+        assertEquals(0, saves)
+        assertTrue(decision.answer(true))
+        assertFalse(decision.answer(false))
+        work.await(owner, EmptyCoroutineContext) { error("replayed") }
+        assertEquals(1, saves)
     }
 
     @Test fun closingScreenDuringReadDoesNotRestartOrCancelEdit() = runBlocking {

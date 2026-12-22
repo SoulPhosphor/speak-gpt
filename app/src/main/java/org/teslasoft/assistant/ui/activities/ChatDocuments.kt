@@ -29,6 +29,40 @@ internal val DocumentAccess.description get() = when (this) {
 }
 
 internal class ChatDocuments(private val screen: ChatActivity) {
+    private var dialog: android.app.Dialog? = null
+    private var shown: DocumentApproval? = null
+
+    fun hideApproval() {
+        shown = null
+        dialog?.dismiss()
+        dialog = null
+    }
+
+    fun showApproval() {
+        val session = screen.session
+        val run = session.attachedReply ?: session.currentReplyRun
+        val pending = run?.documentApproval
+        if (shown === pending) return
+        hideApproval()
+        if (run == null || pending == null || screen.isFinishing || screen.isDestroyed ||
+            !screen.chatStartupComplete || session.screen !== screen || screen.chatId != run.state.chatId ||
+            !screen.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) return
+        fun answer(allow: Boolean) {
+            if (shown === pending && run.documentApproval === pending && session.screen === screen &&
+                screen.chatId == run.state.chatId && (session.attachedReply ?: session.currentReplyRun) === run) {
+                pending.answer(allow)
+            }
+        }
+        shown = pending
+        dialog = MaterialAlertDialogBuilder(screen, R.style.App_MaterialAlertDialog)
+            .setTitle(R.string.doc_confirm_creation)
+            .setMessage(pending.titles.joinToString("\n"))
+            .setPositiveButton(R.string.doc_confirm_create) { _, _ -> answer(true) }
+            .setNegativeButton(R.string.btn_cancel) { _, _ -> answer(false) }
+            .setOnCancelListener { answer(false) }
+            .show()
+    }
+
     private var creating = false
     private var pending: Pair<String, Long>? = null
     private var loading: Job? = null
@@ -77,7 +111,10 @@ internal class ChatDocuments(private val screen: ChatActivity) {
                 try {
                     LocalDocuments.create(screen, Preferences.getPreferences(screen, chat), chat, target.second,
                         copy?.markdown.orEmpty(), title = copy?.title.orEmpty())
-                } catch (_: Exception) { DocumentCreation.Unavailable }
+                } catch (error: Exception) {
+                    logDocumentFailure(screen, "manual creation", error)
+                    DocumentCreation.Unavailable
+                }
             } } finally { creating = false }
             when (result) {
                 is DocumentCreation.Saved -> open(chat, result.document)
@@ -124,7 +161,10 @@ internal class ChatDocuments(private val screen: ChatActivity) {
                             refresh()
                             proceed()
                         } catch (cancel: CancellationException) { throw cancel }
-                        catch (_: Exception) { toast(R.string.doc_failed) }
+                        catch (error: Exception) {
+                            logDocumentFailure(screen, "resolve draft", error)
+                            toast(R.string.doc_failed)
+                        }
                         finally { deciding = false }
                     }
                 }
@@ -137,7 +177,8 @@ internal class ChatDocuments(private val screen: ChatActivity) {
                     .setOnCancelListener { deciding = false }
                     .show()
             } catch (cancel: CancellationException) { throw cancel }
-            catch (_: Exception) {
+            catch (error: Exception) {
+                logDocumentFailure(screen, "read draft", error)
                 deciding = false
                 toast(R.string.doc_failed)
             }
@@ -165,36 +206,50 @@ internal class ChatDocuments(private val screen: ChatActivity) {
             .setMessage(message).setPositiveButton(R.string.btn_ok, null).show()
     }
 
+    // Read only the header metadata on the chat startup worker, before the first frame.
+    fun loadHeader(chat: String): List<DocumentSummary> {
+        if (chat.isBlank()) return emptyList()
+        return try { LocalDocuments.withChat(screen, chat) { db, owner -> db.list(owner) }.orEmpty() }
+        catch (error: Exception) {
+            logDocumentFailure(screen, "load header", error)
+            emptyList()
+        }
+    }
+
     fun refresh() {
         loading?.cancel()
         val chat = screen.chatId
-        val button = screen.findViewById<ImageButton>(R.id.btn_documents) ?: return
-        button.visibility = View.GONE
-        screen.refreshNewChatButton()
-        if (chat.isBlank()) return
         loading = screen.lifecycleScope.launch {
-            val items = withContext(Dispatchers.IO) {
-                try { LocalDocuments.withChat(screen, chat) { db, owner -> db.list(owner) }.orEmpty() }
-                catch (_: Exception) { emptyList() }
-            }
-            if (screen.chatId != chat || items.isEmpty()) return@launch
-            val access = items.minBy { it.access.ordinal }.access
-            button.setImageResource(access.icon)
-            button.contentDescription = screen.getString(R.string.doc_description,
-                screen.getString(R.string.tile_documents_title), screen.getString(access.description))
-            button.visibility = View.VISIBLE
+            val items = withContext(Dispatchers.IO) { loadHeader(chat) }
+            bindHeader(chat, items)
+        }
+    }
+
+    fun bindHeader(chat: String, items: List<DocumentSummary>) {
+        if (screen.chatId != chat) return
+        val button = screen.findViewById<ImageButton>(R.id.btn_documents) ?: return
+        if (items.isEmpty()) {
+            button.visibility = View.GONE
+            button.setOnClickListener(null)
             screen.refreshNewChatButton()
-            button.setOnClickListener {
-                if (items.size == 1) open(chat, items.single())
-                else PopupMenu(screen, button).apply {
-                    if (android.os.Build.VERSION.SDK_INT >= 29) setForceShowIcon(true)
-                    for (item in items) {
-                        menu.add(screen.getString(R.string.doc_description, item.title,
-                            screen.getString(item.access.description))).setIcon(item.access.icon)
-                            .setOnMenuItemClickListener { open(chat, item); true }
-                    }
-                    show()
+            return
+        }
+        val access = items.minBy { it.access.ordinal }.access
+        button.setImageResource(access.icon)
+        button.contentDescription = screen.getString(R.string.doc_description,
+            screen.getString(R.string.tile_documents_title), screen.getString(access.description))
+        button.visibility = View.VISIBLE
+        screen.refreshNewChatButton()
+        button.setOnClickListener {
+            if (items.size == 1) open(chat, items.single())
+            else PopupMenu(screen, button).apply {
+                if (android.os.Build.VERSION.SDK_INT >= 29) setForceShowIcon(true)
+                for (item in items) {
+                    menu.add(screen.getString(R.string.doc_description, item.title,
+                        screen.getString(item.access.description))).setIcon(item.access.icon)
+                        .setOnMenuItemClickListener { open(chat, item); true }
                 }
+                show()
             }
         }
     }

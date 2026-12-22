@@ -16,7 +16,8 @@ internal data class DocumentSummary(
     val access: DocumentAccess,
     val editedAt: Long,
     val author: DocumentAuthor,
-    val accessGeneration: Long = 0
+    val accessGeneration: Long = 0,
+    val empty: Boolean = false
 )
 
 internal sealed interface DocumentCreation {
@@ -28,10 +29,14 @@ internal sealed interface DocumentCreation {
 internal object DocumentPolicy {
     const val LIMIT = 3
 
+    private val defaultTitle = Regex("""Document\s+([1-3]|one|two|three)""", RegexOption.IGNORE_CASE)
+
     fun nextTitle(existing: List<String>, requested: String): String? {
         if (existing.size >= LIMIT) return null
-        if (requested.isNotBlank()) return requested
-        val number = (1..LIMIT).first { "Document $it" !in existing }
+        // A suggested default is still a default. Reserve numbered names
+        // across all access states, leaving custom titles alone.
+        if (requested.isNotBlank() && !defaultTitle.matches(requested.trim())) return requested
+        val number = (1..LIMIT).first { n -> existing.none { it.trim().equals("Document $n", true) } }
         return "Document $number"
     }
 }
@@ -89,7 +94,7 @@ internal class EditableDocumentStore(
 
     fun list(owner: String): List<DocumentSummary> =
         readableDatabase.rawQuery(
-            "SELECT id,title,revision,access,edited_at,author,access_generation FROM documents WHERE owner=? ORDER BY rowid",
+            "SELECT id,title,revision,access,edited_at,author,access_generation,parts FROM documents WHERE owner=? ORDER BY rowid",
             arrayOf(owner)
         ).use { cursor ->
             buildList {
@@ -97,7 +102,7 @@ internal class EditableDocumentStore(
                     DocumentSummary(
                         cursor.getString(0), cursor.getString(1), cursor.getLong(2),
                         DocumentAccess.valueOf(cursor.getString(3)), cursor.getLong(4),
-                        DocumentAuthor.valueOf(cursor.getString(5)), cursor.getLong(6)
+                        DocumentAuthor.valueOf(cursor.getString(5)), cursor.getLong(6), cursor.getInt(7) == 0
                     )
                 )
             }
@@ -117,7 +122,7 @@ internal class EditableDocumentStore(
                 ?: return@transaction DocumentCreation.Full
             val item = DocumentSummary(
                 UUID.randomUUID().toString(), title, 1L, DocumentAccess.AVAILABLE,
-                System.currentTimeMillis(), author
+                System.currentTimeMillis(), author, empty = count == 0
             )
             db.execSQL(
                 "INSERT INTO documents(id,owner,title,revision,access,edited_at,author,parts) VALUES(?,?,?,?,?,?,?,?)",
@@ -175,11 +180,11 @@ internal class EditableDocumentStore(
 
     private fun previous(db: SQLiteDatabase, current: DocumentSummary): List<DocumentSummary> {
         val id = current.id
-        return db.rawQuery("SELECT revision,edited_at,author FROM versions WHERE document=? ORDER BY revision DESC",
+        return db.rawQuery("SELECT revision,edited_at,author,parts FROM versions WHERE document=? ORDER BY revision DESC",
             arrayOf(id)).use { cursor ->
             buildList {
                 while (cursor.moveToNext()) add(current.copy(revision = cursor.getLong(0),
-                    editedAt = cursor.getLong(1), author = DocumentAuthor.valueOf(cursor.getString(2))))
+                    editedAt = cursor.getLong(1), author = DocumentAuthor.valueOf(cursor.getString(2)), empty = cursor.getInt(3) == 0))
             }
         }
     }

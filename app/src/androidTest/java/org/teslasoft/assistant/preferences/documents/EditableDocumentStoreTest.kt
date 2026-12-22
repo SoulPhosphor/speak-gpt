@@ -90,6 +90,13 @@ class EditableDocumentStoreTest {
             }
             launchEditor().use { screen ->
                 awaitField(screen, false)
+                screen.onActivity { activity ->
+                    val menu = activity.findViewById<android.widget.ImageButton>(R.id.doc_options)
+                    val save = activity.findViewById<android.widget.ImageButton>(R.id.btn_save)
+                    assertTrue(menu.isShown && menu.drawable != null)
+                    assertNotNull(menu.imageTintList)
+                    assertEquals(save.imageTintList?.defaultColor, menu.imageTintList?.defaultColor)
+                }
                 lateinit var buffer: android.text.Editable
                 screen.onActivity {
                     val field = it.findViewById<EditText>(R.id.doc_field)
@@ -196,9 +203,15 @@ class EditableDocumentStoreTest {
             try {
                 val assembler = org.teslasoft.assistant.imagegen.StreamedToolCallAssembler()
                 assembler.accept(0, "a", "create_", """{"title":null,"markdown":"First""")
-                assembler.accept(1, "b", "create_document", """{"markdown":"Second"}""")
+                assembler.accept(1, "b", "create_document", "{}")
+                assembler.accept(1, null, null, """{"markdown":"Second"}""")
                 assembler.accept(0, null, "document", """ draft"}""")
-                assertNull(turn.executeBatch(context, chat, assembler.assembled()) { true })
+                kotlinx.coroutines.runBlocking {
+                    assertNull(turn.executeBatch(context, chat, assembler.assembled(), { titles ->
+                        assertEquals(listOf("Document 1", "Document 2"), titles)
+                        true
+                    }) { true })
+                }
             } finally { turn.close() }
             LocalDocuments.withChat(context, chat) { db, owner ->
                 val rows = db.list(owner)
@@ -213,6 +226,95 @@ class EditableDocumentStoreTest {
                 assertEquals("First draft", db.read(owner, rows.first().id))
             } ?: fail("Missing document owner")
         } finally {
+            settings.setDocumentsEnabled(enabled)
+            if (coordinator.isPending(chat)) coordinator.abandonPendingConversation(chat)
+            else {
+                ChatNavigationRepository.get(context).removeChatMetadataBatch(setOf(chat))
+                ChatPreferences.getChatPreferences().cleanupDeletedChatData(context, chat)
+            }
+        }
+    }
+
+    @Test fun modelCreationDecisionAndReadThenEditUseRealStorage() = kotlinx.coroutines.runBlocking {
+        val coordinator = NewConversationCoordinator(context)
+        val settings = Preferences.getPreferences(context, "")
+        val enabled = settings.getDocumentsEnabled()
+        val automatic = settings.getAutomaticDocumentCreation()
+        val pending = coordinator.createDefaultPendingConversation()
+        val chat = pending.id
+        fun call(name: String, body: String) = listOf(
+            org.teslasoft.assistant.imagegen.StreamedToolCallAssembler.AssembledToolCall("0", name, body)
+        )
+        val create = call(DocumentTools.CREATE, """{"title":"Draft","markdown":"Body"}""")
+        suspend fun turn(block: suspend (DocumentTurn) -> Unit) {
+            val value = checkNotNull(DocumentTurn.prepare(context, chat, settings))
+            try { block(value) } finally { value.close() }
+        }
+        try {
+            settings.setDocumentsEnabled(true)
+            settings.setAutomaticDocumentCreation(false)
+            val first = hashMapOf<String, Any>("message" to "Write", "isBot" to false)
+            assertTrue(coordinator.commitPendingConversation(pending, arrayListOf(first)).succeeded)
+            turn { value ->
+                val denied = runCatching {
+                    value.executeBatch(context, chat, create, {
+                        assertEquals(listOf("Draft"), it)
+                        false
+                    }) { true }
+                }
+                assertTrue(denied.exceptionOrNull() is CreationDeclined)
+            }
+            turn { value ->
+                val changed = runCatching {
+                    value.executeBatch(context, chat, create, {
+                        settings.setAutomaticDocumentCreation(true)
+                        true
+                    }) { true }
+                }
+                assertTrue(changed.isFailure)
+            }
+            assertTrue(LocalDocuments.withChat(context, chat) { db, owner -> db.list(owner) }.isNullOrEmpty())
+            turn { value ->
+                assertNull(value.executeBatch(context, chat, create, { error("unexpected prompt") }) { true })
+            }
+            val id = checkNotNull(LocalDocuments.withChat(context, chat) { db, owner ->
+                (db.create(owner, "Old", DocumentAuthor.USER) as DocumentCreation.Saved).document.id
+            })
+            turn { value ->
+                val read = call(DocumentTools.READ, """{"id":"$id","start":null,"count":null}""")
+                val lines = value.executeBatch(context, chat, read, { error("unexpected prompt") }) { true }
+                assertTrue(checkNotNull(lines).single().contains("p1"))
+                val edit = call(DocumentTools.EDIT,
+                    """{"id":"$id","changes":[{"passage":"p1","expected":"Old","replacement":"First words","alignment":null}]}""")
+                assertNull(value.executeBatch(context, chat, edit, { error("unexpected prompt") }) { true })
+            }
+            assertEquals("First words", LocalDocuments.withChat(context, chat) { db, owner -> db.read(owner, id) })
+            val blank = checkNotNull(LocalDocuments.withChat(context, chat) { db, owner ->
+                (db.create(owner, "", DocumentAuthor.USER, "Document 1") as DocumentCreation.Saved).document
+            })
+            assertEquals("Document 2", blank.title)
+            assertTrue(blank.empty)
+            val stale = checkNotNull(DocumentTurn.prepare(context, chat, settings))
+            try {
+                turn { value ->
+                    val fill = call(DocumentTools.FILL,
+                        """{"id":"${blank.id}","markdown":"# Heading\n\n**New draft**"}""")
+                    assertNull(value.executeBatch(context, chat, fill, { error("unexpected prompt") }) { true })
+                }
+                val late = call(DocumentTools.FILL, """{"id":"${blank.id}","markdown":"Late draft"}""")
+                assertTrue(runCatching {
+                    stale.executeBatch(context, chat, late, { error("unexpected prompt") }) { true }
+                }.isFailure)
+            } finally { stale.close() }
+            LocalDocuments.withChat(context, chat) { db, owner ->
+                assertEquals(3, db.list(owner).size)
+                assertEquals("# Heading\n\n**New draft**", db.read(owner, blank.id))
+                assertFalse(db.list(owner).single { it.id == blank.id }.empty)
+                assertEquals("First words", db.read(owner, id))
+            }
+            Unit
+        } finally {
+            settings.setAutomaticDocumentCreation(automatic)
             settings.setDocumentsEnabled(enabled)
             if (coordinator.isPending(chat)) coordinator.abandonPendingConversation(chat)
             else {
