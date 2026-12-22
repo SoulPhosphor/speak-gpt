@@ -41,7 +41,7 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.elevation.SurfaceColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.chip.Chip
+import org.teslasoft.assistant.ui.widgets.AppRemovableChip
 import org.teslasoft.assistant.ui.activities.SettingsPageActivity
 import org.teslasoft.assistant.R
 import org.teslasoft.assistant.ui.util.SaveIconFlash
@@ -264,6 +264,7 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
             putString("pendingTag", fieldTagInput?.text?.toString())
             putString("models", ModelIdentityCodec.encode(targets))
             putStringArrayList("bookTags", ArrayList(bookTags))
+            putStringArrayList("newRuleTags", ArrayList(tagChips?.pendingNames().orEmpty()))
             putStringArrayList("ruleTags", ArrayList(tagChips?.selectedTagIds().orEmpty()))
         } else restoredEditor
         outState.putBundle("ruleEditor", editor)
@@ -276,6 +277,7 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
         restoredEditor?.let { state ->
             fieldText?.setText(state.getString("text"))
             fieldTagInput?.setText(state.getString("pendingTag"), false)
+            tagChips?.restorePending(state.getStringArrayList("newRuleTags").orEmpty())
             targets.clear()
             targets.addAll(ModelIdentityCodec.decode(state.getString("models")))
             renderModelTargets()
@@ -387,6 +389,7 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
         fieldText?.text?.toString().orEmpty(),
         ModelIdentityCodec.encode(targets),
         bookTags.joinToString("\u0002"),
+        tagChips?.pendingNames()?.joinToString("\u0002").orEmpty(),
         tagChips?.selectedTagIds()?.sorted()?.joinToString("\u0002").orEmpty(),
         fieldTagInput?.text?.toString().orEmpty()
     ).joinToString("\u0001")
@@ -410,7 +413,7 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
     private fun renderBookTags() {
         chipsTags?.removeAllViews()
         for (tag in bookTags) {
-            chipsTags?.addView(Chip(this).apply {
+            chipsTags?.addView(AppRemovableChip.create(this, requireNotNull(chipsTags)).apply {
                 text = tag
                 isCloseIconVisible = true
                 setOnCloseIconClickListener { bookTags.remove(tag); renderBookTags() }
@@ -464,11 +467,8 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
             return
         }
         if (!validateRule()) return
-        tagChips?.confirmText { saveAfterTagFlush() } ?: saveAfterTagFlush()
-    }
-
-    private fun saveAfterTagFlush() {
-        if (isDestroyed || isFinishing || saving.pending || !validateRule() || btnSave?.isEnabled == false) return
+        tagChips?.confirmText()
+        val newTags = tagChips?.pendingNames().orEmpty()
         btnSave?.isEnabled = false
         val text = fieldText?.text.toString().trim()
         val targetsJson = ModelIdentityCodec.encode(targets)
@@ -502,7 +502,7 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
                     updatedAt = MemoryStore.nowIso()
                 )
             }
-            store.ruleBooks.saveRule(record, tagIds, parentBook)
+            store.ruleBooks.saveRule(record, tagIds, parentBook, newTags)
             id
         }
     }

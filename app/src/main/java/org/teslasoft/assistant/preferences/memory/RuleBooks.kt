@@ -82,10 +82,11 @@ class RuleBooks(private val store: MemoryStore) {
         )
     }
 
-    fun saveRule(rule: ModelRuleRecord, tags: List<String>, book: String?) = transaction { db ->
+    fun saveRule(rule: ModelRuleRecord, tags: List<String>, book: String?, newTags: List<String> = emptyList()) = transaction { db ->
         if (book != null) check(db.rawQuery("SELECT 1 FROM rule_books WHERE book_id=?", arrayOf(book)).use { it.moveToFirst() })
         store.upsertModelRule(rule)
-        store.setTagsForRule(rule.ruleId, tags)
+        val created = newTags.map { requireNotNull(store.findOrCreateModelRuleTag(it)).tagId }
+        store.setTagsForRule(rule.ruleId, tags + created)
         if (book != null) add(book, listOf(rule.ruleId))
     }
 

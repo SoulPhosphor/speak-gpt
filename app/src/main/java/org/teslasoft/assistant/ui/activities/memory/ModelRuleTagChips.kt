@@ -30,7 +30,7 @@ import org.teslasoft.assistant.ui.widgets.AppRemovableChip
 /**
  * The model-rule tag input (§11 Revision 5): typing ≥3 characters fuzzy-
  * searches the model-rule tag pool in a dropdown; picking a suggestion or
- * confirming the text (IME done) attaches the tag, creating it if it's new.
+ * confirming the text (IME done) attaches the tag, creating it on save.
  * Selected tags render as removable chips. This is a SEPARATE pool from the
  * roleplay tag realm and from memory tags — it touches only
  * model_rule_tags. The controller only edits its in-memory selection; the
@@ -45,8 +45,9 @@ class ModelRuleTagChips(
     /** Selected tags, tagId -> record, in pick order. */
     private val selected = LinkedHashMap<String, ModelRuleTagRecord>()
 
-    /** The whole pool, loaded once off-thread; refreshed after a create. */
-    private val pool = ArrayList<ModelRuleTagRecord>()
+    private val pending = linkedSetOf<String>()
+    @Volatile private var selectedNames = emptySet<String>()
+    @Volatile private var pool = emptyList<ModelRuleTagRecord>()
 
     init {
         input.threshold = 3
@@ -68,7 +69,7 @@ class ModelRuleTagChips(
                 if (MemoryStore.isProvisioned(activity)) {
                     val all = MemoryStore.getInstance(activity).getModelRuleTags()
                     activity.runOnUiThread {
-                        pool.clear(); pool.addAll(all)
+                        pool = all.toList()
                     }
                 }
             } catch (_: Exception) { /* tag suggestions just stay empty */ }
@@ -83,55 +84,45 @@ class ModelRuleTagChips(
 
     fun selectedTagIds(): List<String> = selected.keys.toList()
 
-    /** Creates/attaches whatever is typed — called on Save too, so a typed but
-     *  unconfirmed tag isn't silently dropped. */
-    fun confirmText(onComplete: () -> Unit = {}) {
-        val text = input.text?.toString()?.trim().orEmpty()
-        if (text.isEmpty()) {
-            onComplete()
-            return
-        }
+    fun pendingNames() = pending.toList()
+
+    fun restorePending(names: List<String>) {
+        pending.clear()
+        pending.addAll(names)
+        renderChips()
+    }
+
+    // Commit new names with the rule. No asynchronous gap between Add and Save.
+    fun confirmText() {
+        val name = input.text?.toString()?.trim().orEmpty()
+        if (name.isEmpty()) return
         input.setText("")
-        pool.firstOrNull { it.name.equals(text, ignoreCase = true) }?.let {
-            addTag(it)
-            onComplete()
-            return
+        if (name.lowercase() in selectedNames) return
+        val known = pool.firstOrNull { it.name.equals(name, ignoreCase = true) }
+        if (known != null) addTag(known) else {
+            pending.add(name)
+            renderChips()
         }
-        Thread {
-            try {
-                val tag = MemoryStore.getInstance(activity).findOrCreateModelRuleTag(text)
-                activity.runOnUiThread {
-                    if (tag != null) {
-                        if (pool.none { it.tagId == tag.tagId }) pool.add(tag)
-                        addTag(tag)
-                    }
-                    onComplete()
-                }
-            } catch (_: Exception) {
-                activity.runOnUiThread { onComplete() }
-            }
-        }.start()
     }
 
     private fun addTag(tag: ModelRuleTagRecord) {
-        if (selected.containsKey(tag.tagId)) return
+        if (tag.name.lowercase() in selectedNames) return
         selected[tag.tagId] = tag
         renderChips()
     }
 
     private fun renderChips() {
+        selectedNames = (selected.values.map { it.name } + pending).mapTo(hashSetOf()) { it.lowercase() }
         chipGroup.removeAllViews()
-        for ((id, tag) in selected) {
-            val chip = AppRemovableChip.create(activity, chipGroup).apply {
-                text = tag.name
+        fun chip(name: String, remove: () -> Unit) {
+            chipGroup.addView(AppRemovableChip.create(activity, chipGroup).apply {
+                text = name
                 isCloseIconVisible = true
-                setOnCloseIconClickListener {
-                    selected.remove(id)
-                    renderChips()
-                }
-            }
-            chipGroup.addView(chip)
+                setOnCloseIconClickListener { remove(); renderChips() }
+            })
         }
+        for ((id, tag) in selected) chip(tag.name) { selected.remove(id) }
+        for (name in pending) chip(name) { pending.remove(name) }
     }
 
     /** Case-insensitive contains-match over the pool. */
@@ -146,7 +137,7 @@ class ModelRuleTagChips(
             override fun performFiltering(constraint: CharSequence?): FilterResults {
                 val q = constraint?.toString()?.trim().orEmpty()
                 val matches = if (q.length < 3) emptyList() else {
-                    pool.filter { it.name.contains(q, ignoreCase = true) && !selected.containsKey(it.tagId) }
+                    pool.filter { it.name.contains(q, ignoreCase = true) && it.name.lowercase() !in selectedNames }
                         .sortedBy { it.name.lowercase() }
                 }
                 return FilterResults().apply { values = matches; count = matches.size }

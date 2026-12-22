@@ -133,7 +133,8 @@ class RuleBooksTest {
             assertEquals(listOf(rule.ruleId), matches().map { it.ruleId })
             val edited = rule.copy(text = "Keep sentences short",
                 modelTargetsJson = ModelIdentityCodec.encode(listOf(target)))
-            books.saveRule(edited, emptyList(), null)
+            books.saveRule(edited, emptyList(), null, listOf("Style", "style"))
+            assertEquals("Style", store.getTagsForRule(rule.ruleId).single().name)
             assertEquals(edited.text, matches().single().text)
             assertTrue(store.getActiveModelRulesForModel("other", "model").isEmpty())
             val group = MemoryPortableGroup.MODEL_RULES
@@ -141,6 +142,7 @@ class RuleBooksTest {
             val backup = requireNotNull(MemoryPortableRowFormat.parse(serialized, group))
             books.delete(ids.first())
             assertTrue(store.replacePortableRows(group, backup))
+            assertEquals("Style", store.getTagsForRule(rule.ruleId).single().name)
             assertEquals(2, books.all().count { rule.ruleId in it.members })
             store.removeModelTargets(setOf(target))
             assertTrue(matches().isEmpty())
