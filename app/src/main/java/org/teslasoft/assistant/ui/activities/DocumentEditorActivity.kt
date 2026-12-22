@@ -12,7 +12,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import org.teslasoft.assistant.ui.util.CompactActionPopup
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.collect
 import org.teslasoft.assistant.R
@@ -469,7 +469,7 @@ class DocumentEditorActivity : FragmentActivity() {
         } }
         bind(R.id.document_format_type) {
             val names = (0..6).map { if (it == 0) getString(R.string.doc_normal) else getString(R.string.doc_heading, it) }
-            dialog().setTitle(R.string.document_format_type).setItems(names.toTypedArray()) { _, level ->
+            documentDialog().setTitle(R.string.document_format_type).setItems(names.toTypedArray()) { _, level ->
                 command(preserveText = true) { a,b ->
                     view.prefix(a,b, if (level == 0) "" else "#".repeat(level) + " ", true)
                 }
@@ -499,12 +499,16 @@ class DocumentEditorActivity : FragmentActivity() {
         } }
     }
 
-    private fun dialog() = MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
-
     private fun prompt(label: Int, value: String, accept: (String) -> Unit) {
-        val input = EditText(this).apply { setSingleLine(); setText(value); contentDescription = getString(label) }
-        dialog().setTitle(label).setView(input).setNegativeButton(android.R.string.cancel,null)
-            .setPositiveButton(android.R.string.ok) { _, _ -> accept(input.text.toString()) }.show()
+        val panel = layoutInflater.inflate(R.layout.dialog_name_entry, null)
+        panel.findViewById<com.google.android.material.textfield.TextInputLayout>(R.id.name_entry_layout)
+            .hint = getString(label)
+        val input = panel.findViewById<EditText>(R.id.name_entry_field)
+        if (label == R.string.document_format_link) {
+            input.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
+        }
+        input.setText(value)
+        documentDialog().setTitle(label).showDocumentActions(panel) { accept(input.text.toString()) }
     }
 
     private fun access(target: DocumentAccess) {
@@ -514,16 +518,15 @@ class DocumentEditorActivity : FragmentActivity() {
             header()
         }
         if (state.item.access == DocumentAccess.DETACHED) {
-            dialog().setTitle(R.string.doc_allow).setMessage(R.string.doc_allow_prompt)
-                .setNegativeButton(android.R.string.cancel,null)
-                .setPositiveButton(android.R.string.ok) { _,_ -> change() }.show()
+            documentDialog().setTitle(R.string.doc_allow).setMessage(R.string.doc_allow_prompt)
+                .showDocumentActions { change() }
         } else change()
     }
 
     private fun options(anchor: View) {
-        val popup = PopupMenu(this, anchor)
+        val actions = linkedMapOf<Int, () -> Unit>()
         fun item(title: Int, action: () -> Unit) {
-            popup.menu.add(title).setOnMenuItemClickListener { action(); true }
+            actions[title] = action
         }
         item(R.string.doc_rename) {
             prompt(R.string.doc_rename, state.item.title) { name ->
@@ -536,28 +539,32 @@ class DocumentEditorActivity : FragmentActivity() {
         }
         item(R.string.doc_history) { history() }
         item(R.string.doc_export) {
-            runAction {
-                if (!flush()) return@runAction
-                val formats = arrayOf("Markdown (.md)", "Plain Text (.txt)", "Word (.docx)")
-                dialog().setTitle(R.string.doc_export).setItems(formats) { _, index ->
-                    val extension = listOf("md","txt","docx")[index]
+            showDocumentExport { extension ->
+                runAction {
+                    if (!flush()) return@runAction
                     state.exporting = extension
                     exportPicker.launch(state.item.title + "." + extension)
-                }.show()
+                }
             }
         }
         if (state.item.access == DocumentAccess.DETACHED) {
             item(R.string.doc_restore_access) { access(DocumentAccess.AVAILABLE) }
         } else item(R.string.doc_remove_access) { access(DocumentAccess.DETACHED) }
         item(R.string.doc_delete) {
-            dialog().setMessage(R.string.doc_delete_prompt).setNegativeButton(android.R.string.cancel,null)
-                .setPositiveButton(R.string.btn_delete) { _,_ -> runAction {
+            documentDialog().setMessage(R.string.doc_delete_prompt).showDocumentActions(primary = R.string.btn_delete) {
+                runAction {
                     check(database { db, owner -> db.delete(owner, id) })
                     withContext(Dispatchers.IO) { LocalDocuments.draft(applicationContext, chat) }
                     finish()
-                } }.show()
+                }
+            }
         }
-        popup.show()
+        val popup = CompactActionPopup(this, anchor)
+        actions.keys.forEachIndexed { index, title -> popup.add(title, index, getString(title)) }
+        popup.onAction { title ->
+            actions.getValue(title).invoke()
+            true
+        }.show()
     }
 
     private fun history() = runAction {
@@ -568,16 +575,16 @@ class DocumentEditorActivity : FragmentActivity() {
             val author = getString(if (it.author == DocumentAuthor.USER) R.string.doc_user else R.string.doc_model)
             java.text.DateFormat.getDateTimeInstance().format(java.util.Date(it.editedAt)) + " · " + author
         }
-        dialog().setTitle(R.string.doc_history).setItems(labels.toTypedArray()) { _, index ->
+        documentDialog().setTitle(R.string.doc_history).setItems(labels.toTypedArray()) { _, index ->
             runAction {
                 val old = database { db, owner -> checkNotNull(db.read(owner, id, versions[index].revision)) }
                 val preview = withContext(Dispatchers.Default) { DocumentMarkdown.parse(old).render() }
-                val review = dialog().setTitle(labels[index]).setMessage(preview)
-                    .setNegativeButton(android.R.string.cancel,null)
+                val review = documentDialog().setTitle(labels[index]).setMessage(preview)
                 if (!blocked && state.saved == state.draft.source && state.pending == null) {
-                    review.setPositiveButton(R.string.doc_restore) { _,_ -> save(false, old) }
+                    review.showDocumentActions(primary = R.string.doc_restore) { save(false, old) }
+                } else {
+                    review.showDocumentActions(primary = R.string.btn_cancel, secondary = null)
                 }
-                review.show()
             }
         }.show()
     }
@@ -616,7 +623,7 @@ class DocumentEditorActivity : FragmentActivity() {
             return
         }
         val actions = layoutInflater.inflate(R.layout.dialog_cancel_discard_save_row, null)
-        val popup = dialog().setTitle(R.string.name_style_unsaved_title).setMessage(R.string.doc_unsaved)
+        val popup = documentDialog().setTitle(R.string.name_style_unsaved_title).setMessage(R.string.doc_unsaved)
             .setView(actions).create()
         fun action(id: Int, label: Int, block: () -> Unit) {
             actions.findViewById<Button>(id).apply {
@@ -624,7 +631,7 @@ class DocumentEditorActivity : FragmentActivity() {
                 setOnClickListener { popup.dismiss(); block() }
             }
         }
-        action(R.id.btn_dialog_cancel_action, android.R.string.cancel) {}
+        action(R.id.btn_dialog_cancel_action, R.string.btn_cancel) {}
         action(R.id.btn_dialog_discard_action, R.string.doc_discard) { finish() }
         action(R.id.btn_dialog_save_action, R.string.btn_save) { save(true) }
         popup.show()

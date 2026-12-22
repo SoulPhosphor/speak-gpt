@@ -8,7 +8,6 @@ import android.widget.PopupMenu
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.*
 import org.teslasoft.assistant.R
 import org.teslasoft.assistant.preferences.ChatSetSourceGeneration
@@ -54,13 +53,13 @@ internal class ChatDocuments(private val screen: ChatActivity) {
             }
         }
         shown = pending
-        dialog = MaterialAlertDialogBuilder(screen, R.style.App_MaterialAlertDialog)
+        dialog = screen.documentDialog()
             .setTitle(R.string.doc_confirm_creation)
             .setMessage(pending.titles.joinToString("\n"))
-            .setPositiveButton(R.string.doc_confirm_create) { _, _ -> answer(true) }
-            .setNegativeButton(R.string.btn_cancel) { _, _ -> answer(false) }
             .setOnCancelListener { answer(false) }
-            .show()
+            .showDocumentActions(primary = R.string.doc_confirm_create, onSecondary = { answer(false) }) {
+                answer(true)
+            }
     }
 
     private var creating = false
@@ -94,9 +93,8 @@ internal class ChatDocuments(private val screen: ChatActivity) {
             val copy = uri?.let { withContext(Dispatchers.IO) { DocumentImporter.editableCopy(screen, it) } }
             if (screen.chatId != target.first) return@launch
             if (copy?.reduced == true) {
-                MaterialAlertDialogBuilder(screen).setMessage(R.string.doc_loss)
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .setPositiveButton(R.string.btn_save) { _, _ -> store(target, copy) }.show()
+                screen.documentDialog().setMessage(R.string.doc_loss)
+                    .showDocumentActions(primary = R.string.btn_save) { store(target, copy) }
             } else store(target, copy)
         } catch (cancel: CancellationException) { throw cancel }
         catch (_: Exception) { toast(R.string.doc_import_problem) }
@@ -168,14 +166,13 @@ internal class ChatDocuments(private val screen: ChatActivity) {
                         finally { deciding = false }
                     }
                 }
-                MaterialAlertDialogBuilder(screen, R.style.App_MaterialAlertDialog)
+                screen.documentDialog()
                     .setTitle(R.string.doc_discard_artifact)
                     .setMessage(if (draft.items.size == 1) R.string.doc_discard_artifact_message
                         else R.string.doc_discard_artifacts_message)
-                    .setNegativeButton(R.string.btn_save) { _, _ -> choose(true) }
-                    .setPositiveButton(R.string.doc_discard) { _, _ -> choose(false) }
                     .setOnCancelListener { deciding = false }
-                    .show()
+                    .showDocumentActions(primary = R.string.btn_save, secondary = R.string.doc_discard,
+                        onSecondary = { choose(false) }) { choose(true) }
             } catch (cancel: CancellationException) { throw cancel }
             catch (error: Exception) {
                 logDocumentFailure(screen, "read draft", error)
@@ -202,8 +199,8 @@ internal class ChatDocuments(private val screen: ChatActivity) {
         }
         val message = if (notice == R.string.document_limit)
             screen.getString(notice, DocumentPolicy.LIMIT) else screen.getString(notice)
-        MaterialAlertDialogBuilder(screen, R.style.App_MaterialAlertDialog)
-            .setMessage(message).setPositiveButton(R.string.btn_ok, null).show()
+        screen.documentDialog()
+            .setMessage(message).showDocumentActions(secondary = null)
     }
 
     // Read only the header metadata on the chat startup worker, before the first frame.
@@ -242,7 +239,7 @@ internal class ChatDocuments(private val screen: ChatActivity) {
         screen.refreshNewChatButton()
         button.setOnClickListener {
             if (items.size == 1) open(chat, items.single())
-            else PopupMenu(screen, button).apply {
+            else PopupMenu(screen, button, 0, 0, R.style.Widget_App_CompactActionPopup).apply {
                 if (android.os.Build.VERSION.SDK_INT >= 29) setForceShowIcon(true)
                 for (item in items) {
                     menu.add(screen.getString(R.string.doc_description, item.title,

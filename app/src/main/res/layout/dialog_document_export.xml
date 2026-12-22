@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+    <LinearLayout style="@style/Widget.App.Dialog.Content">
+        <RadioGroup
+            android:id="@+id/doc_export_formats"
+            style="@style/Widget.App.Row.RadioGroup">
+            <com.google.android.material.radiobutton.MaterialRadioButton
+                android:id="@+id/doc_export_md"
+                style="@style/Widget.App.Row.Radio"
+                android:text="@string/doc_export_md" />
+            <com.google.android.material.radiobutton.MaterialRadioButton
+                android:id="@+id/doc_export_txt"
+                style="@style/Widget.App.Row.Radio"
+                android:text="@string/doc_export_txt" />
+            <com.google.android.material.radiobutton.MaterialRadioButton
+                android:id="@+id/doc_export_docx"
+                style="@style/Widget.App.Row.Radio"
+                android:text="@string/doc_export_docx" />
+        </RadioGroup>
+    </LinearLayout>
+</ScrollView>

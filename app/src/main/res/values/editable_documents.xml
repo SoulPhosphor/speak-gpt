@@ -23,6 +23,9 @@
     <string name="doc_rename">Rename</string>
     <string name="doc_history">Version History</string>
     <string name="doc_restore">Restore Version</string>
+    <string name="doc_export_md">Markdown (.md)</string>
+    <string name="doc_export_txt">Plain Text (.txt)</string>
+    <string name="doc_export_docx">Word (.docx)</string>
     <string name="doc_export">Export</string>
     <string name="doc_remove_access">Remove AI Access</string>
     <string name="doc_restore_access">Restore AI Access</string>

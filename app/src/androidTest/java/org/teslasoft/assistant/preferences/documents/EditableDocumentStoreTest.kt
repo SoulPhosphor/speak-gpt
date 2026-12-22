@@ -12,6 +12,7 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import org.teslasoft.assistant.R
 import org.teslasoft.assistant.ui.activities.DocumentEditorActivity
+import org.teslasoft.assistant.ui.activities.showDocumentExport
 import android.text.style.RelativeSizeSpan
 import org.teslasoft.assistant.conversation.NewConversationCoordinator
 import org.teslasoft.assistant.preferences.ChatPreferences
@@ -52,6 +53,54 @@ class EditableDocumentStoreTest {
         assertEquals(field.toString(), next.toString())
         assertTrue(next.getSpans(0, next.length, RelativeSizeSpan::class.java).single().sizeChange > 1f)
         assertEquals("Title\n\nAn AI document.", DocumentMarkdown.parse("# Title\n\nAn **AI** document.").text)
+    }
+
+    @Test fun exportWaitsForOkayAndCancelForgetsTheChoice() {
+        val coordinator = NewConversationCoordinator(context)
+        val settings = Preferences.getPreferences(context, "")
+        val enabled = settings.getDocumentsEnabled()
+        val chat = coordinator.createDefaultPendingConversation().id
+        try {
+            settings.setDocumentsEnabled(true)
+            val doc = (LocalDocuments.create(context, settings, chat, ChatSetSourceGeneration.current(context),
+                "Draft") as DocumentCreation.Saved).document
+            val intent = Intent(context, DocumentEditorActivity::class.java)
+                .putExtra("chat", chat).putExtra("document", doc.id)
+            ActivityScenario.launch<DocumentEditorActivity>(intent).use { screen ->
+                screen.onActivity { activity ->
+                    val exports = mutableListOf<String>()
+                    val first = activity.showDocumentExport { exports.add(it) }
+                    val okay = checkNotNull(first.findViewById<View>(R.id.btn_dialog_primary_action))
+                    assertFalse(okay.isEnabled)
+                    val markdown = checkNotNull(first.findViewById<android.widget.RadioButton>(R.id.doc_export_md))
+                    val word = checkNotNull(first.findViewById<android.widget.RadioButton>(R.id.doc_export_docx))
+                    markdown.performClick()
+                    assertTrue(markdown.isChecked && okay.isEnabled)
+                    word.performClick()
+                    assertTrue(!markdown.isChecked && word.isChecked && first.isShowing)
+                    assertTrue(exports.isEmpty())
+                    checkNotNull(first.findViewById<View>(R.id.btn_dialog_destructive_action)).performClick()
+                    assertFalse(first.isShowing)
+                    assertTrue(exports.isEmpty())
+                    for ((id, extension) in listOf(R.id.doc_export_md to "md", R.id.doc_export_txt to "txt",
+                        R.id.doc_export_docx to "docx")) {
+                        val dialog = activity.showDocumentExport { exports.add(it) }
+                        val confirm = checkNotNull(dialog.findViewById<View>(R.id.btn_dialog_primary_action))
+                        assertFalse(confirm.isEnabled)
+                        checkNotNull(dialog.findViewById<View>(id)).performClick()
+                        assertTrue(confirm.isEnabled && dialog.isShowing)
+                        confirm.performClick()
+                        assertFalse(dialog.isShowing)
+                        assertEquals(listOf(extension), exports)
+                        exports.clear()
+                    }
+                }
+            }
+        } finally {
+            settings.setDocumentsEnabled(enabled)
+            LocalDocuments.draft(context, chat)?.let { LocalDocuments.resolveDraft(context, chat, it, false) }
+            coordinator.abandonPendingConversation(chat)
+        }
     }
 
     @Test fun typePauseChooseHeadingSaveAndReopenBeforeFirstMessage() {
