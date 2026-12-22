@@ -286,6 +286,11 @@ internal class MarkdownView(
     fun replace(from: Int, until: Int, value: String): String =
         DocumentMarkdown.apply(source, replacement(from, until, value))
 
+    fun insideCode(from: Int, until: Int): Boolean = spans.any {
+        it.code && from >= visual(it.content) && until <= visual(it.contentEnd) &&
+            (from != until || from > visual(it.content) && until < visual(it.contentEnd))
+    }
+
     /** Android supplies the actual line breaks. Never infer an extra break
      * from the size of a keyboard event or from how soon Save was tapped. */
     fun typingEdits(from: Int, until: Int, value: String): List<SourceEdit> {
@@ -312,10 +317,10 @@ internal class MarkdownView(
                 ?: original(from, true)
             return listOf(change(at, at, value))
         }
-        return replacement(from, until, value)
+        return replacement(from, until, value, encoded = true)
     }
 
-    fun replacement(from: Int, until: Int, value: String): List<SourceEdit> {
+    fun replacement(from: Int, until: Int, value: String, encoded: Boolean = false): List<SourceEdit> {
         require(from <= until)
         if (text.substring(from, until) == value) return emptyList()
         if (text.isEmpty() && blocks.size == 1 && value != "\n") {
@@ -330,7 +335,7 @@ internal class MarkdownView(
                 else original(from, true).coerceAtMost(cell.end)
             val end = if (from == until) start else original(until, false)
             require(editableRange(start, end, until - from))
-            return listOf(change(start, end, value.replace("|", "\\|")))
+            return listOf(change(start, end, if (encoded) value else value.replace("|", "\\|")))
         }
         val owner = blocks.singleOrNull { from in visual(it.start)..visual(it.contentEnd) }
         if (owner != null && from == until && value == "\n") {

@@ -6,6 +6,39 @@ import org.junit.Test
 class DocumentMarkdownTest {
     private fun parse(s: String) = DocumentMarkdown.parse(s)
 
+    @Test fun keyboardEscapesOnlyOnceAndRespectsInlineCode() {
+        fun insert(source: String, at: Int, value: String): MarkdownView {
+            val view = parse(source)
+            val input = PendingTyping()
+            input.change(at, 0, value)
+            val edits = input.snapshot(true, view).flatMap { view.typingEdits(it.from, it.until, it.replacement) }
+            return parse(DocumentMarkdown.apply(source, edits))
+        }
+        assertEquals("a*b", insert("`ab`", 1, "*").text)
+        val table = "| Name | Size |\n|:---|---:|\n| Wolf | 20 |"
+        val view = parse(table)
+        val at = view.text.indexOf("Wolf") + 1
+        val updated = insert(table, at, "|")
+        assertEquals(view.text.replace("Wolf", "W|olf"), updated.text)
+        assertEquals(2, updated.rows.last().cells.size)
+    }
+
+    @Test fun undoDeletionRestoresTheDeletedStylesWithTypingButtonsOff() {
+        val input = PendingTyping()
+        val history = TypingHistory()
+        input.change(0, 0, "Bold", listOf(InlineFormat.BOLD))
+        input.change(4, 0, " plain")
+        history.record(0, "Bold plain", "", 1000, pending = input)
+        input.change(0, 10, "")
+        fun replay(forward: Boolean) = history.replay(forward) { start, count, text, styles ->
+            input.change(start, count, text, styles.toList())
+        }
+        replay(false)
+        assertEquals("**Bold** plain", input.snapshot(true).single().replacement)
+        replay(true)
+        assertTrue(input.empty)
+    }
+
     @Test fun undoAndRedoOperateOnTypingGroupsWithoutRebuildingTheDocument() {
         val edits = TypingHistory()
         val text = StringBuilder("abC")

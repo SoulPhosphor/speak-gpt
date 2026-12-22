@@ -177,7 +177,7 @@ class DocumentEditorActivity : FragmentActivity() {
                     val delta = inserted.substring(prefix)
                     val hadRedo = state.typing.canRedo
                     val active = replayFormats ?: pendingFormats
-                    if (!replaying) state.typing.record(at, deleted.substring(prefix), delta, android.os.SystemClock.uptimeMillis(), active)
+                    if (!replaying) state.typing.record(at, deleted.substring(prefix), delta, android.os.SystemClock.uptimeMillis(), active, changes)
                     changes.change(at, removed - prefix, delta, active.toList())
                     field.styleInsertion(at, start + added, active)
                     field.changed(start, start + added)
@@ -364,7 +364,7 @@ class DocumentEditorActivity : FragmentActivity() {
     private suspend fun flush(): Boolean {
         val latest = state.pending ?: return true
         val version = latest.version
-        val changes = latest.snapshot(literal = true)
+        val changes = latest.snapshot(literal = true, view = view)
         val previous = view
         val cursor = state.cursor
         val prepared = withContext(Dispatchers.Default) {
@@ -387,7 +387,12 @@ class DocumentEditorActivity : FragmentActivity() {
         view = prepared.view
         state.pending = null
         state.typing.clear()
-        updateHistoryButtons()
+        if (field.isEnabled) {
+            // Reconcile Android's expanding spans with the saved paragraph
+            // boundaries without replacing the Editable or moving the caret.
+            view.restyle(field, changes.first().visibleRange.first, changes.last().visibleRange.last)
+            selection()
+        } else updateHistoryButtons()
         return state.pending == null
     }
 

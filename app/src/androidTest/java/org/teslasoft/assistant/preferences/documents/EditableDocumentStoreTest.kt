@@ -152,6 +152,11 @@ class EditableDocumentStoreTest {
                 eventually { LocalDocuments.withChat(context, chat) { db, owner ->
                     db.list(owner).single().revision == 3L
                 } == true }
+                screen.onActivity {
+                    val text = it.findViewById<EditText>(R.id.doc_field).text
+                    val start = text.indexOf("Second")
+                    assertTrue(text.getSpans(start, start + 1, RelativeSizeSpan::class.java).isEmpty())
+                }
             }
             launchEditor().use { screen ->
                 awaitField(screen, false)

@@ -176,18 +176,20 @@ internal class PendingTyping {
         return position - shift
     }
 
-    data class Change(val from: Int, val until: Int, val replacement: String)
+    data class Change(val from: Int, val until: Int, val replacement: String, val visibleRange: IntRange)
 
-    fun snapshot(literal: Boolean = false): List<Change> {
+    fun snapshot(literal: Boolean = false, view: MarkdownView? = null): List<Change> {
         var shift = 0
         return ranges.map { range ->
             val start = range.from + shift
             val end = start + range.value.length
             shift = end - range.until
-            fun encode(value: String) = if (literal && value.any { it in "\\`*_{}[]<>#+-=|~^" } ||
-                literal && value.any { it == '.' || it == ')' } && value.any { it.isDigit() })
+            val code = view?.insideCode(range.from, range.until) == true
+            val escape = literal && !code
+            fun encode(value: String) = if (escape && value.any { it in "\\`*_{}[]<>#+-=|~^" } ||
+                escape && value.any { it == '.' || it == ')' } && value.any { it.isDigit() })
                 DocumentMarkdown.literal(value) else value
-            val styled = if (styles.isEmpty()) encode(range.value.toString()) else buildString {
+            val styled = if (code || styles.isEmpty()) encode(range.value.toString()) else buildString {
                 var p = 0
                 var previous = emptyList<InlineFormat>()
                 for (s in styles) {
@@ -225,7 +227,7 @@ internal class PendingTyping {
                 }
                 append(encode(range.value.substring(p)))
             }
-            Change(range.from, range.until, styled)
+            Change(range.from, range.until, styled, start..end)
         }
     }
 
@@ -237,16 +239,29 @@ internal class PendingTyping {
 /** Keep undo local while typing. A pause groups edits only when another
  * keystroke arrives. No scheduled work, full strings or editor references. */
 internal class TypingHistory {
+    private data class Part(val text: String, val formats: Set<InlineFormat>)
     private data class Edit(val start: Int, val old: String, val newText: String, val time: Long,
-                            val formats: Set<InlineFormat>)
+                            val formats: Set<InlineFormat>, val removed: List<Part>)
     private val undo = ArrayDeque<Edit>()
     private val redo = ArrayDeque<Edit>()
     val canUndo get() = undo.isNotEmpty()
     val canRedo get() = redo.isNotEmpty()
 
-    fun record(start: Int, old: String, newText: String, time: Long, formats: Set<InlineFormat> = emptySet()) {
+    fun record(start: Int, old: String, newText: String, time: Long, formats: Set<InlineFormat> = emptySet(),
+               pending: PendingTyping? = null) {
         if (old == newText) return
-        undo.addLast(Edit(start, old, newText, time, formats.toSet()))
+        // The typing buttons describe incoming text only. Capture the old
+        // runs before change() shifts or removes them, including plain gaps.
+        val parts: List<Part> = if (old.isEmpty()) emptyList() else buildList {
+            var right = start + old.length
+            pending?.forEachStyle(start, right) { a, b, styles ->
+                if (b < right) add(Part(old.substring(b - start, right - start), emptySet()))
+                add(Part(old.substring(a - start, b - start), styles.toSet()))
+                right = a
+            }
+            if (start < right) add(Part(old.substring(0, right - start), emptySet()))
+        }
+        undo.addLast(Edit(start, old, newText, time, formats.toSet(), parts))
         redo.clear()
     }
 
@@ -261,7 +276,13 @@ internal class TypingHistory {
         while (from.isNotEmpty()) {
             val step = from.removeLast()
             if (forward) replace(step.start, step.old.length, step.newText, step.formats)
-            else replace(step.start, step.newText.length, step.old, step.formats)
+            else if (step.removed.isEmpty()) replace(step.start, step.newText.length, "", emptySet())
+            else {
+                // Insert right to left at one offset, replacing the new text only once.
+                step.removed.forEachIndexed { i, part ->
+                    replace(step.start, if (i == 0) step.newText.length else 0, part.text, part.formats)
+                }
+            }
             to.addLast(step)
             val next = from.lastOrNull() ?: break
             val earlier = if (forward) step else next
