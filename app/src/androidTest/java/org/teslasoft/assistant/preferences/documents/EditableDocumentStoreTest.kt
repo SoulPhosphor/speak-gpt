@@ -94,13 +94,18 @@ class EditableDocumentStoreTest {
             ActivityScenario.launch<DocumentEditorActivity>(intent).use { screen ->
                 fun awaitFrame(condition: (EditText) -> Boolean) {
                     val deadline = SystemClock.elapsedRealtime() + 10000
+                    var last = ""
                     while (SystemClock.elapsedRealtime() < deadline) {
                         var ready = false
-                        screen.onActivity { ready = condition(it.findViewById(R.id.doc_field)) }
+                        screen.onActivity {
+                            val field = it.findViewById<EditText>(R.id.doc_field)
+                            ready = condition(field)
+                            last = "height=${field.height} scroll=${field.scrollY} lines=${field.layout?.lineCount}"
+                        }
                         if (ready) return
                         SystemClock.sleep(50)
                     }
-                    fail("Document viewport did not settle")
+                    fail("Document viewport did not settle ($last)")
                 }
                 awaitFrame { it.isEnabled && it.height > 0 && (it.layout?.lineCount ?: 0) >= 180 }
                 var height = 0
@@ -115,7 +120,8 @@ class EditableDocumentStoreTest {
                             .setInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars(),
                                 androidx.core.graphics.Insets.of(0, 0, 0, nav))
                             .setInsets(androidx.core.view.WindowInsetsCompat.Type.ime(),
-                                androidx.core.graphics.Insets.of(0, 0, 0, px)).build())
+                                androidx.core.graphics.Insets.of(0, 0, 0, px))
+                            .setVisible(androidx.core.view.WindowInsetsCompat.Type.ime(), px > 0).build())
                     }
                 }
                 screen.onActivity {
@@ -234,8 +240,8 @@ class EditableDocumentStoreTest {
                         val field = activity.findViewById<EditText>(R.id.doc_field)
                         val target = checkNotNull(field.textSelectHandleLeft?.paintedBounds())
                         val dot = checkNotNull(field.textSelectHandle?.paintedBounds())
-                        assertTrue(kotlin.math.abs(target.width() - dot.width()) <= 2)
-                        assertTrue(kotlin.math.abs(target.height() - dot.height()) <= 2)
+                        assertTrue("target=$target dot=$dot", kotlin.math.abs(target.width() - dot.width()) <= 2)
+                        assertTrue("target=$target dot=$dot", kotlin.math.abs(target.height() - dot.height()) <= 2)
                         val highlight = com.google.android.material.color.MaterialColors.getColor(
                             field, R.attr.appTextSelectionHighlightColor)
                         assertEquals(highlight, field.highlightColor)

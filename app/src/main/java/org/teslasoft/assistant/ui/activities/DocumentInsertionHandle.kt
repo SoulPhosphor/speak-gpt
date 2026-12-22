@@ -3,6 +3,9 @@ package org.teslasoft.assistant.ui.activities
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Rect
+import android.graphics.Paint
+import android.graphics.Path
+import com.google.android.material.color.MaterialColors
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.DrawableWrapper
 import android.os.Build
@@ -18,18 +21,32 @@ internal fun TextView.matchChatHandleSize() {
     val reference = textSelectHandleLeft ?: textSelectHandleRight ?: return
     val target = reference.paintedBounds() ?: return
     val dot = original.paintedBounds() ?: return
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = MaterialColors.getColor(this@matchChatHandleSize, androidx.appcompat.R.attr.colorPrimary)
+    }
+    val w = target.width().toFloat()
+    val h = target.height().toFloat()
+    // Scaling platform drawables also scales their optical insets and shadows.
+    // Draw the visible tip and bulb directly, keeping the platform hit area.
+    val shape = Path().apply {
+        moveTo(0f, 0f)
+        lineTo(w * 0.36f, h * 0.32f)
+        cubicTo(w * 0.45f, h * 0.41f, w / 2, h * 0.5f, w / 2, h * 0.6f)
+        cubicTo(w / 2, h * 0.82f, w * 0.28f, h, 0f, h)
+        cubicTo(-w * 0.28f, h, -w / 2, h * 0.82f, -w / 2, h * 0.6f)
+        cubicTo(-w / 2, h * 0.5f, -w * 0.45f, h * 0.41f, -w * 0.36f, h * 0.32f)
+        close()
+    }
     setTextSelectHandle(object : DrawableWrapper(original) {
+        override fun getIntrinsicWidth() = maxOf(original.intrinsicWidth, target.width())
+        override fun getIntrinsicHeight() = maxOf(original.intrinsicHeight, dot.top + target.height())
+
         override fun draw(canvas: Canvas) {
-            val box = bounds
-            if (box.isEmpty) return
-            val sx = box.width().toFloat() / intrinsicWidth
-            val sy = box.height().toFloat() / intrinsicHeight
+            if (bounds.isEmpty) return
             val saved = canvas.save()
             try {
-                // Keep the top center fixed at the insertion point.
-                canvas.scale(target.width() / (dot.width() * sx), target.height() / (dot.height() * sy),
-                    box.exactCenterX(), box.top + dot.top * sy)
-                super.draw(canvas)
+                canvas.translate(bounds.exactCenterX(), (bounds.top + dot.top).toFloat())
+                canvas.drawPath(shape, paint)
             } finally {
                 canvas.restoreToCount(saved)
             }

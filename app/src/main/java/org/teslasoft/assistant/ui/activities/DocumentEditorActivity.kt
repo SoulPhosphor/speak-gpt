@@ -131,7 +131,7 @@ class DocumentEditorActivity : FragmentActivity() {
         val bar = findViewById<View>(R.id.action_bar)
         ScreenChrome.apply(this, bar, back, lock, saveButton, menu)
         if (android.os.Build.VERSION.SDK_INT >= 29) field.matchChatHandleSize()
-        field.bindKeyboard(findViewById(R.id.root), bar, findViewById(R.id.doc_content))
+        field.bindKeyboard(findViewById(R.id.root), bar)
         field.isEnabled = false
         state.key = key
         back.setOnClickListener { leave() }

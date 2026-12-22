@@ -14,13 +14,12 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnPreDraw
 import androidx.core.view.updatePadding
-import org.teslasoft.assistant.ui.chat.ChatImeInsetLayout
 import org.teslasoft.assistant.ui.util.KeyboardPositionHold
 import androidx.appcompat.widget.AppCompatEditText
 import org.teslasoft.assistant.preferences.documents.*
 
 class DocumentField(context: Context, attrs: AttributeSet) : AppCompatEditText(context, attrs) {
-    internal fun bindKeyboard(root: View, header: View, content: ChatImeInsetLayout) {
+    internal fun bindKeyboard(root: View, header: View) {
         val headerTop = header.paddingTop
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
@@ -29,34 +28,28 @@ class DocumentField(context: Context, attrs: AttributeSet) : AppCompatEditText(c
             // ChatImeInsetLayout alone owns the space below the toolbar.
             insets
         }
-        content.onBottomInsetChanging = { _, _ -> holdVisibleLines() }
         ViewCompat.requestApplyInsets(root)
     }
 
-    private var holding = false
+    // Capture the actual height change. Insets may be dispatched before the
+    // field is measured or coalesced across multiple animation frames.
+    private var heldBottom: Int? = null
+    private var heldCursor = -1
+    private var keepCursorVisible = false
 
-    // The field scrolls its own text. Capture before the keyboard resizes it,
-    // then settle after TextView has performed its normal focus scrolling.
-    private fun holdVisibleLines() {
-        val before = layout ?: return
-        if (holding || height == 0) return
-        val viewport = height - totalPaddingTop - totalPaddingBottom
-        if (viewport <= 0) return
-        val bottom = KeyboardPositionHold.visibleBottom(scrollY, viewport, 0)
-        val oldWidth = width
-        val oldHeight = height
-        val cursor = selectionEnd
-        val line = before.getLineForOffset(cursor.coerceIn(0, before.text.length))
-        val visibleCursor = isFocused && cursor >= 0 &&
-            before.getLineTop(line) < bottom && before.getLineBottom(line) > scrollY
-        holding = true
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        super.onLayout(changed, left, top, right, bottom)
+        val anchor = heldBottom ?: return
+        heldBottom = null
+        val cursor = heldCursor
+        val visible = keepCursorVisible
+        // Register after TextView has scheduled its own scroll-to-focus pass.
         doOnPreDraw {
-            holding = false
             val lines = layout ?: return@doOnPreDraw
             val available = height - totalPaddingTop - totalPaddingBottom
-            if (width != oldWidth || height == oldHeight || available <= 0 || cursor != selectionEnd) return@doOnPreDraw
-            var y = KeyboardPositionHold.heldScrollY(bottom, available, 0)
-            if (visibleCursor && isFocused) {
+            if (available <= 0 || cursor != selectionEnd) return@doOnPreDraw
+            var y = KeyboardPositionHold.heldScrollY(anchor, available, 0)
+            if (visible && isFocused) {
                 val active = lines.getLineForOffset(cursor.coerceIn(0, length()))
                 y = KeyboardPositionHold.keepInView(y, lines.getLineTop(active), lines.getLineBottom(active), available)
             }
@@ -64,14 +57,21 @@ class DocumentField(context: Context, attrs: AttributeSet) : AppCompatEditText(c
         }
     }
 
-    override fun onDetachedFromWindow() {
-        holding = false
-        super.onDetachedFromWindow()
-    }
-
     private val spacing by lazy { ParagraphSpacing(this) }
     internal fun changed(start: Int, end: Int) = spacing.changed(start, end)
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        val lines = layout
+        val oldViewport = oldh - totalPaddingTop - totalPaddingBottom
+        heldBottom = null
+        if (w == oldw && oldViewport > 0 && h > 0 && lines != null) {
+            val anchor = KeyboardPositionHold.visibleBottom(scrollY, oldViewport, 0)
+            val cursor = selectionEnd
+            val line = lines.getLineForOffset(cursor.coerceIn(0, lines.text.length))
+            heldBottom = anchor
+            heldCursor = cursor
+            keepCursorVisible = isFocused && cursor >= 0 &&
+                lines.getLineTop(line) < anchor && lines.getLineBottom(line) > scrollY
+        }
         super.onSizeChanged(w, h, oldw, oldh)
         if (w != oldw && w > 0) changed(0, length())
     }
