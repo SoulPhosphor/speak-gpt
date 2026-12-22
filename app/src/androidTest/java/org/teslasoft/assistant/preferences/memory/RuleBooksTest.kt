@@ -17,6 +17,14 @@ import org.junit.runner.RunWith
 import org.teslasoft.assistant.preferences.models.ModelIdentity
 import org.teslasoft.assistant.preferences.models.ModelIdentityCodec
 
+/** Fixtures start from the current schema. Remove child rows before their parent table. */
+internal fun net.zetetic.database.sqlcipher.SQLiteDatabase.removeRuleBooksForUpgradeTest(): Int {
+    val current = version
+    execSQL("DROP TABLE rule_book_members")
+    execSQL("DROP TABLE rule_books")
+    return current
+}
+
 @RunWith(AndroidJUnit4::class)
 class RuleBooksTest {
     private fun awaitEditor(scenario: ActivityScenario<ModelRuleEditorActivity>) {
@@ -105,6 +113,43 @@ class RuleBooksTest {
                 assertEquals("Gemini Corrections", activity.findViewById<EditText>(R.id.field_rule_text).text.toString())
                 assertEquals(1, activity.findViewById<android.view.ViewGroup>(R.id.chips_tags).childCount)
             }
+        }
+    }
+
+    @Test fun version41UpgradePreservesRulesAndClearsLegacyDraftTargets() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = MemoryStore.newId("test_books_upgrade_")
+        fun open() = MemoryStore.openForTest(context, name, "upgrade-key".toByteArray())
+        try {
+            val before = open()
+            try {
+                val db = before.writableDatabase
+                db.removeRuleBooksForUpgradeTest()
+                for (status in listOf("active", "draft")) {
+                    db.execSQL("INSERT INTO model_rules(rule_id,text,status,model_targets_json,created_at) VALUES(?,?,?,?,?)",
+                        arrayOf(status, "Preserve this rule", status,
+                            ModelIdentityCodec.encode(listOf(ModelIdentity("endpoint", "model"))), MemoryStore.nowIso()))
+                }
+                db.version = 41
+            } finally {
+                before.close()
+            }
+            val after = open()
+            try {
+                assertTrue(after.ruleBooks.all().isEmpty())
+                assertEquals("Preserve this rule", after.getModelRule("draft")?.text)
+                assertEquals("[]", after.getModelRule("draft")?.modelTargetsJson)
+                fun matching() = after.getActiveModelRulesForModel("endpoint", "model").map { it.ruleId }.toSet()
+                assertEquals(setOf("active"), matching())
+                val book = after.ruleBooks.save(null, "Corrections", emptyList())
+                after.ruleBooks.assign(book, listOf(ModelIdentity("endpoint", "model")))
+                after.ruleBooks.add(book, listOf("draft"))
+                assertEquals(setOf("active", "draft"), matching())
+            } finally {
+                after.close()
+            }
+        } finally {
+            context.deleteDatabase(name)
         }
     }
 

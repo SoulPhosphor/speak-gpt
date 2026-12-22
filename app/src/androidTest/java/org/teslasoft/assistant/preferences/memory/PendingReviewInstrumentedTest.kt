@@ -251,11 +251,12 @@ class PendingReviewInstrumentedTest {
         val triggers=db.rawQuery("SELECT name FROM sqlite_master WHERE type='trigger' AND name LIKE 'review_%'",emptyArray<String>()).use { c -> buildList { while(c.moveToNext())add(c.getString(0)) } }
         triggers.forEach { db.execSQL("DROP TRIGGER $it") }
         listOf("pending_review_members","pending_review_exclusions","pending_review_pickers","pending_memory_reviews").forEach { db.execSQL("DROP TABLE $it") }
+        val currentVersion = db.removeRuleBooksForUpgradeTest()
         db.version=38
         val name=opened.first { it.first===s }.second;s.close()
         val reopened=MemoryStore.openForTest(context,name,"review-test-key".toByteArray()).also { opened.add(it to name) }
         assertEquals("Original original",reopened.getMemory("original")!!.content)
-        assertEquals(41,reopened.readableDatabase.version);assertTrue(PendingReviewStorage(reopened).all().isEmpty())
+        assertEquals(currentVersion, reopened.readableDatabase.version);assertTrue(PendingReviewStorage(reopened).all().isEmpty())
     }
     @Test fun aDerivedHintChangedDuringConfirmationIsValidatedFromTheActualCommitRecord() {
         val s=store();val p=record("p","draft").copy(embeddingText="small document")
@@ -316,10 +317,11 @@ class PendingReviewInstrumentedTest {
         db.execSQL("ALTER TABLE memory_sources RENAME TO memory_sources_new")
         db.execSQL("CREATE TABLE memory_sources AS SELECT source_id,memory_id,kind,chat_id,message_id,speaker,speaker_name,speaker_profile_kind,speaker_profile_id,glamour_id,glamour_name,stated_at,attached_at,attached_by FROM memory_sources_new")
         db.execSQL("DROP TABLE memory_sources_new")
+        val currentVersion = db.removeRuleBooksForUpgradeTest()
         db.version=39
         val name=opened.first { it.first===s }.second;s.close()
         val reopened=MemoryStore.openForTest(context,name,"review-test-key".toByteArray()).also { opened.add(it to name) }
-        assertEquals(41,reopened.readableDatabase.version)
+        assertEquals(currentVersion, reopened.readableDatabase.version)
         assertEquals(listOf(before),reopened.memorySources("hand-entry"))
         assertEquals("Original hand-entry",reopened.getMemory("hand-entry")!!.content)
         val generated=reopened.memorySources("older-generated").single()

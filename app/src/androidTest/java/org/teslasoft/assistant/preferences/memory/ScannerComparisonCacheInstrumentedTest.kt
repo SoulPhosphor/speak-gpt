@@ -97,6 +97,7 @@ class ScannerComparisonCacheInstrumentedTest {
         val prior = listOf("m-active", "m-pending", "m-archived").map { before.getMemory(it) }
         before.writableDatabase.execSQL("DROP TABLE ${ScannerComparisonCache.FILED_TABLE}")
         before.writableDatabase.execSQL("DROP TABLE ${ScannerComparisonCache.DRAFT_TABLE}")
+        val currentVersion = before.writableDatabase.removeRuleBooksForUpgradeTest()
         before.writableDatabase.version = 37
         before.close()
 
@@ -110,7 +111,8 @@ class ScannerComparisonCacheInstrumentedTest {
         val migration = after.readableDatabase.rawQuery(
             "SELECT value FROM meta WHERE key = 'db_migration'", null
         ).use { it.moveToFirst(); it.getString(0) }
-        assertEquals("41", migration)
+        assertEquals(currentVersion.toString(), migration)
+        assertTrue(after.ruleBooks.all().isEmpty())
     }
 
     @Test
