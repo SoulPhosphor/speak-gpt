@@ -18,7 +18,7 @@ internal fun TextView.matchChatHandleSize() {
     val reference = textSelectHandleLeft ?: textSelectHandleRight ?: return
     val target = reference.paintedBounds() ?: return
     val dot = original.paintedBounds() ?: return
-    textSelectHandle = object : DrawableWrapper(original) {
+    setTextSelectHandle(object : DrawableWrapper(original) {
         override fun draw(canvas: Canvas) {
             val box = bounds
             if (box.isEmpty) return
@@ -34,7 +34,7 @@ internal fun TextView.matchChatHandleSize() {
                 canvas.restoreToCount(saved)
             }
         }
-    }
+    })
 }
 
 internal fun Drawable.paintedBounds(): Rect? {

@@ -20,10 +20,24 @@ import org.teslasoft.assistant.preferences.documents.*
 import org.teslasoft.assistant.ui.util.SaveIconFlash
 import org.teslasoft.assistant.ui.util.ScreenChrome
 
+// Keep the stored bytes separate from the clean editing baseline. Displaying
+// legacy alignment markup must neither dirty the draft nor hide a real write.
+internal class DocumentBaseline(item: DocumentSummary, val stored: String) {
+    val source = if (item.author == DocumentAuthor.MODEL) DocumentMarkdown.modelSource(stored) else stored
+}
+
 internal class DocumentState : ViewModel() {
     lateinit var item: DocumentSummary
     lateinit var draft: DocumentDraft
     var saved = ""
+    private var originalSource: String? = null
+
+    fun loadBaseline(baseline: DocumentBaseline) {
+        saved = baseline.source
+        originalSource = baseline.stored.takeUnless { it == saved }
+        draft = DocumentDraft(saved)
+    }
+
     var pending: PendingTyping? = null
     val typing = TypingHistory()
     val pendingFormats = mutableSetOf<InlineFormat>()
@@ -51,7 +65,8 @@ internal class DocumentState : ViewModel() {
             catch (cancel: CancellationException) { throw cancel }
             catch (_: Exception) { false }
             if (!committed) return@async false
-            if (source != saved) item = item.copy(revision = revision + 1)
+            if (source != (originalSource ?: saved)) item = item.copy(revision = revision + 1)
+            originalSource = null
             saved = source
             if (restore != null && pending == null) draft = DocumentDraft(restore)
             key?.let { DocumentEditing.draft(it, editor, pending != null || draft.source != saved) }
@@ -132,11 +147,10 @@ class DocumentEditorActivity : FragmentActivity() {
             if (!state.ready) {
                 val (item, source) = database { db, owner ->
                     val item = db.list(owner).single { it.id == id }
-                    item to editorSource(item, checkNotNull(db.read(owner, id)))
+                    item to DocumentBaseline(item, checkNotNull(db.read(owner, id)))
                 }
                 state.item = item
-                state.saved = source
-                state.draft = DocumentDraft(source)
+                state.loadBaseline(source)
             }
             view = withContext(Dispatchers.Default) { state.draft.view() }
             if (flush()) paint(state.cursor) else {
@@ -242,7 +256,7 @@ class DocumentEditorActivity : FragmentActivity() {
                     val revision = state.item.revision
                     val updated = database { db, owner ->
                         val item = db.list(owner).single { it.id == id }
-                        item to if (item.revision != revision) editorSource(item, checkNotNull(db.read(owner, id))) else null
+                        item to if (item.revision != revision) DocumentBaseline(item, checkNotNull(db.read(owner, id))) else null
                     }
                     if (key in DocumentEditing.busy.value || state.item.revision != revision) return@collect
                     val source = updated.second
@@ -254,8 +268,7 @@ class DocumentEditorActivity : FragmentActivity() {
                         if (source != null) {
                             pause(true)
                             val cursor = field.selectionEnd
-                            state.saved = source
-                            state.draft = DocumentDraft(source)
+                            state.loadBaseline(source)
                             state.typing.clear()
                             pendingFormats.clear()
                             paint(cursor)
@@ -296,11 +309,6 @@ class DocumentEditorActivity : FragmentActivity() {
 
     private suspend fun <T : Any> database(block: (EditableDocumentStore, String) -> T): T =
         withContext(Dispatchers.IO) { checkNotNull(LocalDocuments.withChat(applicationContext, chat, block)) }
-
-    // Older model drafts can contain unbraced alignment suffixes. Resolve
-    // these for the editor without rewriting storage just by opening a page.
-    private fun editorSource(item: DocumentSummary, source: String): String =
-        if (item.author == DocumentAuthor.MODEL) DocumentMarkdown.modelSource(source) else source
 
     private fun header() {
         title = state.item.title

@@ -38,6 +38,29 @@ class EditableDocumentStoreTest {
     private val name = "documents-test-${System.nanoTime()}.db"
     private fun open() = EditableDocumentStore(context, "test-key".toByteArray(), name)
 
+    @Test fun savingNormalizedModelTextThenEditingUsesCommittedRevision() = kotlinx.coroutines.runBlocking {
+        open().use { db ->
+            val raw = "Text .center"
+            val item = (db.create("a", raw, DocumentAuthor.MODEL) as DocumentCreation.Saved).document
+            val state = org.teslasoft.assistant.ui.activities.DocumentState()
+            state.item = item
+            state.loadBaseline(org.teslasoft.assistant.ui.activities.DocumentBaseline(item, raw))
+            assertEquals("Text {.center}", state.draft.source)
+            assertEquals(state.saved, state.draft.source)
+            val scope = this
+            suspend fun saveDraft() = state.save(null, scope) { revision, source ->
+                db.save("a", item.id, revision, source)
+            }
+            assertTrue(saveDraft())
+            assertEquals(item.revision + 1, state.item.revision)
+            assertTrue(saveDraft())
+            assertEquals(item.revision + 1, state.item.revision)
+            state.draft = DocumentDraft("Edited {.center}")
+            assertTrue(saveDraft())
+            assertEquals("Edited {.center}", db.read("a", item.id))
+        }
+    }
+
     @After fun cleanup() {
         context.deleteDatabase(name)
     }
