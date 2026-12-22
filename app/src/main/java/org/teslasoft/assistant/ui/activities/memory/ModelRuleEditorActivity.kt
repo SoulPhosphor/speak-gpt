@@ -74,6 +74,9 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
 
     private var ruleId: String? = null
     private var existing: ModelRuleRecord? = null
+    private val saving by lazy {
+        androidx.lifecycle.ViewModelProvider(this)[RuleEditorSave::class.java]
+    }
     private var ready = false
     private var restoredEditor: Bundle? = null
     private var pendingTarget: ModelIdentity? = null
@@ -179,6 +182,20 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
         refreshSize()
         renderModelTargets()
 
+        saving.completion.observe(this) { outcome ->
+            if (outcome == null || isFinishing || isDestroyed || isChangingConfigurations) return@observe
+            if (outcome.error != null) {
+                saving.allowRetry()
+                btnSave?.isEnabled = ready
+                btnSave?.let { SaveIconFlash.flashError(it) }
+                notice(getString(R.string.mem_edit_op_failed, outcome.error))
+            } else {
+                btnSave?.let { SaveIconFlash.flash(it) }
+                if (metadata && bookId == null) startActivity(android.content.Intent(this,
+                    ModelRulesActivity::class.java).putExtra("bookId", outcome.id).putExtra("chatId", chatId))
+                finish()
+            }
+        }
         loadEverything()
     }
 
@@ -255,7 +272,7 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
     private fun finishLoading() {
         initialSnapshot = snapshot()
         ready = true
-        btnSave?.isEnabled = true
+        btnSave?.isEnabled = !saving.pending
         restoredEditor?.let { state ->
             fieldText?.setText(state.getString("text"))
             fieldTagInput?.setText(state.getString("pendingTag"), false)
@@ -375,6 +392,7 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
     ).joinToString("\u0001")
 
     private fun attemptExit() {
+        if (saving.pending) return
         if (ready && snapshot() != initialSnapshot) {
             DiscardChangesDialog.show(this) { finish() }
         } else {
@@ -426,6 +444,7 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
     }
 
     private fun save() {
+        if (saving.pending) return
         if (!ready) return notice(R.string.mem_edit_still_loading)
         if (metadata || assignments) {
             val title = fieldText?.text.toString().trim()
@@ -434,16 +453,13 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
             val tags = bookTags.toList()
             val models = targets.toList()
             btnSave?.isEnabled = false
-            runOffThread(onFailure = { btnSave?.isEnabled = true }) {
-                val books = MemoryStore.getInstance(this).ruleBooks
-                val id = if (metadata) books.save(bookId, title, tags)
-                    else requireNotNull(bookId).also { books.assign(it, models) }
-                runOnUiThread {
-                    btnSave?.let { SaveIconFlash.flash(it) }
-                    if (metadata && bookId == null) startActivity(android.content.Intent(this,
-                        ModelRulesActivity::class.java).putExtra("bookId", id).putExtra("chatId", chatId))
-                    finish()
-                }
+            val app = applicationContext
+            val key = bookId
+            val editingTitle = metadata
+            saving.submit {
+                val books = MemoryStore.getInstance(app).ruleBooks
+                if (editingTitle) books.save(key, title, tags)
+                else requireNotNull(key).also { books.assign(it, models) }
             }
             return
         }
@@ -452,15 +468,17 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
     }
 
     private fun saveAfterTagFlush() {
-        if (!validateRule() || btnSave?.isEnabled == false) return
+        if (isDestroyed || isFinishing || saving.pending || !validateRule() || btnSave?.isEnabled == false) return
         btnSave?.isEnabled = false
         val text = fieldText?.text.toString().trim()
         val targetsJson = ModelIdentityCodec.encode(targets)
         val tagIds = tagChips?.selectedTagIds() ?: emptyList()
 
-        runOffThread(onFailure = { btnSave?.isEnabled = true; btnSave?.let { SaveIconFlash.flashError(it) } }) {
-            val store = MemoryStore.getInstance(this)
-            val prior = existing ?: ruleId?.let { store.getModelRule(it) }
+        val app = applicationContext
+        val parentBook = bookId
+        val prior = existing
+        saving.submit {
+            val store = MemoryStore.getInstance(app)
             val id = prior?.ruleId ?: MemoryStore.newId("mr_")
             val record = if (prior == null) {
                 ModelRuleRecord(
@@ -484,21 +502,17 @@ class ModelRuleEditorActivity : SettingsPageActivity() {
                     updatedAt = MemoryStore.nowIso()
                 )
             }
-            store.ruleBooks.saveRule(record, tagIds, bookId)
-            runOnUiThread {
-                btnSave?.let { SaveIconFlash.flash(it) }
-                finish()
-            }
+            store.ruleBooks.saveRule(record, tagIds, parentBook)
+            id
         }
     }
 
-    private fun runOffThread(onFailure: (() -> Unit)? = null, work: () -> Unit) {
+    private fun runOffThread(work: () -> Unit) {
         Thread {
             try {
                 work()
             } catch (e: Exception) {
                 runOnUiThread {
-                    onFailure?.invoke()
                     if (!isDestroyed && !isFinishing)
                         notice(getString(R.string.mem_edit_op_failed, e.message ?: e.javaClass.simpleName))
                 }

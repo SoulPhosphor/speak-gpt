@@ -1,5 +1,6 @@
 package org.teslasoft.assistant.preferences.memory
 
+import org.teslasoft.assistant.ui.activities.memory.RuleEditorSave
 import android.content.Context
 import android.view.View
 import android.widget.EditText
@@ -27,6 +28,40 @@ class RuleBooksTest {
             android.os.SystemClock.sleep(50)
         }
         fail("Book editor did not finish loading")
+    }
+
+    @Test fun inFlightSaveSurvivesRotationAndRejectsDuplicateWrites() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val intent = android.content.Intent(context, ModelRuleEditorActivity::class.java).putExtra("metadata", true)
+        val release = java.util.concurrent.CountDownLatch(1)
+        val writes = java.util.concurrent.atomic.AtomicInteger()
+        val delivered = java.util.concurrent.CountDownLatch(1)
+        ActivityScenario.launch<ModelRuleEditorActivity>(intent).use { scenario ->
+            awaitEditor(scenario)
+            try {
+                scenario.onActivity { editor ->
+                    androidx.lifecycle.ViewModelProvider(editor)[RuleEditorSave::class.java].submit {
+                        writes.incrementAndGet()
+                        check(release.await(30, java.util.concurrent.TimeUnit.SECONDS))
+                        error("test write stopped")
+                    }
+                }
+                scenario.recreate()
+                scenario.onActivity { editor ->
+                    val save = androidx.lifecycle.ViewModelProvider(editor)[RuleEditorSave::class.java]
+                    assertTrue(save.pending)
+                    assertFalse(editor.findViewById<View>(R.id.btn_rule_save).isEnabled)
+                    save.submit { writes.incrementAndGet(); "duplicate" }
+                    save.completion.observe(editor) {
+                        if (!save.pending) delivered.countDown()
+                    }
+                }
+            } finally {
+                release.countDown()
+            }
+            assertTrue(delivered.await(10, java.util.concurrent.TimeUnit.SECONDS))
+            assertEquals(1, writes.get())
+        }
     }
 
     @Test fun rulesAndBookControlsInflate() {
