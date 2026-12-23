@@ -403,6 +403,7 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
         // restores exactly what that regeneration produced.
         internal val VARIANT_FIELDS = listOf(
             "message",
+            "document_saved_id",
             KEY_MESSAGE_MODEL,
             KEY_MESSAGE_PROVIDER,
             KEY_MESSAGE_TOKENS,
