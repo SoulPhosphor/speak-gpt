@@ -162,7 +162,7 @@ class ChatOutlineActivity : FragmentActivity() {
         fieldTags?.isSaveEnabled = false
         fieldOutline?.isSaveEnabled = false
 
-        ScreenChrome.apply(this, actionBar, btnBack, btnDeleteAll, btnSave)
+        ScreenChrome.apply(this, actionBar, btnBack, findViewById(R.id.btn_outline_settings), btnDeleteAll, btnSave)
         ScreenChrome.fitSystemBarsAndKeyboard(findViewById(R.id.root), actionBar, findViewById(R.id.scroll))
 
         findViewById<TextView>(R.id.text_chat_title)?.text =
@@ -186,6 +186,9 @@ class ChatOutlineActivity : FragmentActivity() {
 
         btnBack?.setOnClickListener { attemptLeave() }
         btnSave?.setOnClickListener { save() }
+        findViewById<View>(R.id.btn_outline_settings)?.setOnClickListener {
+            startActivity(Intent(this, SummarizerSettingsActivity::class.java))
+        }
         btnDeleteAll?.setOnClickListener { confirmDeleteAll() }
         btnGenerateNew?.setOnClickListener { onGenerateNew() }
         textPrompt?.setOnClickListener { showPromptDropdown() }

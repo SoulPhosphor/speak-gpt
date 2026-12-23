@@ -331,10 +331,11 @@ CHAT OUTLINE INSTRUCTIONS
 
 The outline written so far is shown below, divided into sections. Each section begins with a reference such as S1 or S2, which is not part of the outline. Outline the new messages: add new sections for new topics, and when the new messages add to or change a topic already in the outline, rewrite that section to include it.
 
-Reply with exactly one JSON object and nothing else, in this form:
-{"section_edits": [{"section": "S2", "content": "the complete new text of that section, including its header"}], "new_sections": "markdown for any new topics, or an empty string"}
+The earlier instructions describe the Markdown *inside* the JSON fields. Do not reply with a raw Markdown outline. Reply with exactly one JSON object and nothing else. Its fields are:
+- "section_edits": an array of objects with "section" (an S reference shown below) and "content" (the complete replacement Markdown for that section, including its header).
+- "new_sections": a string of Markdown for new topics, or an empty string.
 
-Name each section at most once. Leave out sections that need no change. Do not include the S references in your text.
+When the outline so far is "None yet.", use an empty section_edits array and put the whole first outline in new_sections. Otherwise, edit only S references actually shown below. Name each section at most once; leave unchanged sections out of section_edits. Do not put S references in the Markdown text. Escape newlines and quotation marks inside JSON strings.
     """.trimIndent()
 
     /** App scaffolding: suggests the Tags line after an outline is made. */
@@ -357,6 +358,10 @@ Reply with only the tags, separated by commas, with no other text.
             sb.append("\n\n").append(ATTACHMENT_RULE)
         }
         sb.append("\n\n").append(OUTLINE_CONTEXT_RULE)
+        sb.append(if (existingOutline.isBlank())
+            "\n\nFirst outline example: {\"section_edits\":[],\"new_sections\":\"## Topic\\n- Detail\"}"
+        else
+            "\n\nExisting section example (only if S1 needs rewriting): {\"section_edits\":[{\"section\":\"S1\",\"content\":\"## Topic\\n- Updated detail\"}],\"new_sections\":\"\"}")
         sb.append("\n\nOutline so far:\n")
         sb.append(OutlineSections.render(existingOutline).ifBlank { "None yet." })
         sb.append("\n\nNew messages to outline:\n")

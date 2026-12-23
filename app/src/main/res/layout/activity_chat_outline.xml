@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Chat Outline screen (owner design, Nov 13 2026). Header: Back, "Chat
-     Outline", Delete Outlines, Save. Content: the chat's full title, the
+     Outline", Summarizer Settings, Delete Outlines, Save. Content: the chat's full title, the
      Outline Prompt dropdown and gear, Generate New Outline, the run status,
      the Tags line, then one tab per outline above a frame showing it as markdown (or
      its raw text while Edit is on). Every appearance comes from shared
@@ -23,7 +23,16 @@
             android:id="@+id/activity_title"
             style="@style/Widget.App.ActionBar.Title.NearBack"
             android:text="@string/chat_outline_title"
-            app:layout_constraintEnd_toStartOf="@+id/btn_delete_outlines" />
+            app:layout_constraintEnd_toStartOf="@+id/btn_outline_settings" />
+
+        <ImageButton
+            android:id="@+id/btn_outline_settings"
+            style="@style/Widget.App.ActionBar.ChainedButton"
+            android:contentDescription="@string/title_summarizer_settings"
+            android:src="@drawable/ic_settings"
+            android:tooltipText="@string/title_summarizer_settings"
+            app:layout_constraintEnd_toStartOf="@+id/btn_delete_outlines"
+            app:srcCompat="@drawable/ic_settings" />
 
         <ImageButton
             android:id="@+id/btn_delete_outlines"

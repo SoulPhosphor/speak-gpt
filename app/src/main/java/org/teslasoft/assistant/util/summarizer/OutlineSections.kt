@@ -35,6 +35,14 @@ import org.teslasoft.assistant.util.edits.ReferencedEdits
  */
 object OutlineSections {
 
+    /** Safe diagnostics: no model text or section contents leave the parser. */
+    enum class Failure {
+        NO_JSON_OBJECT, MALFORMED_JSON, MISSING_FIELDS, INVALID_EDITS,
+        INVALID_NEW_SECTIONS, UNKNOWN_SECTION, DUPLICATE_SECTION, EMPTY_SECTION, INVALID_SECTION
+    }
+
+    data class ApplyResult(val outline: String?, val failure: Failure?)
+
     private const val PREFIX = "S"
     private const val KEY_EDITS = "section_edits"
     private const val KEY_SECTION = "section"
@@ -99,32 +107,47 @@ object OutlineSections {
      * [outline] with [reply]'s edits and new sections applied, or null when
      * the reply cannot be applied safely.
      */
-    fun apply(outline: String, reply: String): String? {
-        val json = try {
-            JSONObject(ReferencedEdits.jsonObjectIn(reply))
+    fun apply(outline: String, reply: String): String? = inspect(outline, reply).outline
+
+    fun inspect(outline: String, reply: String): ApplyResult {
+        val objectText = try {
+            ReferencedEdits.jsonObjectIn(reply)
         } catch (_: Exception) {
-            return null
+            return ApplyResult(null, Failure.NO_JSON_OBJECT)
+        }
+        val json = try {
+            JSONObject(objectText)
+        } catch (_: Exception) {
+            return ApplyResult(null, Failure.MALFORMED_JSON)
         }
         // A reply with neither field is not an answer in this form.
-        if (!json.has(KEY_EDITS) && !json.has(KEY_NEW)) return null
-        val edits = readEdits(json) ?: return null
+        if (!json.has(KEY_EDITS) && !json.has(KEY_NEW)) return ApplyResult(null, Failure.MISSING_FIELDS)
+        val edits = readEdits(json) ?: return ApplyResult(null, Failure.INVALID_EDITS)
         val added = when (val value = json.opt(KEY_NEW)) {
             null, JSONObject.NULL -> ""
             is String -> value.trim()
-            else -> return null
+            else -> return ApplyResult(null, Failure.INVALID_NEW_SECTIONS)
         }
 
         val sections = split(outline)
         val exposed = sections.indices.associateBy { "$PREFIX${it + 1}" }
         val result = ReferencedEdits.validate(edits, emptyList(), exposed, sections.indices.toSet())
-        if (result.failed.isNotEmpty()) return null
+        if (result.failed.isNotEmpty()) {
+            val reason = when (result.problems.first()) {
+                is ReferencedEdits.Problem.Unknown -> Failure.UNKNOWN_SECTION
+                is ReferencedEdits.Problem.Conflict -> Failure.DUPLICATE_SECTION
+                is ReferencedEdits.Problem.NoContent -> Failure.EMPTY_SECTION
+                else -> Failure.INVALID_SECTION
+            }
+            return ApplyResult(null, reason)
+        }
 
         val updated = sections.toMutableList()
         result.valid.forEach { op ->
             if (op is ReferencedEdits.Accepted.Edit) updated[op.ids.single()] = op.edit.content
         }
         if (added.isNotEmpty()) updated.add(added)
-        return join(updated)
+        return ApplyResult(join(updated), null)
     }
 
     /** The section edits, or null when the field is malformed. */
