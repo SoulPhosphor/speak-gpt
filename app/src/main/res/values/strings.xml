@@ -1122,13 +1122,17 @@
     <string name="provider_value_not_reported">Not Reported</string>
     <!-- Voice-list details for a response that arrived but gave no usable voices
          (owner ruling, Sep 23 2026). Not a provider-error state, so no Provider Error line. -->
-    <string name="provider_function_voice_list">Voice list request</string>
+    <string name="provider_function_voice_list">Voice List Request</string>
     <string name="provider_http_status_line">HTTP Status: %1$s</string>
     <string name="provider_voice_results_none">Voice Results: 0 compatible voices</string>
     <string name="provider_parsing_result_unreadable">Parsing Result: Voice data returned but could not be read</string>
     <string name="provider_parsing_error_line">Parsing Error: %1$s</string>
     <string name="provider_raw_response_line">Raw Provider Response: %1$s</string>
     <string name="provider_function_chat">Chat</string>
+    <string name="provider_function_titling">Titling</string>
+    <string name="provider_function_memory_scanner">Memory Scanner</string>
+    <string name="provider_function_compaction">Compaction</string>
+    <string name="provider_function_summarizing">Summarizing</string>
     <!-- Function line for a failed document or image summary; %1$s is the file type, e.g. JPEG. -->
     <string name="provider_function_summarize_file">Summarize %1$s</string>
     <string name="provider_function_summarize_image_prompt">Summarize Image Prompt</string>

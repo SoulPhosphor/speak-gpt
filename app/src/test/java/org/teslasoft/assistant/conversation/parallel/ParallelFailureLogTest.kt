@@ -15,9 +15,6 @@ import org.teslasoft.assistant.conversation.responsegroups.ResponseGroupTarget
 import org.teslasoft.assistant.conversation.responsegroups.ResponseModelAssignment
 import org.teslasoft.assistant.preferences.MessageCompletionState
 import org.teslasoft.assistant.usage.ProviderUsageAttempt
-import org.teslasoft.assistant.util.GenerationErrorClassifier
-import org.teslasoft.assistant.util.chatMessage
-import org.teslasoft.assistant.util.providerLimitMessage
 import java.io.IOException
 
 /** A Parallel Responses request's ending goes to the same logs, with the same entries, as a regular reply's. */
@@ -51,7 +48,7 @@ class ParallelFailureLogTest {
         finishObservation()
     }
 
-    @Test fun aRateLimitIsAGenErrorInTheErrorLogAndAProviderFailureWhenThatLogIsOn() = runBlocking {
+    @Test fun aRateLimitIsOnlyAProviderFailureWhenThatLogIsOn() = runBlocking {
         val record = Record()
         val usage = rateLimited()
         val failure = ParallelTransportFailure("http_error")
@@ -60,17 +57,7 @@ class ParallelFailureLogTest {
         assertNotNull(shown)
         assertTrue(shown!!, shown.contains("Rate limit exceeded: free-models-per-min."))
 
-        val (tag, text) = record.errors.single()
-        assertEquals("GenError", tag)
-        val expected = GenerationErrorClassifier.classify(failure, usage.diagnosticSnapshot())
-        assertTrue(text, text.startsWith(expected.providerLimitMessage(app, forErrorLog = true)
-            ?: expected.chatMessage(app, forErrorLog = true)))
-        assertTrue(text, text.contains("Application Classification: ${expected.code.code}\n"))
-        assertTrue(text, text.contains("Base URL: $baseUrl\n"))
-        assertTrue(text, text.contains("Model: $model\n"))
-        assertTrue(text, text.contains("Voice: inactive\nTrigger: message\n"))
-        assertTrue(text, text.contains("Outer HTTP Status: 429\n"))
-        assertTrue(text, text.contains("Provider Message: Rate limit exceeded: free-models-per-min."))
+        assertTrue(record.errors.isEmpty())
 
         val provider = record.providerFailures.single()
         assertEquals(model, provider.model)
@@ -80,12 +67,29 @@ class ParallelFailureLogTest {
         assertEquals(usage.attemptId, provider.attemptId)
     }
 
-    @Test fun withTheProviderFailureLogOffOnlyTheErrorLogEntryIsWritten() = runBlocking {
+    @Test fun withProviderFailureLoggingOffProviderErrorsAreNotRerouted() = runBlocking {
         val record = Record()
         log(record, logChatFailures = false).ended(request(rateLimited()), MessageCompletionState.FAILED,
             "http_error", ParallelTransportFailure("http_error"))
-        assertEquals(listOf("GenError"), record.errors.map { it.first })
+        assertTrue(record.errors.isEmpty())
         assertTrue(record.providerFailures.isEmpty())
+    }
+
+    @Test fun upstream503OnlyGoesToProviderFailureLogWithChatFunction() = runBlocking {
+        val record = Record()
+        val usage = ProviderUsageAttempt(model, "Not Reported", baseUrl).apply {
+            beginObservation(503)
+            noteHttpResponse(503, """{"error":{"code":503,"message":"Service temporarily overloaded","metadata":{"provider_name":"Example Provider"}}}""")
+            finishObservation()
+        }
+        val shown = log(record, true).ended(request(usage), MessageCompletionState.FAILED,
+            "http_error", ParallelTransportFailure("http_error"))
+        assertTrue(shown.orEmpty().contains("Service temporarily overloaded"))
+        assertTrue(record.errors.isEmpty())
+        val entry = record.providerFailures.single()
+        assertEquals("Chat", entry.function)
+        assertEquals(503, entry.outerHttpStatus)
+        assertEquals("Example Provider", entry.modelServiceProvider)
     }
 
     @Test fun aFailureThatNeverReachedTheProviderIsNotAProviderFailureAndKeepsItsCause() = runBlocking {

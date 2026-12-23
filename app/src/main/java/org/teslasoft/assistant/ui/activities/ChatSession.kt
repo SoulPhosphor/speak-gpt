@@ -7676,8 +7676,8 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             // Classification, the Error Log entry, the Response Lifecycle entry,
             // usage and the Provider Failure Log are the reply's (ReplyRun), so a
             // reply that fails with no screen open records them the same way.
-            val failure = replyRun.recordFailure(e) { genError, providerEvidence ->
-                logGenerationError(genError, e, "message", failureDiagnostics, providerEvidence)
+            val failure = replyRun.recordFailure(e) { genError, providerEvidence, writeErrorLog ->
+                logGenerationError(genError, e, "message", failureDiagnostics, providerEvidence, writeErrorLog)
             }
             val genError = failure.genError
             val response = failure.text
@@ -7848,13 +7848,14 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         e: Throwable,
         trigger: String,
         failureSnapshot: org.teslasoft.assistant.util.GenerationFailureSnapshot? = null,
-        providerEvidence: ProviderDiagnosticSnapshot? = null
+        providerEvidence: ProviderDiagnosticSnapshot? = null,
+        writeErrorLog: Boolean = true
     ) {
         val voiceLive = org.teslasoft.assistant.util.resolveFailureVoiceState(
             failureSnapshot,
             isVoiceLive()
         )
-        replyRun.logGenerationError(
+        if (writeErrorLog) replyRun.logGenerationError(
             result, e, trigger, failureSnapshot, providerEvidence, voiceLive,
             voiceContext = if (voiceLive) compactVoiceContext() else null
         )
@@ -8869,7 +8870,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        logAuxiliaryProviderFailure(e, titleModel, "Chat Title")
+                        logAuxiliaryProviderFailure(e, titleModel, getString(R.string.provider_function_titling))
                         logVoiceEvent("auto-name request failed (attempt $autoNameAttempts of $AUTO_NAME_MAX_ATTEMPTS); a later turn retries")
                         null
                     }
