@@ -42,8 +42,8 @@ class AutoTitleSendGateTest {
         var sent = 0
         gate.begin(reply)
         assertTrue(gate.attachRequest(title))
+        assertTrue(gate.deferSend { error("Superseded send") })
         assertTrue(gate.deferSend { sent++ })
-        assertTrue(gate.deferSend { error("Duplicate send") })
         assertTrue(title.isCancelled)
         assertTrue(reply.isActive)
         assertEquals(0, sent)
@@ -72,6 +72,42 @@ class AutoTitleSendGateTest {
         gate.finish(reply)?.invoke()
         assertTrue(sent)
         reply.complete()
+    }
+
+    @Test fun retirementReleasesGateBeforeOldReplyFinishesAndCannotStealNewOwner() {
+        val gate = AutoTitleSendGate()
+        val retired = Job()
+        val oldRequest = Job(retired)
+        gate.begin(retired)
+        assertTrue(gate.attachRequest(oldRequest))
+        assertTrue(gate.deferSend { error("Retired send must not run") })
+        gate.retire(retired)
+        assertFalse(gate.deferSend { error("New send must not be queued on retired owner") })
+        assertTrue(oldRequest.isCancelled)
+
+        val fresh = Job()
+        val freshRequest = Job(fresh)
+        gate.begin(fresh)
+        assertTrue(gate.attachRequest(freshRequest))
+        gate.detachRequest(oldRequest)
+        assertNull(gate.finish(retired))
+        gate.retire(retired)
+        var sent = false
+        assertTrue(gate.deferSend { sent = true })
+        assertTrue(freshRequest.isCancelled)
+        gate.finish(fresh)?.invoke()
+        assertTrue(sent)
+        retired.cancel()
+        fresh.complete()
+    }
+
+    @Test fun cancelledOwnerCannotCaptureAnotherSendBeforeFinalization() {
+        val gate = AutoTitleSendGate()
+        val owner = Job()
+        gate.begin(owner)
+        owner.cancel()
+        assertFalse(gate.deferSend { error("Cancelled owner cannot accept send") })
+        assertNull(gate.finish(owner))
     }
 
     @Test fun completedTitleWithoutQueuedSendLeavesNothingToReplay() {

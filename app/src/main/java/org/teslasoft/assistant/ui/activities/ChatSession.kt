@@ -8875,6 +8875,8 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                         null
                     }
                 }
+                currentCoroutineContext().ensureActive()
+                if (turnFence.isStale()) throw CancellationException("Retired by message deletion")
                 if (autoTitleSendGate.sendQueued && newChatName.isNullOrBlank()) return
 
                 // Owner ruling (Oct 12 2026): once the chat's own model has
@@ -8884,8 +8886,12 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 val lastMainAttempt = autoNameAttempts >= AUTO_NAME_MAX_ATTEMPTS
                 val selectionCurrent = preferences?.getUseSummarizerForTitles() == useSummarizerForTitles
                 val renamed = selectionCurrent && !newChatName.isNullOrBlank() && applyAutoName(newChatName, placeholderName)
+                currentCoroutineContext().ensureActive()
+                if (turnFence.isStale()) throw CancellationException("Retired by message deletion")
                 if (!renamed && !autoTitleSendGate.sendQueued && !useSummarizerForTitles && selectionCurrent && lastMainAttempt && !isFinishing && !isDestroyed) {
                     val backupName = autoTitleSendGate.runRequest { summarizerChatTitle(m) }
+                    currentCoroutineContext().ensureActive()
+                    if (turnFence.isStale()) throw CancellationException("Retired by message deletion")
                     if (!autoTitleSendGate.sendQueued && preferences?.getUseSummarizerForTitles() == false && !backupName.isNullOrBlank() && backupName != newChatName) {
                         applyAutoName(backupName, placeholderName)
                     }
@@ -9152,9 +9158,11 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             onSpeechResultsScope?.coroutineContext?.get(kotlinx.coroutines.Job),
             replyJob
         ).distinct()
+        val retiredReplyJob = replyJob
         replyJob = null
         val imageJob = if (chatId.isNotBlank()) ImageGenerationJobRegistry.activeJob(chatId) else null
         turnFence.retire()
+        retiredReplyJob?.let(autoTitleSendGate::retire)
         generationJobs.forEach { it.cancel() }
         stopReadback()
         val confirmation = pendingImageConfirmation

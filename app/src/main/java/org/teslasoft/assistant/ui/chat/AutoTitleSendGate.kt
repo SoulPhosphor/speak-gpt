@@ -23,16 +23,20 @@ internal class AutoTitleSendGate {
     }
 
     suspend fun runRequest(block: suspend () -> String?): String? = coroutineScope {
+        val requestOwner = checkNotNull(owner)
         val work = async(start = CoroutineStart.LAZY) { block() }
         if (!attachRequest(work)) {
             work.cancel()
             return@coroutineScope null
         }
         try {
-            work.await()
+            val result = work.await()
+            currentCoroutineContext().ensureActive()
+            if (owner !== requestOwner) throw CancellationException("Title owner retired")
+            result
         } catch (cancel: CancellationException) {
             currentCoroutineContext().ensureActive()
-            if (!sendQueued) throw cancel
+            if (owner !== requestOwner || !sendQueued) throw cancel
             null
         } finally {
             detachRequest(work)
@@ -51,12 +55,25 @@ internal class AutoTitleSendGate {
     }
 
     fun deferSend(action: () -> Unit): Boolean {
-        if (owner == null) return false
-        if (!sendQueued) {
-            pending = action
-            request?.cancel()
+        val activeOwner = owner ?: return false
+        if (!activeOwner.isActive) {
+            retire(activeOwner)
+            return false
         }
+        val firstSend = !sendQueued
+        // A second explicit tap may be for edited text; replace the callback,
+        // but do not start another cancellation or duplicate a send.
+        pending = action
+        if (firstSend) request?.cancel()
         return true
+    }
+
+    /** Retirement discards the old turn's queued action before new sends are enabled. */
+    fun retire(owner: Job) {
+        if (this.owner !== owner) return
+        val retiredRequest = request
+        finish(owner)
+        retiredRequest?.cancel()
     }
 
     fun finish(owner: Job): (() -> Unit)? {
