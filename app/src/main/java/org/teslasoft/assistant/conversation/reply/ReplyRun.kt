@@ -348,7 +348,16 @@ internal class ReplyRun(
                   return documentFailure("${calls.joinToString { it.name }} / ${turn.stage}", error)
               }
             if (!documentActive()) throw CancellationException("Reply ended")
-            if (results == null) return documentStatus(R.string.doc_model_saved)
+            if (results == null) {
+                if (documentActive()) host.lastRow()?.takeIf { it["isBot"] == true &&
+                    org.teslasoft.assistant.preferences.MessageIdentity.idOf(it) == replyRowId
+                }?.let { row ->
+                    row["document_saved_id"] = turn.savedDocumentIds.singleOrNull() ?: "*"
+                    host.saveInBackground()
+                    publishText(text)
+                }
+                return documentStatus(R.string.doc_model_saved)
+            }
             val ids = calls.mapIndexed { index, call ->
                 ToolId(call.id?.takeIf { it.isNotBlank() } ?: "document_${request.messages.size}_$index")
             }

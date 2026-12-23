@@ -45,6 +45,8 @@
     <string name="doc_model">Model</string>
     <string name="doc_reattach">Reattach to Chat</string>
     <string name="doc_model_saved">Document saved.</string>
+    <string name="doc_saved_status">Document Saved</string>
+    <string name="doc_saved_multiple_status">Documents Saved</string>
     <string name="doc_interrupted">Couldn’t complete the document action.</string>
     <string name="doc_alignment_conflict">Couldn’t save the document: the AI assigned conflicting alignments to one paragraph. Ask it to retry with one alignment per paragraph.</string>
     <string name="doc_ai_busy">AI is working on this document. You can read it while editing is paused.</string>

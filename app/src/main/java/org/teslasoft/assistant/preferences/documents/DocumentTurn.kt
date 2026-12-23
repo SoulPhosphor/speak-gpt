@@ -25,6 +25,8 @@ internal class DocumentTurn private constructor(
         private set
     private var callCount = 0
     private var written = false
+    var savedDocumentIds: List<String> = emptyList()
+        private set
     private val lease = Any()
     @Volatile private var closed = false
 
@@ -168,16 +170,20 @@ internal class DocumentTurn private constructor(
                     DocumentEditing.canWrite(DocumentEditing.Key(chat, it.id), lease)
                 }
                 stage = "commit changes"
+                val createdIds = mutableListOf<String>()
                 db.atomic {
                     check(writable() && db.list(owner) == all)
                     for ((target, next) in revisions) {
                         check(db.save(owner, target.id, target.revision, next, target.accessGeneration, ::writable))
                     }
                     for ((title, source) in creates) {
-                        check(db.create(owner, source, DocumentAuthor.MODEL, title, ::writable) is DocumentCreation.Saved)
+                        val created = db.create(owner, source, DocumentAuthor.MODEL, title, ::writable)
+                        check(created is DocumentCreation.Saved)
+                        createdIds.add(created.document.id)
                     }
                     check(writable())
                 }
+                savedDocumentIds = (revisions.keys.map { it.id } + createdIds).distinct()
                 written = true
             }
             answers

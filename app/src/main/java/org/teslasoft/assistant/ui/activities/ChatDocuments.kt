@@ -187,6 +187,13 @@ internal class ChatDocuments(private val screen: ChatActivity) {
             .putExtra("chat", chat).putExtra("document", item.id))
     }
 
+    fun openSavedStatus(target: String) {
+        val items = loadHeader(screen.chatId)
+        items.singleOrNull { it.id == target }?.let { open(screen.chatId, it); return }
+        screen.findViewById<ImageButton>(R.id.btn_documents)?.takeIf { items.isNotEmpty() }
+            ?.performClick()
+    }
+
     private fun toast(message: Int) = Toast.makeText(screen, message, Toast.LENGTH_LONG).show()
 
     fun complete(run: org.teslasoft.assistant.conversation.reply.ReplyRun) {
