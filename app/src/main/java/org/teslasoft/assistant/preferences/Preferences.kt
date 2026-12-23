@@ -2335,6 +2335,14 @@ class Preferences internal constructor(
         putGlobalBoolean("keyboard_chat_interaction_debugging", enabled, false)
     }
 
+    /** Document editor keyboard/viewport traces in the Error Log; off by default. */
+    fun getKeyboardDocumentInteractionDebugging(): Boolean =
+        getGlobalBoolean("keyboard_document_interaction_debugging", false)
+
+    fun setKeyboardDocumentInteractionDebugging(enabled: Boolean) {
+        putGlobalBoolean("keyboard_document_interaction_debugging", enabled, false)
+    }
+
     /**
      * Log entry ordering for the Logs viewer. On (the default) shows each log
      * newest entry first; off shows oldest first. Remembered app-wide so a

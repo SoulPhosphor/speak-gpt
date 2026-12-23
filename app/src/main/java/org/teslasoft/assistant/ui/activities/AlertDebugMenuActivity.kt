@@ -93,6 +93,7 @@ class AlertDebugMenuActivity : SettingsPageActivity() {
     // Text to Speech lifecycle logging: toggle and its own retention pair.
     private var switchTtsLifecycle: MaterialSwitch? = null
     private var switchKeyboardChatDebugging: MaterialSwitch? = null
+    private var switchKeyboardDocumentDebugging: MaterialSwitch? = null
     private var fieldTtsLifecycleMaxLogs: EditText? = null
     private var fieldTtsLifecycleMaxDays: EditText? = null
     private var switchIndexingErrorDetails: MaterialSwitch? = null
@@ -149,6 +150,7 @@ class AlertDebugMenuActivity : SettingsPageActivity() {
         fieldResponseLifecycleMaxDays = findViewById(R.id.field_response_lifecycle_max_days)
         switchTtsLifecycle = findViewById(R.id.switch_tts_lifecycle)
         switchKeyboardChatDebugging = findViewById(R.id.switch_keyboard_chat_debugging)
+        switchKeyboardDocumentDebugging = findViewById(R.id.switch_keyboard_document_debugging)
         fieldTtsLifecycleMaxLogs = findViewById(R.id.field_tts_lifecycle_max_logs)
         fieldTtsLifecycleMaxDays = findViewById(R.id.field_tts_lifecycle_max_days)
         switchIndexingErrorDetails = findViewById(R.id.switch_indexing_error_details)
@@ -215,6 +217,7 @@ class AlertDebugMenuActivity : SettingsPageActivity() {
 
         switchTtsLifecycle?.isChecked = p.getTtsLifecycleLogging()
         switchKeyboardChatDebugging?.isChecked = p.getKeyboardChatInteractionDebugging()
+        switchKeyboardDocumentDebugging?.isChecked = p.getKeyboardDocumentInteractionDebugging()
         fieldTtsLifecycleMaxLogs?.setText(p.getTtsLifecycleLogMaxEntries().toString())
         fieldTtsLifecycleMaxDays?.setText(p.getTtsLifecycleLogMaxDays().toString())
 
@@ -305,6 +308,9 @@ class AlertDebugMenuActivity : SettingsPageActivity() {
         switchKeyboardChatDebugging?.setOnCheckedChangeListener { _, checked ->
             p.setKeyboardChatInteractionDebugging(checked)
             ResizeTrace.enabled = checked
+        }
+        switchKeyboardDocumentDebugging?.setOnCheckedChangeListener { _, checked ->
+            p.setKeyboardDocumentInteractionDebugging(checked)
         }
         wireRetentionField(
             fieldTtsLifecycleMaxLogs, Preferences.LOG_MAX_ENTRIES_LIMIT,
