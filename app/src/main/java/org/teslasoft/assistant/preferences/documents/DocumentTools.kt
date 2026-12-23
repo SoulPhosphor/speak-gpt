@@ -81,7 +81,8 @@ internal data class DocumentTools(
                     " Do not create another copy." + (if (autoEdit) "" else " Only when requested.") + protect + formatting,
                 listOf("id","markdown"), listOf("id","markdown")))
             if (create) add(tool(CREATE,
-                "Create a NEW document only. A matching title still creates a separate copy." +
+                "Create a NEW document, also called an artifact. If the user asks to create an artifact, call create_document." +
+                    " A matching title still creates a separate copy." +
                     " Put the full draft in markdown. Omit title for automatic numbering." +
                     (if (autoCreate) " You may start a standalone draft." else " Only when requested. The app asks before saving.") +
                     (if (fill) " To write in an existing blank use fill_document." else protect + formatting),
