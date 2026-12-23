@@ -4423,6 +4423,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     internal var replyTerminalPending = false
     // The job of the reply being generated, whichever entry point started it.
     internal var replyJob: kotlinx.coroutines.Job? = null
+    private val autoTitleSendGate = org.teslasoft.assistant.ui.chat.AutoTitleSendGate()
     // True only while deleteMessageRange settles the conversation on the main thread.
     @Volatile internal var holdSavesForDeletion = false
     /** FULL-image files held until their current request has copied bytes into
@@ -6099,6 +6100,14 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             showMessageTooLong(storedForm)
             return
         }
+        // A completed reply may still be naming its chat. Give the next send
+        // priority over that optional request, but wait for its accounting and
+        // the previous reply's cleanup before starting a new reply.
+        val sendingScreen = screen
+        if (autoTitleSendGate.deferSend {
+                if (!closed && !deletingChat && !userRequestedStop && screen === sendingScreen &&
+                    composerText() == rawMessage) prepareTypedTurn(rawMessage)
+            }) return
         if (parallelChat?.beforeSend { prepareTypedTurn(rawMessage) } == true) return
         settlePendingRegeneration()
 
@@ -7381,7 +7390,8 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     ) {
         // Typed, voice and activation-prompt replies each run in their own
         // scope; a message deletion stops whichever one is generating.
-        replyJob = currentCoroutineContext()[kotlinx.coroutines.Job]
+        val owningJob = checkNotNull(currentCoroutineContext()[kotlinx.coroutines.Job])
+        replyJob = owningJob
         showHandsFreePhase(org.teslasoft.assistant.conversation.voice.HandsFreePhase.GENERATING)
         try {
             generateResponseUnsettled(request, shouldPronounce, preparedTurn, resumedToolTurn)
@@ -7398,12 +7408,24 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             // Every way a regeneration can end passes here; one that produced
             // no reply puts the removed reply back. A handed-off reply is still
             // being received: its regeneration stays saved for the next opening.
-            if (currentReplyRun?.handedOff != true) {
-                settlePendingRegeneration()
-                showPendingContextHelperFailure()
+            try {
+                if (currentReplyRun?.handedOff != true) {
+                    settlePendingRegeneration()
+                    showPendingContextHelperFailure()
+                }
+            } finally {
+                val next = autoTitleSendGate.finish(owningJob)
+                if (next != null && !owningJob.isCancelled && !turnFence.isStale() &&
+                    currentReplyRun?.handedOff != true) {
+                    val current = turnFence.deliveryGuard()
+                    lifecycleScope.launch(Dispatchers.Main) {
+                        if (current() && replyJob === owningJob && !owningJob.isCancelled) next()
+                    }
+                }
             }
         }
     }
+
     internal suspend fun generateResponseUnsettled(
         request: String,
         shouldPronounce: Boolean,
@@ -8785,8 +8807,12 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 val useSummarizerForTitles = preferences?.getUseSummarizerForTitles() == true
                 if (useSummarizerForTitles && !org.teslasoft.assistant.util.summarizer.SummarizerController.isConfigured(this)) return
                 autoNameAttempts++
+                autoTitleSendGate.begin(checkNotNull(replyJob))
                 disableTurnControlsUnlessTheyAreStops()
                 setGenerationProgressVisible(false)
+                // The completed answer is already saved. A visible Send arrow
+                // is actionable; only the optional title network request yields.
+                btnSend?.isEnabled = true
 
                 // Preserve the normal leading System prefix byte-for-byte so providers
                 // can reuse any prompt cache already built for the conversation. The
@@ -8829,23 +8855,26 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 // Thinking text a model writes before the title is looked
                 // past; a reply with no usable title counts as a failed
                 // attempt, the same as a request error.
-                val newChatName: String? = if (useSummarizerForTitles) summarizerChatTitle(m) else try {
-                    org.teslasoft.assistant.util.ChatTitleExtractor.extract(
-                        withAuxiliaryTextUsage(
-                            requestModel = titleModel,
-                            category = UsageCategory.SUMMARIZING,
-                            messageId = null,
-                            function = UsageFunction.SUMMARIZING
-                        ) { ai!!.chatCompletion(chatCompletionRequest2) }
-                            .choices.firstOrNull()?.message?.content
-                    )
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    logAuxiliaryProviderFailure(e, titleModel, "Chat Title")
-                    logVoiceEvent("auto-name request failed (attempt $autoNameAttempts of $AUTO_NAME_MAX_ATTEMPTS); a later turn retries")
-                    null
+                val newChatName: String? = autoTitleSendGate.runRequest {
+                    if (useSummarizerForTitles) summarizerChatTitle(m) else try {
+                        org.teslasoft.assistant.util.ChatTitleExtractor.extract(
+                            withAuxiliaryTextUsage(
+                                requestModel = titleModel,
+                                category = UsageCategory.SUMMARIZING,
+                                messageId = null,
+                                function = UsageFunction.SUMMARIZING
+                            ) { ai!!.chatCompletion(chatCompletionRequest2) }
+                                .choices.firstOrNull()?.message?.content
+                        )
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        logAuxiliaryProviderFailure(e, titleModel, "Chat Title")
+                        logVoiceEvent("auto-name request failed (attempt $autoNameAttempts of $AUTO_NAME_MAX_ATTEMPTS); a later turn retries")
+                        null
+                    }
                 }
+                if (autoTitleSendGate.sendQueued && newChatName.isNullOrBlank()) return
 
                 // Owner ruling (Oct 12 2026): once the chat's own model has
                 // used up its naming attempts, the summarizer model is the
@@ -8854,9 +8883,9 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 val lastMainAttempt = autoNameAttempts >= AUTO_NAME_MAX_ATTEMPTS
                 val selectionCurrent = preferences?.getUseSummarizerForTitles() == useSummarizerForTitles
                 val renamed = selectionCurrent && !newChatName.isNullOrBlank() && applyAutoName(newChatName, placeholderName)
-                if (!renamed && !useSummarizerForTitles && selectionCurrent && lastMainAttempt && !isFinishing && !isDestroyed) {
-                    val backupName = summarizerChatTitle(m)
-                    if (preferences?.getUseSummarizerForTitles() == false && !backupName.isNullOrBlank() && backupName != newChatName) {
+                if (!renamed && !autoTitleSendGate.sendQueued && !useSummarizerForTitles && selectionCurrent && lastMainAttempt && !isFinishing && !isDestroyed) {
+                    val backupName = autoTitleSendGate.runRequest { summarizerChatTitle(m) }
+                    if (!autoTitleSendGate.sendQueued && preferences?.getUseSummarizerForTitles() == false && !backupName.isNullOrBlank() && backupName != newChatName) {
                         applyAutoName(backupName, placeholderName)
                     }
                 }
