@@ -109,11 +109,17 @@ class OutlineSectionsTest {
     fun aReplyThatIsNotJsonCannotBeApplied() {
         assertNull(OutlineSections.apply(outline, "## Travel\n- Train booked"))
         assertNull(OutlineSections.apply(outline, "{not json}"))
+        assertEquals(OutlineSections.Failure.NO_JSON_OBJECT,
+            OutlineSections.inspect(outline, "## Travel\n- Train booked").failure)
+        assertEquals(OutlineSections.Failure.MALFORMED_JSON,
+            OutlineSections.inspect(outline, "{not json}").failure)
     }
 
     @Test
     fun aReplyWithNeitherFieldCannotBeApplied() {
         assertNull(OutlineSections.apply(outline, """{"outline": "## Travel"}"""))
+        assertEquals(OutlineSections.Failure.MISSING_FIELDS,
+            OutlineSections.inspect(outline, """{"outline": "## Travel"}""").failure)
     }
 
     @Test
@@ -133,6 +139,7 @@ class OutlineSectionsTest {
              "new_sections": "## Travel"}
         """.trimIndent()
         assertNull(OutlineSections.apply(outline, reply))
+        assertEquals(OutlineSections.Failure.UNKNOWN_SECTION, OutlineSections.inspect(outline, reply).failure)
         assertNull(OutlineSections.apply(outline, """{"section_edits": [{"section": "D2", "content": "x"}]}"""))
     }
 
@@ -162,10 +169,11 @@ class OutlineSectionsTest {
     fun theRequestShowsTheOutlineBySectionAndTheEditRule() {
         val body = SummarizerPrompts.outlineRequestBody("Prompt.", outline, listOf("User" to "Hello"))
         assertTrue(body.contains(SummarizerPrompts.OUTLINE_CONTEXT_RULE))
+        assertTrue(body.contains("Existing section example"))
         assertTrue(body.contains("Outline so far:\nS1\n- Opening note\n\nS2\n## Garden"))
-        assertTrue(
-            SummarizerPrompts.outlineRequestBody("Prompt.", "", listOf("User" to "Hello"))
-                .contains("Outline so far:\nNone yet.")
-        )
+        val first = SummarizerPrompts.outlineRequestBody("Prompt.", "", listOf("User" to "Hello"))
+        assertTrue(first.contains("First outline example"))
+        assertTrue(first.contains("\"section_edits\":[]"))
+        assertTrue(first.contains("Outline so far:\nNone yet."))
     }
 }

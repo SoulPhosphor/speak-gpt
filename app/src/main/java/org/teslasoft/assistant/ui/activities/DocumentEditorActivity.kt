@@ -79,6 +79,13 @@ internal class DocumentState : ViewModel() {
 
 class DocumentEditorActivity : FragmentActivity() {
     private val state by viewModels<DocumentState>()
+
+    override fun onResume() {
+        super.onResume()
+        if (::field.isInitialized) field.traceKeyboard(
+            org.teslasoft.assistant.preferences.Preferences.getPreferences(this, "")
+                .getKeyboardDocumentInteractionDebugging())
+    }
     private val chat by lazy { requireNotNull(intent.getStringExtra("chat")) }
     private val id by lazy { requireNotNull(intent.getStringExtra("document")) }
     private lateinit var field: DocumentField

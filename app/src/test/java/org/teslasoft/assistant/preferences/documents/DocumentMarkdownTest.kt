@@ -266,6 +266,22 @@ class DocumentMarkdownTest {
         assertEquals(source.replace("**",""), bytes.toString("UTF-8"))
     }
 
+    @Test fun multilineQuoteHidesEverySourceMarkerWithoutChangingItsWords() {
+        val source = "> Here is what nobody tells you:\n> it does not fade. It *crystallizes*.\n" +
+            "> The lives we lived blur like watercolor.\n> The ones we didn't harden into glass."
+        val view = parse(source)
+        assertEquals("Here is what nobody tells you:\nit does not fade. It crystallizes.\n" +
+            "The lives we lived blur like watercolor.\nThe ones we didn't harden into glass.", view.text)
+        assertEquals(source.replace("crystallizes", "settles"),
+            view.replace(view.text.indexOf("crystallizes"), view.text.indexOf("crystallizes") + 12, "settles"))
+    }
+
+    @Test fun modelSpacingEntityBecomesSpaceOnlyOutsideCode() {
+        val source = "Before&nbsp;after\n\n&nbsp;\n\n`&nbsp;`\n\n~~~\n&nbsp;\n~~~"
+        assertEquals("Before after\n\n \n\n`&nbsp;`\n\n~~~\n&nbsp;\n~~~",
+            DocumentMarkdown.modelSource(source))
+    }
+
     @Test fun insertionAndSuperscriptStayDistinctFromLiteralPunctuation() {
         val view = parse("++word++ and x^2^")
         assertEquals("word and x2", view.text)

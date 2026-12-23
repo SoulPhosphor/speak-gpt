@@ -25,6 +25,8 @@ internal enum class InlineFormat(val marker: String) {
 /** Offsets are half-open UTF-16 ranges, as in Android's Editable and Flexmark. */
 internal data class SourceEdit(val from: Int, val until: Int, val expected: String, val replacement: String)
 
+internal class DocumentAlignmentConflict : IllegalArgumentException()
+
 internal object DocumentMarkdown {
     private val parser by lazy {
         Parser.builder().extensions(listOf(
@@ -68,14 +70,14 @@ internal object DocumentMarkdown {
         val invalid = parse(after).conflicts.toMutableList()
         if (invalid.isEmpty()) return
         if (before.isNotEmpty()) for (existing in parse(before).conflicts) invalid.remove(existing)
-        require(invalid.isEmpty()) { "Conflicting paragraph alignment" }
+        if (invalid.isNotEmpty()) throw DocumentAlignmentConflict()
     }
 
     fun validateParsed(before: MarkdownView, after: MarkdownView) {
         if (after.conflicts.isEmpty()) return
         val invalid = after.conflicts.toMutableList()
         for (existing in before.conflicts) invalid.remove(existing)
-        require(invalid.isEmpty()) { "Conflicting paragraph alignment" }
+        if (invalid.isNotEmpty()) throw DocumentAlignmentConflict()
     }
 
     // Accept a missing pair of braces only in model output, at the end of
@@ -83,9 +85,16 @@ internal object DocumentMarkdown {
     private val bareAlignment = Regex(""" \.(center|right|left|justify)(?=[ \t]*\r?$)""", RegexOption.MULTILINE)
 
     fun modelSource(source: String): String {
-        if (!bareAlignment.containsMatchIn(source)) return source
+        if (!bareAlignment.containsMatchIn(source) && "&nbsp;" !in source) return source
         val edits = mutableListOf<SourceEdit>()
         for (node in parser.parse(source).descendants) {
+            // Flexmark recognizes entities outside code as their own nodes.
+            // Models sometimes emit HTML spacing into an otherwise Markdown
+            // document; store a real space instead of displaying the entity.
+            if (node.javaClass.simpleName == "HtmlEntity" && node.chars.toString() == "&nbsp;") {
+                edits.add(SourceEdit(node.startOffset, node.endOffset, "&nbsp;", " "))
+                continue
+            }
             if (node !is Text || (node.parent !is Paragraph && node.parent !is Heading)) continue
             val text = node.chars.toString()
             for (match in bareAlignment.findAll(text)) {
@@ -186,6 +195,18 @@ internal object DocumentMarkdown {
                     else -> null
                 }
                 if (kind != null) hide(line, start)
+                if (kind == BlockKind.QUOTE) {
+                    // Flexmark makes one Paragraph for several quoted lines.
+                    // Its first marker is in `prefix`; subsequent markers sit
+                    // inside the paragraph's character range.
+                    var nextLine = source.indexOf('\n', start)
+                    while (nextLine >= 0 && nextLine + 1 < node.endOffset) {
+                        val marker = nextLine + 1
+                        if (source.startsWith("> ", marker)) hide(marker, marker + 2)
+                        else if (source[marker] == '>') hide(marker, marker + 1)
+                        nextLine = source.indexOf('\n', marker)
+                    }
+                }
                 val hasTitle = heading != null && heading.text.isNotEmpty()
                 var end = if (hasTitle) checkNotNull(heading).text.endOffset else node.endOffset
                 while (end > start && source[end - 1] in "\r\n") end--

@@ -252,6 +252,20 @@
             </LinearLayout>
 
             <TextView
+                android:id="@+id/document_saved_status"
+                style="@style/Widget.App.FailureDetail"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_marginEnd="12dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:background="?attr/selectableItemBackground"
+                android:visibility="gone"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@+id/image_frame" />
+
+            <TextView
                 android:id="@+id/status_marker"
                 style="@style/Widget.App.FailureDetail"
                 android:layout_width="wrap_content"
@@ -262,7 +276,7 @@
                 android:paddingBottom="2dp"
                 android:visibility="gone"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/image_frame" />
+                app:layout_constraintTop_toBottomOf="@+id/document_saved_status" />
 
             <org.teslasoft.assistant.ui.chat.ResponsiveMessageActionsLayout
                 android:id="@+id/assistant_action_row"

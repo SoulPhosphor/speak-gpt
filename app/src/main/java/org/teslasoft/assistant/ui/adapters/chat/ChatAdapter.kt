@@ -403,6 +403,7 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
         // restores exactly what that regeneration produced.
         internal val VARIANT_FIELDS = listOf(
             "message",
+            "document_saved_id",
             KEY_MESSAGE_MODEL,
             KEY_MESSAGE_PROVIDER,
             KEY_MESSAGE_TOKENS,
@@ -885,6 +886,7 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
         // Present only on the assistant layout (the user row has no completion
         // marker); nullable so the shared binder remains safe on both sides.
         private val statusMarker: TextView? = itemView.findViewById(R.id.status_marker)
+        private val documentSavedStatus: TextView? = itemView.findViewById(R.id.document_saved_status)
         // The "Includes" record of what this message carried. Absent from the
         // assistant bubble (attachments are user-side only), so nullable.
         private val includeSummary: LinearLayout? = itemView.findViewById(R.id.include_summary)
@@ -965,6 +967,7 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
             updateShareButton(chatMessage)
             updateSpeakButton(display, position)
             updateStatusMarker(display)
+            updateDocumentSavedStatus(display)
             updateMessageMeta(display, imageOnly, chatMessage)
             updateReasoning(display, position)
             updateReasoningIndicator(display, imageOnly)
@@ -2182,6 +2185,23 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
             // hidden (owner ruling, July 31 2026).
             marker.text = if (errorText.isNotBlank()) "$label\n$errorText" else label
             marker.visibility = View.VISIBLE
+        }
+
+        private fun updateDocumentSavedStatus(chatMessage: HashMap<String, Any>) {
+            val label = documentSavedStatus ?: return
+            val target = chatMessage["document_saved_id"]?.toString()
+                ?.takeIf { chatMessage["isBot"] == true && it.isNotBlank() }
+            label.visibility = if (target == null) View.GONE else View.VISIBLE
+            if (target == null) {
+                label.setOnClickListener(null)
+                return
+            }
+            label.setText(if (target == "*") R.string.doc_saved_multiple_status else R.string.doc_saved_status)
+            label.setOnClickListener {
+                if (bulkActionMode) switchBulkActionState(bindingAdapterPosition)
+                else (context as? org.teslasoft.assistant.ui.activities.ChatActivity)
+                    ?.documentActions?.openSavedStatus(target)
+            }
         }
 
         private fun updateRetryButton(chatMessage: HashMap<String, Any>, position: Int) {

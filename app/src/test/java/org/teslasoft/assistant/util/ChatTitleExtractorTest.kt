@@ -92,5 +92,7 @@ class ChatTitleExtractorTest {
     fun emptyReplyYieldsNoTitle() {
         assertNull(ChatTitleExtractor.extract(null))
         assertNull(ChatTitleExtractor.extract("   \n "))
+        assertNull(ChatTitleExtractor.extract("---"))
+        assertEquals("A Real Title", ChatTitleExtractor.extract("A Real Title\n---"))
     }
 }

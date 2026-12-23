@@ -19,12 +19,23 @@ import androidx.appcompat.widget.AppCompatEditText
 import org.teslasoft.assistant.preferences.documents.*
 
 class DocumentField(context: Context, attrs: AttributeSet) : AppCompatEditText(context, attrs) {
+    private var keyboardTrace: DocumentKeyboardTrace? = null
+    internal fun traceKeyboard(enabled: Boolean) {
+        if (enabled) {
+            if (keyboardTrace == null) keyboardTrace = DocumentKeyboardTrace(this)
+        } else {
+            keyboardTrace?.stop()
+            keyboardTrace = null
+        }
+    }
+
     internal fun bindKeyboard(root: View, header: View) {
         val headerTop = header.paddingTop
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             view.updatePadding(left = bars.left, right = bars.right)
             header.updatePadding(top = headerTop + bars.top)
+            keyboardTrace?.ime(insets.getInsets(WindowInsetsCompat.Type.ime()).bottom)
             // ChatImeInsetLayout alone owns the space below the toolbar.
             insets
         }
@@ -54,7 +65,9 @@ class DocumentField(context: Context, attrs: AttributeSet) : AppCompatEditText(c
                 y = KeyboardPositionHold.keepInView(y, lines.getLineTop(active), lines.getLineBottom(active), available)
             }
             scrollTo(scrollX, y.coerceIn(0, (lines.height - available).coerceAtLeast(0)))
+            keyboardTrace?.geometry("settled layout")
         }
+        keyboardTrace?.geometry("layout")
     }
 
     private val spacing by lazy { ParagraphSpacing(this) }
@@ -73,6 +86,7 @@ class DocumentField(context: Context, attrs: AttributeSet) : AppCompatEditText(c
                 lines.getLineTop(line) < anchor && lines.getLineBottom(line) > scrollY
         }
         super.onSizeChanged(w, h, oldw, oldh)
+        keyboardTrace?.size(oldw, oldh, w, h)
         if (w != oldw && w > 0) changed(0, length())
     }
 
@@ -80,7 +94,13 @@ class DocumentField(context: Context, attrs: AttributeSet) : AppCompatEditText(c
 
     override fun onSelectionChanged(selStart: Int, selEnd: Int) {
         super.onSelectionChanged(selStart, selEnd)
+        keyboardTrace?.geometry("selection")
         moved?.invoke()
+    }
+
+    override fun onDetachedFromWindow() {
+        keyboardTrace?.stop()
+        super.onDetachedFromWindow()
     }
 }
 

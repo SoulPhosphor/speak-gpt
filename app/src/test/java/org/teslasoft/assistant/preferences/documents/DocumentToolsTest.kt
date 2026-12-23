@@ -60,6 +60,7 @@ class DocumentToolsTest {
         val tools = DocumentTools(true, true, false, false, false, fill = true)
         val schema = Json.encodeToString(tools.definitions)
         assertTrue(schema.contains("fill_document"))
+        assertTrue(schema.contains("If the user asks to create an artifact, call create_document"))
         assertFalse(schema.contains("edit_document"))
         assertFalse(schema.contains(blank.title))
         assertFalse(Json.encodeToString(tools.copy(fill = false).definitions).contains("fill_document"))

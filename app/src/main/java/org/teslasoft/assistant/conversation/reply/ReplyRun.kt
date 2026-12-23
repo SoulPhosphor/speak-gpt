@@ -31,6 +31,7 @@ import org.teslasoft.assistant.preferences.documents.DocumentTools
 import org.teslasoft.assistant.preferences.documents.DocumentTurn
 import org.teslasoft.assistant.preferences.documents.DocumentApproval
 import org.teslasoft.assistant.preferences.documents.CreationDeclined
+import org.teslasoft.assistant.preferences.documents.DocumentAlignmentConflict
 import org.teslasoft.assistant.preferences.documents.logDocumentFailure
 import org.teslasoft.assistant.preferences.includes.NativePdfPayload
 import com.aallam.ktoken.Encoding
@@ -340,11 +341,23 @@ internal class ReplyRun(
                   return
               } catch (_: org.teslasoft.assistant.preferences.documents.DocumentLimitReached) {
                   return documentStatus(R.string.document_limit)
+              } catch (error: DocumentAlignmentConflict) {
+                  logDocumentFailure(app, "${calls.joinToString { it.name }} / ${turn.stage}", error)
+                  return documentStatus(R.string.doc_alignment_conflict)
               } catch (error: Exception) {
                   return documentFailure("${calls.joinToString { it.name }} / ${turn.stage}", error)
               }
             if (!documentActive()) throw CancellationException("Reply ended")
-            if (results == null) return documentStatus(R.string.doc_model_saved)
+            if (results == null) {
+                if (documentActive()) host.lastRow()?.takeIf { it["isBot"] == true &&
+                    org.teslasoft.assistant.preferences.MessageIdentity.idOf(it) == replyRowId
+                }?.let { row ->
+                    row["document_saved_id"] = turn.savedDocumentIds.singleOrNull() ?: "*"
+                    host.saveInBackground()
+                    publishText(text)
+                }
+                return documentStatus(R.string.doc_model_saved)
+            }
             val ids = calls.mapIndexed { index, call ->
                 ToolId(call.id?.takeIf { it.isNotBlank() } ?: "document_${request.messages.size}_$index")
             }

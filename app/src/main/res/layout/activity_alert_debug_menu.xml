@@ -822,6 +822,22 @@
                     android:contentDescription="@string/keyboard_chat_interaction_debugging_title" />
             </LinearLayout>
 
+            <!-- Document editor keyboard and cursor viewport diagnostics, off by default. -->
+            <LinearLayout style="@style/Widget.App.Row.Toggle">
+
+                <LinearLayout style="@style/Widget.App.Row.TextColumn">
+
+                    <TextView
+                        style="@style/Widget.App.Row.Title"
+                        android:text="@string/keyboard_document_interaction_debugging_title" />
+                </LinearLayout>
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switch_keyboard_document_debugging"
+                    style="@style/Widget.App.Row.Switch"
+                    android:contentDescription="@string/keyboard_document_interaction_debugging_title" />
+            </LinearLayout>
+
             <!-- ============ System Logs ============
                  Application-wide process lifecycle log (owner instruction):
                  off by default, with its own retention. -->
