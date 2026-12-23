@@ -83,7 +83,10 @@ object ChatTitleExtractor {
             .removeSurrounding("*")
             .trim()
 
-        if (cleaned.isEmpty()) return null
+        // Markdown separators and other punctuation-only model replies are
+        // not conversation titles. They can otherwise occupy a unique title
+        // and make every later auto-name retry collide with it.
+        if (cleaned.none { it.isLetterOrDigit() }) return null
         // Titles do not end like sentences; thinking and chatter do.
         if (!labeled && (cleaned.endsWith(".") || cleaned.endsWith("!"))) return null
         if (cleaned.length > MAX_TITLE_CHARS) return null
