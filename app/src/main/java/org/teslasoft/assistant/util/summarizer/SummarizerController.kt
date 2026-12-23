@@ -1486,9 +1486,10 @@ class SummarizerController(
 
             // An outline reply that cannot be applied fails the same way
             // as an empty one; nothing from it is applied.
-            val revised = if (purpose == FoldPurpose.OUTLINE && text.isNotBlank()) {
-                OutlineSections.apply(summary, text)
-            } else text
+            val outlineResult = if (purpose == FoldPurpose.OUTLINE && text.isNotBlank()) {
+                OutlineSections.inspect(summary, text)
+            } else null
+            val revised = outlineResult?.outline ?: if (purpose == FoldPurpose.OUTLINE) null else text
             if (text.isBlank() || revised == null) {
                 recordFailure(
                     runtime.prefs,
@@ -1496,7 +1497,8 @@ class SummarizerController(
                     runtime.endpoint.label,
                     runtime.model,
                     null,
-                    null,
+                    if (text.isBlank()) "Outline response: empty completion"
+                    else "Outline response: ${outlineResult?.failure?.name ?: "unusable"}",
                     failureOwner = SummarizerDiagnostics.Owner.EXTERNAL,
                     providerEvidence = evidence.snapshot(),
                     requestEndpoint = runtime.endpoint,
