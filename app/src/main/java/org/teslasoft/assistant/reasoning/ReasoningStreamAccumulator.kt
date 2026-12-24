@@ -49,6 +49,7 @@ import com.google.gson.JsonParser
 class ReasoningStreamAccumulator {
 
     private val reasoning = StringBuilder()
+    private var phaseReasoningStart = 0
     private var sawSummaryBlock = false
     private var sawRawBlock = false
     private var reasoningTokens: Int? = null
@@ -81,6 +82,7 @@ class ReasoningStreamAccumulator {
     }
 
     /** Feed one already-parsed SSE data object. */
+    @Synchronized
     fun acceptObject(root: JsonObject) {
         root.get("usage")?.takeUnless { it.isJsonNull }?.takeIf { it.isJsonObject }?.asJsonObject?.let(::readReasoningTokens)
 
@@ -93,6 +95,15 @@ class ReasoningStreamAccumulator {
                 ?: continue
             readReasoningFromNode(node)
         }
+    }
+
+    private fun appendDisplayReasoning(chunk: CharSequence) {
+        if (chunk.isEmpty()) return
+        if (phaseReasoningStart > 0 && reasoning.length == phaseReasoningStart && reasoning.isNotEmpty()) {
+            reasoning.append("\n\n")
+            phaseReasoningStart = reasoning.length
+        }
+        reasoning.append(chunk)
     }
 
     private fun readReasoningFromNode(node: JsonObject) {
@@ -147,15 +158,15 @@ class ReasoningStreamAccumulator {
         // arrives in separate model deltas.
         when {
             directReasoning != null -> {
-                reasoning.append(directReasoning)
+                appendDisplayReasoning(directReasoning)
                 sawRawBlock = true
             }
             compatibilityReasoning != null -> {
-                reasoning.append(compatibilityReasoning)
+                appendDisplayReasoning(compatibilityReasoning)
                 sawRawBlock = true
             }
             detailText.isNotEmpty() -> {
-                reasoning.append(detailText)
+                appendDisplayReasoning(detailText)
                 if (detailHasSummary) sawSummaryBlock = true
                 if (detailHasRaw) sawRawBlock = true
             }
@@ -195,11 +206,30 @@ class ReasoningStreamAccumulator {
      * resent unmodified. Independent of Show Reasoning — the state is retained
      * for continuation whether or not it is displayed.
      */
+    @Synchronized
     fun reasoningDetails(): JsonArray? {
         if (reasoningDetailBlocks.isEmpty()) return null
         val array = JsonArray()
-        reasoningDetailBlocks.forEach { array.add(it) }
+        reasoningDetailBlocks.forEach { array.add(it.deepCopy()) }
         return array
+    }
+
+    /**
+     * Snapshot this phase's `reasoning_details` and advance to the next
+     * continuation phase: combined visible reasoning text stays intact for UI
+     * display while per-phase continuation blocks and inbound diagnostic
+     * counters reset cleanly for the next HTTP request.
+     */
+    @Synchronized
+    fun snapshotAndAdvancePhase(): JsonArray? {
+        val details = reasoningDetails()
+        reasoningDetailBlocks.clear()
+        inboundReasoning = false
+        inboundReasoningContent = false
+        inboundReasoningDetails = false
+        inboundSummaryField = false
+        phaseReasoningStart = reasoning.length
+        return details
     }
 
     private fun readReasoningTokens(usage: JsonObject) {
@@ -212,6 +242,7 @@ class ReasoningStreamAccumulator {
     }
 
     /** True when any reasoning text has been collected. */
+    @Synchronized
     fun hasReasoning(): Boolean = reasoning.isNotBlank()
 
     /**
@@ -221,16 +252,18 @@ class ReasoningStreamAccumulator {
      * log. Lets a diagnostic separate "nothing was returned" from "returned but
      * not displayed", which the outbound request intent cannot show.
      */
+    @Synchronized
     fun inboundDiagnostics(): InboundReasoningDiagnostics = InboundReasoningDiagnostics(
         reasoning = inboundReasoning,
         reasoningContent = inboundReasoningContent,
         reasoningDetails = inboundReasoningDetails,
         summaryField = inboundSummaryField,
-        characters = reasoning.length
+        characters = (reasoning.length - phaseReasoningStart).coerceAtLeast(0)
     )
 
     /** Snapshot of what has accumulated so far. Safe to call repeatedly (during
      *  streaming for a live update, and once more at completion). */
+    @Synchronized
     fun snapshot(): NormalizedReasoning = NormalizedReasoning(
         text = reasoning.toString().trim(),
         // A summary is reported as such only when the provider supplied summary

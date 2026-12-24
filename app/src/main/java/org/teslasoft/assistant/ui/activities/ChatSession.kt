@@ -7003,12 +7003,19 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     }
     /** Mark the last assistant reply as completed normally. The caller's
      *  existing completion saveSettings() persists it alongside the final text. */
-    internal suspend fun markLastAssistantDone() {
+    internal suspend fun markLastAssistantDone(failureMessage: String? = null) {
         val replyRun = this.replyRun
         val last = messages.lastOrNull() ?: return
         if (last["isBot"] == true) {
-            last[MessageCompletionState.KEY_STATE] = MessageCompletionState.DONE
-            last.remove(MessageCompletionState.KEY_STATE_DETAIL)
+            if (failureMessage != null) {
+                last[MessageCompletionState.KEY_STATE] = MessageCompletionState.FAILED
+                last[MessageCompletionState.KEY_STATE_DETAIL] = "document_error"
+                last[MessageCompletionState.KEY_ERROR_TEXT] = failureMessage
+            } else {
+                last[MessageCompletionState.KEY_STATE] = MessageCompletionState.DONE
+                last.remove(MessageCompletionState.KEY_STATE_DETAIL)
+                last.remove(MessageCompletionState.KEY_ERROR_TEXT)
+            }
             val visibleText = last["message"]?.toString().orEmpty()
             if (visibleText.isNotBlank() && !visibleText.trim().startsWith("~file:")) {
                 val estimate = try {
@@ -7032,7 +7039,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             mergePendingRetryVariants()
             // This chat just produced a successful reply, so its complete
             // model-and-companion snapshot may qualify for the next new chat.
-            recordLastSuccessfulConfig()
+            if (failureMessage == null) recordLastSuccessfulConfig()
             refreshCompanionAvatar()
         }
     }
@@ -7899,6 +7906,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
      * provider-neutral measurement payload are made from the same immutable
      * snapshots; callers must send [FrozenRegularRequest.request] directly.
      */
+    @OptIn(com.aallam.openai.api.BetaOpenAI::class)
     internal suspend fun buildFrozenRegularRequest(
         conversationProjection: FrozenConversationProjection,
         loreQuery: String,
@@ -8157,6 +8165,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             null
         }
 
+        val streamingEnabled = preferences?.getStreaming() ?: true
         val documentTurn = prepareDocumentTurn(selectedModel, globalImagePreferences)
         val regularTools = documentTurn?.append(imageTools, msgs) ?: imageTools
         var request = ChatCompletionRequest(
@@ -8169,7 +8178,8 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             seed = seed,
             logitBias = logitBias,
             messages = msgs.toList(),
-            tools = regularTools
+            tools = regularTools,
+            streamOptions = if (streamingEnabled) StreamOptions(includeUsage = true) else null
         )
         val payloadMessages = msgs.map { message ->
             val role = when (message.role) {
@@ -8779,8 +8789,10 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             return
         }
 
-        messages[messages.size - 1]["message"] = "$response\n"
-        markLastAssistantDone()
+        val docError = documentOwner.documentFailureMessage
+            ?.takeIf { documentOwner.documentExchangeStarted && response.isBlank() }
+        messages[messages.size - 1]["message"] = if (docError != null) "" else "$response\n"
+        markLastAssistantDone(docError)
 
         if (conversationHasFullImages(chatMessageIncludes)) {
             recordVisionCapability(ImageCapability.SUPPORTED)

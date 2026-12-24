@@ -200,14 +200,12 @@ internal class ChatDocuments(private val screen: ChatActivity) {
         if (screen.isFinishing || screen.isDestroyed || screen.chatId != run.state.chatId) return
         refresh()
         val notice = run.takeDocumentNotice() ?: return
-        if (notice == R.string.doc_model_saved) {
-            toast(notice)
+        if (notice.messageRes == R.string.doc_model_saved) {
+            toast(notice.messageRes)
             return
         }
-        val message = if (notice == R.string.document_limit)
-            screen.getString(notice, DocumentPolicy.LIMIT) else screen.getString(notice)
         screen.documentDialog()
-            .setMessage(message).showDocumentActions(secondary = null)
+            .setMessage(run.formatDocumentNotice(notice)).showDocumentActions(secondary = null)
     }
 
     // Read only the header metadata on the chat startup worker, before the first frame.

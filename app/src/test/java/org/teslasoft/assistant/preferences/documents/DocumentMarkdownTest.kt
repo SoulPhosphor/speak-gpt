@@ -326,4 +326,32 @@ class DocumentMarkdownTest {
             assertEquals("", parse(source).prefix(0, 0, if (heading) "" else marker, heading))
         }
     }
+
+    @Test fun escapeImportKeepsOrdinaryProseCleanAndProtectsMarkdownSyntax() {
+        val prose = "Dear friend, hello! (See section 2-3.) It's well-known: a + b = c > 0 and item #5."
+        val escapedProse = DocumentMarkdown.escapeImport(prose)
+        assertEquals(prose, escapedProse)
+        assertEquals(prose, parse(escapedProse).text)
+
+        val syntaxHeavy = listOf(
+            "# Not a heading",
+            "  - Not a bullet",
+            "1. Not an ordered list",
+            "2) Not a paren list",
+            "> Not a quote",
+            "---",
+            "===",
+            "*italic* **bold** _under_ ~~strike~~ ++ins++ x^2^ `code`",
+            "[link](https://example.com) ![img](https://example.com/a.png)",
+            "Center text {.center}",
+            "| col1 | col2 |",
+            "backslash \\ stays literal"
+        ).joinToString("\n\n")
+        val escapedSyntax = DocumentMarkdown.escapeImport(syntaxHeavy)
+        val parsed = parse(escapedSyntax)
+        assertEquals(syntaxHeavy, parsed.text)
+        assertTrue(parsed.spans.isEmpty())
+        assertTrue(parsed.rows.isEmpty())
+        assertTrue(parsed.blocks.all { it.level == 0 && it.kind == null && it.alignment == null })
+    }
 }

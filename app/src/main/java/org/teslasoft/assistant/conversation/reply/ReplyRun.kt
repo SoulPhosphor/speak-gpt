@@ -282,12 +282,26 @@ internal class ReplyRun(
         host.saveInBackground()
     }
 
-    private var documentNotice: Int? = null
-    fun takeDocumentNotice(): Int? = documentNotice.also { documentNotice = null }
+    internal data class DocumentNotice(val messageRes: Int, val arg: Int? = null)
 
-    private fun documentStatus(message: Int) {
+    private var documentNotice: DocumentNotice? = null
+    var documentFailureMessage: String? = null
+        private set
+
+    fun takeDocumentNotice(): DocumentNotice? = documentNotice.also { documentNotice = null }
+
+    fun formatDocumentNotice(notice: DocumentNotice): String = when {
+        notice.messageRes == R.string.document_limit ->
+            app.getString(notice.messageRes, org.teslasoft.assistant.preferences.documents.DocumentPolicy.LIMIT)
+        notice.arg != null -> app.getString(notice.messageRes, notice.arg)
+        else -> app.getString(notice.messageRes)
+    }
+
+    private fun documentStatus(message: Int, arg: Int? = null, failure: Boolean = false) {
         toolCalls = StreamedToolCallAssembler()
-        documentNotice = message
+        val notice = DocumentNotice(message, arg)
+        documentNotice = notice
+        if (failure) documentFailureMessage = formatDocumentNotice(notice)
     }
 
     var documentApproval: DocumentApproval? = null
@@ -312,19 +326,58 @@ internal class ReplyRun(
 
     private fun documentFailure(stage: String, error: Exception? = null) {
         logDocumentFailure(app, stage, error)
-        documentStatus(R.string.doc_interrupted)
+        documentStatus(R.string.doc_interrupted, failure = true)
+    }
+
+    private fun documentOutputLimit(stage: String, maxTokens: Int?) {
+        logDocumentFailure(app, stage)
+        if (maxTokens != null && maxTokens > 0) {
+            documentStatus(R.string.doc_output_limit, arg = maxTokens, failure = true)
+        } else {
+            documentStatus(R.string.doc_output_limit_generic, failure = true)
+        }
+    }
+
+    private fun computeMaxReadChars(request: ChatCompletionRequest, contextWindow: Int?): Int {
+        if (contextWindow == null) return org.teslasoft.assistant.preferences.documents.DocumentPassages.DEFAULT_READ_CHAR_CAP
+        val payload = LiveConversationRecall.payload(request, LiveConversationRecall.nativeDocuments(documentPdfs))
+        val approxInput = (org.teslasoft.assistant.util.RequestCapacity.approximateInputTokens(payload)
+            as org.teslasoft.assistant.util.TokenMeasurement.Approximate).value
+        val reservedOutput = (request.maxTokens ?: 0).coerceAtLeast(0).coerceAtMost(contextWindow / 2)
+        val remainingTokens = (contextWindow - approxInput - reservedOutput - 2_000).coerceAtLeast(1_000)
+        return (remainingTokens.toLong() * 3L)
+            .coerceAtMost(org.teslasoft.assistant.preferences.documents.DocumentPassages.DEFAULT_READ_CHAR_CAP.toLong())
+            .toInt()
+            .coerceAtLeast(org.teslasoft.assistant.preferences.documents.DocumentPassages.MIN_READ_CHAR_CAP)
     }
 
     private suspend fun runDocumentCalls() {
         val turn = documentTurn ?: return documentFailure("missing documentTurn")
         var request = documentRequest ?: return documentFailure("missing documentRequest")
         val client = documentClient ?: return documentFailure("missing documentClient")
+        val phaseReasoningDetails = mutableListOf<com.google.gson.JsonArray?>()
+        var lastContinuationFinish: String? = null
         while (documentActive()) {
             val calls = toolCalls.assembled()
-            if (calls.none { it.name in DocumentTools.names }) return
+            val effectiveFinish = typedFinish?.trim()?.lowercase()?.ifBlank { null } ?: lastContinuationFinish
+            val hitOutputLimit = effectiveFinish in setOf("length", "max_tokens")
+            if (calls.none { it.name in DocumentTools.names }) {
+                if (hitOutputLimit) {
+                    if (text.isBlank()) {
+                        return documentOutputLimit("empty continuation / output limit", request.maxTokens)
+                    }
+                    val maxTokens = request.maxTokens
+                    if (maxTokens != null && maxTokens > 0) {
+                        documentStatus(R.string.doc_output_limit_partial, arg = maxTokens, failure = false)
+                    }
+                }
+                return
+            }
             if (!completedToolStream) {
-                val reason = when (typedFinish?.trim()?.lowercase()) {
-                    "length", "max_tokens" -> "output limit"
+                if (hitOutputLimit) {
+                    return documentOutputLimit("incomplete tool response / output limit", request.maxTokens)
+                }
+                val reason = when (effectiveFinish) {
                     null, "" -> "no finish reason"
                     else -> "unsupported or interrupted finish"
                 }
@@ -332,19 +385,21 @@ internal class ReplyRun(
             }
             if (!toolCalls.allNamed()) return documentFailure("unnamed tool")
             if (calls.any { it.name !in DocumentTools.names }) return documentFailure("mixed tools")
+            val contextWindow = state.endpoint?.takeIf { it.contextWindowModelId == request.model.id }?.contextWindowTokens
+            val maxReadChars = withContext(Dispatchers.Default) { computeMaxReadChars(request, contextWindow) }
             val results = try {
                 withContext(Dispatchers.IO) {
-                    turn.executeBatch(app, state.chatId, calls, ::confirmCreation, ::documentActive)
+                    turn.executeBatch(app, state.chatId, calls, ::confirmCreation, maxReadChars, ::documentActive)
                 }
             } catch (cancel: CancellationException) { throw cancel }
               catch (_: CreationDeclined) {
                   toolCalls = StreamedToolCallAssembler()
                   return
               } catch (_: org.teslasoft.assistant.preferences.documents.DocumentLimitReached) {
-                  return documentStatus(R.string.document_limit)
+                  return documentStatus(R.string.document_limit, failure = true)
               } catch (error: DocumentAlignmentConflict) {
                   logDocumentFailure(app, "${calls.joinToString { it.name }} / ${turn.stage}", error)
-                  return documentStatus(R.string.doc_alignment_conflict)
+                  return documentStatus(R.string.doc_alignment_conflict, failure = true)
               } catch (error: Exception) {
                   return documentFailure("${calls.joinToString { it.name }} / ${turn.stage}", error)
               }
@@ -359,6 +414,15 @@ internal class ReplyRun(
                 }
                 return documentStatus(R.string.doc_model_saved)
             }
+            // Wait for this phase's split reasoning observer before snapshotting its
+            // reasoning_details for the assistant tool-call message, then advance so
+            // subsequent continuation rounds keep per-turn continuation state cleanly.
+            if (state.reasoningObservationActive) {
+                kotlinx.coroutines.withTimeoutOrNull(1500L) {
+                    turnReasoningObserved?.await()
+                }
+            }
+            phaseReasoningDetails.add(turnReasoning?.snapshotAndAdvancePhase())
             val ids = calls.mapIndexed { index, call ->
                 ToolId(call.id?.takeIf { it.isNotBlank() } ?: "document_${request.messages.size}_$index")
             }
@@ -380,7 +444,7 @@ internal class ReplyRun(
                 val valid = withContext(Dispatchers.IO) {
                     LiveConversationRecall.validForSend(app, state.chatId, delivery, history) &&
                         LiveConversationRecall.fits(stripped, delivery.prompt!!,
-                            state.endpoint?.takeIf { it.contextWindowModelId == request.model.id }?.contextWindowTokens,
+                            contextWindow,
                             LiveConversationRecall.nativeDocuments(documentPdfs))
                 }
                 if (!valid) {
@@ -388,15 +452,36 @@ internal class ReplyRun(
                     toolTurnRecallDelivery = null
                 }
             }
+            val continuationFits = withContext(Dispatchers.Default) {
+                val payload = LiveConversationRecall.payload(request, LiveConversationRecall.nativeDocuments(documentPdfs))
+                val canAssemble = org.teslasoft.assistant.util.RequestCapacity.canAssemble(
+                    org.teslasoft.assistant.util.RequestCapacity.measure(payload),
+                    org.teslasoft.assistant.util.RequestHeapState.current()
+                )
+                val approxInput = (org.teslasoft.assistant.util.RequestCapacity.approximateInputTokens(payload)
+                    as org.teslasoft.assistant.util.TokenMeasurement.Approximate).value.toLong()
+                canAssemble && (contextWindow == null || approxInput < contextWindow.toLong())
+            }
+            if (!continuationFits) {
+                logDocumentFailure(app, "continuation capacity exceeded")
+                return documentStatus(R.string.doc_context_limit, failure = true)
+            }
+            val nextObserved = CompletableDeferred<Unit>()
+            turnReasoningObserved = nextObserved
+            state.reasoningObservationActive = false
             startLifecycle(ResponseLifecycle.PHASE_TOOL_CONTINUATION, request.maxTokens, document = true)
-            val context = GenerationRequestContext(state.currentUsageAttempt, state.currentLifecycle, pricingCatalog,
+            val context = GenerationRequestContext(
+                state.currentUsageAttempt, state.currentLifecycle, pricingCatalog,
                 documentPdfs, pricingCatalogEndpointFingerprint, messageId = replyRowId,
-                reasoningAccumulator = turnReasoning, reasoningObserved = turnReasoningObserved,
-                canDeliver = fence.deliveryGuard(), reasoningSink = ::deliverReasoning)
+                reasoningAccumulator = turnReasoning, reasoningObserved = nextObserved,
+                canDeliver = fence.deliveryGuard(), reasoningSink = ::deliverReasoning,
+                continuationReasoningDetails = phaseReasoningDetails.toList()
+            )
             // Only the current phase belongs in the next tool request.
             // Keep all visible phases in the same assistant row, even on failure.
             documentReply.nextPhase(text)
             typedFinish = null
+            lastContinuationFinish = null
             completedToolStream = false
             toolCalls = StreamedToolCallAssembler()
             state.generationRequestActive = true
@@ -416,7 +501,9 @@ internal class ReplyRun(
                 state.generationRequestActive = false
                 persistDocumentText()
             }
-            applyProviderWarnings(finalizeLifecycleSuccess())
+            val diagnostics = finalizeLifecycleSuccess()
+            lastContinuationFinish = diagnostics?.finishReason?.trim()?.lowercase()?.ifBlank { null }
+            applyProviderWarnings(diagnostics)
         }
         throw CancellationException("Reply ended")
     }
@@ -1388,10 +1475,19 @@ internal class ReplyRun(
             return
         }
         val row = host.lastRow()?.takeIf { it["isBot"] == true } ?: return
-        row["message"] = "$text\n"
-        row[MessageCompletionState.KEY_STATE] = MessageCompletionState.DONE
-        row.remove(MessageCompletionState.KEY_STATE_DETAIL)
         val visibleText = text
+        val docError = documentFailureMessage?.takeIf { documentExchangeStarted && visibleText.isBlank() }
+        if (docError != null) {
+            row["message"] = ""
+            row[MessageCompletionState.KEY_STATE] = MessageCompletionState.FAILED
+            row[MessageCompletionState.KEY_STATE_DETAIL] = "document_error"
+            row[MessageCompletionState.KEY_ERROR_TEXT] = docError
+        } else {
+            row["message"] = "$visibleText\n"
+            row[MessageCompletionState.KEY_STATE] = MessageCompletionState.DONE
+            row.remove(MessageCompletionState.KEY_STATE_DETAIL)
+            row.remove(MessageCompletionState.KEY_ERROR_TEXT)
+        }
         if (visibleText.isNotBlank() && !visibleText.trim().startsWith("~file:")) {
             val estimate = try {
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
@@ -1403,7 +1499,7 @@ internal class ReplyRun(
             estimate?.let { row[org.teslasoft.assistant.ui.adapters.chat.ChatAdapter.KEY_MESSAGE_TOKEN_ESTIMATE] = it.toString() }
         }
         recordTakenUsageSafely(row) { listOfNotNull(completePendingUsageRecord()) }
-        recordLastSuccessfulConfig()
+        if (docError == null) recordLastSuccessfulConfig()
         try {
             org.teslasoft.assistant.preferences.ChatPreferences.getChatPreferences()
                 .putTimestampToChatById(app, state.chatId)

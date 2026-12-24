@@ -93,4 +93,47 @@ class ReasoningContinuationSerializerTest {
         assertEquals(1, attached.size())
         assertEquals("reasoning.encrypted", attached[0].asJsonObject.get("type").asString)
     }
+
+    @Test
+    fun attachesSeparateReasoningDetailsToEachToolCallRoundWithoutDuplicating() {
+        val round1 = details("""[{"type":"reasoning.encrypted","data":"ROUND1=="}]""")
+        val round2 = details("""[{"type":"reasoning.encrypted","data":"ROUND2=="}]""")
+        val body = """
+            {"messages":[
+              {"role":"user","content":"edit doc"},
+              {"role":"assistant","tool_calls":[{"id":"c1","type":"function","function":{"name":"read_document","arguments":"{}"}}]},
+              {"role":"tool","tool_call_id":"c1","content":"p1: hi"},
+              {"role":"assistant","tool_calls":[{"id":"c2","type":"function","function":{"name":"read_document","arguments":"{}"}}]},
+              {"role":"tool","tool_call_id":"c2","content":"p2: bye"}
+            ]}
+        """.trimIndent()
+        val out = ReasoningContinuationSerializer.attachToToolCallMessages(body, listOf(round1, round2))
+        val messages = JsonParser.parseString(out).asJsonObject.getAsJsonArray("messages")
+        val firstDetails = messages[1].asJsonObject.getAsJsonArray("reasoning_details")
+        val secondDetails = messages[3].asJsonObject.getAsJsonArray("reasoning_details")
+        assertEquals(1, firstDetails.size())
+        assertEquals("ROUND1==", firstDetails[0].asJsonObject.get("data").asString)
+        assertEquals(1, secondDetails.size())
+        assertEquals("ROUND2==", secondDetails[0].asJsonObject.get("data").asString)
+    }
+
+    @Test
+    fun accumulatorSnapshotAndAdvancePhaseIsolatesPerRoundDetailsAndCounts() {
+        val acc = ReasoningStreamAccumulator()
+        acc.acceptLine("""data: {"choices":[{"delta":{"reasoning":"First thought","reasoning_details":[{"type":"reasoning.encrypted","data":"SIG1"}]}}]}""")
+        assertEquals(13, acc.inboundDiagnostics().characters)
+
+        val round1 = acc.snapshotAndAdvancePhase()!!
+        assertEquals(1, round1.size())
+        assertEquals("SIG1", round1[0].asJsonObject.get("data").asString)
+        assertEquals(0, acc.inboundDiagnostics().characters)
+
+        acc.acceptLine("""data: {"choices":[{"delta":{"reasoning":"Second thought","reasoning_details":[{"type":"reasoning.encrypted","data":"SIG2"}]}}]}""")
+        assertEquals(14, acc.inboundDiagnostics().characters)
+        val round2 = acc.snapshotAndAdvancePhase()!!
+        assertEquals(1, round2.size())
+        assertEquals("SIG2", round2[0].asJsonObject.get("data").asString)
+
+        assertEquals("First thought\n\nSecond thought", acc.snapshot().text)
+    }
 }

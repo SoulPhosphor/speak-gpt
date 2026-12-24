@@ -57,4 +57,8 @@
     <string name="doc_discard_artifact_message">A document was created in a brand new chat where no conversation was started with the AI. Saving will create a chat with a generic name. Discarding will remove the document.</string>
     <string name="doc_discard_artifacts_message">Documents were created in a brand new chat where no conversation was started with the AI. Saving will create a chat. Discarding will remove all of these documents.</string>
     <string name="doc_empty_chat">Empty Document Chat</string>
+    <string name="doc_output_limit">The AI reached the output token limit (%1$d tokens) before finishing its response. Your saved document wasn’t changed. Try increasing Max Tokens in API Endpoint settings, lowering reasoning effort, or asking for a smaller change.</string>
+    <string name="doc_output_limit_generic">The AI reached the output token limit before finishing its response. Your saved document wasn’t changed. Try increasing Max Tokens in API Endpoint settings, lowering reasoning effort, or asking for a smaller change.</string>
+    <string name="doc_output_limit_partial">The response reached the output token limit (%1$d tokens) and was cut short. Increase Max Tokens in API Endpoint settings for longer replies.</string>
+    <string name="doc_context_limit">This document request exceeded the model’s available context or device memory limit. Try asking about a smaller section of the document.</string>
 </resources>

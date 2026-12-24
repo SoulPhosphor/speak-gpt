@@ -61,6 +61,57 @@ internal object DocumentMarkdown {
         }
     }
 
+    /** Context-aware escaping for imported plain text and Word runs: only escape
+     *  syntax characters where Markdown/Flexmark would interpret them, avoiding
+     *  backslash bloat on ordinary prose punctuation like periods, hyphens,
+     *  parentheses, and exclamation marks. */
+    fun escapeImport(
+        text: String,
+        atLineStart: Boolean = true,
+        splitRuns: Boolean = false
+    ): String = buildString(text.length) {
+        var lineStart = atLineStart
+        var leadingDigits = 0
+        for (i in text.indices) {
+            val c = text[i]
+            if (c == '\n') {
+                append(c)
+                lineStart = true
+                leadingDigits = 0
+                continue
+            }
+            if (c == '\r') {
+                append(c)
+                continue
+            }
+            val next = text.getOrNull(i + 1)
+            val prev = text.getOrNull(i - 1)
+            val needsEscape = when {
+                c in "\\`*_~^[]{}<|" -> true
+                c == '!' -> next == '[' || (splitRuns && i == text.lastIndex)
+                c == '+' -> lineStart || prev == '+' || next == '+' || (splitRuns && (i == 0 || i == text.lastIndex))
+                lineStart && c in "#->=" -> true
+                lineStart && leadingDigits in 1..9 && (c == '.' || c == ')') -> true
+                // Across split Word runs, a run starting with '.' or ')' right after a
+                // digit-only prefix could still form an ordered list marker.
+                splitRuns && lineStart && i == 0 && (c == '.' || c == ')') -> true
+                else -> false
+            }
+            if (needsEscape) append('\\')
+            append(c)
+            if (lineStart) {
+                when {
+                    leadingDigits == 0 && (c == ' ' || c == '\t') -> Unit
+                    c in '0'..'9' && leadingDigits < 10 -> leadingDigits++
+                    else -> {
+                        lineStart = false
+                        leadingDigits = 0
+                    }
+                }
+            }
+        }
+    }
+
     // Only inspect parsed attribute nodes. Code and escaped examples are data.
     // Existing unsupported syntax can still round-trip on unrelated edits.
     fun validateChange(before: String, after: String) {

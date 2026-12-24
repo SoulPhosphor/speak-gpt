@@ -55,20 +55,27 @@ internal class EditableWordHandler(private val write: (String) -> Unit) : Defaul
         return values
     }
 
+    private var lineStart = true
+
     private fun begin() {
         if (started) return
         started = true
+        lineStart = !table
         if (!firstBlock && !table) write("\n\n")
         firstBlock = false
         val p = resolved()
         val heading = p["outlineLvl"]?.toIntOrNull()?.plus(1)
             ?: p["pStyle"]?.lowercase()?.removePrefix("heading")?.toIntOrNull()
-        if (heading != null && heading in 1..6) write("#".repeat(heading) + " ")
+        if (heading != null && heading in 1..6) {
+            write("#".repeat(heading) + " ")
+            lineStart = false
+        }
         val number = p["numId"]
         if (number != null && number != "0") {
             val depth = p["ilvl"] ?: "0"
             write("    ".repeat(depth.toIntOrNull()?.coerceIn(0, 8) ?: 0))
             write(if (formats[numbering[number].orEmpty() to depth] == "bullet") "- " else "1. ")
+            lineStart = false
         }
     }
 
@@ -84,14 +91,26 @@ internal class EditableWordHandler(private val write: (String) -> Unit) : Defaul
         spaces.clear()
     }
 
+    private fun advanceLineStart(raw: String) {
+        val lastNewline = raw.lastIndexOf('\n')
+        val tail = if (lastNewline >= 0) {
+            lineStart = true
+            raw.substring(lastNewline + 1)
+        } else raw
+        if (!lineStart) return
+        if (tail.any { it != ' ' && it != '\t' && it != '\r' && it !in '0'..'9' }) lineStart = false
+    }
+
     private fun emitRun(mark: String, raw: String) {
         if (mark != openMark) closeMark()
         if (mark.isEmpty()) {
-            write(DocumentMarkdown.literal(raw))
+            write(DocumentMarkdown.escapeImport(raw, atLineStart = lineStart, splitRuns = true))
+            advanceLineStart(raw)
             return
         }
         if (raw.isBlank()) {
             if (openMark.isEmpty()) write(raw) else spaces.append(raw)
+            advanceLineStart(raw)
             return
         }
         if (spaces.isNotEmpty()) write(spaces.toString())
@@ -102,7 +121,8 @@ internal class EditableWordHandler(private val write: (String) -> Unit) : Defaul
             write(mark)
             openMark = mark
         }
-        write(DocumentMarkdown.literal(raw.trim()))
+        lineStart = false
+        write(DocumentMarkdown.escapeImport(raw.trim(), atLineStart = false, splitRuns = true))
         spaces.append(raw.takeLastWhile { it.isWhitespace() })
     }
 
@@ -153,7 +173,10 @@ internal class EditableWordHandler(private val write: (String) -> Unit) : Defaul
                 closeMark()
                 begin()
                 link = links[attr("id")]
-                if (link != null) write("[") else reduced = true
+                if (link != null) {
+                    write("[")
+                    lineStart = false
+                } else reduced = true
             }
             "tbl" -> {
                 require(!table)

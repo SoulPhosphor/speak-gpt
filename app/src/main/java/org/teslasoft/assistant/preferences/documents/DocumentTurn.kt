@@ -58,11 +58,13 @@ internal class DocumentTurn private constructor(
     /** Null means all writes committed. Reads return one scoped result per call. */
     suspend fun executeBatch(
         context: Context, chatId: String, batch: List<AssembledToolCall>,
-        confirmCreation: suspend (List<String>) -> Boolean, active: () -> Boolean
+        confirmCreation: suspend (List<String>) -> Boolean,
+        maxReadChars: Int = DocumentPassages.DEFAULT_READ_CHAR_CAP,
+        active: () -> Boolean
     ): List<String>? {
         if (testExecutor != null) return testExecutor.invoke(batch)
         stage = "batch validation"
-        require(batch.isNotEmpty() && callCount + batch.size <= 10)
+        require(batch.isNotEmpty() && callCount + batch.size <= MAX_CALLS_PER_TURN)
         // IDs correlate calls to results within a response. Some endpoints
         // restart numbering on each continuation, including read then edit.
         val calls = mutableSetOf<String>()
@@ -74,6 +76,7 @@ internal class DocumentTurn private constructor(
         val creates = mutableListOf<Pair<String, String>>()
         val fills = linkedMapOf<DocumentSummary, String>()
         val changes = linkedMapOf<DocumentSummary, MutableList<JsonElement>>()
+        val rewrites = linkedMapOf<DocumentSummary, String>()
         val requests = mutableListOf<Triple<String, DocumentSummary, JsonObject>>()
         for (call in batch) {
             stage = "duplicate call check"
@@ -107,16 +110,28 @@ internal class DocumentTurn private constructor(
                     stage = "edit permission"
                     require(capabilities.edit && !target.empty && target.access == DocumentAccess.AVAILABLE)
                     stage = "edit fields and prior read"
-                    require(args.keys == setOf("id", "changes") && target.id in reads)
-                    val edits = args.getValue("changes").jsonArray
-                    require(edits.isNotEmpty())
-                    changes.getOrPut(target) { mutableListOf() }.addAll(edits)
+                    require(target.id in reads)
+                    val hasChanges = "changes" in args
+                    val hasReplace = "replace_markdown" in args
+                    require(hasChanges xor hasReplace)
+                    if (hasReplace) {
+                        require(args.keys == setOf("id", "replace_markdown") && target !in rewrites && target !in changes)
+                        val replacement = DocumentMarkdown.modelSource(args.string("replace_markdown"))
+                        require(replacement.isNotBlank())
+                        rewrites[target] = replacement
+                    } else {
+                        require(args.keys == setOf("id", "changes") && target !in rewrites)
+                        val edits = args.getValue("changes").jsonArray
+                        require(edits.isNotEmpty())
+                        changes.getOrPut(target) { mutableListOf() }.addAll(edits)
+                    }
                 }
-                DocumentTools.OUTLINE, DocumentTools.READ -> requests.add(Triple(call.name, target, args))
+                DocumentTools.OUTLINE, DocumentTools.SEARCH, DocumentTools.READ ->
+                    requests.add(Triple(call.name, target, args))
                 else -> error("Unknown document operation")
             }
         }
-        val writing = creates.isNotEmpty() || changes.isNotEmpty() || fills.isNotEmpty()
+        val writing = creates.isNotEmpty() || changes.isNotEmpty() || rewrites.isNotEmpty() || fills.isNotEmpty()
         if (creates.size + all.size > DocumentPolicy.LIMIT && creates.isNotEmpty()) throw DocumentLimitReached()
         if (creates.isNotEmpty() && !capabilities.autoCreate) {
             val existing = all.map { it.title }.toMutableList()
@@ -156,16 +171,44 @@ internal class DocumentTurn private constructor(
                 stage = "apply passage edits"
                 revisions[target] = reads.getValue(target.id).apply(source, JsonArray(edits)).also { check(it != source) }
             }
+            for ((target, replacement) in rewrites) {
+                stage = "verify full read for rewrite"
+                val source = body(target)
+                check(reads.getValue(target.id).hasReadAll(source))
+                stage = "validate rewrite Markdown"
+                DocumentMarkdown.validateChange(source, replacement)
+                check(replacement != source)
+                revisions[target] = replacement
+            }
             stage = "read requested passages"
+            val perCallCap = maxReadChars.coerceAtLeast(DocumentPassages.MIN_READ_CHAR_CAP)
             val answers = requests.map { (name, target, args) ->
-                if (name == DocumentTools.OUTLINE) {
-                    require(args.keys == setOf("id"))
-                    DocumentPassages.outline(body(target))
-                } else {
-                    require(args.keys.all { it in setOf("id", "start", "count") })
-                    if (target.access == DocumentAccess.AVAILABLE) acquire(target)
-                    reads.getOrPut(target.id) { DocumentPassages() }.read(body(target),
-                        args["start"]?.jsonPrimitive?.int ?: 1, args["count"]?.jsonPrimitive?.int ?: Int.MAX_VALUE)
+                when (name) {
+                    DocumentTools.OUTLINE -> {
+                        require(args.keys == setOf("id"))
+                        DocumentPassages.outline(body(target))
+                    }
+                    DocumentTools.SEARCH -> {
+                        require(args.keys.all { it in setOf("id", "query", "start", "limit") })
+                        val query = args.string("query").trim()
+                        require(query.isNotEmpty())
+                        DocumentPassages.search(
+                            body(target),
+                            query,
+                            args["start"]?.jsonPrimitive?.int ?: 1,
+                            args["limit"]?.jsonPrimitive?.int ?: DocumentPassages.DEFAULT_SEARCH_LIMIT
+                        )
+                    }
+                    else -> {
+                        require(args.keys.all { it in setOf("id", "start", "count") })
+                        if (target.access == DocumentAccess.AVAILABLE) acquire(target)
+                        reads.getOrPut(target.id) { DocumentPassages() }.read(
+                            body(target),
+                            args["start"]?.jsonPrimitive?.int ?: 1,
+                            args["count"]?.jsonPrimitive?.int ?: Int.MAX_VALUE,
+                            perCallCap
+                        )
+                    }
                 }
             }
             if (writing) {
@@ -195,6 +238,8 @@ internal class DocumentTurn private constructor(
     }
 
     companion object {
+        const val MAX_CALLS_PER_TURN = 16
+
         fun prepare(context: Context, chat: String, settings: Preferences): DocumentTurn? {
             if (chat.isBlank() || !settings.getDocumentsEnabled()) return null
             val gen = ChatSetSourceGeneration.current(context)
@@ -238,7 +283,9 @@ internal fun documentArguments(raw: String): JsonObject {
     val value = Json.parseToJsonElement(raw)
     val args = if (value is JsonPrimitive && value.isString)
         Json.parseToJsonElement(value.content).jsonObject else value.jsonObject
-    return JsonObject(args.filterNot { (key, v) -> v == JsonNull && key in setOf("start", "count") })
+    return JsonObject(args.filterNot { (key, v) ->
+        v == JsonNull && key in setOf("start", "count", "limit", "changes", "replace_markdown")
+    })
 }
 
 internal class DocumentLimitReached : IllegalStateException()
@@ -252,25 +299,100 @@ internal class DocumentPassages {
     private data class Passage(val start: Int, val value: String)
     private val issued = mutableMapOf<String, Passage>()
 
-    fun read(source: String, start: Int, count: Int): String {
+    fun hasReadAll(source: String): Boolean {
+        val total = totalLines(source)
+        for (line in 1..total) {
+            val entry = issued["p$line"] ?: return false
+            if (!source.startsWith(entry.value, entry.start)) return false
+        }
+        return true
+    }
+
+    /** Compact line-numbered read that avoids per-line JSON wrapper bloat, enforces a
+     *  generous per-call character cap for pagination, and deduplicates lines already
+     *  delivered earlier in the same turn so the document is never sent twice. */
+    fun read(
+        source: String,
+        start: Int,
+        count: Int,
+        maxChars: Int = DEFAULT_READ_CHAR_CAP
+    ): String {
         require(start >= 1 && count >= 1)
+        val cap = maxChars.coerceAtLeast(MIN_READ_CHAR_CAP)
+        val total = totalLines(source)
+        if (start > total) {
+            return "[no lines at start=$start; document has $total lines]"
+        }
+        val body = StringBuilder()
         var offset = 0
-        val lines = buildJsonArray {
-            var line = 1
-            while (offset <= source.length && line.toLong() < start.toLong() + count) {
-                val end = source.indexOf('\n',offset).let { if (it == -1) source.length else it }
-                if (line >= start) {
-                    val text = source.substring(offset,end).removeSuffix("\r")
-                    val key = "p$line"
-                    issued[key] = Passage(offset, text)
-                    addJsonObject { put("passage",key); put("text",text) }
+        var line = 1
+        var firstEmitted = -1
+        var lastEmitted = -1
+        var truncated = false
+        var skippedStart = -1
+        var skippedEnd = -1
+        var emittedFresh = false
+
+        fun flushSkipped() {
+            if (skippedStart > 0) {
+                if (body.isNotEmpty()) body.append('\n')
+                if (skippedStart == skippedEnd) {
+                    body.append("[p").append(skippedStart).append(" already returned earlier in this turn]")
+                } else {
+                    body.append("[p").append(skippedStart).append("-p").append(skippedEnd)
+                        .append(" already returned earlier in this turn]")
                 }
-                line++
-                offset = end + 1
+                skippedStart = -1
+                skippedEnd = -1
             }
         }
-        require(lines.isNotEmpty())
-        return lines.toString()
+
+        while (offset <= source.length && line.toLong() < start.toLong() + count) {
+            val end = source.indexOf('\n', offset).let { if (it == -1) source.length else it }
+            if (line >= start) {
+                val text = source.substring(offset, end).removeSuffix("\r")
+                val key = "p$line"
+                val previous = issued[key]
+                val alreadyDelivered = previous != null && previous.start == offset && previous.value == text
+                if (alreadyDelivered) {
+                    if (firstEmitted < 0) firstEmitted = line
+                    lastEmitted = line
+                    if (skippedStart < 0) skippedStart = line
+                    skippedEnd = line
+                } else {
+                    val lineLen = key.length + (if (text.isEmpty()) 1 else 2 + text.length) + 1
+                    if (emittedFresh && body.length + lineLen > cap) {
+                        truncated = true
+                        break
+                    }
+                    flushSkipped()
+                    issued[key] = Passage(offset, text)
+                    if (firstEmitted < 0) firstEmitted = line
+                    lastEmitted = line
+                    if (body.isNotEmpty()) body.append('\n')
+                    body.append(key).append(':')
+                    if (text.isNotEmpty()) body.append(' ').append(text)
+                    emittedFresh = true
+                }
+            }
+            line++
+            offset = end + 1
+        }
+        flushSkipped()
+        if (firstEmitted < 0) {
+            return "[no lines at start=$start; document has $total lines]"
+        }
+        val header = buildString {
+            append("[lines ").append(firstEmitted).append('-').append(lastEmitted)
+                .append(" of ").append(total)
+            if (truncated) {
+                append(" | truncated at page limit; next_start=").append(lastEmitted + 1)
+            } else if (!emittedFresh) {
+                append(" | already returned earlier in this turn; reuse those passage IDs")
+            }
+            append(']')
+        }
+        return if (!emittedFresh) header else "$header\n$body"
     }
 
     fun apply(source: String, changes: JsonArray): String {
@@ -278,44 +400,70 @@ internal class DocumentPassages {
         val view by lazy { DocumentMarkdown.parse(source) }
         val edits = changes.map { entry ->
             val change = JsonObject(entry.jsonObject.filterNot { (key, value) ->
-                value == JsonNull && (key == "replacement" || key == "alignment")
+                value == JsonNull && key in setOf("expected", "replacement", "alignment", "end_passage")
             })
-            require(change.keys.all { it in setOf("passage","expected","replacement","alignment") })
-            require(("replacement" in change) xor ("alignment" in change))
+            require(change.keys.all { it in setOf("passage", "end_passage", "expected", "replacement", "alignment") })
             val line = issued.getValue(change.string("passage"))
             require(source.startsWith(line.value, line.start))
-            val expected = change.string("expected")
-            // Empty text is an unambiguous insertion point only on an empty line.
-            val index = if (expected.isEmpty()) {
-                require(line.value.isEmpty())
-                0
-            } else {
-                line.value.indexOf(expected).also { require(it >= 0 && it == line.value.lastIndexOf(expected)) }
-            }
-            val start = line.start + index
-            if ("alignment" in change) {
-                val block = view.blocks.single { start in it.start..it.contentEnd }
-                val value = change.string("alignment")
-                val marker = if (value == "default") "" else
-                    " " + DocumentAlignment.entries.single { it.name.lowercase() == value }.attribute
-                SourceEdit(block.contentEnd, block.end, source.substring(block.contentEnd, block.end), marker)
-            } else {
-                var replacement = change.string("replacement")
-                val end = start + expected.length
-                val owner = view.blocks.singleOrNull { start >= it.start && it.end == end }
-                if (owner != null && start == owner.start) replacement = DocumentMarkdown.modelSource(replacement)
-                val block = owner?.takeIf { it.alignment != null }
-                if (block != null && start <= block.contentEnd && replacement.isNotEmpty() &&
-                    DocumentAlignment.entries.none { replacement.endsWith(" " + it.attribute) }) {
-                    replacement += source.substring(block.contentEnd, block.end)
+            if ("end_passage" in change) {
+                require("replacement" in change && "alignment" !in change)
+                val endLine = issued.getValue(change.string("end_passage"))
+                require(source.startsWith(endLine.value, endLine.start))
+                require(endLine.start >= line.start)
+                val end = endLine.start + endLine.value.length
+                val spanText = source.substring(line.start, end)
+                if ("expected" in change) {
+                    val expected = change.string("expected")
+                    require(expected.isEmpty() || expected == spanText || expected == line.value)
                 }
-                SourceEdit(start, end, expected, replacement)
+                val replacement = DocumentMarkdown.modelSource(change.string("replacement"))
+                SourceEdit(line.start, end, spanText, replacement)
+            } else {
+                require(("replacement" in change) xor ("alignment" in change))
+                val expected = change.string("expected")
+                // Empty text is an unambiguous insertion point only on an empty line.
+                val index = if (expected.isEmpty()) {
+                    require(line.value.isEmpty())
+                    0
+                } else {
+                    line.value.indexOf(expected).also { require(it >= 0 && it == line.value.lastIndexOf(expected)) }
+                }
+                val start = line.start + index
+                if ("alignment" in change) {
+                    val block = view.blocks.single { start in it.start..it.contentEnd }
+                    val value = change.string("alignment")
+                    val marker = if (value == "default") "" else
+                        " " + DocumentAlignment.entries.single { it.name.lowercase() == value }.attribute
+                    SourceEdit(block.contentEnd, block.end, source.substring(block.contentEnd, block.end), marker)
+                } else {
+                    var replacement = change.string("replacement")
+                    val end = start + expected.length
+                    val owner = view.blocks.singleOrNull { start >= it.start && it.end == end }
+                    if (owner != null && start == owner.start) replacement = DocumentMarkdown.modelSource(replacement)
+                    val block = owner?.takeIf { it.alignment != null }
+                    if (block != null && start <= block.contentEnd && replacement.isNotEmpty() &&
+                        DocumentAlignment.entries.none { replacement.endsWith(" " + it.attribute) }) {
+                        replacement += source.substring(block.contentEnd, block.end)
+                    }
+                    SourceEdit(start, end, expected, replacement)
+                }
             }
         }
         return DocumentMarkdown.apply(source, edits).also { DocumentMarkdown.validateChange(source, it) }
     }
 
     companion object {
+        // Generous default (~20k tokens) so an ~11k-token artifact still reads in
+        // one fast round-trip, while truly huge files paginate safely.
+        const val DEFAULT_READ_CHAR_CAP = 80_000
+        const val MIN_READ_CHAR_CAP = 4_000
+        const val DEFAULT_SEARCH_LIMIT = 25
+        const val MAX_SEARCH_LIMIT = 50
+        private const val SEARCH_SNIPPET_MAX = 200
+
+        fun totalLines(source: String): Int =
+            if (source.isEmpty()) 1 else 1 + source.count { it == '\n' }
+
         fun outline(source: String): String {
             val view = DocumentMarkdown.parse(source)
             var cursor = 0
@@ -329,6 +477,55 @@ internal class DocumentPassages {
                     }
                 }
             }.toString()
+        }
+
+        fun search(source: String, query: String, start: Int = 1, limit: Int = DEFAULT_SEARCH_LIMIT): String {
+            require(start >= 1 && limit >= 1 && query.isNotBlank())
+            val maxMatches = limit.coerceAtMost(MAX_SEARCH_LIMIT)
+            val total = totalLines(source)
+            if (start > total) {
+                return "[0 matches for \"$query\" from line $start in $total lines]"
+            }
+            val matches = StringBuilder()
+            var found = 0
+            var more = false
+            var offset = 0
+            var line = 1
+            while (offset <= source.length) {
+                val end = source.indexOf('\n', offset).let { if (it == -1) source.length else it }
+                if (line >= start) {
+                    val text = source.substring(offset, end).removeSuffix("\r")
+                    val hit = text.indexOf(query, ignoreCase = true)
+                    if (hit >= 0) {
+                        if (found >= maxMatches) {
+                            more = true
+                            break
+                        }
+                        if (matches.isNotEmpty()) matches.append('\n')
+                        matches.append('p').append(line).append(": ").append(snippet(text, hit, query.length))
+                        found++
+                    }
+                }
+                line++
+                offset = end + 1
+            }
+            val header = buildString {
+                append('[').append(found).append(if (found == 1) " match" else " matches")
+                    .append(" in ").append(total).append(" lines")
+                if (more) append(" | more matches exist; pass start=").append(line)
+                append(']')
+            }
+            return if (found == 0) header else "$header\n$matches"
+        }
+
+        private fun snippet(text: String, hit: Int, queryLen: Int): String {
+            if (text.length <= SEARCH_SNIPPET_MAX) return text
+            val half = ((SEARCH_SNIPPET_MAX - queryLen) / 2).coerceAtLeast(24)
+            val from = (hit - half).coerceAtLeast(0)
+            val until = (from + SEARCH_SNIPPET_MAX).coerceAtMost(text.length)
+            val prefix = if (from > 0) "…" else ""
+            val suffix = if (until < text.length) "…" else ""
+            return prefix + text.substring(from, until) + suffix
         }
     }
 }

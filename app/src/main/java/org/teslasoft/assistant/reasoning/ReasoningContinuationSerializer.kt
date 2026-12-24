@@ -50,23 +50,44 @@ object ReasoningContinuationSerializer {
     fun attachToToolCallMessage(body: String, reasoningDetails: JsonArray?): String {
         reasoningDetails ?: return body
         if (reasoningDetails.size() == 0) return body
+        return attachToToolCallMessages(body, listOf(reasoningDetails))
+    }
+
+    /**
+     * Attach each phase's captured `reasoning_details` to its corresponding
+     * assistant `tool_calls` message in [body], aligned from the end when
+     * fewer entries than tool-call messages are supplied. Earlier rounds keep
+     * their own continuation state without piling duplicate encrypted blocks
+     * onto the newest assistant message.
+     */
+    fun attachToToolCallMessages(body: String, detailsByTurn: List<JsonArray?>): String {
+        if (detailsByTurn.none { it != null && it.size() > 0 }) return body
         return try {
             val root = JsonParser.parseString(body).takeIf { it.isJsonObject }?.asJsonObject ?: return body
             val messages = root.get("messages")?.takeUnless { it.isJsonNull }
                 ?.takeIf { it.isJsonArray }?.asJsonArray ?: return body
 
-            var target: JsonObject? = null
+            val targets = ArrayList<JsonObject>()
             for (element in messages) {
                 val message = element.takeUnless { it.isJsonNull }?.takeIf { it.isJsonObject }?.asJsonObject ?: continue
                 val role = message.get("role")?.takeUnless { it.isJsonNull }?.takeIf { it.isJsonPrimitive }?.asString
                 if (role != "assistant") continue
                 val toolCalls = message.get("tool_calls")?.takeUnless { it.isJsonNull }?.takeIf { it.isJsonArray }?.asJsonArray
-                if (toolCalls != null && toolCalls.size() > 0) target = message
+                if (toolCalls != null && toolCalls.size() > 0) targets.add(message)
             }
+            if (targets.isEmpty()) return body
 
-            val assistant = target ?: return body
-            assistant.add("reasoning_details", reasoningDetails)
-            root.toString()
+            val offset = (targets.size - detailsByTurn.size).coerceAtLeast(0)
+            var changed = false
+            detailsByTurn.forEachIndexed { index, details ->
+                if (details == null || details.size() == 0) return@forEachIndexed
+                val targetIndex = offset + index
+                if (targetIndex in targets.indices) {
+                    targets[targetIndex].add("reasoning_details", details)
+                    changed = true
+                }
+            }
+            if (changed) root.toString() else body
         } catch (_: Exception) {
             body
         }

@@ -118,7 +118,9 @@ internal data class GenerationRequestContext(
     val reasoningObserved: CompletableDeferred<Unit>? = null,
     val canDeliver: () -> Boolean = { false },
     /** Receives the reasoning captured for [messageId]. */
-    val reasoningSink: (ReasoningObservationContext, org.teslasoft.assistant.reasoning.ReasoningCapability?) -> Unit = { _, _ -> }
+    val reasoningSink: (ReasoningObservationContext, org.teslasoft.assistant.reasoning.ReasoningCapability?) -> Unit = { _, _ -> },
+    /** Per-assistant-tool-call `reasoning_details` for multi-round continuations. */
+    val continuationReasoningDetails: List<com.google.gson.JsonArray?>? = null
 )
 
 /**
@@ -675,8 +677,14 @@ internal class ChatRequestHooks(context: Context, val state: ChatRequestState) {
         var newBody = afterParam
         var continuationAttached = false
         if (isOpenRouter || nativeGeminiPdf) {
-            val withState = org.teslasoft.assistant.reasoning.ReasoningContinuationSerializer
-                .attachToToolCallMessage(newBody, owner?.reasoningAccumulator?.reasoningDetails())
+            val perTurn = owner?.continuationReasoningDetails
+            val withState = if (!perTurn.isNullOrEmpty()) {
+                org.teslasoft.assistant.reasoning.ReasoningContinuationSerializer
+                    .attachToToolCallMessages(newBody, perTurn)
+            } else {
+                org.teslasoft.assistant.reasoning.ReasoningContinuationSerializer
+                    .attachToToolCallMessage(newBody, owner?.reasoningAccumulator?.reasoningDetails())
+            }
             if (withState != newBody) {
                 newBody = withState
                 continuationAttached = true

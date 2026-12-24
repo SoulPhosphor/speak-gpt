@@ -127,4 +127,90 @@ class DocumentToolsTest {
         DocumentMarkdown.validateChange("", "~~~\nExample {.center} {.right}\n~~~")
         DocumentMarkdown.validateChange("", "Literal `{.left} {.center}`")
     }
+
+    @Test fun descriptorsIncludeSizeAndSchemasOfferSearchAndRewriteGuidance() {
+        val doc = DocumentSummary(
+            id = "doc-1", title = "Long Letter", revision = 2, access = DocumentAccess.AVAILABLE,
+            editedAt = 0L, author = DocumentAuthor.USER, empty = false, lines = 450, chars = 44_000
+        )
+        val descriptor = checkNotNull(DocumentTools.descriptors(listOf(doc))).content.orEmpty()
+        assertTrue(descriptor.contains("\"lines\":450"))
+        assertTrue(descriptor.contains("\"approx_tokens\":11000"))
+
+        val tools = DocumentTools(create = true, read = true, edit = true, autoCreate = false, autoEdit = false)
+        val schema = Json.encodeToString(tools.definitions)
+        assertTrue(schema.contains(DocumentTools.SEARCH))
+        assertTrue(schema.contains("replace_markdown"))
+        assertTrue(schema.contains("end_passage"))
+        assertTrue(schema.contains("separate artifact"))
+        assertFalse(schema.contains("Long Letter"))
+        assertEquals(1, Regex("Use Markdown").findAll(schema).count())
+    }
+
+    @Test fun compactReadPagesLargeDocumentsDeduplicatesRepeatsAndHandlesOutOfRange() {
+        val source = (1..40).joinToString("\n") { i -> "Line $i: " + "word ".repeat(40) }
+        val passages = DocumentPassages()
+
+        // Page 1 hits the cap and reports next_start cleanly.
+        val page1 = passages.read(source, 1, Int.MAX_VALUE, maxChars = DocumentPassages.MIN_READ_CHAR_CAP)
+        assertTrue(page1.startsWith("[lines 1-"))
+        assertTrue(page1.contains("truncated at page limit; next_start="))
+        assertFalse(page1.contains("\"passage\""))
+        assertFalse(passages.hasReadAll(source))
+
+        // Re-reading the first 5 lines must NOT re-emit their text.
+        val repeat = passages.read(source, 1, 5, maxChars = DocumentPassages.MIN_READ_CHAR_CAP)
+        assertTrue(repeat.contains("already returned earlier in this turn"))
+        assertFalse(repeat.contains("Line 1: word"))
+
+        // Paginate until the entire document has been read; overlapping start=1 still skips already-sent lines.
+        var nextStart = Regex("""next_start=(\d+)""").find(page1)!!.groupValues[1].toInt()
+        var guard = 0
+        while (guard++ < 20) {
+            val page = passages.read(source, nextStart, Int.MAX_VALUE, maxChars = DocumentPassages.MIN_READ_CHAR_CAP)
+            val match = Regex("""next_start=(\d+)""").find(page) ?: break
+            nextStart = match.groupValues[1].toInt()
+        }
+        assertTrue(passages.hasReadAll(source))
+
+        // Out-of-range start returns a clean message instead of throwing.
+        val pastEnd = passages.read(source, 999, 10)
+        assertTrue(pastEnd.contains("no lines at start=999"))
+        assertTrue(pastEnd.contains("40 lines"))
+    }
+
+    @Test fun searchDocumentFindsCaseInsensitiveMatchesClipsLongLinesAndPaginates() {
+        val longLine = "prefix ".repeat(30) + "IMPORTANT BUDGET TARGET" + " suffix".repeat(30)
+        val source = listOf("Opening line", "Budget overview", longLine, "Closing budget note").joinToString("\n")
+
+        val firstPage = DocumentPassages.search(source, "budget", start = 1, limit = 2)
+        assertTrue(firstPage.contains("[2 matches in 4 lines | more matches exist; pass start=4]"))
+        assertTrue(firstPage.contains("p2: Budget overview"))
+        assertTrue(firstPage.contains("p3: …"))
+        assertTrue(firstPage.contains("IMPORTANT BUDGET TARGET"))
+        assertFalse(firstPage.contains("p4:"))
+
+        val secondPage = DocumentPassages.search(source, "budget", start = 4, limit = 2)
+        assertTrue(secondPage.contains("[1 match in 4 lines]"))
+        assertTrue(secondPage.contains("p4: Closing budget note"))
+
+        val none = DocumentPassages.search(source, "nonexistent")
+        assertEquals("[0 matches in 4 lines]", none)
+    }
+
+    @Test fun rangeEditReplacesContiguousLinesWithoutRepeatingOldText() {
+        val source = "Header\n\nOld paragraph one.\nOld paragraph two.\nOld paragraph three.\n\nFooter"
+        val passages = DocumentPassages()
+        passages.read(source, 1, 10)
+
+        val rangeEdit = Json.parseToJsonElement(
+            """[{"passage":"p3","end_passage":"p5","replacement":"Brand new concise section."}]"""
+        ).jsonArray
+        assertEquals("Header\n\nBrand new concise section.\n\nFooter", passages.apply(source, rangeEdit))
+
+        // Unread end_passage is rejected.
+        val partial = DocumentPassages()
+        partial.read(source, 1, 3)
+        assertTrue(runCatching { partial.apply(source, rangeEdit) }.isFailure)
+    }
 }

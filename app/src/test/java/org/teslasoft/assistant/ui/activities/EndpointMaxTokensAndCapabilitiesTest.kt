@@ -471,4 +471,94 @@ class EndpointMaxTokensAndCapabilitiesTest {
         assertEquals(4000, byProfile[firstId])
         assertEquals(20000, byProfile[secondId])
     }
+
+    @Test
+    fun documentContinuationOutputLimitWithZeroTextSurfacesActionableError() = runBlocking {
+        MockWebServer().use { server ->
+            val chatResponses = Collections.synchronizedList(ArrayList<MockResponse>())
+            server.dispatcher = object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest): MockResponse {
+                    if (request.path?.contains("/chat/completions") == true) {
+                        return synchronized(chatResponses) {
+                            if (chatResponses.isNotEmpty()) chatResponses.removeAt(0)
+                            else MockResponse().setResponseCode(500).setBody("unexpected chat request")
+                        }
+                    }
+                    return MockResponse().setResponseCode(404)
+                }
+            }
+            server.start()
+            val sharedUrl = server.url("/v1/").toString()
+            val store = testEndpointStore()
+            val endpointId = "ep-doc-limit-${UUID.randomUUID()}"
+            val chatId = "chat-doc-limit-${UUID.randomUUID()}"
+            saveOpenRouterProfile(store, endpointId, "Default", sharedUrl, "dummy-key", maxTokens = 20000)
+
+            val chatPrefs = Preferences.getPreferences(app, chatId)
+            chatPrefs.setChatExperimentalMode(false)
+            chatPrefs.setApiEndpointId(endpointId)
+            chatPrefs.setModel("google/gemini-4-carbon")
+
+            val session = ChatSession(app).apply {
+                this.chatId = chatId
+                this.preferences = chatPrefs
+                this.apiEndpointPreferences = store
+                this.model = "google/gemini-4-carbon"
+            }
+
+            try {
+                val profile = store.getApiEndpoint(endpointId)
+                session.apiEndpointObject = profile
+                val client = clientFor(profile)
+                session.ai = client
+                val row = newBotRow()
+                session.messages.clear()
+                session.messages.add(row)
+
+                val docTurn = DocumentTurn.forTest(chatId) { calls ->
+                    calls.map { "[lines 1-1 of 1]\np1: Long letter text" }
+                }
+                val messages = mutableListOf(ChatMessage(role = ChatRole.User, content = "Rewrite the whole letter"))
+                val tools = docTurn.append(null, messages)
+                val request = ChatCompletionRequest(
+                    model = ModelId("google/gemini-4-carbon"),
+                    maxTokens = 20000,
+                    messages = messages,
+                    tools = tools,
+                    streamOptions = StreamOptions(includeUsage = true)
+                )
+
+                val readArgs = """{"id":"doc-1"}"""
+                chatResponses.add(sseToolCall("primary-1", "read_document", readArgs))
+                // Simulate provider hitting Finish Reason: length after spending all maxTokens on reasoning,
+                // emitting 0 visible content characters and no tool calls.
+                val lengthBody = buildString {
+                    append("""data: {"id":"cont-len","object":"chat.completion.chunk","created":1,"model":"google/gemini-4-carbon","choices":[{"index":0,"delta":{"role":"assistant","reasoning":"Deep thinking..."},"finish_reason":null}]}""")
+                    append("\n\n")
+                    append("""data: {"id":"cont-len","object":"chat.completion.chunk","created":1,"model":"google/gemini-4-carbon","choices":[{"index":0,"delta":{},"finish_reason":"length"}]}""")
+                    append("\n\n")
+                    append("data: [DONE]\n\n")
+                }
+                chatResponses.add(MockResponse().setResponseCode(200).addHeader("Content-Type", "text/event-stream").setBody(lengthBody))
+
+                val run = session.newReplyRun()
+                session.currentReplyRun = run
+                run.claimRow(MessageIdentity.idOf(row))
+                run.bindDocuments(docTurn, request, client, emptyList())
+                withTimeout(10_000) {
+                    run.relay(client.chatCompletions(request)) { ReplyPiece.of(it) }.collect {}
+                }
+
+                assertTrue(awaitDocumentFollowUp { run.finishDocumentCalls() })
+                val notice = run.takeDocumentNotice()
+                assertEquals(org.teslasoft.assistant.R.string.doc_output_limit, notice?.messageRes)
+                assertEquals(20000, notice?.arg)
+                assertTrue(run.documentFailureMessage.orEmpty().contains("20000"))
+
+                ReplyRunRegistry.unregister(chatId, run)
+            } finally {
+                session.close()
+            }
+        }
+    }
 }

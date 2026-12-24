@@ -328,7 +328,7 @@ object DocumentImporter {
                 return EditableCopy(title, source, loss)
             }
             val text = requireNotNull(decodeCompleteText(copied.file, budget))
-            val source = if (ext == "txt") org.teslasoft.assistant.preferences.documents.DocumentMarkdown.literal(text) else text
+            val source = if (ext == "txt") org.teslasoft.assistant.preferences.documents.DocumentMarkdown.escapeImport(text) else text
             return EditableCopy(title, source, false)
         } finally {
             copied.file.delete()
