@@ -10,7 +10,7 @@
 | --- | --- | --- | --- |
 | 1 | [Fix Screen Freezes](#fix-screen-freezes) | Automated Checks Passed · Phone Check Open | The cause is isolated, the same action works after the fix and a regression test protects it. |
 | 2 | [Transcribe While Speaking](voice-memory-plan-2026-12-14.md#transcribe-while-speaking) | **Next** · Verification in Progress | Long turns finish faster without lost speech, duplicate words, broken cancellation or unsafe memory use. |
-| 3 | [Improve Punctuation](voice-memory-plan-2026-12-14.md#improve-punctuation) | Planned | The same recordings demonstrate better sentence boundaries without changing meaning. |
+| 3 | [Improve Punctuation](voice-memory-plan-2026-12-14.md#improve-punctuation) | Automated Checks Passed ([#364](https://github.com/SoulPhosphor/speak-gpt/pull/364)) · Phone Check Open | The same recordings demonstrate better sentence boundaries without changing meaning. |
 | 4 | [Verify and Repair Memory Updates](#saved-memory-and-recall) | Planned | A corrected fact survives review and restart, reaches the right conversation and stays out of unrelated replies. |
 | 5 | [Add Dates to Memories](#add-dates-to-memories) | Planned | Dates work across midnight, time zones, edits and restore without requiring always included memories. |
 | 6 | [Let the Scanner Suggest Dates](#let-the-scanner-suggest-dates) | Planned | Proposals use the original message date, handle uncertainty and can be reviewed before saving. |
@@ -124,7 +124,7 @@ Use [Part M](conversation_recall_plan.md#part-m-roadmap-status-and-consolidation
 | --- | --- |
 | Working rules | [Branches, approvals, tests and review](CLAUDE.md) |
 | Memory | [Development plan](conversation_recall_plan.md) · [Recall reliability](conversation_recall_reliability.md) · [Audit](memory-audit.md) · [Design reference](Memory%20System/dynamic_memory_plan.md) |
-| Speech | [Local Whisper](voice-memory-plan-2026-12-14.md) · [API dictation](api-voice-service-plan.md) · [Speech playback and model picker](tts-api-models-implementation-status.md) |
+| Speech | [Local Whisper](voice-memory-plan-2026-12-14.md) · [Local STT benchmark (Whisper / Moonshine v2 / Parakeet)](local-stt-benchmark-2026-12-24.md) · [API dictation](api-voice-service-plan.md) · [Speech playback and model picker](tts-api-models-implementation-status.md) |
 | Editable documents | [Editor, AI access and verification](editable-documents.md) · Beta corrections awaiting verification |
 | Chat | [Chat design entry point](chat-redesign-handoff.md) · [Design](chat-redesign-plan.md) · [Implementation](chat-redesign-implementation-playbook.md) · [Keyboard](chat-keyboard-behavior.md) · [Parallel responses](parallel-experimental-mode-plan.md) |
 | Context and costs | [Summary](conversation-summary-plan.md) · [Errors](conversation-summary-errors.md) · [Attachments](document-includes-plan.md) · [Usage and cost](usage-and-cost.md) |
