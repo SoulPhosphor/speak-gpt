@@ -1077,7 +1077,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     }
     private fun heldInputStamp(): String = listOf(
         composerText(), pendingIncludes.toList(), manualMemoryDraftIds(), model,
-        preferences?.getApiEndpointId(), preferences?.getMaxTokens(), prefix, endSeparator,
+        preferences?.getApiEndpointId(), activeEndpointMaxTokens(), prefix, endSeparator,
         apiEndpointObject?.toString(), messages.map { it.toString() }
     ).toString()
     /* screen */ private fun startManualCompaction(requestedSnapshot: org.teslasoft.assistant.util.summarizer.SummarizerController.Snapshot? = null, fromScratch: Boolean = false, redoNewest: Boolean = false) { screen?.startManualCompaction(requestedSnapshot = requestedSnapshot, fromScratch = fromScratch, redoNewest = redoNewest) }
@@ -6163,7 +6163,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         val manualMemorySnapshot = manualMemoryDraftIds()
         val selectedModel = model
         val endpointId = preferences?.getApiEndpointId().orEmpty()
-        val maximumResponseTokens = preferences?.getMaxTokens() ?: 0
+        val maximumResponseTokens = activeEndpointMaxTokens(endpointId)
         val storedMessage = prefix + effectiveMessage + endSeparator
         val sentIncludes = pendingSnapshot.map { it.forSentMessage() }
         val sentIncludesJson = ChatInclude.listToJson(sentIncludes)
@@ -6474,16 +6474,12 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             (decision.capability == ImageCapability.UNSUPPORTED && !definitiveStoredModelMetadata)
         ) {
             val live = ImageCapabilityMetadataClient.resolve(endpoint, modelId, routing)
-            if (live.refreshedModelCapability != ImageCapability.UNKNOWN) {
-                val updated = ImageCapabilityStore.setMetadata(
-                    endpoint.imageCapabilityByModel,
-                    modelId,
-                    live.refreshedModelCapability
-                )
-                if (updated != endpoint.imageCapabilityByModel && endpoint.id.isNotBlank()) {
-                    endpoint.imageCapabilityByModel = updated
-                    ApiEndpointPreferences.getApiEndpointPreferences(this)
-                        .setApiEndpoint(this, endpoint)
+            if (live.refreshedModelCapability != ImageCapability.UNKNOWN && endpoint.id.isNotBlank()) {
+                val prefs = apiEndpointPreferences ?: ApiEndpointPreferences.getApiEndpointPreferences(this)
+                val updated = prefs.updateImageCapabilityByModel(endpoint.id) { current ->
+                    ImageCapabilityStore.setMetadata(current, modelId, live.refreshedModelCapability)
+                }
+                if (updated != null && apiEndpointObject?.id == endpoint.id) {
                     apiEndpointObject?.imageCapabilityByModel = updated
                 }
             }
@@ -6506,28 +6502,34 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 PdfCapabilityProvider.OPENROUTER, PdfCapabilityProvider.NANOGPT
             )) {
             val live = PdfCapabilityMetadataClient.resolve(endpoint, modelId, routing)
-            var updated = endpoint.pdfCapabilityByModel
-            if (live.model != PdfCapability.UNKNOWN) {
-                updated = PdfCapabilityStore.setMetadata(updated, modelId, live.model)
-            }
-            if (routing.pinned && live.pinnedProvider != PdfCapability.UNKNOWN) {
-                updated = PdfCapabilityStore.setRoute(
-                    updated,
-                    PdfCapabilityResolver.scope(endpoint, modelId, routing),
-                    live.pinnedProvider
-                )
-            }
-            if (updated != endpoint.pdfCapabilityByModel && endpoint.id.isNotBlank()) {
-                endpoint.pdfCapabilityByModel = updated
-                ApiEndpointPreferences.getApiEndpointPreferences(this)
-                    .setApiEndpoint(this, endpoint)
-                apiEndpointObject?.pdfCapabilityByModel = updated
+            if ((live.model != PdfCapability.UNKNOWN || (routing.pinned && live.pinnedProvider != PdfCapability.UNKNOWN)) &&
+                endpoint.id.isNotBlank()
+            ) {
+                val prefs = apiEndpointPreferences ?: ApiEndpointPreferences.getApiEndpointPreferences(this)
+                val scope = PdfCapabilityResolver.scope(endpoint, modelId, routing)
+                val updated = prefs.updatePdfCapabilityByModel(endpoint.id) { current ->
+                    var next = current
+                    if (live.model != PdfCapability.UNKNOWN) {
+                        next = PdfCapabilityStore.setMetadata(next, modelId, live.model)
+                    }
+                    if (routing.pinned && live.pinnedProvider != PdfCapability.UNKNOWN) {
+                        next = PdfCapabilityStore.setRoute(next, scope, live.pinnedProvider)
+                    }
+                    next
+                }
+                if (updated != null && apiEndpointObject?.id == endpoint.id) {
+                    apiEndpointObject?.pdfCapabilityByModel = updated
+                }
             }
             capability = PdfCapabilityResolver.resolve(
                 endpoint, modelId, routing, live.model, live.pinnedProvider
             )
         }
         return ResolvedPdfCapabilityCheck(routing, capability)
+    }
+    internal fun activeEndpointMaxTokens(endpointId: String = preferences?.getApiEndpointId().orEmpty()): Int {
+        val prefs = apiEndpointPreferences ?: ApiEndpointPreferences.getApiEndpointPreferences(this)
+        return prefs.getMaxTokens(endpointId)
     }
     internal fun isImageWarningSuppressed(check: ResolvedImageCapabilityCheck): Boolean =
         check.endpoint.id.isNotBlank() && ImageCapabilityWarningStore.isSuppressed(
@@ -6565,19 +6567,21 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         } else {
             routing
         }
-        val updated = ImageCapabilityStore.setLearned(
-            endpoint.imageCapabilityByModel,
-            if (learnedRouting == routing) {
-                activeImageCapabilityScope
-                    ?: ImageCapabilityScope.key(endpoint, currentModel, learnedRouting)
-            } else {
-                ImageCapabilityScope.key(endpoint, currentModel, learnedRouting)
-            },
-            capability
-        )
-        endpoint.imageCapabilityByModel = updated
-        val prefs = ApiEndpointPreferences.getApiEndpointPreferences(this)
-        prefs.setApiEndpoint(this, endpoint)
+        val scopeKey = if (learnedRouting == routing) {
+            activeImageCapabilityScope
+                ?: ImageCapabilityScope.key(endpoint, currentModel, learnedRouting)
+        } else {
+            ImageCapabilityScope.key(endpoint, currentModel, learnedRouting)
+        }
+        if (endpoint.id.isNotBlank()) {
+            val prefs = apiEndpointPreferences ?: ApiEndpointPreferences.getApiEndpointPreferences(this)
+            val updated = prefs.updateImageCapabilityByModel(endpoint.id) { current ->
+                ImageCapabilityStore.setLearned(current, scopeKey, capability)
+            }
+            if (updated != null && apiEndpointObject?.id == endpoint.id) {
+                apiEndpointObject?.imageCapabilityByModel = updated
+            }
+        }
         activeImageCapabilityScope = null
     }
     /** Cancels generation, TTS, audio playback, recognizer, and the hands-free
@@ -7505,11 +7509,12 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                     attachActiveMemoryAttribution(ActiveMemoryAttribution.fromFinalSelection(it.memoryIds, emptyList()))
                 }
                 markLastAssistantStreaming()
-                startLifecycle(ResponseLifecycle.PHASE_PRIMARY, preferences?.getMaxTokens())
+                val turnMaxTokens = activeEndpointMaxTokens()
+                startLifecycle(ResponseLifecycle.PHASE_PRIMARY, turnMaxTokens)
                 val completionRequest = if (preferences?.getLogitBiasesConfigId() == null || preferences?.getLogitBiasesConfigId() == "null" || preferences?.getLogitBiasesConfigId() == "") {
                     CompletionRequest(
                         model = ModelId(model),
-                        maxTokens = preferences!!.getMaxTokens(),
+                        maxTokens = turnMaxTokens,
                         temperature = if (model.contains("gpt-5") || model.contains("o1") || model.contains("o3")) 1.0 else if (preferences!!.getTemperature().toDouble() == 0.7) null else preferences!!.getTemperature().toDouble(),
                         topP = if (preferences!!.getTopP().toDouble() == 1.0) null else preferences!!.getTopP().toDouble(),
                         frequencyPenalty = if (preferences!!.getFrequencyPenalty().toDouble() == 0.0) null else preferences!!.getFrequencyPenalty().toDouble(),
@@ -7521,7 +7526,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 } else {
                     CompletionRequest(
                         model = ModelId(model),
-                        maxTokens = preferences!!.getMaxTokens(),
+                        maxTokens = turnMaxTokens,
                         temperature = if (model.contains("gpt-5") || model.contains("o1") || model.contains("o3")) 1.0 else if (preferences!!.getTemperature().toDouble() == 0.7) null else preferences!!.getTemperature().toDouble(),
                         topP = if (preferences!!.getTopP().toDouble() == 1.0) null else preferences!!.getTopP().toDouble(),
                         frequencyPenalty = if (preferences!!.getFrequencyPenalty().toDouble() == 0.0) null else preferences!!.getFrequencyPenalty().toDouble(),
@@ -8266,9 +8271,10 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         // pre-dispatch (request_not_sent) end, not a provider/network failure.
         // The requested-output value is read the same way the request below is
         // built, so the recorded figure is unchanged.
+        val turnMaxTokens = preparedTurn?.request?.maxTokens ?: activeEndpointMaxTokens()
         startLifecycle(
             ResponseLifecycle.PHASE_PRIMARY,
-            preparedTurn?.request?.maxTokens ?: preferences?.getMaxTokens()
+            turnMaxTokens
         )
 
         val msgs: ArrayList<ChatMessage>
@@ -8570,7 +8576,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         chatCompletionRequest = if (preferences?.getLogitBiasesConfigId() == null || preferences?.getLogitBiasesConfigId() == "null" || preferences?.getLogitBiasesConfigId() == "") {
             ChatCompletionRequest(
                 model = ModelId(model),
-                maxTokens = preferences!!.getMaxTokens(),
+                maxTokens = turnMaxTokens,
                 temperature = if (model.contains("gpt-5") || model.contains("o1") || model.contains("o3")) 1.0 else if (preferences!!.getTemperature().toDouble() == 0.7) null else preferences!!.getTemperature().toDouble(),
                 topP = if (preferences!!.getTopP().toDouble() == 1.0) null else preferences!!.getTopP().toDouble(),
                 frequencyPenalty = if (preferences!!.getFrequencyPenalty().toDouble() == 0.0) null else preferences!!.getFrequencyPenalty().toDouble(),
@@ -8586,7 +8592,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         } else {
             ChatCompletionRequest(
                 model = ModelId(model),
-                maxTokens = preferences!!.getMaxTokens(),
+                maxTokens = turnMaxTokens,
                 temperature = if (model.contains("gpt-5") || model.contains("o1") || model.contains("o3")) 1.0 else if (preferences!!.getTemperature().toDouble() == 0.7) null else preferences!!.getTemperature().toDouble(),
                 topP = if (preferences!!.getTopP().toDouble() == 1.0) null else preferences!!.getTopP().toDouble(),
                 frequencyPenalty = if (preferences!!.getFrequencyPenalty().toDouble() == 0.0) null else preferences!!.getFrequencyPenalty().toDouble(),

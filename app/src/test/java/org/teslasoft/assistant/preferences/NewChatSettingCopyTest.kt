@@ -72,7 +72,8 @@ class NewChatSettingCopyTest {
             // per-chat value had no remaining reader anywhere in the app —
             // likewise deliberate, not drift.
             "LogitBiasesConfigId",
-            "MaxTokens",
+            // MaxTokens is read live from the chat's active API endpoint profile
+            // so profile edits and endpoint switches apply immediately.
             "Model",
             // Voice identity and engine compatibility are global; new chats
             // must neither copy them nor write a cached default back.

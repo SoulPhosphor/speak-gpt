@@ -74,20 +74,23 @@ internal object ParallelTurnPreparation {
         val base = ParallelTurnBase(payload, emptyList(), emptyList(), prefix, fields, commitContext = {})
         val setup = ExperimentalSetup(models = listOf(model),
             allowImages = old.assignment.parameters[ParallelChatSnapshot.ALLOW_IMAGES].toBoolean())
-        val slot = prepare(context, chatId, setup, base, frames, attachments, confirm).slots.single()
+        val slot = prepare(context, chatId, setup, base, frames, attachments, confirm = confirm).slots.single()
         slot.copy(assignment = slot.assignment.copy(capabilities = slot.assignment.capabilities + ("replacement" to "true")))
     }
 
     suspend fun prepare(context: Context, chatId: String, setup: ExperimentalSetup,
-        base: ParallelTurnBase, confirm: suspend (String) -> Boolean): PreparedParallelTurn =
-        prepare(context, chatId, setup, base, null, emptyList(), confirm)
+        base: ParallelTurnBase,
+        endpointPreferences: ApiEndpointPreferences = ApiEndpointPreferences.getApiEndpointPreferences(context),
+        confirm: suspend (String) -> Boolean): PreparedParallelTurn =
+        prepare(context, chatId, setup, base, null, emptyList(), endpointPreferences, confirm)
 
     private suspend fun prepare(context: Context, chatId: String, setup: ExperimentalSetup,
         base: ParallelTurnBase, replay: List<JsonObject>?, references: List<ResponseAttachment>,
+        endpointPreferences: ApiEndpointPreferences = ApiEndpointPreferences.getApiEndpointPreferences(context),
         confirm: suspend (String) -> Boolean): PreparedParallelTurn = withContext(Dispatchers.IO) {
         val prefs = Preferences.getPreferences(context, chatId)
         val global = Preferences.getPreferences(context, "")
-        val endpoints = ApiEndpointPreferences.getApiEndpointPreferences(context).getApiEndpointsList(context).associateBy { it.id }
+        val endpoints = endpointPreferences.getApiEndpointsList(context).associateBy { it.id }
         val images = LinkedHashMap<String, ResponseAttachment>()
         val unknown = ArrayList<String>()
         val bodies = ArrayList<Pair<ResponseModelAssignment, List<ParallelInputPart>>>()
@@ -118,7 +121,7 @@ internal object ParallelTurnPreparation {
             }
             val root = JsonObject().apply {
                 addProperty("model", selection.modelId)
-                addProperty("max_tokens", base.payload.maximumResponseTokens)
+                addProperty("max_tokens", endpoint.maxTokens)
                 addProperty("stream", settings.streaming ?: true)
                 if (settings.streaming != false) add("stream_options", JsonObject().apply { addProperty("include_usage", true) })
                 val restricted = selection.modelId.let { it.contains("gpt-5") || it.contains("o1") || it.contains("o3") }

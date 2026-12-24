@@ -218,6 +218,12 @@ class ApiEndpointPreferences private constructor(
         }
     )
 
+    fun getMaxTokens(context: Context, id: String): Int = getMaxTokens(id)
+
+    internal fun getMaxTokens(id: String): Int =
+        state.read()?.endpoints?.firstOrNull { it.id == id }?.maxTokens
+            ?: ApiEndpointObject.DEFAULT_MAX_TOKENS
+
     fun getImageCapabilityByModel(id: String): String =
         state.read()?.endpoints?.firstOrNull { it.id == id }?.imageCapabilityByModel.orEmpty()
 
@@ -233,15 +239,86 @@ class ApiEndpointPreferences private constructor(
     }
 
     fun setImageCapabilityByModel(id: String, capabilityJson: String) {
-        val normalized = capabilityJson.takeUnless {
-            it.isBlank() || it == ImageCapabilityStore.EMPTY
-        }.orEmpty()
-        val updated = state.update { current ->
-            current.copy(endpoints = current.endpoints.map { endpoint ->
-                if (endpoint.id == id) endpoint.copy(imageCapabilityByModel = normalized) else endpoint
-            })
+        updateImageCapabilityByModel(id) { capabilityJson }
+    }
+
+    internal fun updateImageCapabilityByModel(id: String, transform: (String) -> String): String? =
+        updateCapabilities(id) { endpoint ->
+            val updated = transform(endpoint.imageCapabilityByModel).takeUnless {
+                it.isBlank() || it == ImageCapabilityStore.EMPTY
+            }.orEmpty()
+            if (updated == endpoint.imageCapabilityByModel) null
+            else endpoint.copy(imageCapabilityByModel = updated) to updated
         }
-        if (updated) notifyChanged()
+
+    internal fun updatePdfCapabilityByModel(id: String, transform: (String) -> String): String? =
+        updateCapabilities(id) { endpoint ->
+            val updated = transform(endpoint.pdfCapabilityByModel).takeUnless {
+                it.isBlank() || it == org.teslasoft.assistant.preferences.includes.PdfCapabilityStore.EMPTY
+            }.orEmpty()
+            if (updated == endpoint.pdfCapabilityByModel) null
+            else endpoint.copy(pdfCapabilityByModel = updated) to updated
+        }
+
+    internal fun updateToolCapabilityByModel(id: String, transform: (String) -> String): String? =
+        updateCapabilities(id) { endpoint ->
+            val updated = transform(endpoint.toolCapabilityByModel).takeUnless {
+                it.isBlank() || it == ToolCapabilityStore.EMPTY
+            }.orEmpty()
+            if (updated == endpoint.toolCapabilityByModel) null
+            else endpoint.copy(toolCapabilityByModel = updated) to updated
+        }
+
+    internal fun updateReasoningCapabilityByModel(id: String, transform: (String) -> String): String? =
+        updateCapabilities(id) { endpoint ->
+            val updated = transform(endpoint.reasoningCapabilityByModel).takeUnless {
+                it.isBlank() || it == ReasoningCapabilityStore.EMPTY
+            }.orEmpty()
+            if (updated == endpoint.reasoningCapabilityByModel) null
+            else endpoint.copy(reasoningCapabilityByModel = updated) to updated
+        }
+
+    internal fun updateImageAndReasoningCapabilities(
+        id: String,
+        transform: (image: String, reasoning: String) -> Pair<String, String>
+    ): Pair<String, String>? = updateCapabilities(id) { endpoint ->
+        val (rawImage, rawReasoning) = transform(
+            endpoint.imageCapabilityByModel,
+            endpoint.reasoningCapabilityByModel
+        )
+        val image = rawImage.takeUnless { it.isBlank() || it == ImageCapabilityStore.EMPTY }.orEmpty()
+        val reasoning = rawReasoning.takeUnless { it.isBlank() || it == ReasoningCapabilityStore.EMPTY }.orEmpty()
+        if (image == endpoint.imageCapabilityByModel && reasoning == endpoint.reasoningCapabilityByModel) null
+        else endpoint.copy(
+            imageCapabilityByModel = image,
+            reasoningCapabilityByModel = reasoning
+        ) to (image to reasoning)
+    }
+
+    private fun <T> updateCapabilities(
+        id: String,
+        transform: (ModelEndpointPortableCodec.Endpoint) -> Pair<ModelEndpointPortableCodec.Endpoint, T>?
+    ): T? {
+        if (id.isBlank()) return null
+        var result: T? = null
+        val updated = state.update { current ->
+            var changed = false
+            val endpoints = current.endpoints.map { endpoint ->
+                if (endpoint.id != id) endpoint
+                else {
+                    val pair = transform(endpoint)
+                    if (pair == null) endpoint
+                    else {
+                        changed = true
+                        result = pair.second
+                        pair.first
+                    }
+                }
+            }
+            if (changed) current.copy(endpoints = endpoints) else current
+        }
+        if (updated && result != null) notifyChanged()
+        return if (updated) result else null
     }
 
     fun getApiEndpointByUrlOrNull(context: Context, url: String): ApiEndpointObject? =

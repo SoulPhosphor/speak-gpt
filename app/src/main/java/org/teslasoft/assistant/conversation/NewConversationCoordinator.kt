@@ -529,8 +529,9 @@ class NewConversationCoordinator(private val context: Context) {
         created.setResolution(defaults.getResolution())
         // The speech-to-text engine is a single global setting, so a new chat
         // neither copies it nor writes a cached per-chat default back.
+        // Maximum response tokens are read live from the chat's active API
+        // endpoint profile at request time so profile edits apply immediately.
         created.setModel(request.model.ifBlank { profile.model })
-        created.setMaxTokens(profile.maxTokens)
         created.setPrefix(profile.prefix)
         created.setEndSeparator(profile.endSeparator)
         created.setPrompt(defaults.getPrompt())

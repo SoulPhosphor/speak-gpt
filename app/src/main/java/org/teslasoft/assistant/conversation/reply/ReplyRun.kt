@@ -1559,17 +1559,13 @@ internal class ReplyRun(
         try {
             val chatEndpointId = state.chatPreferences?.getApiEndpointId().orEmpty()
             if (chatEndpointId.isEmpty() || selectedModel.isBlank()) return
-            val prefs = ApiEndpointPreferences.getApiEndpointPreferences(app)
-            val endpoint = prefs.getApiEndpoint(app, chatEndpointId)
-            val updated =
-                ToolCapabilityStore.set(
-                    endpoint.toolCapabilityByModel,
-                    chatToolCapabilityScopeKey(selectedModel),
-                    capability
-                )
-            if (updated != endpoint.toolCapabilityByModel) {
-                endpoint.toolCapabilityByModel = updated
-                prefs.setApiEndpoint(app, endpoint)
+            val prefs = state.endpointPreferences ?: ApiEndpointPreferences.getApiEndpointPreferences(app)
+            val scopeKey = chatToolCapabilityScopeKey(selectedModel)
+            val updated = prefs.updateToolCapabilityByModel(chatEndpointId) { current ->
+                ToolCapabilityStore.set(current, scopeKey, capability)
+            }
+            if (updated != null && state.endpoint?.id == chatEndpointId) {
+                state.endpoint?.toolCapabilityByModel = updated
             }
         } catch (_: Exception) { /* capability learning must never break a turn */ }
     }

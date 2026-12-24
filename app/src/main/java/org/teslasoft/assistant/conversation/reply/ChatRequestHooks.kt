@@ -811,13 +811,11 @@ internal class ChatRequestHooks(context: Context, val state: ChatRequestState) {
             val endpointPrefs = state.endpointPreferences
                 ?: org.teslasoft.assistant.preferences.ApiEndpointPreferences
                     .getApiEndpointPreferences(app)
-            val endpoint = endpointPrefs.getApiEndpoint(app, observation.endpointId)
-            val previous = endpoint.reasoningCapabilityByModel
-            val updated = org.teslasoft.assistant.reasoning.EndpointReasoningCapability
-                .learnFromObservedResponse(previous, observation.modelId)
-            if (updated != previous) {
-                endpoint.reasoningCapabilityByModel = updated
-                endpointPrefs.setApiEndpoint(app, endpoint)
+            val updated = endpointPrefs.updateReasoningCapabilityByModel(observation.endpointId) { previous ->
+                org.teslasoft.assistant.reasoning.EndpointReasoningCapability
+                    .learnFromObservedResponse(previous, observation.modelId)
+            }
+            if (updated != null) {
                 if (state.endpoint?.id == observation.endpointId) {
                     state.endpoint?.reasoningCapabilityByModel = updated
                 }
@@ -832,8 +830,9 @@ internal class ChatRequestHooks(context: Context, val state: ChatRequestState) {
                         "Supported efforts: unknown"
                 )
             }
+            val endpoint = endpointPrefs.getApiEndpoint(app, observation.endpointId)
             org.teslasoft.assistant.reasoning.EndpointReasoningCapability.resolve(
-                updated,
+                updated ?: endpoint.reasoningCapabilityByModel,
                 observation.modelId,
                 providerPath = org.teslasoft.assistant.reasoning.ReasoningProviderPath.forEndpoint(
                     endpoint.host,
