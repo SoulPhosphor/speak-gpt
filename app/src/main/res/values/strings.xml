@@ -1410,8 +1410,10 @@
     <string name="adv_suppress_blank_desc">Discourages empty transcriptions at the start of decoding. Default on.</string>
     <string name="adv_single_segment_title">Single segment</string>
     <string name="adv_single_segment_desc">Force the whole clip into one segment. Can help short commands; leave off for normal speech.</string>
+    <string name="adv_punctuation_guidance_title">Punctuation guidance</string>
+    <string name="adv_punctuation_guidance_desc">Guides Whisper to add periods and normal sentence capitalization, including across long multi-minute recordings. Default on.</string>
     <string name="adv_initial_prompt_title">Initial prompt</string>
-    <string name="adv_initial_prompt_desc">Optional text that primes the decoder with names, jargon and spellings you want recognised correctly (e.g. “Phosphor, lorebook, Silero”).</string>
+    <string name="adv_initial_prompt_desc">Optional names, jargon and spellings you want recognised correctly (e.g. “Phosphor, lorebook, Silero”). When Punctuation guidance is on, your words are automatically formatted so periods stay intact.</string>
     <string name="adv_initial_prompt_hint">Words and names to recognise</string>
     <string name="adv_prev_context_title">Use previous context</string>
     <string name="adv_prev_context_desc">Let each clip’s decoding see the text of earlier clips. Can improve continuity across turns; can also propagate a mistake. Default off.</string>

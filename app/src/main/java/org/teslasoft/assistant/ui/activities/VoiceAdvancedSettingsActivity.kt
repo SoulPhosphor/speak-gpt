@@ -85,6 +85,7 @@ class VoiceAdvancedSettingsActivity : SettingsPageActivity() {
     private var sliderTemperature: Slider? = null
     private var switchSuppressBlank: MaterialSwitch? = null
     private var switchSingleSegment: MaterialSwitch? = null
+    private var switchPunctuationGuidance: MaterialSwitch? = null
     private var fieldInitialPrompt: TextInputEditText? = null
     private var switchPrevContext: MaterialSwitch? = null
     private var switchCleanup: MaterialSwitch? = null
@@ -145,6 +146,7 @@ class VoiceAdvancedSettingsActivity : SettingsPageActivity() {
         sliderTemperature = findViewById(R.id.slider_temperature)
         switchSuppressBlank = findViewById(R.id.switch_suppress_blank)
         switchSingleSegment = findViewById(R.id.switch_single_segment)
+        switchPunctuationGuidance = findViewById(R.id.switch_punctuation_guidance)
         fieldInitialPrompt = findViewById(R.id.field_initial_prompt)
         switchPrevContext = findViewById(R.id.switch_prev_context)
         switchCleanup = findViewById(R.id.switch_cleanup)
@@ -206,6 +208,7 @@ class VoiceAdvancedSettingsActivity : SettingsPageActivity() {
         sliderTemperature?.let { it.value = snap(p.getWhisperTemperature(), it) }
         switchSuppressBlank?.isChecked = p.getWhisperSuppressBlank()
         switchSingleSegment?.isChecked = p.getWhisperSingleSegment()
+        switchPunctuationGuidance?.isChecked = p.getWhisperPunctuationGuidance()
         fieldInitialPrompt?.setText(p.getWhisperInitialPrompt())
         switchPrevContext?.isChecked = p.getWhisperUsePrevContext()
         switchCleanup?.isChecked = p.getWhisperCleanupTranscript()
@@ -305,6 +308,7 @@ class VoiceAdvancedSettingsActivity : SettingsPageActivity() {
         }
         switchSuppressBlank?.setOnCheckedChangeListener { _, checked -> p.setWhisperSuppressBlank(checked) }
         switchSingleSegment?.setOnCheckedChangeListener { _, checked -> p.setWhisperSingleSegment(checked) }
+        switchPunctuationGuidance?.setOnCheckedChangeListener { _, checked -> p.setWhisperPunctuationGuidance(checked) }
         fieldInitialPrompt?.doAfterTextChanged { text -> p.setWhisperInitialPrompt(text?.toString()?.trim() ?: "") }
         switchPrevContext?.setOnCheckedChangeListener { _, checked -> p.setWhisperUsePrevContext(checked) }
         switchCleanup?.setOnCheckedChangeListener { _, checked -> p.setWhisperCleanupTranscript(checked) }

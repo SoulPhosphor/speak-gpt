@@ -12,7 +12,7 @@ internal class SpeechWindows(private val stopping: () -> Boolean = { false }) {
         private val words = Regex("""[\p{L}\p{N}]+(?:['’.-][\p{L}\p{N}]+)*""")
     }
 
-    data class Word(val key: String, val charStart: Int, val sample: Int)
+    data class Word(val key: String, val charStart: Int, val charEnd: Int, val sample: Int)
 
     class Piece(val text: String, val marks: List<Word>) {
         companion object {
@@ -29,7 +29,12 @@ internal class SpeechWindows(private val stopping: () -> Boolean = { false }) {
                     chars = at
                     while (i < positions.size && positions[i] in 1..offset) i += 2
                     if (i >= positions.size || positions[i] <= offset || positions[i + 1] < 0) return null
-                    marks += Word(word.value.lowercase(), at, start + positions[i + 1] * 160)
+                    marks += Word(
+                        word.value.lowercase().replace('’', '\''),
+                        at,
+                        word.range.last + 1,
+                        start + positions[i + 1] * 160
+                    )
                 }
                 val last = positions.indices.step(2).lastOrNull { positions[it] > 0 }
                 if (marks.isEmpty() || last == null || positions[last] != bytes.size) return null
@@ -39,6 +44,8 @@ internal class SpeechWindows(private val stopping: () -> Boolean = { false }) {
     }
 
     private var previous: Piece? = null
+    private var previousMarkStart = 0
+    private var capitalizeNext = false
     private val committed = StringBuilder()
     var through = 0
         private set
@@ -54,6 +61,8 @@ internal class SpeechWindows(private val stopping: () -> Boolean = { false }) {
     fun abandon(reason: String) {
         if (failure == null) failure = reason
         previous = null
+        previousMarkStart = 0
+        capitalizeNext = false
         missed = null
         committed.clear()
     }
@@ -63,6 +72,44 @@ internal class SpeechWindows(private val stopping: () -> Boolean = { false }) {
     private var quietStarts = 0
     private var evidence = "none"
     fun joinFields() = "joins=$exact adjustedJoins=$adjusted quietStarts=$quietStarts joinEvidence=$evidence"
+
+    private fun endsSentence(gap: String): Boolean =
+        gap.any { it == '.' || it == '?' || it == '!' || it == '…' }
+
+    private fun capitalizeOpening(text: String): String =
+        if (text.isNotEmpty() && text[0].isLowerCase()) text[0].uppercaseChar() + text.substring(1) else text
+
+    // Prefer an interior word boundary inside the verified overlap where both
+    // windows agree on punctuation and casing, near the overlap midpoint. That
+    // keeps the earlier window's in-context opening (avoiding cold-start mid-
+    // sentence capitals or stray leading punctuation) while keeping the later
+    // window's trailing punctuation.
+    private fun chooseSpliceIndex(old: Piece, piece: Piece, first: Int, n: Int, minK: Int): Int {
+        val a = old.marks
+        val b = piece.marks
+        val targetDouble = minK + n - 1
+        var bestK = (minK + n) / 2
+        var bestTier = Int.MAX_VALUE
+        var bestDist = Int.MAX_VALUE
+        for (k in minK until n) {
+            val oldGap = old.text.substring(a[first + k - 1].charEnd, a[first + k].charStart)
+            val newGap = piece.text.substring(b[k - 1].charEnd, b[k].charStart)
+            val sameCase = old.text[a[first + k].charStart].isUpperCase() ==
+                piece.text[b[k].charStart].isUpperCase()
+            val tier = when {
+                oldGap == newGap && sameCase -> 0
+                endsSentence(oldGap) == endsSentence(newGap) && sameCase -> 1
+                else -> 2
+            }
+            val dist = kotlin.math.abs(k * 2 - targetDouble)
+            if (tier < bestTier || (tier == bestTier && dist < bestDist)) {
+                bestTier = tier
+                bestDist = dist
+                bestK = k
+            }
+        }
+        return bestK
+    }
 
     // Token times are approximate. Require complete word agreement, with
     // at least three independently close timestamps even for a longer phrase.
@@ -125,7 +172,36 @@ internal class SpeechWindows(private val stopping: () -> Boolean = { false }) {
                 return false
             }
             if (relaxed) adjusted++ else exact++
-            committed.append(old.text.substring(0, a[first].charStart).trimEnd()).append(' ')
+            val minK = maxOf(1, previousMarkStart - first)
+            val k = chooseSpliceIndex(old, piece, first, n, minK)
+            val oldEndIdx = first + k
+            if (oldEndIdx > previousMarkStart) {
+                val oldStart = if (previousMarkStart == 0) 0 else a[previousMarkStart].charStart
+                var prefix = old.text.substring(oldStart, a[oldEndIdx - 1].charEnd)
+                if (previousMarkStart == 0 && committed.isEmpty()) prefix = prefix.trimStart()
+                val oldGap = old.text.substring(a[oldEndIdx - 1].charEnd, a[oldEndIdx].charStart)
+                val newGap = piece.text.substring(b[k - 1].charEnd, b[k].charStart)
+                val oldEnds = endsSentence(oldGap)
+                val newEnds = endsSentence(newGap)
+                val gap = when {
+                    newEnds && !oldEnds -> newGap
+                    oldGap.isNotEmpty() -> oldGap
+                    newGap.isNotEmpty() -> newGap
+                    else -> " "
+                }
+                committed.append(if (capitalizeNext) capitalizeOpening(prefix) else prefix)
+                committed.append(gap)
+                capitalizeNext = oldEnds && !newEnds && piece.text[b[k].charStart].isLowerCase()
+            } else if (!capitalizeNext &&
+                old.text[a[oldEndIdx].charStart].isUpperCase() &&
+                piece.text[b[k].charStart].isLowerCase()
+            ) {
+                capitalizeNext = true
+            }
+            previousMarkStart = k
+        } else {
+            previousMarkStart = 0
+            capitalizeNext = false
         }
         previousStart = start
         previous = piece
@@ -286,7 +362,12 @@ internal class SpeechWindows(private val stopping: () -> Boolean = { false }) {
             if (final && through == audio.count) break
         }
         currentCoroutineContext().ensureActive()
-        return if (final && failure == null && through == audio.count)
-            previous?.let { committed.toString() + it.text.trimStart() } else null
+        return if (final && failure == null && through == audio.count) {
+            previous?.let { piece ->
+                val tail = if (previousMarkStart == 0) piece.text.trimStart()
+                else piece.text.substring(piece.marks[previousMarkStart].charStart)
+                committed.toString() + if (capitalizeNext) capitalizeOpening(tail) else tail
+            }
+        } else null
     }
 }

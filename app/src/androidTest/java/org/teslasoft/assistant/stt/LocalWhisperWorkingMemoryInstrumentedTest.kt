@@ -18,15 +18,22 @@ package org.teslasoft.assistant.stt
 
 import android.os.Bundle
 import android.os.Debug
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.google.android.material.materialswitch.MaterialSwitch
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.teslasoft.assistant.R
+import org.teslasoft.assistant.preferences.Preferences
 import org.teslasoft.assistant.ui.activities.ChatSession
 import org.teslasoft.assistant.ui.activities.ChatSessionRegistry
+import org.teslasoft.assistant.ui.activities.VoiceAdvancedSettingsActivity
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -283,6 +290,43 @@ class LocalWhisperWorkingMemoryInstrumentedTest {
             }
         } finally {
             LocalWhisperNative.releaseContextNative(handle)
+        }
+    }
+
+    @Test fun punctuationGuidanceToggleInflatesAndPersistsInAdvancedVoiceSettings() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs = Preferences.getPreferences(context, "")
+        val original = prefs.getWhisperPunctuationGuidance()
+        try {
+            prefs.setWhisperPunctuationGuidance(true)
+            ActivityScenario.launch(VoiceAdvancedSettingsActivity::class.java).use { scenario ->
+                scenario.onActivity { activity ->
+                    val toggle = activity.findViewById<MaterialSwitch>(R.id.switch_punctuation_guidance)
+                    assertNotNull("switch_punctuation_guidance did not inflate", toggle)
+                    assertTrue("Punctuation guidance should start checked", toggle.isChecked)
+                    toggle.performClick()
+                    assertFalse("Toggling off should uncheck the switch", toggle.isChecked)
+                }
+            }
+            assertFalse(
+                "Toggling off should persist whisper_punctuation_guidance=false",
+                prefs.getWhisperPunctuationGuidance()
+            )
+            ActivityScenario.launch(VoiceAdvancedSettingsActivity::class.java).use { scenario ->
+                scenario.onActivity { activity ->
+                    val toggle = activity.findViewById<MaterialSwitch>(R.id.switch_punctuation_guidance)
+                    assertNotNull("switch_punctuation_guidance did not inflate on reopen", toggle)
+                    assertFalse("Reopening should preserve unchecked state", toggle.isChecked)
+                    toggle.performClick()
+                    assertTrue("Toggling back on should re-check the switch", toggle.isChecked)
+                }
+            }
+            assertTrue(
+                "Toggling back on should persist whisper_punctuation_guidance=true",
+                prefs.getWhisperPunctuationGuidance()
+            )
+        } finally {
+            prefs.setWhisperPunctuationGuidance(original)
         }
     }
 
