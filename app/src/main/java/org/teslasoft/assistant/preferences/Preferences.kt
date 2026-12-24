@@ -1669,6 +1669,16 @@ class Preferences internal constructor(
         putGlobalBoolean("whisper_single_segment", state, false)
     }
 
+    /** Guide on-device Whisper to emit normal sentence punctuation and keep
+     *  that guidance active across long multi-minute recordings (default on). */
+    fun getWhisperPunctuationGuidance() : Boolean {
+        return getGlobalBoolean("whisper_punctuation_guidance", true)
+    }
+
+    fun setWhisperPunctuationGuidance(state: Boolean) {
+        putGlobalBoolean("whisper_punctuation_guidance", state, true)
+    }
+
     /** Optional text whispered to the decoder as context/style priming. */
     fun getWhisperInitialPrompt() : String {
         return getGlobalString("whisper_initial_prompt", "")

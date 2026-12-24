@@ -210,13 +210,14 @@ class LocalWhisperEngine private constructor() {
 
     private data class WindowOptions(
         val model: String, val beam: Boolean, val size: Int, val temperature: Float,
-        val blank: Boolean, val single: Boolean, val previous: Boolean, val prompt: String
+        val blank: Boolean, val single: Boolean, val previous: Boolean,
+        val punctuationGuidance: Boolean, val prompt: String
     )
 
     private fun windowOptions(p: Preferences) = WindowOptions(
         p.getActiveLocalWhisperModel(), p.getWhisperDecoder() != "greedy", p.getWhisperBeamSize(),
         p.getWhisperTemperature(), p.getWhisperSuppressBlank(), p.getWhisperSingleSegment(),
-        p.getWhisperUsePrevContext(), p.getWhisperInitialPrompt()
+        p.getWhisperUsePrevContext(), p.getWhisperPunctuationGuidance(), p.getWhisperInitialPrompt()
     )
 
     private inner class EarlyDecode(val capture: ActiveCapture, val app: Context) {
@@ -337,14 +338,17 @@ class LocalWhisperEngine private constructor() {
                         val begin = SystemClock.elapsedRealtime()
                         waitMs += begin - since
                         attempted++
-                        val positions = IntArray(2048)
+                        val positions = IntArray(8192)
                         val out = WhisperNativeResult.newOutArray()
+                        val effectivePrompt = WhisperPromptPolicy.effectiveInitialPrompt(
+                            config.prompt, config.punctuationGuidance, "en"
+                        )
                         memoryWork.decoding(WhisperMemoryWork.Decode(capture.turn, pcm.size / 16L,
                             begin, ResourceDiagnostics.nativeHeapMb()))
                         val text = try {
                             LocalWhisperNative.transcribeNative(handle, pcm, SAMPLE_RATE, "en",
                                 config.beam, config.size, config.temperature, config.blank,
-                                false, true, config.prompt, out, positions)
+                                false, true, effectivePrompt, out, positions)
                         } finally {
                             val elapsed = SystemClock.elapsedRealtime() - begin
                             nativeMs += elapsed
@@ -1300,7 +1304,11 @@ class LocalWhisperEngine private constructor() {
         val suppressBlank = prefs.getWhisperSuppressBlank()
         val singleSegment = prefs.getWhisperSingleSegment()
         val noContext = !prefs.getWhisperUsePrevContext()
+        val punctuationGuidance = prefs.getWhisperPunctuationGuidance()
         val initialPrompt = prefs.getWhisperInitialPrompt()
+        val effectivePrompt = WhisperPromptPolicy.effectiveInitialPrompt(
+            initialPrompt, punctuationGuidance, language
+        )
         val cleanup = prefs.getWhisperCleanupTranscript()
         val debugParams = prefs.getWhisperDebugParams()
 
@@ -1344,7 +1352,7 @@ class LocalWhisperEngine private constructor() {
                         LocalWhisperNative.transcribeNative(
                             handle, samples, SAMPLE_RATE, language,
                             useBeam, beamSize, temperature,
-                            suppressBlank, singleSegment, noContext, initialPrompt, out
+                            suppressBlank, singleSegment, noContext, effectivePrompt, out
                         )
                     } finally {
                         memoryWork.decoding(null)

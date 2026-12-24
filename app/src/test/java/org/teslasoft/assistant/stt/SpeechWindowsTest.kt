@@ -36,7 +36,7 @@ class SpeechWindowsTest {
             assertEquals(42, pcm.last().toInt())
             piece("Do not call Sam.", 25, 26, 27, 28)
         }
-        assertEquals("No no Do not call Sam.", text)
+        assertEquals("No no do not call Sam.", text)
     }
 
     @Test fun mismatchedNumbersNegationOrLocationKeepTheWholeRecording() = runBlocking {
@@ -371,5 +371,57 @@ class SpeechWindowsTest {
         assertEquals(1, session.windows)
         assertEquals(29 * second, session.through)
         assertEquals(54 * second, audio.count)
+    }
+
+    @Test fun splicePreservesEarlierPeriodAndDropsColdStartCapitalOrLeadingPunctuation() = runBlocking {
+        // Window 1 has full left context and places a period after "work."
+        // Window 2 starts cold with stray leading ellipsis and omits the period.
+        val audio = recording(30)
+        val session = SpeechWindows()
+        session.process(audio, false) { _, _ ->
+            piece("We finished the work. Then we went to the store", 1, 2, 25, 25, 26, 26, 27, 27, 28, 28)
+        }
+        val text = session.process(audio, true) { _, _ ->
+            piece("... The work then we went to the store and bought milk.", 25, 25, 25, 26, 26, 27, 27, 28, 28, 29, 29, 29)
+        }
+        assertEquals("We finished the work. Then we went to the store and bought milk.", text)
+    }
+
+    @Test fun spliceKeepsPeriodFromLaterWindowWhenEarlierWindowEndedMidSentence() = runBlocking {
+        // Window 1 ended right after "milk" without seeing the next sentence;
+        // Window 2 saw the pause and placed the period after "milk."
+        val audio = recording(30)
+        val session = SpeechWindows()
+        session.process(audio, false) { _, _ ->
+            piece("I went to the store and bought milk", 1, 2, 25, 26, 26, 27, 28, 28)
+        }
+        val text = session.process(audio, true) { _, _ ->
+            piece("To the store and bought milk. Then we drove home.", 25, 26, 26, 27, 28, 28, 29, 29, 29, 29)
+        }
+        assertEquals("I went to the store and bought milk. Then we drove home.", text)
+    }
+
+    @Test fun curlyAndStraightApostrophesMatchAcrossOverlap() = runBlocking {
+        val audio = recording(30)
+        val session = SpeechWindows()
+        session.process(audio, false) { _, _ ->
+            piece("Honestly I can’t believe it worked", 1, 25, 26, 26, 27, 28)
+        }
+        val text = session.process(audio, true) { _, _ ->
+            piece("I can't believe it worked today.", 25, 26, 26, 27, 28, 29)
+        }
+        assertEquals("Honestly I can’t believe it worked today.", text)
+    }
+
+    @Test fun spliceCarriesPeriodAndCapitalizesNextWordWhenEveryInteriorGapDisagrees() = runBlocking {
+        val audio = recording(30)
+        val session = SpeechWindows()
+        session.process(audio, false) { _, _ ->
+            piece("We left. Now. Run", 25, 26, 27, 28)
+        }
+        val text = session.process(audio, true) { _, _ ->
+            piece("left now run home.", 26, 27, 28, 29)
+        }
+        assertEquals("We left. Now run home.", text)
     }
 }
