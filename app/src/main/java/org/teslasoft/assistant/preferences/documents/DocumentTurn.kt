@@ -15,7 +15,8 @@ internal class DocumentTurn private constructor(
     private val generation: Long,
     private val settingsGeneration: Long,
     private val all: List<DocumentSummary>,
-    private val capabilities: DocumentTools
+    private val capabilities: DocumentTools,
+    private val testExecutor: (suspend (List<AssembledToolCall>) -> List<String>?)? = null
 ) {
     private val visible = all.filter { it.access != DocumentAccess.DETACHED }.sortedBy { it.id }
     private val metadata = DocumentTools.descriptors(visible)
@@ -48,6 +49,7 @@ internal class DocumentTurn private constructor(
             generation == ChatSetSourceGeneration.current(context)
 
     fun valid(context: Context, chatId: String): Boolean {
+        if (testExecutor != null) return !closed && chat == chatId
         if (chat != chatId || written || !approved(context, Preferences.getPreferences(context, ""))) return false
         val current = LocalDocuments.withChat(context, chat) { db, owner -> db.list(owner) }.orEmpty()
         return current == all
@@ -58,6 +60,7 @@ internal class DocumentTurn private constructor(
         context: Context, chatId: String, batch: List<AssembledToolCall>,
         confirmCreation: suspend (List<String>) -> Boolean, active: () -> Boolean
     ): List<String>? {
+        if (testExecutor != null) return testExecutor.invoke(batch)
         stage = "batch validation"
         require(batch.isNotEmpty() && callCount + batch.size <= 10)
         // IDs correlate calls to results within a response. Some endpoints
@@ -205,6 +208,25 @@ internal class DocumentTurn private constructor(
             if (!tools.read && !tools.create) return null
             return DocumentTurn(chat, gen, epoch, rows, tools)
         }
+
+        internal fun forTest(
+            chat: String,
+            executor: suspend (List<AssembledToolCall>) -> List<String>?
+        ): DocumentTurn = DocumentTurn(
+            chat = chat,
+            generation = 0L,
+            settingsGeneration = 0L,
+            all = emptyList(),
+            capabilities = DocumentTools(
+                create = false,
+                read = true,
+                edit = false,
+                autoCreate = false,
+                autoEdit = false,
+                fill = false
+            ),
+            testExecutor = executor
+        )
     }
 }
 

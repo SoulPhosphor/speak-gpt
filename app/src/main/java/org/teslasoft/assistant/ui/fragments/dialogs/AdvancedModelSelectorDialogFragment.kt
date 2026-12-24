@@ -704,19 +704,22 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
                                 message,
                                 org.teslasoft.assistant.preferences.includes.ImageCapabilityProvider.OPENROUTER
                             )
-                    val refreshedImageJson = imageCapabilities?.let {
-                        org.teslasoft.assistant.preferences.includes.ImageCapabilityStore
-                            .refreshMetadata(endpoint.imageCapabilityByModel, it)
-                    } ?: endpoint.imageCapabilityByModel
-                    if (refresh.capabilityJson != endpoint.reasoningCapabilityByModel ||
-                        refreshedImageJson != endpoint.imageCapabilityByModel
-                    ) {
-                        endpoint.reasoningCapabilityByModel = refresh.capabilityJson
-                        endpoint.imageCapabilityByModel = refreshedImageJson
-                        apiEndpointPreferences?.setApiEndpoint(requireContext(), endpoint)
+                    val updatedCaps = apiEndpointPreferences?.updateImageAndReasoningCapabilities(endpoint.id) { currentImage, currentReasoning ->
+                        val nextImage = imageCapabilities?.let {
+                            org.teslasoft.assistant.preferences.includes.ImageCapabilityStore
+                                .refreshMetadata(currentImage, it)
+                        } ?: currentImage
+                        val nextReasoning = org.teslasoft.assistant.reasoning.EndpointReasoningCapability
+                            .refreshFromOpenRouterCatalog(currentReasoning, message)?.capabilityJson
+                            ?: currentReasoning
+                        nextImage to nextReasoning
+                    }
+                    if (updatedCaps != null) {
+                        endpoint.imageCapabilityByModel = updatedCaps.first
+                        endpoint.reasoningCapabilityByModel = updatedCaps.second
                     }
                     refreshReasoningCapabilityIndex(
-                        capabilityJson = refresh.capabilityJson,
+                        capabilityJson = updatedCaps?.second ?: endpoint.reasoningCapabilityByModel,
                         providerPath = org.teslasoft.assistant.reasoning.ReasoningProviderPath.OPENROUTER
                     )
                     // Capability refresh succeeded even if a specialized picker
@@ -769,12 +772,12 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
                     org.teslasoft.assistant.preferences.includes.ImageCapabilityMetadata
                         .capabilitiesFromResponse(message, provider)
                 if (endpoint != null && imageCapabilities != null) {
-                    val updated =
+                    val updated = apiEndpointPreferences?.updateImageCapabilityByModel(endpoint.id) { current ->
                         org.teslasoft.assistant.preferences.includes.ImageCapabilityStore
-                            .refreshMetadata(endpoint.imageCapabilityByModel, imageCapabilities)
-                    if (updated != endpoint.imageCapabilityByModel) {
+                            .refreshMetadata(current, imageCapabilities)
+                    }
+                    if (updated != null) {
                         endpoint.imageCapabilityByModel = updated
-                        apiEndpointPreferences?.setApiEndpoint(requireContext(), endpoint)
                     }
                 }
 

@@ -946,7 +946,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             try {
                 return withContext(Dispatchers.Default) {
                     val projection = freezeConversationProjection(eligible, experimentalSummarizerState(setup.usesLastMessageOnly), selected.modelId, snapshotPdfs = true)
-                    val frozen = buildFrozenRegularRequest(projection, stored, selected.modelId, preferences!!.getMaxTokens(),
+                    val frozen = buildFrozenRegularRequest(projection, stored, selected.modelId, session.activeEndpointMaxTokens(),
                         memoryAttachments.ids(), includeModelRules = false)
                     ParallelTurnBase(frozen.payload.copy(logitBias = if (preferences?.getLogitBiasesConfigId().isNullOrEmpty() ||
                         preferences?.getLogitBiasesConfigId() == "null") logitBiasPreferences?.getLogitBiasesMap()?.toMap() else null),
@@ -4434,7 +4434,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         if (condenseModel.isBlank()) {
             return Result.failure(IllegalStateException("No selected model"))
         }
-        val outputLimit = preferences?.getMaxTokens() ?: 1500
+        val outputLimit = session.activeEndpointMaxTokens()
 
         return try {
             val text = withContext(Dispatchers.IO) {
@@ -4628,7 +4628,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         if (reduceModel.isBlank()) {
             return Result.failure(IllegalStateException("No selected model"))
         }
-        val outputLimit = preferences?.getMaxTokens() ?: 1500
+        val outputLimit = session.activeEndpointMaxTokens()
         val userText = accompanyingUserMessage(include.id)
 
         return try {
