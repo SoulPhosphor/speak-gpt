@@ -15,13 +15,12 @@ import org.teslasoft.assistant.util.GenerationLogEntries
 import org.teslasoft.assistant.util.chatMessage
 import org.teslasoft.assistant.util.providerDetailBlock
 import org.teslasoft.assistant.util.providerLimitMessage
-import org.teslasoft.assistant.util.reachedServer
+import org.teslasoft.assistant.providers.ProviderFailureLoggingPolicy
 
 /**
  * Writes a Parallel Responses request's ending to the same logs, with the
- * same entries, as a regular reply's: the Error Log's GenError entry for a
- * failed reply, the Provider Failure Log entry when that log is on and the
- * provider answered, and the Error Log's entry for a reply the app
+ * same entries, as a regular reply's: one destination for a failed reply,
+ * respecting the Provider Failure Log toggle, and the Error Log's entry for a reply the app
  * interrupted. A Stop by the user writes nothing, as for a regular reply.
  */
 internal class ParallelFailureLog(
@@ -84,7 +83,10 @@ internal class ParallelFailureLog(
         } catch (_: Exception) { null }
         val requestedRouted = if (endpoint?.isOpenRouterRouting() == true) GenerationLogEntries.requestedRoutedProvider(favorite) else null
         val model = request.assignment.modelId
-        try {
+        val destination = ProviderFailureLoggingPolicy.generationDestination(
+            genError, evidence, observed?.dispatched ?: evidence.providerResponded, logChatFailures(chatId())
+        )
+        if (destination == ProviderFailureLoggingPolicy.Destination.ERROR_LOG) try {
             sink.errorLog("GenError", GenerationLogEntries.genError(
                 app, genError, e, endpoint?.label, request.assignment.endpoint, model,
                 voiceLive = false, trigger = "message",
@@ -102,18 +104,19 @@ internal class ParallelFailureLog(
         val modelName = model.trim().ifBlank { null } ?: notReported
         val function = app.getString(R.string.provider_function_chat)
         // Recorded only when the log is on AND the server actually answered.
-        if (logChatFailures(chatId()) && genError.reachedServer()) {
+        if (destination == ProviderFailureLoggingPolicy.Destination.PROVIDER_FAILURE_LOG) {
             val providerErrorRaw = evidence.errorMessages.joinToString("\n").ifBlank { null }
                 ?: e.message?.trim()?.ifBlank { null } ?: "(no message)"
             try {
                 sink.providerFailureLog(ProviderFailure(
                     apiProvider, modelServiceProvider, modelName, function, providerErrorRaw,
-                    requestedRouted, evidence.outerHttpStatus, evidence.embeddedHttpStatus,
+                    requestedRouted, evidence.outerHttpStatus ?: genError.httpStatus, evidence.embeddedHttpStatus ?: genError.embeddedProviderStatus,
                     evidence.providerCode, evidence.providerType, evidence.providerErrorType,
                     evidence.contentFilterSide?.wire, evidence.attemptId))
             } catch (_: Throwable) { }
         }
-        return (genError.providerLimitMessage(app) ?: genError.chatMessage(app)) + "\n" +
+        val noErrorLog = destination != ProviderFailureLoggingPolicy.Destination.ERROR_LOG
+        return (genError.providerLimitMessage(app, forErrorLog = noErrorLog) ?: genError.chatMessage(app, forErrorLog = noErrorLog)) + "\n" +
             genError.providerDetailBlock(app, e.message, apiProvider, modelServiceProvider, modelName, function,
                 rawProviderMessage = evidence.errorMessages.joinToString("\n"), providerEvidence = evidence,
                 requestedRoutedProvider = requestedRouted)
@@ -137,7 +140,7 @@ internal class ParallelFailureLog(
     }
 }
 
-/** Each ending goes to the Error Log and Provider Failure Log entries and to the turn's Response Lifecycle entry. */
+/** Each ending is routed to its diagnostic log and to the turn's Response Lifecycle entry. */
 internal class ParallelEndings(
     private val evidence: ParallelRequestEvidence,
     private val failures: ParallelFailureLog,

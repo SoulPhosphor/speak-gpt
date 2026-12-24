@@ -2053,7 +2053,7 @@ object Archivist {
         try {
             org.teslasoft.assistant.preferences.Logger.logProviderFailure(
                 context, endpoint.label, provider.providerName ?: "Not Reported", model,
-                context.getString(R.string.mem_arch_function_archiving), raw,
+                context.getString(R.string.provider_function_memory_scanner), raw,
                 outerHttpStatus = classified.httpStatus
             )
         } catch (_: Exception) { /* A diagnostic failure must not replace the request failure. */ }

@@ -27,6 +27,7 @@ import com.aallam.openai.api.chat.FunctionCall
 import com.aallam.openai.client.OpenAI
 import kotlinx.coroutines.flow.collect
 import org.teslasoft.assistant.conversation.recall.LiveConversationRecall
+import org.teslasoft.assistant.providers.ProviderFailureLoggingPolicy
 import org.teslasoft.assistant.preferences.documents.DocumentTools
 import org.teslasoft.assistant.preferences.documents.DocumentTurn
 import org.teslasoft.assistant.preferences.documents.DocumentApproval
@@ -1063,13 +1064,12 @@ internal class ReplyRun(
 
     /**
      * Records a failed reply: classifies [e] from the request's own evidence,
-     * writes the Error Log entry through [logError], the Response Lifecycle
-     * entry and the usage the provider reported, and the Provider Failure Log
-     * entry when that log is on. Returns the failure text for the reply's row.
+     * routes the failure to its one diagnostic log (or none if provider logging
+     * is off), and records the Response Lifecycle entry and reported usage. Returns the failure text for the reply's row.
      */
     internal suspend fun recordFailure(
         e: Throwable,
-        logError: (org.teslasoft.assistant.util.GenErrorResult, ProviderDiagnosticSnapshot?) -> Unit
+        logError: (org.teslasoft.assistant.util.GenErrorResult, ProviderDiagnosticSnapshot?, Boolean) -> Unit
     ): FailureRecord {
         recordedFailure?.let { return it }
         val evidenceOwner =
@@ -1078,13 +1078,17 @@ internal class ReplyRun(
                 ?: state.currentUsageAttempt
         val providerEvidence = evidenceOwner?.diagnosticSnapshot()
         val genError = GenerationErrorClassifier.classify(e, providerEvidence)
-        logError(genError, providerEvidence)
+        val destination = ProviderFailureLoggingPolicy.generationDestination(
+            genError, providerEvidence, dispatched, state.chatPreferences?.getLogChatFailures() == true
+        )
+        logError(genError, providerEvidence, destination == ProviderFailureLoggingPolicy.Destination.ERROR_LOG)
 
         // Owner ruling (July 31 2026): beneath the app's own explanation,
         // always show the raw provider detail — the server's error and the
         // provider name (or a truthful placeholder for each).
-        val appExplanation = genError.providerLimitMessage(app)
-            ?: genError.chatMessage(app)
+        val noErrorLog = destination != ProviderFailureLoggingPolicy.Destination.ERROR_LOG
+        val appExplanation = genError.providerLimitMessage(app, forErrorLog = noErrorLog)
+            ?: genError.chatMessage(app, forErrorLog = noErrorLog)
         // Error responses and failed SSE streams use the same immutable
         // request snapshot. The serving provider is response-derived only.
         state.currentLifecycle?.noteActualModelProvider(providerEvidence?.actualServingProvider)
@@ -1147,7 +1151,7 @@ internal class ReplyRun(
         // A pre-dispatch failure contacted no provider, so it is never a
         // provider fault: skip the Provider Failure Log even if a local
         // exception happened to classify as one that "reached" a server.
-        if (state.chatPreferences?.getLogChatFailures() == true && genError.reachedServer() && dispatched) {
+        if (destination == ProviderFailureLoggingPolicy.Destination.PROVIDER_FAILURE_LOG) {
             val providerErrorRaw = providerEvidence?.errorMessages?.joinToString("\n")
                 ?.ifBlank { null } ?: e.message?.trim()?.ifBlank { null } ?: "(no message)"
             org.teslasoft.assistant.preferences.Logger
@@ -1155,8 +1159,8 @@ internal class ReplyRun(
                     app, apiProviderName, modelServiceProvider, modelName,
                     functionLabel, providerErrorRaw,
                     requestedRoutedProvider = requestedRoutedProvider,
-                    outerHttpStatus = providerEvidence?.outerHttpStatus,
-                    embeddedProviderStatus = providerEvidence?.embeddedHttpStatus,
+                    outerHttpStatus = providerEvidence?.outerHttpStatus ?: genError.httpStatus,
+                    embeddedProviderStatus = providerEvidence?.embeddedHttpStatus ?: genError.embeddedProviderStatus,
                     providerCode = providerEvidence?.providerCode,
                     providerType = providerEvidence?.providerType,
                     providerErrorType = providerEvidence?.providerErrorType,
@@ -1409,8 +1413,8 @@ internal class ReplyRun(
     }
 
     private suspend fun finishFailed(e: Throwable) {
-        val failure = recordFailure(e) { genError, evidence ->
-            logGenerationError(genError, e, "message", null, evidence, voiceLive = false, voiceContext = null)
+        val failure = recordFailure(e) { genError, evidence, writeErrorLog ->
+            if (writeErrorLog) logGenerationError(genError, e, "message", null, evidence, voiceLive = false, voiceContext = null)
         }
         if (retired || fence.isStale()) return
         val row = host.lastRow()?.takeIf { it["isBot"] == true } ?: return

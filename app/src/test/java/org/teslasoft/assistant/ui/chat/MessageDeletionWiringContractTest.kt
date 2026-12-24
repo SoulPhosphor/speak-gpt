@@ -132,8 +132,16 @@ class MessageDeletionWiringContractTest {
             assertTrue("$scope is not fenced", activity.startsWith("$scope = CoroutineScope(Dispatchers.Main + turnFence.element())", created))
         }
         // The deletion stops the job generating the reply, whichever scope runs it.
-        assertTrue(function("generateResponse").contains("replyJob = currentCoroutineContext()[kotlinx.coroutines.Job]"))
-        assertTrue(function("retireRunningWorkForDeletion").contains("replyJob\n"))
+        val generate = function("generateResponse")
+        assertTrue(generate.contains("val owningJob = checkNotNull(currentCoroutineContext()[kotlinx.coroutines.Job])"))
+        assertTrue(generate.contains("replyJob = owningJob"))
+        val retire = function("retireRunningWorkForDeletion")
+        assertTrue(retire.contains("replyJob\n"))
+        assertTrue(retire.contains("val retiredReplyJob = replyJob"))
+        val releaseGate = retire.indexOf("retiredReplyJob?.let(autoTitleSendGate::retire)")
+        assertTrue(releaseGate > retire.indexOf("turnFence.retire()"))
+        assertTrue(releaseGate < retire.indexOf("generationJobs.forEach"))
+        assertTrue(releaseGate < retire.indexOf("restoreUIState()"))
         // A reply finishing successfully stops if a deletion retired it meanwhile.
         val successes = activity.split("val providerDiagnostics = finalizeLifecycleSuccess()")
         assertEquals(4, successes.size)

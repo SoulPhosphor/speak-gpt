@@ -163,9 +163,15 @@ class PreDispatchLifecycleTest {
 
     @Test
     fun preDispatchFailureSkipsTheProviderFailureLog() {
-        assertTrue(
-            "the Provider Failure Log write must be gated on the request having been dispatched",
-            source(replyRun).contains("genError.reachedServer() && dispatched")
-        )
+        val run = source(replyRun)
+        val failure = methodRegion(run, "internal suspend fun recordFailure(")
+        // The destination policy now owns the pre-dispatch check; verify that
+        // ReplyRun supplies the real dispatch flag and gates the provider write.
+        assertTrue(failure.contains("ProviderFailureLoggingPolicy.generationDestination("))
+        assertTrue(failure.contains("genError, providerEvidence, dispatched,"))
+        assertTrue(failure.contains("if (destination == ProviderFailureLoggingPolicy.Destination.PROVIDER_FAILURE_LOG)"))
+        val policy = source("src/main/java/org/teslasoft/assistant/providers/ProviderFailureLoggingPolicy.kt")
+        assertTrue("the shared policy rejects pre-dispatch failures",
+            policy.contains("if (!dispatched ||"))
     }
 }

@@ -822,14 +822,14 @@ class SummarizerController(
             val classified = GenerationErrorClassifier.classify(e, evidence.snapshot())
             recordOneShotFailure(
                 prefs, SummarizerDiagnostics.owner(e, classified, evidence), e, evidence,
-                endpoint, model, requestFavorite?.selectedProvider, privateValues, "Chat Title"
+                endpoint, model, requestFavorite?.selectedProvider, privateValues, appContext.getString(R.string.provider_function_titling)
             )
             return null
         }
         if (text.isNullOrBlank()) {
             recordOneShotFailure(
                 prefs, SummarizerDiagnostics.Owner.EXTERNAL, null, evidence,
-                endpoint, model, requestFavorite?.selectedProvider, privateValues, "Chat Title"
+                endpoint, model, requestFavorite?.selectedProvider, privateValues, appContext.getString(R.string.provider_function_titling)
             )
             return null
         }
@@ -1723,8 +1723,8 @@ class SummarizerController(
 
     /** What the Error Log and Provider Failure Log call this work. */
     private fun functionName(kind: OperationKind): String = when (kind) {
-        OperationKind.COMPACTING -> "Compacting"
-        OperationKind.SUMMARIZING -> "Summarizing"
+        OperationKind.COMPACTING -> appContext.getString(R.string.provider_function_compaction)
+        OperationKind.SUMMARIZING -> appContext.getString(R.string.provider_function_summarizing)
         OperationKind.OUTLINING -> appContext.getString(R.string.usage_function_outlining)
     }
 

@@ -89,6 +89,15 @@ class ChatTitleExtractorTest {
     }
 
     @Test
+    fun markupIsNotSavedAsTheTitle() {
+        assertNull(ChatTitleExtractor.extract("<div class=\"artifact\">"))
+        assertNull(ChatTitleExtractor.extract("</artifact>"))
+        assertNull(ChatTitleExtractor.extract("Some&nbsp;Title"))
+        assertEquals("Winter Story", ChatTitleExtractor.extract("<title>Winter Story</title>"))
+        assertEquals("Winter Story", ChatTitleExtractor.extract("Winter Story\n</artifact>"))
+    }
+
+    @Test
     fun emptyReplyYieldsNoTitle() {
         assertNull(ChatTitleExtractor.extract(null))
         assertNull(ChatTitleExtractor.extract("   \n "))
