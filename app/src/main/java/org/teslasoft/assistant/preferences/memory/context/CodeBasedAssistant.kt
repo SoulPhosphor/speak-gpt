@@ -84,23 +84,75 @@ class CodeBasedAssistant(private val store: SubjectStore = SubjectStore.shared) 
         val tag = input.modelTag
         val configuration = MemoryConfiguration.forTag(tag)
         val standout = configuration.calibration.savedMemory.confidentSubjectStandout
-        var subject: List<ScoredMemory>? = store.get(input.chatId, tag)
-        if (subject == null && confident(input.own, standout).isEmpty()) {
-            subject = input.earlierUserMessages.asSequence().take(configuration.processing.contextAssistance.rebuildMessages)
-                .mapNotNull { text -> input.searchEarlier(text)?.let { confident(it, standout) } }
-                .firstOrNull { it.isNotEmpty() }
-                .orEmpty()
+        val ownConfident = confident(input.own, standout)
+        if (ownConfident.isNotEmpty()) {
+            val anchor = input.message.takeIf { it.isNotBlank() }
+            return ContextAssistant.Assistance(
+                ContextAssistant.Output.Nothing,
+                commit = { store.put(input.chatId, tag, ownConfident, configuration.processing.contextAssistance.subjectMaxChats, anchor) }
+            )
         }
-        val (next, added) = step(input.own, subject.orEmpty(), standout)
-        val current = added.mapNotNull { carried -> refresh(carried, input.eligible) }
+
+        var entry = store.getEntry(input.chatId, tag)
+        if (entry == null) {
+            val rebuilt = input.earlierUserMessages.asSequence()
+                .take(configuration.processing.contextAssistance.rebuildMessages)
+                .mapNotNull { text ->
+                    input.searchEarlier(text)?.let { confident(it, standout) }
+                        ?.takeIf { it.isNotEmpty() }
+                        ?.let { text to it }
+                }
+                .firstOrNull()
+            entry = if (rebuilt != null) SubjectStore.Snapshot(rebuilt.second, rebuilt.first)
+            else SubjectStore.Snapshot(emptyList(), null)
+        }
+
+        val subject = entry.subject
+        val anchor = entry.anchorMessage ?: input.earlierUserMessages.firstOrNull()
+        var rescoredLoaded = false
+        var rescoredById: Map<String, ScoredMemory> = emptyMap()
+        fun rescore(memoryId: String): ScoredMemory? {
+            if (!rescoredLoaded) {
+                rescoredLoaded = true
+                rescoredById = anchor?.takeIf { it.isNotBlank() }
+                    ?.let { input.searchEarlier(it) }
+                    ?.let { confident(it, standout).associateBy { s -> s.memory.memoryId } }
+                    .orEmpty()
+            }
+            return rescoredById[memoryId]
+        }
+
+        val refreshedSubject = ArrayList<ScoredMemory>(subject.size)
+        for (carried in subject) {
+            val current = input.eligible[carried.memory.memoryId] ?: continue
+            if (searchableTextSame(carried.memory, current)) {
+                refreshedSubject.add(carried.copy(memory = current))
+            } else {
+                // Searchable wording or tags changed since this memory anchored the
+                // subject: re-verify against the anchor message so minor wording
+                // updates stay carried with a fresh score, while edits to an
+                // unrelated topic are dropped instead of keeping the stale score.
+                rescore(current.memoryId)?.let { fresh ->
+                    refreshedSubject.add(fresh.copy(memory = current))
+                }
+            }
+        }
+
+        val have = input.own.ranked.map { it.memory.memoryId }.toSet()
+        val current = refreshedSubject.filter { it.memory.memoryId !in have }
         val output = if (current.isEmpty()) ContextAssistant.Output.Nothing
         else ContextAssistant.Output.Carry(current)
-        return ContextAssistant.Assistance(output, commit = { store.put(input.chatId, tag, next, configuration.processing.contextAssistance.subjectMaxChats) })
+        val nextAnchor = if (refreshedSubject.isEmpty()) null else entry.anchorMessage
+        return ContextAssistant.Assistance(
+            output,
+            commit = { store.put(input.chatId, tag, refreshedSubject, configuration.processing.contextAssistance.subjectMaxChats, nextAnchor) }
+        )
     }
 
-    /** The carried memory as stored now, or null when it may not be used. */
-    private fun refresh(carried: ScoredMemory, eligible: Map<String, RetrievableMemory>): ScoredMemory? =
-        eligible[carried.memory.memoryId]?.let { carried.copy(memory = it) }
+    private fun searchableTextSame(previous: RetrievableMemory, current: RetrievableMemory): Boolean =
+        previous.content == current.content &&
+            (previous.embeddingText ?: "") == (current.embeddingText ?: "") &&
+            previous.tagsJson == current.tagsJson
 }
 
 /**
@@ -116,25 +168,36 @@ class SubjectStore {
         val shared = SubjectStore()
     }
 
-    private class Entry(val modelTag: String?, val subject: List<ScoredMemory>)
+    data class Snapshot(val subject: List<ScoredMemory>, val anchorMessage: String? = null)
+
+    private class Entry(val modelTag: String?, val snapshot: Snapshot)
 
     private val entries = LinkedHashMap<String, Entry>(16, 0.75f, true)
 
     /** The chat's subject, empty when it has none, or null when it is not
      *  known in this app run for this model. */
     @Synchronized
-    fun get(chatId: String, modelTag: String?): List<ScoredMemory>? {
+    fun get(chatId: String, modelTag: String?): List<ScoredMemory>? = getEntry(chatId, modelTag)?.subject
+
+    @Synchronized
+    internal fun getEntry(chatId: String, modelTag: String?): Snapshot? {
         val entry = entries[chatId] ?: return null
         if (entry.modelTag != modelTag) {
             entries.remove(chatId)
             return null
         }
-        return entry.subject
+        return entry.snapshot
     }
 
     @Synchronized
-    fun put(chatId: String, modelTag: String?, subject: List<ScoredMemory>, maximumChats: Int = MAX_CHATS) {
-        entries[chatId] = Entry(modelTag, subject)
+    fun put(
+        chatId: String,
+        modelTag: String?,
+        subject: List<ScoredMemory>,
+        maximumChats: Int = MAX_CHATS,
+        anchorMessage: String? = null
+    ) {
+        entries[chatId] = Entry(modelTag, Snapshot(subject, anchorMessage))
         while (entries.size > maximumChats.coerceAtLeast(0)) entries.remove(entries.keys.first())
     }
 

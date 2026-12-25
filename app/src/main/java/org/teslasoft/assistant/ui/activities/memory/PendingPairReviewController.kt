@@ -134,6 +134,11 @@ internal class PendingPairReviewController(
                 else -> null
             }
             val reader = if (input != null) EmbeddingTokenCounter.reader(activity) else null
+            if (action == PendingPairAction.SAVE && record != null &&
+                org.teslasoft.assistant.preferences.memory.MemoryTargetRules.isMissingRequiredOwner(record)) {
+                activity.runOnUiThread { running = false; refresh(); toast(R.string.sharing_required) }
+                return@runWork
+            }
             if (input != null && reader != null && !reader.measure(input).fits) {
                 activity.runOnUiThread { onFailure(); MemoryLengthDialog.show(activity) }
                 return@runWork

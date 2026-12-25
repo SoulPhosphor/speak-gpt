@@ -62,10 +62,16 @@ class ActiveMemoriesSourceContractTest {
         val chat = source("ui/activities/ChatActivity.kt")
         assertTrue(chat.contains("useContextAssistance = !experimentalModeOn()"))
         assertTrue(chat.contains("useContextAssistance = !legacyExperimental"))
-        // A typed draft records its subject only when it is committed.
+        // Both typed and voice/retry sends defer topic tracking, injection records,
+        // and debug logs until actual dispatch (after wait-time revalidation).
         assertTrue(chat.contains("deferContextCommit = { commitContext = it }"))
-        val commit = chat.substringAfter("private fun commitPreparedTurn(").substringBefore("\n    }")
-        assertTrue(commit.contains("prepared.commitContext()"))
+        assertTrue(chat.contains("deferContextCommit = { commitLegacyMemoryContext = it }"))
+        val commit = chat.substringAfter("internal fun commitPreparedTurn(").substringBefore("\n    }")
+        assertFalse(commit.contains("prepared.commitContext()"))
+        val dispatch = chat.substringAfter("internal suspend fun regularGPTResponse(")
+        assertTrue(dispatch.contains("var commitTurnSideEffects: () -> Unit = preparedTurn?.commitContext ?: {}"))
+        assertTrue(dispatch.contains("savedMemoryDelivery.revalidate(this@ChatSession)"))
+        assertEquals(2, Regex("withContext\\(Dispatchers\\.IO\\) \\{ commitTurnSideEffects\\(\\) \\}").findAll(dispatch).count())
     }
 
     @Test

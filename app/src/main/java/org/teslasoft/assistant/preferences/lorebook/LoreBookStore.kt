@@ -612,22 +612,21 @@ class LoreBookStore private constructor(
      * books, rather than a query per book and a trigger query per entry
      * (counterplan Step 1.6 — the N+1 pattern on every lore-enabled turn).
      */
-    fun findMatches(message: String, lorebookIds: List<String>): ArrayList<LoreBookMatch> {
-        val result = ArrayList<LoreBookMatch>()
-        if (message.isBlank() || lorebookIds.isEmpty()) return result
+    fun findMatches(message: String, lorebookIds: List<String>): ArrayList<LoreBookMatch> =
+        findMatchesForMessages(if (message.isBlank()) emptyList() else listOf(message), lorebookIds)
 
+    /**
+     * Multi-turn batched match across [lorebookIds]: loads enabled entries and
+     * triggers once, then evaluates [messagesNewestFirst] from newest to oldest
+     * so current-turn triggers always rank ahead of carried-over entries.
+     */
+    fun findMatchesForMessages(
+        messagesNewestFirst: List<String>,
+        lorebookIds: List<String>
+    ): ArrayList<LoreBookMatch> {
+        if (messagesNewestFirst.isEmpty() || lorebookIds.isEmpty()) return ArrayList()
         val byBook = enabledEntriesByBook(lorebookIds.distinct())
-        for (bookId in lorebookIds) {
-            for (entry in byBook[bookId].orEmpty()) {
-                for (trigger in entry.triggers) {
-                    if (LoreBookTriggerMatcher.matches(message, trigger)) {
-                        result.add(LoreBookMatch(entry, trigger.trim()))
-                        break // one match per memory is enough to inject it once
-                    }
-                }
-            }
-        }
-        return result
+        return LoreBookTurnWindow.match(messagesNewestFirst, lorebookIds, byBook)
     }
 
     /**

@@ -358,6 +358,7 @@ jobs:
             org.teslasoft.assistant.conversation.recall.StoreRecallIndexInstrumentedTest \
             org.teslasoft.assistant.conversation.recall.RecallEvaluationInstrumentedTest \
             org.teslasoft.assistant.ui.activities.LiveConversationRecallInstrumentedTest \
+            org.teslasoft.assistant.ui.activities.Step4MemoryJourneyInstrumentedTest \
             org.teslasoft.assistant.ui.conversationindex.ConversationIndexingIconInstrumentedTest \
             org.teslasoft.assistant.service.ConversationIndexingServiceInstrumentedTest \
             org.teslasoft.assistant.service.DataSyncTimeoutInstrumentedTest \

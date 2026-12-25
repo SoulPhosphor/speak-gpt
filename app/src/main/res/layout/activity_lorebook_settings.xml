@@ -77,6 +77,28 @@
                     android:maxLength="2" />
             </LinearLayout>
 
+            <LinearLayout style="@style/Widget.App.Row.Number">
+
+                <LinearLayout style="@style/Widget.App.Row.TextColumn">
+
+                    <TextView
+                        style="@style/Widget.App.Row.Title"
+                        android:text="@string/lorebook_settings_active_turns" />
+
+                    <TextView
+                        style="@style/Widget.App.Row.Subtitle"
+                        android:text="@string/lorebook_settings_active_turns_hint" />
+                </LinearLayout>
+
+                <EditText
+                    android:id="@+id/field_lorebook_active_turns"
+                    style="@style/Widget.App.Row.Number.Field"
+                    android:contentDescription="@string/lorebook_settings_active_turns"
+                    android:ems="2"
+                    android:importantForAutofill="no"
+                    android:maxLength="2" />
+            </LinearLayout>
+
             <LinearLayout style="@style/Widget.App.Row.Toggle">
 
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">

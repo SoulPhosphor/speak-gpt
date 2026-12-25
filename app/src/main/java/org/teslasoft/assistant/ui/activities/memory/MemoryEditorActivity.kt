@@ -135,6 +135,9 @@ class MemoryEditorActivity : SettingsPageActivity() {
 
     /** Selected targets for the current scope category, id -> display name. */
     private val selectedTargets = LinkedHashMap<String, String>()
+    /** True when the user (or an existing unlinked roleplay record) explicitly
+     *  selected Unlinked for a world/campaign/rp_character memory. */
+    private var roleplayUnlinked = false
 
     // Loaded pick lists (id -> name), populated off-thread once.
     private val companionItems = LinkedHashMap<String, String>()
@@ -300,6 +303,7 @@ class MemoryEditorActivity : SettingsPageActivity() {
                     targetsForScope(currentScope, record).forEach { id ->
                         selectedTargets[id] = nameFor(currentScope, id)
                     }
+                    roleplayUnlinked = org.teslasoft.assistant.preferences.memory.MemoryTargetRules.isUnlinkedRoleplay(record)
                     refreshType()
                     refreshImportance()
                     // Pending mode (owner design, July 8 2026 evening): the
@@ -540,6 +544,7 @@ class MemoryEditorActivity : SettingsPageActivity() {
                 sharing = CompanionSharingDefaults.read(this)
                 // Targets belong to one category; switching clears them.
                 selectedTargets.clear()
+                roleplayUnlinked = false
                 refreshScope()
             }
         }
@@ -560,21 +565,33 @@ class MemoryEditorActivity : SettingsPageActivity() {
         val group = chipsTargets ?: return
         group.removeAllViews()
         val pad = (10 * resources.displayMetrics.density).toInt()
-        for ((id, name) in selectedTargets) {
+        fun addBox(label: String, onRemove: () -> Unit) {
             val box = TextView(this).apply {
-                text = name
+                text = label
                 androidx.core.widget.TextViewCompat.setTextAppearance(this, R.style.TextAppearance_App_BodyMedium)
                 setTextColor(com.google.android.material.color.MaterialColors.getColor(context, R.attr.appTitleTextColor, "appTitleTextColor"))
                 background = ResourcesCompat.getDrawable(resources, R.drawable.bg_dropdown_box, theme)
                 setPadding(pad, pad, pad, pad)
                 setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_close, 0)
                 compoundDrawablePadding = pad / 2
-                setOnClickListener {
+                setOnClickListener { onRemove() }
+            }
+            group.addView(box)
+        }
+        if (selectedTargets.isEmpty() && roleplayUnlinked &&
+            org.teslasoft.assistant.preferences.memory.MemoryTargetRules.isRoleplayScope(currentScope)) {
+            addBox(getString(R.string.mem_target_unlinked)) {
+                roleplayUnlinked = false
+                renderChips()
+            }
+        } else {
+            for ((id, name) in selectedTargets) {
+                addBox(name) {
                     selectedTargets.remove(id)
+                    roleplayUnlinked = false
                     renderChips()
                 }
             }
-            group.addView(box)
         }
         refreshRoleplayDraftGate()
     }
@@ -608,17 +625,29 @@ class MemoryEditorActivity : SettingsPageActivity() {
         val items = itemsForScope(currentScope)
         if (currentScope == "companion" && selectedTargets.isNotEmpty()) return
         val available = items.entries.filter { it.key !in selectedTargets }
+        val offerUnlinked = org.teslasoft.assistant.preferences.memory.MemoryTargetRules.isRoleplayScope(currentScope) &&
+            selectedTargets.isEmpty() && !roleplayUnlinked
         val menu = android.widget.PopupMenu(this, anchor)
-        available.forEachIndexed { i, entry -> menu.menu.add(0, i, i, entry.value) }
+        val unlinkedMenuId = -1
+        if (offerUnlinked) {
+            menu.menu.add(0, unlinkedMenuId, 0, getString(R.string.mem_target_unlinked))
+        }
+        val orderOffset = if (offerUnlinked) 1 else 0
+        available.forEachIndexed { i, entry -> menu.menu.add(0, i, i + orderOffset, entry.value) }
         val newProjectId = available.size
         if (currentScope == "project") {
-            menu.menu.add(0, newProjectId, newProjectId, getString(R.string.mem_edit_new_project))
+            menu.menu.add(0, newProjectId, newProjectId + orderOffset, getString(R.string.mem_edit_new_project))
         }
+        if (menu.menu.size() == 0) return
         menu.setOnMenuItemClickListener { item ->
-            if (currentScope == "project" && item.itemId == newProjectId) {
+            if (offerUnlinked && item.itemId == unlinkedMenuId) {
+                roleplayUnlinked = true
+                renderChips()
+            } else if (currentScope == "project" && item.itemId == newProjectId) {
                 showNewProjectDialog()
             } else {
                 val entry = available[item.itemId]
+                roleplayUnlinked = false
                 selectedTargets[entry.key] = entry.value
                 renderChips()
             }
@@ -715,7 +744,14 @@ class MemoryEditorActivity : SettingsPageActivity() {
         val tagsJson = textToTagsJson(findViewById<TextInputEditText>(R.id.field_mem_tags)?.text?.toString().orEmpty())
         val targets = selectedTargets.keys.toList()
         if (currentScope == "companion" && targets.isEmpty()) {
+            btnHeaderSave?.let { SaveIconFlash.flashError(it) }
             Toast.makeText(this, R.string.sharing_required, Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (!org.teslasoft.assistant.preferences.memory.MemoryTargetRules.hasValidFormSelection(
+                currentScope, targets, roleplayUnlinked)) {
+            btnHeaderSave?.let { SaveIconFlash.flashError(it) }
+            Toast.makeText(this, R.string.mem_roleplay_target_required, Toast.LENGTH_SHORT).show()
             return
         }
         val savedSharing = if (currentScope == "companion") sharing else CompanionSharing()

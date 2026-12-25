@@ -452,6 +452,35 @@ internal class ReplyRun(
                     toolTurnRecallDelivery = null
                 }
             }
+            val savedDelivery = toolTurnSavedMemoryDelivery
+            if (savedDelivery != null && savedDelivery.hasContent) {
+                val revalidation = try {
+                    withContext(Dispatchers.IO) { savedDelivery.revalidate(app) }
+                } catch (e: CancellationException) { throw e }
+                  catch (_: Exception) {
+                    org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.Updated(
+                        null, emptyList(),
+                        org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.EMPTY
+                    )
+                }
+                when (revalidation) {
+                    is org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.Unchanged -> Unit
+                    is org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.Updated -> {
+                        request = LiveConversationRecall.withMessages(request, savedDelivery.applyTo(request.messages, revalidation.prompt))
+                        toolTurnMemoryReferences = org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.replaceMemoryReferences(
+                            toolTurnMemoryReferences, revalidation.memoryReferences
+                        )
+                        toolTurnSavedMemoryDelivery = revalidation.delivery.takeIf { it.hasContent }
+                    }
+                    is org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.InvalidManual -> {
+                        request = LiveConversationRecall.withMessages(request, savedDelivery.applyTo(request.messages, null))
+                        toolTurnMemoryReferences = org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.replaceMemoryReferences(
+                            toolTurnMemoryReferences, emptyList()
+                        )
+                        toolTurnSavedMemoryDelivery = null
+                    }
+                }
+            }
             val continuationFits = withContext(Dispatchers.Default) {
                 val payload = LiveConversationRecall.payload(request, LiveConversationRecall.nativeDocuments(documentPdfs))
                 val canAssemble = org.teslasoft.assistant.util.RequestCapacity.canAssemble(
@@ -1303,6 +1332,7 @@ internal class ReplyRun(
     /** The primary request and its settings, for a tool call that arrives with no screen. */
     @Volatile var toolTurnRequest: com.aallam.openai.api.chat.ChatCompletionRequest? = null
     @Volatile var toolTurnRecallDelivery: org.teslasoft.assistant.conversation.recall.LiveRecallDelivery? = null
+    @Volatile var toolTurnSavedMemoryDelivery: org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery? = null
     @Volatile var toolTurnStreaming: Boolean = true
     @Volatile var toolTurnMemoryReferences: List<org.teslasoft.assistant.preferences.memory.ActiveMemoryReference> = emptyList()
 
@@ -1348,6 +1378,7 @@ internal class ReplyRun(
         clearDocuments()
         toolTurnRequest = null
         toolTurnRecallDelivery = null
+        toolTurnSavedMemoryDelivery = null
         toolTurnMemoryReferences = emptyList()
         requests.release()
     }
@@ -1577,7 +1608,7 @@ internal class ReplyRun(
                 toolTurnRequest?.let { request ->
                     PendingToolTurns.keep(
                         state.chatId,
-                        ToolTurnContext(approval.id, endpointId, request, toolTurnStreaming, toolTurnMemoryReferences, turnReasoning, toolTurnRecallDelivery)
+                        ToolTurnContext(approval.id, endpointId, request, toolTurnStreaming, toolTurnMemoryReferences, turnReasoning, toolTurnRecallDelivery, toolTurnSavedMemoryDelivery)
                     )
                 }
             } else {

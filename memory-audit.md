@@ -1,6 +1,6 @@
 # Memory Reliability Audit
 
-## Repair Status on December 19, 2026
+## Repair Status on December 25, 2026
 
 This audit covers saved memories and conversation recall. The [voice plan](voice-memory-plan-2026-12-14.md) tracks recording, app responsiveness and working memory. See [Part M](conversation_recall_plan.md#part-m-roadmap-status-and-consolidation) for the memory feature roadmap.
 
@@ -10,9 +10,12 @@ This audit covers saved memories and conversation recall. The [voice plan](voice
 | Scanner response | [#321](https://github.com/SoulPhosphor/speak-gpt/pull/321) merged | The scanner distinguishes an empty answer from a malformed or incomplete one before advancing. |
 | Evidence for corrections | [#324](https://github.com/SoulPhosphor/speak-gpt/pull/324) merged | Comparisons use the cited passages so a correction in the middle of a conversation can be considered. |
 | Conflicting facts | [#325](https://github.com/SoulPhosphor/speak-gpt/pull/325) merged | Similarity alone can no longer hide a saved correction when it conflicts with lore. |
-| Live search cost | Included with this update | Live search skips the scanner’s project lookup, freshness sort and tag bonuses. It still searches tags. No phone speedup has been measured. |
+| Live search cost | [#345](https://github.com/SoulPhosphor/speak-gpt/pull/345) merged + Step 4 | Live search skips the scanner's project lookup, freshness sort and tag bonuses. Step 4 measured 50 / 500 / 5,000 collections on JVM (`5,000` entries: `338.85 ms` 4× rebuild vs `104.12 ms` 4× reuse) and added within-send live corpus/index reuse in `Librarian.Turn` without a persistent cache. Phone timings remain open. |
+| Edited carried memories | Step 4 (automated checks passed; phone check open) | `CodeBasedAssistant` tracks the anchor turn for carried memories and re-scores any carried memory whose searchable text changed, dropping edits to unrelated subjects while preserving same-topic wording edits. |
+| Missing targets | Step 4 (automated checks passed; phone check open) | World, Campaign, and Roleplay Character forms require choosing real target(s) or explicit **Unlinked**; unlinked roleplay records are noted, filterable in Memory Browser Filters, and kept out of automatic search until linked. Companion memories enforce a required owner on every store/approval path. Project memories remain deferred until Projects are supported. |
+| Wait-time delivery and cancelled sends | Step 4 (automated checks passed; phone check open) | `SavedMemoryDelivery.revalidate` re-checks saved memories and live chat/companion settings right before dispatch after capacity/vision prompts and tool-approval waits (retaining owner-approved superseded manual attachments while blocking deleted/archived/draft ones). Topic tracking, injection records, `AssemblyLog`, and `LoreBookInjectionLog` defer until actual dispatch on typed and hands-free/retry paths. |
 
-**Still open.** Check whether a memory edited to a different subject can keep its old match score. Verify what happens when a record needs a target but has none. Measure search cost with larger collections. The remaining recommendations below are historical proposals. Verify each against current code and approved behavior before changing it.
+**Still open.** Physical phone verification of Step 4 repairs and search latency on real libraries; live-provider scanner extraction quality evaluation (separate from frozen mock fixtures); Project memory scoping once Projects are officially supported. The remaining recommendations below are historical proposals. Verify each against current code and approved behavior before changing it.
 
 ## Original Findings From December 12
 

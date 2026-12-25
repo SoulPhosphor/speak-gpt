@@ -262,7 +262,11 @@ object ArchivistResponseParser {
                 val resolvedTargets = ArrayList<String>()
                 var unresolvedTarget = false
                 if (protocol != null) {
+                    val roleplayScope = org.teslasoft.assistant.preferences.memory.MemoryTargetRules.isRoleplayScope(scope)
                     for (ref in returnedTargetRefs) {
+                        if (roleplayScope && org.teslasoft.assistant.preferences.memory.MemoryTargetRules.isUnlinkedToken(ref)) {
+                            continue
+                        }
                         val target = protocol.targetByAlias[ref]
                         if (target == null || target.kind != scope) {
                             unresolvedTarget = true
@@ -284,8 +288,11 @@ object ArchivistResponseParser {
                 }
                 val legacyTargetName = o.optString("target").trim().ifEmpty { null }
                 if (protocol != null && legacyTargetName != null && returnedTargetRefs.isEmpty()) {
-                    // A name is untrusted display data, not a stable reference.
-                    unresolvedTarget = true
+                    // Explicit "unlinked" on a roleplay scope is an allowed unlinked draft;
+                    // any other display name is untrusted data, not a stable reference.
+                    val explicitUnlinked = org.teslasoft.assistant.preferences.memory.MemoryTargetRules.isRoleplayScope(scope) &&
+                        org.teslasoft.assistant.preferences.memory.MemoryTargetRules.isUnlinkedToken(legacyTargetName)
+                    if (!explicitUnlinked) unresolvedTarget = true
                 }
 
                 val relatedIds = ArrayList<String>()

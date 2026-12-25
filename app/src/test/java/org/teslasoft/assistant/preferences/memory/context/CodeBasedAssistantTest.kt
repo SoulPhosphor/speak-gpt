@@ -55,8 +55,9 @@ class CodeBasedAssistantTest {
         tag: String? = "model",
         eligible: Map<String, RetrievableMemory> = all,
         earlier: List<String> = emptyList(),
+        message: String = "",
         searchEarlier: (String) -> SavedMemorySearch.Result? = { null }
-    ) = ContextAssistant.Input(chat, tag, own, eligible, earlier, searchEarlier)
+    ) = ContextAssistant.Input(chat, tag, own, eligible, earlier, searchEarlier, message = message)
 
     /** The message is sent: its assistance is committed. */
     private fun ContextAssistant.send(input: ContextAssistant.Input): ContextAssistant.Output =
@@ -110,12 +111,43 @@ class CodeBasedAssistantTest {
     }
 
     @Test
-    fun anEditedMemoryIsCarriedAsItIsStoredNow() {
+    fun anEditedMemoryIsCarriedAsItIsStoredNowWhenStillRelevantToTheAnchor() {
         val assistant = CodeBasedAssistant(SubjectStore())
-        assistant.send(input(result(e("a", meaning = true, keyword = true))))
-        val edited = all + ("a" to mem("a", content = "edited text"))
-        val out = assistant.send(input(noMatch, eligible = edited)) as ContextAssistant.Output.Carry
-        assertEquals("edited text", out.memories.single().memory.content)
+        val anchor = "How is Tansy my tabby cat doing?"
+        assistant.send(input(result(e("a", meaning = true, keyword = true)), message = anchor))
+        val editedMem = mem("a", content = "Tansy is the user's orange tabby cat.")
+        val edited = all + ("a" to editedMem)
+        val rescored = result(LiveRetrieval.Explanation(editedMem, 0.72, 4.5, 0.6, listOf("tansy"), true, true, 0.72, 0.0, 0.78))
+        val out = assistant.send(input(noMatch, eligible = edited, searchEarlier = { q ->
+            if (q == anchor) rescored else null
+        })) as ContextAssistant.Output.Carry
+        assertEquals("Tansy is the user's orange tabby cat.", out.memories.single().memory.content)
+        assertEquals(0.5f, out.memories.single().score)
+    }
+
+    @Test
+    fun aCarriedMemoryEditedToAnUnrelatedSubjectIsDroppedInsteadOfKeepingItsOldScore() {
+        val assistant = CodeBasedAssistant(SubjectStore())
+        val anchor = "How is Tansy my tabby cat doing?"
+        assistant.send(input(result(e("a", meaning = true, keyword = true)), message = anchor))
+        val unrelatedMem = mem("a", content = "The spare router password is in the green binder.")
+        val edited = all + ("a" to unrelatedMem)
+        // Searching the original anchor message no longer matches the edited memory.
+        val out = assistant.send(input(noMatch, eligible = edited, searchEarlier = { noMatch }))
+        assertEquals(ContextAssistant.Output.Nothing, out)
+        // Once dropped, subsequent follow-ups do not resurrect the stale carry-over.
+        assertEquals(ContextAssistant.Output.Nothing, assistant.send(input(noMatch, eligible = edited, searchEarlier = { noMatch })))
+    }
+
+    @Test
+    fun anUneditedCarriedMemoryRefreshesMetadataWithoutReSearchingEarlierMessages() {
+        val assistant = CodeBasedAssistant(SubjectStore())
+        assistant.send(input(result(e("a", meaning = true, keyword = true)), message = "How is Tansy?"))
+        val updatedMeta = all + ("a" to mem("a").copy(vibe = "warm"))
+        val out = assistant.send(input(noMatch, eligible = updatedMeta, searchEarlier = {
+            error("should not re-search when searchable text is unchanged")
+        })) as ContextAssistant.Output.Carry
+        assertEquals("warm", out.memories.single().memory.vibe)
     }
 
     @Test

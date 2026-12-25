@@ -2195,12 +2195,19 @@ class Preferences internal constructor(
             characterLimitEnabled = getGlobalBoolean("lorebook_character_limit_enabled", false),
             maxCharacters = getGlobalInt("lorebook_max_characters", -1).takeIf { it >= 0 },
             memoryOverrideEnabled = getGlobalBoolean("rag_lorebook_entry_limit_enabled", false),
-            memoryOverrideEntries = getGlobalInt("rag_lorebook_max_entries", -1).takeIf { it >= 0 }
+            memoryOverrideEntries = getGlobalInt("rag_lorebook_max_entries", -1).takeIf { it >= 0 },
+            activeTurns = getGlobalInt("lorebook_active_turns",
+                org.teslasoft.assistant.preferences.lorebook.LorebookLimits.DEFAULT_ACTIVE_TURNS)
         )
 
     fun setLorebookMaxEntries(value: Int) {
         putGlobalInt("lorebook_max_entries", value,
             org.teslasoft.assistant.preferences.lorebook.LorebookLimits.DEFAULT_MAX_ENTRIES)
+    }
+
+    fun setLorebookActiveTurns(value: Int) {
+        putGlobalInt("lorebook_active_turns", value,
+            org.teslasoft.assistant.preferences.lorebook.LorebookLimits.DEFAULT_ACTIVE_TURNS)
     }
 
     fun setLorebookCharacterLimitEnabled(enabled: Boolean) {
