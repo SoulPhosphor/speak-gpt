@@ -89,6 +89,35 @@ class ActiveMemoriesSourceContractTest {
         assertFalse(viewer.contains("active_memories_not_available"))
     }
 
+    @Test
+    fun waitRevalidationBlocksInvalidManualOnToolContinuationsAndRechecksCapacity() {
+        val chat = source("ui/activities/ChatActivity.kt")
+        val replyRun = source("conversation/reply/ReplyRun.kt")
+        // Post-warning dialogs revalidate saved memory and recalculate capacity before commit.
+        assertTrue(chat.contains("revalidatePreparedTurnAfterWarning(prepared"))
+        // Primary dispatch re-checks capacity after Revalidation.Updated.
+        val dispatch = chat.substringAfter("internal suspend fun regularGPTResponse(")
+        assertTrue(dispatch.contains("val dispatchDecision = ModelContextCapacity.decide("))
+        assertTrue(dispatch.contains("replyRun.toolTurnSavedMemoryDelivery = savedMemoryDelivery.takeIf { it.hasContent || it.manualMemoryIds.isNotEmpty() }"))
+        // Tool continuations in both ChatSession and ReplyRun throw on InvalidManual rather than stripping.
+        val streamContinuation = chat.substringAfter("internal suspend fun streamAssistantTextResponse(")
+            .substringBefore("internal fun prepareTypedTurn(")
+        val streamInvalid = streamContinuation.substringAfter("Revalidation.InvalidManual ->")
+            .substringBefore("\n            }")
+        assertTrue(streamInvalid.contains("throw IllegalStateException(revalidation.reason)"))
+        assertFalse(streamInvalid.contains("applyTo("))
+
+        val docInvalid = replyRun.substringAfter("Revalidation.InvalidManual ->")
+            .substringBefore("\n                }")
+        assertTrue(docInvalid.contains("throw IllegalStateException(revalidation.reason)"))
+        assertFalse(docInvalid.contains("applyTo("))
+
+        // Both typed and legacy Lorebook windows read unfolded canonical turns, not folded memoryContext.
+        assertTrue(chat.contains("LoreBookTurnWindow.priorTurns(canonical)"))
+        assertTrue(chat.contains("conversationProjection.lorePriorTurns"))
+        assertTrue(chat.contains("legacyConversationProjection?.lorePriorTurns.orEmpty()"))
+    }
+
     private fun source(relative: String): String {
         val path = "src/main/java/org/teslasoft/assistant/$relative"
         val candidates = listOf(

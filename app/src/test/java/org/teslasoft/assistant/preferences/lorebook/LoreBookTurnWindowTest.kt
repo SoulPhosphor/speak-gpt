@@ -19,7 +19,10 @@ package org.teslasoft.assistant.preferences.lorebook
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.teslasoft.assistant.conversation.recall.RecallCompanion
 import org.teslasoft.assistant.preferences.dto.LoreBookEntry
+import org.teslasoft.assistant.preferences.includes.CanonicalConversationMessage
+import org.teslasoft.assistant.preferences.memory.scan.ScanMessageScope
 
 class LoreBookTurnWindowTest {
 
@@ -106,5 +109,36 @@ class LoreBookTurnWindowTest {
         assertEquals(5, LorebookLimits.resolve(LorebookLimits.Settings(activeTurns = 5), memoryActive = false).activeTurns)
         assertEquals(3, LorebookLimits.resolve(LorebookLimits.Settings(activeTurns = 0), memoryActive = false).activeTurns)
         assertEquals(3, LorebookLimits.resolve(LorebookLimits.Settings(activeTurns = 99), memoryActive = false).activeTurns)
+    }
+
+    @Test
+    fun canonicalPriorTurnsSurviveSummarizerFoldingWhilePreservingHiddenAndCompanionIsolation() {
+        val compA = ScanMessageScope(companionPersonaId = "persona-a")
+        val compB = ScanMessageScope(companionPersonaId = "persona-b")
+        val viewerB = RecallCompanion("persona-b")
+        val slate = entry("slate", "Slate", "Slate")
+        val dragon = entry("dragon", "Dragon", "dragon")
+        val byBook = mapOf("book-1" to listOf(slate, dragon))
+
+        // Canonical history before summarizer folding: Companion A talked about a dragon,
+        // then Companion B mentioned Slate 4 turns ago (which a small summarizer window would fold),
+        // with a hidden blank row in between, followed by Companion B's recent turns and the current draft.
+        val canonical = listOf(
+            CanonicalConversationMessage(isBot = false, text = "Tell me about the dragon.", memoryScope = compA),
+            CanonicalConversationMessage(isBot = true, text = "The dragon sleeps.", memoryScope = compA),
+            CanonicalConversationMessage(isBot = false, text = "How is Slate doing?", memoryScope = compB),
+            CanonicalConversationMessage(isBot = true, text = "She is keeping watch.", memoryScope = compB),
+            CanonicalConversationMessage(isBot = false, text = "", memoryScope = null), // hidden row
+            CanonicalConversationMessage(isBot = false, text = "Any news at the gate?", memoryScope = compB),
+            CanonicalConversationMessage(isBot = true, text = "All quiet.", memoryScope = compB),
+            CanonicalConversationMessage(isBot = false, text = "Let's check the bridge.", memoryScope = compB),
+            CanonicalConversationMessage(isBot = true, text = "The bridge is clear.", memoryScope = compB),
+            CanonicalConversationMessage(isBot = false, text = "Does she still carry the silver dagger?", memoryScope = null)
+        )
+
+        val prior = LoreBookTurnWindow.priorTurns(canonical) { viewerB.allows(it) }
+        val window = LoreBookTurnWindow.messagesNewestFirst("Does she still carry the silver dagger?", prior, activeTurns = 5)
+        val matched = LoreBookTurnWindow.match(window, listOf("book-1"), byBook).map { it.entry.id }
+        assertEquals(listOf("slate"), matched)
     }
 }

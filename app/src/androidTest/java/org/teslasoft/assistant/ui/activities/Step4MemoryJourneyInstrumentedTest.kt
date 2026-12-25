@@ -94,7 +94,6 @@ class Step4MemoryJourneyInstrumentedTest {
     private val createdCompanionIds = ArrayList<String>()
     private val createdPersonaIds = ArrayList<String>()
     private val createdBookIds = ArrayList<String>()
-    private var savedEngine: String = ""
     private var savedActiveTurns: Int = LorebookLimits.DEFAULT_ACTIVE_TURNS
     private var savedHelperEnabled: Boolean = false
     private var savedRecallEnabled: Boolean = false
@@ -103,12 +102,10 @@ class Step4MemoryJourneyInstrumentedTest {
     @Before
     fun setUp() {
         ChatStorageAuthority.clearForTest(app)
-        savedEngine = global.getMemoryEngine()
         savedActiveTurns = global.getLorebookLimitSettings().activeTurns
         savedHelperEnabled = global.getMemoryContextHelperEnabled()
         savedRecallEnabled = global.getConversationRecallEnabled()
         savedIndexOn = org.teslasoft.assistant.conversation.index.ConversationIndexSetting.isOn(app)
-        global.setMemoryEngine("associative")
         org.teslasoft.assistant.conversation.index.ConversationIndexSetting.set(app, false)
         global.setMemoryContextHelperEnabled(false)
         global.setConversationRecallEnabled(false)
@@ -138,7 +135,6 @@ class Step4MemoryJourneyInstrumentedTest {
         createdPersonaIds.forEach { runCatching { personaPrefs.deletePersona(it) } }
         val loreStore = LoreBookStore.getInstance(app)
         createdBookIds.forEach { id -> runCatching { loreStore.deleteBook(id) } }
-        global.setMemoryEngine(savedEngine)
         org.teslasoft.assistant.conversation.index.ConversationIndexSetting.set(app, savedIndexOn)
         global.setMemoryContextHelperEnabled(savedHelperEnabled)
         global.setConversationRecallEnabled(savedRecallEnabled)
@@ -437,15 +433,21 @@ class Step4MemoryJourneyInstrumentedTest {
         assertEquals("Cancelled/uncommitted send must not write AssemblyLog", logBefore, AssemblyLog.getRecords().size)
         assertTrue(assembled.prompt.contains("blue flowerpot"))
 
-        // Edit during wait -> revalidation refreshes the prompt.
+        // Same-topic edit during wait -> passes relevance re-check and refreshes the prompt.
         store.updateMemory(store.getMemory(liveMem.memoryId)!!.copy(content = "The cabin key moved to the porch lockbox."), "edit")
         val afterEdit = assembled.delivery.revalidate(app) as SavedMemoryDelivery.Revalidation.Updated
         assertTrue(afterEdit.prompt!!.contains("porch lockbox"))
         assertFalse(afterEdit.prompt!!.contains("blue flowerpot"))
 
-        // Delete during wait -> revalidation strips it completely.
+        // Rewriting the automatic memory to unrelated private text during a wait -> fails relevance re-check and is dropped.
+        store.updateMemory(store.getMemory(liveMem.memoryId)!!.copy(content = "My private bank safe combination is 9142."), "unrelated rewrite")
+        val afterUnrelated = afterEdit.delivery.revalidate(app) as SavedMemoryDelivery.Revalidation.Updated
+        assertNull("Unrelated rewrite during wait must not leak into prompt", afterUnrelated.prompt)
+        assertTrue("Unrelated rewrite during wait must clear attribution", afterUnrelated.memoryReferences.isEmpty())
+
+        // Delete during wait -> revalidation from original delivery strips it completely too.
         store.deleteMemory(liveMem.memoryId)
-        val afterDelete = afterEdit.delivery.revalidate(app) as SavedMemoryDelivery.Revalidation.Updated
+        val afterDelete = assembled.delivery.revalidate(app) as SavedMemoryDelivery.Revalidation.Updated
         assertNull(afterDelete.prompt)
         assertTrue(afterDelete.memoryReferences.isEmpty())
 

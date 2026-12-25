@@ -283,6 +283,7 @@ class Enforcer private constructor(private val appContext: Context) {
         else ContextAssistant.Off
         var helperQueryUsed = false
         var recallHelperQuery: String? = null
+        var carriedAnchorQuery: String? = null
         var pendingContextCommit: () -> Unit = {}
         val added: List<ScoredMemory> = turnSearch?.result?.let { own ->
             try {
@@ -307,7 +308,10 @@ class Enforcer private constructor(private val appContext: Context) {
                 }
                 when (val out = assistance.output) {
                     is ContextAssistant.Output.Nothing -> emptyList()
-                    is ContextAssistant.Output.Carry -> out.memories
+                    is ContextAssistant.Output.Carry -> {
+                        carriedAnchorQuery = out.anchorMessage
+                        out.memories
+                    }
                     is ContextAssistant.Output.Query -> {
                         helperQueryUsed = true
                         recallHelperQuery = out.text
@@ -621,6 +625,16 @@ class Enforcer private constructor(private val appContext: Context) {
 
         return rendered.takeIf { it.isNotBlank() }?.let { promptText ->
             val refs = snapshots(kept)
+            val retrievableById = poolScored.associateBy { it.memory.memoryId }
+            val autoSnapshots = selection.kept.mapNotNull { assembled ->
+                retrievableById[assembled.memoryId]?.memory?.let { mem ->
+                    assembled.memoryId to SavedMemoryDelivery.SearchableSnapshot.of(mem)
+                }
+            }.toMap()
+            val directQueries = listOfNotNull(
+                query.takeIf { it.isNotBlank() },
+                recallHelperQuery?.takeIf { it.isNotBlank() }
+            ).distinct()
             val delivery = SavedMemoryDelivery(
                 prompt = promptText,
                 chatId = input.chatId,
@@ -629,7 +643,13 @@ class Enforcer private constructor(private val appContext: Context) {
                 manualMemories = manualMemories,
                 scene = scene,
                 cardEntries = cardsFinal.map { it.first },
-                references = refs
+                references = refs,
+                automaticSnapshots = autoSnapshots,
+                selectionQueries = directQueries,
+                carriedAnchorQuery = carriedAnchorQuery?.takeIf { it.isNotBlank() },
+                carriedMemoryIds = carriedIds,
+                selectedProjectId = projectId,
+                scanCap = scanCap
             )
             AssemblyResult(
                 prompt = promptText,

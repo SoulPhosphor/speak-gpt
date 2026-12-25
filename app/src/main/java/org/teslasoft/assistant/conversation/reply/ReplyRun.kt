@@ -453,15 +453,21 @@ internal class ReplyRun(
                 }
             }
             val savedDelivery = toolTurnSavedMemoryDelivery
-            if (savedDelivery != null && savedDelivery.hasContent) {
+            if (savedDelivery != null && (savedDelivery.hasContent || savedDelivery.manualMemoryIds.isNotEmpty())) {
                 val revalidation = try {
                     withContext(Dispatchers.IO) { savedDelivery.revalidate(app) }
                 } catch (e: CancellationException) { throw e }
                   catch (_: Exception) {
-                    org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.Updated(
-                        null, emptyList(),
-                        org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.EMPTY
-                    )
+                    if (savedDelivery.manualMemoryIds.isNotEmpty()) {
+                        org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.InvalidManual(
+                            "A selected memory is no longer available."
+                        )
+                    } else {
+                        org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.Updated(
+                            null, emptyList(),
+                            org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.EMPTY
+                        )
+                    }
                 }
                 when (revalidation) {
                     is org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.Unchanged -> Unit
@@ -470,14 +476,28 @@ internal class ReplyRun(
                         toolTurnMemoryReferences = org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.replaceMemoryReferences(
                             toolTurnMemoryReferences, revalidation.memoryReferences
                         )
-                        toolTurnSavedMemoryDelivery = revalidation.delivery.takeIf { it.hasContent }
+                        toolTurnSavedMemoryDelivery = revalidation.delivery.takeIf { it.hasContent || it.manualMemoryIds.isNotEmpty() }
+                        val activeRecall = toolTurnRecallDelivery
+                        if (activeRecall?.prompt != null) {
+                            val stripped = LiveConversationRecall.withMessages(request, activeRecall.withoutRecall(request.messages))
+                            val recallFits = withContext(Dispatchers.IO) {
+                                LiveConversationRecall.fits(
+                                    stripped, activeRecall.prompt!!, contextWindow,
+                                    LiveConversationRecall.nativeDocuments(documentPdfs)
+                                )
+                            }
+                            if (!recallFits) {
+                                request = stripped
+                                toolTurnMemoryReferences = toolTurnMemoryReferences.filterNot {
+                                    it.source == org.teslasoft.assistant.preferences.memory.ActiveMemoryReference.SOURCE_CONVERSATION
+                                }
+                                toolTurnRecallDelivery = null
+                            }
+                        }
                     }
                     is org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.InvalidManual -> {
-                        request = LiveConversationRecall.withMessages(request, savedDelivery.applyTo(request.messages, null))
-                        toolTurnMemoryReferences = org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.replaceMemoryReferences(
-                            toolTurnMemoryReferences, emptyList()
-                        )
                         toolTurnSavedMemoryDelivery = null
+                        throw IllegalStateException(revalidation.reason)
                     }
                 }
             }

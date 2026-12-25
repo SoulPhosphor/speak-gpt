@@ -17,6 +17,8 @@
 package org.teslasoft.assistant.preferences.lorebook
 
 import org.teslasoft.assistant.preferences.dto.LoreBookEntry
+import org.teslasoft.assistant.preferences.includes.CanonicalConversationMessage
+import org.teslasoft.assistant.preferences.memory.scan.ScanMessageScope
 
 /**
  * Multi-turn Lorebook trigger window (owner-approved, default 3 turns).
@@ -30,6 +32,25 @@ import org.teslasoft.assistant.preferences.dto.LoreBookEntry
  */
 object LoreBookTurnWindow {
     data class TurnMessage(val isUser: Boolean, val text: String)
+
+    /**
+     * Extracts prior user and AI turns from the unfolded canonical conversation
+     * (before summarizer folding drops older turns), skipping hidden/blank rows,
+     * dropping the current message being sent, and stopping at any companion
+     * boundary where [allowScope] returns false.
+     */
+    fun priorTurns(
+        canonical: List<CanonicalConversationMessage>,
+        allowScope: (ScanMessageScope?) -> Boolean
+    ): List<TurnMessage> {
+        val visible = canonical.filter { it.text.isNotBlank() || (!it.isBot && it.includes.isNotEmpty()) }
+        return visible.dropLast(1)
+            .takeLastWhile { allowScope(it.memoryScope) }
+            .mapNotNull { msg ->
+                val trimmed = msg.text.trim()
+                if (trimmed.isEmpty()) null else TurnMessage(isUser = !msg.isBot, text = trimmed)
+            }
+    }
 
     /**
      * Returns messages to scan in priority order (newest first):

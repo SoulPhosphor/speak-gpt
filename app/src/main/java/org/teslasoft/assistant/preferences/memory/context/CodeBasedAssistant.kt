@@ -141,7 +141,7 @@ class CodeBasedAssistant(private val store: SubjectStore = SubjectStore.shared) 
         val have = input.own.ranked.map { it.memory.memoryId }.toSet()
         val current = refreshedSubject.filter { it.memory.memoryId !in have }
         val output = if (current.isEmpty()) ContextAssistant.Output.Nothing
-        else ContextAssistant.Output.Carry(current)
+        else ContextAssistant.Output.Carry(current, anchor)
         val nextAnchor = if (refreshedSubject.isEmpty()) null else entry.anchorMessage
         return ContextAssistant.Assistance(
             output,

@@ -19,6 +19,7 @@ package org.teslasoft.assistant.preferences.memory.enforcer
 import android.content.Context
 import com.aallam.openai.api.chat.ChatMessage
 import com.aallam.openai.api.chat.ChatRole
+import kotlinx.coroutines.CancellationException
 import org.teslasoft.assistant.R
 import org.teslasoft.assistant.preferences.Preferences
 import org.teslasoft.assistant.preferences.memory.ActiveMemoryReference
@@ -27,16 +28,21 @@ import org.teslasoft.assistant.preferences.memory.MemoryRecord
 import org.teslasoft.assistant.preferences.memory.MemoryStore
 import org.teslasoft.assistant.preferences.memory.RetrievableMemory
 import org.teslasoft.assistant.preferences.memory.RetrievalScope
+import org.teslasoft.assistant.preferences.memory.ScoredMemory
+import org.teslasoft.assistant.preferences.memory.context.CodeBasedAssistant
+import org.teslasoft.assistant.preferences.memory.librarian.Librarian
 
 /**
  * Lives with a frozen chat request (including through capacity/vision prompts
  * and tool-approval waits) so saved memories are re-checked against live store
  * and chat settings immediately before dispatch.
  *
- *  - Automatic memories that were edited during a wait are refreshed with their
- *    current text; ones that were deleted, archived, superseded, drafted, moved
- *    out of scope, or disabled (chat memory off or companion participation None)
- *    are dropped.
+ *  - Automatic memories whose searchable text did not change stay eligible
+ *    without re-searching; ones whose searchable text changed during a wait are
+ *    re-verified against the original selection query (or carried subject
+ *    anchor) and dropped unless they still pass relevance selection. Ones that
+ *    were deleted, archived, superseded, drafted, moved out of scope, or
+ *    disabled (chat memory off or companion participation None) are dropped.
  *  - Manually attached memories remain allowed when superseded (explicit user
  *    choice), refresh on edits, and fail preparation/dispatch when deleted,
  *    archived, or drafted.
@@ -49,8 +55,31 @@ class SavedMemoryDelivery(
     val manualMemories: List<AssembledMemory> = emptyList(),
     val scene: SceneContext = SceneContext(),
     val cardEntries: List<AssembledCardEntry> = emptyList(),
-    val references: List<ActiveMemoryReference> = emptyList()
+    val references: List<ActiveMemoryReference> = emptyList(),
+    val automaticSnapshots: Map<String, SearchableSnapshot> = emptyMap(),
+    val selectionQueries: List<String> = emptyList(),
+    val carriedAnchorQuery: String? = null,
+    val carriedMemoryIds: Set<String> = emptySet(),
+    val selectedProjectId: String? = null,
+    val scanCap: Int = 16
 ) {
+    /** Revision of an automatic memory's searchable text at selection time. */
+    data class SearchableSnapshot(
+        val content: String,
+        val embeddingText: String?,
+        val tagsJson: String
+    ) {
+        fun matches(current: RetrievableMemory): Boolean =
+            content == current.content &&
+                (embeddingText ?: "") == (current.embeddingText ?: "") &&
+                tagsJson == current.tagsJson
+
+        companion object {
+            fun of(memory: RetrievableMemory): SearchableSnapshot =
+                SearchableSnapshot(memory.content, memory.embeddingText, memory.tagsJson)
+        }
+    }
+
     companion object {
         val EMPTY = SavedMemoryDelivery()
 
@@ -69,7 +98,11 @@ class SavedMemoryDelivery(
         val eligibleAutomatic: Map<String, RetrievableMemory>,
         val loadManual: (String) -> MemoryRecord?,
         val typeNames: Map<String, String>,
-        val fallbackTypeLabel: String
+        val fallbackTypeLabel: String,
+        /** Re-checks relevance for an automatic memory whose searchable text
+         *  changed during a wait. Returns the fresh score if still relevant, or
+         *  null (fail closed) to discard it. */
+        val reverifyEditedAutomatic: (RetrievableMemory) -> ScoredMemory? = { null }
     )
 
     sealed class Revalidation {
@@ -114,14 +147,30 @@ class SavedMemoryDelivery(
             return Revalidation.InvalidManual(e.message ?: "A selected memory is no longer available.")
         }
 
+        val updatedSnapshots = LinkedHashMap<String, SearchableSnapshot>()
         val resolvedAutomatic = if (!live.automaticAllowed) {
             emptyList()
         } else {
             val manualIds = resolvedManual.map { it.memoryId }.toSet()
             automaticMemories.mapNotNull { prev ->
-                if (prev.memoryId in manualIds) null
-                else live.eligibleAutomatic[prev.memoryId]?.let { current ->
-                    ManualMemoryPriority.assemble(current, prev.score, prev.similarity)
+                if (prev.memoryId in manualIds) {
+                    null
+                } else {
+                    val current = live.eligibleAutomatic[prev.memoryId] ?: return@mapNotNull null
+                    val prevSnap = automaticSnapshots[prev.memoryId]
+                    val searchableUnchanged = if (prevSnap != null) {
+                        prevSnap.matches(current)
+                    } else {
+                        prev.content == current.attribution + current.content
+                    }
+                    if (searchableUnchanged) {
+                        updatedSnapshots[current.memoryId] = SearchableSnapshot.of(current)
+                        ManualMemoryPriority.assemble(current, prev.score, prev.similarity)
+                    } else {
+                        val fresh = live.reverifyEditedAutomatic(current) ?: return@mapNotNull null
+                        updatedSnapshots[current.memoryId] = SearchableSnapshot.of(current)
+                        ManualMemoryPriority.assemble(current, fresh.score, fresh.similarity)
+                    }
                 }
             }
         }
@@ -158,7 +207,13 @@ class SavedMemoryDelivery(
             manualMemories = resolvedManual,
             scene = effectiveScene,
             cardEntries = effectiveCards,
-            references = newRefs
+            references = newRefs,
+            automaticSnapshots = updatedSnapshots,
+            selectionQueries = selectionQueries,
+            carriedAnchorQuery = carriedAnchorQuery,
+            carriedMemoryIds = carriedMemoryIds.intersect(updatedSnapshots.keys),
+            selectedProjectId = selectedProjectId,
+            scanCap = scanCap
         )
         return Revalidation.Updated(rendered, newRefs, updated)
     }
@@ -187,6 +242,7 @@ class SavedMemoryDelivery(
         val participationNone = companion != null && companion.memoryParticipation == "none"
         val automaticAllowed = chatMemoryOn && !participationNone
 
+        var liveScope: RetrievalScope? = null
         val eligibleMap: Map<String, RetrievableMemory> = if (!automaticAllowed) {
             emptyMap()
         } else {
@@ -207,6 +263,7 @@ class SavedMemoryDelivery(
                 roleplayCharacterId = roleplayCharacterId,
                 allowCompanionInRoleplay = allowCompanionInRoleplay
             )
+            liveScope = scope
             store.activeMemoriesForScope(scope, includeShared = true).associateBy { it.memoryId }
         }
 
@@ -214,13 +271,69 @@ class SavedMemoryDelivery(
             store.getMemoryTypes().associate { it.typeId to it.name }
         } catch (_: Exception) { emptyMap() }
 
+        // Lazily re-run relevance selection only if an automatic memory's
+        // searchable text actually changed during the wait.
+        var reverifyLoaded = false
+        var directMatchesById: Map<String, ScoredMemory> = emptyMap()
+        var carriedMatchesById: Map<String, ScoredMemory> = emptyMap()
+        fun reverifyEdited(current: RetrievableMemory): ScoredMemory? {
+            if (!reverifyLoaded) {
+                reverifyLoaded = true
+                val scope = liveScope ?: return null
+                val directQueries = selectionQueries.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+                val anchor = carriedAnchorQuery?.trim()?.takeIf { it.isNotEmpty() }
+                if (directQueries.isEmpty() && anchor == null) return null
+                try {
+                    val librarian = Librarian.getInstance(app)
+                    val topK = (scanCap + 1).coerceAtLeast(16)
+                    val directMap = LinkedHashMap<String, ScoredMemory>()
+                    var turn: Librarian.Turn? = null
+                    for (q in directQueries) {
+                        val ranked = if (turn == null) {
+                            turn = librarian.searchTurn(scope, q, topK, selectedProjectId)
+                            turn.ranked
+                        } else {
+                            turn.searchAgain(q, topK)?.ranked.orEmpty()
+                        }
+                        for (scored in ranked) {
+                            val existing = directMap[scored.memory.memoryId]
+                            if (existing == null || scored.score > existing.score) {
+                                directMap[scored.memory.memoryId] = scored
+                            }
+                        }
+                    }
+                    directMatchesById = directMap
+                    if (anchor != null && carriedMemoryIds.isNotEmpty()) {
+                        val anchorResult = if (turn == null) {
+                            librarian.searchTurn(scope, anchor, topK, selectedProjectId).result
+                        } else {
+                            turn.searchAgain(anchor, topK)
+                        }
+                        val standout = org.teslasoft.assistant.preferences.memory.MemoryConfiguration
+                            .forTag(librarian.activeTag()).calibration.savedMemory.confidentSubjectStandout
+                        carriedMatchesById = anchorResult
+                            ?.let { CodeBasedAssistant.confident(it, standout).associateBy { s -> s.memory.memoryId } }
+                            .orEmpty()
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    directMatchesById = emptyMap()
+                    carriedMatchesById = emptyMap()
+                }
+            }
+            return directMatchesById[current.memoryId]
+                ?: if (current.memoryId in carriedMemoryIds) carriedMatchesById[current.memoryId] else null
+        }
+
         return revalidateWith(
             LiveState(
                 automaticAllowed = automaticAllowed,
                 eligibleAutomatic = eligibleMap,
                 loadManual = { id -> store.memoryForAttachment(id, personaId) },
                 typeNames = typeNames,
-                fallbackTypeLabel = app.getString(R.string.mem_type_none)
+                fallbackTypeLabel = app.getString(R.string.mem_type_none),
+                reverifyEditedAutomatic = ::reverifyEdited
             )
         )
     }

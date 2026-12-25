@@ -1114,7 +1114,8 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         val hasFullImages: Boolean,
         val nativePdfs: List<NativePdfPayload>,
         val fullMessageIds: Set<String> = emptySet(),
-        val currentMessageId: String? = null
+        val currentMessageId: String? = null,
+        val lorePriorTurns: List<org.teslasoft.assistant.preferences.lorebook.LoreBookTurnWindow.TurnMessage> = emptyList()
     )
 
     private var autoNameAttempts: Int

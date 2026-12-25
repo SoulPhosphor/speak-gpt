@@ -1013,7 +1013,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 onSend = {
                     if (screenVisible(shown)) {
                         done()
-                        if (stamp == heldInputStamp()) visionCheckAndCommit(prepared, hasFullImages)
+                        if (stamp == heldInputStamp()) revalidatePreparedTurnAfterWarning(prepared, hasFullImages, continueToVision = true)
                         else if (composerText() == prepared.rawMessage) prepareTypedTurn(prepared.rawMessage)
                     }
                 }, onCancel = { if (screenVisible(shown)) done() })
@@ -5933,15 +5933,21 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             }
         }
         val savedDelivery = replyRun.toolTurnSavedMemoryDelivery
-        if (savedDelivery != null && savedDelivery.hasContent) {
+        if (savedDelivery != null && (savedDelivery.hasContent || savedDelivery.manualMemoryIds.isNotEmpty())) {
             val revalidation = try {
                 withContext(Dispatchers.IO) { savedDelivery.revalidate(this@ChatSession) }
             } catch (e: CancellationException) { throw e }
               catch (_: Exception) {
-                org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.Updated(
-                    null, emptyList(),
-                    org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.EMPTY
-                )
+                if (savedDelivery.manualMemoryIds.isNotEmpty()) {
+                    org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.InvalidManual(
+                        "A selected memory is no longer available."
+                    )
+                } else {
+                    org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.Updated(
+                        null, emptyList(),
+                        org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.EMPTY
+                    )
+                }
             }
             when (revalidation) {
                 is org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.Unchanged -> Unit
@@ -5952,16 +5958,58 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                     validatedReferences = org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.replaceMemoryReferences(
                         validatedReferences, revalidation.memoryReferences
                     )
-                    replyRun.toolTurnSavedMemoryDelivery = revalidation.delivery.takeIf { it.hasContent }
+                    replyRun.toolTurnSavedMemoryDelivery = revalidation.delivery.takeIf { it.hasContent || it.manualMemoryIds.isNotEmpty() }
+                    val continuationContextWindow = apiEndpointObject
+                        ?.takeIf { it.contextWindowModelId == validatedRequest.model.id }
+                        ?.contextWindowTokens
+                    val activeRecall = replyRun.toolTurnRecallDelivery
+                    if (activeRecall?.prompt != null) {
+                        val stripped = LiveConversationRecall.withMessages(
+                            validatedRequest, activeRecall.withoutRecall(validatedRequest.messages)
+                        )
+                        val recallFits = try {
+                            withContext(Dispatchers.IO) {
+                                LiveConversationRecall.fits(
+                                    stripped, activeRecall.prompt!!, continuationContextWindow,
+                                    LiveConversationRecall.nativeDocuments(currentTurnNativePdfs)
+                                )
+                            }
+                        } catch (e: CancellationException) { throw e }
+                          catch (_: Exception) { false }
+                        if (!recallFits) {
+                            validatedRequest = stripped
+                            validatedReferences = validatedReferences.filterNot { it.source == ActiveMemoryReference.SOURCE_CONVERSATION }
+                            replyRun.toolTurnRecallDelivery = null
+                        }
+                    }
+                    val (canAssemble, approxInput) = withContext(Dispatchers.Default) {
+                        val payload = LiveConversationRecall.payload(
+                            validatedRequest, LiveConversationRecall.nativeDocuments(currentTurnNativePdfs)
+                        )
+                        val fitsHeap = RequestCapacity.canAssemble(
+                            RequestCapacity.measure(payload),
+                            RequestHeapState.current()
+                        )
+                        val tokens = (RequestCapacity.approximateInputTokens(payload)
+                            as org.teslasoft.assistant.util.TokenMeasurement.Approximate).value.toLong()
+                        fitsHeap to tokens
+                    }
+                    if (!canAssemble) {
+                        throw IllegalStateException(getString(R.string.request_prepare_failed_body))
+                    }
+                    if (continuationContextWindow != null && approxInput >= continuationContextWindow.toLong()) {
+                        throw IllegalStateException(
+                            getString(
+                                R.string.request_context_exceeded_body,
+                                formatTokenCount(approxInput.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()),
+                                formatTokenCount(continuationContextWindow)
+                            )
+                        )
+                    }
                 }
                 is org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.InvalidManual -> {
-                    validatedRequest = LiveConversationRecall.withMessages(
-                        validatedRequest, savedDelivery.applyTo(validatedRequest.messages, null)
-                    )
-                    validatedReferences = org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.replaceMemoryReferences(
-                        validatedReferences, emptyList()
-                    )
                     replyRun.toolTurnSavedMemoryDelivery = null
+                    throw IllegalStateException(revalidation.reason)
                 }
             }
         }
@@ -6443,10 +6491,220 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                         check,
                         onSend = {
                             rememberImageCapabilityScope(check)
-                            commitPreparedTurn(prepared)
+                            revalidatePreparedTurnAfterWarning(prepared, hasFullImages = false, continueToVision = false)
                         }
                     )
                 }
+            }
+        }
+    }
+    /**
+     * Re-checks live saved memories after a capacity or vision warning wait
+     * before committing [prepared]. If an edited memory grew the request past
+     * device or model capacity, surfaces the local hard block or updated
+     * capacity warning instead of sending an oversized request.
+     */
+    internal fun revalidatePreparedTurnAfterWarning(
+        prepared: PreparedRegularTurn,
+        hasFullImages: Boolean,
+        continueToVision: Boolean
+    ) {
+        val delivery = prepared.savedMemoryDelivery
+        if (!delivery.hasContent && delivery.manualMemoryIds.isEmpty()) {
+            if (continueToVision) visionCheckAndCommit(prepared, hasFullImages)
+            else commitPreparedTurn(prepared)
+            return
+        }
+        val preparationScope = parseMessageScope
+        requestPreparationInProgress = true
+        lifecycleScope.launch {
+            try {
+                if (closed || deletingChat || turnFence.isStale() || parseMessageScope !== preparationScope) return@launch
+                if (composerText() != prepared.rawMessage ||
+                    prepared.storedMessage != prefix + prepared.rawMessage + endSeparator ||
+                    pendingIncludes.toList() != prepared.pendingIncludes ||
+                    manualMemoryDraftIds() != prepared.manualMemoryIds ||
+                    model != prepared.selectedModel ||
+                    preferences?.getApiEndpointId().orEmpty() != prepared.selectedEndpointId) {
+                    requestPreparationInProgress = false
+                    restoreUIState()
+                    return@launch
+                }
+                val revalidation = try {
+                    withContext(Dispatchers.IO) { delivery.revalidate(this@ChatSession) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    if (delivery.manualMemoryIds.isNotEmpty()) {
+                        org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.InvalidManual(
+                            "A selected memory is no longer available."
+                        )
+                    } else {
+                        org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.Updated(
+                            null, emptyList(),
+                            org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.EMPTY
+                        )
+                    }
+                }
+                if (closed || deletingChat || turnFence.isStale() || parseMessageScope !== preparationScope) return@launch
+                when (revalidation) {
+                    is org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.Unchanged -> {
+                        requestPreparationInProgress = false
+                        if (continueToVision) visionCheckAndCommit(prepared, hasFullImages)
+                        else commitPreparedTurn(prepared)
+                    }
+                    is org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.InvalidManual -> {
+                        requestPreparationInProgress = false
+                        restoreUIState()
+                        showRequestHardBlock(R.string.label_error, revalidation.reason)
+                    }
+                    is org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.Updated -> {
+                        var updatedRequest = LiveConversationRecall.withMessages(
+                            prepared.request,
+                            delivery.applyTo(prepared.request.messages, revalidation.prompt)
+                        )
+                        var updatedReferences = org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.replaceMemoryReferences(
+                            prepared.activeMemoryReferences, revalidation.memoryReferences
+                        )
+                        var updatedRecallDelivery = prepared.recallDelivery
+                        val contextWindow = apiEndpointObject
+                            ?.takeIf {
+                                it.contextWindowModelId == prepared.selectedModel &&
+                                    preferences?.getApiEndpointId().orEmpty() == prepared.selectedEndpointId
+                            }
+                            ?.contextWindowTokens
+                        val nativeDocs = LiveConversationRecall.nativeDocuments(prepared.nativePdfs)
+                        if (updatedRecallDelivery.prompt != null) {
+                            val stripped = LiveConversationRecall.withMessages(
+                                updatedRequest, updatedRecallDelivery.withoutRecall(updatedRequest.messages)
+                            )
+                            val recallFits = try {
+                                withContext(Dispatchers.IO) {
+                                    LiveConversationRecall.fits(
+                                        stripped, updatedRecallDelivery.prompt!!, contextWindow, nativeDocs
+                                    )
+                                }
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (_: Exception) {
+                                false
+                            }
+                            if (!recallFits) {
+                                updatedRequest = stripped
+                                updatedReferences = updatedReferences.filterNot {
+                                    it.source == ActiveMemoryReference.SOURCE_CONVERSATION
+                                }
+                                updatedRecallDelivery = LiveRecallDelivery()
+                            }
+                        }
+                        val (updatedPayload, canAssemble, approxInput) = withContext(Dispatchers.Default) {
+                            val payload = LiveConversationRecall.payload(updatedRequest, nativeDocs)
+                            val measurement = RequestCapacity.measure(payload)
+                            var fitsHeap = RequestCapacity.canAssemble(measurement, RequestHeapState.current())
+                            if (!fitsHeap) {
+                                Runtime.getRuntime().gc()
+                                fitsHeap = RequestCapacity.canAssemble(measurement, RequestHeapState.current())
+                            }
+                            Triple(payload, fitsHeap, RequestCapacity.approximateInputTokens(payload))
+                        }
+                        if (closed || deletingChat || turnFence.isStale() || parseMessageScope !== preparationScope) return@launch
+                        if (!canAssemble) {
+                            requestPreparationInProgress = false
+                            restoreUIState()
+                            showRequestHardBlock(
+                                R.string.request_prepare_failed_title,
+                                getString(R.string.request_prepare_failed_body)
+                            )
+                            return@launch
+                        }
+                        val maxResponseTokens = updatedRequest.maxTokens ?: activeEndpointMaxTokens()
+                        val newDecision = ModelContextCapacity.decide(contextWindow, approxInput, maxResponseTokens)
+                        val updatedPrepared = prepared.copy(
+                            request = updatedRequest,
+                            payload = updatedPayload,
+                            activeMemoryReferences = updatedReferences,
+                            contextDecision = newDecision,
+                            recallDelivery = updatedRecallDelivery,
+                            savedMemoryDelivery = revalidation.delivery
+                        )
+                        val oldApproxTokens = (RequestCapacity.approximateInputTokens(prepared.payload)
+                            as? org.teslasoft.assistant.util.TokenMeasurement.Approximate)?.value ?: 0
+                        val newApproxTokens = (approxInput
+                            as? org.teslasoft.assistant.util.TokenMeasurement.Approximate)?.value ?: 0
+                        val promptGrew = newApproxTokens > oldApproxTokens ||
+                            (revalidation.prompt?.length ?: 0) > (delivery.prompt?.length ?: 0)
+                        val warnAgain = promptGrew || prepared.contextDecision == ModelContextDecision.Send
+                        requestPreparationInProgress = false
+                        when (newDecision) {
+                            ModelContextDecision.Send -> {
+                                if (continueToVision) visionCheckAndCommit(updatedPrepared, hasFullImages)
+                                else commitPreparedTurn(updatedPrepared)
+                            }
+                            is ModelContextDecision.Block -> {
+                                restoreUIState()
+                                showRequestHardBlock(
+                                    R.string.request_context_exceeded_title,
+                                    getString(
+                                        R.string.request_context_exceeded_body,
+                                        formatTokenCount(newDecision.requiredAtLeast),
+                                        formatTokenCount(newDecision.contextWindow)
+                                    )
+                                )
+                            }
+                            is ModelContextDecision.WarnRange -> {
+                                if (warnAgain) {
+                                    restoreUIState()
+                                    showRequestWarning(
+                                        getString(
+                                            R.string.request_context_range_warning_body,
+                                            formatTokenCount(newDecision.minimumRequired),
+                                            formatTokenCount(newDecision.maximumRequired),
+                                            formatTokenCount(newDecision.contextWindow)
+                                        ),
+                                        updatedPrepared,
+                                        hasFullImages
+                                    )
+                                } else if (continueToVision) {
+                                    visionCheckAndCommit(updatedPrepared, hasFullImages)
+                                } else {
+                                    commitPreparedTurn(updatedPrepared)
+                                }
+                            }
+                            is ModelContextDecision.WarnApproximate -> {
+                                if (warnAgain) {
+                                    restoreUIState()
+                                    showRequestWarning(
+                                        getString(
+                                            R.string.request_context_approximate_warning_body,
+                                            formatTokenCount(newDecision.approximateRequired),
+                                            formatTokenCount(newDecision.contextWindow)
+                                        ),
+                                        updatedPrepared,
+                                        hasFullImages
+                                    )
+                                } else if (continueToVision) {
+                                    visionCheckAndCommit(updatedPrepared, hasFullImages)
+                                } else {
+                                    commitPreparedTurn(updatedPrepared)
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (_: OutOfMemoryError) {
+                if (parseMessageScope !== preparationScope || turnFence.isStale()) return@launch
+                requestPreparationInProgress = false
+                restoreUIState()
+                showRequestHardBlock(
+                    R.string.request_prepare_failed_title,
+                    getString(R.string.request_prepare_failed_body)
+                )
+            } catch (e: CancellationException) {
+                if (parseMessageScope === preparationScope && !turnFence.isStale()) {
+                    requestPreparationInProgress = false
+                    restoreUIState()
+                }
+                throw e
             }
         }
     }
@@ -7266,6 +7524,9 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         // Only the contiguous recent turns from this companion can guide
         // memory search. The new user turn is not stamped until completion.
         val viewer = org.teslasoft.assistant.conversation.recall.RecallCompanion(preferences?.getPersonaId().orEmpty())
+        val lorePriorTurns = org.teslasoft.assistant.preferences.lorebook.LoreBookTurnWindow.priorTurns(canonical) {
+            viewer.allows(it)
+        }
         val history = projected.conversation
         val recent = history.dropLast(1).takeLastWhile { viewer.allows(it.memoryScope) }
         val memoryContext = (recent + history.takeLast(1)).map { message ->
@@ -7290,7 +7551,8 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             },
             nativePdfs = nativePdfs.toList(),
             fullMessageIds = canonical.drop(summarizerState.foldedCount).filter { it.text.isNotBlank() || it.includes.isNotEmpty() }.map { it.messageId }.filter { it.isNotBlank() }.toSet(),
-            currentMessageId = canonical.lastOrNull()?.messageId?.takeIf { it.isNotBlank() }
+            currentMessageId = canonical.lastOrNull()?.messageId?.takeIf { it.isNotBlank() },
+            lorePriorTurns = lorePriorTurns
         )
     }
     /**
@@ -8034,11 +8296,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                     loreSettings,
                     preferences?.getChatMemoryEnabled() == true && MemoryStore.isProvisioned(this)
                 )
-                val priorTurns = if (experimentalModeOn()) emptyList() else {
-                    HelperConversation.turnsBefore(conversationProjection.memoryContext).map {
-                        org.teslasoft.assistant.preferences.lorebook.LoreBookTurnWindow.TurnMessage(it.isUser, it.text)
-                    }
-                }
+                val priorTurns = if (experimentalModeOn()) emptyList() else conversationProjection.lorePriorTurns
                 val loreWindow = org.teslasoft.assistant.preferences.lorebook.LoreBookTurnWindow.messagesNewestFirst(
                     loreQuery, priorTurns, loreLimits.activeTurns
                 )
@@ -8501,11 +8759,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                     preferences!!.getLorebookLimitSettings(),
                     preferences?.getChatMemoryEnabled() == true && MemoryStore.isProvisioned(this)
                 )
-                val priorTurns = if (legacyExperimental) emptyList() else {
-                    HelperConversation.turnsBefore(legacyConversationProjection?.memoryContext.orEmpty()).map {
-                        org.teslasoft.assistant.preferences.lorebook.LoreBookTurnWindow.TurnMessage(it.isUser, it.text)
-                    }
-                }
+                val priorTurns = if (legacyExperimental) emptyList() else legacyConversationProjection?.lorePriorTurns.orEmpty()
                 val loreWindow = org.teslasoft.assistant.preferences.lorebook.LoreBookTurnWindow.messagesNewestFirst(
                     lastUserMessageForLore, priorTurns, loreLimits.activeTurns
                 )
@@ -8754,6 +9008,8 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 recallDelivery = LiveRecallDelivery()
             }
         }
+        currentTurnNativePdfs = preparedTurn?.nativePdfs
+            ?: legacyConversationProjection?.nativePdfs.orEmpty()
         // Revalidate saved memories against the live store and chat/companion
         // settings before dispatch, covering capacity/vision warning waits.
         if (savedMemoryDelivery.hasContent || savedMemoryDelivery.manualMemoryIds.isNotEmpty()) {
@@ -8761,10 +9017,16 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 withContext(Dispatchers.IO) { savedMemoryDelivery.revalidate(this@ChatSession) }
             } catch (e: CancellationException) { throw e }
               catch (_: Exception) {
-                org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.Updated(
-                    null, emptyList(),
-                    org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.EMPTY
-                )
+                if (savedMemoryDelivery.manualMemoryIds.isNotEmpty()) {
+                    org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.InvalidManual(
+                        "A selected memory is no longer available."
+                    )
+                } else {
+                    org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.Updated(
+                        null, emptyList(),
+                        org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.EMPTY
+                    )
+                }
             }
             when (revalidation) {
                 is org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.Unchanged -> Unit
@@ -8778,6 +9040,72 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                     )
                     attachActiveMemoryAttribution(activeMemoryReferences)
                     savedMemoryDelivery = revalidation.delivery
+                    val dispatchContextWindow = apiEndpointObject
+                        ?.takeIf {
+                            it.contextWindowModelId == chatCompletionRequest.model.id &&
+                                (preparedTurn == null || preferences?.getApiEndpointId().orEmpty() == preparedTurn.selectedEndpointId)
+                        }
+                        ?.contextWindowTokens
+                    val nativeDocs = LiveConversationRecall.nativeDocuments(currentTurnNativePdfs)
+                    if (recallDelivery.prompt != null) {
+                        val stripped = LiveConversationRecall.withMessages(
+                            chatCompletionRequest, recallDelivery.withoutRecall(chatCompletionRequest.messages)
+                        )
+                        val recallFits = try {
+                            withContext(Dispatchers.IO) {
+                                LiveConversationRecall.fits(
+                                    stripped, recallDelivery.prompt!!, dispatchContextWindow, nativeDocs
+                                )
+                            }
+                        } catch (e: CancellationException) { throw e }
+                          catch (_: Exception) { false }
+                        if (!recallFits) {
+                            chatCompletionRequest = stripped
+                            activeMemoryReferences = activeMemoryReferences.filterNot {
+                                it.source == ActiveMemoryReference.SOURCE_CONVERSATION
+                            }
+                            attachActiveMemoryAttribution(activeMemoryReferences)
+                            recallDelivery = LiveRecallDelivery()
+                        }
+                    }
+                    val (canAssemble, approxTokenMeasurement) = withContext(Dispatchers.Default) {
+                        val payload = LiveConversationRecall.payload(chatCompletionRequest, nativeDocs)
+                        val measurement = RequestCapacity.measure(payload)
+                        var fitsHeap = RequestCapacity.canAssemble(measurement, RequestHeapState.current())
+                        if (!fitsHeap) {
+                            Runtime.getRuntime().gc()
+                            fitsHeap = RequestCapacity.canAssemble(measurement, RequestHeapState.current())
+                        }
+                        fitsHeap to RequestCapacity.approximateInputTokens(payload)
+                    }
+                    if (!canAssemble) {
+                        throw IllegalStateException(getString(R.string.request_prepare_failed_body))
+                    }
+                    val dispatchDecision = ModelContextCapacity.decide(
+                        dispatchContextWindow,
+                        approxTokenMeasurement,
+                        chatCompletionRequest.maxTokens ?: turnMaxTokens
+                    )
+                    val approxInput = (approxTokenMeasurement as? org.teslasoft.assistant.util.TokenMeasurement.Approximate)
+                        ?.value?.toLong()
+                    if (dispatchDecision is ModelContextDecision.Block) {
+                        throw IllegalStateException(
+                            getString(
+                                R.string.request_context_exceeded_body,
+                                formatTokenCount(dispatchDecision.requiredAtLeast),
+                                formatTokenCount(dispatchDecision.contextWindow)
+                            )
+                        )
+                    }
+                    if (dispatchContextWindow != null && approxInput != null && approxInput >= dispatchContextWindow.toLong()) {
+                        throw IllegalStateException(
+                            getString(
+                                R.string.request_context_exceeded_body,
+                                formatTokenCount(approxInput.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()),
+                                formatTokenCount(dispatchContextWindow)
+                            )
+                        )
+                    }
                 }
                 is org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.InvalidManual -> {
                     throw IllegalStateException(revalidation.reason)
@@ -8785,8 +9113,6 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             }
         }
         if (turnFence.isStale()) throw CancellationException("Retired by message deletion")
-        currentTurnNativePdfs = preparedTurn?.nativePdfs
-            ?: legacyConversationProjection?.nativePdfs.orEmpty()
 
         // §8 retry support: remembered so a failure of THIS request can be
         // judged as a tools rejection by the wrapper in generateResponse.
@@ -8804,7 +9130,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             rebuildRequestWithoutTools(chatCompletionRequest, it.withoutMetadata(chatCompletionRequest.messages), streamingEnabled)
         } ?: chatCompletionRequest
         replyRun.toolTurnRecallDelivery = recallDelivery
-        replyRun.toolTurnSavedMemoryDelivery = savedMemoryDelivery.takeIf { it.hasContent }
+        replyRun.toolTurnSavedMemoryDelivery = savedMemoryDelivery.takeIf { it.hasContent || it.manualMemoryIds.isNotEmpty() }
         replyRun.toolTurnStreaming = streamingEnabled
         replyRun.toolTurnMemoryReferences = activeMemoryReferences
 
