@@ -97,6 +97,7 @@ class Step4MemoryJourneyInstrumentedTest {
     private var savedEngine: String = ""
     private var savedActiveTurns: Int = LorebookLimits.DEFAULT_ACTIVE_TURNS
     private var savedHelperEnabled: Boolean = false
+    private var savedRecallEnabled: Boolean = false
 
     @Before
     fun setUp() {
@@ -104,8 +105,10 @@ class Step4MemoryJourneyInstrumentedTest {
         savedEngine = global.getMemoryEngine()
         savedActiveTurns = global.getLorebookLimitSettings().activeTurns
         savedHelperEnabled = global.getMemoryContextHelperEnabled()
+        savedRecallEnabled = global.getConversationRecallEnabled()
         global.setMemoryEngine("associative")
         global.setMemoryContextHelperEnabled(false)
+        global.setConversationRecallEnabled(false)
         global.setLorebookActiveTurns(LorebookLimits.DEFAULT_ACTIVE_TURNS)
         SubjectStore.shared.clear()
     }
@@ -113,6 +116,7 @@ class Step4MemoryJourneyInstrumentedTest {
     @After
     fun tearDown() {
         onMain { sessions.forEach { if (!it.closed) { it.releaseConversation("test ended"); it.close() } } }
+        org.teslasoft.assistant.conversation.index.ConversationIndexHooks.chatsDeleted(app, chatIds)
         chatIds.forEach { id ->
             SecurePrefs.get(app, "chat_$id").edit().clear().commit()
             SecurePrefs.get(app, "settings.$id").edit().clear().commit()
@@ -128,6 +132,7 @@ class Step4MemoryJourneyInstrumentedTest {
         createdBookIds.forEach { id -> runCatching { loreStore.deleteBook(id) } }
         global.setMemoryEngine(savedEngine)
         global.setMemoryContextHelperEnabled(savedHelperEnabled)
+        global.setConversationRecallEnabled(savedRecallEnabled)
         global.setLorebookActiveTurns(savedActiveTurns)
         SubjectStore.shared.clear()
     }
@@ -275,6 +280,14 @@ class Step4MemoryJourneyInstrumentedTest {
         return (0 until arr.length()).joinToString("\n") { arr.getJSONObject(it).optString("content") }
     }
 
+    private fun systemRequestText(req: JSONObject): String {
+        val arr = req.getJSONArray("messages")
+        return (0 until arr.length())
+            .map { arr.getJSONObject(it) }
+            .filter { it.optString("role") == "system" }
+            .joinToString("\n") { it.optString("content") }
+    }
+
     @Test
     fun correctedFactSurvivesReviewRestartAndReachesOnlyEligibleOutgoingRequests() {
         val store = MemoryStore.getInstance(app)
@@ -312,22 +325,29 @@ class Step4MemoryJourneyInstrumentedTest {
         val ashChatId = UUID.randomUUID().toString().also(chatIds::add)
         val ashSession = newSession(ashChatId, ashPersona)
         val (ashReq, ashReply) = sendTyped(ashSession, "When is the studio ceramic firing?")
-        val ashAll = requestText(ashReq)
-        assertTrue("Corrected fact must reach AI: $ashAll", ashAll.contains("Thursday at 2"))
-        assertFalse("Superseded Tuesday fact must stay out: $ashAll", ashAll.contains("scheduled for Tuesday at 10"))
+        val ashSystem = systemRequestText(ashReq)
+        assertTrue("Corrected fact must reach AI: $ashSystem", ashSystem.contains("Thursday at 2"))
+        assertFalse("Superseded Tuesday fact must stay out: $ashSystem", ashSystem.contains("scheduled for Tuesday at 10"))
         val refs = ActiveMemoryAttribution.decode(ashReply[ChatAdapter.KEY_ACTIVE_MEMORY_ATTRIBUTION]?.toString())
         assertTrue("ActiveMemoryAttribution must record the corrected memory",
             refs.any { it.source == ActiveMemoryReference.SOURCE_MEMORY && it.id == correctionDraft.memoryId && it.sentText?.contains("Thursday at 2") == true })
 
-        // 5. Unrelated follow-up -> nothing recalled.
-        val (unrelatedReq, _) = sendTyped(ashSession, "Explain how ocean tides relate to lunar gravity.")
-        val unrelatedAll = requestText(unrelatedReq)
-        assertFalse("Unrelated reply must not include studio firing: $unrelatedAll", unrelatedAll.contains("ceramic firing"))
+        // 5. Unrelated follow-up -> no saved memory injected (earlier user turn text in history is separate).
+        val (unrelatedReq, unrelatedReply) = sendTyped(ashSession, "Explain how ocean tides relate to lunar gravity.")
+        val unrelatedSystem = systemRequestText(unrelatedReq)
+        assertFalse("Unrelated reply must not inject studio firing memory: $unrelatedSystem", unrelatedSystem.contains("ceramic firing"))
+        assertFalse("Unrelated reply must not inject Thursday fact: $unrelatedSystem", unrelatedSystem.contains("Thursday at 2"))
+        assertTrue("Unrelated reply must record no saved memories",
+            ActiveMemoryAttribution.decode(unrelatedReply[ChatAdapter.KEY_ACTIVE_MEMORY_ATTRIBUTION]?.toString())
+                .none { it.source == ActiveMemoryReference.SOURCE_MEMORY })
 
         // 6. Memory OFF -> same question sends no saved memory.
         Preferences.getPreferences(app, ashChatId).setChatMemoryEnabled(false)
-        val (offReq, _) = sendTyped(ashSession, "When is the studio ceramic firing?")
-        assertFalse("Memory off must send no saved memory", requestText(offReq).contains("Thursday at 2"))
+        val (offReq, offReply) = sendTyped(ashSession, "When is the studio ceramic firing?")
+        assertFalse("Memory off must send no saved memory", systemRequestText(offReq).contains("Thursday at 2"))
+        assertTrue("Memory off must record no saved memories",
+            ActiveMemoryAttribution.decode(offReply[ChatAdapter.KEY_ACTIVE_MEMORY_ATTRIBUTION]?.toString())
+                .none { it.source == ActiveMemoryReference.SOURCE_MEMORY })
 
         // 7. Companion with participation "none" -> receives no saved memory.
         val silentChatId = UUID.randomUUID().toString().also(chatIds::add)
