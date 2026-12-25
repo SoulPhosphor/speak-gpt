@@ -348,6 +348,7 @@ jobs:
             org.teslasoft.assistant.preferences.memory.PendingPairReviewInstrumentedTest \
             org.teslasoft.assistant.preferences.memory.PendingReviewInstrumentedTest \
             org.teslasoft.assistant.ui.activities.memory.PendingReviewUiInstrumentedTest \
+            org.teslasoft.assistant.ui.activities.Step4MemoryJourneyInstrumentedTest \
             org.teslasoft.assistant.preferences.memory.MemoryVectorRepairWriteInstrumentedTest \
             org.teslasoft.assistant.preferences.memory.ScannerReviewEvaluationInstrumentedTest \
             org.teslasoft.assistant.conversation.index.ConversationIndexStoreInstrumentedTest \
@@ -358,7 +359,6 @@ jobs:
             org.teslasoft.assistant.conversation.recall.StoreRecallIndexInstrumentedTest \
             org.teslasoft.assistant.conversation.recall.RecallEvaluationInstrumentedTest \
             org.teslasoft.assistant.ui.activities.LiveConversationRecallInstrumentedTest \
-            org.teslasoft.assistant.ui.activities.Step4MemoryJourneyInstrumentedTest \
             org.teslasoft.assistant.ui.conversationindex.ConversationIndexingIconInstrumentedTest \
             org.teslasoft.assistant.service.ConversationIndexingServiceInstrumentedTest \
             org.teslasoft.assistant.service.DataSyncTimeoutInstrumentedTest \

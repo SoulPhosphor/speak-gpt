@@ -98,6 +98,7 @@ class Step4MemoryJourneyInstrumentedTest {
     private var savedActiveTurns: Int = LorebookLimits.DEFAULT_ACTIVE_TURNS
     private var savedHelperEnabled: Boolean = false
     private var savedRecallEnabled: Boolean = false
+    private var savedIndexOn: Boolean = false
 
     @Before
     fun setUp() {
@@ -106,7 +107,9 @@ class Step4MemoryJourneyInstrumentedTest {
         savedActiveTurns = global.getLorebookLimitSettings().activeTurns
         savedHelperEnabled = global.getMemoryContextHelperEnabled()
         savedRecallEnabled = global.getConversationRecallEnabled()
+        savedIndexOn = org.teslasoft.assistant.conversation.index.ConversationIndexSetting.isOn(app)
         global.setMemoryEngine("associative")
+        org.teslasoft.assistant.conversation.index.ConversationIndexSetting.set(app, false)
         global.setMemoryContextHelperEnabled(false)
         global.setConversationRecallEnabled(false)
         global.setLorebookActiveTurns(LorebookLimits.DEFAULT_ACTIVE_TURNS)
@@ -117,6 +120,11 @@ class Step4MemoryJourneyInstrumentedTest {
     fun tearDown() {
         onMain { sessions.forEach { if (!it.closed) { it.releaseConversation("test ended"); it.close() } } }
         org.teslasoft.assistant.conversation.index.ConversationIndexHooks.chatsDeleted(app, chatIds)
+        if (org.teslasoft.assistant.conversation.index.ConversationIndexStore.exists(app)) {
+            val drained = java.util.concurrent.CountDownLatch(1)
+            org.teslasoft.assistant.conversation.index.ConversationIndexRuntime.onIndexThread { drained.countDown() }
+            drained.await(5, java.util.concurrent.TimeUnit.SECONDS)
+        }
         chatIds.forEach { id ->
             SecurePrefs.get(app, "chat_$id").edit().clear().commit()
             SecurePrefs.get(app, "settings.$id").edit().clear().commit()
@@ -131,6 +139,7 @@ class Step4MemoryJourneyInstrumentedTest {
         val loreStore = LoreBookStore.getInstance(app)
         createdBookIds.forEach { id -> runCatching { loreStore.deleteBook(id) } }
         global.setMemoryEngine(savedEngine)
+        org.teslasoft.assistant.conversation.index.ConversationIndexSetting.set(app, savedIndexOn)
         global.setMemoryContextHelperEnabled(savedHelperEnabled)
         global.setConversationRecallEnabled(savedRecallEnabled)
         global.setLorebookActiveTurns(savedActiveTurns)
@@ -272,6 +281,14 @@ class Step4MemoryJourneyInstrumentedTest {
             }
         }
         val reply = onMain { HashMap(session.messages.last()) }
+        val replyId = MessageIdentity.idOf(reply)
+        waitFor("reply saved to storage for '$text'") {
+            val saved = chats.getChatByIdResult(app, session.chatId, DamagedChatOperation.OPENING_A_CHAT).messages
+            saved.lastOrNull()?.let {
+                MessageIdentity.idOf(it) == replyId &&
+                    it[MessageCompletionState.KEY_STATE] == MessageCompletionState.DONE
+            } == true
+        }
         return req to reply
     }
 
