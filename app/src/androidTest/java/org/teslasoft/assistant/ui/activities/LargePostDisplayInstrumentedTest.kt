@@ -112,13 +112,13 @@ class LargePostDisplayInstrumentedTest {
             awaitTranscript(scenario, chat)
             scenario.onActivity {
                 val session = it.session
-                assertTrue(session.tts == null && !session.deviceSpeechPending)
+                assertTrue(session.tts == null && session.pendingSpeak == null)
                 val selected = session.preferences!!.getSelectedTtsVoice()!!
                 assertEquals(org.teslasoft.assistant.preferences.tts.TtsVoiceKind.DEVICE, selected.kind)
                 session.speak("Cancelled", selected = selected)
-                assertTrue(session.deviceSpeechPending)
+                assertEquals("Cancelled", session.pendingSpeak)
                 session.stopReadback()
-                assertTrue(!session.deviceSpeechPending && session.tts == null)
+                assertTrue(session.pendingSpeak == null && session.tts == null)
             }
             instrumentation.waitForIdleSync()
             scenario.onActivity { assertEquals(0L, it.session.ttsUtteranceCounter) }
@@ -157,7 +157,7 @@ class LargePostDisplayInstrumentedTest {
                 lateinit var session: ChatSession
                 scenario.onActivity {
                     session = it.session
-                    assertTrue(session.tts == null && !session.deviceSpeechPending)
+                    assertTrue(session.tts == null && session.pendingSpeak == null)
                     session.autoLangDetect = false
                 }
                 for (label in listOf("first", "warm")) {

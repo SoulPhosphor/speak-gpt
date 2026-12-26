@@ -1546,7 +1546,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             cancel
         }
     )
-    internal val deviceSpeechPending get() = deviceSpeech.pending
+    internal val pendingSpeak: String? get() = deviceSpeech.pendingText
     internal val tts: TextToSpeech? get() = deviceSpeech.ready
 
     private fun configureDeviceVoice(engine: TextToSpeech, settings: DeviceSettings): String? {
@@ -1570,6 +1570,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         fun current() = session == readbackSession && !isDestroyed && !deletingChat &&
             preferences?.getSelectedTtsVoice() == selected
         deviceSpeech.prepare(
+            text = message,
             settings = {
                 val prefs = preferences
                 if (prefs == null || !current()) null else DeviceSettings(
@@ -1584,13 +1585,13 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                     finishApiReadback()
                 }
             },
-            play = { engine, warning, changed ->
+            play = { engine, spoken, warning, changed ->
                 if (changed) {
                     engine.setOnUtteranceProgressListener(ttsProgressListener)
                     applyTtsDeliveryTuning(isRetry = false)
                     if (warning != null) showSavedVoiceUnavailable(warning)
                 }
-                if (current()) playDeviceChunk(engine, message, session)
+                if (current()) playDeviceChunk(engine, spoken, session)
             }
         )
     }

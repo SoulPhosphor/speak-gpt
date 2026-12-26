@@ -14,7 +14,9 @@ internal class DeviceSpeech<E : Any, S : Any>(
 ) {
     private var engine: E? = null
     private var applied: S? = null
-    private var request: Any? = null
+    private class Request(val text: String)
+    private var request: Request? = null
+    val pendingText get() = request?.text
     private var cancelDeadline: (() -> Unit)? = null
     val pending get() = request != null
     val ready get() = engine.takeUnless { pending }
@@ -34,19 +36,20 @@ internal class DeviceSpeech<E : Any, S : Any>(
     }
 
     fun prepare(
+        text: String,
         settings: () -> S?,
         failed: () -> Unit,
-        play: (E, String?, Boolean) -> Unit
+        play: (E, String, String?, Boolean) -> Unit
     ) {
         val initial = settings() ?: return
         cancelPending()
         val existing = engine
         if (existing != null && applied == initial) {
-            play(existing, null, false)
+            play(existing, text, null, false)
             return
         }
 
-        val ticket = Any()
+        val ticket = Request(text)
         request = ticket
         fun fail() {
             if (request !== ticket) return
@@ -67,7 +70,7 @@ internal class DeviceSpeech<E : Any, S : Any>(
                     request = null
                     cancelDeadline?.invoke()
                     cancelDeadline = null
-                    play(target, warning, true)
+                    play(target, ticket.text, warning, true)
                 }
             }
         }

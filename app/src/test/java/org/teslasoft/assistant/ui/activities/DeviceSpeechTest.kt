@@ -26,8 +26,8 @@ class DeviceSpeechTest {
     )
 
     private fun read(text: String = "reply") {
-        speech.prepare({ voice }, { failures++ }) { engine, _, _ ->
-            played.add("$engine $voice $text")
+        speech.prepare(text, { voice }, { failures++ }) { engine, spoken, _, _ ->
+            played.add("$engine $voice $spoken")
         }
     }
 
@@ -50,7 +50,9 @@ class DeviceSpeechTest {
 
     @Test fun stopDuringStartAndLateSuccessCannotStealReplacement() {
         read("old")
+        assertEquals("old", speech.pendingText)
         speech.cancelPending()
+        assertNull(speech.pendingText)
         read("new")
         starts.first()(true)
         assertTrue(configs.isEmpty())
