@@ -1,28 +1,20 @@
-name: Chat History Timings
+name: P1 Frame Study
 on:
   push:
-    branches: [test/chat-benchmark-matrix]
+    branches: [test/p1-frames]
 permissions:
   contents: read
 jobs:
   recovery-instrumentation:
-    name: Chat Measurements ${{ matrix.kind }} ${{ matrix.rev }}
+    name: Chat Measurements detail 25e9ef791c360a9c921a5f72fedbcf6a18ed7caf
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
-    strategy:
-      fail-fast: false
-      matrix:
-        kind: [history]
-        rev: [25e9ef791c360a9c921a5f72fedbcf6a18ed7caf, a9f5146daef0d7b114b718c3e9421b2c98bf770e, 42fbd88f622ce2577747a8ef6e010a3144659312]
-        include:
-          - rev: 25e9ef791c360a9c921a5f72fedbcf6a18ed7caf
-            kind: detail
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.rev }}
+          ref: 25e9ef791c360a9c921a5f72fedbcf6a18ed7caf
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
@@ -33,7 +25,8 @@ jobs:
         run: |
           cp timings/.github/scripts/{gradle-download-retry,emulator-suite}.sh .github/scripts/
           chmod +x .github/scripts/*.sh
-          python timings/.github/probe/prepare.py ${{ matrix.kind }}
+          python timings/.github/probe/prepare.py detail
+          python timings/.github/probe/start.py
           lscpu | head -25
 
       - name: Set up Java 21 (Temurin)
@@ -118,5 +111,35 @@ jobs:
         run: |
           adb shell svc wifi disable
           adb shell svc data disable
-          adb shell dumpsys battery
-          .github/scripts/emulator-suite.sh run-suite org.teslasoft.assistant.ui.activities.ChatTimingTest
+          pkg=com.soulphosphor.phosphorshines
+          suite=org.teslasoft.assistant.ui.activities.ChatTimingTest
+          main=$pkg/org.teslasoft.assistant.ui.activities.MainActivity
+          for mode in custom tall short slow default blank; do
+            adb shell am instrument -w -e mode $mode -e class $suite#compare $pkg.test/androidx.test.runner.AndroidJUnitRunner | tee seed
+            grep -F 'OK (1 test)' seed
+            for route in cold warm repeat; do
+              if [ "$route" = cold ] || [ "$route" = repeat ]; then adb shell am force-stop $pkg; else adb shell input keyevent BACK; sleep 2; fi
+              echo "CASE $mode $route"
+              adb logcat -c
+              if [ "$mode$route" = customcold ]; then
+                adb shell screenrecord --time-limit 10 /sdcard/p1.mp4 &
+                sleep 1
+              fi
+              adb shell am start -W -n "$main"
+              sleep 8
+              adb logcat -d -v threadtime P1Frame:I AndroidRuntime:E '*:S'
+              if [ "$mode$route" = customcold ]; then
+                wait
+                adb pull /sdcard/p1.mp4 .
+              fi
+              if [ "$mode" != custom ]; then break; fi
+            done
+          done
+          adb logcat -c
+          .github/scripts/emulator-suite.sh run-suite "$suite#routes"
+          adb logcat -d -v threadtime P1Frame:I '*:S'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frames
+          path: p1.mp4

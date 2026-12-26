@@ -1,38 +1,43 @@
+    private fun rows()=List(72) { i -> Post("**Turn $i** "+"Lantern light. ".repeat(6),i%2==1) }
     @Test fun compare() {
         ApiEndpointPreferences.getApiEndpointPreferences(app).setApiEndpoint(app,
             ApiEndpointObject("Display test", "https://fixture.invalid/v1", "synthetic", id = endpoint))
-        val pieces = List(199) { i -> "Start $i " + "the lantern by the lake ".repeat(42).take(980) + " end $i." }
-        val text = pieces.joinToString("")
-        val small=save(listOf(Post("Small control.", false)))
-        visit(small,"first")
-        visit(small,"warm")
-        val cases=linkedMapOf("tiny" to small, "empty" to save(emptyList()))
-        for(n in listOf(10,50,200,600,1000)) cases["rows$n"]=save(List(n) { i ->
-            val tail=when(i%6) {
-                1 -> "\n\n**Plan**\n\n- apples\n- pears"
-                3 -> "\n\n```\nprintln(42)\n```"
-                else -> ""
-            }
-            Post("Turn $i. "+"A walk around the lake. ".repeat(if(i%2==0) 3 else 15)+tail,i%2==1)
-        })
-        for(n in listOf(1000,5000,10000,25000,50000,100000, text.length))
-            cases["bot$n"]=save(listOf(Post(text.take(n),true)))
-        cases["user"]=save(listOf(Post(text,false)))
-        cases["split"]=save(pieces.map { Post(it,false) })
-        cases["rich"]=save(listOf(Post(("**Field**\n\n- mint\n- basil\n\n```\n42\n```\n\n").repeat(250),true)))
-        val order=cases.keys.toList().shuffled(kotlin.random.Random(368))
-        repeat(6) { r ->
-            val shift=(r/2)*6
-            val seq=order.drop(shift)+order.take(shift)
-            for(k in if(r%2==0) seq else seq.reversed()) visit(cases.getValue(k),k+"x"+r)
+        val mode=InstrumentationRegistry.getArguments().getString("mode") ?: "custom"
+        val prefs=Preferences.getPreferences(app,"")
+        prefs.setApiEndpointId(endpoint)
+        prefs.setShowChatProfileImages(true)
+        app.getSharedPreferences("setup",0).edit().putBoolean("setup",true).commit()
+        val global=org.teslasoft.assistant.preferences.GlobalPreferences.getPreferences(app)
+        fun color(c:Int):String {
+            if(mode=="default") return ""
+            val b=android.graphics.Bitmap.createBitmap(512,512,android.graphics.Bitmap.Config.ARGB_8888)
+            b.eraseColor(c)
+            return checkNotNull(org.teslasoft.assistant.preferences.profileimages.ProfileImageStore.getInstance(app).save(b))
         }
-        repeat(5) { r ->
-            val from=save(listOf(Post("Question.",false),Post("Answer.",true)))
-            val to=save(listOf(Post(text.take(10000),true)))
-            measure("drawerx$r") { ready,phase -> switchFromDrawer(from,to,ready,phase) }
+        global.setDefaultUserImageRef(color(android.graphics.Color.MAGENTA))
+        global.setGlobalDefaultImageRef(color(android.graphics.Color.GREEN))
+        val f=java.io.File(app.filesDir,"slow")
+        if(mode=="slow") f.createNewFile() else f.delete()
+        val posts=when(mode){
+            "short" -> rows().take(2)
+            "tall" -> rows().dropLast(1)+Post("Tall last. ".repeat(900),true)
+            else -> rows()
         }
+        val chat=save(posts)
+        val data=storage.getChatByIdResult(app,chat.id,DamagedChatOperation.OPENING_A_CHAT)
+        check(storage.commitPendingConversation(app,chat.id,"Probe",ConversationMode.CHAT,data.messages).succeeded)
+        prefs.setOpenLastUsedChatAtLaunch(mode!="blank")
+        prefs.setLastUsedChatId(chat.id)
+        Thread.sleep(400)
     }
-
+    @Test fun routes(){
+        ApiEndpointPreferences.getApiEndpointPreferences(app).setApiEndpoint(app,
+            ApiEndpointObject("Display test", "https://fixture.invalid/v1", "synthetic", id = endpoint))
+        val chat=save(rows())
+        visit(chat,"direct")
+        visit(chat,"reopen")
+        measure("drawer") { ready,phase -> switchFromDrawer(save(rows().take(2)),save(rows()),ready,phase) }
+    }
     private fun visit(chat:Chat,label:String) {
         val intent=Intent(app,ChatActivity::class.java).putExtra("chatId",chat.id).putExtra("name","Display test")
         measure(label) { ready,phase ->

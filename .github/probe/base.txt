@@ -53,7 +53,7 @@ class LargePostDisplayInstrumentedTest {
     private data class Post(val text: String, val bot: Boolean, val id: String = UUID.randomUUID().toString())
     private data class Chat(val id: String, val posts: List<Post>)
 
-    @After fun cleanUp() {
+    fun cleanUp() {
         try {
             if (listed.isNotEmpty()) {
                 check(ChatNavigationRepository.get(app).removeChatMetadataBatch(listed) is ChatNavigationResult.Success)
