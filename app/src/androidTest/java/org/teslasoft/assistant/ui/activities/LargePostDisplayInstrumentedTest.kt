@@ -121,6 +121,23 @@ class LargePostDisplayInstrumentedTest {
     private fun visit(chat: Chat, label: String) {
         val intent = Intent(app, ChatActivity::class.java)
             .putExtra("chatId", chat.id).putExtra("name", "Display test")
+        measure(label) { markReady ->
+            ActivityScenario.launch<ChatActivity>(intent).use { scenario ->
+                awaitTranscript(scenario, chat)
+                markReady()
+                scenario.onActivity {
+                    verifyRows(chat, it.messages)
+                    checkEdge(it, chat, atEnd = true)
+                }
+                scrollAndCheck(scenario, chat, atEnd = false)
+                if (chat.posts.size > 2) checkMiddle(scenario, chat)
+                scrollAndCheck(scenario, chat, atEnd = true)
+            }
+        }
+        verifyStored(chat)
+    }
+
+    private fun measure(label: String, action: (() -> Unit) -> Unit) {
         // Sample off the UI thread, including while layout blocks it. These are
         // process observations, not performance thresholds or a leak assertion.
         Runtime.getRuntime().gc()
@@ -144,21 +161,11 @@ class LargePostDisplayInstrumentedTest {
             }
         }, 0, 20, TimeUnit.MILLISECONDS)
         val start = SystemClock.elapsedRealtime()
-        val ready: Long
-        val scrolled: Long
+        var ready = start
+        val finished: Long
         try {
-            ActivityScenario.launch<ChatActivity>(intent).use { scenario ->
-                awaitTranscript(scenario, chat)
-                ready = SystemClock.elapsedRealtime()
-                scenario.onActivity {
-                    verifyRows(chat, it.messages)
-                    checkEdge(it, chat, atEnd = true)
-                }
-                scrollAndCheck(scenario, chat, atEnd = false)
-                if (chat.posts.size > 2) checkMiddle(scenario, chat)
-                scrollAndCheck(scenario, chat, atEnd = true)
-                scrolled = SystemClock.elapsedRealtime()
-            }
+            action { ready = SystemClock.elapsedRealtime() }
+            finished = SystemClock.elapsedRealtime()
         } finally {
             sampler.shutdownNow()
             check(sampler.awaitTermination(5, TimeUnit.SECONDS))
@@ -166,12 +173,11 @@ class LargePostDisplayInstrumentedTest {
         instrumentation.waitForIdleSync()
         Runtime.getRuntime().gc()
         instrumentation.sendStatus(0, Bundle().apply {
-            putString("display_$label", "readyMs=${ready - start} navigationChecksMs=${scrolled - ready} " +
+            putString("display_$label", "readyMs=${ready - start} navigationChecksMs=${finished - ready} " +
                 "maxMainDelayMs=${maxDelay.get()} sampledNativeDeltaBytes=${nativePeak.get() - nativeStart} " +
                 "sampledJavaDeltaBytes=${peak.get() - baseline} afterCloseDeltaBytes=${usedHeap() - baseline}")
         })
         assertTrue("$label main queue stalled for ${maxDelay.get()} ms", maxDelay.get() < 5_000)
-        verifyStored(chat)
     }
 
     private fun awaitTranscript(scenario: ActivityScenario<ChatActivity>, chat: Chat) {
@@ -307,10 +313,10 @@ class LargePostDisplayInstrumentedTest {
         visit(mixed, "markdown")
         visit(boundary, "unicode")
         visit(mixed, "markdown_reopen")
-        switchFromDrawer(boundary, mixed)
+        measure("drawer") { markReady -> switchFromDrawer(boundary, mixed, markReady) }
     }
 
-    private fun switchFromDrawer(from: Chat, to: Chat) {
+    private fun switchFromDrawer(from: Chat, to: Chat, markReady: () -> Unit) {
         fun title(chat: Chat) = "Post " + chat.id.take(8)
         for (chat in listOf(from, to)) {
             val rows = storage.getChatByIdResult(app, chat.id, DamagedChatOperation.OPENING_A_CHAT)
@@ -322,6 +328,7 @@ class LargePostDisplayInstrumentedTest {
         val intent = Intent(app, ChatActivity::class.java).putExtra("chatId", from.id).putExtra("name", title(from))
         ActivityScenario.launch<ChatActivity>(intent).use { scenario ->
             awaitTranscript(scenario, from)
+            markReady()
             lateinit var source: ChatActivity
             val monitor = instrumentation.addMonitor(ChatActivity::class.java.name, null, false)
             try {
