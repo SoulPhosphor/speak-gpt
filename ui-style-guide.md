@@ -567,6 +567,22 @@ Outline screen, which shows the same layout with its own title and completion
 text, and Indexing Conversations (`dialog_conversation_indexing.xml`, Step 12),
 which adds `Explanation` and a `DialogActionRow` of Pause or Resume and Close.
 
+### Background status shade
+
+Use `Widget.App.StatusShade.*` for the non-blocking, collapsible status shade
+attached below the top header across the app while Compaction, Summarizing, or
+the Memory Scanner is active (or awaiting confirmation after finishing). It
+inherits `Widget.App.ProgressDialog.*` typography and bar roles while adding
+shade-specific layout rules: `Widget.App.StatusShade` (surface using
+`bg_status_shade` with rounded bottom corners and elevation), `HeaderRow`,
+single-line `Title` (`maxLines=1`, `ellipsize=end`), `Percent`, trailing
+`Chevron` (pointing down when expanded, rotated right when collapsed), `Body`,
+right-aligned `Actions` (`ActionDestructive` and `ActionPrimary`), and
+`Divider` between stacked operations. Spacing and sizes live in
+`status_shade_*` dimensions. Current user: `BackgroundStatusShade`
+(`view_background_status_shade.xml`, `view_status_shade_summarizer_item.xml`,
+`view_status_shade_memory_item.xml`).
+
 ### Title and explanatory text
 
 Use `setTitle` for the dialog heading or its single short question.

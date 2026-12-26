@@ -119,6 +119,30 @@
                 android:id="@+id/text_condensed_intro"
                 style="@style/Widget.App.Screen.Intro" />
 
+            <!-- Per-chat prompt selector (matches Chat Outline): lets the user
+                 switch prompts for this chat before Recompact / Redo without
+                 changing the global default, plus a gear to edit directly. -->
+            <LinearLayout
+                android:id="@+id/row_condensed_prompt"
+                style="@style/Widget.App.Page.ControlRow">
+
+                <TextView
+                    android:id="@+id/label_condensed_prompt"
+                    style="@style/Widget.App.Dropdown.CanonicalLabel"
+                    android:labelFor="@+id/text_condensed_prompt"
+                    android:text="@string/summarizer_prompt_kind_compaction" />
+
+                <TextView
+                    android:id="@+id/text_condensed_prompt"
+                    style="@style/Widget.App.Dropdown.CanonicalValue.Trailing.Fill" />
+
+                <ImageButton
+                    android:id="@+id/btn_condensed_prompt_gear"
+                    style="@style/Widget.App.Dropdown.TrailingGear"
+                    android:contentDescription="@string/image_gen_action_edit_prompt"
+                    android:tooltipText="@string/image_gen_action_edit_prompt" />
+            </LinearLayout>
+
             <!-- Compaction mode only: replaces all compacted text with one
                  fresh compaction of everything through the last compacted
                  message, after confirmation. -->

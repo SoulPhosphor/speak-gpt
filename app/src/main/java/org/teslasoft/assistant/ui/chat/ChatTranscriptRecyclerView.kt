@@ -13,6 +13,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewTreeObserver
 import org.teslasoft.assistant.R
+import androidx.core.view.doOnPreDraw
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 
@@ -269,7 +270,7 @@ class ChatTranscriptRecyclerView @JvmOverloads constructor(
      * Positions an ordinary chat open at the real end of the transcript.
      * RecyclerView's plain scrollToPosition only promises that the last row is
      * visible; a last message taller than the viewport can therefore land at
-     * its top. The one-layout correction aligns that row's bottom instead.
+     * its top. The pre-draw correction aligns that row's bottom instead.
      * Short conversations retain LinearLayoutManager's normal top alignment.
      */
     fun scrollToTranscriptEnd() {
@@ -280,32 +281,16 @@ class ChatTranscriptRecyclerView @JvmOverloads constructor(
         if (last < 0) return
 
         ResizeTrace.note("scrollToTranscriptEnd from ${ResizeTrace.caller()}")
-        val correction = object : View.OnLayoutChangeListener {
-            override fun onLayoutChange(
-                view: View,
-                left: Int,
-                top: Int,
-                right: Int,
-                bottom: Int,
-                oldLeft: Int,
-                oldTop: Int,
-                oldRight: Int,
-                oldBottom: Int
-            ) {
-                removeOnLayoutChangeListener(this)
-                if (touching) return
-                val lastView = manager.findViewByPosition(last) ?: return
-                val overflow = lastView.bottom - (height - paddingBottom)
-                // A negative correction is clamped to zero for a genuinely
-                // short transcript, preserving its top alignment. For a long
-                // transcript with a short final row it moves that row down to
-                // the bottom; a positive correction exposes the bottom of a
-                // final row taller than the viewport.
-                ResizeTrace.note("scrollToTranscriptEnd correction overflow=$overflow")
-                if (overflow != 0) scrollBy(0, overflow)
-            }
+        // The parent can lay the list out more than once in one traversal.
+        // Align against the final measured rows before that traversal draws.
+        doOnPreDraw {
+            if (touching || layoutManager !== manager || adapter?.itemCount != last + 1) return@doOnPreDraw
+            val lastView = manager.findViewByPosition(last) ?: return@doOnPreDraw
+            val overflow = lastView.bottom - (height - paddingBottom)
+            // RecyclerView clamps the correction for a top-aligned short chat.
+            ResizeTrace.note("scrollToTranscriptEnd correction overflow=$overflow")
+            if (overflow != 0) scrollBy(0, overflow)
         }
-        addOnLayoutChangeListener(correction)
         manager.scrollToPositionWithOffset(last, 0)
     }
 

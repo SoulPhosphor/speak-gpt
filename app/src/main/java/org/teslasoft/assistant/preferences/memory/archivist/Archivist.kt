@@ -272,7 +272,10 @@ object Archivist {
         /** Sections of the conversation in progress already finished, and how
          *  many it was split into (0 until it has been split). */
         val sectionsDone: Int = 0,
-        val sectionsTotal: Int = 0
+        val sectionsTotal: Int = 0,
+        /** Title of the chat currently being scanned, and the scanner model name. */
+        val chatName: String = "",
+        val model: String = ""
     ) {
         /**
          * The approved percentage, from work actually done. A run of one chat
@@ -1002,7 +1005,11 @@ object Archivist {
                                 onProgress(Progress(
                                     1, 1, 1, 1,
                                     overallIndex = alreadyDone + position + chatScansDone + p.overallIndex,
-                                    overallCount = alreadyDone + queue.size + chatScansTotal
+                                    overallCount = alreadyDone + queue.size + chatScansTotal,
+                                    sectionsDone = p.sectionsDone,
+                                    sectionsTotal = p.sectionsTotal,
+                                    chatName = p.chatName,
+                                    model = p.model
                                 ))
                             }, stopKind)
                             if (chatOutcome.outcome == "cancelled") {
@@ -1018,19 +1025,20 @@ object Archivist {
                 }
                 if (position >= queue.size) break
                 val range = queue[position]
+                val chatName = chatNames[range.chatId] ?: range.chatId
                 val overallIndex = alreadyDone + position + chatScansDone + 1
                 val overallCount = alreadyDone + queue.size + chatScansTotal
                 val emit: (Int, Int) -> Unit = { done, total ->
                     val p = Progress(
                         1, batches.size.coerceAtLeast(1), position + 1, queue.size,
                         overallIndex = overallIndex, overallCount = overallCount,
-                        sectionsDone = done, sectionsTotal = total
+                        sectionsDone = done, sectionsTotal = total,
+                        chatName = chatName, model = model
                     )
                     lastPercent = p.percent()
                     onProgress(p)
                 }
                 emit(0, 0)
-                val chatName = chatNames[range.chatId] ?: range.chatId
                 // A chat whose earlier progress could not be migrated reports
                 // its complete rescan only once it has actually been scanned.
                 val fullRescan = range.kind == ScanRangeRecord.KIND_SCAN &&

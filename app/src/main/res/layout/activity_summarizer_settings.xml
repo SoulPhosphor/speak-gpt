@@ -108,6 +108,26 @@
                     style="@style/Widget.App.Row.Switch" />
             </LinearLayout>
 
+            <!-- ============ Compaction & Summarizing Status Starts Expanded ============ -->
+            <LinearLayout style="@style/Widget.App.Row.Toggle">
+
+                <LinearLayout style="@style/Widget.App.Row.TextColumn">
+
+                    <TextView
+                        style="@style/Widget.App.Row.Title"
+                        android:text="@string/summarizer_status_shade_starts_expanded_toggle" />
+
+                    <TextView
+                        style="@style/Widget.App.Row.Subtitle"
+                        android:text="@string/summarizer_status_shade_starts_expanded_hint" />
+                </LinearLayout>
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switch_status_shade_starts_expanded"
+                    style="@style/Widget.App.Row.Switch"
+                    android:contentDescription="@string/summarizer_status_shade_starts_expanded_toggle" />
+            </LinearLayout>
+
             <!-- ============ Always Resummarize Changed Sections ============ -->
             <LinearLayout style="@style/Widget.App.Row.Toggle">
 

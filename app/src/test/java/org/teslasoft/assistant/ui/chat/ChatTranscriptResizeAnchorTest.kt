@@ -364,6 +364,7 @@ class ChatTranscriptResizeAnchorTest {
                 View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
             )
             transcript.layout(0, 0, WIDTH, height)
+            transcript.viewTreeObserver.dispatchOnPreDraw()
         }
 
         /** Same order as the app: note the anchor at the old size, then resize. */

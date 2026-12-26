@@ -3522,6 +3522,16 @@ class Preferences internal constructor(
         putGlobalString("summarizer_on_new_chats", value.toString())
     }
 
+    /** Whether the Compaction & Summarizing status shade starts expanded in a
+     *  new chat (default on). Collapsing or expanding during a run is
+     *  remembered per chat without changing this default. */
+    fun getStatusShadeStartsExpanded(): Boolean =
+        getGlobalString("status_shade_starts_expanded", "true") == "true"
+
+    fun setStatusShadeStartsExpanded(value: Boolean) {
+        putGlobalString("status_shade_starts_expanded", value.toString())
+    }
+
     /** Editing or regenerating a summarized message rewrites its summary
      *  section without asking (owner ruling, Oct 4 2026). Default on. */
     fun getSummarizerAlwaysResummarize(): Boolean =

@@ -95,9 +95,60 @@ object ChatMemoryScan {
     }
 
     private fun launchScan(activity: FragmentActivity, chatId: String, analysisType: String) {
+        val live = MemoryAnalysisForegroundService.state.value is MemoryAnalysisState.Running
+        val paused = MemoryAnalysisForegroundService.suspended.value?.takeIf { it.paused }
+        if (!live && paused != null) {
+            confirmDiscardPausedRun(activity, paused.runId, chatId, analysisType)
+            return
+        }
+        startScanNow(activity, chatId, analysisType, busy = live)
+    }
+
+    private fun confirmDiscardPausedRun(
+        activity: FragmentActivity,
+        pausedRunId: String,
+        chatId: String,
+        analysisType: String
+    ) {
+        if (activity.isFinishing || activity.isDestroyed) return
+        val actions = LayoutInflater.from(activity).inflate(R.layout.dialog_two_actions_cancel_first, null)
+        val cancel = actions.findViewById<MaterialButton>(R.id.btn_dialog_destructive_action)
+        val okay = actions.findViewById<MaterialButton>(R.id.btn_dialog_primary_action)
+        cancel.setText(R.string.btn_cancel)
+        okay.setText(R.string.okay)
+        val dialog = MaterialAlertDialogBuilder(activity, R.style.App_MaterialAlertDialog)
+            .setTitle(R.string.discard_older_memory_run_title)
+            .setMessage(R.string.discard_older_memory_run_msg)
+            .setView(actions)
+            .setCancelable(true)
+            .create()
+        cancel.setOnClickListener { dialog.dismiss() }
+        okay.setOnClickListener {
+            dialog.dismiss()
+            activity.lifecycleScope.launch {
+                val app = activity.applicationContext
+                withContext(Dispatchers.IO) {
+                    try {
+                        Archivist.cancelSuspended(app, pausedRunId)
+                        MemoryAnalysisForegroundService.restoreSuspendedNotification(app)
+                    } catch (_: Exception) { /* proceed if already cleared */ }
+                }
+                if (activity.isFinishing || activity.isDestroyed) return@launch
+                val busy = MemoryAnalysisForegroundService.state.value is MemoryAnalysisState.Running
+                startScanNow(activity, chatId, analysisType, busy = busy)
+            }
+        }
+        dialog.show()
+    }
+
+    private fun startScanNow(
+        activity: FragmentActivity,
+        chatId: String,
+        analysisType: String,
+        busy: Boolean
+    ) {
         // Another scan is live: this chat is taken as soon as that scan
         // finishes its current conversation, and the pop-up says so.
-        val busy = MemoryAnalysisForegroundService.state.value is MemoryAnalysisState.Running
         if (!MemoryAnalysisForegroundService.startChatScan(activity, chatId, analysisType)) {
             // The service could not start, so nothing ran and nothing was
             // claimed; the existing run-failure wording applies.

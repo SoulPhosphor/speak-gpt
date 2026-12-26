@@ -269,18 +269,55 @@ class SummarizerController(
         job = null
     }
 
-    /** The chat's state from before the last finished compaction, held
-     *  until the user answers Cancel or Okay in its dialog. */
-    private var finishedCompactionCheckpoint: Pair<Map<String, String?>, String>? = null
+    data class CompactionRequest(
+        val targetCount: Int,
+        val fromScratch: Boolean,
+        val redoNewest: Boolean
+    )
+
+    /** The most recent manual compaction request, kept on the process-wide
+     *  controller so a reopened chat screen can still Retry after a failure. */
+    @Volatile
+    var lastCompactionRequest: CompactionRequest? = null
+        private set
+
+    private data class CompactionUndoCheckpoint(
+        val before: Map<String, String?>,
+        val after: Map<String, String?>,
+        val chatId: String
+    )
+
+    /** The chat's state from before and immediately after the last finished
+     *  compaction, held until the user answers Cancel or Okay (or mutates the
+     *  chat/compaction state, which invalidates undo). */
+    private var finishedCompactionCheckpoint: CompactionUndoCheckpoint? = null
+
+    /** True only when the finished compaction's committed state is still
+     *  untouched and can safely be rolled back. */
+    fun canDiscardFinishedCompaction(): Boolean {
+        val held = finishedCompactionCheckpoint ?: return false
+        if (held.chatId != chatIdProvider()) return false
+        return Preferences.getPreferences(appContext, held.chatId).compactionCheckpoint() == held.after
+    }
 
     /** Cancel after "Compaction complete!": puts the chat back exactly as it
-     *  was before compacting (owner ruling, Oct 4 2026). */
+     *  was before compacting (owner ruling, Oct 4 2026), provided no later
+     *  summary edit, version switch, or message deletion modified the
+     *  committed compaction state. */
     fun discardFinishedCompaction(): Boolean {
-        dismissFinishedProgress()
-        val (checkpoint, chatId) = finishedCompactionCheckpoint ?: return false
+        val held = finishedCompactionCheckpoint
         finishedCompactionCheckpoint = null
-        if (chatId != chatIdProvider()) return false
-        val restored = Preferences.getPreferences(appContext, chatId).restoreCompactionCheckpoint(checkpoint)
+        val restored = if (held != null && held.chatId == chatIdProvider()) {
+            val prefs = Preferences.getPreferences(appContext, held.chatId)
+            if (prefs.compactionCheckpoint() == held.after) {
+                prefs.restoreCompactionCheckpoint(held.before)
+            } else {
+                false
+            }
+        } else {
+            false
+        }
+        dismissFinishedProgress()
         if (restored) notifyStateChanged()
         return restored
     }
@@ -293,6 +330,10 @@ class SummarizerController(
 
     fun dismissFinishedProgress() {
         if (operationState is OperationState.Succeeded) setOperationState(OperationState.Idle)
+    }
+
+    fun dismissFailedProgress() {
+        if (operationState is OperationState.Failed) setOperationState(OperationState.Idle)
     }
 
     /** The compaction regeneration lock when the current run started. */
@@ -426,6 +467,7 @@ class SummarizerController(
         cancel()
         manualCompactionRunning = true
         lastFailureCategory = null
+        lastCompactionRequest = CompactionRequest(snapshot.entries.size, fromScratch, redoNewest)
         lastFailureProviderError = null
         runStartLock = null
         setOperationState(
@@ -985,10 +1027,40 @@ class SummarizerController(
                 }
             }
         } catch (cancelled: CancellationException) {
-            // A cancelled compaction keeps nothing (owner rulings, Oct 4 and
-            // Nov 2 2026), including the regeneration lock.
-            withContext(NonCancellable) { restoreRunLock(prefs, startingLock) }
-            setOperationState(OperationState.Cancelled(OperationKind.COMPACTING, chatName, 0))
+            // Normal additive compaction saves any chunks already completed
+            // when cancelled; Recompact from scratch and Redo keep the prior
+            // compaction untouched so an incomplete replacement is never saved.
+            var savedPartial = 0
+            if (!fromScratch && redone == null && folded > operationStartFolded) {
+                withContext(NonCancellable) {
+                    val stillValid = chatIdProvider() == chatId &&
+                        stillCurrent() &&
+                        prefs.getSummarizerSummary() == startingSummary &&
+                        prefs.getSummarizerFoldedCount() == startingFolded &&
+                        prefs.getSummarizerProjectionVersion() == startingVersion
+                    if (stillValid) {
+                        val added = CompactionVersions.Version(folded, summary, operationStartFolded, baseSummary)
+                        val versions = CompactionVersions.afterCompaction(priorVersions, added)
+                        if (prefs.commitManualCompaction(
+                                summary, folded, false, folded,
+                                versionsJson = CompactionVersions.toJson(versions),
+                                regenerationLock = CompactionVersions.furthestCount(versions),
+                                runSaved = runToken(OperationKind.COMPACTING)
+                            )
+                        ) {
+                            savedPartial = folded - operationStartFolded
+                            notifyStateChanged()
+                        } else {
+                            restoreRunLock(prefs, startingLock)
+                        }
+                    } else {
+                        restoreRunLock(prefs, startingLock)
+                    }
+                }
+            } else {
+                withContext(NonCancellable) { restoreRunLock(prefs, startingLock) }
+            }
+            setOperationState(OperationState.Cancelled(OperationKind.COMPACTING, chatName, savedPartial))
             throw cancelled
         }
 
@@ -1042,7 +1114,11 @@ class SummarizerController(
             )
             return false
         }
-        finishedCompactionCheckpoint = checkpoint to chatId
+        finishedCompactionCheckpoint = CompactionUndoCheckpoint(
+            before = checkpoint,
+            after = prefs.compactionCheckpoint(),
+            chatId = chatId
+        )
         notifyStateChanged()
         return true
     }
@@ -1112,8 +1188,17 @@ class SummarizerController(
 
         if (operationState !is OperationState.Running) {
             lastFailureCategory = null
+            val totalRequested = run {
+                val pendingRegen = sections.filter { it.awaitsRegeneration }
+                    .sumOf { it.messageIds.size }
+                val covered = SummarySections.coveredCount(sections, current)
+                val windowEdge = (current.size - snapshot.window.coerceAtLeast(1)).coerceAtLeast(0)
+                val remaining = (windowEdge - covered).coerceAtLeast(0)
+                val plannedNew = if (force) remaining else (remaining / BATCH_SIZE) * BATCH_SIZE
+                (pendingRegen + plannedNew).coerceAtLeast(owned.size)
+            }
             setOperationState(
-                OperationState.Running(OperationKind.SUMMARIZING, chatName, owned.size, 0)
+                OperationState.Running(OperationKind.SUMMARIZING, chatName, totalRequested, 0)
             )
         }
 
@@ -1199,12 +1284,14 @@ class SummarizerController(
         )
         val evidence = SummarizerDiagnostics.RequestEvidence()
         val privateValues = (owned + context).map { it.text } + listOf(body, runtime.endpoint.apiKey)
+        val onStage = requestProgress(runtime.model)
         val reply = try {
             withContext(Dispatchers.IO) {
                 summarizerCompletion(
                     runtime.prefs, runtime.endpoint, runtime.model, runtime.requestedProvider,
                     runtime.providerJson, UsageFunction.SUMMARIZING, evidence,
-                    listOf(ChatMessage(role = ChatRole.User, content = body))
+                    listOf(ChatMessage(role = ChatRole.User, content = body)),
+                    onProgress = onStage
                 )
             }
         } catch (e: CancellationException) {
@@ -1767,7 +1854,7 @@ class SummarizerController(
         terminalClearJob?.cancel()
         val now = SystemClock.elapsedRealtime()
         val state = when {
-            next is OperationState.Running && next.kind != OperationKind.SUMMARIZING -> {
+            next is OperationState.Running -> {
                 val prior = (previous as? OperationState.Running)?.takeIf { it.kind == next.kind }?.progress
                 next.copy(progress = next.progress ?: prior ?: SummarizerProgress(++progressSequence, now))
             }
@@ -1804,8 +1891,7 @@ class SummarizerController(
                     state.kind
                 )
             }
-            if (state.kind != OperationKind.SUMMARIZING &&
-                (previous !is OperationState.Running || previous.percent != state.percent)) {
+            if (previous !is OperationState.Running || previous.percent != state.percent) {
                 org.teslasoft.assistant.service.SummarizerForegroundService.progress(
                     appContext,
                     chatIdProvider(),
@@ -1819,9 +1905,7 @@ class SummarizerController(
             )
         }
         listener?.onSummarizerOperationChanged(state)
-        if ((state is OperationState.Succeeded && state.kind == OperationKind.SUMMARIZING) || state is OperationState.PartiallyUpdated ||
-            state is OperationState.Cancelled
-        ) {
+        if (state is OperationState.PartiallyUpdated || state is OperationState.Cancelled) {
             terminalClearJob = scope.launch {
                 delay(if (state is OperationState.Cancelled) 250L else 3500L)
                 if (operationState == state) setOperationState(OperationState.Idle)

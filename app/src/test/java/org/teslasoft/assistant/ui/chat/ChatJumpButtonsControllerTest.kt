@@ -62,6 +62,7 @@ class ChatJumpButtonsControllerTest {
                 View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY)
             )
             root.layout(0, 0, 400, 800)
+            root.viewTreeObserver.dispatchOnPreDraw()
         }
 
         val manager get() = transcript.layoutManager as LinearLayoutManager
