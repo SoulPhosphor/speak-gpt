@@ -102,6 +102,88 @@ class LargePostDisplayInstrumentedTest {
         }
     }
 
+    @Test fun idleChatAndStopDuringFirstDeviceRead() {
+        ApiEndpointPreferences.getApiEndpointPreferences(app).setApiEndpoint(app,
+            ApiEndpointObject("Display test", "https://fixture.invalid/v1", "synthetic", id = endpoint))
+        val chat = save(listOf(Post("Question", false), Post("Reply", true)))
+        val intent = Intent(app, ChatActivity::class.java)
+            .putExtra("chatId", chat.id).putExtra("name", "Display test")
+        ActivityScenario.launch<ChatActivity>(intent).use { scenario ->
+            awaitTranscript(scenario, chat)
+            scenario.onActivity {
+                val session = it.session
+                assertTrue(session.tts == null && !session.deviceSpeechPending)
+                val selected = session.preferences!!.getSelectedTtsVoice()!!
+                assertEquals(org.teslasoft.assistant.preferences.tts.TtsVoiceKind.DEVICE, selected.kind)
+                session.speak("Cancelled", selected = selected)
+                assertTrue(session.deviceSpeechPending)
+                session.stopReadback()
+                assertTrue(!session.deviceSpeechPending && session.tts == null)
+            }
+            instrumentation.waitForIdleSync()
+            scenario.onActivity { assertEquals(0L, it.session.ttsUtteranceCounter) }
+        }
+    }
+
+    @Test fun firstOfflineDevicePlaybackTiming() {
+        // Use only an installed offline voice and synthetic text. The probe
+        // warms the system service, but the chat starts without an engine.
+        val result = java.util.concurrent.LinkedBlockingQueue<Int>()
+        val probe = android.speech.tts.TextToSpeech(app) { result.offer(it) }
+        val voice = try {
+            if (result.poll(20, TimeUnit.SECONDS) != android.speech.tts.TextToSpeech.SUCCESS) null
+            else probe.voices?.firstOrNull { !it.isNetworkConnectionRequired &&
+                it.locale == java.util.Locale.US && "notInstalled" !in it.features.orEmpty() }
+        } finally {
+            probe.shutdown()
+        }
+        if (voice == null) {
+            instrumentation.sendStatus(0, Bundle().apply { putString("deviceSpeech", "No offline US voice") })
+            org.junit.Assume.assumeNotNull(voice)
+            return
+        }
+        ApiEndpointPreferences.getApiEndpointPreferences(app).setApiEndpoint(app,
+            ApiEndpointObject("Display test", "https://fixture.invalid/v1", "synthetic", id = endpoint))
+        val chat = save(listOf(Post("Question", false), Post("Reply", true)))
+        val prefs = Preferences.getPreferences(app, chat.id)
+        val previous = prefs.getSelectedTtsVoice()!!
+        assertEquals(org.teslasoft.assistant.preferences.tts.TtsVoiceKind.DEVICE, previous.kind)
+        try {
+            assertTrue(prefs.saveSelectedTtsVoice(previous.copy(voiceId = voice.name)))
+            val intent = Intent(app, ChatActivity::class.java)
+                .putExtra("chatId", chat.id).putExtra("name", "Display test")
+            ActivityScenario.launch<ChatActivity>(intent).use { scenario ->
+                awaitTranscript(scenario, chat)
+                lateinit var session: ChatSession
+                scenario.onActivity {
+                    session = it.session
+                    assertTrue(session.tts == null && !session.deviceSpeechPending)
+                    session.autoLangDetect = false
+                }
+                for (label in listOf("first", "warm")) {
+                    val start = SystemClock.elapsedRealtime()
+                    scenario.onActivity { session.speak("One two three. Testing device playback.") }
+                    while (!session.lastTtsUtteranceStarted && SystemClock.elapsedRealtime() - start < 25_000) {
+                        Thread.sleep(10)
+                    }
+                    val elapsed = SystemClock.elapsedRealtime() - start
+                    assertTrue("No device playback start", session.lastTtsUtteranceStarted)
+                    instrumentation.sendStatus(0, Bundle().apply {
+                        putString("deviceSpeech", "$label requestToStartMs=$elapsed")
+                    })
+                    scenario.onActivity {
+                        assertEquals(voice.name, session.tts?.voice?.name)
+                        assertEquals(if (label == "first") 1L else 2L, session.ttsUtteranceCounter)
+                        session.stopReadback()
+                        session.lastTtsUtteranceStarted = false
+                    }
+                }
+            }
+        } finally {
+            assertTrue(prefs.saveSelectedTtsVoice(previous))
+        }
+    }
+
     @Test fun firstDrawUsesTheRequestedRowsAndOnlyResolvedPortraits() {
         ApiEndpointPreferences.getApiEndpointPreferences(app).setApiEndpoint(app,
             ApiEndpointObject("Display test", "https://fixture.invalid/v1", "synthetic", id = endpoint))

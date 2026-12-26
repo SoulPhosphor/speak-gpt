@@ -61,8 +61,6 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
-import android.speech.tts.Voice
 import android.text.Editable
 import android.text.TextWatcher
 import android.transition.TransitionInflater
@@ -811,12 +809,6 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         get() = this.session.transcriptionInProgress
         set(value) { this.session.transcriptionInProgress = value }
     internal var keyboardMode = false
-    private var isTTSInitialized: Boolean
-        get() = this.session.isTTSInitialized
-        set(value) { this.session.isTTSInitialized = value }
-    private var appliedDeviceSpeechSettings: List<Any?>?
-        get() = this.session.appliedDeviceSpeechSettings
-        set(value) { this.session.appliedDeviceSpeechSettings = value }
     private var autoLangDetect: Boolean
         get() = this.session.autoLangDetect
         set(value) { this.session.autoLangDetect = value }
@@ -1693,7 +1685,6 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             openAIKey = key
             loadModel()
             autoLangDetect = preferences!!.getAutoLangDetect()
-            if (isTTSInitialized && deviceSpeechSettings() != appliedDeviceSpeechSettings) ttsPostInit()
             if (apiEndpointObject != null && endpointConnection(apiEndpointObject) != previousConnection) {
                 initAI(refreshOnly = true)
             }
@@ -2192,18 +2183,10 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         }
     }
 
-    internal var tts: TextToSpeech?
-        get() = this.session.tts
-        set(value) { this.session.tts = value }
+    internal val tts: TextToSpeech? get() = session.tts
     private var savedVoiceUnavailableShown: Boolean
         get() = this.session.savedVoiceUnavailableShown
         set(value) { this.session.savedVoiceUnavailableShown = value }
-    internal var pendingSpeak: String?
-        get() = this.session.pendingSpeak
-        set(value) { this.session.pendingSpeak = value }
-    private var pendingSpeakSession: Int?
-        get() = this.session.pendingSpeakSession
-        set(value) { this.session.pendingSpeakSession = value }
     private var ttsUtteranceCounter: Long
         get() = this.session.ttsUtteranceCounter
         set(value) { this.session.ttsUtteranceCounter = value }
@@ -2248,12 +2231,6 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         set(value) { this.session.ttsErrorRetries = value }
     private val TTS_MAX_ERROR_RETRIES: Int
         get() = this.session.TTS_MAX_ERROR_RETRIES
-    private val ttsListener: TextToSpeech.OnInitListener
-        get() = this.session.ttsListener
-
-    private val ttsProgressListener: UtteranceProgressListener
-        get() = this.session.ttsProgressListener
-
     private fun handleTtsReadbackError(utteranceId: String?, errorCode: Int?) { this.session.handleTtsReadbackError(utteranceId = utteranceId, errorCode = errorCode) }
 
     private fun ttsErrorName(code: Int): String = session.ttsErrorName(code = code)
@@ -2263,20 +2240,6 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
     private fun onHandsFreeReadbackFinished() { this.session.onHandsFreeReadbackFinished() }
 
     private fun beginHandsFreeReadbackWatch(startTimeoutMs: Long = HANDS_FREE_READBACK_START_TIMEOUT_MS) { this.session.beginHandsFreeReadbackWatch(startTimeoutMs = startTimeoutMs) }
-
-    private fun reinitTTS() { this.session.reinitTTS() }
-
-    private var ttsTuningRetryPending: Boolean
-        get() = this.session.ttsTuningRetryPending
-        set(value) { this.session.ttsTuningRetryPending = value }
-
-    private fun applyTtsDeliveryTuning(isRetry: Boolean) { this.session.applyTtsDeliveryTuning(isRetry = isRetry) }
-
-    private fun scheduleTtsTuningRetry() { this.session.scheduleTtsTuningRetry() }
-
-    private fun deviceSpeechSettings(): List<Any?>? = session.deviceSpeechSettings()
-
-    private fun ttsPostInit() { this.session.ttsPostInit() }
 
     internal fun showSavedVoiceUnavailable(reason: String) {
         val prefs = preferences ?: return
@@ -3121,7 +3084,6 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             // A running conversation keeps its microphone, voice and client.
             if (!live) {
                 initSpeechListener()
-                initTTS()
             }
             initLogic()
             if (!live) initAI()
@@ -6264,7 +6226,6 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
 
     private fun initSpeechListener() { this.session.initSpeechListener() }
 
-    private fun initTTS() { this.session.initTTS() }
 
     /**
      * Builds the base URL handed to the OpenAI client. The client always appends
