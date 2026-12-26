@@ -249,6 +249,12 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
             apply = { MemoryBrowserFilterState.source = it }
         )
 
+        addDropdownSection(root, getString(R.string.md_date),
+            listOf("all" to getString(R.string.mem_filter_option_all), "dated" to getString(R.string.md_has)),
+            { if (MemoryBrowserFilterState.hasDate) "dated" else "all" }) {
+            MemoryBrowserFilterState.hasDate = it == "dated"
+        }
+
         // Scope, Type, and Tags are multi-select dropdowns (owner ruling, Aug 3
         // 2026): the value stays "Select", each pick drops into a chip below,
         // and a picked option leaves the list until its chip is removed. Scope

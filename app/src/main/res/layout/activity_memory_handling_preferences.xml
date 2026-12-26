@@ -55,6 +55,14 @@
                     style="@style/Widget.App.Row.Switch"
                     android:enabled="false" />
             </LinearLayout>
+            <LinearLayout style="@style/Widget.App.Row.Toggle">
+                <LinearLayout style="@style/Widget.App.Row.TextColumn">
+                    <TextView style="@style/Widget.App.Row.Title" android:labelFor="@+id/switch_date_reminders" android:text="@string/md_auto" />
+
+                </LinearLayout>
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@id/switch_date_reminders" style="@style/Widget.App.Row.Switch" android:enabled="false" />
+            </LinearLayout>
             <TextView style="@style/Widget.App.Row.Title" android:text="@string/import_policy"
                 android:labelFor="@+id/bulk_policy" />
             <TextView android:id="@+id/bulk_policy" style="@style/Widget.App.Dropdown.CanonicalValue"

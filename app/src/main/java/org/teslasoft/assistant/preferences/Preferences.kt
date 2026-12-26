@@ -849,6 +849,10 @@ class Preferences internal constructor(
 
     /** Chat Behaviors: Bookmark Titles and Notes (off by default). Turning it
      *  off only stops asking for them; existing titles and notes are kept. */
+    fun getShareToday(): Boolean = getGlobalBoolean("share_today", true)
+
+    fun setShareToday(enabled: Boolean) = putGlobalBoolean("share_today", enabled, true)
+
     fun getBookmarkDetails(): Boolean =
         getGlobalBoolean("chat_bookmark_details", false)
 

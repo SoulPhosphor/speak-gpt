@@ -72,7 +72,7 @@ object PromptAssembler {
         val sb = StringBuilder()
         // Plain memory text (Phase 2 review): no (told)/(observed)/(guessed)
         // provenance marker is ever rendered.
-        sb.append("- ")
+        sb.append(m.dateTag?.let { "$it " } ?: "- ")
         if (m.isInsideJoke) sb.append(INSIDE_JOKE_LABEL)
         sb.append(m.content.trim())
         vibeText(m)?.let { sb.append("\n  ").append(VIBE_LABEL).append(it) }

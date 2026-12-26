@@ -48,7 +48,7 @@ class MemoryHandlingPreferencesTest {
 
     @Test
     fun theSettingSurvivesAJsonExportAndImport() {
-        for (preferences in listOf(on, off)) {
+        for (preferences in listOf(on, off, on.copy(dateReminders = false))) {
             val parsed = MemorySeedCodec.parse(MemorySeedCodec.serialize(emptyExport(preferences)))
             assertEquals(preferences, parsed.memoryHandlingPreferences)
         }

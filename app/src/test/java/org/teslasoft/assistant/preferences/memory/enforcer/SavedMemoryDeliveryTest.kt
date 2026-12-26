@@ -28,7 +28,86 @@ import org.teslasoft.assistant.preferences.memory.MemoryRecord
 import org.teslasoft.assistant.preferences.memory.RetrievableMemory
 import org.teslasoft.assistant.preferences.memory.ScoredMemory
 
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.Instant
+import org.teslasoft.assistant.preferences.memory.MemoryDate
+import org.teslasoft.assistant.preferences.memory.RepeatDate
+import org.teslasoft.assistant.preferences.memory.MentionDate
+import org.teslasoft.assistant.preferences.memory.MemorySeedCodec
+import org.teslasoft.assistant.preferences.memory.PendingReview
+import org.teslasoft.assistant.preferences.memory.PendingReviewCodec
+import org.teslasoft.assistant.preferences.memory.MemoryMatch
+
 class SavedMemoryDeliveryTest {
+    private val christmas = LocalDate.of(2026, 12, 25)
+
+    @Test fun calendarBoundaries() {
+        val instant = Instant.parse("2026-12-25T06:00:00Z")
+        val today = instant.atZone(ZoneId.of("America/Chicago")).toLocalDate()
+        val west = instant.atZone(ZoneId.of("America/Los_Angeles")).toLocalDate()
+        assertEquals("Date: Fri, Dec 25, 2026", MemoryDate.header(today))
+        assertEquals("[Tomorrow]", MemoryDate(today).timing(west).tag)
+        assertEquals("[Today]", MemoryDate(today).timing(today).tag)
+        val leap = MemoryDate(LocalDate.of(2024, 2, 29), RepeatDate.YEARLY)
+        assertEquals("[Today]", leap.timing(LocalDate.of(2027, 2, 28)).tag)
+        assertEquals("[Tomorrow]", leap.timing(LocalDate.of(2028, 2, 28)).tag)
+        val end = MemoryDate(LocalDate.of(2026, 1, 31), RepeatDate.MONTHLY)
+        assertEquals("[Today]", end.timing(LocalDate.of(2026, 2, 28)).tag)
+        assertEquals("[In 2 days]", end.timing(LocalDate.of(2026, 3, 29)).tag)
+        assertEquals("[In 3 days]", MemoryDate(LocalDate.of(2020, 1, 2), RepeatDate.YEARLY)
+            .timing(LocalDate.of(2026, 12, 30)).tag)
+        assertTrue(MemoryDate(today).timing(today.plusDays(2)).due)
+        assertFalse(MemoryDate(today).timing(today.plusDays(3)).due)
+    }
+
+    @Test fun firstReminderAfterMidnightMovesAndDisappearsWithoutBullets() {
+        val original = retrievable("d", "Dentist appointment").copy(importantDate = MemoryDate(christmas.plusDays(3)))
+        fun live(day: LocalDate, item: RetrievableMemory) = SavedMemoryDelivery.LiveState(
+            true, mapOf("d" to item), { null }, emptyMap(), "No Type",
+            today = day, shareToday = true, dateReminders = true)
+        val start = deliveryOf()
+        val history = listOf(ChatMessage(role = ChatRole.User, content = "Hi"))
+        val before = start.revalidateWith(live(christmas.minusDays(1), original)) as SavedMemoryDelivery.Revalidation.Updated
+        val first = start.applyTo(history, before)
+        assertEquals("Date: Thu, Dec 24, 2026", first.first().content)
+        val due = before.delivery.revalidateWith(live(christmas, original)) as SavedMemoryDelivery.Revalidation.Updated
+        val second = before.delivery.applyTo(first, due)
+        assertEquals("Date: Fri, Dec 25, 2026\n[In 3 days] Dentist appointment", second.first().content)
+        assertEquals(2, second.size)
+        val moved = original.copy(importantDate = MemoryDate(christmas.plusDays(9)))
+        val changed = due.delivery.revalidateWith(live(christmas, moved)) as SavedMemoryDelivery.Revalidation.Updated
+        assertEquals("Date: Fri, Dec 25, 2026", due.delivery.applyTo(second, changed).first().content)
+        assertTrue(changed.memoryReferences.isEmpty())
+        val overlap = deliveryOf(auto = listOf(original))
+        val once = overlap.revalidateWith(live(christmas, original)) as SavedMemoryDelivery.Revalidation.Updated
+        assertEquals(1, once.memoryReferences.size)
+        assertNull(once.prompt)
+        val disabled = once.delivery.revalidateWith(live(christmas, original).copy(
+            shareToday = false, dateReminders = false)) as SavedMemoryDelivery.Revalidation.Updated
+        assertNull(disabled.delivery.datePrefix)
+        assertTrue(disabled.prompt!!.contains("[In 3 days] Dentist appointment"))
+    }
+
+    @Test fun restrictionsAndDateOnlyEditsSurviveReviewAndRestore() {
+        val date = MemoryDate(christmas, remind = false, mention = MentionDate.OTHER, rule = "Keep it casual")
+        assertEquals("[In 2 days | Rule: Keep it casual]", date.timing(christmas.minusDays(2)).tag)
+        assertEquals("[Today | Only if user brings it up]", date.copy(mention = MentionDate.USER_FIRST).timing(christmas).tag)
+        assertFalse(date.timing(christmas).due)
+        val old = record("meeting", "Meeting", "draft")
+        val updated = old.copy(importantDate = date)
+        val restored = PendingReviewCodec.decode(PendingReviewCodec.encode(PendingReview(old, updated)))
+        assertEquals(date, restored.edited.importantDate)
+        assertNull(restored.original.importantDate)
+        assertEquals(date, MemorySeedCodec.decodeSingleMemory(MemorySeedCodec.encodeSingleMemory(updated))?.importantDate)
+        assertFalse(PendingReview.fingerprint(old) == PendingReview.fingerprint(updated))
+        val candidate = MemoryMatch.Candidate("Meeting", "real_life", null, emptyList(), date)
+        val existing = MemoryMatch.Existing("old", "Meeting", "real_life", null, "active", emptyList(), date)
+        assertEquals(MemoryMatch.Relation.ALREADY_PRESENT, MemoryMatch.relate(candidate, existing))
+        assertTrue(MemoryMatch.classify(candidate.copy(importantDate = date.copy(date = christmas.plusDays(1))),
+            listOf(existing)) is MemoryMatch.Outcome.Possible)
+    }
+
 
     private fun retrievable(
         id: String,

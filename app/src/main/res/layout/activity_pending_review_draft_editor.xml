@@ -7,6 +7,7 @@
         <LinearLayout style="@style/Widget.App.Page.Content">
             <TextView style="@style/Widget.App.PendingReview.Hint" android:text="@string/pending_review_editor_hint" />
             <include android:id="@+id/review_fields" layout="@layout/view_pending_review_fields" />
+            <include layout="@layout/view_memory_date" />
             <com.google.android.material.button.MaterialButton android:id="@+id/review_editor_done" style="@style/AppButton.Primary.Inline" android:text="@string/pending_review_done" />
         </LinearLayout>
     </ScrollView>

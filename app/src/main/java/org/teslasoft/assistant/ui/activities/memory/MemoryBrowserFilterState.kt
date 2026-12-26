@@ -71,6 +71,7 @@ object MemoryBrowserFilterState {
     val importance: MutableSet<String> = mutableSetOf()
 
     /** Roleplay target link filter: "all" | "unlinked" | "linked". */
+    var hasDate = false
     var roleplayTarget: String = org.teslasoft.assistant.preferences.memory.MemoryTargetRules.FILTER_ALL
 
     var pendingSource = "all"
@@ -79,6 +80,7 @@ object MemoryBrowserFilterState {
     fun reset() {
         pendingSource = "all"
         processingDate = "all"
+        hasDate = false
         roleplayTarget = org.teslasoft.assistant.preferences.memory.MemoryTargetRules.FILTER_ALL
         sort = "newest"
         source = "all"

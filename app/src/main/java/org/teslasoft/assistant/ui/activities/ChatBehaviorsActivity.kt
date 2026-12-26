@@ -49,6 +49,10 @@ class ChatBehaviorsActivity : SettingsPageActivity() {
         }
 
         val preferences = Preferences.getPreferences(this, "")
+        findViewById<MaterialSwitch>(R.id.switch_share_today).apply {
+            isChecked = preferences.getShareToday()
+            setOnCheckedChangeListener { _, checked -> preferences.setShareToday(checked) }
+        }
         findViewById<MaterialSwitch>(R.id.switch_allow_message_visibility).apply {
             isChecked = preferences.getAllowMessageVisibility()
             setOnCheckedChangeListener { _, checked ->

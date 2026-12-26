@@ -321,6 +321,8 @@
                     android:singleLine="true" />
             </com.google.android.material.textfield.TextInputLayout>
 
+            <include layout="@layout/view_memory_date" />
+
             <!-- Source and Origin: the same stored scan snapshot shown in Pending.
                  Hand-entered memories show only their source and entry date. -->
             <LinearLayout

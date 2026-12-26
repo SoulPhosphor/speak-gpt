@@ -81,6 +81,8 @@ class MemoryEditorActivity : SettingsPageActivity() {
 
     /** Guards Save until the record + pick lists have loaded, so an edit is
      *  never overwritten with the form's defaults before it populates. */
+    private var dateFields: MemoryDateFields? = null
+    private var restoredDate: Bundle? = null
     private var ready = false
     private var tokenMeter: MemoryTokenMeter? = null
 
@@ -166,6 +168,7 @@ class MemoryEditorActivity : SettingsPageActivity() {
         super.onCreate(savedInstanceState)
         ThemeManager.getThemeManager().applyPalette(this)
         setContentView(R.layout.activity_memory_editor)
+        restoredDate = savedInstanceState?.getBundle("dateFields")
 
         chatId = intent.extras?.getString("chatId", "") ?: ""
         val openedMemoryId = intent.extras?.getString("memoryId")?.takeIf { it.isNotEmpty() }
@@ -285,6 +288,9 @@ class MemoryEditorActivity : SettingsPageActivity() {
             val record = stagedReview?.edited ?: savedRecord
             runOnUiThread {
                 existing = record
+                val date = if (restoredDate == null) record?.importantDate else
+                    org.teslasoft.assistant.preferences.memory.MemoryDate.decode(restoredDate?.getString("value"))
+                dateFields = MemoryDateFields(findViewById(R.id.md_root), date)
                 if (record != null) {
                     fieldTitle?.setText(record.title)
                     fieldVibe?.setText(record.vibe)
@@ -731,6 +737,7 @@ class MemoryEditorActivity : SettingsPageActivity() {
             return
         }
         val title = fieldTitle?.text?.toString()?.trim().orEmpty()
+        val importantDate = dateFields?.value
         val vibe = fieldVibe?.text?.toString()?.trim().orEmpty()
         val content = activeContentField()?.text?.toString().orEmpty()
         if (content.isBlank()) {
@@ -783,7 +790,7 @@ class MemoryEditorActivity : SettingsPageActivity() {
                 val reviews = org.teslasoft.assistant.preferences.memory.PendingReviewStorage(store)
                 reviews.open(prior.memoryId)
                 reviews.mutate(prior.memoryId) { review -> review.copy(edited = review.edited.copy(
-                    scope = stagedScope, typeId = typeId, content = content, title = title, vibe = vibe,
+                    scope = stagedScope, typeId = typeId, content = content, title = title, vibe = vibe, importantDate = importantDate,
                     importance = stagedImportance, tagsJson = tagsJson, worldIds = worldIds,
                     roleplayCharacterIds = rpIds, campaignIds = campaignIds, projectIds = projectIds,
                     sharing = savedSharing, companionIds = companionIds)) }
@@ -831,7 +838,7 @@ class MemoryEditorActivity : SettingsPageActivity() {
                     memoryId = org.teslasoft.assistant.preferences.memory.MemoryId
                         .generate(org.teslasoft.assistant.preferences.memory.MemoryId.Type.ASSOCIATIVE),
                     scope = currentScope, typeId = typeId, content = content, title = title,
-                    vibe = vibe, embeddingText = null, tagsJson = tagsJson, importance = currentImportance,
+                    vibe = vibe, importantDate = importantDate, embeddingText = null, tagsJson = tagsJson, importance = currentImportance,
                     worldIds = worldIds, roleplayCharacterIds = rpIds, campaignIds = campaignIds,
                     projectIds = projectIds,
                     protectionJson = null, modeHintsJson = "[]",
@@ -845,7 +852,7 @@ class MemoryEditorActivity : SettingsPageActivity() {
             } else {
                 val updated = prior.copy(
                     scope = currentScope, typeId = typeId, content = content, title = title,
-                    vibe = vibe, importance = currentImportance, tagsJson = tagsJson,
+                    vibe = vibe, importantDate = importantDate, importance = currentImportance, tagsJson = tagsJson,
                     worldIds = worldIds, roleplayCharacterIds = rpIds, campaignIds = campaignIds,
                     projectIds = projectIds, sharing = savedSharing, companionIds = companionIds,
                     // Save keeps a draft a draft (§14); Accept activates it.
@@ -892,6 +899,10 @@ class MemoryEditorActivity : SettingsPageActivity() {
                 if (start in 0..length && end in 0..length) to.setSelection(start, end)
             }
         }
+        val state = dateFields?.let { fields ->
+            Bundle().apply { putString("value", fields.value?.encode()) }
+        } ?: restoredDate
+        outState.putBundle("dateFields", state)
         super.onSaveInstanceState(outState)
         memoryId?.let { outState.putString(STATE_MEMORY_ID, it) }
         outState.putBoolean(STATE_CONTENT_EXPANDED, expanded)

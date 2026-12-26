@@ -1,0 +1,40 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Widget.App.PendingReview.Stack" android:id="@+id/md_root">
+    <TextView style="@style/Widget.App.Dropdown.CanonicalLabel" android:text="@string/md_date" android:labelFor="@+id/md_pick" />
+    <TextView android:id="@id/md_pick" style="@style/Widget.App.Dropdown.CanonicalValue"
+        android:layout_width="match_parent" android:text="@string/md_add" />
+    <LinearLayout android:id="@+id/md_details" style="@style/Widget.App.PendingReview.Stack" android:visibility="gone">
+        <LinearLayout style="@style/Widget.App.PendingReview.Row">
+            <LinearLayout style="@style/Widget.App.PendingReview.Column">
+                <TextView style="@style/Widget.App.Dropdown.CanonicalLabel" android:text="@string/md_repeats" android:labelFor="@+id/md_repeat" />
+                <TextView android:id="@id/md_repeat" style="@style/Widget.App.Dropdown.CanonicalValue" android:layout_width="match_parent" />
+            </LinearLayout>
+            <LinearLayout style="@style/Widget.App.PendingReview.Column.Following">
+                <TextView style="@style/Widget.App.Dropdown.CanonicalLabel" android:text="@string/md_mention" android:labelFor="@+id/md_permission" />
+                <TextView android:id="@id/md_permission" style="@style/Widget.App.Dropdown.CanonicalValue" android:layout_width="match_parent" />
+            </LinearLayout>
+        </LinearLayout>
+        <EditText android:id="@+id/md_rule" style="@style/Widget.App.PendingReview.Text"
+            android:hint="@string/md_other" android:singleLine="true" android:inputType="textCapSentences" />
+        <LinearLayout style="@style/Widget.App.PendingReview.Row">
+            <LinearLayout style="@style/Widget.App.PendingReview.Column">
+                <TextView style="@style/Widget.App.Dropdown.CanonicalLabel" android:text="@string/md_before" android:labelFor="@+id/md_before" />
+                <EditText android:id="@id/md_before" style="@style/Widget.App.PendingReview.Text" android:inputType="number" android:singleLine="true" android:gravity="center" android:layout_width="match_parent" />
+            </LinearLayout>
+            <LinearLayout style="@style/Widget.App.PendingReview.Column.Following">
+                <TextView style="@style/Widget.App.Dropdown.CanonicalLabel" android:text="@string/md_after" android:labelFor="@+id/md_after" />
+                <EditText android:id="@id/md_after" style="@style/Widget.App.PendingReview.Text" android:inputType="number" android:singleLine="true" android:gravity="center" android:layout_width="match_parent" />
+            </LinearLayout>
+        </LinearLayout>
+            <LinearLayout style="@style/Widget.App.Row.Toggle">
+                <LinearLayout style="@style/Widget.App.Row.TextColumn">
+                    <TextView style="@style/Widget.App.Row.Title" android:labelFor="@+id/md_enabled" android:text="@string/md_remind" />
+                    <TextView style="@style/Widget.App.Row.Subtitle" android:text="@string/md_range" />
+                </LinearLayout>
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@id/md_enabled" style="@style/Widget.App.Row.Switch" android:enabled="true" />
+            </LinearLayout>
+        <com.google.android.material.button.MaterialButton android:id="@+id/md_clear"
+            style="@style/AppButton.Primary.Inline" android:text="@string/md_remove" />
+    </LinearLayout>
+</LinearLayout>
