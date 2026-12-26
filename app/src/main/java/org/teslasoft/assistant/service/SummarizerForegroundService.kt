@@ -44,9 +44,7 @@ class SummarizerForegroundService : Service() {
         @Volatile private var shownChatId: String? = null
 
         fun begin(context: Context, chatId: String, chatName: String, kind: SummarizerController.OperationKind) {
-            val percent = if (kind != SummarizerController.OperationKind.SUMMARIZING) {
-                active[chatId]?.percent ?: 0
-            } else null
+            val percent = active[chatId]?.percent ?: 0
             active[chatId] = Notice(chatName, kind, percent)
             val intent = Intent(context, SummarizerForegroundService::class.java)
                 .setAction(ACTION_UPDATE)
@@ -157,8 +155,11 @@ class SummarizerForegroundService : Service() {
                 // Matches the compaction or outline pop-up: its title, its
                 // status line, the percentage done and a bar filled to it.
                 builder.setContentTitle(context.getString(
-                    if (kind == SummarizerController.OperationKind.OUTLINING) R.string.outline_dialog_title
-                    else R.string.compaction_dialog_title
+                    when (kind) {
+                        SummarizerController.OperationKind.OUTLINING -> R.string.outline_dialog_title
+                        SummarizerController.OperationKind.SUMMARIZING -> R.string.status_shade_summarizing_title
+                        SummarizerController.OperationKind.COMPACTING -> R.string.compaction_dialog_title
+                    }
                 ))
                     .setContentText(context.getString(R.string.compaction_dialog_processing))
                     .setSubText(context.getString(R.string.compaction_dialog_percent, percent))

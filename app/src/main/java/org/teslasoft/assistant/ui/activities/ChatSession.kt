@@ -6209,7 +6209,14 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
 
         val compactCommand = org.teslasoft.assistant.util.summarizer.CompactCommand.parse(rawMessage)
         val effectiveMessage = when (compactCommand) {
-            org.teslasoft.assistant.util.summarizer.CompactCommand.Parse.NotCompact -> rawMessage
+            org.teslasoft.assistant.util.summarizer.CompactCommand.Parse.NotCompact -> {
+                if (summarizerController?.currentOperationState() is
+                    org.teslasoft.assistant.util.summarizer.SummarizerController.OperationState.Succeeded
+                ) {
+                    summarizerController?.keepFinishedCompaction()
+                }
+                rawMessage
+            }
             org.teslasoft.assistant.util.summarizer.CompactCommand.Parse.CompactOnly -> {
                 clearComposerAfterCommittedSend()
                 compactThroughLastAssistantResponse()

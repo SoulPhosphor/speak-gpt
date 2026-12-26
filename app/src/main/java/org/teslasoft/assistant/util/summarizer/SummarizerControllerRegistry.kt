@@ -67,6 +67,29 @@ object SummarizerControllerRegistry {
     }
 
     @Synchronized
+    fun keepFinishedCompaction(chatId: String) {
+        records[chatId]?.controller?.keepFinishedCompaction()
+    }
+
+    @Synchronized
+    fun canDiscardFinishedCompaction(chatId: String): Boolean =
+        records[chatId]?.controller?.canDiscardFinishedCompaction() == true
+
+    @Synchronized
+    fun discardFinishedCompaction(chatId: String): Boolean =
+        records[chatId]?.controller?.discardFinishedCompaction() == true
+
+    @Synchronized
+    fun dismissFinishedProgress(chatId: String) {
+        records[chatId]?.controller?.dismissFinishedProgress()
+    }
+
+    @Synchronized
+    fun dismissFailedProgress(chatId: String) {
+        records[chatId]?.controller?.dismissFailedProgress()
+    }
+
+    @Synchronized
     fun rename(oldChatId: String, newChatId: String) {
         if (oldChatId == newChatId) return
         records.remove(oldChatId)?.let {
@@ -79,6 +102,14 @@ object SummarizerControllerRegistry {
     fun activeOperations(): List<SummarizerController.OperationState.Running> =
         records.values.mapNotNull {
             it.controller.currentOperationState() as? SummarizerController.OperationState.Running
+        }
+
+    /** Every chat with a non-Idle operation, preserving insertion order. */
+    @Synchronized
+    fun allOperations(): List<Pair<String, SummarizerController.OperationState>> =
+        records.values.mapNotNull { record ->
+            val state = record.controller.currentOperationState()
+            if (state == SummarizerController.OperationState.Idle) null else record.chatId to state
         }
 
     private fun forwardingListener(record: Record) = object : SummarizerController.Listener {

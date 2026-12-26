@@ -49,9 +49,10 @@ class SummaryResummarizeWiringContractTest {
     }
 
     @Test
-    fun compactCancelKeepsNothingAndHasNoSetting() {
-        // Cancel keeps nothing; there is no partial save at all (owner
-        // ruling, Nov 2 2026).
+    fun compactCancelSavesPartialForNormalCompactionAndKeepsOldOnRecompact() {
+        // Normal additive compaction saves completed chunks on cancel;
+        // Recompact from scratch and Redo keep the prior compaction untouched
+        // (owner ruling, Dec 26 2026).
         assertFalse(activity.contains("savePartialOnCancel"))
         assertFalse(source("src/main/res/layout/activity_summarizer_settings.xml").contains("compacting_cancel"))
         assertTrue(activity.contains("if (renderCompactionDialog(state)) return"))
@@ -59,15 +60,14 @@ class SummaryResummarizeWiringContractTest {
         assertTrue(activity.contains("summarizerController?.discardFinishedCompaction()"))
         assertTrue(activity.contains("summarizerController?.keepFinishedCompaction()"))
         val controller = source("src/main/java/org/teslasoft/assistant/util/summarizer/SummarizerController.kt")
-        assertTrue(controller.contains("withContext(NonCancellable) { restoreRunLock(prefs, startingLock) }"))
+        assertTrue(controller.contains("restoreRunLock(prefs, startingLock)"))
+        assertTrue(controller.contains("if (!fromScratch && redone == null && folded > operationStartFolded)"))
     }
 
     @Test
     fun aCompactFailureShowsTheErrorBoxAndLengthIsNeverAFailure() {
-        val dialog = source("src/main/java/org/teslasoft/assistant/ui/util/CompactionProgressDialog.kt")
-        assertTrue(activity.contains("failure = { showCompactionFailure(it) }"))
-        assertTrue(dialog.contains("val watching = dialog?.isShowing == true"))
-        assertTrue(dialog.contains("if (watching) failure(state)"))
+        assertTrue(activity.contains("showCompactionFailure(state)"))
+        assertTrue(activity.contains("summarizerController?.dismissFailedProgress()"))
         val actions = source("src/main/res/layout/dialog_compaction_error_actions.xml")
         assertTrue(actions.contains(
             "app:constraint_referenced_ids=\"btn_compaction_error_retry,btn_compaction_error_copy,btn_compaction_error_okay\""

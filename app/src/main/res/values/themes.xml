@@ -692,6 +692,79 @@
         <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
+    <!-- App-wide collapsible background status shade (Compaction, Summarizing,
+         Memory Scanner). Inherits shared progress typography and bar roles. -->
+    <style name="Widget.App.StatusShade" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">@dimen/status_shade_margin_horizontal</item>
+        <item name="android:layout_marginEnd">@dimen/status_shade_margin_horizontal</item>
+        <item name="android:background">@drawable/bg_status_shade</item>
+        <item name="android:elevation">@dimen/status_shade_elevation</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingStart">@dimen/status_shade_padding_horizontal</item>
+        <item name="android:paddingEnd">@dimen/status_shade_padding_horizontal</item>
+        <item name="android:paddingTop">@dimen/status_shade_padding_vertical</item>
+        <item name="android:paddingBottom">@dimen/status_shade_padding_vertical</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <style name="Widget.App.StatusShade.HeaderRow" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+    </style>
+
+    <style name="Widget.App.StatusShade.Title" parent="Widget.App.ProgressDialog.Title">
+        <item name="android:textSize">@dimen/status_shade_title_size</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <style name="Widget.App.StatusShade.Percent" parent="Widget.App.ProgressDialog.Percent">
+        <item name="android:textSize">@dimen/status_shade_percent_size</item>
+    </style>
+
+    <style name="Widget.App.StatusShade.Chevron" parent="">
+        <item name="android:layout_width">@dimen/status_shade_chevron_size</item>
+        <item name="android:layout_height">@dimen/status_shade_chevron_size</item>
+        <item name="android:layout_marginStart">@dimen/status_shade_chevron_gap</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:scaleType">centerInside</item>
+        <item name="android:tint">?attr/appSubtleTextColor</item>
+        <item name="android:src">@drawable/ic_chevron_down_compact</item>
+    </style>
+
+    <style name="Widget.App.StatusShade.Body" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+
+    <style name="Widget.App.StatusShade.Actions" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">@dimen/status_shade_actions_gap</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">end|center_vertical</item>
+    </style>
+
+    <style name="Widget.App.StatusShade.ActionPrimary" parent="AppButton.Primary.Inline">
+        <item name="android:layout_marginStart">@dimen/status_shade_button_gap</item>
+    </style>
+
+    <style name="Widget.App.StatusShade.ActionDestructive" parent="AppButton.Destructive.Inline" />
+
+    <style name="Widget.App.StatusShade.Divider" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">@dimen/status_shade_divider_height</item>
+        <item name="android:layout_marginTop">@dimen/status_shade_divider_margin_vertical</item>
+        <item name="android:layout_marginBottom">@dimen/status_shade_divider_margin_vertical</item>
+        <item name="android:background">?attr/colorOutlineVariant</item>
+    </style>
+
     <style name="Widget.App.Dialog.Actions.EndRow" parent="">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
