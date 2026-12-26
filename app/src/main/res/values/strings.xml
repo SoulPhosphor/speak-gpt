@@ -1938,6 +1938,13 @@
          no world/campaign/character target — shown inline on the row and in
          the editor; the draft cannot be added to a card until targeted. -->
     <string name="mem_needs_roleplay_target">Needs roleplay target.</string>
+    <string name="mem_target_unlinked">Unlinked</string>
+    <string name="mem_roleplay_target_required">Choose a target or select Unlinked.</string>
+    <string name="mem_unlinked_roleplay_note">Unlinked — needs roleplay target.</string>
+    <string name="mem_filter_roleplay_target">Roleplay Target</string>
+    <string name="mem_filter_roleplay_target_all">All</string>
+    <string name="mem_filter_roleplay_target_unlinked">Unlinked only</string>
+    <string name="mem_filter_roleplay_target_linked">Linked only</string>
 
     <!-- Companion memory system (Phase 1: store, seed, backups) -->
     <string name="tile_memory_title">Memory system</string>
@@ -4794,6 +4801,8 @@
     <!-- Lorebook Settings (owner-approved wording, Stage 2). -->
     <string name="title_lorebook_settings">Lorebook Settings</string>
     <string name="lorebook_settings_max_entries">Maximum Lorebook Entries</string>
+    <string name="lorebook_settings_active_turns">Keep Triggered Entries Active (Turns)</string>
+    <string name="lorebook_settings_active_turns_hint">How many recent turns keep a triggered lorebook entry active. Checks both your messages and the AI\'s replies so mentioning a topic again refreshes it. Set to 1 for the current message only.</string>
     <string name="lorebook_settings_limit_characters">Limit Maximum Amount of Characters</string>
     <string name="lorebook_settings_limit_characters_hint">When enabled, fewer lorebook entries may be sent to the AI if the character limit is reached before the maximum entry count.</string>
     <string name="lorebook_settings_max_characters">Maximum Lorebook Characters</string>

@@ -562,6 +562,10 @@ class MemoryPossibleMatchReviewActivity : SettingsPageActivity() {
                 runOnUiThread { applying = false; toastAndReload(R.string.mem_review_gone, reload = false); finishGone() }
                 return@runOffThread
             }
+            if (org.teslasoft.assistant.preferences.memory.MemoryTargetRules.isMissingRequiredOwner(proposal)) {
+                runOnUiThread { applying = false; setButtonsEnabled(true); Toast.makeText(this, R.string.sharing_required, Toast.LENGTH_LONG).show() }
+                return@runOffThread
+            }
             if (checkedIds.any { store.getMemory(it) == null }) {
                 runOnUiThread { applying = false; toastAndReload(R.string.mem_review_stale, reload = true) }
                 return@runOffThread

@@ -86,7 +86,10 @@ interface ContextAssistant {
         /** Memories to add after the message's own results, in order. Each
          *  holds the current stored memory and the numbers it was found
          *  with. */
-        data class Carry(val memories: List<ScoredMemory>) : Output()
+        data class Carry(
+            val memories: List<ScoredMemory>,
+            val anchorMessage: String? = null
+        ) : Output()
 
         /** One self-contained search query (API AI, Local AI). Searched in
          *  addition to the new message; what only it finds follows the

@@ -234,7 +234,9 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
             setOnClickListener { bulk.menu(it,displayed,hasImports) }
         }
         val f = MemoryBrowserFilterState
-        val count = listOf(!isScoped() && f.scope.isNotEmpty(), f.type.isNotEmpty(),
+        val count = listOf(!isScoped() && f.scope.isNotEmpty(),
+            !isScoped() && f.roleplayTarget != org.teslasoft.assistant.preferences.memory.MemoryTargetRules.FILTER_ALL,
+            f.type.isNotEmpty(),
             f.importance.isNotEmpty(), f.tags.isNotEmpty(),
             if (pending) hasImports && f.pendingSource != "all" else f.source != "all",
             pending && f.processingDate != "all",
@@ -356,6 +358,9 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
         // Optional titles are browser labels; text search can find them too.
         if (q.isNotEmpty()) list = list.filter { (it.content.lowercase().contains(q) || it.title.lowercase().contains(q)) }
         if (!isScoped() && f.scope.isNotEmpty()) list = list.filter { it.scope in f.scope }
+        if (!isScoped() && f.roleplayTarget != org.teslasoft.assistant.preferences.memory.MemoryTargetRules.FILTER_ALL) {
+            list = list.filter { org.teslasoft.assistant.preferences.memory.MemoryTargetRules.matchesTargetLinkFilter(it, f.roleplayTarget) }
+        }
         if (f.type.isNotEmpty()) list = list.filter { it.typeId in f.type }
         // Memory Importance filter: match the memory's stored importance,
         // clamped to the signed scale, against the chosen values. Independent
@@ -474,7 +479,7 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
             // §7 outline: an unactioned Memory Assistant placement suggestion
             // is waiting on this draft.
             outlined = pending && m.suggestedCardId != null,
-            noteLine = if (pending && needsTarget) getString(R.string.mem_needs_roleplay_target) else null
+            noteLine = if (needsTarget) getString(R.string.mem_unlinked_roleplay_note) else null
         )
     }
 
@@ -665,6 +670,10 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
             val store = MemoryStore.getInstance(this)
             if (status == "active") {
                 val record = store.getMemory(memoryId) ?: return@runOffThread
+                if (org.teslasoft.assistant.preferences.memory.MemoryTargetRules.isMissingRequiredOwner(record)) {
+                    runOnUiThread { Toast.makeText(this, R.string.sharing_required, Toast.LENGTH_LONG).show() }
+                    return@runOffThread
+                }
                 val input = org.teslasoft.assistant.ui.widgets.MemoryTokenMeter.input(record)
                 if (org.teslasoft.assistant.preferences.memory.librarian.EmbeddingTokenCounter
                         .reader(this)?.measure(input)?.fits == false) {

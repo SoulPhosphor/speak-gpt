@@ -260,6 +260,17 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
             selection = MemoryBrowserFilterState.scope
         )
 
+        addDropdownSection(
+            root, getString(R.string.mem_filter_roleplay_target),
+            options = listOf(
+                org.teslasoft.assistant.preferences.memory.MemoryTargetRules.FILTER_ALL to getString(R.string.mem_filter_roleplay_target_all),
+                org.teslasoft.assistant.preferences.memory.MemoryTargetRules.FILTER_UNLINKED to getString(R.string.mem_filter_roleplay_target_unlinked),
+                org.teslasoft.assistant.preferences.memory.MemoryTargetRules.FILTER_LINKED to getString(R.string.mem_filter_roleplay_target_linked)
+            ),
+            currentKey = { MemoryBrowserFilterState.roleplayTarget },
+            apply = { MemoryBrowserFilterState.roleplayTarget = it }
+        )
+
         addMultiDropdownSection(
             root, getString(R.string.mem_edit_label_type),
             // User-owned Types (§5): options are the current Type list (id →

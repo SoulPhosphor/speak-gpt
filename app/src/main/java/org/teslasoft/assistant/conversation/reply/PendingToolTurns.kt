@@ -33,7 +33,8 @@ internal class ToolTurnContext(
     val streamingEnabled: Boolean,
     val memoryReferences: List<ActiveMemoryReference>,
     val reasoning: ReasoningStreamAccumulator?,
-    val recallDelivery: org.teslasoft.assistant.conversation.recall.LiveRecallDelivery? = null
+    val recallDelivery: org.teslasoft.assistant.conversation.recall.LiveRecallDelivery? = null,
+    val savedMemoryDelivery: org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery? = null
 )
 
 internal object PendingToolTurns {

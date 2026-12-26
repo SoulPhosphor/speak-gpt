@@ -844,7 +844,11 @@ class Librarian private constructor(private val appContext: Context) {
     data class Turn(
         val ranked: List<ScoredMemory>,
         val result: SavedMemorySearch.Result?,
-        val eligible: Map<String, RetrievableMemory>
+        val eligible: Map<String, RetrievableMemory>,
+        /** Searches another query (subject rebuild or helper query) against the
+         *  same turn's already-loaded corpus and keyword index, avoiding repeat
+         *  SQLite reads, vector decodes, and index builds within one send. */
+        val searchAgain: (String, Int) -> SavedMemorySearch.Result? = { _, _ -> null }
     )
 
     fun searchTurn(
@@ -856,6 +860,7 @@ class Librarian private constructor(private val appContext: Context) {
     ): Turn {
         var result: SavedMemorySearch.Result? = null
         var eligible: Map<String, RetrievableMemory> = emptyMap()
+        var reuse: ((String, Int) -> SavedMemorySearch.Result?) = { _, _ -> null }
         val ranked = searchInternal(
             scope = scope,
             query = query,
@@ -863,12 +868,14 @@ class Librarian private constructor(private val appContext: Context) {
             selectedProjectId = selectedProjectId,
             rankingWeights = null,
             reconciliation = false,
-            diag = diag
-        ) { r, candidates ->
-            result = r
-            eligible = candidates.associateBy { it.memoryId }
-        }
-        return Turn(ranked, result, eligible)
+            diag = diag,
+            detail = { r, candidates ->
+                result = r
+                eligible = candidates.associateBy { it.memoryId }
+            },
+            reuseSearcher = { reuse = it }
+        )
+        return Turn(ranked, result, eligible, reuse)
     }
 
     /**
@@ -916,7 +923,8 @@ class Librarian private constructor(private val appContext: Context) {
         rankingWeights: Weights?,
         reconciliation: Boolean,
         diag: ((RetrievalDiagnostics) -> Unit)?,
-        detail: ((SavedMemorySearch.Result, List<RetrievableMemory>) -> Unit)? = null
+        detail: ((SavedMemorySearch.Result, List<RetrievableMemory>) -> Unit)? = null,
+        reuseSearcher: (((String, Int) -> SavedMemorySearch.Result?) -> Unit)? = null
     ): List<ScoredMemory> {
         if (!MemoryStore.isProvisioned(appContext)) return emptyList()
         val store = MemoryStore.getInstance(appContext)
@@ -986,15 +994,30 @@ class Librarian private constructor(private val appContext: Context) {
                 configuration.processing.savedMemory.queryMinTermLength
             )
             val params = configuration.preferences.savedMemory.params
-            val result = SavedMemorySearch.search(query, queryVector, index, params, topK, useImportanceRatings) {
-                if (m == null) LongMessageSearch.Reading.NONE else readSections(m, query, index, configuration.savedMemorySections)
-            }
+            fun runLiveSearch(q: String, limit: Int, qVec: FloatArray?): SavedMemorySearch.Result =
+                SavedMemorySearch.search(q, qVec, index, params, limit, useImportanceRatings) {
+                    if (m == null) LongMessageSearch.Reading.NONE else readSections(m, q, index, configuration.savedMemorySections)
+                }
+            val result = runLiveSearch(query, topK, queryVector)
             RecallDiagnostics.sectionFailure(result.sections)?.let { message ->
                 MemoryLog.log(appContext, "Librarian", "error", message)
             }
             diag?.invoke(RetrievalDiagnostics(candidates.size, withVector,
                 result.whole.diagnostics.meaningRan, m != null, result.sectionIds))
             detail?.invoke(result, candidates)
+            reuseSearcher?.invoke { otherQuery, otherTopK ->
+                val trimmed = otherQuery.trim()
+                if (trimmed.isEmpty()) return@invoke null
+                val otherVector = if (withVector > 0 && m != null) {
+                    try {
+                        embedLive(m, trimmed, isQuery = true)
+                    } catch (t: Throwable) {
+                        MemoryLog.log(appContext, "Librarian", "error", RecallDiagnostics.queryFailure(false, t.message ?: t.javaClass.simpleName))
+                        null
+                    }
+                } else null
+                runLiveSearch(trimmed, otherTopK, otherVector)
+            }
             return result.ranked
         }
         // Only scanner reconciliation ranks by project, freshness and tag hints.

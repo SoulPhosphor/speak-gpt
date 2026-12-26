@@ -71,6 +71,10 @@ internal class PendingReviewCard(
             }
         }
         v<View>(R.id.review_save).setOnClickListener {
+            if (form?.isTargetChoiceMissing == true) {
+                Toast.makeText(activity, R.string.mem_roleplay_target_required, Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
             PendingReviewApproval.save(activity,id,::lock,::refresh) {
                 Toast.makeText(activity,R.string.pending_review_saved,Toast.LENGTH_SHORT).show(); resolved()
             }

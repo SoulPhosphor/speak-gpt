@@ -53,6 +53,10 @@ internal class PendingReviewForm(
 ) {
     private var record = initial
     private var binding = false
+    private var roleplayUnlinked = org.teslasoft.assistant.preferences.memory.MemoryTargetRules.isUnlinkedRoleplay(initial)
+    val isTargetChoiceMissing: Boolean
+        get() = org.teslasoft.assistant.preferences.memory.MemoryTargetRules.isRoleplayScope(record.scope) &&
+            targets().isEmpty() && !roleplayUnlinked
     private val context get() = view.context
     private fun <T: View> field(id: Int): T = view.findViewById(id)
     private val title = field<EditText>(R.id.review_title)
@@ -78,8 +82,11 @@ internal class PendingReviewForm(
             AppDropdown.show(scope, ReviewFormOptions.scopes.map { context.getString(ReviewFormOptions.scopeLabel(it)) },
                 ReviewFormOptions.scopes.indexOf(record.scope)) { i ->
                 val next = ReviewFormOptions.scopes[i]
-                if (next != record.scope) update(withTargets(record.copy(scope = next,
-                    sharing = if (next == "companion") CompanionSharingDefaults.read(context) else CompanionSharing()), emptyList()))
+                if (next != record.scope) {
+                    roleplayUnlinked = false
+                    update(withTargets(record.copy(scope = next,
+                        sharing = if (next == "companion") CompanionSharingDefaults.read(context) else CompanionSharing()), emptyList()))
+                }
                 refreshControls()
             }
         }
@@ -108,7 +115,9 @@ internal class PendingReviewForm(
     }
 
     fun setRecord(value: MemoryRecord) {
-        record = value; binding = true
+        record = value
+        roleplayUnlinked = org.teslasoft.assistant.preferences.memory.MemoryTargetRules.isUnlinkedRoleplay(value)
+        binding = true
         title.setText(value.title); body.setText(value.content); vibe.setText(value.vibe)
         binding = false; refreshControls(); renderTags()
     }
@@ -134,11 +143,22 @@ internal class PendingReviewForm(
         else section.visibility = View.GONE
         val group = field<ChipGroup>(R.id.review_target_chips)
         group.removeAllViews()
-        targets().forEach { id ->
+        val selected = targets()
+        if (selected.isEmpty() && roleplayUnlinked &&
+            org.teslasoft.assistant.preferences.memory.MemoryTargetRules.isRoleplayScope(record.scope)) {
+            group.addView(AppRemovableChip.create(context, group).apply {
+                text = context.getString(R.string.mem_target_unlinked)
+                isCloseIconVisible = true
+                setOnCloseIconClickListener { roleplayUnlinked = false; refreshControls() }
+            })
+        } else selected.forEach { id ->
             group.addView(AppRemovableChip.create(context, group).apply {
                 text = options.targets[record.scope]?.get(id) ?: context.getString(R.string.pending_review_missing_target)
                 isCloseIconVisible = true
-                setOnCloseIconClickListener { update(withTargets(record, targets() - id)); refreshControls() }
+                setOnCloseIconClickListener {
+                    roleplayUnlinked = false
+                    update(withTargets(record, targets() - id)); refreshControls()
+                }
             })
         }
     }
@@ -157,10 +177,21 @@ internal class PendingReviewForm(
     private fun pickTarget() {
         val anchor = field<TextView>(R.id.review_targets)
         val available = options.targets[record.scope].orEmpty().filterKeys { it !in targets() && (record.scope != "companion" || it !in options.unavailableCompanions) }.entries.toList()
-        val labels = available.map { it.value } + if (record.scope == "project") listOf(context.getString(R.string.mem_edit_new_project)) else emptyList()
+        val offerUnlinked = org.teslasoft.assistant.preferences.memory.MemoryTargetRules.isRoleplayScope(record.scope) &&
+            targets().isEmpty() && !roleplayUnlinked
+        val labels = (if (offerUnlinked) listOf(context.getString(R.string.mem_target_unlinked)) else emptyList()) +
+            available.map { it.value } +
+            if (record.scope == "project") listOf(context.getString(R.string.mem_edit_new_project)) else emptyList()
+        if (labels.isEmpty()) return
         AppDropdown.show(anchor, labels, -1) { i ->
-            if (i < available.size) { update(withTargets(record, targets() + available[i].key)); refreshControls() }
-            else {
+            val offset = if (offerUnlinked) 1 else 0
+            if (offerUnlinked && i == 0) {
+                roleplayUnlinked = true
+                refreshControls()
+            } else if (i - offset < available.size) {
+                roleplayUnlinked = false
+                update(withTargets(record, targets() + available[i - offset].key)); refreshControls()
+            } else {
                 val input = android.view.LayoutInflater.from(context).inflate(R.layout.dialog_pending_review_name, null)
                 val name = input.findViewById<EditText>(R.id.review_project_name)
                 MaterialAlertDialogBuilder(context, R.style.App_MaterialAlertDialog)

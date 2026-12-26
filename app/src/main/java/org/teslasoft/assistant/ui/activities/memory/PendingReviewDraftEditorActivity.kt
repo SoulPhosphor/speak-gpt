@@ -15,6 +15,7 @@ import org.teslasoft.assistant.ui.util.ScreenChrome
 class PendingReviewDraftEditorActivity : SettingsPageActivity() {
     private var failed=false
     private var ready=false
+    private var form:PendingReviewForm?=null
     private var latest:org.teslasoft.assistant.preferences.memory.MemoryRecord?=null
     private val pendingId get()=intent.getStringExtra("pendingId").orEmpty()
     private val memberId get()=intent.getStringExtra("memberId").orEmpty()
@@ -39,7 +40,7 @@ class PendingReviewDraftEditorActivity : SettingsPageActivity() {
                     if(isFinishing || isDestroyed)return@runOnUiThread
                     if(member==null) { finish();return@runOnUiThread }
                     latest=member.edited
-                    PendingReviewForm(findViewById(R.id.review_fields),member.edited,options,
+                    form = PendingReviewForm(findViewById(R.id.review_fields),member.edited,options,
                         Preferences.getPreferences(this,intent.getStringExtra("chatId").orEmpty()).getUseImportanceRatings()) { record ->
                         latest=record
                         PendingReviewIo.run {
@@ -61,6 +62,10 @@ class PendingReviewDraftEditorActivity : SettingsPageActivity() {
     }
     private fun done() {
         if(!ready)return
+        if (form?.isTargetChoiceMissing == true) {
+            Toast.makeText(this, R.string.mem_roleplay_target_required, Toast.LENGTH_LONG).show()
+            return
+        }
         PendingReviewIo.run {
             // Queued after the last keystroke, never before its durable write.
             runOnUiThread {

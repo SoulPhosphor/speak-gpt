@@ -348,6 +348,7 @@ jobs:
             org.teslasoft.assistant.preferences.memory.PendingPairReviewInstrumentedTest \
             org.teslasoft.assistant.preferences.memory.PendingReviewInstrumentedTest \
             org.teslasoft.assistant.ui.activities.memory.PendingReviewUiInstrumentedTest \
+            org.teslasoft.assistant.ui.activities.Step4MemoryJourneyInstrumentedTest \
             org.teslasoft.assistant.preferences.memory.MemoryVectorRepairWriteInstrumentedTest \
             org.teslasoft.assistant.preferences.memory.ScannerReviewEvaluationInstrumentedTest \
             org.teslasoft.assistant.conversation.index.ConversationIndexStoreInstrumentedTest \

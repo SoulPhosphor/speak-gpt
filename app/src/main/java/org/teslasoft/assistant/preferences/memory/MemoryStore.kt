@@ -7502,6 +7502,9 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
         db.beginTransaction()
         try {
             val prior = getMemory(memoryId)
+            if (status == "active" && prior != null && MemoryTargetRules.isMissingRequiredOwner(prior)) {
+                throw IllegalArgumentException("Companion memory requires an owner")
+            }
             db.update("memories", ContentValues().apply {
                 put("status", status)
                 put("updated_at", nowIso())
@@ -7959,7 +7962,7 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
      *  logs the activation, and resets the freshness cooldown. */
     private fun activateProposalTx(db: SQLiteDatabase, proposalId: String): Boolean {
         val p = getMemory(proposalId) ?: return false
-        if (p.status != "draft") return false
+        if (p.status != "draft" || MemoryTargetRules.isMissingRequiredOwner(p)) return false
         db.update("memories", ContentValues().apply {
             put("status", "active")
             put("updated_at", nowIso())

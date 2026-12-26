@@ -1085,7 +1085,8 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         /** Records the message in context assistance once it is sent. */
         val commitContext: () -> Unit = {},
         val recallDelivery: org.teslasoft.assistant.conversation.recall.LiveRecallDelivery = org.teslasoft.assistant.conversation.recall.LiveRecallDelivery(),
-        val documentTurn: org.teslasoft.assistant.preferences.documents.DocumentTurn? = null
+        val documentTurn: org.teslasoft.assistant.preferences.documents.DocumentTurn? = null,
+        val savedMemoryDelivery: org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery = org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.EMPTY
     )
 
     internal data class FrozenRegularRequest(
@@ -1097,7 +1098,8 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         val commitContext: () -> Unit = {},
         val stablePrefixCount: Int = 0,
         val recallDelivery: org.teslasoft.assistant.conversation.recall.LiveRecallDelivery = org.teslasoft.assistant.conversation.recall.LiveRecallDelivery(),
-        val documentTurn: org.teslasoft.assistant.preferences.documents.DocumentTurn? = null
+        val documentTurn: org.teslasoft.assistant.preferences.documents.DocumentTurn? = null,
+        val savedMemoryDelivery: org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery = org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.EMPTY
     )
 
     /** One fully resolved conversation snapshot shared by measurement/send. */
@@ -1112,7 +1114,8 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         val hasFullImages: Boolean,
         val nativePdfs: List<NativePdfPayload>,
         val fullMessageIds: Set<String> = emptySet(),
-        val currentMessageId: String? = null
+        val currentMessageId: String? = null,
+        val lorePriorTurns: List<org.teslasoft.assistant.preferences.lorebook.LoreBookTurnWindow.TurnMessage> = emptyList()
     )
 
     private var autoNameAttempts: Int

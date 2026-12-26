@@ -35,20 +35,30 @@ object LorebookLimits {
     const val MAX_ENTRIES = 99
     const val MIN_CHARS = 1
     const val MAX_CHARS = 9_999
+    const val DEFAULT_ACTIVE_TURNS = 3
+    const val MIN_ACTIVE_TURNS = 1
+    const val MAX_ACTIVE_TURNS = 20
 
     data class Settings(
         val maxEntries: Int = DEFAULT_MAX_ENTRIES,
         val characterLimitEnabled: Boolean = false,
         val maxCharacters: Int? = null,
         val memoryOverrideEnabled: Boolean = false,
-        val memoryOverrideEntries: Int? = null
+        val memoryOverrideEntries: Int? = null,
+        val activeTurns: Int = DEFAULT_ACTIVE_TURNS
     )
 
-    data class Limits(val maxEntries: Int, val maxCharacters: Int?)
+    data class Limits(
+        val maxEntries: Int,
+        val maxCharacters: Int?,
+        val activeTurns: Int = DEFAULT_ACTIVE_TURNS
+    )
 
     fun validEntries(value: Int?): Int? = value?.takeIf { it in MIN_ENTRIES..MAX_ENTRIES }
 
     fun validCharacters(value: Int?): Int? = value?.takeIf { it in MIN_CHARS..MAX_CHARS }
+
+    fun validActiveTurns(value: Int?): Int? = value?.takeIf { it in MIN_ACTIVE_TURNS..MAX_ACTIVE_TURNS }
 
     /** [memoryActive]: saved memories are searched for this chat's messages. */
     fun resolve(settings: Settings, memoryActive: Boolean): Limits {
@@ -57,7 +67,8 @@ object LorebookLimits {
             validEntries(settings.memoryOverrideEntries)
         } else null
         val characters = if (settings.characterLimitEnabled) validCharacters(settings.maxCharacters) else null
-        return Limits(override ?: normal, characters)
+        val turns = validActiveTurns(settings.activeTurns) ?: DEFAULT_ACTIVE_TURNS
+        return Limits(override ?: normal, characters, turns)
     }
 
     fun select(matches: List<LoreBookMatch>, limits: Limits): LoreBookBudget.Selection =

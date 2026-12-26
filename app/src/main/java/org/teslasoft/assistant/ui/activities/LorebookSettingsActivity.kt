@@ -53,6 +53,13 @@ class LorebookSettingsActivity : SettingsPageActivity() {
             write = preferences::setLorebookMaxEntries
         )
 
+        NumberSettingField.bindRequired(
+            findViewById<EditText>(R.id.field_lorebook_active_turns),
+            LorebookLimits.MIN_ACTIVE_TURNS..LorebookLimits.MAX_ACTIVE_TURNS,
+            read = { preferences.getLorebookLimitSettings().activeTurns },
+            write = preferences::setLorebookActiveTurns
+        )
+
         val toggle = findViewById<MaterialSwitch>(R.id.switch_lorebook_limit_characters)
         val characters = findViewById<View>(R.id.row_lorebook_max_characters)
         toggle.isChecked = preferences.getLorebookLimitSettings().characterLimitEnabled

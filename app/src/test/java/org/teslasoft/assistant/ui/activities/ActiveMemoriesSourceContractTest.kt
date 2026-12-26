@@ -62,10 +62,16 @@ class ActiveMemoriesSourceContractTest {
         val chat = source("ui/activities/ChatActivity.kt")
         assertTrue(chat.contains("useContextAssistance = !experimentalModeOn()"))
         assertTrue(chat.contains("useContextAssistance = !legacyExperimental"))
-        // A typed draft records its subject only when it is committed.
+        // Both typed and voice/retry sends defer topic tracking, injection records,
+        // and debug logs until actual dispatch (after wait-time revalidation).
         assertTrue(chat.contains("deferContextCommit = { commitContext = it }"))
-        val commit = chat.substringAfter("private fun commitPreparedTurn(").substringBefore("\n    }")
-        assertTrue(commit.contains("prepared.commitContext()"))
+        assertTrue(chat.contains("deferContextCommit = { commitLegacyMemoryContext = it }"))
+        val commit = chat.substringAfter("fun commitPreparedTurn(").substringBefore("\n    }")
+        assertFalse(commit.contains("prepared.commitContext()"))
+        val dispatch = chat.substringAfter("suspend fun regularGPTResponse(")
+        assertTrue(dispatch.contains("var commitTurnSideEffects: () -> Unit = preparedTurn?.commitContext ?: {}"))
+        assertTrue(dispatch.contains("savedMemoryDelivery.revalidate(this@ChatSession)"))
+        assertEquals(2, Regex("withContext\\(Dispatchers\\.IO\\) \\{ commitTurnSideEffects\\(\\) \\}").findAll(dispatch).count())
     }
 
     @Test
@@ -81,6 +87,42 @@ class ActiveMemoriesSourceContractTest {
             )
         )
         assertFalse(viewer.contains("active_memories_not_available"))
+    }
+
+    @Test
+    fun waitRevalidationBlocksInvalidManualOnToolContinuationsAndRechecksCapacity() {
+        val chat = source("ui/activities/ChatActivity.kt")
+        val replyRun = source("conversation/reply/ReplyRun.kt")
+        // Post-warning dialogs revalidate saved memory inside the cancellable
+        // preparation scope (parseMessageScope + turnFence) rather than lifecycleScope.
+        assertTrue(chat.contains("revalidatePreparedTurnAfterWarning(prepared"))
+        val postWarning = chat.substringAfter("fun revalidatePreparedTurnAfterWarning(")
+            .substringBefore("suspend fun awaitVisionCapabilityCheck(")
+        assertTrue(postWarning.contains("val preparationScope = beginRequestPreparation()"))
+        assertTrue(postWarning.contains("preparationScope.launch"))
+        assertFalse(postWarning.contains("lifecycleScope.launch"))
+        assertTrue(postWarning.contains("currentCoroutineContext().ensureActive()"))
+        // Primary dispatch re-checks capacity after Revalidation.Updated.
+        val dispatch = chat.substringAfter("suspend fun regularGPTResponse(")
+        assertTrue(dispatch.contains("val dispatchDecision = ModelContextCapacity.decide("))
+        assertTrue(dispatch.contains("replyRun.toolTurnSavedMemoryDelivery = savedMemoryDelivery.takeIf { it.hasContent || it.manualMemoryIds.isNotEmpty() }"))
+        // Tool continuations in both ChatSession and ReplyRun throw on InvalidManual rather than stripping.
+        val streamContinuation = chat.substringAfter("suspend fun streamAssistantTextResponse(")
+            .substringBefore("fun prepareTypedTurn(")
+        val streamInvalid = streamContinuation.substringAfter("Revalidation.InvalidManual ->")
+            .substringBefore("\n            }")
+        assertTrue(streamInvalid.contains("throw IllegalStateException(revalidation.reason)"))
+        assertFalse(streamInvalid.contains("applyTo("))
+
+        val docInvalid = replyRun.substringAfter("Revalidation.InvalidManual ->")
+            .substringBefore("\n                }")
+        assertTrue(docInvalid.contains("throw IllegalStateException(revalidation.reason)"))
+        assertFalse(docInvalid.contains("applyTo("))
+
+        // Both typed and legacy Lorebook windows read unfolded canonical turns, not folded memoryContext.
+        assertTrue(chat.contains("LoreBookTurnWindow.priorTurns(canonical)"))
+        assertTrue(chat.contains("conversationProjection.lorePriorTurns"))
+        assertTrue(chat.contains("legacyConversationProjection?.lorePriorTurns.orEmpty()"))
     }
 
     private fun source(relative: String): String {

@@ -146,7 +146,8 @@ class Enforcer private constructor(private val appContext: Context) {
     data class AssemblyResult(
         val prompt: String,
         val memoryIds: List<String>,
-        val snapshots: List<org.teslasoft.assistant.preferences.memory.ActiveMemoryReference> = emptyList()
+        val snapshots: List<org.teslasoft.assistant.preferences.memory.ActiveMemoryReference> = emptyList(),
+        val delivery: SavedMemoryDelivery = SavedMemoryDelivery.EMPTY
     )
 
     /**
@@ -282,6 +283,8 @@ class Enforcer private constructor(private val appContext: Context) {
         else ContextAssistant.Off
         var helperQueryUsed = false
         var recallHelperQuery: String? = null
+        var carriedAnchorQuery: String? = null
+        var pendingContextCommit: () -> Unit = {}
         val added: List<ScoredMemory> = turnSearch?.result?.let { own ->
             try {
                 val assistance = assistant.assist(ContextAssistant.Input(
@@ -291,7 +294,7 @@ class Enforcer private constructor(private val appContext: Context) {
                     eligible = turnSearch.eligible,
                     earlierUserMessages = input.earlierUserMessages,
                     searchEarlier = { text ->
-                        librarian.searchTurn(retrievalScope, text, scanCap + 1, projectId).result
+                        turnSearch.searchAgain(text, scanCap + 1)
                     },
                     message = query,
                     conversation = input.conversation,
@@ -299,18 +302,20 @@ class Enforcer private constructor(private val appContext: Context) {
                     queryFits = { text -> librarian.fitsMessageLimit(text) },
                     queryTokenLimit = librarian.messageTokenLimit()
                 ))
-                val commit: () -> Unit = {
+                pendingContextCommit = {
                     assistance.commit()
                     if (assistant is ApiContextAssistant) input.onContextHelperOutcome?.invoke(assistance.failure)
                 }
-                input.deferContextCommit?.invoke(commit) ?: commit()
                 when (val out = assistance.output) {
                     is ContextAssistant.Output.Nothing -> emptyList()
-                    is ContextAssistant.Output.Carry -> out.memories
+                    is ContextAssistant.Output.Carry -> {
+                        carriedAnchorQuery = out.anchorMessage
+                        out.memories
+                    }
                     is ContextAssistant.Output.Query -> {
                         helperQueryUsed = true
                         recallHelperQuery = out.text
-                        librarian.searchTurn(retrievalScope, out.text, scanCap + 1, projectId).ranked
+                        turnSearch.searchAgain(out.text, scanCap + 1)?.ranked.orEmpty()
                     }
                 }
             } catch (_: Exception) {
@@ -338,18 +343,6 @@ class Enforcer private constructor(private val appContext: Context) {
         // sending (LorebookLimits); here they are only compared with the
         // memories, and take none of the Memory Space.
         val loreNotes = input.sentLore.map { LoreNote(it.entry.label, it.entry.content) }
-
-        // The turn clock, used to record which memories and card entries
-        // reached the prompt. Neither has a cooldown: the memory block is
-        // rebuilt every message and is not kept in the chat history, so
-        // suppressing a relevant entry hid it from the AI
-        // (dynamic_memory_plan.md A.6). A clock failure is noted in the log.
-        var turn: Long? = null
-        try {
-            turn = store.nextTurnNumber(input.chatId)
-        } catch (e: Exception) {
-            notes.add("cooldown unavailable this turn: ${e.message}")
-        }
 
         val duplicates = NearDuplicate(if (pool.isEmpty()) emptyList() else loreNotes)
 
@@ -521,27 +514,6 @@ class Enforcer private constructor(private val appContext: Context) {
         }
         val cardsFinal = directKept + pullKept
 
-        // Stamp what actually reached the prompt so the next turns suppress it.
-        if (turn != null && kept.isNotEmpty()) {
-            try {
-                store.recordInjections(
-                    input.chatId, MemoryStore.COOLDOWN_SOURCE_MEMORY, kept.map { it.memoryId }, turn
-                )
-            } catch (e: Exception) {
-                notes.add("cooldown stamp failed: ${e.message}")
-            }
-        }
-        if (turn != null && cardsFinal.isNotEmpty()) {
-            try {
-                store.recordInjections(
-                    input.chatId, MemoryStore.COOLDOWN_SOURCE_CARD_ENTRY,
-                    cardsFinal.map { it.first.entryId }, turn
-                )
-            } catch (e: Exception) {
-                notes.add("card cooldown stamp failed: ${e.message}")
-            }
-        }
-
         // Scene (3.6d): user persona presentation plus the Zone 1 cores in
         // the FIXED order — world core → campaign bookmark → user character
         // core → alive/incapacitated party cores → the dead/enemy roster
@@ -578,51 +550,112 @@ class Enforcer private constructor(private val appContext: Context) {
                 (input.projectId?.takeIf { it.isNotBlank() }?.let { ", project" } ?: "")
         }
 
-        AssemblyLog.record(
-            AssemblyLog.Record(
-                timestamp = System.currentTimeMillis(),
-                userMessage = input.userMessage,
-                companionName = companion?.currentName,
-                eligibility = eligibility,
-                injected = kept.map {
-                    AssemblyLog.Line(
-                        memLogLabel(it),
-                        "score %.3f sim %.3f%s%s%s%s · %s".format(
-                            it.score, it.similarity,
-                            if (it.isProtected) " [protected]" else "",
-                            if (it.isInstruction) " [instruction rule]" else "",
-                            if (it.memoryId in carriedIds) " [carried from earlier subject]" else "",
-                            if (it.memoryId in topMatchIds) " [+3 top match]" else "",
-                            it.memoryId
-                        )
+        val logRecord = AssemblyLog.Record(
+            timestamp = System.currentTimeMillis(),
+            userMessage = input.userMessage,
+            companionName = companion?.currentName,
+            eligibility = eligibility,
+            injected = kept.map {
+                AssemblyLog.Line(
+                    memLogLabel(it),
+                    "score %.3f sim %.3f%s%s%s%s · %s".format(
+                        it.score, it.similarity,
+                        if (it.isProtected) " [protected]" else "",
+                        if (it.isInstruction) " [instruction rule]" else "",
+                        if (it.memoryId in carriedIds) " [carried from earlier subject]" else "",
+                        if (it.memoryId in topMatchIds) " [+3 top match]" else "",
+                        it.memoryId
                     )
-                } + cardsFinal.map { (a, reason) ->
-                    AssemblyLog.Line("card: ${a.name}", "§${a.sectionLabel} — fired by $reason")
-                },
-                cut = budgetCut.map { AssemblyLog.Line(memLogLabel(it), "over budget (score %.3f) · %s".format(it.score, it.memoryId)) } +
-                    suppressed.map { (m, l) -> AssemblyLog.Line(memLogLabel(m), "near-duplicate of lore \"${l.label}\" — flagged · ${m.memoryId}") } +
-                    cardCooled.map { (name, ago) ->
-                        AssemblyLog.Line("card: $name", "cooldown — injected $ago turn(s) ago, refreshes after $COOLDOWN_TURNS")
-                    } +
-                    cardCut.map { (name, why) -> AssemblyLog.Line("card: $name", why) },
-                loreNotes = loreNotes.map { it.label },
-                scene = scene.takeIf { !it.isEmpty }?.let { s ->
-                    listOfNotNull(
-                        s.cores.takeIf { it.isNotEmpty() }?.let { cores ->
-                            "cores: " + cores.joinToString("; ") { it.heading }
-                        },
-                        s.rosterLine,
-                        s.userPersonaPresentation?.let { "persona set" }
-                    ).joinToString(", ")
-                },
-                notes = notes
-            ), configuration.processing.diagnostics.maxAssemblyRecords
+                )
+            } + cardsFinal.map { (a, reason) ->
+                AssemblyLog.Line("card: ${a.name}", "§${a.sectionLabel} — fired by $reason")
+            },
+            cut = budgetCut.map { AssemblyLog.Line(memLogLabel(it), "over budget (score %.3f) · %s".format(it.score, it.memoryId)) } +
+                suppressed.map { (m, l) -> AssemblyLog.Line(memLogLabel(m), "near-duplicate of lore \"${l.label}\" — flagged · ${m.memoryId}") } +
+                cardCooled.map { (name, ago) ->
+                    AssemblyLog.Line("card: $name", "cooldown — injected $ago turn(s) ago, refreshes after $COOLDOWN_TURNS")
+                } +
+                cardCut.map { (name, why) -> AssemblyLog.Line("card: $name", why) },
+            loreNotes = loreNotes.map { it.label },
+            scene = scene.takeIf { !it.isEmpty }?.let { s ->
+                listOfNotNull(
+                    s.cores.takeIf { it.isNotEmpty() }?.let { cores ->
+                        "cores: " + cores.joinToString("; ") { it.heading }
+                    },
+                    s.rosterLine,
+                    s.userPersonaPresentation?.let { "persona set" }
+                ).joinToString(", ")
+            },
+            notes = notes
         )
-        return rendered.takeIf { it.isNotBlank() }?.let {
+        val maxAssemblyRecords = configuration.processing.diagnostics.maxAssemblyRecords
+        // Cancelled or blocked sends must not leave behind subject-tracking,
+        // turn-clock, injection, or AssemblyLog records.
+        val commitAll: () -> Unit = {
+            pendingContextCommit()
+            val commitNotes = ArrayList(notes)
+            var turn: Long? = null
+            try {
+                turn = store.nextTurnNumber(input.chatId)
+            } catch (e: Exception) {
+                commitNotes.add("cooldown unavailable this turn: ${e.message}")
+            }
+            if (turn != null && kept.isNotEmpty()) {
+                try {
+                    store.recordInjections(
+                        input.chatId, MemoryStore.COOLDOWN_SOURCE_MEMORY, kept.map { it.memoryId }, turn
+                    )
+                } catch (e: Exception) {
+                    commitNotes.add("cooldown stamp failed: ${e.message}")
+                }
+            }
+            if (turn != null && cardsFinal.isNotEmpty()) {
+                try {
+                    store.recordInjections(
+                        input.chatId, MemoryStore.COOLDOWN_SOURCE_CARD_ENTRY,
+                        cardsFinal.map { it.first.entryId }, turn
+                    )
+                } catch (e: Exception) {
+                    commitNotes.add("card cooldown stamp failed: ${e.message}")
+                }
+            }
+            AssemblyLog.record(logRecord.copy(timestamp = System.currentTimeMillis(), notes = commitNotes), maxAssemblyRecords)
+        }
+        input.deferContextCommit?.invoke(commitAll) ?: commitAll()
+
+        return rendered.takeIf { it.isNotBlank() }?.let { promptText ->
+            val refs = snapshots(kept)
+            val retrievableById = poolScored.associateBy { it.memory.memoryId }
+            val autoSnapshots = selection.kept.mapNotNull { assembled ->
+                retrievableById[assembled.memoryId]?.memory?.let { mem ->
+                    assembled.memoryId to SavedMemoryDelivery.SearchableSnapshot.of(mem)
+                }
+            }.toMap()
+            val directQueries = listOfNotNull(
+                query.takeIf { it.isNotBlank() },
+                recallHelperQuery?.takeIf { it.isNotBlank() }
+            ).distinct()
+            val delivery = SavedMemoryDelivery(
+                prompt = promptText,
+                chatId = input.chatId,
+                manualMemoryIds = input.manualMemoryIds,
+                automaticMemories = selection.kept,
+                manualMemories = manualMemories,
+                scene = scene,
+                cardEntries = cardsFinal.map { it.first },
+                references = refs,
+                automaticSnapshots = autoSnapshots,
+                selectionQueries = directQueries,
+                carriedAnchorQuery = carriedAnchorQuery?.takeIf { it.isNotBlank() },
+                carriedMemoryIds = carriedIds,
+                selectedProjectId = projectId,
+                scanCap = scanCap
+            )
             AssemblyResult(
-                prompt = it,
+                prompt = promptText,
                 memoryIds = kept.map { memory -> memory.memoryId },
-                snapshots = snapshots(kept)
+                snapshots = refs,
+                delivery = delivery
             )
         }
     }
@@ -642,7 +675,18 @@ class Enforcer private constructor(private val appContext: Context) {
     private fun manualOnlyAssembly(input: TurnInput, memories: List<AssembledMemory>): AssemblyResult? {
         if (memories.isEmpty()) return null
         val prompt = PromptAssembler.render(AssemblyComponents(memories = memories))
-        return AssemblyResult(prompt, memories.map { it.memoryId }, snapshots(memories))
+        val refs = snapshots(memories)
+        val delivery = SavedMemoryDelivery(
+            prompt = prompt,
+            chatId = input.chatId,
+            manualMemoryIds = input.manualMemoryIds,
+            automaticMemories = emptyList(),
+            manualMemories = memories,
+            scene = SceneContext(),
+            cardEntries = emptyList(),
+            references = refs
+        )
+        return AssemblyResult(prompt, memories.map { it.memoryId }, refs, delivery)
     }
 
     /* ------------------------------------------------------------------ */
