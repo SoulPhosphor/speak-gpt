@@ -55,6 +55,9 @@ class PendingReviewDraftEditorActivity : SettingsPageActivity() {
                             } }
                         }
                     }
+                    MemoryDateFields(findViewById(R.id.md_root), member.edited.importantDate) {
+                        form?.changeDate(it)
+                    }
                     ready=true
                 }
             } catch (_:Exception) { runOnUiThread { PendingReviewApproval.failure(this,::finish) } }

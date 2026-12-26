@@ -17,6 +17,8 @@
 package org.teslasoft.assistant.preferences.memory.enforcer
 
 import android.content.Context
+import java.time.LocalDate
+import org.teslasoft.assistant.preferences.memory.MemoryDate
 import com.aallam.openai.api.chat.ChatMessage
 import com.aallam.openai.api.chat.ChatRole
 import kotlinx.coroutines.CancellationException
@@ -61,7 +63,9 @@ class SavedMemoryDelivery(
     val carriedAnchorQuery: String? = null,
     val carriedMemoryIds: Set<String> = emptySet(),
     val selectedProjectId: String? = null,
-    val scanCap: Int = 16
+    val scanCap: Int = 16,
+    val datePrefix: String? = null,
+    val watchDates: Boolean = false
 ) {
     /** Revision of an automatic memory's searchable text at selection time. */
     data class SearchableSnapshot(
@@ -99,9 +103,11 @@ class SavedMemoryDelivery(
         val loadManual: (String) -> MemoryRecord?,
         val typeNames: Map<String, String>,
         val fallbackTypeLabel: String,
-        /** Re-checks relevance for an automatic memory whose searchable text
-         *  changed during a wait. Returns the fresh score if still relevant, or
-         *  null (fail closed) to discard it. */
+        val today: LocalDate = LocalDate.now(),
+        val shareToday: Boolean = false,
+        val dateReminders: Boolean = false,
+        val projectIds: Set<String> = emptySet(),
+        /** Recheck changed searchable text against its original query. */
         val reverifyEditedAutomatic: (RetrievableMemory) -> ScoredMemory? = { null }
     )
 
@@ -115,11 +121,33 @@ class SavedMemoryDelivery(
         data class InvalidManual(val reason: String) : Revalidation()
     }
 
-    val hasContent: Boolean get() = prompt != null
+    // An empty selection can acquire its first reminder while a request waits.
+    val hasContent: Boolean get() = prompt != null || datePrefix != null || watchDates
+
+    fun applyTo(messages: List<ChatMessage>, update: Revalidation.Updated): List<ChatMessage> {
+        val out = applyTo(messages, update.prompt).toMutableList()
+        if (datePrefix != null) {
+            val old = out.indexOfFirst { it.role == ChatRole.System && it.content == datePrefix }
+            if (old >= 0) out.removeAt(old)
+        }
+        update.delivery.datePrefix?.let { prefix ->
+            val at = out.indexOfFirst { it.role != ChatRole.System }.let { if (it < 0) out.size else it }
+            out.add(at, ChatMessage(role = ChatRole.System, content = prefix))
+        }
+        return out
+    }
 
     /** Replace or remove this delivery's exact system message inside [messages]. */
     fun applyTo(messages: List<ChatMessage>, newPrompt: String?): List<ChatMessage> {
-        val old = prompt ?: return messages
+        val old = prompt
+        if (old == null) {
+            // A due memory can move back to normal retrieval during a wait.
+            if (newPrompt.isNullOrBlank()) return messages
+            val at = messages.indexOfLast { it.role == ChatRole.User }
+            return messages.toMutableList().apply {
+                add(if (at < 0) size else at, ChatMessage(role = ChatRole.System, content = newPrompt))
+            }
+        }
         val idx = messages.indexOfFirst { it.role == ChatRole.System && it.content == old }
         if (idx < 0) return messages
         val out = ArrayList<ChatMessage>(messages.size)
@@ -137,12 +165,9 @@ class SavedMemoryDelivery(
 
     /** Pure-Kotlin revalidation core for JVM tests and Android dispatch paths. */
     fun revalidateWith(live: LiveState): Revalidation {
-        if (prompt == null && manualMemoryIds.isEmpty() && automaticMemories.isEmpty()) {
-            return Revalidation.Unchanged
-        }
         val resolvedManual = try {
             ManualMemoryPriority.resolve(manualMemoryIds, live.loadManual)
-                .map { ManualMemoryPriority.assemble(it, 1f, 1f) }
+                .map { ManualMemoryPriority.assemble(it, 1f, 1f, live.today) }
         } catch (e: Exception) {
             return Revalidation.InvalidManual(e.message ?: "A selected memory is no longer available.")
         }
@@ -165,11 +190,11 @@ class SavedMemoryDelivery(
                     }
                     if (searchableUnchanged) {
                         updatedSnapshots[current.memoryId] = SearchableSnapshot.of(current)
-                        ManualMemoryPriority.assemble(current, prev.score, prev.similarity)
+                        ManualMemoryPriority.assemble(current, prev.score, prev.similarity, live.today)
                     } else {
                         val fresh = live.reverifyEditedAutomatic(current) ?: return@mapNotNull null
                         updatedSnapshots[current.memoryId] = SearchableSnapshot.of(current)
-                        ManualMemoryPriority.assemble(current, fresh.score, fresh.similarity)
+                        ManualMemoryPriority.assemble(current, fresh.score, fresh.similarity, live.today)
                     }
                 }
             }
@@ -177,7 +202,18 @@ class SavedMemoryDelivery(
 
         val effectiveScene = if (live.automaticAllowed) scene else SceneContext()
         val effectiveCards = if (live.automaticAllowed) cardEntries else emptyList()
-        val kept = resolvedManual + resolvedAutomatic
+        val reminders = if (live.automaticAllowed && live.dateReminders) {
+            live.eligibleAutomatic.values.filter {
+                (it.scope != "project" || it.memoryId in live.projectIds) &&
+                    it.importantDate?.timing(live.today)?.due == true
+            }.map { ManualMemoryPriority.assemble(it, 1f, 1f, live.today) }
+        } else emptyList()
+        val prefix = buildList {
+            if (live.shareToday) add(MemoryDate.header(live.today))
+            reminders.forEach { add(PromptAssembler.renderMemoryLine(it)) }
+        }.joinToString("\n").ifEmpty { null }
+        val dueIds = reminders.mapTo(HashSet()) { it.memoryId }
+        val kept = (resolvedManual + resolvedAutomatic).filterNot { it.memoryId in dueIds }
         val rendered = PromptAssembler.render(
             AssemblyComponents(
                 memories = kept,
@@ -186,7 +222,7 @@ class SavedMemoryDelivery(
             )
         ).takeIf { it.isNotBlank() }
 
-        val newRefs = kept.map {
+        val newRefs = (reminders + kept).map {
             ActiveMemoryReference(
                 source = ActiveMemoryReference.SOURCE_MEMORY,
                 id = it.memoryId,
@@ -195,7 +231,8 @@ class SavedMemoryDelivery(
             )
         }
 
-        if (rendered == prompt && newRefs == references) {
+        if (prefix == datePrefix && rendered == prompt && newRefs == references &&
+            resolvedAutomatic == automaticMemories && resolvedManual == manualMemories) {
             return Revalidation.Unchanged
         }
 
@@ -213,30 +250,32 @@ class SavedMemoryDelivery(
             carriedAnchorQuery = carriedAnchorQuery,
             carriedMemoryIds = carriedMemoryIds.intersect(updatedSnapshots.keys),
             selectedProjectId = selectedProjectId,
-            scanCap = scanCap
+            scanCap = scanCap,
+            datePrefix = prefix,
+            watchDates = true
         )
         return Revalidation.Updated(rendered, newRefs, updated)
     }
 
     /** Re-checks live Preferences and MemoryStore right before dispatch. */
     fun revalidate(context: Context): Revalidation {
-        if (prompt == null && manualMemoryIds.isEmpty() && automaticMemories.isEmpty()) {
-            return Revalidation.Unchanged
-        }
         val app = context.applicationContext
-        if (!MemoryStore.isProvisioned(app)) {
+        val prefs = Preferences.getPreferences(app, chatId)
+        val roleplay = prefs.getChatWorldId().isNotBlank() || prefs.getChatCampaignId().isNotBlank() ||
+            prefs.getChatRoleplayCharacterId().isNotBlank()
+        val shareToday = !roleplay && prefs.getShareToday()
+        if (!MemoryStore.isProvisioned(app) || (!prefs.getChatMemoryEnabled() && manualMemoryIds.isEmpty())) {
             return if (manualMemoryIds.isNotEmpty()) {
                 Revalidation.InvalidManual("A selected memory is no longer available.")
             } else {
-                Revalidation.Updated(null, emptyList(), EMPTY)
+                revalidateWith(LiveState(false, emptyMap(), { null }, emptyMap(), "", shareToday = shareToday))
             }
         }
         val store = MemoryStore.getInstance(app)
-        val prefs = Preferences.getPreferences(app, chatId)
         val personaId = prefs.getPersonaId()
         val chatMemoryOn = prefs.getChatMemoryEnabled()
         var companion = personaId.takeIf { it.isNotEmpty() }?.let {
-            try { MemoryCompanionSync.ensureCompanionForPersona(app, it) } catch (_: Exception) { null }
+            MemoryCompanionSync.ensureCompanionForPersona(app, it)
         }
         if (companion?.status == "draft") companion = null
         val participationNone = companion != null && companion.memoryParticipation == "none"
@@ -264,10 +303,11 @@ class SavedMemoryDelivery(
                 allowCompanionInRoleplay = allowCompanionInRoleplay
             )
             liveScope = scope
-            store.activeMemoriesForScope(scope, includeShared = true).associateBy { it.memoryId }
+            store.activeMemoriesForScope(scope, includeShared = true,
+                datedOnly = automaticMemories.isEmpty()).associateBy { it.memoryId }
         }
 
-        val typeNames = try {
+        val typeNames = if (eligibleMap.isEmpty() && manualMemoryIds.isEmpty()) emptyMap() else try {
             store.getMemoryTypes().associate { it.typeId to it.name }
         } catch (_: Exception) { emptyMap() }
 
@@ -333,6 +373,9 @@ class SavedMemoryDelivery(
                 loadManual = { id -> store.memoryForAttachment(id, personaId) },
                 typeNames = typeNames,
                 fallbackTypeLabel = app.getString(R.string.mem_type_none),
+                shareToday = shareToday,
+                dateReminders = !roleplay && automaticAllowed && store.getMemoryHandlingPreferences().dateReminders,
+                projectIds = prefs.getChatProjectId().takeIf { it.isNotBlank() }?.let(store::memoryIdsForProject).orEmpty(),
                 reverifyEditedAutomatic = ::reverifyEdited
             )
         )

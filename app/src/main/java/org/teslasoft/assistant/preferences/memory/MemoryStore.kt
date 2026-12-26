@@ -84,7 +84,7 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
         }
 
         const val DATABASE_NAME = "companion_memory.db"
-        private const val DATABASE_VERSION = 42
+        private const val DATABASE_VERSION = 43
 
         // Freshness-cooldown source types (rules §10 / Stage 3.3): the
         // composite key (chat_id, source_type, entry_id) keeps ids from
@@ -1023,6 +1023,7 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
 
         val now = nowIso()
         db.execSQL("INSERT INTO meta (key, value) VALUES (?, ?)", arrayOf(META_SCHEMA_VERSION, "1.11.0"))
+        addDateColumns(db)
         // A fresh install is created at the latest schema, so db_migration
         // starts at the current DATABASE_VERSION (never re-runs onUpgrade steps).
         PendingReviewStorage.create(db)
@@ -2274,6 +2275,17 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
             RuleBooks.create(db)
             db.execSQL("INSERT OR REPLACE INTO meta(key,value) VALUES (?,?)", arrayOf(META_DB_MIGRATION,"42"))
         }
+        if (oldVersion < 43) {
+            addDateColumns(db)
+            db.execSQL("INSERT OR REPLACE INTO meta(key,value) VALUES (?,?)", arrayOf(META_DB_MIGRATION,"43"))
+        }
+    }
+
+    private fun addDateColumns(db: SQLiteDatabase) {
+        if (!hasColumn(db, "memories", "important_date"))
+            db.execSQL("ALTER TABLE memories ADD COLUMN important_date TEXT")
+        if (!hasColumn(db, "memory_handling_preferences", "date_reminders"))
+            db.execSQL("ALTER TABLE memory_handling_preferences ADD COLUMN date_reminders INTEGER NOT NULL DEFAULT 1")
     }
 
     val ruleBooks = RuleBooks(this)
@@ -3002,6 +3014,7 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
                     put("scope", m.scope)
                     put("type_id", resolvedTypeId)
                     put("title", m.title)
+                    put("important_date", m.importantDate?.encode())
                     put("vibe", m.vibe)
                     put("companion_category", m.effectiveSharing().category)
                     put("companion_audience", m.effectiveSharing().audience)
@@ -3405,6 +3418,7 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
                         content = it.getString(it.getColumnIndexOrThrow("content")),
                         title = it.getStringOrNull("title") ?: "",
                         vibe = it.getStringOrNull("vibe") ?: "",
+                        importantDate = MemoryDate.decode(it.getStringOrNull("important_date")),
                         sharing = sharingFor(db, it, id),
                         embeddingText = it.getStringOrNull("embedding_text"),
                         tagsJson = it.getStringOrNull("tags_json") ?: "[]",
@@ -4847,16 +4861,17 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
 
     private fun storedMemoryHandlingPreferences(db: SQLiteDatabase): MemoryHandlingPreferences? =
         db.query(
-            "memory_handling_preferences", arrayOf("delete_moves_to_archived"),
+            "memory_handling_preferences", arrayOf("delete_moves_to_archived", "date_reminders"),
             "id = 1", null, null, null, null
         ).use {
             if (!it.moveToFirst()) null
-            else MemoryHandlingPreferences(deleteMovesToArchived = it.getInt(0) != 0)
+            else MemoryHandlingPreferences(deleteMovesToArchived = it.getInt(0) != 0, dateReminders = it.getInt(1) != 0)
         }
 
     private fun writeMemoryHandlingPreferences(db: SQLiteDatabase, preferences: MemoryHandlingPreferences) {
         val values = ContentValues().apply {
             put("id", 1)
+            put("date_reminders", if (preferences.dateReminders) 1 else 0)
             put("delete_moves_to_archived", if (preferences.deleteMovesToArchived) 1 else 0)
         }
         db.insertWithOnConflict(
@@ -5023,18 +5038,24 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
      *
      * Draft/archived/superseded rows are never eligible (§9): status='active'.
      */
-    fun activeMemoriesForScope(scope: RetrievalScope, includeShared: Boolean = true): List<RetrievableMemory> {
+    fun activeMemoriesForScope(scope: RetrievalScope, includeShared: Boolean = true): List<RetrievableMemory> =
+        activeMemoriesForScope(scope, includeShared, datedOnly = false)
+
+    internal fun activeMemoriesForScope(
+        scope: RetrievalScope, includeShared: Boolean, datedOnly: Boolean
+    ): List<RetrievableMemory> {
         val out = ArrayList<RetrievableMemory>()
         val (branches, args) = scopeEligibilityBranches(scope, includeShared)
         val sql = "SELECT m.memory_id, m.scope, m.content, m.embedding_text, " +
             "m.importance, m.created_at, m.updated_at, m.world_id, " +
-            "m.protection_json, m.type_id, m.tags_json, m.vibe, m.companion_category, " +
+            "m.protection_json, m.type_id, m.tags_json, m.vibe, m.important_date, m.companion_category, " +
             "CASE WHEN m.scope='companion' THEN (SELECT group_concat(c.current_name, ', ') " +
             "FROM memory_companions mc JOIN companions c ON c.companion_id=mc.companion_id " +
             "WHERE mc.memory_id=m.memory_id AND c.status!='draft') END AS owners, " +
             "EXISTS(SELECT 1 FROM memory_companions mc WHERE mc.memory_id=m.memory_id AND mc.companion_id=?) AS mine " +
             "FROM memories m WHERE m.status = 'active' AND (" +
-            branches.joinToString(" OR ") + ")"
+            branches.joinToString(" OR ") + ")" +
+            (if (datedOnly) " AND m.important_date IS NOT NULL" else "")
         readableDatabase.rawQuery(sql, (listOf(scope.companionId.orEmpty()) + args).toTypedArray()).use {
             while (it.moveToNext()) out.add(readRetrievable(it))
         }
@@ -5284,6 +5305,7 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
         tagsJson = c.getStringOrNull("tags_json") ?: "[]",
         updatedAt = c.getStringOrNull("updated_at"),
         vibe = c.getStringOrNull("vibe") ?: "",
+        importantDate = c.getColumnIndex("important_date").takeIf { it >= 0 }?.let { MemoryDate.decode(c.getString(it)) },
         attribution = if (c.getColumnIndex("owners") < 0) "" else c.getStringOrNull("owners")?.let { owners ->
             CompanionAccess.label(owners, c.getStringOrNull("companion_category"), c.getStringOrNull("mine") == "1")
         }.orEmpty()
@@ -7338,6 +7360,7 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
             content = it.getString(it.getColumnIndexOrThrow("content")),
             title = it.getStringOrNull("title") ?: "",
             vibe = it.getStringOrNull("vibe") ?: "",
+            importantDate = MemoryDate.decode(it.getStringOrNull("important_date")),
             sharing = sharingFor(db, it, id),
             embeddingText = it.getStringOrNull("embedding_text"),
             tagsJson = it.getStringOrNull("tags_json") ?: "[]",
@@ -7369,6 +7392,7 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
         // User-owned Type (§5); null = No Type.
         put("type_id", m.typeId)
         put("title", m.title)
+        put("important_date", m.importantDate?.encode())
         put("vibe", m.vibe)
         put("companion_category", m.effectiveSharing().category)
         put("companion_audience", m.effectiveSharing().audience)
@@ -7701,7 +7725,7 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
         val db = readableDatabase
         val out = ArrayList<MemoryMatch.Existing>()
         db.rawQuery(
-            "SELECT memory_id, content, scope, type_id, status FROM memories WHERE scope = ?",
+            "SELECT memory_id, content, scope, type_id, status, important_date FROM memories WHERE scope = ?",
             arrayOf(scope)
         ).use {
             while (it.moveToNext()) {
@@ -7714,7 +7738,8 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
                         scope = it.getString(2),
                         typeId = if (it.isNull(3)) null else it.getString(3),
                         status = it.getString(4),
-                        targetIds = allTargetIds(db, id)
+                        targetIds = allTargetIds(db, id),
+                        importantDate = MemoryDate.decode(it.getString(5))
                     )
                 )
             }
@@ -7752,7 +7777,7 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
     fun deterministicMatchesForReview(m: MemoryRecord): List<MemoryMatch.Match> {
         if (m.status != "draft") return emptyList()
         val draftId = m.memoryId
-        val candidate = MemoryMatch.Candidate(m.content, m.scope, m.typeId, unionTargets(m))
+        val candidate = MemoryMatch.Candidate(m.content, m.scope, m.typeId, unionTargets(m), m.importantDate)
         return loadComparableLibrary(m.scope, excludeId = draftId).mapNotNull { existing ->
             MemoryMatch.relate(candidate, existing).takeIf { it != MemoryMatch.Relation.NONE }
                 ?.let { MemoryMatch.Match(existing.memoryId, it) }
@@ -8100,7 +8125,7 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
 
     private fun reviewFields(prior: MemoryRecord, edited: MemoryRecord): MemoryRecord {
         require(prior.memoryId == edited.memoryId)
-        return prior.copy(title = edited.title, content = edited.content, vibe = edited.vibe,
+        return prior.copy(title = edited.title, content = edited.content, vibe = edited.vibe, importantDate = edited.importantDate,
             tagsJson = edited.tagsJson, scope = edited.scope, typeId = edited.typeId, importance = edited.importance,
             sharing = edited.effectiveSharing(), companionIds = edited.companionIds, projectIds = edited.projectIds, worldIds = edited.worldIds,
             campaignIds = edited.campaignIds, roleplayCharacterIds = edited.roleplayCharacterIds)
@@ -8291,6 +8316,7 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
      *  undo in Phase 6 and a "before" view in the change-log screen. */
     private fun snapshotMemoryJson(m: MemoryRecord): String = org.json.JSONObject().apply {
         put("title", m.title)
+        put("important_date", m.importantDate?.encode())
         put("vibe", m.vibe)
         put("content", m.content)
         put("scope", m.scope)

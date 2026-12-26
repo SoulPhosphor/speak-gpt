@@ -191,6 +191,8 @@ object MemoryPortableRowFormat {
         for (spec in specs) {
             val seen = HashSet<String>()
             for (row in data.tables[spec.table].orEmpty()) {
+                if (spec.table == "memories" && row["important_date"] != null &&
+                    runCatching { MemoryDate.decode(row["important_date"] as String) }.isFailure) return false
                 val identity = identity(spec, row) ?: return false
                 if (!seen.add(identity)) return false
             }

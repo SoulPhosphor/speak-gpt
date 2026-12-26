@@ -5953,7 +5953,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 is org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.Unchanged -> Unit
                 is org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.Updated -> {
                     validatedRequest = LiveConversationRecall.withMessages(
-                        validatedRequest, savedDelivery.applyTo(validatedRequest.messages, revalidation.prompt)
+                        validatedRequest, savedDelivery.applyTo(validatedRequest.messages, revalidation)
                     )
                     validatedReferences = org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.replaceMemoryReferences(
                         validatedReferences, revalidation.memoryReferences
@@ -6564,7 +6564,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                     is org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.Updated -> {
                         var updatedRequest = LiveConversationRecall.withMessages(
                             prepared.request,
-                            delivery.applyTo(prepared.request.messages, revalidation.prompt)
+                            delivery.applyTo(prepared.request.messages, revalidation)
                         )
                         var updatedReferences = org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.replaceMemoryReferences(
                             prepared.activeMemoryReferences, revalidation.memoryReferences
@@ -6636,7 +6636,8 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                         val newApproxTokens = (approxInput
                             as? org.teslasoft.assistant.util.TokenMeasurement.Approximate)?.value ?: 0
                         val promptGrew = newApproxTokens > oldApproxTokens ||
-                            (revalidation.prompt?.length ?: 0) > (delivery.prompt?.length ?: 0)
+                            (revalidation.prompt?.length ?: 0) > (delivery.prompt?.length ?: 0) ||
+                            (revalidation.delivery.datePrefix?.length ?: 0) > (delivery.datePrefix?.length ?: 0)
                         val warnAgain = promptGrew || prepared.contextDecision == ModelContextDecision.Send
                         when (newDecision) {
                             ModelContextDecision.Send -> {
@@ -8503,7 +8504,19 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             tools = regularTools,
             streamOptions = if (streamingEnabled) StreamOptions(includeUsage = true) else null
         )
-        val payloadMessages = msgs.map { message ->
+        // Include the live calendar in the first capacity calculation, before any warning.
+        var calendarDelivery = memoryAssemblyResult?.delivery
+            ?: org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery(chatId = chatId, watchDates = true)
+        val calendarUpdate = withContext(Dispatchers.IO) {
+            try { calendarDelivery.revalidate(this@ChatSession) }
+            catch (e: CancellationException) { throw e }
+            catch (_: Exception) { null } // Final dispatch revalidates and fails closed.
+        }
+        if (calendarUpdate is org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.Updated) {
+            request = LiveConversationRecall.withMessages(request, calendarDelivery.applyTo(request.messages, calendarUpdate))
+            calendarDelivery = calendarUpdate.delivery
+        }
+        val payloadMessages = request.messages.map { message ->
             val role = when (message.role) {
                 ChatRole.System -> "system"
                 ChatRole.User -> "user"
@@ -8551,9 +8564,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             request = LiveConversationRecall.withMessages(request, recallDelivery.messages(request.messages))
             payload = LiveConversationRecall.payload(request, payload.frozenNativeDocuments)
         }
-        val activeMemoryReferences = (memoryAssemblyResult?.snapshots.orEmpty().ifEmpty {
-            ActiveMemoryAttribution.fromFinalSelection(memoryAssemblyResult?.memoryIds.orEmpty(), emptyList())
-        }) + ActiveMemoryAttribution.fromFinalSelection(
+        val activeMemoryReferences = calendarDelivery.references + ActiveMemoryAttribution.fromFinalSelection(
             emptyList(),
             injectedLoreMatches.map { it.entry.id }
         ) + recallDelivery.references
@@ -8564,7 +8575,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         return FrozenRegularRequest(
             request, payload, activeMemoryReferences, conversationProjection.nativePdfs, combinedCommit,
             if (effectiveSystemMessage.isNotEmpty()) 1 else 0, recallDelivery, documentTurn,
-            memoryAssemblyResult?.delivery ?: org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.EMPTY
+            calendarDelivery
         )
     }
     // streamOptions (include-usage) is beta-gated in the client library, like
@@ -8864,7 +8875,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             }
         }
         savedMemoryDelivery = memoryAssemblyResult?.delivery
-            ?: org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.EMPTY
+            ?: org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery(chatId = chatId, watchDates = true)
         commitTurnSideEffects = {
             commitLegacyLoreLog()
             commitLegacyMemoryContext()
@@ -9039,7 +9050,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 is org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.Updated -> {
                     chatCompletionRequest = LiveConversationRecall.withMessages(
                         chatCompletionRequest,
-                        savedMemoryDelivery.applyTo(chatCompletionRequest.messages, revalidation.prompt)
+                        savedMemoryDelivery.applyTo(chatCompletionRequest.messages, revalidation)
                     )
                     activeMemoryReferences = org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.replaceMemoryReferences(
                         activeMemoryReferences, revalidation.memoryReferences

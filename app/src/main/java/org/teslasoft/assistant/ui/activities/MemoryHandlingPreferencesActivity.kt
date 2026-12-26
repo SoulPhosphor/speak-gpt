@@ -30,6 +30,7 @@ import java.util.concurrent.Executors
 class MemoryHandlingPreferencesActivity : SettingsPageActivity() {
 
     private val io: ExecutorService = Executors.newSingleThreadExecutor()
+    private lateinit var dateSwitch: MaterialSwitch
     private lateinit var deleteMovesSwitch: MaterialSwitch
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,6 +39,7 @@ class MemoryHandlingPreferencesActivity : SettingsPageActivity() {
         ScreenChrome.apply(this, findViewById(R.id.action_bar), findViewById(R.id.btn_back))
         ScreenChrome.fitSystemBars(findViewById(R.id.root), findViewById(R.id.action_bar), findViewById(R.id.scroll))
         findViewById<android.view.View>(R.id.btn_back).setOnClickListener { finish() }
+        dateSwitch = findViewById(R.id.switch_date_reminders)
         deleteMovesSwitch = findViewById(R.id.switch_delete_moves_to_archived)
         loadPreferences()
         val choice = findViewById<android.widget.TextView>(R.id.bulk_policy)
@@ -78,20 +80,25 @@ class MemoryHandlingPreferencesActivity : SettingsPageActivity() {
     }
 
     private fun show(preferences: MemoryHandlingPreferences) {
+        dateSwitch.setOnCheckedChangeListener(null)
+        dateSwitch.isChecked = preferences.dateReminders
+        dateSwitch.isEnabled = true
+        dateSwitch.setOnCheckedChangeListener { _, checked -> save { it.copy(dateReminders = checked) } }
         deleteMovesSwitch.setOnCheckedChangeListener(null)
         deleteMovesSwitch.isChecked = preferences.deleteMovesToArchived
         deleteMovesSwitch.isEnabled = true
-        deleteMovesSwitch.setOnCheckedChangeListener { _, checked -> save(checked) }
+        deleteMovesSwitch.setOnCheckedChangeListener { _, checked -> save { it.copy(deleteMovesToArchived = checked) } }
     }
 
-    private fun save(deleteMovesToArchived: Boolean) {
+    private fun save(change: (MemoryHandlingPreferences) -> MemoryHandlingPreferences) {
+        dateSwitch.isEnabled = false
         deleteMovesSwitch.isEnabled = false
         io.execute {
             val saved = runCatching {
                 check(MemoryStore.isProvisioned(this)) { NOT_PROVISIONED }
                 val store = MemoryStore.getInstance(this)
                 store.setMemoryHandlingPreferences(
-                    store.getMemoryHandlingPreferences().copy(deleteMovesToArchived = deleteMovesToArchived)
+                    change(store.getMemoryHandlingPreferences())
                 )
                 store.getMemoryHandlingPreferences()
             }

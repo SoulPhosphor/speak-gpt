@@ -235,6 +235,7 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
         }
         val f = MemoryBrowserFilterState
         val count = listOf(!isScoped() && f.scope.isNotEmpty(),
+            f.hasDate,
             !isScoped() && f.roleplayTarget != org.teslasoft.assistant.preferences.memory.MemoryTargetRules.FILTER_ALL,
             f.type.isNotEmpty(),
             f.importance.isNotEmpty(), f.tags.isNotEmpty(),
@@ -358,6 +359,13 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
         // Optional titles are browser labels; text search can find them too.
         if (q.isNotEmpty()) list = list.filter { (it.content.lowercase().contains(q) || it.title.lowercase().contains(q)) }
         if (!isScoped() && f.scope.isNotEmpty()) list = list.filter { it.scope in f.scope }
+        if (f.hasDate) {
+            val reviews = org.teslasoft.assistant.preferences.memory.PendingReviewStorage(store)
+            list = list.filter { memory ->
+                val current = if (memory.status == "draft") reviews.read(memory.memoryId)?.edited ?: memory else memory
+                current.importantDate != null
+            }
+        }
         if (!isScoped() && f.roleplayTarget != org.teslasoft.assistant.preferences.memory.MemoryTargetRules.FILTER_ALL) {
             list = list.filter { org.teslasoft.assistant.preferences.memory.MemoryTargetRules.matchesTargetLinkFilter(it, f.roleplayTarget) }
         }
@@ -625,7 +633,7 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
     // scope + target for a NEW memory; an existing memory carries its own
     // scope/targets, so no preset is sent. The browser reloads on resume, so
     // returning refreshes the list.
-    private fun openEditor(memoryId: String?) {
+    internal fun openEditor(memoryId: String?) {
         // Editing any memory can change the library; refresh matches on return.
         invalidateMatchesOnResume = true
         val intent = Intent(this, MemoryEditorActivity::class.java)

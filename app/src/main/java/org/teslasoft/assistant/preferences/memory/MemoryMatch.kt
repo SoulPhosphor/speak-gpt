@@ -110,7 +110,8 @@ object MemoryMatch {
         val content: String,
         val scope: String,
         val typeId: String?,
-        val targetIds: List<String>
+        val targetIds: List<String>,
+        val importantDate: MemoryDate? = null
     )
 
     /** One existing memory row loaded from the store for comparison. */
@@ -120,7 +121,8 @@ object MemoryMatch {
         val scope: String,
         val typeId: String?,
         val status: String,        // active | draft | archived | superseded
-        val targetIds: List<String>
+        val targetIds: List<String>,
+        val importantDate: MemoryDate? = null
     )
 
     /**
@@ -135,6 +137,8 @@ object MemoryMatch {
         val exact = sameExactPlacement(candidate, existing) &&
             normalizeContent(candidate.content) == normalizeContent(existing.content)
         if (!exact) return Relation.NONE
+        if (candidate.importantDate != null && candidate.importantDate != existing.importantDate &&
+            existing.status in setOf("active", "draft")) return Relation.EXACT_DIFFERENT_KIND
         return when (existing.status) {
             "draft" -> if (existing.typeId == candidate.typeId) Relation.ALREADY_PRESENT else Relation.NONE
             "active" -> if (existing.typeId == candidate.typeId) Relation.ALREADY_PRESENT else Relation.EXACT_DIFFERENT_KIND

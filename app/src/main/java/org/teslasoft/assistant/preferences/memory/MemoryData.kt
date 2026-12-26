@@ -498,7 +498,8 @@ data class MemoryRecord(
      *  backup; ordinary reads load them separately with
      *  [MemoryStore.memorySources]. Never sent to a model or embedded. */
     val sources: List<MemorySource> = emptyList(),
-    val sharing: CompanionSharing = CompanionSharing()
+    val sharing: CompanionSharing = CompanionSharing(),
+    val importantDate: MemoryDate? = null
 )
 
 data class ModeRecord(
@@ -539,7 +540,8 @@ data class ArchivistSettingsRecord(
 data class MemoryHandlingPreferences(
     /** Delete moves an in-use memory to Archived instead of removing it
      *  permanently (D44, Owner 2026-11-17: on by default). */
-    val deleteMovesToArchived: Boolean
+    val deleteMovesToArchived: Boolean,
+    val dateReminders: Boolean = true
 ) {
     companion object {
         val DEFAULT = MemoryHandlingPreferences(deleteMovesToArchived = true)
@@ -883,7 +885,8 @@ data class RetrievableMemory(
     val updatedAt: String? = null,
     /** The memory's vibe, sent with it to the AI. Never used for matching. */
     val vibe: String = "",
-    val attribution: String = ""
+    val attribution: String = "",
+    val importantDate: MemoryDate? = null
 )
 
 /**

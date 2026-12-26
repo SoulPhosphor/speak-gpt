@@ -27,7 +27,7 @@ object ManualMemoryPriority {
                 createdAt = memory.createdAt, worldId = memory.worldIds.firstOrNull(),
                 protectionJson = memory.protectionJson, typeId = memory.typeId,
                 tagsJson = memory.tagsJson, updatedAt = memory.updatedAt,
-                vibe = memory.vibe
+                vibe = memory.vibe, importantDate = memory.importantDate
             )
         }
     }
@@ -40,7 +40,8 @@ object ManualMemoryPriority {
         return Rendered(PromptAssembler.render(AssemblyComponents(memories = memories)), memories.map { it.memoryId })
     }
 
-    fun assemble(m: RetrievableMemory, score: Float, similarity: Float): AssembledMemory {
+    fun assemble(m: RetrievableMemory, score: Float, similarity: Float,
+                 today: java.time.LocalDate = java.time.LocalDate.now()): AssembledMemory {
         var handling: List<String> = emptyList()
         var neverAssume: List<String> = emptyList()
         m.protectionJson?.takeIf { it.isNotBlank() }?.let {
@@ -64,6 +65,7 @@ object ManualMemoryPriority {
             importance = m.importance ?: 0,
             typeId = m.typeId,
             vibe = m.vibe,
+            dateTag = m.importantDate?.timing(today)?.tag,
             scope = m.scope
         )
     }

@@ -240,6 +240,7 @@ object MemorySeedCodec {
                 content = m.reqStr("content"),
                 title = m.str("title") ?: "",
                 vibe = m.str("vibe") ?: "",
+                importantDate = MemoryDate.decode(m.str("important_date")),
                 embeddingText = m.str("embedding_text"),
                 tagsJson = m.arrText("tags"),
                 importance = m.optInt("importance", 0),
@@ -504,6 +505,7 @@ object MemorySeedCodec {
         ) {
             val h = root.getJSONObject("memory_handling_preferences")
             MemoryHandlingPreferences(
+                dateReminders = h.optBoolean("date_reminders", true),
                 deleteMovesToArchived = h.optBoolean(
                     "delete_moves_to_archived",
                     MemoryHandlingPreferences.DEFAULT.deleteMovesToArchived
@@ -719,6 +721,7 @@ object MemorySeedCodec {
                     putIfNotNull("type_id", m.typeId)
                     put("title", m.title)
                     put("vibe", m.vibe)
+                    putIfNotNull("important_date", m.importantDate?.encode())
                     put("content", m.content)
                     putIfNotNull("embedding_text", m.embeddingText)
                     put("tags", jsonArrayOrEmpty(m.tagsJson))
@@ -1031,6 +1034,7 @@ object MemorySeedCodec {
         data.memoryHandlingPreferences?.let { h ->
             root.put("memory_handling_preferences", JSONObject().apply {
                 put("delete_moves_to_archived", h.deleteMovesToArchived)
+                put("date_reminders", h.dateReminders)
             })
         }
 

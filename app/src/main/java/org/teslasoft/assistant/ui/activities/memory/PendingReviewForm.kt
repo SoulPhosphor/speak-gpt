@@ -114,6 +114,10 @@ internal class PendingReviewForm(
         setRecord(initial)
     }
 
+    fun changeDate(date: org.teslasoft.assistant.preferences.memory.MemoryDate?) {
+        update(record.copy(importantDate = date))
+    }
+
     fun setRecord(value: MemoryRecord) {
         record = value
         roleplayUnlinked = org.teslasoft.assistant.preferences.memory.MemoryTargetRules.isUnlinkedRoleplay(value)

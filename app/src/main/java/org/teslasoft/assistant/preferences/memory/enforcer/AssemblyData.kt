@@ -58,7 +58,8 @@ data class AssembledMemory(
      *  under the memory. Empty = no vibe line. */
     val vibe: String = "",
     /** Targeted facts cannot be equated with unscoped lore. */
-    val scope: String = ""
+    val scope: String = "",
+    val dateTag: String? = null
 ) {
     val isProtected: Boolean get() = handling.isNotEmpty() || neverAssume.isNotEmpty()
     val isInstruction: Boolean get() = typeId == MemoryTypeMigration.INSTRUCTION_TYPE_ID

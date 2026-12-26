@@ -1,0 +1,25 @@
+<resources>
+    <string name="md_date">Important Date</string>
+    <string name="md_has">Has Date</string>
+    <string name="md_add">Add Date</string>
+    <string name="md_remove">Remove Date</string>
+    <string name="md_repeats">Repeats</string>
+    <string name="md_mention">Bringing It Up</string>
+    <string name="md_other">Other</string>
+    <string name="md_before">Days Before</string>
+    <string name="md_after">Days After</string>
+    <string name="md_remind">Remind AI of Important Date Every Turn</string>
+    <string name="md_range">During the selected date range only.</string>
+    <string name="md_share">Share Today\'s Date</string>
+    <string name="md_auto">Automatic Date Reminders</string>
+    <string-array name="md_frequency">
+        <item>One-Time</item>
+        <item>Monthly</item>
+        <item>Yearly</item>
+    </string-array>
+    <string-array name="md_permission">
+        <item>When It Fits</item>
+        <item>Only if I Bring It Up</item>
+        <item>Other</item>
+    </string-array>
+</resources>

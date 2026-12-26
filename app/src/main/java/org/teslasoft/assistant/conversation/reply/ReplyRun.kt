@@ -472,7 +472,7 @@ internal class ReplyRun(
                 when (revalidation) {
                     is org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.Unchanged -> Unit
                     is org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.Updated -> {
-                        request = LiveConversationRecall.withMessages(request, savedDelivery.applyTo(request.messages, revalidation.prompt))
+                        request = LiveConversationRecall.withMessages(request, savedDelivery.applyTo(request.messages, revalidation))
                         toolTurnMemoryReferences = org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.replaceMemoryReferences(
                             toolTurnMemoryReferences, revalidation.memoryReferences
                         )

@@ -55,6 +55,34 @@ class PendingReviewUiInstrumentedTest {
         while(SystemClock.uptimeMillis()<until) { if(condition())return;SystemClock.sleep(50) }
         assertTrue("Native review controls did not reach the expected state",condition())
     }
+    @Test fun datesStayInsideDetailsAndSurviveRecreation() {
+        val current = store.getMemory(active)!!
+        store.updateMemory(current.copy(importantDate = MemoryDate(java.time.LocalDate.of(2027, 1, 31))), null)
+        val intent = Intent(context, MemoryEditorActivity::class.java).putExtra("memoryId", active)
+        ActivityScenario.launch<MemoryEditorActivity>(intent).use { scenario ->
+            fun waitForDate() = await {
+                var ready = false
+                scenario.onActivity { ready = it.findViewById<View>(R.id.md_details).visibility == View.VISIBLE }
+                ready
+            }
+            waitForDate()
+            scenario.onActivity {
+                assertEquals("Jan 31, 2027", it.findViewById<TextView>(R.id.md_pick).text.toString())
+                it.findViewById<EditText>(R.id.md_before).setText("5")
+                it.findViewById<View>(R.id.md_enabled).performClick()
+            }
+            scenario.recreate()
+            waitForDate()
+            scenario.onActivity {
+                val before = it.findViewById<EditText>(R.id.md_before)
+                assertEquals("5", before.text.toString())
+                assertFalse(before.isEnabled)
+                it.findViewById<View>(R.id.md_clear).performClick()
+                assertEquals(View.GONE, it.findViewById<View>(R.id.md_details).visibility)
+            }
+        }
+    }
+
     @Test fun inlineEditingIndependentDecisionsAndCollapseSurviveActivityRecreationWithoutChangingOriginals() {
         ActivityScenario.launch<MemoryBrowserActivity>(Intent(context,MemoryBrowserActivity::class.java)).use { scenario ->
             await { var found=false;scenario.onActivity { a -> found=a.findViewById<View>(R.id.root).findViewWithTag<View>(pending)?.findViewById<View>(R.id.review_save)?.isEnabled==true };found }

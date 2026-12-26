@@ -36,6 +36,14 @@
         <LinearLayout style="@style/Widget.App.Page.Content">
 
             <LinearLayout style="@style/Widget.App.Row.Toggle">
+                <LinearLayout style="@style/Widget.App.Row.TextColumn">
+                    <TextView style="@style/Widget.App.Row.Title" android:labelFor="@+id/switch_share_today" android:text="@string/md_share" />
+
+                </LinearLayout>
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@id/switch_share_today" style="@style/Widget.App.Row.Switch" android:enabled="true" />
+            </LinearLayout>
+            <LinearLayout style="@style/Widget.App.Row.Toggle">
 
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
 
