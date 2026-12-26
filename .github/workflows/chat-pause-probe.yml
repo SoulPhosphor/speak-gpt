@@ -135,7 +135,11 @@ jobs:
                 sleep 2
               fi
               adb logcat -d -v raw P1Frame:I AndroidRuntime:E '*:S' | tee trace
-              grep -q 'typed=true' trace || missing=1
+              if ! grep -q 'typed=true' trace; then
+                missing=1
+                adb shell uiautomator dump /sdcard/tree.xml
+                adb shell cat /sdcard/tree.xml | grep -oE 'text="[^"]+"|resource-id="[^"]+" ' | head -40 || true
+              fi
               adb shell dumpsys window | grep mCurrentFocus || true
             done
           done

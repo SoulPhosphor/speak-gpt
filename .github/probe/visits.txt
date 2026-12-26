@@ -5,6 +5,7 @@
         val mode=InstrumentationRegistry.getArguments().getString("mode") ?: "custom"
         val prefs=Preferences.getPreferences(app,"")
         prefs.setApiEndpointId(endpoint)
+        check(prefs.setLastSuccessfulConfig(endpoint,"fixture","automatic","synthetic"))
         prefs.setShowChatProfileImages(true)
         prefs.setTtsEngine(if(mode=="online") "openai" else "google")
         check(prefs.getTtsEngine()==if(mode=="online") "openai" else "google")
