@@ -34,7 +34,7 @@ for k,line in [('file','SecurePrefs.get(context, name)'),('decrypt','chat.getStr
 p.write_text(s)
 p=root/'ui/adapters/chat/ChatAdapter.kt'
 s=p.read_text()
-s,n=re.subn(r'(override fun onBindViewHolder.*?\{)(.*?\n    )\}',r'\1 org.teslasoft.assistant.Bench.time("bind") {\2} }',s,flags=re.S)
+s,n=re.subn(r'(override fun onBindViewHolder\(holder: RecyclerView.ViewHolder, position: Int\).*?\{)(.*?\n    )\}',r'\1 org.teslasoft.assistant.Bench.time("bind") {\2} }',s,flags=re.S)
 assert n==1
 for k,line in [('markdown','applyMarkdown(display)'),('markSet','markwon.setMarkdown(message, pre)')]:
     s=s.replace(line,'org.teslasoft.assistant.Bench.time("'+k+'") { '+line+' }')

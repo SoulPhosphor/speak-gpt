@@ -6,6 +6,8 @@
         val prefs=Preferences.getPreferences(app,"")
         prefs.setApiEndpointId(endpoint)
         prefs.setShowChatProfileImages(true)
+        prefs.setTtsEngine(if(mode=="online") "openai" else "google")
+        check(prefs.getTtsEngine()==if(mode=="online") "openai" else "google")
         app.getSharedPreferences("setup",0).edit().putBoolean("setup",true).commit()
         val global=org.teslasoft.assistant.preferences.GlobalPreferences.getPreferences(app)
         fun color(c:Int):String {
@@ -36,7 +38,7 @@
         val chat=save(rows())
         visit(chat,"direct")
         visit(chat,"reopen")
-        measure("drawer") { ready,phase -> switchFromDrawer(save(rows().take(2)),save(rows()),ready,phase) }
+        measure("drawer") { ready,phase -> switchFromDrawer(save(rows().take(2)),save(rows().dropLast(1)+Post("Last row.",true)),ready,phase) }
     }
     private fun visit(chat:Chat,label:String) {
         val intent=Intent(app,ChatActivity::class.java).putExtra("chatId",chat.id).putExtra("name","Display test")

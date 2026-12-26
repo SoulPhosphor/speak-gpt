@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   recovery-instrumentation:
-    name: Chat Measurements detail 25e9ef791c360a9c921a5f72fedbcf6a18ed7caf
+    name: Matched Startup Draws
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
@@ -20,6 +20,14 @@ jobs:
         with:
           path: timings
           sparse-checkout: .github
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          ref: 9b75f3a62b504b03d31e46957f6254534665d084
+          sparse-checkout: |
+            app/src/main/java/org/teslasoft/assistant/ui
+            app/src/androidTest/java/org/teslasoft/assistant/ui/activities
           persist-credentials: false
       - name: Instrument Disposable Debug Checkout
         run: |
@@ -100,46 +108,83 @@ jobs:
           -PrecoveryInstrumentationAbi=x86_64
           assembleDebug assembleDebugAndroidTest
 
-      - name: Install recovery test APKs
+
+      - name: Build Candidate From the Same Checkout and Cache
         run: |
           set -euo pipefail
-          test "$(apkanalyzer manifest debuggable app/build/outputs/apk/debug/app-debug.apk)" = "true"
-          adb install -t app/build/outputs/apk/debug/app-debug.apk
-          adb install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-
-      - name: Measure Chat Pauses
+          cp app/build/outputs/apk/debug/app-debug.apk base.apk
+          git restore app/src/main
+          for f in activities/ChatActivity.kt adapters/chat/ChatAdapter.kt chat/ChatTranscriptRecyclerView.kt; do
+            path=app/src/main/java/org/teslasoft/assistant/ui/$f
+            cp candidate/$path $path
+          done
+          path=app/src/androidTest/java/org/teslasoft/assistant/ui/activities/LargePostDisplayInstrumentedTest.kt
+          cp candidate/$path $path
+          python timings/.github/probe/prepare.py detail
+          python timings/.github/probe/start.py
+          bash .github/scripts/gradle-download-retry.sh --no-daemon -PrecoveryInstrumentationAbi=x86_64 assembleDebug assembleDebugAndroidTest
+          cp app/build/outputs/apk/debug/app-debug.apk fixed.apk
+      - name: Paired Frames
         run: |
+          set -euo pipefail
           adb shell svc wifi disable
           adb shell svc data disable
           pkg=com.soulphosphor.phosphorshines
           suite=org.teslasoft.assistant.ui.activities.ChatTimingTest
           main=$pkg/org.teslasoft.assistant.ui.activities.MainActivity
-          for mode in custom tall short slow default blank; do
+          adb install -t fixed.apk
+          adb install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          missing=0
+          for mode in custom tall short slow default online blank; do
             adb shell am instrument -w -e mode $mode -e class $suite#compare $pkg.test/androidx.test.runner.AndroidJUnitRunner | tee seed
             grep -F 'OK (1 test)' seed
-            for route in cold warm repeat; do
-              if [ "$route" = cold ] || [ "$route" = repeat ]; then adb shell am force-stop $pkg; else adb shell input keyevent BACK; sleep 2; fi
-              echo "CASE $mode $route"
-              adb logcat -c
-              if [ "$mode$route" = customcold ]; then
-                adb shell screenrecord --time-limit 10 /sdcard/p1.mp4 &
-                sleep 1
-              fi
-              adb shell am start -W -n "$main"
-              sleep 8
-              adb logcat -d -v threadtime P1Frame:I AndroidRuntime:E '*:S'
-              if [ "$mode$route" = customcold ]; then
-                wait
-                adb pull /sdcard/p1.mp4 .
-              fi
-              if [ "$mode" != custom ]; then break; fi
+            order="fixed base"
+            if [ "$mode" = custom ]; then order="base fixed fixed base base fixed"; fi
+            n=0
+            for rev in $order; do
+              n=$((n+1))
+              adb install -t -r $rev.apk
+              for route in cold warm; do
+                if [ "$route" = cold ]; then adb shell am force-stop $pkg; else adb shell input keyevent BACK; sleep 2; fi
+                echo "CASE $mode $route $rev $n"
+                adb logcat -c
+                if [ "$mode$route" = customcold ] && [ "$n" -le 2 ]; then
+                  adb shell screenrecord --time-limit 10 /sdcard/p1.mp4 &
+                  sleep 1
+                fi
+                adb shell am start -W -n "$main"
+                sleep 8
+                adb logcat -d -v threadtime P1Frame:I AndroidRuntime:E '*:S' | tee frames
+                grep -q 'rows=' frames || missing=1
+                if [ "$mode$route" = customcold ] && [ "$n" -le 2 ]; then
+                  wait
+                  adb pull /sdcard/p1.mp4 $rev.mp4
+                fi
+                if [ "$mode" != custom ] && [ "$mode" != blank ]; then break; fi
+              done
             done
           done
-          adb logcat -c
-          .github/scripts/emulator-suite.sh run-suite "$suite#routes"
-          adb logcat -d -v threadtime P1Frame:I '*:S'
+          test "$missing" = 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: frames
-          path: p1.mp4
+          path: '*.mp4'
+      - name: Reopen and Drawer
+        if: always() && hashFiles('fixed.apk') != ''
+        run: |
+          set -euo pipefail
+          for rev in base fixed; do
+            echo "ROUTES $rev"
+            adb install -t -r $rev.apk
+            adb logcat -c
+            .github/scripts/emulator-suite.sh run-suite org.teslasoft.assistant.ui.activities.ChatTimingTest#routes
+            adb logcat -d -v threadtime P1Frame:I '*:S'
+          done
+      - name: Candidate Regression
+        if: always() && hashFiles('fixed.apk') != ''
+        run: |
+          adb install -t -r fixed.apk
+          adb logcat -c
+          .github/scripts/emulator-suite.sh run-suite org.teslasoft.assistant.ui.activities.LargePostDisplayInstrumentedTest#firstDrawUsesTheRequestedRowsAndOnlyResolvedPortraits || { adb logcat -d P1Frame:I '*:S'; exit 1; }
+          adb logcat -d P1Frame:I '*:S'

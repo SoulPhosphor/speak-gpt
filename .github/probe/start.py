@@ -61,3 +61,8 @@ p.write_text(p.read_text().replace('object Bench {','''object Bench {
     }
     fun chat(){ if(!launcher) { take(); epoch=SystemClock.elapsedRealtime() }; launcher=false; event("chat") }
 '''))
+p=next(base.rglob('ChatSession.kt'))
+s=p.read_text().replace('val result = tts!!.setLanguage(', 'org.teslasoft.assistant.Bench.event("language")\n            val result = tts!!.setLanguage(').replace('if (result == TextToSpeech.LANG_MISSING_DATA', 'org.teslasoft.assistant.Bench.event("languageEnd")\n            if (result == TextToSpeech.LANG_MISSING_DATA',1).replace('                tts!!.voices\n','''                org.teslasoft.assistant.Bench.event("voices")
+                tts!!.voices.also { org.teslasoft.assistant.Bench.event("voicesEnd") }
+''')
+p.write_text(s)
