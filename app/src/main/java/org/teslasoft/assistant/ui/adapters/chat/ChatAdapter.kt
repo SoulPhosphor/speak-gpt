@@ -3088,20 +3088,6 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
             val start = if (portraitOnStart) desired else 0
             val end = if (portraitOnStart) 0 else desired
             if (params.marginStart == start && params.marginEnd == end) return
-            // A margin set during layout takes effect on the next pass. Move
-            // the already measured Thinking header into the same slot for this
-            // draw when it fits. Leave resizing to LinearLayout on narrow rows.
-            if (view === reasoningHeader && view.isInLayout && view.isShown && view.width > 0) {
-                val parent = reasoningContainer
-                if (parent != null) {
-                    val dx = if (physicalLeftIsStart()) start - params.marginStart
-                        else end - params.marginEnd
-                    if (view.left + dx >= parent.paddingLeft &&
-                        view.right + dx <= parent.width - parent.paddingRight) {
-                        view.offsetLeftAndRight(dx)
-                    }
-                }
-            }
             params.marginStart = start
             params.marginEnd = end
             view.layoutParams = params
