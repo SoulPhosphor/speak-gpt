@@ -220,6 +220,10 @@ class LargePostDisplayInstrumentedTest {
         // Portrait wrapping may add bidi isolates around this single paragraph.
         val display = body.text.toString().trim('\u2066', '\u2067', '\u2069')
         assertTrue("display changed in row $index", display == chat.posts[index].text)
+        checkLine(body, atEnd)
+    }
+
+    private fun checkLine(body: TextView, atEnd: Boolean) {
         val bounds = Rect()
         assertTrue("message is off screen", body.getLocalVisibleRect(bounds))
         val layout = checkNotNull(body.layout)
@@ -246,20 +250,43 @@ class LargePostDisplayInstrumentedTest {
             val post = chat.posts[index]
             if (post.bot) {
                 val spans = body.text as android.text.Spanned
-                assertTrue(rendered.startsWith("Lantern heading"))
-                assertTrue(rendered.contains("answer()"))
-                assertTrue(rendered.trimEnd().endsWith("End of reply."))
+                // Table cells and the copy icon are replacement spans. Check the
+                // surrounding prose and every numbered line after the table.
+                val normalized = rendered.splitToSequence(' ', '\n', '\t')
+                    .filter { it.isNotEmpty() }.joinToString(" ")
+                val header = normalized.substringBefore("Section 0.")
+                    .filterNot { it == '\uFFFC' || it == '\u00a0' }
+                assertTrue(header.startsWith("Lantern heading Bold and link"))
+                assertTrue(header.contains("first") && header.contains("second") && header.contains("answer()"))
+                val expected = (0 until 965).joinToString(" ") {
+                    "Section $it. " + "The lantern on the lake. ".repeat(7).trimEnd() + " A lantern glows."
+                } + " End of reply."
+                assertTrue("formatted body changed", normalized.substringAfter("Section 0.", "") ==
+                    expected.removePrefix("Section 0."))
                 assertTrue(spans.getSpans(0, spans.length, android.text.style.ClickableSpan::class.java).isNotEmpty())
                 assertTrue(spans.getSpans(0, spans.length, android.text.style.ImageSpan::class.java).isNotEmpty())
             } else {
                 assertTrue("wrong recycled body at $index", rendered == post.text)
             }
             assertTrue(body.isTextSelectable)
+            checkLine(body, atEnd = false)
             val before = row.top
             list.scrollBy(0, list.height / 3)
             assertTrue("middle row did not scroll", row.top < before)
         }
         instrumentation.waitForIdleSync()
+        scenario.onActivity {
+            val list = it.findViewById<RecyclerView>(R.id.messages)
+            val row = checkNotNull(list.findViewHolderForAdapterPosition(index)).itemView
+            val overflow = row.bottom - (list.height - list.paddingBottom)
+            if (overflow > 0) list.scrollBy(0, overflow)
+        }
+        instrumentation.waitForIdleSync()
+        scenario.onActivity {
+            val list = it.findViewById<RecyclerView>(R.id.messages)
+            val row = checkNotNull(list.findViewHolderForAdapterPosition(index)).itemView
+            checkLine(row.findViewById(R.id.message), atEnd = true)
+        }
     }
 
     @Test fun boundaryAndFormattedPostsRecycleBetweenShortTurns() {
@@ -271,7 +298,9 @@ class LargePostDisplayInstrumentedTest {
         assertEquals(limit, MessageLengthLimit.characterCount(user))
         val header = "# Lantern heading\n\n**Bold** and [link](https://fixture.invalid)\n\n" +
             "- first\n- second\n\n```\nanswer()\n```\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n\n"
-        val reply = header + ("The lantern on the lake. ".repeat(8) + "\n").repeat(980) + "\nEnd of reply."
+        val reply = header + (0 until 965).joinToString("\n") {
+            "Section $it. " + "The lantern on the lake. ".repeat(7).trimEnd() + " A lantern glows."
+        } + "\nEnd of reply."
         assertTrue(MessageLengthLimit.characterCount(reply) in 195_000..limit)
         val mixed = save(listOf(Post("Question.", false), Post(reply, true), Post("Last turn.", false)))
         val boundary = save(listOf(Post("A short reply.", true), Post(user, false), Post("Answer.", true)))
@@ -293,9 +322,13 @@ class LargePostDisplayInstrumentedTest {
         val intent = Intent(app, ChatActivity::class.java).putExtra("chatId", from.id).putExtra("name", title(from))
         ActivityScenario.launch<ChatActivity>(intent).use { scenario ->
             awaitTranscript(scenario, from)
+            lateinit var source: ChatActivity
             val monitor = instrumentation.addMonitor(ChatActivity::class.java.name, null, false)
             try {
-                scenario.onActivity { it.findViewById<View>(R.id.btn_back).performClick() }
+                scenario.onActivity {
+                    source = it
+                    it.findViewById<View>(R.id.btn_back).performClick()
+                }
                 val device = UiDevice.getInstance(instrumentation)
                 val target = checkNotNull(device.wait(Until.findObject(By.text(title(to))), 15_000))
                 target.click()
@@ -306,11 +339,13 @@ class LargePostDisplayInstrumentedTest {
                     while (!ready && SystemClock.elapsedRealtime() < deadline) {
                         instrumentation.runOnMainSync {
                             val list = next.findViewById<RecyclerView>(R.id.messages)
-                            ready = list?.adapter?.itemCount == to.posts.size && list.childCount > 0 && list.isShown
+                            ready = list?.adapter?.itemCount == to.posts.size && list.childCount > 0 &&
+                                list.isShown && next.hasWindowFocus() && source.isDestroyed &&
+                                next.findViewById<View>(R.id.drawer_hierarchy)?.isShown == false
                         }
                         if (!ready) Thread.sleep(50)
                     }
-                    assertTrue("drawer destination did not open", ready)
+                    assertTrue("drawer handoff did not finish", ready)
                     instrumentation.waitForIdleSync()
                     instrumentation.runOnMainSync {
                         assertEquals(to.id, next.chatId)
