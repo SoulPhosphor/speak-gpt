@@ -66,3 +66,16 @@ s=p.read_text().replace('val result = tts!!.setLanguage(', 'org.teslasoft.assist
                 tts!!.voices.also { org.teslasoft.assistant.Bench.event("voicesEnd") }
 ''')
 p.write_text(s)
+p=base/'ui/activities/ChatActivity.kt'
+s=p.read_text().replace('            var prev = ""','''            var prev = ""
+            val editor = findViewById<android.widget.EditText>(R.id.message_input)
+            fun reportEditor() {
+                val r=android.graphics.Rect()
+                if(editor.getGlobalVisibleRect(r) && editor.hasWindowFocus() && editor.isEnabled && editor.keyListener!=null) {
+                    Bench.event("editor "+r.centerX()+" "+r.centerY()+" typed="+editor.text.toString().endsWith("sample",true)+" ime="+(editor.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime())==true))
+                }
+            }
+            list.viewTreeObserver.addOnWindowFocusChangeListener { reportEditor() }
+            list.viewTreeObserver.addOnDrawListener { reportEditor() }
+''')
+p.write_text(s)

@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   recovery-instrumentation:
-    name: Matched Startup Draws
+    name: Launcher Typing and Keyboard
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
@@ -14,20 +14,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: 364e453d9ed18087a33a0b054abfdd6453a6971f
+          ref: 0b6da52d2fbd43cb9d357b9bf296ef136193da16
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
           path: timings
           sparse-checkout: .github
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          path: candidate
-          ref: 0b6da52d2fbd43cb9d357b9bf296ef136193da16
-          sparse-checkout: |
-            app/src/main/java/org/teslasoft/assistant/ui
-            app/src/androidTest/java/org/teslasoft/assistant/ui/activities
           persist-credentials: false
       - name: Instrument Disposable Debug Checkout
         run: |
@@ -109,21 +101,6 @@ jobs:
           assembleDebug assembleDebugAndroidTest
 
 
-      - name: Build Candidate From the Same Checkout and Cache
-        run: |
-          set -euo pipefail
-          cp app/build/outputs/apk/debug/app-debug.apk base.apk
-          git restore app/src/main
-          for f in activities/ChatActivity.kt adapters/chat/ChatAdapter.kt chat/ChatTranscriptRecyclerView.kt; do
-            path=app/src/main/java/org/teslasoft/assistant/ui/$f
-            cp candidate/$path $path
-          done
-          path=app/src/androidTest/java/org/teslasoft/assistant/ui/activities/LargePostDisplayInstrumentedTest.kt
-          cp candidate/$path $path
-          python timings/.github/probe/prepare.py detail
-          python timings/.github/probe/start.py
-          bash .github/scripts/gradle-download-retry.sh --no-daemon -PrecoveryInstrumentationAbi=x86_64 assembleDebug assembleDebugAndroidTest
-          cp app/build/outputs/apk/debug/app-debug.apk fixed.apk
       - name: Paired Frames
         run: |
           set -euo pipefail
@@ -132,59 +109,34 @@ jobs:
           pkg=com.soulphosphor.phosphorshines
           suite=org.teslasoft.assistant.ui.activities.ChatTimingTest
           main=$pkg/org.teslasoft.assistant.ui.activities.MainActivity
-          adb install -t fixed.apk
+          adb install -t app/build/outputs/apk/debug/app-debug.apk
           adb install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           missing=0
-          for mode in custom tall short slow default online blank; do
+          for mode in custom blank; do
             adb shell am instrument -w -e mode $mode -e class $suite#compare $pkg.test/androidx.test.runner.AndroidJUnitRunner | tee seed
             grep -F 'OK (1 test)' seed
-            order="fixed base"
-            if [ "$mode" = custom ]; then order="base fixed fixed base base fixed"; fi
-            n=0
-            for rev in $order; do
-              n=$((n+1))
-              adb install -t -r $rev.apk
-              for route in cold warm; do
-                if [ "$route" = cold ]; then adb shell am force-stop $pkg; else adb shell input keyevent BACK; sleep 2; fi
-                echo "CASE $mode $route $rev $n"
-                adb logcat -c
-                if [ "$mode$route" = customcold ] && [ "$n" -le 2 ]; then
-                  adb shell screenrecord --time-limit 10 /sdcard/p1.mp4 &
-                  sleep 1
-                fi
-                adb shell am start -W -n "$main"
-                sleep 8
-                adb logcat -d -v threadtime P1Frame:I AndroidRuntime:E '*:S' | tee frames
-                grep -q 'rows=' frames || missing=1
-                if [ "$mode$route" = customcold ] && [ "$n" -le 2 ]; then
-                  wait
-                  adb pull /sdcard/p1.mp4 $rev.mp4
-                fi
-                if [ "$mode" != custom ] && [ "$mode" != blank ]; then break; fi
+            for route in cold warm; do
+              if [ "$route" = cold ]; then adb shell am force-stop $pkg; else adb shell input keyevent BACK; sleep 2; fi
+              echo "CASE $mode $route"
+              adb logcat -c
+              adb shell am start -W -n "$main"
+              for i in {1..40}; do
+                coords=$(adb logcat -d -v raw P1Frame:I '*:S' | awk '$2=="editor" {x=$3; y=$4} END {if(x) print x,y}')
+                if [ -n "$coords" ]; then break; fi
+                sleep 0.35
               done
+              adb shell dumpsys window | grep mCurrentFocus || true
+              if [ -n "$coords" ]; then
+                adb shell input tap $coords
+                sleep 1
+                adb shell input text sample
+                sleep 2
+                adb shell input keyevent BACK
+                sleep 2
+              fi
+              adb logcat -d -v raw P1Frame:I AndroidRuntime:E '*:S' | tee trace
+              grep -q 'typed=true' trace || missing=1
+              adb shell dumpsys window | grep mCurrentFocus || true
             done
           done
           test "$missing" = 0
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: frames
-          path: '*.mp4'
-      - name: Reopen and Drawer
-        if: always() && hashFiles('fixed.apk') != ''
-        run: |
-          set -euo pipefail
-          for rev in base fixed; do
-            echo "ROUTES $rev"
-            adb install -t -r $rev.apk
-            adb logcat -c
-            .github/scripts/emulator-suite.sh run-suite org.teslasoft.assistant.ui.activities.ChatTimingTest#routes
-            adb logcat -d -v threadtime P1Frame:I '*:S'
-          done
-      - name: Candidate Regression
-        if: always() && hashFiles('fixed.apk') != ''
-        run: |
-          adb install -t -r fixed.apk
-          adb logcat -c
-          .github/scripts/emulator-suite.sh run-suite org.teslasoft.assistant.ui.activities.LargePostDisplayInstrumentedTest#firstDrawUsesTheRequestedRowsAndOnlyResolvedPortraits || { adb logcat -d P1Frame:I '*:S'; exit 1; }
-          adb logcat -d P1Frame:I '*:S'
