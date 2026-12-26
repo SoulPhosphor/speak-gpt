@@ -6509,16 +6509,19 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         hasFullImages: Boolean,
         continueToVision: Boolean
     ) {
+        if (closed || deletingChat || requestPreparationInProgress) return
         val delivery = prepared.savedMemoryDelivery
         if (!delivery.hasContent && delivery.manualMemoryIds.isEmpty()) {
             if (continueToVision) visionCheckAndCommit(prepared, hasFullImages)
             else commitPreparedTurn(prepared)
             return
         }
-        val preparationScope = parseMessageScope
-        requestPreparationInProgress = true
-        lifecycleScope.launch {
+        disableTurnControlsUnlessTheyAreStops()
+        setGenerationProgressVisible(true)
+        val preparationScope = beginRequestPreparation()
+        preparationScope.launch {
             try {
+                currentCoroutineContext().ensureActive()
                 if (closed || deletingChat || turnFence.isStale() || parseMessageScope !== preparationScope) return@launch
                 if (composerText() != prepared.rawMessage ||
                     prepared.storedMessage != prefix + prepared.rawMessage + endSeparator ||
@@ -6546,10 +6549,10 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                         )
                     }
                 }
+                currentCoroutineContext().ensureActive()
                 if (closed || deletingChat || turnFence.isStale() || parseMessageScope !== preparationScope) return@launch
                 when (revalidation) {
                     is org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.Unchanged -> {
-                        requestPreparationInProgress = false
                         if (continueToVision) visionCheckAndCommit(prepared, hasFullImages)
                         else commitPreparedTurn(prepared)
                     }
@@ -6607,6 +6610,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                             }
                             Triple(payload, fitsHeap, RequestCapacity.approximateInputTokens(payload))
                         }
+                        currentCoroutineContext().ensureActive()
                         if (closed || deletingChat || turnFence.isStale() || parseMessageScope !== preparationScope) return@launch
                         if (!canAssemble) {
                             requestPreparationInProgress = false
@@ -6634,13 +6638,13 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                         val promptGrew = newApproxTokens > oldApproxTokens ||
                             (revalidation.prompt?.length ?: 0) > (delivery.prompt?.length ?: 0)
                         val warnAgain = promptGrew || prepared.contextDecision == ModelContextDecision.Send
-                        requestPreparationInProgress = false
                         when (newDecision) {
                             ModelContextDecision.Send -> {
                                 if (continueToVision) visionCheckAndCommit(updatedPrepared, hasFullImages)
                                 else commitPreparedTurn(updatedPrepared)
                             }
                             is ModelContextDecision.Block -> {
+                                requestPreparationInProgress = false
                                 restoreUIState()
                                 showRequestHardBlock(
                                     R.string.request_context_exceeded_title,
@@ -6653,6 +6657,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                             }
                             is ModelContextDecision.WarnRange -> {
                                 if (warnAgain) {
+                                    requestPreparationInProgress = false
                                     restoreUIState()
                                     showRequestWarning(
                                         getString(
@@ -6672,6 +6677,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                             }
                             is ModelContextDecision.WarnApproximate -> {
                                 if (warnAgain) {
+                                    requestPreparationInProgress = false
                                     restoreUIState()
                                     showRequestWarning(
                                         getString(

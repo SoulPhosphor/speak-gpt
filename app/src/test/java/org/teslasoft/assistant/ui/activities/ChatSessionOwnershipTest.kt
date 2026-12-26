@@ -203,4 +203,51 @@ class ChatSessionOwnershipTest {
             }
         } finally { global.setReadFormattingLanguage(before); session.close() }
     }
+
+    @Test fun hangUpDuringPostWarningMemoryRevalidationCancelsBeforeCommitOrDispatch() {
+        val session = heldSession()
+        try {
+            session.heldComposerText = "Where is the cabin key?"
+            var contextCommits = 0
+            val delivery = org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery(
+                prompt = "Saved memories:\n- Cabin key under the flowerpot.",
+                chatId = session.chatId,
+                selectionQueries = listOf("Where is the cabin key?")
+            )
+            val prepared = ChatActivity.PreparedRegularTurn(
+                rawMessage = "Where is the cabin key?",
+                storedMessage = session.prefix + "Where is the cabin key?" + session.endSeparator,
+                modelFacingMessage = "Where is the cabin key?",
+                pendingIncludes = emptyList(),
+                manualMemoryIds = emptyList(),
+                selectedModel = session.model,
+                selectedEndpointId = session.preferences!!.getApiEndpointId().orEmpty(),
+                request = com.aallam.openai.api.chat.ChatCompletionRequest(
+                    com.aallam.openai.api.model.ModelId("model"),
+                    listOf(
+                        com.aallam.openai.api.chat.ChatMessage(com.aallam.openai.api.chat.ChatRole.System, delivery.prompt!!),
+                        com.aallam.openai.api.chat.ChatMessage(com.aallam.openai.api.chat.ChatRole.User, "Where is the cabin key?")
+                    )
+                ),
+                payload = org.teslasoft.assistant.util.FrozenChatPayload("model", emptyList(), 100, null, null, null, null, null, null),
+                activeMemoryReferences = emptyList(),
+                contextDecision = org.teslasoft.assistant.util.ModelContextDecision.Send,
+                nativePdfs = emptyList(),
+                commitContext = { contextCommits++ },
+                savedMemoryDelivery = delivery
+            )
+
+            session.revalidatePreparedTurnAfterWarning(prepared, hasFullImages = false, continueToVision = false)
+            assertTrue("revalidation enters preparation state", session.requestPreparationInProgress)
+            assertNotNull("revalidation uses parseMessageScope", session.parseMessageScope)
+            // Hanging up cancels parseMessageScope immediately before commitPreparedTurn can run.
+            session.killAllProcesses()
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+
+            assertFalse("preparation cleared on hang-up", session.requestPreparationInProgress)
+            assertEquals("no side effects committed", 0, contextCommits)
+            assertFalse("nothing dispatched to provider", session.providerRequestDispatched)
+            assertTrue("no message committed to chat", session.messages.isEmpty())
+        } finally { session.close() }
+    }
 }

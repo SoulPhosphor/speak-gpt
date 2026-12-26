@@ -66,9 +66,9 @@ class ActiveMemoriesSourceContractTest {
         // and debug logs until actual dispatch (after wait-time revalidation).
         assertTrue(chat.contains("deferContextCommit = { commitContext = it }"))
         assertTrue(chat.contains("deferContextCommit = { commitLegacyMemoryContext = it }"))
-        val commit = chat.substringAfter("internal fun commitPreparedTurn(").substringBefore("\n    }")
+        val commit = chat.substringAfter("fun commitPreparedTurn(").substringBefore("\n    }")
         assertFalse(commit.contains("prepared.commitContext()"))
-        val dispatch = chat.substringAfter("internal suspend fun regularGPTResponse(")
+        val dispatch = chat.substringAfter("suspend fun regularGPTResponse(")
         assertTrue(dispatch.contains("var commitTurnSideEffects: () -> Unit = preparedTurn?.commitContext ?: {}"))
         assertTrue(dispatch.contains("savedMemoryDelivery.revalidate(this@ChatSession)"))
         assertEquals(2, Regex("withContext\\(Dispatchers\\.IO\\) \\{ commitTurnSideEffects\\(\\) \\}").findAll(dispatch).count())
@@ -93,15 +93,22 @@ class ActiveMemoriesSourceContractTest {
     fun waitRevalidationBlocksInvalidManualOnToolContinuationsAndRechecksCapacity() {
         val chat = source("ui/activities/ChatActivity.kt")
         val replyRun = source("conversation/reply/ReplyRun.kt")
-        // Post-warning dialogs revalidate saved memory and recalculate capacity before commit.
+        // Post-warning dialogs revalidate saved memory inside the cancellable
+        // preparation scope (parseMessageScope + turnFence) rather than lifecycleScope.
         assertTrue(chat.contains("revalidatePreparedTurnAfterWarning(prepared"))
+        val postWarning = chat.substringAfter("fun revalidatePreparedTurnAfterWarning(")
+            .substringBefore("suspend fun awaitVisionCapabilityCheck(")
+        assertTrue(postWarning.contains("val preparationScope = beginRequestPreparation()"))
+        assertTrue(postWarning.contains("preparationScope.launch"))
+        assertFalse(postWarning.contains("lifecycleScope.launch"))
+        assertTrue(postWarning.contains("currentCoroutineContext().ensureActive()"))
         // Primary dispatch re-checks capacity after Revalidation.Updated.
-        val dispatch = chat.substringAfter("internal suspend fun regularGPTResponse(")
+        val dispatch = chat.substringAfter("suspend fun regularGPTResponse(")
         assertTrue(dispatch.contains("val dispatchDecision = ModelContextCapacity.decide("))
         assertTrue(dispatch.contains("replyRun.toolTurnSavedMemoryDelivery = savedMemoryDelivery.takeIf { it.hasContent || it.manualMemoryIds.isNotEmpty() }"))
         // Tool continuations in both ChatSession and ReplyRun throw on InvalidManual rather than stripping.
-        val streamContinuation = chat.substringAfter("internal suspend fun streamAssistantTextResponse(")
-            .substringBefore("internal fun prepareTypedTurn(")
+        val streamContinuation = chat.substringAfter("suspend fun streamAssistantTextResponse(")
+            .substringBefore("fun prepareTypedTurn(")
         val streamInvalid = streamContinuation.substringAfter("Revalidation.InvalidManual ->")
             .substringBefore("\n            }")
         assertTrue(streamInvalid.contains("throw IllegalStateException(revalidation.reason)"))
