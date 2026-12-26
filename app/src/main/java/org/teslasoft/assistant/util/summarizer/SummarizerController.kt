@@ -269,18 +269,37 @@ class SummarizerController(
         job = null
     }
 
-    /** The chat's state from before the last finished compaction, held
-     *  until the user answers Cancel or Okay in its dialog. */
-    private var finishedCompactionCheckpoint: Pair<Map<String, String?>, String>? = null
+    private data class CompactionUndoCheckpoint(
+        val before: Map<String, String?>,
+        val after: Map<String, String?>,
+        val chatId: String
+    )
+
+    /** The chat's state from before and immediately after the last finished
+     *  compaction, held until the user answers Cancel or Okay (or mutates the
+     *  chat/compaction state, which invalidates undo). */
+    private var finishedCompactionCheckpoint: CompactionUndoCheckpoint? = null
+
+    /** True only when the finished compaction's committed state is still
+     *  untouched and can safely be rolled back. */
+    fun canDiscardFinishedCompaction(): Boolean {
+        val held = finishedCompactionCheckpoint ?: return false
+        if (held.chatId != chatIdProvider()) return false
+        return Preferences.getPreferences(appContext, held.chatId).compactionCheckpoint() == held.after
+    }
 
     /** Cancel after "Compaction complete!": puts the chat back exactly as it
-     *  was before compacting (owner ruling, Oct 4 2026). */
+     *  was before compacting (owner ruling, Oct 4 2026), provided no later
+     *  summary edit, version switch, or message deletion modified the
+     *  committed compaction state. */
     fun discardFinishedCompaction(): Boolean {
         dismissFinishedProgress()
-        val (checkpoint, chatId) = finishedCompactionCheckpoint ?: return false
+        val held = finishedCompactionCheckpoint ?: return false
         finishedCompactionCheckpoint = null
-        if (chatId != chatIdProvider()) return false
-        val restored = Preferences.getPreferences(appContext, chatId).restoreCompactionCheckpoint(checkpoint)
+        if (held.chatId != chatIdProvider()) return false
+        val prefs = Preferences.getPreferences(appContext, held.chatId)
+        if (prefs.compactionCheckpoint() != held.after) return false
+        val restored = prefs.restoreCompactionCheckpoint(held.before)
         if (restored) notifyStateChanged()
         return restored
     }
@@ -1076,7 +1095,11 @@ class SummarizerController(
             )
             return false
         }
-        finishedCompactionCheckpoint = checkpoint to chatId
+        finishedCompactionCheckpoint = CompactionUndoCheckpoint(
+            before = checkpoint,
+            after = prefs.compactionCheckpoint(),
+            chatId = chatId
+        )
         notifyStateChanged()
         return true
     }

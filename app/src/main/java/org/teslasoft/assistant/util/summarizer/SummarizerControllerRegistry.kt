@@ -72,6 +72,10 @@ object SummarizerControllerRegistry {
     }
 
     @Synchronized
+    fun canDiscardFinishedCompaction(chatId: String): Boolean =
+        records[chatId]?.controller?.canDiscardFinishedCompaction() == true
+
+    @Synchronized
     fun discardFinishedCompaction(chatId: String): Boolean =
         records[chatId]?.controller?.discardFinishedCompaction() == true
 

@@ -1703,7 +1703,6 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         // removed, defaults changed) — re-resolve the icons and badge.
         if (chatStartupComplete && chatId != "") {
             refreshSummarizerIcons()
-            summarizerController?.currentOperationState()?.let { renderCompactionDialog(it) }
             refreshComposerTools()
             // Chat Settings may have turned the full-size highlight on or off.
             refreshPersistentIncludeControls()
@@ -1781,6 +1780,15 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         refreshUserAvatar()
         refreshUserIdentity()
         drawerController?.refresh()
+    }
+
+    override fun onPostResume() {
+        super.onPostResume()
+        // Replay any compaction failure deferred while this chat was paused;
+        // FragmentActivity reaches Lifecycle.State.RESUMED before onPostResume.
+        if (chatStartupComplete && chatId != "") {
+            summarizerController?.currentOperationState()?.let { renderCompactionDialog(it) }
+        }
     }
 
     internal fun refreshNewChatButton() {

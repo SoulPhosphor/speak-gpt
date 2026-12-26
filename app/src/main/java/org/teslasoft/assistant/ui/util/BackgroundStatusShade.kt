@@ -317,7 +317,9 @@ object BackgroundStatusShade : Application.ActivityLifecycleCallbacks {
                     R.string.status_shade_summarizing_complete
                 }
                 bound.progressView.complete(state, completeRes)
-                if (kind == OperationKind.COMPACTING) {
+                if (kind == OperationKind.COMPACTING &&
+                    SummarizerControllerRegistry.canDiscardFinishedCompaction(chatId)
+                ) {
                     destructive.visibility = View.VISIBLE
                     destructive.setText(R.string.btn_cancel)
                     destructive.setOnClickListener {
@@ -333,7 +335,11 @@ object BackgroundStatusShade : Application.ActivityLifecycleCallbacks {
                     primary.visibility = View.VISIBLE
                     primary.setText(R.string.okay)
                     primary.setOnClickListener {
-                        SummarizerControllerRegistry.dismissFinishedProgress(chatId)
+                        if (kind == OperationKind.COMPACTING) {
+                            SummarizerControllerRegistry.keepFinishedCompaction(chatId)
+                        } else {
+                            SummarizerControllerRegistry.dismissFinishedProgress(chatId)
+                        }
                     }
                 }
             }
