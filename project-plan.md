@@ -120,12 +120,29 @@ Use [Part M](conversation_recall_plan.md#part-m-roadmap-status-and-consolidation
 
 | Item | Preserve for Later |
 | --- | --- |
-| **Very large posts** | Unfinished and lower priority. Reproduce one near-limit post versus many shorter messages of similar total size. Open, scroll, switch and reopen. Check exact text and message IDs. [#330](https://github.com/SoulPhosphor/speak-gpt/pull/330) and [#340](https://github.com/SoulPhosphor/speak-gpt/pull/340) do not establish that this works. See [the display checkpoint](chat-storage-and-backup-plan.md). |
+| **Very large posts** | [Track assignments A through D](#very-large-posts-and-chat-storage). This work stays outside the numbered queue. |
 | Parallel responses | [#252](https://github.com/SoulPhosphor/speak-gpt/pull/252), [#341](https://github.com/SoulPhosphor/speak-gpt/pull/341) and [#342](https://github.com/SoulPhosphor/speak-gpt/pull/342) landed. The [acceptance record](parallel-experimental-mode-plan.md) distinguishes automated coverage from device and provider checks. |
 | Appearance | Review [#302](https://github.com/SoulPhosphor/speak-gpt/pull/302) and [#304](https://github.com/SoulPhosphor/speak-gpt/pull/304) against the current [appearance audit](ui-theme-readiness-audit.md) before resuming. Keep palette redesign paused. |
 | Other investigations | [Timeout reporting](N2%20Error%20Investigation.md), [duplicate cleanup](duplicated-chats.md) and [drawer observations](drawer-and-chat-opening-plan.md) are separate from the current priorities. |
 | Later memory features | Preserve the [approved specifications](planning/project-plan_2026-08-03_feature-specs.md) for the budget calculator, computer review and auditor, in that order. No change to their approval gates. Computer review must keep proposals under phone validation and Pending review. |
 | Context Helper future ideas *(proposed — not approved to build yet)* | (1) Optional **topic + situation/cue** lookup mode (still 1–2 short lines) so behavioral/interaction pattern memories can be found when a moment fits even if the topic words don't match, without loading the whole profile on casual messages. (2) Optional **skip-when-unneeded** cost saver so the API helper only runs when free on-device search needs help (short/ambiguous turns or no strong local match), paired with a separate fast/budget or free-tier model. |
+
+### Very Large Posts and Chat Storage
+
+As of December 26, 2026, A has emulator results in [PR #368](https://github.com/SoulPhosphor/speak-gpt/pull/368). Letters identify separate assignments. Each can pause at its own verified checkpoint. See the [storage handoff](chat-storage-and-backup-plan.md) for the original stages, approvals and recovery requirements.
+
+| Assignment | Status | Work and Completion Check |
+| --- | --- | --- |
+| A · Long Message Display | Plain Text Passed · Expanded Checks in [#368](https://github.com/SoulPhosphor/speak-gpt/pull/368) | Check the latest Android Checks result on the PR for the expanded test. It covers initial position, warmed controls, middle rows, a 200,000 code point multilingual post, a formatted reply, mixed turns and a drawer switch. No storage migration. |
+| B · Large Backup Restore | Deferred | Stage 3 writes and verifies large recovery packages. Restore can still reject the whole package when decoded chats exceed 64 MiB. Review §2A.9 and [duplicate prevention](duplicated-chats.md). Process data in bounded pieces through validation, merge, commit and rollback. Verify old and large backups, interrupted restores, locked keys, wrong passwords, low space and corruption. Preserve originals on failure. |
+| C · Storage Integration | Deferred | Recheck Stage 2 foundations before use. Complete resumable migration and integration with all readers and writers, including outstanding readable export work from Stage 7. Verify exact copies, resume and rollback with activation off. |
+| D · Verification and Activation | Deferred | Rehearse migration, backup, restore and rollback end to end. Keep originals and activation off until the readiness checks, phone recovery backup and separate activation approval are complete. |
+
+**Original Plain Text Results.** [Run 1](https://github.com/SoulPhosphor/speak-gpt/actions/runs/51906141874/job/160480588005) and [run 2](https://github.com/SoulPhosphor/speak-gpt/actions/runs/51910795976/job/160495372697) preserved 198,581 characters, roles, order and IDs. One user post reopened in about 3.5 seconds, 199 rows with the same text in 1.2 to 2.4 seconds and one assistant reply in 2.5 to 3.3 seconds. The single user row used roughly 8 to 10 MiB more sampled peak Java heap than the 199 rows. Cold startup and jumps across the entire list skewed the original comparison.
+
+**Resume A.** Look for display_ entries in the recovery instrumentation job. The expanded checks sample Java and native allocations and main queue delays. They check layout and text, not rendered pixels, graphics memory or phone frame rates. Navigation checks include programmatic jumps and assertions. If delays persist, trace startup, encrypted reads, rendering and layout separately on the affected device before changing production code. B stays separate and deferred.
+
+**Baseline at [207c98d](https://github.com/SoulPhosphor/speak-gpt/commit/207c98d114a3e9302b4536e0a91999cf2dafe91a).** Live chats still use encrypted preferences. [#330](https://github.com/SoulPhosphor/speak-gpt/pull/330) and [#340](https://github.com/SoulPhosphor/speak-gpt/pull/340) changed display and copying. Neither establishes that a near-limit post works on screen. Keep large backup verification and successful restoration as separate results.
 
 ## Other Work to Verify When Assigned
 

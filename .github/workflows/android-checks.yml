@@ -333,6 +333,7 @@ jobs:
             org.teslasoft.assistant.preferences.logstore.EncryptedLogStorageInstrumentedTest \
             org.teslasoft.assistant.ui.activities.StreamingReplySaveInstrumentedTest \
             org.teslasoft.assistant.ui.activities.ChatMessageDeleteInstrumentedTest \
+            org.teslasoft.assistant.ui.activities.LargePostDisplayInstrumentedTest \
             org.teslasoft.assistant.preferences.memory.Step2RecallInstrumentedTest \
             org.teslasoft.assistant.preferences.memory.MemoryLengthInstrumentedTest \
             org.teslasoft.assistant.ui.widgets.MemoryTokenMeterTest \
