@@ -173,6 +173,10 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
     private fun imageStamp(file: File?): AvatarImageStamp? = file?.takeIf { it.isFile }?.let {
         AvatarImageStamp(it.absolutePath, it.lastModified(), it.length())
     }
+    // A missing file is a legitimate result only after that side's lookup finishes.
+    private enum class PortraitUpdate { USER, COMPANION }
+    private var companionResolved = false
+    private var userResolved = false
     private var companionImageStamp: AvatarImageStamp? = null
     private var userImageStamp: AvatarImageStamp? = null
     private var companionImageFile: File? = null
@@ -203,14 +207,18 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
         val recoveringFromError = companionAvatarRecovery.takeRecovery(
             MessageCompletionState.chatShowsErrorAvatar(dataArray)
         )
-        if (!recoveringFromError && stamp == companionImageStamp && shape == companionImageShape &&
+        val nameChanged = label.orEmpty() != companionLabel.orEmpty() ||
+            nameStyle != (companionNameStyle ?: ChatNameStyle.ai(preferences))
+        if (companionResolved && !recoveringFromError && stamp == companionImageStamp && shape == companionImageShape &&
             label == companionLabel && nameStyle == companionNameStyle) return
+        companionResolved = true
         companionImageStamp = stamp
         companionImageFile = file
         companionImageShape = shape
         companionLabel = label
         companionNameStyle = nameStyle
-        notifyDataSetChanged()
+        if (nameChanged) notifyDataSetChanged()
+        else notifyItemRangeChanged(0, itemCount, PortraitUpdate.COMPANION)
     }
 
     /** Called by ChatActivity with the already-resolved user-side picture (or
@@ -218,11 +226,12 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
      *  bubble's avatar reflects the active identity / Personal Default. */
     fun setUserAvatar(file: File?, shape: String) {
         val stamp = imageStamp(file)
-        if (stamp == userImageStamp && shape == userImageShape) return
+        if (userResolved && stamp == userImageStamp && shape == userImageShape) return
+        userResolved = true
         userImageStamp = stamp
         userImageFile = file
         userImageShape = shape
-        notifyDataSetChanged()
+        notifyItemRangeChanged(0, itemCount, PortraitUpdate.USER)
     }
 
     // Glamour / Roleplay Character name-style overrides keyed by the source a
@@ -611,6 +620,17 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
             TYPE_BOT
         } else {
             TYPE_USER
+        }
+    }
+
+    // Portraits occupy fixed slots. Completing a lookup should never parse the
+    // message again or replace the text under an active selection.
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int, payloads: MutableList<Any>) {
+        if (payloads.isEmpty() || payloads.any { it !is PortraitUpdate }) {
+            onBindViewHolder(holder, position)
+        } else if (holder is ViewHolder) {
+            val side = if (dataArray[position]["isBot"] == true) PortraitUpdate.COMPANION else PortraitUpdate.USER
+            if (side in payloads) holder.refreshPortrait()
         }
     }
 
@@ -2354,9 +2374,7 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
             bubbleName?.visibility = View.GONE
 
             icon.visibility = if (showPortrait) View.VISIBLE else View.GONE
-            if (showPortrait) {
-                if (isBot) displayAvatar() else displayUserAvatar()
-            }
+            refreshPortrait()
 
             updateSpeakerPlacement(placeOnStart)
             updateIdentityGeometry(
@@ -3128,6 +3146,12 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
             return ChatSpeakerNames.companionName(context, chatMessage, companionLabel)
         }
 
+        fun refreshPortrait() {
+            if (!boundShowsPortrait) return
+            icon.contentDescription = null
+            if (boundIsBot) displayAvatar() else displayUserAvatar()
+        }
+
         /** Assistant-side precedence (profile-images-plan.md): Companion
          *  picture (shaped) -> existing per-chat avatar via the legacy
          *  resolver -> built-in glyph. When a Companion picture is present it
@@ -3149,8 +3173,10 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
             if (file != null && file.exists()) useFullPortraitSlot()
             // Reset the pending image request even when falling back to a glyph.
             ProfileImageBinder.bind(context, icon, file, companionImageShape) {
-                icon.background = iconInitialBackground
-                displayLegacyOrBuiltinAvatar()
+                if (companionResolved) {
+                    icon.background = iconInitialBackground
+                    displayLegacyOrBuiltinAvatar()
+                }
             }
         }
 
@@ -3196,7 +3222,9 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
          *  recycled user row can't keep a stale photo or accent tint. */
         private fun displayUserAvatar() {
             val file = userImageFile
-            if (file != null && file.exists()) {
+            if (!userResolved) {
+                ProfileImageBinder.bind(context, icon, null, userImageShape) { }
+            } else if (file != null && file.exists()) {
                 useFullPortraitSlot()
                 ProfileImageBinder.bind(context, icon, file, userImageShape) {
                     // Only reachable if the file vanished between resolve and load.
@@ -3206,10 +3234,11 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
                     icon.setImageResource(R.drawable.ic_user)
                 }
             } else {
-                restorePortraitGlyphSlot()
-                icon.background = iconInitialBackground
-                icon.imageTintList = null
-                icon.setImageResource(R.drawable.ic_user)
+                ProfileImageBinder.bind(context, icon, null, userImageShape) {
+                    restorePortraitGlyphSlot()
+                    icon.background = iconInitialBackground
+                    icon.setImageResource(R.drawable.ic_user)
+                }
             }
         }
 

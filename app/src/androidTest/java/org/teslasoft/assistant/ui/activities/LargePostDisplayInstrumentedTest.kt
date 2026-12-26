@@ -1,5 +1,15 @@
 package org.teslasoft.assistant.ui.activities
 
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.drawable.BitmapDrawable
+import android.widget.ImageView
+import androidx.test.runner.lifecycle.ActivityLifecycleCallback
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
+import org.teslasoft.assistant.preferences.GlobalPreferences
+import org.teslasoft.assistant.preferences.chatsearch.SearchTargetResolver
+import org.teslasoft.assistant.preferences.profileimages.ProfileImageStore
 import android.content.Context
 import android.content.Intent
 import android.graphics.Rect
@@ -90,6 +100,118 @@ class LargePostDisplayInstrumentedTest {
             assertEquals(post.bot, row["isBot"])
             assertTrue("text changed in row $index", post.text == row["message"])
         }
+    }
+
+    @Test fun firstDrawUsesTheRequestedRowsAndOnlyResolvedPortraits() {
+        ApiEndpointPreferences.getApiEndpointPreferences(app).setApiEndpoint(app,
+            ApiEndpointObject("Display test", "https://fixture.invalid/v1", "synthetic", id = endpoint))
+        val global = GlobalPreferences.getPreferences(app)
+        val previousUser = global.getDefaultUserImageRef()
+        val previousBot = global.getGlobalDefaultImageRef()
+        val prefs = Preferences.getPreferences(app, "")
+        val showImages = prefs.getShowChatProfileImages()
+        val store = ProfileImageStore.getInstance(app)
+        val images = mutableListOf<ProfileImageStore.ImportedImage>()
+        fun portrait(color: Int): String {
+            val bitmap = Bitmap.createBitmap(512, 512, Bitmap.Config.ARGB_8888)
+            bitmap.eraseColor(color)
+            val bytes = java.io.ByteArrayOutputStream()
+            check(bitmap.compress(Bitmap.CompressFormat.JPEG, 92, bytes))
+            return checkNotNull(store.importEncodedImage(bytes.toByteArray())).also { images.add(it) }.hash
+        }
+        try {
+            prefs.setShowChatProfileImages(true)
+            global.setDefaultUserImageRef(portrait(Color.MAGENTA))
+            global.setGlobalDefaultImageRef(portrait(Color.GREEN))
+            val posts = List(72) { Post("Turn $it. A walk around the lake.", it % 2 == 1) }
+            val ordinary = save(posts)
+            inspectOpening(ordinary)
+            inspectOpening(ordinary, target = 34)
+            inspectOpening(save(posts.dropLast(1) + Post("Tall last reply. ".repeat(500), true)), tall = true)
+            global.setDefaultUserImageRef("")
+            global.setGlobalDefaultImageRef("")
+            inspectOpening(save(posts.take(2)), defaults = true)
+        } finally {
+            global.setDefaultUserImageRef(previousUser)
+            global.setGlobalDefaultImageRef(previousBot)
+            prefs.setShowChatProfileImages(showImages)
+            images.forEach { store.removeRestoredImage(it.hash, it.fileWasNew, it.catalogWasNew) }
+        }
+    }
+
+    // ActivityScenario.onActivity can already be too late. Install the observer
+    // during creation and keep evidence of every wrong draw even if it recovers.
+    private fun inspectOpening(chat: Chat, target: Int? = null, defaults: Boolean = false, tall: Boolean = false) {
+        val intent = Intent(app, ChatActivity::class.java)
+            .putExtra("chatId", chat.id).putExtra("name", "Display test")
+        if (target != null) intent.putExtra(SearchTargetResolver.EXTRA_MESSAGE_ID, chat.posts[target].id)
+        val errors = mutableSetOf<String>()
+        val seen = mutableSetOf<Boolean>()
+        var frames = 0
+        val callback = ActivityLifecycleCallback { activity, stage ->
+            if (stage == Stage.CREATED && activity is ChatActivity && activity.intent.getStringExtra("chatId") == chat.id) {
+                activity.window.decorView.viewTreeObserver.addOnDrawListener {
+                    val list = activity.findViewById<RecyclerView>(R.id.messages) ?: return@addOnDrawListener
+                    if (!list.isShown || list.childCount == 0) return@addOnDrawListener
+                    val manager = list.layoutManager as LinearLayoutManager
+                    val first = manager.findFirstVisibleItemPosition()
+                    val last = manager.findLastVisibleItemPosition()
+                    frames++
+                    val correct = when {
+                        target != null -> target in first..last
+                        defaults -> first == 0 && manager.findViewByPosition(0)?.let {
+                            manager.getDecoratedTop(it) == list.paddingTop
+                        } == true
+                        else -> last == chat.posts.lastIndex &&
+                            manager.findViewByPosition(last)?.bottom == list.height - list.paddingBottom
+                    }
+                    if (!correct) {
+                        errors += "draw $frames showed $first..$last at bottom " +
+                            "${manager.findViewByPosition(last)?.bottom} of ${list.height - list.paddingBottom}"
+                    }
+                    for (index in first.coerceAtLeast(0)..last) {
+                        val row = manager.findViewByPosition(index) ?: continue
+                        val icon = row.findViewById<ImageView>(R.id.icon)
+                        if (!icon.isShown || icon.drawable == null) continue
+                        val bot = chat.posts[index].bot
+                        val bitmap = (icon.drawable as? BitmapDrawable)?.bitmap
+                        if (defaults) {
+                            if (bitmap != null) errors += "unexpected photo at $index"
+                        } else {
+                            val pixel = bitmap?.getPixel(bitmap.width / 2, bitmap.height / 2)
+                            if (pixel == null || (Color.green(pixel) > 128) != bot ||
+                                (Color.red(pixel) > 128) == bot || (Color.blue(pixel) > 128) == bot
+                            ) errors += "wrong portrait at $index on draw $frames"
+                        }
+                        seen += bot
+                    }
+                }
+            }
+        }
+        val monitor = ActivityLifecycleMonitorRegistry.getInstance()
+        instrumentation.runOnMainSync { monitor.addLifecycleCallback(callback) }
+        try {
+            ActivityScenario.launch<ChatActivity>(intent).use { scenario ->
+                awaitTranscript(scenario, chat)
+                val deadline = SystemClock.elapsedRealtime() + 15_000
+                var done = false
+                do {
+                    scenario.onActivity {
+                        done = seen.contains(true) && (tall || seen.contains(false))
+                    }
+                    if (!done) Thread.sleep(30)
+                } while (!done && SystemClock.elapsedRealtime() < deadline)
+                instrumentation.waitForIdleSync()
+                scenario.onActivity {
+                    assertTrue("Expected portraits missing in $frames draws, saw $seen", done)
+                    assertTrue(errors.joinToString(), errors.isEmpty())
+                    verifyRows(chat, it.messages)
+                }
+            }
+        } finally {
+            instrumentation.runOnMainSync { monitor.removeLifecycleCallback(callback) }
+        }
+        verifyStored(chat)
     }
 
     @Test fun nearLimitPostsAndEquivalentShortRowsSurviveSwitchAndReopen() {
