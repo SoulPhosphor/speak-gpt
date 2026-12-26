@@ -3,7 +3,18 @@ package org.teslasoft.assistant.ui.activities
 import android.content.Context
 import android.content.Intent
 import android.graphics.Rect
+import android.os.Debug
+import android.os.Handler
+import android.os.Looper
 import android.os.Bundle
+import android.view.View
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import org.teslasoft.assistant.conversation.ConversationMode
+import org.teslasoft.assistant.preferences.chatnavigation.ChatNavigationRepository
+import org.teslasoft.assistant.preferences.chatnavigation.ChatNavigationResult
 import android.os.SystemClock
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
@@ -25,7 +36,6 @@ import org.teslasoft.assistant.preferences.ChatPreferences
 import org.teslasoft.assistant.preferences.ChatStorageHealth
 import org.teslasoft.assistant.preferences.MessageIdentity
 import org.teslasoft.assistant.preferences.Preferences
-import org.teslasoft.assistant.preferences.SecurePrefs
 import org.teslasoft.assistant.preferences.damaged.DamagedChatOperation
 import org.teslasoft.assistant.preferences.dto.ApiEndpointObject
 import org.teslasoft.assistant.util.MessageLengthLimit
@@ -37,17 +47,21 @@ class LargePostDisplayInstrumentedTest {
     private val app: Context = instrumentation.targetContext.applicationContext
     private val storage = ChatPreferences.getChatPreferences()
     private val endpoint = UUID.randomUUID().toString()
+    private val listed = mutableSetOf<String>()
     private val chats = mutableListOf<String>()
 
     private data class Post(val text: String, val bot: Boolean, val id: String = UUID.randomUUID().toString())
     private data class Chat(val id: String, val posts: List<Post>)
 
     @After fun cleanUp() {
-        for (id in chats) {
-            SecurePrefs.get(app, "chat_$id").edit().clear().commit()
-            SecurePrefs.get(app, "settings.$id").edit().clear().commit()
+        try {
+            if (listed.isNotEmpty()) {
+                check(ChatNavigationRepository.get(app).removeChatMetadataBatch(listed) is ChatNavigationResult.Success)
+            }
+            chats.map { storage.cleanupDeletedChatData(app, it) }.also { check(it.all { ok -> ok }) }
+        } finally {
+            ApiEndpointPreferences.getApiEndpointPreferences(app).deleteApiEndpoint(app, endpoint)
         }
-        ApiEndpointPreferences.getApiEndpointPreferences(app).deleteApiEndpoint(app, endpoint)
     }
 
     private fun save(posts: List<Post>): Chat {
@@ -90,13 +104,15 @@ class LargePostDisplayInstrumentedTest {
         val single = save(listOf(Post(text, false)))
         val many = save(pieces.map { Post(it, false) })
         val reply = save(listOf(Post(text, true)))
-        visit(control, "control")
+        visit(control, "cold_control")
+        visit(control, "warm_control")
         visit(single, "single")
         visit(many, "many")
         visit(reply, "reply")
-        visit(single, "single_reopen")
         visit(many, "many_reopen")
+        visit(single, "single_reopen")
         visit(reply, "reply_reopen")
+        visit(control, "control_reopen")
         listOf(control, single, many, reply).forEach(::verifyStored)
     }
 
@@ -110,8 +126,23 @@ class LargePostDisplayInstrumentedTest {
         Runtime.getRuntime().gc()
         val baseline = usedHeap()
         val peak = AtomicLong(baseline)
+        val nativeStart = Debug.getNativeHeapAllocatedSize()
+        val nativePeak = AtomicLong(nativeStart)
+        val main = Handler(Looper.getMainLooper())
+        val pending = AtomicLong()
+        val maxDelay = AtomicLong()
         val sampler = Executors.newSingleThreadScheduledExecutor()
-        sampler.scheduleAtFixedRate({ peak.set(maxOf(peak.get(), usedHeap())) }, 0, 20, TimeUnit.MILLISECONDS)
+        sampler.scheduleAtFixedRate({
+            peak.set(maxOf(peak.get(), usedHeap()))
+            nativePeak.set(maxOf(nativePeak.get(), Debug.getNativeHeapAllocatedSize()))
+            val now = SystemClock.uptimeMillis()
+            if (pending.compareAndSet(0, now)) {
+                main.post {
+                    maxDelay.set(maxOf(maxDelay.get(), SystemClock.uptimeMillis() - now))
+                    pending.set(0)
+                }
+            }
+        }, 0, 20, TimeUnit.MILLISECONDS)
         val start = SystemClock.elapsedRealtime()
         val ready: Long
         val scrolled: Long
@@ -119,20 +150,27 @@ class LargePostDisplayInstrumentedTest {
             ActivityScenario.launch<ChatActivity>(intent).use { scenario ->
                 awaitTranscript(scenario, chat)
                 ready = SystemClock.elapsedRealtime()
-                scenario.onActivity { verifyRows(chat, it.messages) }
+                scenario.onActivity {
+                    verifyRows(chat, it.messages)
+                    checkEdge(it, chat, atEnd = true)
+                }
                 scrollAndCheck(scenario, chat, atEnd = false)
+                if (chat.posts.size > 2) checkMiddle(scenario, chat)
                 scrollAndCheck(scenario, chat, atEnd = true)
                 scrolled = SystemClock.elapsedRealtime()
             }
         } finally {
             sampler.shutdownNow()
+            check(sampler.awaitTermination(5, TimeUnit.SECONDS))
         }
         instrumentation.waitForIdleSync()
         Runtime.getRuntime().gc()
         instrumentation.sendStatus(0, Bundle().apply {
-            putString("display_$label", "readyMs=${ready - start} scrollAndCheckMs=${scrolled - ready} " +
-                "peakDeltaBytes=${peak.get() - baseline} afterCloseDeltaBytes=${usedHeap() - baseline}")
+            putString("display_$label", "readyMs=${ready - start} navigationChecksMs=${scrolled - ready} " +
+                "maxMainDelayMs=${maxDelay.get()} sampledNativeDeltaBytes=${nativePeak.get() - nativeStart} " +
+                "sampledJavaDeltaBytes=${peak.get() - baseline} afterCloseDeltaBytes=${usedHeap() - baseline}")
         })
+        assertTrue("$label main queue stalled for ${maxDelay.get()} ms", maxDelay.get() < 5_000)
         verifyStored(chat)
     }
 
@@ -157,25 +195,137 @@ class LargePostDisplayInstrumentedTest {
     private fun scrollAndCheck(scenario: ActivityScenario<ChatActivity>, chat: Chat, atEnd: Boolean) {
         scenario.onActivity {
             val list = it.findViewById<RecyclerView>(R.id.messages)
-            list.scrollBy(0, if (atEnd) Int.MAX_VALUE / 4 else -Int.MAX_VALUE / 4)
+            val manager = list.layoutManager as LinearLayoutManager
+            val index = if (atEnd) chat.posts.lastIndex else 0
+            manager.scrollToPositionWithOffset(index, 0)
+        }
+        instrumentation.waitForIdleSync()
+        if (atEnd) {
+            scenario.onActivity {
+                val list = it.findViewById<RecyclerView>(R.id.messages)
+                val last = checkNotNull(list.findViewHolderForAdapterPosition(chat.posts.lastIndex))
+                val overflow = last.itemView.bottom - (list.height - list.paddingBottom)
+                if (overflow > 0) list.scrollBy(0, overflow)
+            }
+            instrumentation.waitForIdleSync()
+        }
+        scenario.onActivity { checkEdge(it, chat, atEnd) }
+    }
+
+    private fun checkEdge(activity: ChatActivity, chat: Chat, atEnd: Boolean) {
+        val list = activity.findViewById<RecyclerView>(R.id.messages)
+        val index = if (atEnd) chat.posts.lastIndex else 0
+        val row = checkNotNull(list.findViewHolderForAdapterPosition(index)).itemView
+        val body = row.findViewById<TextView>(R.id.message)
+        // Portrait wrapping may add bidi isolates around this single paragraph.
+        val display = body.text.toString().trim('\u2066', '\u2067', '\u2069')
+        assertTrue("display changed in row $index", display == chat.posts[index].text)
+        val bounds = Rect()
+        assertTrue("message is off screen", body.getLocalVisibleRect(bounds))
+        val layout = checkNotNull(body.layout)
+        val line = if (atEnd) layout.lineCount - 1 else 0
+        val y = body.totalPaddingTop + layout.getLineBaseline(line) - body.scrollY
+        assertTrue("line $line at $y outside $bounds", y in bounds.top until bounds.bottom)
+        assertEquals(body.text.length, layout.getLineEnd(layout.lineCount - 1))
+        assertEquals(0, layout.getEllipsisCount(line))
+    }
+
+    private fun checkMiddle(scenario: ActivityScenario<ChatActivity>, chat: Chat) {
+        val index = chat.posts.size / 2
+        scenario.onActivity {
+            val list = it.findViewById<RecyclerView>(R.id.messages)
+            (list.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(index, 0)
         }
         instrumentation.waitForIdleSync()
         scenario.onActivity {
             val list = it.findViewById<RecyclerView>(R.id.messages)
-            val index = if (atEnd) chat.posts.lastIndex else 0
             val row = checkNotNull(list.findViewHolderForAdapterPosition(index)).itemView
             val body = row.findViewById<TextView>(R.id.message)
-            // Portrait wrapping may add bidi isolates around this single paragraph.
-            val display = body.text.toString().trim('\u2066', '\u2067', '\u2069')
-            assertTrue("display changed in row $index", display == chat.posts[index].text)
-            val bounds = Rect()
-            assertTrue("message is off screen", body.getLocalVisibleRect(bounds))
-            val layout = checkNotNull(body.layout)
-            val line = if (atEnd) layout.lineCount - 1 else 0
-            val y = body.totalPaddingTop + layout.getLineBaseline(line) - body.scrollY
-            assertTrue("line $line at $y outside $bounds", y in bounds.top until bounds.bottom)
-            assertEquals(body.text.length, layout.getLineEnd(layout.lineCount - 1))
-            assertEquals(0, layout.getEllipsisCount(line))
+            assertTrue(body.getLocalVisibleRect(Rect()))
+            val rendered = body.text.toString().filterNot { c -> c in '\u2066'..'\u2069' }
+            val post = chat.posts[index]
+            if (post.bot) {
+                val spans = body.text as android.text.Spanned
+                assertTrue(rendered.startsWith("Lantern heading"))
+                assertTrue(rendered.contains("answer()"))
+                assertTrue(rendered.trimEnd().endsWith("End of reply."))
+                assertTrue(spans.getSpans(0, spans.length, android.text.style.ClickableSpan::class.java).isNotEmpty())
+                assertTrue(spans.getSpans(0, spans.length, android.text.style.ImageSpan::class.java).isNotEmpty())
+            } else {
+                assertTrue("wrong recycled body at $index", rendered == post.text)
+            }
+            assertTrue(body.isTextSelectable)
+            val before = row.top
+            list.scrollBy(0, list.height / 3)
+            assertTrue("middle row did not scroll", row.top < before)
         }
+        instrumentation.waitForIdleSync()
+    }
+
+    @Test fun boundaryAndFormattedPostsRecycleBetweenShortTurns() {
+        ApiEndpointPreferences.getApiEndpointPreferences(app).setApiEndpoint(app,
+            ApiEndpointObject("Display test", "https://fixture.invalid/v1", "synthetic", id = endpoint))
+        val limit = MessageLengthLimit.MAX_CHARACTERS
+        val prefix = "Opening 🌙 你好 مرحبا שלום\n"
+        val user = prefix + "lake ".repeat(limit / 5).take(limit - MessageLengthLimit.characterCount(prefix) - 2) + "🌙終"
+        assertEquals(limit, MessageLengthLimit.characterCount(user))
+        val header = "# Lantern heading\n\n**Bold** and [link](https://fixture.invalid)\n\n" +
+            "- first\n- second\n\n```\nanswer()\n```\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n\n"
+        val reply = header + ("The lantern on the lake. ".repeat(8) + "\n").repeat(980) + "\nEnd of reply."
+        assertTrue(MessageLengthLimit.characterCount(reply) in 195_000..limit)
+        val mixed = save(listOf(Post("Question.", false), Post(reply, true), Post("Last turn.", false)))
+        val boundary = save(listOf(Post("A short reply.", true), Post(user, false), Post("Answer.", true)))
+        visit(mixed, "markdown")
+        visit(boundary, "unicode")
+        visit(mixed, "markdown_reopen")
+        switchFromDrawer(boundary, mixed)
+    }
+
+    private fun switchFromDrawer(from: Chat, to: Chat) {
+        fun title(chat: Chat) = "Post " + chat.id.take(8)
+        for (chat in listOf(from, to)) {
+            val rows = storage.getChatByIdResult(app, chat.id, DamagedChatOperation.OPENING_A_CHAT)
+            assertEquals(ChatStorageHealth.ReadState.OK, rows.state)
+            check(storage.commitPendingConversation(app, chat.id, title(chat), ConversationMode.CHAT, rows.messages).succeeded)
+            listed += chat.id
+        }
+        assertEquals(ChatStorageHealth.ReadState.OK, storage.getChatListResult(app, includeFirstMessage = true).state)
+        val intent = Intent(app, ChatActivity::class.java).putExtra("chatId", from.id).putExtra("name", title(from))
+        ActivityScenario.launch<ChatActivity>(intent).use { scenario ->
+            awaitTranscript(scenario, from)
+            val monitor = instrumentation.addMonitor(ChatActivity::class.java.name, null, false)
+            try {
+                scenario.onActivity { it.findViewById<View>(R.id.btn_back).performClick() }
+                val device = UiDevice.getInstance(instrumentation)
+                val target = checkNotNull(device.wait(Until.findObject(By.text(title(to))), 15_000))
+                target.click()
+                val next = checkNotNull(instrumentation.waitForMonitorWithTimeout(monitor, 20_000)) as ChatActivity
+                try {
+                    val deadline = SystemClock.elapsedRealtime() + 20_000
+                    var ready = false
+                    while (!ready && SystemClock.elapsedRealtime() < deadline) {
+                        instrumentation.runOnMainSync {
+                            val list = next.findViewById<RecyclerView>(R.id.messages)
+                            ready = list?.adapter?.itemCount == to.posts.size && list.childCount > 0 && list.isShown
+                        }
+                        if (!ready) Thread.sleep(50)
+                    }
+                    assertTrue("drawer destination did not open", ready)
+                    instrumentation.waitForIdleSync()
+                    instrumentation.runOnMainSync {
+                        assertEquals(to.id, next.chatId)
+                        verifyRows(to, next.messages)
+                        checkEdge(next, to, atEnd = true)
+                    }
+                } finally {
+                    instrumentation.runOnMainSync { next.finish() }
+                    instrumentation.waitForIdleSync()
+                }
+            } finally {
+                instrumentation.removeMonitor(monitor)
+            }
+        }
+        verifyStored(from)
+        verifyStored(to)
     }
 }
