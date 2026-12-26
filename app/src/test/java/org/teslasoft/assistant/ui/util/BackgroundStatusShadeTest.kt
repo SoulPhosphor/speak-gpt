@@ -10,12 +10,14 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.ConscryptMode
 import org.teslasoft.assistant.preferences.Preferences
 import org.teslasoft.assistant.preferences.memory.archivist.Archivist
 import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], application = android.app.Application::class)
+@Config(manifest = Config.NONE, sdk = [28], application = android.app.Application::class)
+@ConscryptMode(ConscryptMode.Mode.OFF)
 class BackgroundStatusShadeTest {
 
     private lateinit var context: Context
