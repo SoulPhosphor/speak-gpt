@@ -14,7 +14,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: 25e9ef791c360a9c921a5f72fedbcf6a18ed7caf
+          ref: 364e453d9ed18087a33a0b054abfdd6453a6971f
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: candidate
-          ref: 9b75f3a62b504b03d31e46957f6254534665d084
+          ref: 0b6da52d2fbd43cb9d357b9bf296ef136193da16
           sparse-checkout: |
             app/src/main/java/org/teslasoft/assistant/ui
             app/src/androidTest/java/org/teslasoft/assistant/ui/activities

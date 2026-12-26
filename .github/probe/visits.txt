@@ -27,7 +27,7 @@
         }
         val chat=save(posts)
         val data=storage.getChatByIdResult(app,chat.id,DamagedChatOperation.OPENING_A_CHAT)
-        check(storage.commitPendingConversation(app,chat.id,"Probe",ConversationMode.CHAT,data.messages).succeeded)
+        check(storage.commitPendingConversation(app,chat.id,"Probe "+chat.id,ConversationMode.CHAT,data.messages).succeeded)
         prefs.setOpenLastUsedChatAtLaunch(mode!="blank")
         prefs.setLastUsedChatId(chat.id)
         Thread.sleep(400)
