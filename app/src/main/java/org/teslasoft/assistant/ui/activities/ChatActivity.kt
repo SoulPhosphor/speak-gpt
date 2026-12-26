@@ -1703,6 +1703,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         // removed, defaults changed) — re-resolve the icons and badge.
         if (chatStartupComplete && chatId != "") {
             refreshSummarizerIcons()
+            summarizerController?.currentOperationState()?.let { renderCompactionDialog(it) }
             refreshComposerTools()
             // Chat Settings may have turned the full-size highlight on or off.
             refreshPersistentIncludeControls()
@@ -3189,11 +3190,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         btnActiveProfile?.setOnClickListener { showActiveProfile() }
         summarizerErrorBadge = findViewById(R.id.summarizer_error_badge)
         summarizerOperationChip = findViewById(R.id.summarizer_operation_chip)
-        actionBar?.let { header ->
-            backgroundActivity = ChatBackgroundActivity(
-                this, findViewById(R.id.btn_background_activity), header
-            ).also { it.attach() }
-        }
+        findViewById<View>(R.id.btn_background_activity)?.visibility = View.GONE
         ConversationIndexingIcon(this, findViewById(R.id.btn_conversation_indexing)).attach()
         summarizerOperationSpinner = findViewById(R.id.summarizer_operation_spinner)
         summarizerOperationSuccess = findViewById(R.id.summarizer_operation_success)
@@ -5226,22 +5223,29 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         }
     }
 
+    internal fun activeChatId(): String = chatId
+
     /**
-     * Compact shows its progress in a dialog (owner ruling, Oct 4 2026): a
-     * spinner, the status text and a single Cancel, which stops compacting
-     * and keeps nothing from the run. On success the spinner goes away, the
-     * text reads "Compaction complete!" and the buttons become Cancel and
-     * Okay: Cancel puts the chat back exactly as it was before compacting,
-     * Okay keeps the compaction. A failure closes the dialog; it is recorded
-     * in Summarizer Errors like every other summarizer failure. True when
-     * [state] belongs to Compact.
+     * Compact shows its live progress and completion in the app-wide
+     * [org.teslasoft.assistant.ui.util.BackgroundStatusShade] so the user can
+     * keep chatting, open Quick Settings, or browse other screens. A compaction
+     * failure while this chat is in front still opens the detailed error box.
      */
     private fun renderCompactionDialog(
         state: org.teslasoft.assistant.util.summarizer.SummarizerController.OperationState
     ): Boolean {
-        val handled = compactionProgressDialog.render(state)
-        if (handled && !projectionStatusVisible) summarizerOperationChip?.visibility = View.GONE
-        return handled
+        if (org.teslasoft.assistant.util.summarizer.SummarizerController.kindOf(state) !=
+            org.teslasoft.assistant.util.summarizer.SummarizerController.OperationKind.COMPACTING
+        ) return false
+        if (!projectionStatusVisible) summarizerOperationChip?.visibility = View.GONE
+        if (state is org.teslasoft.assistant.util.summarizer.SummarizerController.OperationState.Failed &&
+            !isFinishing && !isDestroyed &&
+            lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+        ) {
+            summarizerController?.dismissFailedProgress()
+            showCompactionFailure(state)
+        }
+        return true
     }
 
     /**

@@ -112,6 +112,8 @@ class MainApplication : Application() {
 
         // Conversation index notices appear on the screen in front (Step 11).
         org.teslasoft.assistant.ui.conversationindex.ConversationIndexNotices.register(this)
+        // App-wide collapsible status shade for Compaction, Summarizing, and Memory Scanner.
+        org.teslasoft.assistant.ui.util.BackgroundStatusShade.register(this)
         // Conversation indexing continues after the app is closed (Step 13).
         org.teslasoft.assistant.service.AppBackgroundIndexing.register(this)
         // Whether one of the app's screens is in front (a hands-free Hang Up shows its chat then).

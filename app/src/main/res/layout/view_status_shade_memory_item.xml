@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Memory Scanner section inside the app-wide status shade. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:id="@+id/status_shade_header"
+        style="@style/Widget.App.StatusShade.HeaderRow">
+
+        <TextView
+            android:id="@+id/memory_shade_title"
+            style="@style/Widget.App.StatusShade.Title"
+            android:text="@string/status_shade_memory_scanner_title" />
+
+        <TextView
+            android:id="@+id/memory_shade_percent"
+            style="@style/Widget.App.StatusShade.Percent" />
+
+        <ImageButton
+            android:id="@+id/status_shade_chevron"
+            style="@style/Widget.App.StatusShade.Chevron"
+            android:contentDescription="@string/status_shade_toggle_desc" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/status_shade_body"
+        style="@style/Widget.App.StatusShade.Body">
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/memory_shade_progress"
+            style="@style/Widget.App.ProgressDialog.Bar" />
+
+        <TextView
+            android:id="@+id/memory_shade_chat"
+            style="@style/Widget.App.ProgressDialog.Status"
+            android:layout_marginTop="@dimen/progress_dialog_status_gap" />
+
+        <TextView
+            android:id="@+id/memory_shade_model"
+            style="@style/Widget.App.ProgressDialog.Model" />
+
+        <LinearLayout
+            android:id="@+id/status_shade_actions"
+            style="@style/Widget.App.StatusShade.Actions">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/memory_shade_cancel"
+                style="@style/Widget.App.StatusShade.ActionDestructive"
+                android:text="@string/btn_cancel" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/memory_shade_toggle"
+                style="@style/Widget.App.StatusShade.ActionPrimary"
+                android:text="@string/memory_scan_pause" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

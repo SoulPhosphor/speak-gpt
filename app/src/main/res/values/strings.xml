@@ -3970,6 +3970,21 @@
     <string name="summarizer_progress_generating_tags">Generating Outline Tags</string>
     <string name="summarizer_progress_total_time">Total Elapsed Time: %1$s</string>
     <string name="compaction_dialog_percent">%1$d%%</string>
+    <string name="summarizer_status_shade_starts_expanded_toggle">Compaction &amp; Summarizing Status Starts Expanded</string>
+    <string name="summarizer_status_shade_starts_expanded_hint">Show full progress details when compaction or summarizing begins. Collapsing or expanding is remembered within the same chat.</string>
+    <string name="status_shade_summarizing_title">Summarizing Conversation</string>
+    <string name="status_shade_summarizing_complete">Summary complete!</string>
+    <string name="status_shade_compaction_failed">Compaction failed</string>
+    <string name="status_shade_summarizing_failed">Summarizing failed</string>
+    <string name="status_shade_memory_scanner_title">Memory Scanner</string>
+    <string name="status_shade_memory_scanner_paused">Memory Scanner Paused</string>
+    <string name="status_shade_memory_scanner_chat">Scanning: %1$s</string>
+    <string name="status_shade_memory_scanner_preparing">Preparing conversations</string>
+    <string name="status_shade_memory_scanner_model">Using Scanner Model: %1$s</string>
+    <string name="status_shade_chat_label">Chat: %1$s</string>
+    <string name="status_shade_toggle_desc">Expand or collapse status</string>
+    <string name="discard_older_memory_run_title">Discard Older Memory Run?</string>
+    <string name="discard_older_memory_run_msg">You previously paused another memory run. Starting a new one will discard its partial work. This cannot be undone.</string>
     <!-- Compact error box (owner-approved wording, Oct 4 2026). -->
     <string name="compaction_err_model_missing_title">Summary Model Configuration Needed</string>
     <string name="compaction_err_model_missing">Summary Model configuration is missing or incomplete. Check the model, endpoint, and routing in Summarizer Settings.</string>

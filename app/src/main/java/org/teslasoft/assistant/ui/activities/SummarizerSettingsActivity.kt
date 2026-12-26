@@ -196,6 +196,13 @@ class SummarizerSettingsActivity : SettingsPageActivity() {
             preferences?.setSummarizerOnForNewChats(checked)
         }
 
+        findViewById<MaterialSwitch>(R.id.switch_status_shade_starts_expanded)?.apply {
+            isChecked = preferences?.getStatusShadeStartsExpanded() ?: true
+            setOnCheckedChangeListener { _, checked ->
+                preferences?.setStatusShadeStartsExpanded(checked)
+            }
+        }
+
         findViewById<MaterialSwitch>(R.id.switch_summarizer_always_resummarize)?.apply {
             isChecked = preferences?.getSummarizerAlwaysResummarize() ?: true
             setOnCheckedChangeListener { _, checked ->

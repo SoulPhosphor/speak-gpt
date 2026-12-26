@@ -49,7 +49,12 @@ import org.teslasoft.assistant.util.summarizer.SummarizerController
 import org.teslasoft.assistant.util.summarizer.SummarizerControllerRegistry
 import org.teslasoft.assistant.util.summarizer.SummarizerOperationMessages
 import org.teslasoft.assistant.util.summarizer.SummarizerReviewGate
+import androidx.activity.result.contract.ActivityResultContracts
+import org.teslasoft.assistant.preferences.dto.CompanionPromptVariant
+import org.teslasoft.assistant.ui.widgets.AppDropdown
 import org.teslasoft.assistant.util.summarizer.CompactionVersions
+import org.teslasoft.assistant.util.summarizer.SummarizerPromptSession
+import org.teslasoft.assistant.util.summarizer.SummarizerPromptSets
 import org.teslasoft.assistant.ui.util.PromptTabBackground
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.color.MaterialColors
@@ -131,6 +136,18 @@ class ConversationSummaryActivity : FragmentActivity(), ConversationPreviewSheet
     private var versionFrame: View? = null
     private var btnVersionMenu: ImageButton? = null
     private var btnRecompactFromScratch: MaterialButton? = null
+    private var textPrompt: TextView? = null
+    private var promptVariants: List<CompanionPromptVariant> = emptyList()
+    private val promptsLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            reloadPrompts()
+            val savedId = result.data?.getStringExtra(SummarizerPromptsActivity.RESULT_PROMPT_ID)
+                ?.takeIf { id -> result.resultCode == RESULT_OK && promptVariants.any { it.id == id } }
+            if (savedId != null) {
+                SummarizerPromptSession.choose(chatId, promptKind(), savedId)
+            }
+            refreshPromptDropdown()
+        }
     private var versionState = CompactionVersions.EMPTY
     /** The tab on screen; the version in use is versionState.activeIndex. */
     private var shownIndex = -1
@@ -260,9 +277,71 @@ class ConversationSummaryActivity : FragmentActivity(), ConversationPreviewSheet
             }
         })
 
+        textPrompt = findViewById(R.id.text_condensed_prompt)
+        findViewById<TextView>(R.id.label_condensed_prompt)?.setText(
+            if (mode == Mode.COMPACTION) R.string.summarizer_prompt_kind_compaction
+            else R.string.summarizer_prompt_kind_summary
+        )
+        textPrompt?.setOnClickListener { view -> (view as? TextView)?.let { showPromptPicker(it) } }
+        findViewById<View>(R.id.btn_condensed_prompt_gear)?.setOnClickListener {
+            promptsLauncher.launch(
+                SummarizerPromptsActivity.createPickerIntent(this, promptKind(), selectedPromptId())
+            )
+        }
+        reloadPrompts()
+        refreshPromptDropdown()
+
         refreshToggle()
         renderOperation(SummarizerControllerRegistry.operationState(chatId))
         SummarizerControllerRegistry.addAppListener(operationListener)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        reloadPrompts()
+        refreshPromptDropdown()
+    }
+
+    private fun promptKind(): SummarizerPromptSets.Kind =
+        if (mode == Mode.COMPACTION) SummarizerPromptSets.Kind.COMPACTION
+        else SummarizerPromptSets.Kind.SUMMARY
+
+    private fun reloadPrompts() {
+        val prefs = preferences ?: return
+        promptVariants = SummarizerPromptSets.load(prefs, promptKind())
+    }
+
+    private fun selectedPromptId(): String? = promptVariants.getOrNull(
+        SummarizerPromptSets.selectedIndex(
+            promptVariants,
+            SummarizerPromptSession.chosenId(chatId, promptKind())
+        )
+    )?.id
+
+    private fun refreshPromptDropdown() {
+        val id = selectedPromptId()
+        val selected = promptVariants.firstOrNull { it.id == id } ?: promptVariants.firstOrNull()
+        textPrompt?.text = selected?.name.orEmpty()
+    }
+
+    private fun showPromptPicker(anchor: TextView) {
+        reloadPrompts()
+        val labels = promptVariants.map { it.name } + getString(R.string.chat_outline_new_prompt)
+        val currentId = selectedPromptId()
+        val currentIndex = promptVariants.indexOfFirst { it.id == currentId }.let {
+            if (it >= 0) it else 0
+        }
+        AppDropdown.show(anchor, labels, currentIndex) { picked ->
+            val variant = promptVariants.getOrNull(picked)
+            if (variant != null) {
+                SummarizerPromptSession.choose(chatId, promptKind(), variant.id)
+                refreshPromptDropdown()
+            } else {
+                promptsLauncher.launch(
+                    SummarizerPromptsActivity.createPickerIntent(this, promptKind(), null)
+                )
+            }
+        }
     }
 
     /** Closing here, not only in onDestroy, lets the chat screen's onResume

@@ -236,14 +236,25 @@ class SummarizerPromptsActivity : SettingsPageActivity() {
             .putExtra(EXTRA_PROMPT_ID, promptId)
 
         /**
+         * Opens the [kind] prompts on [promptId], or on a new empty prompt
+         * when [promptId] is null. Save returns to the caller with
+         * [RESULT_PROMPT_ID].
+         */
+        fun createPickerIntent(
+            context: Context,
+            kind: SummarizerPromptSets.Kind,
+            promptId: String?
+        ): Intent = createIntent(context, kind, promptId)
+            .putExtra(EXTRA_NEW_PROMPT, promptId == null)
+            .putExtra(EXTRA_RETURN_ON_SAVE, true)
+
+        /**
          * Chat Outline's gear: opens the outline prompts on [promptId], or on a
          * new empty prompt when [promptId] is null. Save returns to the caller
          * with [RESULT_PROMPT_ID].
          */
         fun createOutlineIntent(context: Context, promptId: String?): Intent =
-            createIntent(context, SummarizerPromptSets.Kind.CHAT_OUTLINE, promptId)
-                .putExtra(EXTRA_NEW_PROMPT, promptId == null)
-                .putExtra(EXTRA_RETURN_ON_SAVE, true)
+            createPickerIntent(context, SummarizerPromptSets.Kind.CHAT_OUTLINE, promptId)
 
         private const val STATE_OPEN_KIND = "state_open_kind"
         private const val STATE_CHOSEN_KIND = "state_chosen_kind"

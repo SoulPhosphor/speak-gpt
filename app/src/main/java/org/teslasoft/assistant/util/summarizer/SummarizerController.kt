@@ -295,6 +295,10 @@ class SummarizerController(
         if (operationState is OperationState.Succeeded) setOperationState(OperationState.Idle)
     }
 
+    fun dismissFailedProgress() {
+        if (operationState is OperationState.Failed) setOperationState(OperationState.Idle)
+    }
+
     /** The compaction regeneration lock when the current run started. */
     private var runStartLock: Int? = null
 
@@ -985,10 +989,40 @@ class SummarizerController(
                 }
             }
         } catch (cancelled: CancellationException) {
-            // A cancelled compaction keeps nothing (owner rulings, Oct 4 and
-            // Nov 2 2026), including the regeneration lock.
-            withContext(NonCancellable) { restoreRunLock(prefs, startingLock) }
-            setOperationState(OperationState.Cancelled(OperationKind.COMPACTING, chatName, 0))
+            // Normal additive compaction saves any chunks already completed
+            // when cancelled; Recompact from scratch and Redo keep the prior
+            // compaction untouched so an incomplete replacement is never saved.
+            var savedPartial = 0
+            if (!fromScratch && redone == null && folded > operationStartFolded) {
+                withContext(NonCancellable) {
+                    val stillValid = chatIdProvider() == chatId &&
+                        stillCurrent() &&
+                        prefs.getSummarizerSummary() == startingSummary &&
+                        prefs.getSummarizerFoldedCount() == startingFolded &&
+                        prefs.getSummarizerProjectionVersion() == startingVersion
+                    if (stillValid) {
+                        val added = CompactionVersions.Version(folded, summary, operationStartFolded, baseSummary)
+                        val versions = CompactionVersions.afterCompaction(priorVersions, added)
+                        if (prefs.commitManualCompaction(
+                                summary, folded, false, folded,
+                                versionsJson = CompactionVersions.toJson(versions),
+                                regenerationLock = CompactionVersions.furthestCount(versions),
+                                runSaved = runToken(OperationKind.COMPACTING)
+                            )
+                        ) {
+                            savedPartial = folded - operationStartFolded
+                            notifyStateChanged()
+                        } else {
+                            restoreRunLock(prefs, startingLock)
+                        }
+                    } else {
+                        restoreRunLock(prefs, startingLock)
+                    }
+                }
+            } else {
+                withContext(NonCancellable) { restoreRunLock(prefs, startingLock) }
+            }
+            setOperationState(OperationState.Cancelled(OperationKind.COMPACTING, chatName, savedPartial))
             throw cancelled
         }
 
@@ -1112,8 +1146,17 @@ class SummarizerController(
 
         if (operationState !is OperationState.Running) {
             lastFailureCategory = null
+            val totalRequested = run {
+                val pendingRegen = sections.filter { it.awaitsRegeneration }
+                    .sumOf { it.messageIds.size }
+                val covered = SummarySections.coveredCount(sections, current)
+                val windowEdge = (current.size - snapshot.window.coerceAtLeast(1)).coerceAtLeast(0)
+                val remaining = (windowEdge - covered).coerceAtLeast(0)
+                val plannedNew = if (force) remaining else (remaining / BATCH_SIZE) * BATCH_SIZE
+                (pendingRegen + plannedNew).coerceAtLeast(owned.size)
+            }
             setOperationState(
-                OperationState.Running(OperationKind.SUMMARIZING, chatName, owned.size, 0)
+                OperationState.Running(OperationKind.SUMMARIZING, chatName, totalRequested, 0)
             )
         }
 
@@ -1199,12 +1242,14 @@ class SummarizerController(
         )
         val evidence = SummarizerDiagnostics.RequestEvidence()
         val privateValues = (owned + context).map { it.text } + listOf(body, runtime.endpoint.apiKey)
+        val onStage = requestProgress(runtime.model)
         val reply = try {
             withContext(Dispatchers.IO) {
                 summarizerCompletion(
                     runtime.prefs, runtime.endpoint, runtime.model, runtime.requestedProvider,
                     runtime.providerJson, UsageFunction.SUMMARIZING, evidence,
-                    listOf(ChatMessage(role = ChatRole.User, content = body))
+                    listOf(ChatMessage(role = ChatRole.User, content = body)),
+                    onProgress = onStage
                 )
             }
         } catch (e: CancellationException) {
@@ -1767,7 +1812,7 @@ class SummarizerController(
         terminalClearJob?.cancel()
         val now = SystemClock.elapsedRealtime()
         val state = when {
-            next is OperationState.Running && next.kind != OperationKind.SUMMARIZING -> {
+            next is OperationState.Running -> {
                 val prior = (previous as? OperationState.Running)?.takeIf { it.kind == next.kind }?.progress
                 next.copy(progress = next.progress ?: prior ?: SummarizerProgress(++progressSequence, now))
             }
@@ -1804,8 +1849,7 @@ class SummarizerController(
                     state.kind
                 )
             }
-            if (state.kind != OperationKind.SUMMARIZING &&
-                (previous !is OperationState.Running || previous.percent != state.percent)) {
+            if (previous !is OperationState.Running || previous.percent != state.percent) {
                 org.teslasoft.assistant.service.SummarizerForegroundService.progress(
                     appContext,
                     chatIdProvider(),
@@ -1819,9 +1863,7 @@ class SummarizerController(
             )
         }
         listener?.onSummarizerOperationChanged(state)
-        if ((state is OperationState.Succeeded && state.kind == OperationKind.SUMMARIZING) || state is OperationState.PartiallyUpdated ||
-            state is OperationState.Cancelled
-        ) {
+        if (state is OperationState.PartiallyUpdated || state is OperationState.Cancelled) {
             terminalClearJob = scope.launch {
                 delay(if (state is OperationState.Cancelled) 250L else 3500L)
                 if (operationState == state) setOperationState(OperationState.Idle)

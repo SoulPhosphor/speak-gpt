@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App-wide collapsible background status shade container. Holds one or more
+     active operation sections (Compaction, Summarizing, Memory Scanner). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/status_shade_container"
+    style="@style/Widget.App.StatusShade" />

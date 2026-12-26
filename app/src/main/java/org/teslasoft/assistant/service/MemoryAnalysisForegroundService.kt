@@ -56,7 +56,12 @@ sealed interface MemoryAnalysisState {
 /** A scan waiting with its progress kept (Stage 6A): [paused] by the user,
  *  or interrupted (app closed, phone off, a system stop) and resuming after
  *  the next chat reply. [percent] is the last completed percentage. */
-data class SuspendedMemoryScan(val runId: String, val percent: Int, val paused: Boolean)
+data class SuspendedMemoryScan(
+    val runId: String,
+    val percent: Int,
+    val paused: Boolean,
+    val model: String = ""
+)
 
 /**
  * Foreground service that OWNS the Memory Assistant analysis run (external-
@@ -172,10 +177,16 @@ class MemoryAnalysisForegroundService : Service() {
             } catch (_: Exception) {
                 null
             }
+            val model = try {
+                org.teslasoft.assistant.preferences.Preferences.getPreferences(app, "").getArchivistModel()
+            } catch (_: Exception) {
+                ""
+            }
             val current = run?.let {
                 SuspendedMemoryScan(
                     it.runId, it.progressPercent ?: 0,
-                    it.suspended == org.teslasoft.assistant.preferences.memory.MemoryStore.SUSPENDED_PAUSED
+                    it.suspended == org.teslasoft.assistant.preferences.memory.MemoryStore.SUSPENDED_PAUSED,
+                    model = model
                 )
             }
             suspended.value = current
