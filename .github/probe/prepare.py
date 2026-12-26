@@ -43,7 +43,7 @@ p=Path(str(root).replace('/main/','/debug/'))/'Bench.kt'
 p.parent.mkdir(exist_ok=True,parents=True)
 p.write_text((here/'Bench.txt').read_text())
 s=(here/'base.txt').read_text().replace('class LargePostDisplayInstrumentedTest','class ChatTimingTest').replace('import android.content.Context','import org.teslasoft.assistant.Bench\nimport android.content.Context')
-s=s[:s.index('    @Test')] + (here/('detail.txt' if detail else 'visits.txt')).read_text() + s[s.index('    private fun usedHeap'):]
+s=s[:s.index('    @Test')] + (here/('visits.txt')).read_text() + s[s.index('    private fun usedHeap'):]
 s=s[:s.index('    private fun visit(chat: Chat,')] + s[s.index('    private fun measure'):]
 s=s[:s.index('    private fun scrollAndCheck')] + s[s.index('    private fun checkEdge'):]
 s=s[:s.index('    private fun checkMiddle')] + s[s.index('    private fun switchFromDrawer'):]
