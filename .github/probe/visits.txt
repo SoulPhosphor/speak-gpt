@@ -19,6 +19,9 @@
         }
         global.setDefaultUserImageRef(color(android.graphics.Color.MAGENTA))
         global.setGlobalDefaultImageRef(color(android.graphics.Color.GREEN))
+        org.teslasoft.assistant.preferences.PersonaPreferences.getPersonaPreferences(app).setPersona(
+            org.teslasoft.assistant.preferences.dto.PersonaObject(label="Test Companion",prompt="Fictional",id="synthetic",avatarRef=global.getGlobalDefaultImageRef()))
+        global.setGlobalDefaultImageRef("")
         val f=java.io.File(app.filesDir,"slow")
         if(mode=="slow") f.createNewFile() else f.delete()
         val posts=when(mode){
