@@ -293,13 +293,19 @@ class SummarizerController(
      *  summary edit, version switch, or message deletion modified the
      *  committed compaction state. */
     fun discardFinishedCompaction(): Boolean {
-        dismissFinishedProgress()
-        val held = finishedCompactionCheckpoint ?: return false
+        val held = finishedCompactionCheckpoint
         finishedCompactionCheckpoint = null
-        if (held.chatId != chatIdProvider()) return false
-        val prefs = Preferences.getPreferences(appContext, held.chatId)
-        if (prefs.compactionCheckpoint() != held.after) return false
-        val restored = prefs.restoreCompactionCheckpoint(held.before)
+        val restored = if (held != null && held.chatId == chatIdProvider()) {
+            val prefs = Preferences.getPreferences(appContext, held.chatId)
+            if (prefs.compactionCheckpoint() == held.after) {
+                prefs.restoreCompactionCheckpoint(held.before)
+            } else {
+                false
+            }
+        } else {
+            false
+        }
+        dismissFinishedProgress()
         if (restored) notifyStateChanged()
         return restored
     }

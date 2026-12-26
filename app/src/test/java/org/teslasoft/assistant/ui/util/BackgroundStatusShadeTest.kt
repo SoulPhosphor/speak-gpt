@@ -15,7 +15,7 @@ import org.teslasoft.assistant.preferences.memory.archivist.Archivist
 import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34], application = android.app.Application::class)
 class BackgroundStatusShadeTest {
 
     private lateinit var context: Context

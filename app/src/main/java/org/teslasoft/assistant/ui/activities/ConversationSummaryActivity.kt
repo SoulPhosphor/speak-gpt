@@ -431,12 +431,21 @@ class ConversationSummaryActivity : FragmentActivity(), ConversationPreviewSheet
             if (sectionsPanel != null) {
                 bindSections()
             } else {
-                savedText = preferences?.getSummarizerSummary().orEmpty()
-                activeDraft = null
-                loadVersions()
-                field?.setText(savedText)
-                btnRecompactFromScratch?.visibility =
-                    if ((preferences?.getManualCompactionBoundary() ?: 0) > 0) View.VISIBLE else View.GONE
+                reloadCompactionEditor()
+            }
+        } else if (state is SummarizerController.OperationState.Idle && !locked && sectionsPanel == null) {
+            val prefs = preferences
+            val persistedText = prefs?.getSummarizerSummary().orEmpty()
+            val persistedVersions = prefs?.let {
+                CompactionVersions.current(
+                    it.getCompactionVersions(), persistedText, it.getManualCompactionBoundary()
+                )
+            } ?: CompactionVersions.EMPTY
+            if (persistedText != savedText || persistedVersions != versionState) {
+                rowStatus?.visibility = View.GONE
+                textReadOnly?.visibility = View.GONE
+                reloadCompactionEditor()
+                refreshToggle()
             }
         }
         sectionsPanel?.setLocked(locked)
@@ -446,6 +455,17 @@ class ConversationSummaryActivity : FragmentActivity(), ConversationPreviewSheet
         btnRecompactFromScratch?.isEnabled = !locked
         btnSave?.isEnabled = !locked
         refreshRevert()
+    }
+
+    private fun reloadCompactionEditor() {
+        savedText = preferences?.getSummarizerSummary().orEmpty()
+        activeDraft = null
+        loadVersions()
+        field?.setText(savedText)
+        btnRecompactFromScratch?.visibility =
+            if ((preferences?.getManualCompactionBoundary() ?: 0) > 0) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.text_compaction_stale)?.visibility =
+            if (preferences?.getCompactionStale() == true) View.VISIBLE else View.GONE
     }
 
     /* ------------------------------ edit / save ------------------------------ */
