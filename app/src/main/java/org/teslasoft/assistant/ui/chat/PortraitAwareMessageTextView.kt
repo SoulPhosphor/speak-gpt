@@ -66,6 +66,14 @@ class PortraitAwareMessageTextView @JvmOverloads constructor(
      */
     var searchPainter: ((Canvas) -> Unit)? = null
 
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val startTime = android.os.SystemClock.elapsedRealtimeNanos()
+        val before = layout
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        val micros = (android.os.SystemClock.elapsedRealtimeNanos() - startTime) / 1000
+        if (text.length > 900) android.util.Log.i("P3Width", "role=$tag len=${text.length} spec=${View.MeasureSpec.toString(widthMeasureSpec)} width=$measuredWidth margin=$appliedMargin lines=$appliedLineCount same=${before === layout} us=$micros")
+    }
+
     override fun onDraw(canvas: Canvas) {
         searchPainter?.invoke(canvas)
         highlightPainter?.invoke(canvas)
