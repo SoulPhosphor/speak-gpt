@@ -146,7 +146,26 @@ As of December 26, 2026, A has emulator results in [PR #368](https://github.com/
 
 ## Chat Screen Performance Plan
 
-**P1 · Implemented in [#370](https://github.com/SoulPhosphor/speak-gpt/pull/370) · Awaiting Owner Review.** The [benchmark investigation](#chat-screen-performance-investigation) is complete. This independent work began with [long message display](#very-large-posts-and-chat-storage). It leaves the numbered work order and deferred storage assignments B through D unchanged. The active assignment determines repair authorization. New production logging and settings require separate approval.
+**P3 · [In Review](https://github.com/SoulPhosphor/speak-gpt/pull/371).** P2 remains open. **P1 · Implemented in [#370](https://github.com/SoulPhosphor/speak-gpt/pull/370) · Awaiting Owner Review.** The [benchmark investigation](#chat-screen-performance-investigation) is complete. This independent work began with [long message display](#very-large-posts-and-chat-storage). It leaves the numbered work order and deferred storage assignments B through D unchanged. The active assignment determines repair authorization. New production logging and settings require separate approval.
+
+### P3 · Reduce Repeated Text Layout
+
+[PR #371](https://github.com/SoulPhosphor/speak-gpt/pull/371) · [Initial width trace](https://github.com/SoulPhosphor/speak-gpt/actions/runs/51997311883) · [Matched diagnostic job](https://github.com/SoulPhosphor/speak-gpt/actions/runs/51999447800/job/160775968180)
+
+**Cause and repair.** Main d6607747 measured the 198,581-character user message six times at 811 px and the assistant reply six times at 866 px. The preliminary portrait calculation ignored the reserved name clearance. Both roles changed from three indented lines to two after the first layout, rebuilding the paragraph. Even passes retaining the same Android layout spent time finding its natural width again. Include the existing top margin and bubble offsets in the estimate and retain the live geometry correction. When the same layout filled the same width limit and still wraps its first line, pass that width directly to Android. Text replacement and layout requests discard the remembered layout. Android still measures height. No cross-row cache, splitting of real messages, storage changes or new production logging.
+
+**Matched result.** API 35 x86_64, one emulator, main first then a fresh install with the P3 text view. Synthetic encrypted chats, network disabled, no send. Same prose in one row or 199 rows per speaker. Totals below sum time inside text measurement for bodies above 900 displayed characters during the first visit and reopen, including navigation. Counts include repeat calls, not just new layouts. Peak delay is the largest sampled main queue delay on each visit, in ms.
+
+| Fixture | Calls Before → After | Total Measurement ms Before → After | Peak ms First / Reopen Before → After |
+| --- | ---: | ---: | ---: |
+| User single | 12 → 8 | 707 → 282 | 866 / 635 → 733 / 553 |
+| User split | 64 → 44 | 70 → 25 | 329 / 451 → 476 / 449 |
+| Assistant single | 12 → 8 | 478 → 156 | 876 / 619 → 707 / 840 |
+| Assistant split | 80 → 56 | 37 → 35 | 525 / 421 → 409 / 658 |
+
+Both single rows used two indented lines immediately and kept the layout on the remaining three calls per visit. Measurement improved, especially for single paragraphs. Whole-chat timings varied in both directions. This small, fixed-order sample does not establish device latency or resolve the separate P2 work.
+
+**Thinking and verification.** In a synthetic reply with portraits and names, the Thinking header stayed at x = 321 px with reasoning first, then model metadata, then expansion, on both builds. The simultaneous metadata and reasoning baseline also held that position. Native selection survived remeasurement for both roles. Keep the existing alignment. A live stream on a physical phone remains unverified. The matched job completed both timings and selection before a standalone resize fixture failed on missing layout parameters. The PR supplies wrap-content parameters and runs that regression alongside the boundary, scrolling, formatted, multilingual, recycling and drawer cases. Verify Android Checks on the corrected revision before merging.
 
 ### P1 · Investigate and Fix Startup Position and Avatar Flashes
 
@@ -199,7 +218,7 @@ Direct activity launch, reopen and drawer destination first showed the opening r
 | --- | --- | --- | --- |
 | P1 · In review | Investigate and Fix Startup Position and Avatar Flashes | Establish the ordinary end position before first presentation. Trace portrait readiness separately. Avoid binding the first exchange just to jump away. Reproduced and repaired in #370. | Compare recordings and bind counts. Show the bottom of a tall last message immediately. Preserve top alignment for short chats, the jump-to-start control, user scrolling, search and bookmark targets, drafts and keyboard behavior. Verify both chosen portraits and legitimate defaults. No fixed wait or longer splash to conceal the issue. |
 | P2 | Initialize Device Speech on Demand | Reduce startup and closing work in ordinary chats. Moderate. Audit callers that assume an engine exists, including Stop, recovery and language detection. Evaluate the existing pending playback path and repeated voice lookups. | An idle text chat avoids unnecessary voice enumeration. First readback plays once with the selected voice. Stop during initialization stays stopped. Verify hands-free readiness, engine failure, settings changes and continued replies across screens. Measure time to first audio. |
-| P3 | Reduce Repeated Text Layout | Improve very long messages. Moderate to high. Trace measurement widths and portrait wrapping before choosing what can be reused. | Compare single and split text for each role. Repeat #368 boundary, scrolling, multilingual and recycling checks. Verify selection separately. Preserve full messages and limits. |
+| P3 · In review | Reduce Repeated Text Layout | Improve very long messages. Moderate to high. Trace measurement widths and portrait wrapping before choosing what can be reused. | Compare single and split text for each role. Repeat #368 boundary, scrolling, multilingual and recycling checks. Verify selection separately. Preserve full messages and limits. |
 | P4 | Reduce Formatted Reply Work | Improve replies with many code blocks. Moderate to high. Vary block count at fixed length and time copy controls separately from parsing. | Verify every copy target, selection, styling and recycled row. Keep #330 late-write coverage. |
 | P5 | Isolate Document Opening Cost | Shorten waits for document owners. Moderate. Separate database opening, keying and query costs before proposing reuse. | Compare matched listed chats with and without a document. Check header freshness, owner isolation, restore and close during loading. Keep storage migration deferred. |
 | P6 | Recheck Remaining Startup and Transition Delays | Moderate investigation. If empty chats or drawer changes still stall, isolate layout inflation, provider restoration, window transitions and rendering on hardware. | Compare tap to first editable frame and queue response on blank, saved and drawer routes. Preserve navigation, focus and draft. Record any unresolved device-only behavior. |

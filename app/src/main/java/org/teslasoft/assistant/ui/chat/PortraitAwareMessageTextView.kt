@@ -66,6 +66,36 @@ class PortraitAwareMessageTextView @JvmOverloads constructor(
      */
     var searchPainter: ((Canvas) -> Unit)? = null
 
+    /**
+     * A wrap_content TextView can scan a whole paragraph to find its natural
+     * width again even when Android kept the line layout. Only reuse a width
+     * that TextView itself chose at this same limit, with a live soft wrap.
+     * Still let TextView handle height, baselines, selection and scrolling.
+     */
+    private var filledLayout: Layout? = null
+
+    // Discard on view-level invalidation (for example a font, padding or
+    // span change). Parent-only measurement passes can keep the proof.
+    override fun requestLayout() {
+        filledLayout = null
+        super.requestLayout()
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val limit = View.MeasureSpec.getSize(widthMeasureSpec)
+        val bounded = View.MeasureSpec.getMode(widthMeasureSpec) == View.MeasureSpec.AT_MOST
+        val current = layout
+        val reuse = bounded && current != null && current === filledLayout &&
+            current.width + compoundPaddingLeft + compoundPaddingRight == limit &&
+            current.lineCount > 1 && current.getLineEnd(0).let { end ->
+                end > 0 && end < current.text.length && current.text[end - 1] != '\n'
+            }
+        val widthSpec = if (reuse) View.MeasureSpec.makeMeasureSpec(limit, View.MeasureSpec.EXACTLY)
+            else widthMeasureSpec
+        super.onMeasure(widthSpec, heightMeasureSpec)
+        filledLayout = if (bounded && measuredWidth == limit) layout else null
+    }
+
     override fun onDraw(canvas: Canvas) {
         searchPainter?.invoke(canvas)
         highlightPainter?.invoke(canvas)
@@ -83,6 +113,7 @@ class PortraitAwareMessageTextView @JvmOverloads constructor(
             return
         }
 
+        filledLayout = null
         sourceText = withoutPortraitSpans(text ?: "")
         applyPortraitGeometry(force = true)
     }
@@ -194,7 +225,14 @@ class PortraitAwareMessageTextView @JvmOverloads constructor(
         val portraitSize = portrait?.layoutParams?.width?.takeIf { it > 0 }
             ?: dimen(R.dimen.chat_portrait_size)
         val portraitBottom = dimen(R.dimen.chat_portrait_top_offset) + portraitSize
-        val contentTop = dimen(R.dimen.chat_message_content_padding)
+        // Binding has already reserved the name-to-body gap. Include it in
+        // the first line count instead of laying out the entire paragraph as
+        // if it started directly under the bubble padding. The measured pass
+        // still resolves variable-height siblings and recycled rows.
+        val contentTop = dimen(R.dimen.chat_message_content_padding) +
+            dimen(R.dimen.chat_portrait_vertical_offset) +
+            dimen(R.dimen.chat_portrait_text_clearance) +
+            ((layoutParams as? ViewGroup.MarginLayoutParams)?.topMargin ?: 0)
         val rowDirection = row?.layoutDirection ?: layoutDirection
         val portraitOnLogicalStart = tag?.toString() != "user"
         val portraitOnLeft = if (portraitOnLogicalStart) {

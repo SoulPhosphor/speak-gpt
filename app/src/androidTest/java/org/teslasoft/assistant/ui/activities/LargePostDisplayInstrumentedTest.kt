@@ -214,6 +214,120 @@ class LargePostDisplayInstrumentedTest {
         verifyStored(chat)
     }
 
+    @Test fun wrappedWidthTracksContentAndAvailableSpace() {
+        instrumentation.runOnMainSync {
+            val context = android.view.ContextThemeWrapper(app, android.R.style.Theme_Material_Light)
+            val body = org.teslasoft.assistant.ui.chat.PortraitAwareMessageTextView(context)
+            body.layoutParams = android.view.ViewGroup.LayoutParams(
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            body.setTextIsSelectable(true)
+            fun measure(width: Int): Pair<Int, Int> {
+                body.forceLayout()
+                body.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.AT_MOST),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+                val layout = checkNotNull(body.layout)
+                assertEquals(body.text.length, layout.getLineEnd(layout.lineCount - 1))
+                return body.measuredWidth to layout.lineCount
+            }
+            body.text = "A lake. 你好 مرحبا שלום 🌙 ".repeat(200)
+            val wide = measure(850)
+            assertEquals(850, wide.first)
+            assertEquals(wide, measure(850))
+            val narrow = measure(420)
+            assertEquals(420, narrow.first)
+            assertTrue(narrow.second > wide.second)
+            assertEquals(wide, measure(850))
+            body.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, body.textSize * 1.5f)
+            assertTrue(measure(850).second > wide.second)
+            body.text = "A\nB"
+            val short = measure(850)
+            assertTrue(short.first < 850)
+            assertEquals(2, short.second)
+        }
+    }
+
+    @Test fun selectionAndThinkingSurviveTranscriptRemeasurement() {
+        ApiEndpointPreferences.getApiEndpointPreferences(app).setApiEndpoint(app,
+            ApiEndpointObject("Display test", "https://fixture.invalid/v1", "synthetic", id = endpoint))
+        val prefs = Preferences.getPreferences(app, "")
+        val portraits = prefs.getShowChatProfileImages()
+        val names = prefs.getShowChatNames()
+        val models = prefs.getShowModelNames()
+        val thinking = prefs.getShowThinking()
+        try {
+            prefs.setShowChatProfileImages(true)
+            prefs.setShowChatNames(true)
+            prefs.setShowModelNames(true)
+            prefs.setShowThinking(true)
+            val chat = save(listOf(Post("A question.", false), Post("First answer.", true)))
+            val intent = Intent(app, ChatActivity::class.java)
+                .putExtra("chatId", chat.id).putExtra("name", "Display test")
+            ActivityScenario.launch<ChatActivity>(intent).use { scenario ->
+                awaitTranscript(scenario, chat)
+                val positions = mutableSetOf<Int>()
+                scenario.onActivity { activity ->
+                    val list = activity.findViewById<RecyclerView>(R.id.messages)
+                    list.viewTreeObserver.addOnDrawListener {
+                        val row = list.findViewHolderForAdapterPosition(1)?.itemView
+                        val header = row?.findViewById<View>(R.id.reasoning_header)
+                        if (header != null && header.isShown) {
+                            val xy = IntArray(2)
+                            header.getLocationInWindow(xy)
+                            positions.add(xy[0])
+                        }
+                    }
+                    activity.messages[1]["responseModel"] = "Lantern"
+                    activity.messages[1]["reasoningText"] = "Look at the lake."
+                    list.adapter!!.notifyItemChanged(1)
+                }
+                awaitTranscript(scenario, chat)
+                scenario.onActivity { activity ->
+                    val list = activity.findViewById<RecyclerView>(R.id.messages)
+                    val row = checkNotNull(list.findViewHolderForAdapterPosition(1)).itemView
+                    assertTrue(row.findViewById<View>(R.id.message_meta).isShown)
+                    assertTrue(row.findViewById<View>(R.id.reasoning_header).performClick())
+                }
+                awaitTranscript(scenario, chat)
+                scenario.onActivity { activity ->
+                    val list = activity.findViewById<RecyclerView>(R.id.messages)
+                    val row = checkNotNull(list.findViewHolderForAdapterPosition(1)).itemView
+                    assertTrue(row.findViewById<View>(R.id.reasoning_text).isShown)
+                    assertEquals("Thinking moved horizontally: $positions", 1, positions.size)
+                    for (index in 0..1) {
+                        val item = checkNotNull(list.findViewHolderForAdapterPosition(index)).itemView
+                        val body = item.findViewById<TextView>(R.id.message)
+                        assertTrue(body.isTextSelectable)
+                        val buffer = body.text as android.text.Spannable
+                        val word = if (index == 0) "question" else "answer"
+                        val start = buffer.indexOf(word)
+                        assertTrue(start >= 0)
+                        android.text.Selection.setSelection(buffer, start, start + word.length)
+                        body.requestLayout()
+                    }
+                }
+                instrumentation.waitForIdleSync()
+                scenario.onActivity { activity ->
+                    val list = activity.findViewById<RecyclerView>(R.id.messages)
+                    for (index in 0..1) {
+                        val item = checkNotNull(list.findViewHolderForAdapterPosition(index)).itemView
+                        val body = item.findViewById<TextView>(R.id.message)
+                        assertTrue(body.selectionStart >= 0)
+                        assertEquals(if (index == 0) "question" else "answer",
+                            body.text.subSequence(body.selectionStart, body.selectionEnd).toString())
+                        android.text.Selection.removeSelection(body.text as android.text.Spannable)
+                    }
+                }
+            }
+        } finally {
+            prefs.setShowChatProfileImages(portraits)
+            prefs.setShowChatNames(names)
+            prefs.setShowModelNames(models)
+            prefs.setShowThinking(thinking)
+        }
+    }
+
     @Test fun nearLimitPostsAndEquivalentShortRowsSurviveSwitchAndReopen() {
         ApiEndpointPreferences.getApiEndpointPreferences(app).setApiEndpoint(app,
             ApiEndpointObject("Display test", "https://fixture.invalid/v1", "synthetic", id = endpoint))
@@ -226,21 +340,24 @@ class LargePostDisplayInstrumentedTest {
         val single = save(listOf(Post(text, false)))
         val many = save(pieces.map { Post(it, false) })
         val reply = save(listOf(Post(text, true)))
+        val replies = save(pieces.map { Post(it, true) })
         visit(control, "cold_control")
         visit(control, "warm_control")
         visit(single, "single")
         visit(many, "many")
         visit(reply, "reply")
+        visit(replies, "replies")
+        visit(replies, "replies_reopen")
         visit(many, "many_reopen")
         visit(single, "single_reopen")
         visit(reply, "reply_reopen")
         visit(control, "control_reopen")
-        listOf(control, single, many, reply).forEach(::verifyStored)
+        listOf(control, single, many, reply, replies).forEach(::verifyStored)
     }
 
     private fun usedHeap() = Runtime.getRuntime().run { totalMemory() - freeMemory() }
 
-    private fun visit(chat: Chat, label: String) {
+    private fun visit(chat: Chat, label: String, formatted: Boolean = false) {
         val intent = Intent(app, ChatActivity::class.java)
             .putExtra("chatId", chat.id).putExtra("name", "Display test")
         measure(label) { markReady ->
@@ -252,7 +369,7 @@ class LargePostDisplayInstrumentedTest {
                     checkEdge(it, chat, atEnd = true)
                 }
                 scrollAndCheck(scenario, chat, atEnd = false)
-                if (chat.posts.size > 2) checkMiddle(scenario, chat)
+                if (chat.posts.size > 2) checkMiddle(scenario, chat, formatted)
                 scrollAndCheck(scenario, chat, atEnd = true)
             }
         }
@@ -362,7 +479,7 @@ class LargePostDisplayInstrumentedTest {
         assertEquals(0, layout.getEllipsisCount(line))
     }
 
-    private fun checkMiddle(scenario: ActivityScenario<ChatActivity>, chat: Chat) {
+    private fun checkMiddle(scenario: ActivityScenario<ChatActivity>, chat: Chat, formatted: Boolean) {
         val index = chat.posts.size / 2
         scenario.onActivity {
             val list = it.findViewById<RecyclerView>(R.id.messages)
@@ -376,7 +493,8 @@ class LargePostDisplayInstrumentedTest {
             assertTrue(body.getLocalVisibleRect(Rect()))
             val rendered = body.text.toString().filterNot { c -> c in '\u2066'..'\u2069' }
             val post = chat.posts[index]
-            if (post.bot) {
+            if (formatted) {
+                assertTrue(post.bot)
                 val spans = body.text as android.text.Spanned
                 // Table cells and the copy icon are replacement spans. Check the
                 // surrounding prose and every numbered line after the table.
@@ -432,9 +550,9 @@ class LargePostDisplayInstrumentedTest {
         assertTrue(MessageLengthLimit.characterCount(reply) in 195_000..limit)
         val mixed = save(listOf(Post("Question.", false), Post(reply, true), Post("Last turn.", false)))
         val boundary = save(listOf(Post("A short reply.", true), Post(user, false), Post("Answer.", true)))
-        visit(mixed, "markdown")
+        visit(mixed, "markdown", formatted = true)
         visit(boundary, "unicode")
-        visit(mixed, "markdown_reopen")
+        visit(mixed, "markdown_reopen", formatted = true)
         measure("drawer") { markReady -> switchFromDrawer(boundary, mixed, markReady) }
     }
 
