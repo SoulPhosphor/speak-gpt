@@ -1,0 +1,27 @@
+package org.teslasoft.assistant
+import android.os.*
+import android.view.*
+object Bench {
+    private val stats = linkedMapOf<String, Long>()
+    fun now() = System.nanoTime()
+    @Synchronized fun add(k:String,v:Long) { stats[k]=(stats[k]?:0L)+v }
+    @Synchronized fun max(k:String,v:Long) { stats[k]=maxOf(stats[k]?:0L,v) }
+    fun end(k:String,start:Long) { add(k,now()-start) }
+    inline fun <T> time(k:String, block:()->T):T {
+        val start=now()
+        try { return block() } finally { end(k,start) }
+    }
+    @Synchronized fun take():String {
+        val s=stats.entries.joinToString(" ") { it.key+"="+it.value/1000000L }
+        stats.clear()
+        return s
+    }
+    private val worker by lazy { HandlerThread("frames").apply { start() } }
+    fun frames(w:Window) {
+        w.addOnFrameMetricsAvailableListener({ _,f,_ ->
+            max("frame",f.getMetric(FrameMetrics.TOTAL_DURATION))
+            max("layout",f.getMetric(FrameMetrics.LAYOUT_MEASURE_DURATION))
+            max("draw",f.getMetric(FrameMetrics.DRAW_DURATION))
+        }, Handler(worker.looper))
+    }
+}

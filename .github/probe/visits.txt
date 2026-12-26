@@ -1,0 +1,63 @@
+    @Test fun compare() {
+        ApiEndpointPreferences.getApiEndpointPreferences(app).setApiEndpoint(app,
+            ApiEndpointObject("Display test", "https://fixture.invalid/v1", "synthetic", id = endpoint))
+        val pieces = List(199) { i -> "Start $i " + "the lantern by the lake ".repeat(42).take(980) + " end $i." }
+        val text = pieces.joinToString("")
+        val small=save(listOf(Post("Small control.", false)))
+        visit(small,"first")
+        visit(small,"warm")
+        val cases=linkedMapOf("tiny" to small, "empty" to save(emptyList()))
+        for(n in listOf(10,50,200,600,1000)) cases["rows$n"]=save(List(n) { i ->
+            val tail=when(i%6) {
+                1 -> "\n\n**Plan**\n\n- apples\n- pears"
+                3 -> "\n\n```\nprintln(42)\n```"
+                else -> ""
+            }
+            Post("Turn $i. "+"A walk around the lake. ".repeat(if(i%2==0) 3 else 15)+tail,i%2==1)
+        })
+        for(n in listOf(1000,5000,10000,25000,50000,100000, text.length))
+            cases["bot$n"]=save(listOf(Post(text.take(n),true)))
+        cases["user"]=save(listOf(Post(text,false)))
+        cases["split"]=save(pieces.map { Post(it,false) })
+        cases["rich"]=save(listOf(Post(("**Field**\n\n- mint\n- basil\n\n```\n42\n```\n\n").repeat(250),true)))
+        val order=cases.keys.toList().shuffled(kotlin.random.Random(368))
+        repeat(6) { r ->
+            val shift=(r/2)*6
+            val seq=order.drop(shift)+order.take(shift)
+            for(k in if(r%2==0) seq else seq.reversed()) visit(cases.getValue(k),k+"x"+r)
+        }
+        repeat(5) { r ->
+            val from=save(listOf(Post("Question.",false),Post("Answer.",true)))
+            val to=save(listOf(Post(text.take(10000),true)))
+            measure("drawerx$r") { ready,phase -> switchFromDrawer(from,to,ready,phase) }
+        }
+    }
+
+    private fun visit(chat:Chat,label:String) {
+        val intent=Intent(app,ChatActivity::class.java).putExtra("chatId",chat.id).putExtra("name","Display test")
+        measure(label) { ready,phase ->
+            ActivityScenario.launch<ChatActivity>(intent).use { scenario ->
+                phase("await")
+                awaitTranscript(scenario,chat)
+                ready()
+                phase("verify")
+                scenario.onActivity { verifyRows(chat,it.messages) }
+                instrumentation.sendStatus(0,Bundle().apply { putString("open_"+label,Bench.take()) })
+                phase("scroll")
+                if(chat.posts.isNotEmpty()) {
+                    scenario.onActivity {
+                        val list=it.findViewById<RecyclerView>(R.id.messages)
+                        list.scrollBy(0,-list.height/2)
+                    }
+                    instrumentation.waitForIdleSync()
+                    if(chat.posts.size>1) {
+                        phase("jump")
+                        scenario.onActivity { it.findViewById<RecyclerView>(R.id.messages).scrollToPosition(0) }
+                        instrumentation.waitForIdleSync()
+                    }
+                }
+                phase("close")
+            }
+        }
+        verifyStored(chat)
+    }
