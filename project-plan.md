@@ -1,6 +1,6 @@
 # Phosphor Shines Work Tracker
 
-**December 20, 2026** · [Open Pull Requests](https://github.com/SoulPhosphor/speak-gpt/pulls) · [Merged Work](https://github.com/SoulPhosphor/speak-gpt/pulls?q=is%3Apr+is%3Amerged+sort%3Aupdated-desc) · [Document Guide](#document-guide) · [Deferred Work](#deferred-work)
+**December 20, 2026** · [Open Pull Requests](https://github.com/SoulPhosphor/speak-gpt/pulls) · [Merged Work](https://github.com/SoulPhosphor/speak-gpt/pulls?q=is%3Apr+is%3Amerged+sort%3Aupdated-desc) · [Document Guide](#document-guide) · [Chat Screen Performance Plan](#chat-screen-performance-plan) · [Deferred Work](#deferred-work)
 
 ## Work Order
 
@@ -133,16 +133,41 @@ As of December 26, 2026, A has emulator results in [PR #368](https://github.com/
 
 | Assignment | Status | Work and Completion Check |
 | --- | --- | --- |
-| A · Long Message Display | Plain Text Passed · Expanded Checks in [#368](https://github.com/SoulPhosphor/speak-gpt/pull/368) | Check the latest Android Checks result on the PR for the expanded test. It covers initial position, warmed controls, middle rows, a 200,000 code point multilingual post, a formatted reply, mixed turns and a drawer switch. No storage migration. |
+| A · Long Message Display | [Expanded Android Checks Passed](https://github.com/SoulPhosphor/speak-gpt/actions/runs/51926733847) | [#368](https://github.com/SoulPhosphor/speak-gpt/pull/368) covers initial position, warmed controls, middle rows, a 200,000 code point multilingual post, a formatted reply, mixed turns and a drawer switch. No storage migration. |
 | B · Large Backup Restore | Deferred | Stage 3 writes and verifies large recovery packages. Restore can still reject the whole package when decoded chats exceed 64 MiB. Review §2A.9 and [duplicate prevention](duplicated-chats.md). Process data in bounded pieces through validation, merge, commit and rollback. Verify old and large backups, interrupted restores, locked keys, wrong passwords, low space and corruption. Preserve originals on failure. |
 | C · Storage Integration | Deferred | Recheck Stage 2 foundations before use. Complete resumable migration and integration with all readers and writers, including outstanding readable export work from Stage 7. Verify exact copies, resume and rollback with activation off. |
 | D · Verification and Activation | Deferred | Rehearse migration, backup, restore and rollback end to end. Keep originals and activation off until the readiness checks, phone recovery backup and separate activation approval are complete. |
 
 **Original Plain Text Results.** [Run 1](https://github.com/SoulPhosphor/speak-gpt/actions/runs/51906141874/job/160480588005) and [run 2](https://github.com/SoulPhosphor/speak-gpt/actions/runs/51910795976/job/160495372697) preserved 198,581 characters, roles, order and IDs. One user post reopened in about 3.5 seconds, 199 rows with the same text in 1.2 to 2.4 seconds and one assistant reply in 2.5 to 3.3 seconds. The single user row used roughly 8 to 10 MiB more sampled peak Java heap than the 199 rows. Cold startup and jumps across the entire list skewed the original comparison.
 
-**Resume A.** Look for display_ entries in the recovery instrumentation job. The expanded checks sample Java and native allocations and main queue delays. They check layout and text, not rendered pixels, graphics memory or phone frame rates. Navigation checks include programmatic jumps and assertions. If delays persist, trace startup, encrypted reads, rendering and layout separately on the affected device before changing production code. B stays separate and deferred.
+**Assignment A follow-up.** Display coverage remains here. The timing investigation and proposed repairs continue in the [Chat Screen Performance Plan](#chat-screen-performance-plan). B stays deferred.
 
 **Baseline at [207c98d](https://github.com/SoulPhosphor/speak-gpt/commit/207c98d114a3e9302b4536e0a91999cf2dafe91a).** Live chats still use encrypted preferences. [#330](https://github.com/SoulPhosphor/speak-gpt/pull/330) and [#340](https://github.com/SoulPhosphor/speak-gpt/pull/340) changed display and copying. Neither establishes that a near-limit post works on screen. Keep large backup verification and successful restoration as separate results.
+
+## Chat Screen Performance Plan
+
+**Next · Capture Startup and Identify the Flash.** The [benchmark investigation](#chat-screen-performance-investigation) is complete. This independent work began with [long message display](#very-large-posts-and-chat-storage). It leaves the numbered work order and deferred storage assignments B through D unchanged. Production changes, new logging and settings await discussion.
+
+### Capture Startup and Identify the Flash
+
+The reported sequence is splash screen, a brief oversized person-like image, then chat. The benchmark launched ChatActivity directly and missed the launcher handoff. The source of the image is open. The default portrait is a candidate, and the speech measurements alone cannot explain what was drawn.
+
+- Start from current origin/main and record its SHA. Launch through MainActivity on a disposable offline emulator with synthetic data. Compare fresh process and warm launches into a blank chat and a saved chat containing a visible user row. Repeat with default and custom portraits. Use direct chat launch as a control. Keep the animation settings consistent.
+- Record from before the splash through the first stable, editable frame. Inspect consecutive frames around the flash. Match timestamps to window ownership, splash dismissal, first chat draw and portrait binding. Compare the visible image, position and size with the actual resources. A flash before any user row exists would redirect the investigation toward window or launch artwork.
+- Repeat timing without video to estimate recording overhead. Trace speech initialization, language selection and voice lookup separately alongside frame and queue timing. Compare device speech, online speech and no playback without sending provider requests. Check whether the flash remains when speech setup finishes at a different time.
+- **Completion check.** Record the reproduction matrix, identified frame and owning view or window, elapsed visibility and supporting evidence here. If the emulator misses it, record the negative result and the precise Pixel 8 capture needed. Keep the cause open until verified. Discuss the smallest supported repair before implementation.
+
+### Proposed Repair Order
+
+| Work | Expected Benefit and Difficulty | Verification Before Closing |
+| --- | --- | --- |
+| Initialize Device Speech on Demand | Reduce startup and closing work in ordinary chats. Moderate. Audit callers that assume an engine exists, including Stop, recovery and language detection. Evaluate the existing pending playback path and repeated voice lookups. | An idle text chat avoids unnecessary voice enumeration. First readback plays once with the selected voice. Stop during initialization stays stopped. Verify hands-free readiness, engine failure, settings changes and continued replies across screens. Measure time to first audio. |
+| Correct the Startup Flash | Remove the transient image. Difficulty depends on the owning view. Prioritize once reproduced, independently of speech. | Compare the same launch recordings before and after. Preserve intended artwork, chat identity, draft, keyboard, navigation and time to editable content without masking the issue with a fixed wait. |
+| Reduce Repeated Text Layout | Improve very long messages. Moderate to high. Trace measurement widths and portrait wrapping before choosing what can be reused. | Compare single and split text for each role. Repeat #368 boundary, scrolling, multilingual and recycling checks. Verify selection separately. Preserve full messages and limits. |
+| Reduce Formatted Reply Work | Improve replies with many code blocks. Moderate to high. Vary block count at fixed length and time copy controls separately from parsing. | Verify every copy target, selection, styling and recycled row. Keep #330 late-write coverage. |
+| Isolate Document Opening Cost | Shorten waits for document owners. Moderate. Separate database opening, keying and query costs before proposing reuse. | Compare matched listed chats with and without a document. Check header freshness, owner isolation, restore and close during loading. Keep storage migration deferred. |
+
+Use the [regression checks](#regression-checks) for each approved change. Record comparable before and after results, remaining uncertainty and the relevant PR here. Keep temporary probes and workflows off main. Confirm emulator findings on physical hardware before claiming a Pixel fix.
 
 ## Chat Screen Performance Investigation
 
