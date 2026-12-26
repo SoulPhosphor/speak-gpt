@@ -15,6 +15,7 @@ import android.widget.FrameLayout
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -33,6 +34,37 @@ import org.robolectric.annotation.LooperMode
 @LooperMode(LooperMode.Mode.PAUSED)
 @ConscryptMode(ConscryptMode.Mode.OFF)
 class ChatTranscriptResizeAnchorTest {
+
+    @Test
+    fun firstLayoutBindsOnlyTheEndEvenWithAnOversizedLastRow() {
+        for (height in listOf(ROW, 2600)) {
+            withTranscript(lastRowHeight = height) { t ->
+                t.transcript.scrollToTranscriptEnd()
+                t.layout(TALL)
+                assertEquals(TALL - PADDING, t.lastBottom())
+                assertFalse(0 in t.rows.bound)
+                t.manager.scrollToPositionWithOffset(0, 0)
+                t.layout(TALL)
+                assertEquals(0, t.manager.findFirstVisibleItemPosition())
+            }
+        }
+    }
+
+    @Test
+    fun firstLayoutPreservesShortChatTopAndExplicitTargetOffset() {
+        withTranscript(count = 2) { t ->
+            t.transcript.scrollToTranscriptEnd()
+            t.layout(TALL)
+            assertEquals(0, t.manager.findViewByPosition(0)!!.top)
+        }
+        withTranscript { t ->
+            t.transcript.positionInitialTarget(14)
+            t.layout(TALL)
+            assertEquals(TALL / 4, t.manager.findViewByPosition(14)!!.top)
+            assertFalse(0 in t.rows.bound)
+            assertFalse(t.last in t.rows.bound)
+        }
+    }
 
     @Test
     fun shrinkingAtTheEndKeepsTheLastRowAgainstTheComposer() = withTranscript { t ->
@@ -385,6 +417,8 @@ class ChatTranscriptResizeAnchorTest {
         var lastRowHeight: Int
     ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
+        val bound = mutableSetOf<Int>()
+
         fun heightOf(position: Int): Int = if (position == count - 1) lastRowHeight else ROW
 
         fun appendReply(height: Int) {
@@ -397,6 +431,7 @@ class ChatTranscriptResizeAnchorTest {
             object : RecyclerView.ViewHolder(View(parent.context)) {}
 
         override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+            bound += position
             holder.itemView.layoutParams =
                 RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, heightOf(position))
         }
