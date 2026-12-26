@@ -269,6 +269,18 @@ class SummarizerController(
         job = null
     }
 
+    data class CompactionRequest(
+        val snapshot: Snapshot,
+        val fromScratch: Boolean,
+        val redoNewest: Boolean
+    )
+
+    /** The most recent manual compaction request, kept on the process-wide
+     *  controller so a reopened chat screen can still Retry after a failure. */
+    @Volatile
+    var lastCompactionRequest: CompactionRequest? = null
+        private set
+
     private data class CompactionUndoCheckpoint(
         val before: Map<String, String?>,
         val after: Map<String, String?>,
@@ -455,6 +467,7 @@ class SummarizerController(
         cancel()
         manualCompactionRunning = true
         lastFailureCategory = null
+        lastCompactionRequest = CompactionRequest(snapshot, fromScratch, redoNewest)
         lastFailureProviderError = null
         runStartLock = null
         setOperationState(

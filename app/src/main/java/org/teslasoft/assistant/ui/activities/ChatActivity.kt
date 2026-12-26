@@ -5313,8 +5313,13 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             .create()
         actions.findViewById<View>(R.id.btn_compaction_error_retry).setOnClickListener {
             dialog.dismiss()
-            lastCompactionRequest?.let {
-                startManualCompactionConfirmed(it, lastCompactionFromScratch, lastCompactionRedoNewest)
+            val retry = summarizerController?.lastCompactionRequest
+            if (retry != null) {
+                startManualCompactionConfirmed(retry.snapshot, retry.fromScratch, retry.redoNewest)
+            } else {
+                lastCompactionRequest?.let {
+                    startManualCompactionConfirmed(it, lastCompactionFromScratch, lastCompactionRedoNewest)
+                }
             }
         }
         actions.findViewById<View>(R.id.btn_compaction_error_copy).setOnClickListener {
