@@ -5315,10 +5315,26 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             dialog.dismiss()
             val retry = summarizerController?.lastCompactionRequest
             if (retry != null) {
-                startManualCompactionConfirmed(retry.snapshot, retry.fromScratch, retry.redoNewest)
+                val live = summarizerSnapshot() ?: return@setOnClickListener
+                val count = retry.targetCount.coerceAtMost(live.entries.size)
+                if (count > 0) {
+                    startManualCompactionConfirmed(
+                        live.copy(entries = live.entries.take(count)),
+                        retry.fromScratch,
+                        retry.redoNewest
+                    )
+                }
             } else {
-                lastCompactionRequest?.let {
-                    startManualCompactionConfirmed(it, lastCompactionFromScratch, lastCompactionRedoNewest)
+                lastCompactionRequest?.let { old ->
+                    val live = summarizerSnapshot() ?: return@setOnClickListener
+                    val count = old.entries.size.coerceAtMost(live.entries.size)
+                    if (count > 0) {
+                        startManualCompactionConfirmed(
+                            live.copy(entries = live.entries.take(count)),
+                            lastCompactionFromScratch,
+                            lastCompactionRedoNewest
+                        )
+                    }
                 }
             }
         }

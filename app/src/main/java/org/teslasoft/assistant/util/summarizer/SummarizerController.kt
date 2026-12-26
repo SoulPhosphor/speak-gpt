@@ -270,7 +270,7 @@ class SummarizerController(
     }
 
     data class CompactionRequest(
-        val snapshot: Snapshot,
+        val targetCount: Int,
         val fromScratch: Boolean,
         val redoNewest: Boolean
     )
@@ -467,7 +467,7 @@ class SummarizerController(
         cancel()
         manualCompactionRunning = true
         lastFailureCategory = null
-        lastCompactionRequest = CompactionRequest(snapshot, fromScratch, redoNewest)
+        lastCompactionRequest = CompactionRequest(snapshot.entries.size, fromScratch, redoNewest)
         lastFailureProviderError = null
         runStartLock = null
         setOperationState(
