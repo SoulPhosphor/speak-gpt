@@ -3381,7 +3381,6 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         activityTitle?.setOnClickListener { showRenameChatDialog() }
 
         val linearLayoutManager = ChatTranscriptLayoutManager(this)
-        // linearLayoutManager.stackFromEnd = true
 
         chat?.setLayoutManager(linearLayoutManager)
 
@@ -3394,14 +3393,12 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         )
 
         chat?.adapter = adapter
-
-        adapter?.notifyDataSetChanged()
+        // Supply the anchor before RecyclerView can measure or draw row zero.
+        positionInitialTranscript()
 
         // First paint of both avatars (resolved off-main), and the replay of
         // any refresh requested before this adapter was attached.
         onAvatarTargetReady()
-
-        chat?.post { positionInitialTranscript() }
 
         // Observe before dispatching to a message child: links, selection and
         // message controls can consume a touch before an OnTouchListener sees it.
@@ -3451,10 +3448,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             return
         }
         chat?.releaseResizeAnchor()
-        (chat?.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(
-            target,
-            (chat?.height ?: 0) / 4
-        ) ?: chat?.scrollToPosition(target)
+        chat?.positionInitialTarget(target)
         adapter?.emphasizeSearchTarget(target)
     }
 

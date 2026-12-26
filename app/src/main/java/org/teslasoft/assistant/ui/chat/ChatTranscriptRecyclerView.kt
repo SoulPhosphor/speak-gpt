@@ -395,8 +395,20 @@ class ChatTranscriptRecyclerView @JvmOverloads constructor(
         )
     }
 
+    private var initialTarget = NO_POSITION
+
+    fun positionInitialTarget(position: Int) {
+        // Measurement can bind rows before the viewport height is known.
+        initialTarget = position
+        (layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(position, 0)
+    }
+
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         val manager = layoutManager as? LinearLayoutManager
+        if (initialTarget != NO_POSITION && height > 0) {
+            manager?.scrollToPositionWithOffset(initialTarget, height / 4)
+            initialTarget = NO_POSITION
+        }
         val anchor = if ((touching || retainPositionAfterTouch) && manager != null) {
             fingerLayoutAnchor ?: manager.findFirstVisibleItemPosition().let { position ->
                 manager.findViewByPosition(position)?.let { position to (it.top - paddingTop) }
