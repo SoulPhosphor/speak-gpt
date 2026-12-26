@@ -113,6 +113,11 @@ class LargePostDisplayInstrumentedTest {
         visit(single, "single_reopen")
         visit(reply, "reply_reopen")
         visit(control, "control_reopen")
+        val sizes = listOf(1000, 5000, 10000, 25000, 50000, 100000)
+        val samples = sizes.associateWith { save(listOf(Post(text.take(it), true))) }
+        for (size in sizes + sizes.reversed()) {
+            visit(samples.getValue(size), "size_$size")
+        }
         listOf(control, single, many, reply).forEach(::verifyStored)
     }
 
@@ -121,23 +126,31 @@ class LargePostDisplayInstrumentedTest {
     private fun visit(chat: Chat, label: String) {
         val intent = Intent(app, ChatActivity::class.java)
             .putExtra("chatId", chat.id).putExtra("name", "Display test")
-        measure(label) { markReady ->
+        measure(label) { markReady, phase ->
             ActivityScenario.launch<ChatActivity>(intent).use { scenario ->
+                phase("awaitLayout")
                 awaitTranscript(scenario, chat)
                 markReady()
+                phase("verify")
                 scenario.onActivity {
                     verifyRows(chat, it.messages)
                     checkEdge(it, chat, atEnd = true)
                 }
+                phase("jumpStart")
                 scrollAndCheck(scenario, chat, atEnd = false)
-                if (chat.posts.size > 2) checkMiddle(scenario, chat)
+                if (chat.posts.size > 2) {
+                    phase("jumpMiddle")
+                    checkMiddle(scenario, chat, phase)
+                }
+                phase("jumpEnd")
                 scrollAndCheck(scenario, chat, atEnd = true)
+                phase("close")
             }
         }
         verifyStored(chat)
     }
 
-    private fun measure(label: String, action: (() -> Unit) -> Unit) {
+    private fun measure(label: String, action: (() -> Unit, (String) -> Unit) -> Unit) {
         // Sample off the UI thread, including while layout blocks it. These are
         // process observations, not performance thresholds or a leak assertion.
         Runtime.getRuntime().gc()
@@ -148,14 +161,21 @@ class LargePostDisplayInstrumentedTest {
         val main = Handler(Looper.getMainLooper())
         val pending = AtomicLong()
         val maxDelay = AtomicLong()
+        val phase = java.util.concurrent.atomic.AtomicReference("launch")
+        val delays = linkedMapOf<String, Long>()
         val sampler = Executors.newSingleThreadScheduledExecutor()
         sampler.scheduleAtFixedRate({
             peak.set(maxOf(peak.get(), usedHeap()))
             nativePeak.set(maxOf(nativePeak.get(), Debug.getNativeHeapAllocatedSize()))
+            val posted = phase.get()
             val now = SystemClock.uptimeMillis()
             if (pending.compareAndSet(0, now)) {
                 main.post {
-                    maxDelay.set(maxOf(maxDelay.get(), SystemClock.uptimeMillis() - now))
+                    val delay = SystemClock.uptimeMillis() - now
+                    val end = phase.get()
+                    val key = if (posted == end) posted else "$posted->$end"
+                    delays[key] = maxOf(delays[key] ?: 0L, delay)
+                    maxDelay.set(maxOf(maxDelay.get(), delay))
                     pending.set(0)
                 }
             }
@@ -164,15 +184,19 @@ class LargePostDisplayInstrumentedTest {
         var ready = start
         val finished: Long
         try {
-            action { ready = SystemClock.elapsedRealtime() }
+            action({ ready = SystemClock.elapsedRealtime() }, { phase.set(it) })
             finished = SystemClock.elapsedRealtime()
         } finally {
             sampler.shutdownNow()
             check(sampler.awaitTermination(5, TimeUnit.SECONDS))
         }
         instrumentation.waitForIdleSync()
+        instrumentation.runOnMainSync {
+            android.util.Log.i("PauseTrace", "$label $delays")
+        }
         Runtime.getRuntime().gc()
         instrumentation.sendStatus(0, Bundle().apply {
+            putString("phases_$label", delays.toString())
             putString("display_$label", "readyMs=${ready - start} navigationChecksMs=${finished - ready} " +
                 "maxMainDelayMs=${maxDelay.get()} sampledNativeDeltaBytes=${nativePeak.get() - nativeStart} " +
                 "sampledJavaDeltaBytes=${peak.get() - baseline} afterCloseDeltaBytes=${usedHeap() - baseline}")
@@ -240,13 +264,14 @@ class LargePostDisplayInstrumentedTest {
         assertEquals(0, layout.getEllipsisCount(line))
     }
 
-    private fun checkMiddle(scenario: ActivityScenario<ChatActivity>, chat: Chat) {
+    private fun checkMiddle(scenario: ActivityScenario<ChatActivity>, chat: Chat, phase: (String) -> Unit) {
         val index = chat.posts.size / 2
         scenario.onActivity {
             val list = it.findViewById<RecyclerView>(R.id.messages)
             (list.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(index, 0)
         }
         instrumentation.waitForIdleSync()
+        phase("verifyMiddle")
         scenario.onActivity {
             val list = it.findViewById<RecyclerView>(R.id.messages)
             val row = checkNotNull(list.findViewHolderForAdapterPosition(index)).itemView
@@ -276,6 +301,7 @@ class LargePostDisplayInstrumentedTest {
             }
             assertTrue(body.isTextSelectable)
             checkLine(body, atEnd = false)
+            phase("scrollMiddle")
             val before = row.top
             list.scrollBy(0, list.height / 3)
             assertTrue("middle row did not scroll", row.top < before)
@@ -284,6 +310,7 @@ class LargePostDisplayInstrumentedTest {
         scenario.onActivity {
             val list = it.findViewById<RecyclerView>(R.id.messages)
             val row = checkNotNull(list.findViewHolderForAdapterPosition(index)).itemView
+            phase("jumpMiddleBottom")
             val overflow = row.bottom - (list.height - list.paddingBottom)
             if (overflow > 0) list.scrollBy(0, overflow)
         }
@@ -313,10 +340,10 @@ class LargePostDisplayInstrumentedTest {
         visit(mixed, "markdown")
         visit(boundary, "unicode")
         visit(mixed, "markdown_reopen")
-        measure("drawer") { markReady -> switchFromDrawer(boundary, mixed, markReady) }
+        measure("drawer") { markReady, phase -> switchFromDrawer(boundary, mixed, markReady, phase) }
     }
 
-    private fun switchFromDrawer(from: Chat, to: Chat, markReady: () -> Unit) {
+    private fun switchFromDrawer(from: Chat, to: Chat, markReady: () -> Unit, phase: (String) -> Unit) {
         fun title(chat: Chat) = "Post " + chat.id.take(8)
         for (chat in listOf(from, to)) {
             val rows = storage.getChatByIdResult(app, chat.id, DamagedChatOperation.OPENING_A_CHAT)
@@ -329,6 +356,7 @@ class LargePostDisplayInstrumentedTest {
         ActivityScenario.launch<ChatActivity>(intent).use { scenario ->
             awaitTranscript(scenario, from)
             markReady()
+            phase("openDrawer")
             lateinit var source: ChatActivity
             val monitor = instrumentation.addMonitor(ChatActivity::class.java.name, null, false)
             try {
@@ -338,6 +366,7 @@ class LargePostDisplayInstrumentedTest {
                 }
                 val device = UiDevice.getInstance(instrumentation)
                 val target = checkNotNull(device.wait(Until.findObject(By.text(title(to))), 15_000))
+                phase("switchChat")
                 target.click()
                 val next = checkNotNull(instrumentation.waitForMonitorWithTimeout(monitor, 20_000)) as ChatActivity
                 try {
@@ -360,6 +389,7 @@ class LargePostDisplayInstrumentedTest {
                         checkEdge(next, to, atEnd = true)
                     }
                 } finally {
+                    phase("close")
                     instrumentation.runOnMainSync { next.finish() }
                     instrumentation.waitForIdleSync()
                 }
