@@ -49,6 +49,8 @@ class PortraitAwareMessageTextView @JvmOverloads constructor(
     private val normalTextDirection = textDirection
 
     private companion object {
+        var totalUs = 0L
+        var calls = 0
         private const val LEFT_TO_RIGHT_ISOLATE = "\u2066"
         private const val RIGHT_TO_LEFT_ISOLATE = "\u2067"
         private const val POP_DIRECTIONAL_ISOLATE = "\u2069"
@@ -65,6 +67,18 @@ class PortraitAwareMessageTextView @JvmOverloads constructor(
      * highlight behind the text, under the user's own highlight.
      */
     var searchPainter: ((Canvas) -> Unit)? = null
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val startTime = android.os.SystemClock.elapsedRealtimeNanos()
+        val before = layout
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        val micros = (android.os.SystemClock.elapsedRealtimeNanos() - startTime) / 1000
+        if (text.length > 900) {
+            totalUs += micros
+            calls++
+        }
+        if (text.length > 900) android.util.Log.i("P3Width", "role=$tag len=${text.length} spec=${View.MeasureSpec.toString(widthMeasureSpec)} width=$measuredWidth margin=$appliedMargin lines=$appliedLineCount same=${before === layout} us=$micros summary=$calls,$totalUs")
+    }
 
     override fun onDraw(canvas: Canvas) {
         searchPainter?.invoke(canvas)
