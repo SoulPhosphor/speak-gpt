@@ -218,6 +218,10 @@ class LargePostDisplayInstrumentedTest {
         instrumentation.runOnMainSync {
             val context = android.view.ContextThemeWrapper(app, android.R.style.Theme_Material_Light)
             val body = org.teslasoft.assistant.ui.chat.PortraitAwareMessageTextView(context)
+            body.layoutParams = android.view.ViewGroup.LayoutParams(
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+            )
             body.setTextIsSelectable(true)
             fun measure(width: Int): Pair<Int, Int> {
                 body.forceLayout()
