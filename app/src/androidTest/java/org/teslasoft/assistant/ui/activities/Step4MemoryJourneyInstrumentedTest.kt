@@ -64,6 +64,12 @@ import org.teslasoft.assistant.preferences.memory.MemoryCompanionSync
 import org.teslasoft.assistant.preferences.memory.MemoryId
 import org.teslasoft.assistant.preferences.memory.MemoryRecord
 import org.teslasoft.assistant.preferences.memory.MemoryStore
+import org.teslasoft.assistant.preferences.memory.MemoryDate
+import org.teslasoft.assistant.preferences.memory.MemorySeedCodec
+import org.teslasoft.assistant.preferences.memory.MemoryPortableGroup
+import org.teslasoft.assistant.preferences.memory.MemoryPortableRowFormat
+import org.teslasoft.assistant.preferences.memory.RepeatDate
+import org.teslasoft.assistant.preferences.memory.MentionDate
 import org.teslasoft.assistant.preferences.memory.MemoryTargetRules
 import org.teslasoft.assistant.preferences.memory.PendingPairAction
 import org.teslasoft.assistant.preferences.memory.PendingReviewStorage
@@ -299,6 +305,85 @@ class Step4MemoryJourneyInstrumentedTest {
             .map { arr.getJSONObject(it) }
             .filter { it.optString("role") == "system" }
             .joinToString("\n") { it.optString("content") }
+    }
+
+    @Test
+    fun dateUpgradeRestartAndPortableRestore() {
+        val name = "date-${UUID.randomUUID()}.db"
+        fun open() = MemoryStore.openForTest(app, name, "calendar-test".toByteArray())
+        val original = makeRecord("global", "Calendar migration")
+        val day = MemoryDate(java.time.LocalDate.of(2028, 2, 29), RepeatDate.YEARLY,
+            before = 8, after = 2, remind = false, mention = MentionDate.USER_FIRST)
+        var db = open()
+        try {
+            db.insertMemory(original)
+            db.writableDatabase.execSQL("ALTER TABLE memories DROP COLUMN important_date")
+            db.writableDatabase.execSQL("ALTER TABLE memory_handling_preferences DROP COLUMN date_reminders")
+            db.writableDatabase.version = 42
+            db.close()
+            db = open()
+            val migrated = requireNotNull(db.getMemory(original.memoryId))
+            assertNull(migrated.importantDate)
+            assertTrue(db.getMemoryHandlingPreferences().dateReminders)
+            db.updateMemory(migrated.copy(importantDate = day), null)
+            db.setMemoryHandlingPreferences(db.getMemoryHandlingPreferences().copy(dateReminders = false))
+            db.close()
+            db = open()
+            assertEquals(day, db.getMemory(original.memoryId)?.importantDate)
+            val export = MemorySeedCodec.parse(MemorySeedCodec.serialize(db.exportData()))
+            assertEquals(day, export.memories.single().importantDate)
+            assertEquals(false, export.memoryHandlingPreferences?.dateReminders)
+            val group = MemoryPortableGroup.MEMORIES
+            val json = MemoryPortableRowFormat.toJson(group, db.exportPortableRows(group))
+            db.updateMemory(migrated, null)
+            assertNull(db.getMemory(original.memoryId)?.importantDate)
+            assertTrue(db.replacePortableRows(group, requireNotNull(MemoryPortableRowFormat.parse(json, group))))
+            assertEquals(day, db.getMemory(original.memoryId)?.importantDate)
+            assertEquals(migrated.createdAt, db.getMemory(original.memoryId)?.createdAt)
+            assertFalse(db.getMemoryHandlingPreferences().dateReminders)
+        } finally {
+            db.close()
+            app.deleteDatabase(name)
+        }
+    }
+
+    @Test
+    fun importantDatePrecedesFirstUserMessageAndRespectsChatControls() {
+        val store = MemoryStore.getInstance(app)
+        val oldHandling = store.getMemoryHandlingPreferences()
+        val oldShare = global.getShareToday()
+        val today = java.time.LocalDate.now()
+        val date = org.teslasoft.assistant.preferences.memory.MemoryDate(today.plusDays(3))
+        val item = makeRecord("real_life", "Dentist appointment").copy(importantDate = date)
+        try {
+            global.setShareToday(true)
+            store.setMemoryHandlingPreferences(oldHandling.copy(dateReminders = true))
+            store.insertMemory(item)
+            val id = UUID.randomUUID().toString().also(chatIds::add)
+            val session = newSession(id, "")
+            val (request, reply) = sendTyped(session, "Tell me about polar bears.")
+            val messages = request.getJSONArray("messages")
+            val firstUser = (0 until messages.length()).first { messages.getJSONObject(it).optString("role") == "user" }
+            val expected = org.teslasoft.assistant.preferences.memory.MemoryDate.header(today) +
+                "\n[In 3 days] Dentist appointment"
+            assertTrue((0 until firstUser).any { messages.getJSONObject(it).optString("content").contains(expected) })
+            assertEquals(1, systemRequestText(request).split("Dentist appointment").size - 1)
+            val refs = ActiveMemoryAttribution.decode(reply[ChatAdapter.KEY_ACTIVE_MEMORY_ATTRIBUTION]?.toString())
+            assertEquals(1, refs.count { it.id == item.memoryId })
+            val prefs = Preferences.getPreferences(app, id)
+            prefs.setChatWorldId("date-test-world")
+            val roleplay = SavedMemoryDelivery(chatId = id, watchDates = true).revalidate(app)
+            assertTrue(roleplay is SavedMemoryDelivery.Revalidation.Unchanged)
+            prefs.setChatWorldId("")
+            store.updateMemory(item.copy(importantDate = date.copy(remind = false)), "date")
+            global.setShareToday(false)
+            val (off, _) = sendTyped(session, "How fast can arctic foxes run?")
+            assertFalse(systemRequestText(off).contains("Dentist appointment"))
+            assertFalse(systemRequestText(off).contains(org.teslasoft.assistant.preferences.memory.MemoryDate.header(today)))
+        } finally {
+            global.setShareToday(oldShare)
+            store.setMemoryHandlingPreferences(oldHandling)
+        }
     }
 
     @Test

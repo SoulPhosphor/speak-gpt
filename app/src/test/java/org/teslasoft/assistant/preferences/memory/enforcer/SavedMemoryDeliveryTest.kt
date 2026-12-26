@@ -87,6 +87,9 @@ class SavedMemoryDeliveryTest {
             shareToday = false, dateReminders = false)) as SavedMemoryDelivery.Revalidation.Updated
         assertNull(disabled.delivery.datePrefix)
         assertTrue(disabled.prompt!!.contains("[In 3 days] Dentist appointment"))
+        val returned = once.delivery.applyTo(second, disabled)
+        assertEquals(2, returned.size)
+        assertEquals(disabled.prompt, returned.first().content)
     }
 
     @Test fun restrictionsAndDateOnlyEditsSurviveReviewAndRestore() {

@@ -51,7 +51,12 @@ Read the [memory design](conversation_recall_plan.md#remaining-memory-work) for 
 
 ### Add Dates to Memories
 
-Keep the day something was said separate from the date of the event. Resolve whether a single event date can also mark when a plan becomes historical. Prefer one date when the two meanings coincide. Passing the date does not prove the event happened. Keep internal calendar use separate from permission to send today's date or mention an event. Check one-time and annual dates, rescheduling and backup recovery.
+[Step 5 implementation](https://github.com/SoulPhosphor/speak-gpt/pull/367). These December 25 decisions replace the older date proposals.
+
+- Keep one important date separate from source dates. Offer One-Time (3 days before, 2 after), Monthly (2 before, 1 after) and Yearly (7 before, 0 after). Use the last available day in shorter months and preserve the original day for later occurrences.
+- Put date controls inside full details. Use Has Date in both browser and Pending filters. Leave browsing cards alone until their separate redesign. No Dates view.
+- Automatic reminders start on globally and per date. Turning them off preserves search and relative timing. Bringing It Up offers When It Fits, Only if I Bring It Up and Other.
+- Share Today’s Date starts on in Chat Behaviors. Keep the header and reminders before chat history, without bullets. Exclude both from roleplay. Skip event states, follow-up labels, discussion tracking and elapsed time since the last conversation.
 
 ### Let the Scanner Suggest Dates
 

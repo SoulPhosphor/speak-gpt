@@ -633,7 +633,7 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
     // scope + target for a NEW memory; an existing memory carries its own
     // scope/targets, so no preset is sent. The browser reloads on resume, so
     // returning refreshes the list.
-    private fun openEditor(memoryId: String?) {
+    internal fun openEditor(memoryId: String?) {
         // Editing any memory can change the library; refresh matches on return.
         invalidateMatchesOnResume = true
         val intent = Intent(this, MemoryEditorActivity::class.java)

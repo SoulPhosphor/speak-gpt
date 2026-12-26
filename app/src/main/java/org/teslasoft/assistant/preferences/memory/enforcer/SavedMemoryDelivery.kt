@@ -103,13 +103,11 @@ class SavedMemoryDelivery(
         val loadManual: (String) -> MemoryRecord?,
         val typeNames: Map<String, String>,
         val fallbackTypeLabel: String,
-        /** Re-checks relevance for an automatic memory whose searchable text
-         *  changed during a wait. Returns the fresh score if still relevant, or
-         *  null (fail closed) to discard it. */
         val today: LocalDate = LocalDate.now(),
         val shareToday: Boolean = false,
         val dateReminders: Boolean = false,
         val projectIds: Set<String> = emptySet(),
+        /** Recheck changed searchable text against its original query. */
         val reverifyEditedAutomatic: (RetrievableMemory) -> ScoredMemory? = { null }
     )
 
@@ -141,7 +139,15 @@ class SavedMemoryDelivery(
 
     /** Replace or remove this delivery's exact system message inside [messages]. */
     fun applyTo(messages: List<ChatMessage>, newPrompt: String?): List<ChatMessage> {
-        val old = prompt ?: return messages
+        val old = prompt
+        if (old == null) {
+            // A due memory can move back to normal retrieval during a wait.
+            if (newPrompt.isNullOrBlank()) return messages
+            val at = messages.indexOfLast { it.role == ChatRole.User }
+            return messages.toMutableList().apply {
+                add(if (at < 0) size else at, ChatMessage(role = ChatRole.System, content = newPrompt))
+            }
+        }
         val idx = messages.indexOfFirst { it.role == ChatRole.System && it.content == old }
         if (idx < 0) return messages
         val out = ArrayList<ChatMessage>(messages.size)
@@ -269,7 +275,7 @@ class SavedMemoryDelivery(
         val personaId = prefs.getPersonaId()
         val chatMemoryOn = prefs.getChatMemoryEnabled()
         var companion = personaId.takeIf { it.isNotEmpty() }?.let {
-            try { MemoryCompanionSync.ensureCompanionForPersona(app, it) } catch (_: Exception) { null }
+            MemoryCompanionSync.ensureCompanionForPersona(app, it)
         }
         if (companion?.status == "draft") companion = null
         val participationNone = companion != null && companion.memoryParticipation == "none"
@@ -297,10 +303,11 @@ class SavedMemoryDelivery(
                 allowCompanionInRoleplay = allowCompanionInRoleplay
             )
             liveScope = scope
-            store.activeMemoriesForScope(scope, includeShared = true).associateBy { it.memoryId }
+            store.activeMemoriesForScope(scope, includeShared = true,
+                datedOnly = automaticMemories.isEmpty()).associateBy { it.memoryId }
         }
 
-        val typeNames = try {
+        val typeNames = if (eligibleMap.isEmpty() && manualMemoryIds.isEmpty()) emptyMap() else try {
             store.getMemoryTypes().associate { it.typeId to it.name }
         } catch (_: Exception) { emptyMap() }
 

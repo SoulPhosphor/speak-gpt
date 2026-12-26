@@ -145,6 +145,9 @@ object MemorySharedRestoreRowFormat {
         for (spec in specs) {
             val seen = HashSet<String>()
             for (row in data.tables[spec.table].orEmpty()) {
+                if (spec.table == "memories" && row["important_date"] != null &&
+                    runCatching { MemoryDate.decode(row["important_date"] as String) }.isFailure)
+                    return "table memories: invalid important date"
                 val identity = identity(spec, row)
                     ?: return "table ${spec.table}: a row has a blank key (${spec.keys.joinToString(",")})"
                 if (!seen.add(identity)) {

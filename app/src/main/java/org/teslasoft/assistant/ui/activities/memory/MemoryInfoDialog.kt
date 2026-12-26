@@ -43,6 +43,14 @@ object MemoryInfoDialog {
                 MaterialAlertDialogBuilder(activity, R.style.App_MaterialAlertDialog)
                     .setTitle(R.string.memory_source_origin)
                     .setView(ScrollView(activity).apply { addView(content) })
+                    .apply {
+                        if (memory.status == "draft" && activity is MemoryBrowserActivity) {
+                            setNeutralButton(R.string.md_date) { _, _ ->
+                                val open = { activity.openEditor(memory.memoryId) }
+                                if (beforeOpen == null) open() else beforeOpen(open)
+                            }
+                        }
+                    }
                     .setPositiveButton(R.string.btn_ok, null).show()
             }
         }.start()

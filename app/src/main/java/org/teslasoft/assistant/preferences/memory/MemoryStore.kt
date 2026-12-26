@@ -1023,8 +1023,8 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
 
         val now = nowIso()
         db.execSQL("INSERT INTO meta (key, value) VALUES (?, ?)", arrayOf(META_SCHEMA_VERSION, "1.11.0"))
-        // A fresh install is created at the latest schema, so db_migration
         addDateColumns(db)
+        // A fresh install is created at the latest schema, so db_migration
         // starts at the current DATABASE_VERSION (never re-runs onUpgrade steps).
         PendingReviewStorage.create(db)
         db.execSQL("INSERT INTO meta (key, value) VALUES (?, ?)", arrayOf(META_DB_MIGRATION, DATABASE_VERSION.toString()))
@@ -3418,7 +3418,7 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
                         content = it.getString(it.getColumnIndexOrThrow("content")),
                         title = it.getStringOrNull("title") ?: "",
                         vibe = it.getStringOrNull("vibe") ?: "",
-            importantDate = MemoryDate.decode(it.getStringOrNull("important_date")),
+                        importantDate = MemoryDate.decode(it.getStringOrNull("important_date")),
                         sharing = sharingFor(db, it, id),
                         embeddingText = it.getStringOrNull("embedding_text"),
                         tagsJson = it.getStringOrNull("tags_json") ?: "[]",
@@ -5038,7 +5038,12 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
      *
      * Draft/archived/superseded rows are never eligible (§9): status='active'.
      */
-    fun activeMemoriesForScope(scope: RetrievalScope, includeShared: Boolean = true): List<RetrievableMemory> {
+    fun activeMemoriesForScope(scope: RetrievalScope, includeShared: Boolean = true): List<RetrievableMemory> =
+        activeMemoriesForScope(scope, includeShared, datedOnly = false)
+
+    internal fun activeMemoriesForScope(
+        scope: RetrievalScope, includeShared: Boolean, datedOnly: Boolean
+    ): List<RetrievableMemory> {
         val out = ArrayList<RetrievableMemory>()
         val (branches, args) = scopeEligibilityBranches(scope, includeShared)
         val sql = "SELECT m.memory_id, m.scope, m.content, m.embedding_text, " +
@@ -5049,7 +5054,8 @@ class MemoryStore private constructor(context: Context, password: ByteArray, dat
             "WHERE mc.memory_id=m.memory_id AND c.status!='draft') END AS owners, " +
             "EXISTS(SELECT 1 FROM memory_companions mc WHERE mc.memory_id=m.memory_id AND mc.companion_id=?) AS mine " +
             "FROM memories m WHERE m.status = 'active' AND (" +
-            branches.joinToString(" OR ") + ")"
+            branches.joinToString(" OR ") + ")" +
+            (if (datedOnly) " AND m.important_date IS NOT NULL" else "")
         readableDatabase.rawQuery(sql, (listOf(scope.companionId.orEmpty()) + args).toTypedArray()).use {
             while (it.moveToNext()) out.add(readRetrievable(it))
         }
