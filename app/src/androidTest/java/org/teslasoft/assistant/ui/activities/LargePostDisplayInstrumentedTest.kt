@@ -238,7 +238,7 @@ class LargePostDisplayInstrumentedTest {
         visit(single, "single_reopen")
         visit(reply, "reply_reopen")
         visit(control, "control_reopen")
-        listOf(control, single, many, reply).forEach(::verifyStored)
+        listOf(control, single, many, reply, replies).forEach(::verifyStored)
     }
 
     private fun usedHeap() = Runtime.getRuntime().run { totalMemory() - freeMemory() }
@@ -379,7 +379,7 @@ class LargePostDisplayInstrumentedTest {
             assertTrue(body.getLocalVisibleRect(Rect()))
             val rendered = body.text.toString().filterNot { c -> c in '\u2066'..'\u2069' }
             val post = chat.posts[index]
-            if (post.bot) {
+            if (post.bot && post.text.startsWith("# Lantern heading")) {
                 val spans = body.text as android.text.Spanned
                 // Table cells and the copy icon are replacement spans. Check the
                 // surrounding prose and every numbered line after the table.

@@ -98,4 +98,6 @@ jobs:
           adb shell svc data disable
           adb shell dumpsys battery
           .github/scripts/emulator-suite.sh run-suite org.teslasoft.assistant.ui.activities.LargePostDisplayInstrumentedTest#nearLimitPostsAndEquivalentShortRowsSurviveSwitchAndReopen
-          adb logcat -d -s P3Width
+      - name: Report Widths
+        if: always()
+        run: adb logcat -d -s P3Width
