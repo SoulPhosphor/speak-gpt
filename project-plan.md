@@ -4,11 +4,13 @@
 
 ## Work Order
 
-**Start with the owner’s current assignment.** Phone checks remain open until verified. They do not restart development. A serious defect can interrupt this order. Record the interrupted step so work resumes in the right place. The numbers here are the only sequence to use in handoffs. Older numbers in technical files identify evidence and requirements.
+**Resume Large Chat Storage at [Storage Integration](#very-large-posts-and-chat-storage) (C).** Backup recovery merged in [#375](https://github.com/SoulPhosphor/speak-gpt/pull/375). Integration is paused. When resumed, check the existing database support and connect the app’s readers and writers while keeping migration off. Verification and activation (D) follow separately.
 
-**Remaining feature work in this list:** scanner date suggestions, memory fading and always included memories. Fading still needs timing and default decisions. The work below stays in its original order. [Storage](#very-large-posts-and-chat-storage) is deferred and [performance](#proposed-repair-order) is tracked separately.
+[Chat performance](#proposed-repair-order) and the numbered voice and memory work are independent of storage. Neither is a prerequisite for resuming it. Use the assignment name in handoffs. If work pauses, update its resume point here.
 
-### Phone Verification
+### Voice and Memory
+
+#### Phone Verification
 
 Group steps 1 through 4 in one phone session when practical. Reuse the same long recordings for transcription and punctuation. Record freezes, speech accuracy, punctuation and memory updates separately so a failed check only reopens the affected behavior.
 
@@ -19,7 +21,9 @@ Group steps 1 through 4 in one phone session when practical. Reuse the same long
 | 3 | [Improve Punctuation](completed/voice-memory-plan-2026-12-14.md#improve-punctuation) | Automated Checks Passed ([#364](https://github.com/SoulPhosphor/speak-gpt/pull/364)) · Phone Check Open | The same recordings demonstrate better sentence boundaries without changing meaning. |
 | 4 | [Verify and Repair Memory Updates](#saved-memory-and-recall) | Automated Checks Passed ([#366](https://github.com/SoulPhosphor/speak-gpt/pull/366)) · Phone Check Open | A corrected fact survives review and restart, reaches the right conversation and stays out of unrelated replies. |
 
-### Memory Features
+#### Memory Features
+
+Scanner date suggestions, memory fading and always included memories remain planned. Fading still needs timing and default decisions.
 
 Use the merged date support in step 5 for step 6. Include a date regression check with scanner verification. Steps 7 and 8 can share test data for memory selection, but each retains its own behavior and approval requirements.
 
