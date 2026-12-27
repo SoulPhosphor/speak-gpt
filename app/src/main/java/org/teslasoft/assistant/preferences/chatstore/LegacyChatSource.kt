@@ -45,7 +45,7 @@ import org.teslasoft.assistant.preferences.damaged.DamagedChatOperation
  * that reader opens what the streaming check refused, the result is FAILED:
  * nothing is changed and nothing is presented as empty.
  */
-class LegacyChatSource(context: Context) : ChatSource {
+class LegacyChatSource(context: Context, private val isolatedReads: Boolean = false) : ChatSource {
 
     private val app = context.applicationContext
     private val gson = Gson()
@@ -108,7 +108,13 @@ class LegacyChatSource(context: Context) : ChatSource {
     override fun readChatValue(chatId: String, key: String): Any? {
         if (key == HISTORY_KEY) return null
         val file = historyFile(chatId)
-        val prefs = try { SecurePrefs.get(app, file) } catch (_: Exception) { return null }
+        return try {
+            if (isolatedReads) SecurePrefs.readForCapture(app, file) { readValue(file, key, it) }
+            else readValue(file, key, SecurePrefs.get(app, file))
+        } catch (_: Exception) { null }
+    }
+
+    private fun readValue(file: String, key: String, prefs: android.content.SharedPreferences): Any? {
         if (SecurePrefs.isLockedName(file)) return null
         if (try { !prefs.contains(key) } catch (_: Exception) { true }) return null
         // Only the typed getters decrypt a single value; the stored type is
@@ -146,7 +152,13 @@ class LegacyChatSource(context: Context) : ChatSource {
      * record once the value decrypts (as [ChatPreferences] does).
      */
     private fun readRaw(file: String, key: String): Raw {
-        val prefs = SecurePrefs.get(app, file)
+        if (isolatedReads && key == HISTORY_KEY) {
+            return SecurePrefs.readForCapture(app, file) { rawValue(file, key, it) }
+        }
+        return rawValue(file, key, SecurePrefs.get(app, file))
+    }
+
+    private fun rawValue(file: String, key: String, prefs: android.content.SharedPreferences): Raw {
         if (SecurePrefs.isLockedName(file)) return Raw.Locked
         val keyPresent = try { prefs.contains(key) } catch (_: Exception) { true }
         val json = try {

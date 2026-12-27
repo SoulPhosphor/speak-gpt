@@ -1,6 +1,18 @@
 # Chat Storage and Backup Plan (handoff)
 
-## Resume Here — December 14, 2026
+## Existing Storage Recovery · December 27, 2026
+
+This section and [the work tracker](project-plan.md#very-large-posts-and-chat-storage) supersede the December 14 audit and its proposed order. The earlier sections below record the baseline.
+
+* [B1](https://github.com/SoulPhosphor/speak-gpt/pull/373) and [B2](https://github.com/SoulPhosphor/speak-gpt/pull/374) merged. [B2 verification](https://github.com/SoulPhosphor/speak-gpt/actions/runs/52044509446) covers disposable database repair, interrupted publication, attachment durability, staged cleanup, keys, damaged input and rolling back. B2 uses forward cursors for full history comparisons.
+* [B3](https://github.com/SoulPhosphor/speak-gpt/pull/375) keeps encrypted preferences authoritative. The v1 through v3 parser builds isolated SQLCipher stages with disposable keys. Live capture uses the streaming v3 writer, two handles to an unlinked temporary file, and a digest for rechecks. Only the current decision preview survives a collision. The selected transaction owns the successful stages through archive creation. The old-client converter keeps deterministic IDs. The damaged-chat screen rechecks its source after confirmation and loads selected histories one at a time.
+* The archive writer verifies a single encrypted history at a time and releases temporary preference caches. The original encrypted XML, including fields omitted from portable exports, supplies rollback. Archive members and live files are hashed in blocks. The outer journal still decides rollback across categories. A durable marker protects newer files before the swap begins. The inner journal still controls the exact file swap. PDF inventories cover originals, and immutable snapshot images use the same publication helper as B2.
+* Limits remain on individual legacy histories, the shared list including document payloads, metadata, available space and the package format. A backup-sized allocation for chat histories is no longer required. The list index must read the published files through isolated handles while Android caches old preferences. Start-date backfill waits for clean startup.
+* [Android evidence](https://github.com/SoulPhosphor/speak-gpt/actions/runs/52080614499) on 63bddde verified 77,453,590 decoded bytes, 720 messages across 36 populated histories plus empty and unsaved cases. Both modes passed independently decrypted history comparisons, simulated interruption and exact rollback. Search and deletion journals shared the history prefix and caused the first publication failures. They are excluded from both archive input and replacement. Two source checks now enforce staged conversion and deferred backfill. The large fixture has a 40 minute timeout within the 90 minute recovery job.
+* The warm fixture sampled 201,255,856 of 201,326,592 Java heap bytes including fixture creation caches and garbage awaiting collection. This measures occupancy, not the minimum heap required. The cold regression detaches only synthetic history handles before replay. The package gate now uses the same 8 GiB decoded chat and 16 GiB package guards as verification. These are archive bounds, not tested capacities. New rollback archives require the original PDF inventory. Recovery retains rollback data until it retires the applying journal.
+* Activation, migration and readable export are separate work. Before C, verify B3 and recheck the Stage 2 foundations including the writer inventory, migration resume and rollback design. Defer the personal recovery backup until readiness and require separate activation approval.
+
+## Historical Audit · December 14, 2026
 
 Verified on `origin/main` at `775ccb7`. This is an audit checkpoint. Preserve the historical stage numbers below. The owner wants work on memory reliability to continue. The storage switch and the alternative designs in §2A.6 remain separate decisions.
 
@@ -24,7 +36,7 @@ Preserve all applicable recovery, integrity and activation gates. When changing 
 
 Keep this separate from the current voice and memory repairs. Resume only when assigned.
 
-Use the [December 14 performance audit](voice-memory-plan-2026-12-14.md) for current runtime issues. For a long-chat opening investigation, start with a local synthetic reproduction and a small control in disposable test storage. Compare one near-limit message with many short messages of similar total size if needed to distinguish message length from row count. Open, scroll, switch, reopen and verify message IDs and exact text after the round trip. Record time to first usable frame, largest heap increase, retained memory and any failed read or write. Test the current encrypted path without sending messages to a provider. Do not treat unreadable data as an empty conversation.
+The [December 14 performance audit](completed/voice-memory-plan-2026-12-14.md) is a completed reference. For a long-chat opening investigation, start with a local synthetic reproduction and a small control in disposable test storage. Compare one near-limit message with many short messages of similar total size if needed to distinguish message length from row count. Open, scroll, switch, reopen and verify message IDs and exact text after the round trip. Record time to first usable frame, largest heap increase, retained memory and any failed read or write. Test the current encrypted path without sending messages to a provider. Do not treat unreadable data as an empty conversation.
 
 This work can proceed without changing the database, backup format, encryption or chat appearance. If resuming restore work separately, review §§2A.2 and 2A.6 first. Keep recovery, rollback and duplicate handling explicit. Test interrupted restore, low space, locked keys, wrong credentials, damaged archives and unchanged originals on failure in isolated storage. A successful write alone is insufficient evidence for activating migration.
 
@@ -1103,6 +1115,8 @@ messages over the limit migrate unchanged.
 
 ## 5. PR sequence (revised October 18 2026)
 
+**Historical numbering.** Use the [current tracker](project-plan.md#very-large-posts-and-chat-storage) for scheduling. B1 through B3 cover restore and repair. C groups migration, compatibility and remaining export work. D covers readiness and separately approved activation. Stages 10 through 13 describe later design work, not a prerequisite for independent features. Check current code before treating any of it as outstanding.
+
 Each PR: branch from current `main` (verify its commit first), Android Checks
 green, Codex review as `CLAUDE.md` §8 describes (the opening review starts
 automatically), address findings, merge when the owner directs. No PR changes
@@ -1228,7 +1242,9 @@ Activation may not be merged until all of these hold:
 
 ## 8. Stage Dependencies
 
-Use [the current working rules](CLAUDE.md#8-branches-checks-reviews-and-merges) and the December checkpoint above. Read §2A.9 before proposing stage 4a. Decisions 1 and 2 still gate it. The table describes dependencies, not a required number of sessions. Follow §5 for mandatory separate changes.
+**Historical groups only.** Letters in this table are local to this document. They do not match the [current assignments](project-plan.md#very-large-posts-and-chat-storage). The December 27 checkpoint supersedes the older restore limits and scheduling notes below.
+
+Use [the current working rules](CLAUDE.md#8-branches-checks-reviews-and-merges) and the December checkpoint above. The table describes dependencies, not a required number of sessions. Follow §5 for mandatory separate changes.
 
 Group related checks, reuse results that still apply and report any failure with its effect. When only remote checks remain, link the run and pause. No monitoring handoff is needed. Record substantive progress and unresolved risks on the pull request.
 

@@ -2,7 +2,7 @@
 
 ## Repair Status on December 25, 2026
 
-This audit covers saved memories and conversation recall. The [voice plan](voice-memory-plan-2026-12-14.md) tracks recording, app responsiveness and working memory. See [Part M](conversation_recall_plan.md#part-m-roadmap-status-and-consolidation) for the memory feature roadmap.
+This audit covers saved memories and conversation recall. The [voice plan](completed/voice-memory-plan-2026-12-14.md) tracks recording, app responsiveness and working memory. See [Part M](conversation_recall_plan.md#part-m-roadmap-status-and-consolidation) for the memory feature roadmap.
 
 | Area | Status | What Changed |
 | --- | --- | --- |

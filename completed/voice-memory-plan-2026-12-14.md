@@ -1,6 +1,6 @@
 # Voice Memory and Hands-Free Transcription Plan
 
-Use the [work tracker](project-plan.md#work-order) for the current step. If investigating a freeze, start with [Fix Screen Freezes](project-plan.md#fix-screen-freezes) and the [backup evidence](#outstanding-backup-interference--december-16-2026). The cause remains open.
+Use the [work tracker](../project-plan.md#work-order) for the current step. If investigating a freeze, start with [Fix Screen Freezes](../project-plan.md#fix-screen-freezes) and the [backup evidence](#outstanding-backup-interference--december-16-2026). The cause remains open.
 
 **Voice goal.** Start transcribing long recordings while the person speaks. When they stop, finish the remaining audio and return one complete message. Verify accuracy and delay before tuning punctuation. Recording ownership already merged in [#343](https://github.com/SoulPhosphor/speak-gpt/pull/343). Reuse that work.
 
@@ -73,7 +73,7 @@ Record the longest and typical wait after speaking, dropped audio, game stutter,
 
 **Group work by shared risk and evidence.** Continue related authorized work in the same session when practical. Separate commits or pull requests when native memory ownership, search release or transcription changes need independent diagnosis or rollback. Reuse the same baseline. A separate review does not require a new conversation. Check New Chat transitions alongside screen work, G for background overlap, K for storage costs and J after relevant fixes. Keep unrelated investigations off the critical path.
 
-- Fetch the latest `origin/main` and read this file there. Read [the storage checkpoint](chat-storage-and-backup-plan.md) when working with saves, backups or recovery. Verify symbols again and record any intervening fixes before editing. Paths below are relative to app/src/main/java/org/teslasoft/assistant unless stated otherwise.
+- Fetch the latest `origin/main` and read this file there. Read [the storage checkpoint](../chat-storage-and-backup-plan.md) when working with saves, backups or recovery. Verify symbols again and record any intervening fixes before editing. Paths below are relative to app/src/main/java/org/teslasoft/assistant unless stated otherwise.
 - Keep each change focused. Reuse a relevant reproduction or baseline when available. Use synthetic chats, local audio, fake reply flows, dummy credentials and disposable test storage. Never send a paid request or exercise recovery on an owner's files. No additional production logging is assumed.
 - Keep the current Beta identity, existing chat design, encryption, chat and message IDs, scanner evidence and correction protections, draft ownership, cancellation and restore guards. Avoid a bulk rewrite of ChatActivity or ChatSession. Extract a small helper only when the test demonstrates its responsibility.
 - Verify the fix and the affected safeguards using the test scope rules below. List what actually ran, failures, unresolved risks and before/after measurements. Label each finding confirmed, disproved or still open and add the relevant commit. Keep the device, fixture and build comparable. A passing short emulator test cannot establish Pixel performance while gaming.
@@ -100,7 +100,7 @@ Choose checks for the behavior being changed. Reuse existing Whisper working mem
 
 Update the assigned entry in this document with the date, status, relevant PR or commit, what was verified and what remains uncertain. Keep results separate from proposed work. If the work is still pending, give the exact resume point. Do not mark it complete until verified.
 
-Report the user visible result, measured tradeoffs and what remains in plain English. If work must pause, include the branch, revision, active run link if relevant, what passed and the next substantive action. When a coherent piece ends, give one ready-to-paste next assignment from the [work tracker](project-plan.md#work-order). Never hand off a test wait.
+Report the user visible result, measured tradeoffs and what remains in plain English. If work must pause, include the branch, revision, active run link if relevant, what passed and the next substantive action. When a coherent piece ends, give one ready-to-paste next assignment from the [work tracker](../project-plan.md#work-order). Never hand off a test wait.
 
 ### Outstanding Backup Interference — December 16, 2026
 
@@ -110,7 +110,7 @@ Investigate the remaining interaction of backup capture, chat reads and writes, 
 
 ## Original Evidence and Completed Work
 
-These IDs refer to completed work and earlier investigations. Follow the [work tracker](project-plan.md#work-order) for current assignments.
+These IDs refer to completed work and earlier investigations. Follow the [work tracker](../project-plan.md#work-order) for current assignments.
 
 | Original ID | Work | Evidence and Decision |
 | --- | --- | --- |
@@ -217,7 +217,7 @@ The repair checks the winning committed rows before consuming a regular or paral
 
 ## Chat Opening and Closing — Source Findings
 
-Reviewed against main at `775ccb7`. [The earlier drawer plan](drawer-and-chat-opening-plan.md#2-home-screen-flashing-when-a-chat-opens) describes a related flash. Its description predates the current drawer handoff. Avoid repeating that investigation or changing the shared transparent theme based on the older document alone.
+Reviewed against main at `775ccb7`. [The earlier drawer plan](../drawer-and-chat-opening-plan.md#2-home-screen-flashing-when-a-chat-opens) describes a related flash. Its description predates the current drawer handoff. Avoid repeating that investigation or changing the shared transparent theme based on the older document alone.
 
 | Route | What the Current Code Does |
 | --- | --- |
@@ -268,7 +268,7 @@ Reuse [Android Checks on main](https://github.com/SoulPhosphor/speak-gpt/actions
 
 ## Cross-Feature Audit — December 14, 2026
 
-Source checkpoint `775ccb7`. See [storage resume point](chat-storage-and-backup-plan.md) before touching persistence. The cases below are independent, small work orders. Recheck symbols if lines move. These are findings from reading code. They establish operations and reachable risks, not the cause of a specific phone incident.
+Source checkpoint `775ccb7`. See [storage resume point](../chat-storage-and-backup-plan.md) before touching persistence. The cases below are independent, small work orders. Recheck symbols if lines move. These are findings from reading code. They establish operations and reachable risks, not the cause of a specific phone incident.
 
 ### A — Rendering Can Run Twice and Target an Old Row
 

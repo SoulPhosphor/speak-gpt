@@ -67,6 +67,13 @@ object DamagedChatRepair {
     fun replaceFromBackup(context: Context, replacements: Map<String, List<HashMap<String, Any>>>): Result =
         finish(context, replacements.mapValues { (id, messages) -> replaceOne(context, id, messages) })
 
+    internal fun replaceSelected(
+        context: Context, ids: List<String>, load: (String) -> List<HashMap<String, Any>>?
+    ): Result = finish(context, ids.associateWith { id ->
+        val messages = try { load(id) } catch (_: Exception) { null }
+        if (messages == null) Outcome.NOT_ATTEMPTED else replaceOne(context, id, messages)
+    })
+
     private fun finish(context: Context, outcomes: Map<String, Outcome>): Result {
         val repaired = outcomes.filterValues { it == Outcome.REPAIRED }.keys
         DamagedChatLog.markIrreparable(context, outcomes.filterValues { it == Outcome.FAILED }.keys)

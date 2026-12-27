@@ -63,7 +63,8 @@ internal object ChatsArtifactScanner {
          *  traced back to the chats that point to it. */
         val requiredImageIdsByChat: Map<String, Set<String>> = emptyMap(),
         val snapshotImageRefs: List<SnapshotImageRef> = emptyList(),
-        val folders: List<PortableChatRestorePlan.FolderPlan> = emptyList()
+        val folders: List<PortableChatRestorePlan.FolderPlan> = emptyList(),
+        val duplicateRows: Int = 0
     )
 
     sealed class Result {
@@ -122,6 +123,7 @@ internal object ChatsArtifactScanner {
         var complete: Boolean? = null
         var folders: JSONArray? = null
         var chatsSeen = false
+        var rows = 0
         val byId = LinkedHashMap<String, ChatState>()
         val sourceReferencedFolderIds = LinkedHashSet<String>()
 
@@ -141,9 +143,8 @@ internal object ChatsArtifactScanner {
                     }
                     chatsSeen = true
                     reader.beginArray()
-                    var index = 0
                     while (reader.hasNext()) {
-                        scanChat(reader, index++, checkedFormat, byId, sourceReferencedFolderIds, sink)
+                        scanChat(reader, rows++, checkedFormat, byId, sourceReferencedFolderIds, sink)
                     }
                     reader.endArray()
                 }
@@ -190,7 +191,8 @@ internal object ChatsArtifactScanner {
                 requiredImageIdsByChat = byId.filterValues { it.imageIdsRequired.isNotEmpty() }
                     .mapValues { it.value.imageIdsRequired },
                 snapshotImageRefs = chats.flatMap { it.snapshotImageRefs }.distinct(),
-                folders = definitions
+                folders = definitions,
+                duplicateRows = rows - chats.size
             )
         )
     }

@@ -302,7 +302,7 @@ Use the [work tracker](project-plan.md#work-order) for the next assignment. Use 
 | Palettes and the Palette Designer | `palette-designer.html` and `ui-style-guide.md`, "Applying a palette from the Palette Designer" |
 | UI redesign | `ui-redesign-plan.md` |
 | Document attachments | `document-includes-plan.md` |
-| Local speech and remaining voice work | [Voice work order](voice-memory-plan-2026-12-14.md). Earlier [measurements](legacy/whisper-memory-and-voice-handoff-2026-11-28.md) are historical. |
+| Completed voice work | [Voice plan](completed/voice-memory-plan-2026-12-14.md). Earlier [measurements](legacy/whisper-memory-and-voice-handoff-2026-11-28.md) are historical. |
 | API speech-to-text | `api-voice-service-plan.md` |
 
 Feature plans specify intended outcomes and work orders. Current code shows the implementation. If they disagree, identify the exact discrepancy; do not quietly choose a side or restart a completed feature. Historical documents are research only unless a current approved work order explicitly relies on them.
@@ -316,3 +316,7 @@ Keep `CLAUDE.md` short, durable, and operational.
 - Keep temporary priorities, bugs, investigations, research, feature architecture, and implementation status in the task, issue, or feature document.
 - If a rule's current validity is uncertain, ask rather than preserve contradictory versions as instructions.
 - Use Git history to recover old decisions when genuinely needed; agents should not have to read that history to carry out current work.
+
+## Work Tracker and Test Reports
+
+Keep `project-plan.md` to current status, next work, completion criteria and links. Put test reports and measurements in `tests/` with a descriptive Title Case topic and date in both filename and heading. Keep finished work in `completed/` and treat its instructions as historical. Move superseded material to `legacy/` after preserving decisions and open checks. Update and verify links when moving content. Read only the linked material relevant to the assignment. Findings do not add work to the queue without owner approval.

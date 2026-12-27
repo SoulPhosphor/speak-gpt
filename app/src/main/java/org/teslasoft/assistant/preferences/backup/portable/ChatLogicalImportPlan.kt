@@ -74,6 +74,8 @@ object ChatLogicalImportPlan {
     interface StoredHistory {
         val digest: String
         val latest: Long
+        fun visit(action: (JSONObject) -> Boolean): Unit = error("history unavailable")
+        fun historyJson(): String = error("history unavailable")
         fun sameMessages(other: StoredHistory): Boolean
     }
 
@@ -147,20 +149,6 @@ object ChatLogicalImportPlan {
         val chats = root.optJSONArray("chats")
             ?: return Result.Rejected(Reason.MALFORMED, "no chats array")
 
-        // Reserve every genuine destination UUID before allocating legacy
-        // replacements, so even a pathological id factory cannot collide with
-        // a modern chat that appears later in the artifact.
-        val usedDestinationIds = HashSet<String>()
-        for (index in 0 until chats.length()) {
-            val entry = chats.optJSONObject(index) ?: continue
-            val declaredId = entry.optString("chat_id", "")
-            val storedId = entry.optString("list_id", "")
-            if (declaredId == storedId && isCanonicalUuid(storedId)) {
-                usedDestinationIds.add(storedId)
-            }
-        }
-
-        val plans = ArrayList<ChatPlan>(chats.length())
         val bySourceId = LinkedHashMap<String, ChatPlan>()
         var duplicateRowsConsolidated = 0
         for (index in 0 until chats.length()) {
@@ -187,30 +175,44 @@ object ChatLogicalImportPlan {
             bySourceId[plan.chatId] = plan
         }
 
+        return Result.Ok(convert(bySourceId.values, duplicateRowsConsolidated, idFactory))
+    }
+
+    internal fun convert(
+        source: Collection<ChatPlan>, duplicateRowsConsolidated: Int, idFactory: (() -> String)? = null
+    ): Plan {
+        val plans = ArrayList<ChatPlan>(source.size)
+        val usedDestinationIds = source.filter { it.listRow["id"] == it.chatId && isCanonicalUuid(it.chatId) }
+            .mapTo(HashSet()) { it.chatId }
         // Allocate in source-key order so the outcome of any collision cannot depend
         // on export order. Keep presentation order unchanged in the returned plan.
         val converted = LinkedHashMap<String, String>()
-        for (plan in bySourceId.values.sortedBy { it.chatId }) {
+        for (plan in source.sortedBy { it.chatId }) {
             if (plan.listRow["id"] == plan.chatId && isCanonicalUuid(plan.chatId)) continue
             val id = allocateUuid(legacyAnchor(plan), idFactory, usedDestinationIds)
             usedDestinationIds.add(id)
             converted[plan.chatId] = id
         }
-        for (plan in bySourceId.values) {
+        for (plan in source) {
             val destinationId = converted[plan.chatId] ?: plan.chatId
             val destinationRow = LinkedHashMap(plan.listRow)
             destinationRow["id"] = destinationId
             if (destinationId != plan.chatId) destinationRow[CONVERSION_ID] = destinationId
             plans.add(plan.copy(chatId = destinationId, listRow = destinationRow))
         }
-        return Result.Ok(Plan(plans, duplicateRowsConsolidated))
+        return Plan(plans, duplicateRowsConsolidated)
     }
 
     // The source key distinguishes two chats with identical content even when
     // only one appears in a later export. A stored old key survives a rename.
     // Only the opening message contributes, so appending replies is harmless.
     private fun legacyAnchor(plan: ChatPlan): String {
-        val first = JSONArray(plan.messagesJson).optJSONObject(0)
+        val first = if (plan.storedHistory == null) JSONArray(plan.messagesJson).optJSONObject(0)
+        else {
+            var opening: JSONObject? = null
+            plan.storedHistory.visit { opening = it; false }
+            opening
+        }
         // Reading a conversation can backfill created_at or refresh its list
         // timestamp. Neither belongs in the identity of a recorded history.
         val anchor = JSONArray().put(plan.chatId)
@@ -331,5 +333,17 @@ object ChatLogicalImportPlan {
                 )
             )
         )
+    }
+}
+
+/** Materialize only the selected legacy preference value, never cache it. */
+internal fun ChatLogicalImportPlan.ChatPlan.historyJson(): String =
+    storedHistory?.historyJson() ?: messagesJson
+
+internal fun ChatLogicalImportPlan.ChatPlan.visitMessages(action: (JSONObject) -> Boolean) {
+    if (storedHistory != null) return storedHistory.visit(action)
+    val rows = JSONArray(messagesJson)
+    for (index in 0 until rows.length()) {
+        if (!action(rows.getJSONObject(index))) break
     }
 }

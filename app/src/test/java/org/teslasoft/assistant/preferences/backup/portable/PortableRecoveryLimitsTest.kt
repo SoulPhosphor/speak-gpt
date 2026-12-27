@@ -30,11 +30,10 @@ class PortableRecoveryLimitsTest {
     }
 
     @Test
-    fun restoreStillRefusesAChatsArtifactTheWholeReadEngineCannotHold() {
-        val limit = PortableRecoveryLimits.WHOLE_READ_RESTORE_CHATS_JSON_BYTES
-        assertTrue(PortableRecoveryLimits.acceptsForRestore("chats.json", PortablePackage.TYPE_CHATS_JSON, limit))
-        assertFalse(PortableRecoveryLimits.acceptsForRestore("chats.json", PortablePackage.TYPE_CHATS_JSON, limit + 1L))
-        assertTrue(PortableRecoveryLimits.accepts("chats.json", PortablePackage.TYPE_CHATS_JSON, limit + 1L))
+    fun chatsAboveTheFormerWholeReadCeilingUseTheArchiveLimit() {
+        val type = PortablePackage.TYPE_CHATS_JSON
+        assertTrue(PortableRecoveryLimits.accepts("chats.json", type, 64L * 1024 * 1024 + 1))
+        assertFalse(PortableRecoveryLimits.accepts("chats.json", type, PortableRecoveryLimits.CHATS_JSON_BYTES + 1))
     }
 
     @Test
@@ -43,7 +42,6 @@ class PortableRecoveryLimitsTest {
         // Chats are written and checked one message at a time; the chats and
         // package ceilings are malformed-archive guards, not memory limits.
         assertTrue(PortableRecoveryLimits.CHATS_JSON_BYTES == 8L * 1024L * 1024L * 1024L)
-        assertTrue(PortableRecoveryLimits.WHOLE_READ_RESTORE_CHATS_JSON_BYTES == 64L * 1024L * 1024L)
         assertTrue(PortableRecoveryLimits.GENERATED_IMAGE_CATALOG_BYTES == 32L * 1024L * 1024L)
         assertTrue(PortableRecoveryLimits.MODEL_ENDPOINT_SETTINGS_BYTES == 8L * 1024L * 1024L)
         assertTrue(PortableRecoveryLimits.APP_SETTINGS_BYTES == 16L * 1024L * 1024L)

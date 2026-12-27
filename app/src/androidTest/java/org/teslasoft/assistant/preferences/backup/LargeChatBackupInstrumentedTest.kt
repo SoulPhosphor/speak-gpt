@@ -53,7 +53,6 @@ import org.teslasoft.assistant.preferences.SecurePrefs
 import org.teslasoft.assistant.preferences.backup.portable.ChatLogicalSerializer
 import org.teslasoft.assistant.preferences.backup.portable.ChatsArtifactScanner
 import org.teslasoft.assistant.preferences.backup.portable.PortablePackage
-import org.teslasoft.assistant.preferences.backup.portable.PortableRecoveryLimits
 import org.teslasoft.assistant.preferences.backup.portable.PortableRecoverySemanticValidator
 import org.teslasoft.assistant.preferences.backup.portable.PortableRecoveryWriter
 import org.teslasoft.assistant.preferences.chatstore.ChatStorageAuthority
@@ -64,9 +63,8 @@ import org.teslasoft.assistant.preferences.profileimages.ProfileImageDb
 /**
  * A Recovery Backup of a chat set larger than the old 64 MiB ceiling is
  * created and verified from today's chat storage (chat-storage-and-backup-plan.md
- * §5, stage 3), keeps never-saved and empty histories apart, and is refused
- * by the current whole-read restore engine as too large rather than crashing
- * it (until stage 4 replaces that engine).
+ * §5), keeps never-saved and empty histories apart and passes through both
+ * database and encrypted preference restoration with full content checks.
  */
 @RunWith(AndroidJUnit4::class)
 class LargeChatBackupInstrumentedTest {
@@ -169,7 +167,7 @@ class LargeChatBackupInstrumentedTest {
             repeat(MESSAGES_PER_CHAT) { position ->
                 history.put(
                     JSONObject()
-                        .put("message", "$position $text")
+                        .put("message", if (index == 0 && position == 0) text.repeat(36) else "$position $text")
                         .put("isBot", position % 2 == 1)
                         .put("message_id", UUID.randomUUID().toString())
                 )
@@ -202,7 +200,7 @@ class LargeChatBackupInstrumentedTest {
         val chats = validated.artifacts.single { it.type == PortablePackage.TYPE_CHATS_JSON }.stagedFile
         assertTrue(
             "chats artifact is ${chats.length()} bytes",
-            chats.length() > PortableRecoveryLimits.WHOLE_READ_RESTORE_CHATS_JSON_BYTES
+            chats.length() > 64L * 1024 * 1024
         )
 
         val summary = (chats.bufferedReader().use { ChatsArtifactScanner.scan(it) }
@@ -241,14 +239,13 @@ class LargeChatBackupInstrumentedTest {
         }
 
         ChatDatabaseRecoveryChecks(context).largeRoundTrip(output, chatIds)
-
-        // The whole-read restore engine refuses it as too large instead of
-        // running out of memory.
+        // Enter through the same package gate as the restore screen.
         assertTrue(
             PortableRecoverySemanticValidator.validatePackage(
                 validated.artifacts, validated.declaredCategories, validated.explicitlyEmptyCategories
-            ) is PortableRecoverySemanticValidator.Result.TooLarge
+            ) is PortableRecoverySemanticValidator.Result.Valid
         )
+        LegacyRecoveryChecks(context, tempDirectory("legacy")).exercise(validated.artifacts, chatIds)
     }
 
     @Test
@@ -305,9 +302,15 @@ class LargeChatBackupInstrumentedTest {
             } finally {
                 assertTrue(stage.discard())
             }
+            LegacyRecoveryChecks(context, tempDirectory("publish")).verifyFormat(file, id, message)
         }
         java.io.RandomAccessFile(file, "rw").use { it.setLength(it.length() - 3) }
         assertTrue(runCatching { ChatDatabaseRestoreStage.build(context, file, disposableKey()) }.isFailure)
+    }
+
+    @Test
+    fun stagedLegacyAliasesKeepStableIdentityAndActualPreview() {
+        LegacyRecoveryChecks(context, tempDirectory("legacy-aliases")).verifyAliases()
     }
 
     @Test

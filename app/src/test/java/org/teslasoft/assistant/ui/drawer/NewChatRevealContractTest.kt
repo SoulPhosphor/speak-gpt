@@ -67,7 +67,14 @@ class NewChatRevealContractTest {
             .contains("fillStartDates(context)"))
         val restored = index.substringAfter("fun prepareRestored(").substringBefore("fun contentChanged(")
         assertTrue(restored.contains("putBoolean(KEY_START_DATES_FILLED, false)"))
-        assertTrue(restored.contains("fillStartDates(context)"))
+        // B3 reads the published bytes before restart. Never write through
+        // Android's cached pre-swap list. The first clean prepareAll fills it.
+        assertTrue(restored.contains("SecurePrefs.withRestoredFiles"))
+        assertTrue(restored.contains("target.replace(restoredChatIds)"))
+        assertTrue(!restored.contains("fillStartDates(context)"))
+        val prepare = index.substringAfter("fun prepareAll(context: Context)").substringBefore("private fun maintenance(")
+        assertTrue(prepare.indexOf("PortableRestoreProcessGate.blocksCurrentProcess(context)") in
+            0 until prepare.indexOf("fillStartDates(context)"))
 
         // Every way of removing messages saves their usage records to the log first.
         listOf(

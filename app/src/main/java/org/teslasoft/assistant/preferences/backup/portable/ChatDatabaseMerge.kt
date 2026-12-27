@@ -12,7 +12,11 @@ import org.teslasoft.assistant.preferences.documents.LocalDocuments
 
 /** Reuse the portable conflict rules without rebuilding a collection of histories. */
 internal object ChatDatabaseMerge {
-    private class History(val store: ChatStore, val row: ChatStore.StoredChat) :
+    private class History(
+        val store: ChatStore, val row: ChatStore.StoredChat,
+        val pdfs: List<ChatsArtifactScanner.PdfRef>? = null,
+        val images: List<ChatsArtifactScanner.SnapshotImageRef>? = null
+    ) :
         ChatLogicalImportPlan.StoredHistory {
         val id get() = row.chatId
         override val digest: String
@@ -38,6 +42,22 @@ internal object ChatDatabaseMerge {
             digest = hash.digest().joinToString("") { "%02x".format(it) }
         }
 
+        override fun visit(action: (JSONObject) -> Boolean) {
+            store.forEachMessageRef(id) { ref -> action(JSONObject(ref.payloadJson())) }
+        }
+
+        override fun historyJson(): String = buildString {
+            append('[')
+            var size = 0
+            store.forEachMessageRef(id) { ref ->
+                if (size++ > 0) append(',')
+                append(ref.payloadJson())
+                true
+            }
+            check(size == count)
+            append(']')
+        }
+
         override fun sameMessages(other: ChatLogicalImportPlan.StoredHistory): Boolean {
             if (other !is History || count != other.count || digest != other.digest) return false
             var position = 0
@@ -59,7 +79,15 @@ internal object ChatDatabaseMerge {
         }
     }
 
-    private fun plan(store: ChatStore, settings: (String) -> Map<String, *>) : PortableChatRestorePlan.Plan {
+    // Scanner references follow the source even when Keep Both assigns a new ID.
+    fun pdfs(chat: ChatLogicalImportPlan.ChatPlan) = (chat.storedHistory as? History)?.pdfs
+    fun images(chat: ChatLogicalImportPlan.ChatPlan) = (chat.storedHistory as? History)?.images
+
+    fun plan(
+        store: ChatStore, stage: ChatDatabaseRestoreStage.Prepared? = null, settings: (String) -> Map<String, *>
+    ): PortableChatRestorePlan.Plan {
+        val pdfs = stage?.pdfs?.groupBy { it.chatId }
+        val images = stage?.images?.groupBy { it.chatId }
         val chats = store.listChats().map { row ->
             check(row.readable)
             val fields = JSONObject(row.listRowJson)
@@ -67,7 +95,8 @@ internal object ChatDatabaseMerge {
             val documents = listRow.remove(LocalDocuments.OWNER)?.let { owner ->
                 TypedValueCodec.decodeValue(checkNotNull(store.getListState(LocalDocuments.stagedKey(owner)))) as String
             }
-            val history = History(store, row)
+            val history = History(store, row, pdfs?.getOrDefault(row.chatId, emptyList()),
+                images?.getOrDefault(row.chatId, emptyList()))
             val entries = settings(row.chatId).toSortedMap().map { (key, value) ->
                 val encoded = checkNotNull(TypedValueCodec.encodeValue(value))
                 ChatLogicalImportPlan.SettingEntry(key, JSONObject(encoded).getString("t"), checkNotNull(value))
@@ -92,7 +121,7 @@ internal object ChatDatabaseMerge {
         check(current.integrityOk())
         val generation = current.generation()
         val live = plan(current) { ChatDatabasePublication.currentSettings(context, it) }
-        val backup = plan(incoming.store, incoming::settingsFor)
+        val backup = plan(incoming.store, incoming, incoming::settingsFor)
         val result = ChatMergePlanner.plan(live, backup, folders, chats, options, protectedIds)
         check(result is ChatMergePlanner.Result.Ready)
         val target = StagedChatDatabase.create(context, "merge", key.copyOf())

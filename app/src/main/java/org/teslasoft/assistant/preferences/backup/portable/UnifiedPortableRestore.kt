@@ -116,6 +116,27 @@ object UnifiedPortableRestore {
         request: Request,
         stagingRoot: File
     ): BuildResult {
+        val plans = LegacyRestorePlans(context.applicationContext)
+        var retained = false
+        try {
+            val result = buildWithStages(context, artifacts, request, stagingRoot, plans)
+            if (result is BuildResult.Ready && result.chatParticipant != null) {
+                result.chatParticipant.stages = plans
+                retained = true
+            }
+            return result
+        } finally {
+            if (!retained) plans.close()
+        }
+    }
+
+    private fun buildWithStages(
+        context: Context,
+        artifacts: List<PortablePackage.ValidatedArtifact>,
+        request: Request,
+        stagingRoot: File,
+        plans: LegacyRestorePlans
+    ): BuildResult {
         if (request.selections.isEmpty()) return BuildResult.Failed(BuildFailure.EMPTY_SELECTION)
         val app = context.applicationContext
         val modes = request.selections.associate { it.category to it.mode }
@@ -132,7 +153,7 @@ object UnifiedPortableRestore {
             )
         }
         val failures = LinkedHashMap<PortableRestoreCategory, CategoryFailure>()
-        val parsedBackup = parseBackup(app, artifacts, request, modes, failures)
+        val parsedBackup = parseBackup(app, artifacts, request, modes, failures, plans)
         val planningRoot = File(stagingRoot, "final_state_planning")
         if (planningRoot.exists() && !planningRoot.deleteRecursively()) {
             return BuildResult.Failed(
@@ -172,6 +193,7 @@ object UnifiedPortableRestore {
                             identitySelections.isNotEmpty(),
                             File(passRoot, "attempt_${attempt}_${if (verification) "after" else "before"}"),
                             blame,
+                            plans = if (verification) null else plans,
                             checkChatLinks = parsedBackup.checkChatLinks && PortableRestoreCategory.CHATS in passModes
                         )
                     } catch (e: Exception) {
@@ -214,7 +236,12 @@ object UnifiedPortableRestore {
                 is PortableRestoreStablePlanner.Result.Ready -> stable.planned
                 is PortableRestoreStablePlanner.Result.Unavailable -> {
                     if (stable.reason == CHAT_DECISIONS_REQUIRED && chatCollisions.isNotEmpty()) {
-                        return BuildResult.NeedsChatDecisions(chatCollisions)
+                        // The coordinator asks one question and rebuilds after the answer.
+                        // Preserve only that preview before releasing the databases.
+                        val next = chatCollisions.first()
+                        return BuildResult.NeedsChatDecisions(listOf(next.copy(
+                            current = next.current.preview(), incoming = next.incoming.preview()
+                        )))
                     }
                     if (stable.reason == FOLDER_DECISIONS_REQUIRED && folderCollisions.isNotEmpty()) {
                         return BuildResult.NeedsFolderDecisions(folderCollisions)
@@ -363,7 +390,8 @@ object UnifiedPortableRestore {
         artifacts: List<PortablePackage.ValidatedArtifact>,
         request: Request,
         modes: Map<PortableRestoreCategory, PortableRestoreMode>,
-        failures: MutableMap<PortableRestoreCategory, CategoryFailure>
+        failures: MutableMap<PortableRestoreCategory, CategoryFailure>,
+        plans: LegacyRestorePlans
     ): ParsedBackup {
         fun fail(
             category: PortableRestoreCategory,
@@ -395,19 +423,12 @@ object UnifiedPortableRestore {
                         detail = "no chats artifact in the backup"
                     )
                     null
-                } else when (val parsed = PortableChatRestorePlan.parse(source.readText(Charsets.UTF_8))) {
-                    is PortableChatRestorePlan.Result.Ok -> parsed.plan
-                    is PortableChatRestorePlan.Result.Rejected -> {
-                        // The reader's own detail names chat and message IDs,
-                        // which must not be logged; its reason code is enough.
-                        fail(
-                            PortableRestoreCategory.CHATS,
-                            CategoryFailureReason.CHAT_DATA,
-                            parsed.reason,
-                            "chats reader rejected the data: ${parsed.reason.name}"
-                        )
-                        null
-                    }
+                } else try {
+                    plans.read(source)
+                } catch (parsed: ChatDatabaseRestoreStage.Rejected) {
+                    fail(PortableRestoreCategory.CHATS, CategoryFailureReason.CHAT_DATA,
+                        parsed.reason, "chats reader rejected the data: ${parsed.reason.name}")
+                    null
                 }
             }
         } else null
@@ -682,6 +703,7 @@ object UnifiedPortableRestore {
         identitiesSelected: Boolean,
         root: File,
         blame: MutableMap<PortableRestoreCategory, CategoryFailure>? = null,
+        plans: LegacyRestorePlans? = null,
         checkChatLinks: Boolean = false
     ): PortableRestoreDependencyRead<PortableRestoreStablePlanner.Capture<LiveState>> {
         val identityModes = modes.keys intersect IDENTITY_CATEGORIES
@@ -727,7 +749,12 @@ object UnifiedPortableRestore {
         val needChats = PortableRestoreCategory.CHATS in modes ||
             PortableRestoreCategory.GENERATED_IMAGES in modes
         val chats = if (needChats) {
-            val current = readCurrentChats(context, reject)
+            val current = try {
+                LegacyRestorePlans.capture(context, root, plans)
+            } catch (e: Exception) {
+                reject(PortableRestoreDiagnostics.unexpected(e))
+                null
+            }
                 ?: return unavailable(
                     "current chats are unavailable",
                     firstSelected(
@@ -735,8 +762,8 @@ object UnifiedPortableRestore {
                         listOf(PortableRestoreCategory.GENERATED_IMAGES)
                     )
                 )
-            generations[PortableRestoreFinalState.Source.CHATS] = chatToken(current)
-            current
+            generations[PortableRestoreFinalState.Source.CHATS] = current.second
+            current.first
         } else null
 
         val generated = if (needChats) {
@@ -1627,28 +1654,6 @@ object UnifiedPortableRestore {
     // Each reader below reports why it returned null through [reject],
     // naming only the failing step, a storage state, or an error type.
 
-    private fun readCurrentChats(
-        context: Context,
-        reject: (String) -> Unit = {}
-    ): PortableChatRestorePlan.Plan? {
-        val serialized = ChatLogicalSerializer.serializeV2(context)
-        val json = (serialized as? ChatLogicalSerializer.Result.Ok)?.json ?: run {
-            reject(
-                "chat storage could not be read: " +
-                    ((serialized as? ChatLogicalSerializer.Result.Unavailable)?.category?.name
-                        ?: serialized.javaClass.simpleName)
-            )
-            return null
-        }
-        return when (val parsed = PortableChatRestorePlan.parse(json)) {
-            is PortableChatRestorePlan.Result.Ok -> parsed.plan
-            is PortableChatRestorePlan.Result.Rejected -> {
-                reject("current chats were rejected by the chats reader: ${parsed.reason.name}")
-                null
-            }
-        }
-    }
-
     private fun readCurrentGeneratedImages(
         context: Context,
         reject: (String) -> Unit = {}
@@ -1907,20 +1912,6 @@ object UnifiedPortableRestore {
     ): Boolean = first.keys == second.keys && first.keys.all { table ->
         first.getValue(table).toSet() == second.getValue(table).toSet()
     }
-
-    private fun chatToken(plan: PortableChatRestorePlan.Plan): String = Hash.hash(
-        buildString {
-            append(plan.sourceFormat).append('|')
-            plan.folders.forEach {
-                append(it.id).append(':').append(it.name).append(':').append(it.pinned).append('|')
-            }
-            plan.chats.forEach { chat ->
-                append(chat.chatId).append(':').append(chat.listRow).append(':')
-                    .append(chat.messagesJson).append(':').append(chat.settings).append('|')
-                chat.documents?.let { append(it).append('|') }
-            }
-        }
-    )
 
     internal fun identityToken(manifest: CompanionBackupManifest): String = Hash.hash(
         CompanionBackupCodec.toJson(manifest.copy(appVersion = "", exportedAt = ""))

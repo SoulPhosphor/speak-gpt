@@ -1,8 +1,14 @@
 # Duplicated Chats
 
-Status: **investigation only, October 30 2026.** No code has been changed. The
-owner has not approved a fix or a cleanup method yet; both are open decisions
-below. This file keeps the findings so they are not lost between sessions.
+**December 27, 2026 · Recovery and Cleanup Remain Open**
+
+The [converter](app/src/main/java/org/teslasoft/assistant/preferences/backup/portable/ChatLogicalImportPlan.kt) now generates repeatable IDs for legacy chats. The [merge planner](app/src/main/java/org/teslasoft/assistant/preferences/backup/portable/ChatMergePlanner.kt) can also skip eligible earlier conversions with different IDs when nonempty histories, documents, settings and saved state match. It consumes each match once. This does not remove existing copies or prove a particular export is complete.
+
+Preserve both collections. Compare disposable copies before using a live import. A shared title alone cannot establish identity. Keep differing histories for review.
+
+## Historical Investigation · October 30, 2026
+
+The observations and proposals below describe the earlier implementation.
 
 ## What the owner sees
 
@@ -12,8 +18,7 @@ over from the old client.
 
 ## Until this is fixed
 
-**Do not run the old-client conversion again.** Each run adds another full copy
-of the old-client chats. Restoring a backup made by the new client does not
+**Do not run the old-client conversion again.** At the time of this investigation, repeat runs added copies. See the current status above. Restoring a backup made by the new client does not
 create copies (see "What is not affected").
 
 ## Cause

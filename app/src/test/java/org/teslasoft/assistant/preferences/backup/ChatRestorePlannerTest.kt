@@ -30,6 +30,17 @@ import org.junit.Test
  * no archive can plant a file outside chat storage.
  */
 class ChatRestorePlannerTest {
+    @Test fun chatJournalsAreNeitherHistoryFilesNorImportDestinations() {
+        for (id in listOf("deletion_journal", "search_journal")) {
+            val name = "enc.chat_$id.xml"
+            assertFalse(ChatRestorePlanner.isAllowedEntryName(name))
+            assertFalse(ChatRestorePlanner.isChatStorageFileName(name))
+            assertEquals(ChatRestorePlanner.ManifestDefect.UNSAFE_CHAT_ID,
+                ChatRestorePlanner.manifestDefect(1, listOf(id), setOf("enc.chat_list.xml", name)))
+        }
+        assertTrue(ChatRestorePlanner.isAllowedEntryName("enc.chat_search_journal_2.xml"))
+    }
+
 
     /* ---- recovery decision ---- */
 

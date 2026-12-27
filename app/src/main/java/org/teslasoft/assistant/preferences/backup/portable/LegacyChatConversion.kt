@@ -105,29 +105,25 @@ object LegacyChatConversion {
             val chats = validated.artifacts.firstOrNull { it.entryName == CHATS_ENTRY }
                 ?: return Outcome.NoChatsInPackage
 
-            val json = try {
-                chats.stagedFile.readText()
-            } catch (_: Exception) {
-                return Outcome.StagingUnreadable
+            return LegacyRestorePlans(context).use { stages ->
+                val source = try {
+                    stages.read(chats.stagedFile)
+                } catch (error: ChatDatabaseRestoreStage.Rejected) {
+                    val reason = ChatLogicalImportPlan.Reason.entries.firstOrNull { it.name == error.reason.name }
+                        ?: ChatLogicalImportPlan.Reason.MALFORMED
+                    return Outcome.ChatsRejected(reason, error.reason.name)
+                } catch (_: Exception) {
+                    return Outcome.StagingUnreadable
+                }
+                if (source.sourceFormat != ChatLogicalImportPlan.SUPPORTED_FORMAT) {
+                    return Outcome.ChatsRejected(ChatLogicalImportPlan.Reason.UNSUPPORTED_FORMAT, source.sourceFormat)
+                }
+                val plan = ChatLogicalImportPlan.convert(source.chats, source.duplicateRowsConsolidated)
+                if (!ConvertedChatRecoveryArchive.write(context, plan, outputFile)) {
+                    return Outcome.ArchiveWriteFailed
+                }
+                Outcome.Ok(Report(plan.chatCount, plan.messageCount, plan.settingCount, plan.duplicateRowsConsolidated))
             }
-
-            val plan = when (val parsed = ChatLogicalImportPlan.parse(json)) {
-                is ChatLogicalImportPlan.Result.Rejected ->
-                    return Outcome.ChatsRejected(parsed.reason, parsed.detail)
-                is ChatLogicalImportPlan.Result.Ok -> parsed.plan
-            }
-
-            if (!ConvertedChatRecoveryArchive.write(context, plan, outputFile)) {
-                return Outcome.ArchiveWriteFailed
-            }
-            return Outcome.Ok(
-                Report(
-                    chatsWritten = plan.chatCount,
-                    messagesWritten = plan.messageCount,
-                    settingsWritten = plan.settingCount,
-                    duplicateRowsConsolidated = plan.duplicateRowsConsolidated
-                )
-            )
         } finally {
             PortableStaging.delete(staging)
         }

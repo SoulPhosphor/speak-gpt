@@ -35,7 +35,7 @@ object ChatSources {
     fun authoritative(context: Context): Authoritative? =
         when (ChatStorageAuthority.current(context)) {
             ChatStorageAuthority.Authority.LEGACY -> Authoritative(
-                LegacyChatSource(context),
+                LegacyChatSource(context, isolatedReads = true),
                 RecoveryBackupReceipt.Source(RecoveryBackupReceipt.STORAGE_LEGACY)
             )
             ChatStorageAuthority.Authority.DATABASE,

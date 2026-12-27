@@ -6,7 +6,6 @@
 package org.teslasoft.assistant.preferences.backup.portable
 
 import java.util.Collections
-import org.json.JSONArray
 import org.teslasoft.assistant.imagegen.GeneratedImageMetadata
 import org.teslasoft.assistant.imagegen.ImageFormat
 import org.teslasoft.assistant.preferences.backup.companion.CompanionBackupManifest
@@ -251,29 +250,25 @@ class PortableRestoreFinalState private constructor(
             val required = LinkedHashSet<String>()
             return try {
                 for (chat in chats.chats) {
-                    val messages = JSONArray(chat.messagesJson)
-                    repeat(messages.length()) { index ->
-                        val message = messages.optJSONObject(index) ?: return PortableRestoreDependencyRead.Unavailable(
-                            "a final chat message is not an object"
-                        )
-                        if (!message.has(GeneratedImageMetadata.KEY) ||
-                            message.isNull(GeneratedImageMetadata.KEY)
-                        ) return@repeat
-                        val raw = message.opt(GeneratedImageMetadata.KEY)?.toString().orEmpty()
-                        val metadata = GeneratedImageMetadata.fromJson(raw)
-                            ?: return PortableRestoreDependencyRead.Unavailable(
-                                "a final chat has unreadable generated-image metadata"
-                            )
-                        if (metadata.imageId.isBlank()) {
-                            return PortableRestoreDependencyRead.Unavailable(
-                                "a final chat has generated-image metadata without an image id"
-                            )
+                    var problem: String? = null
+                    chat.visitMessages { message ->
+                        if (!message.has(GeneratedImageMetadata.KEY) || message.isNull(GeneratedImageMetadata.KEY)) {
+                            return@visitMessages true
                         }
-                        all.add(metadata.imageId)
-                        if (metadata.status == GeneratedImageMetadata.STATUS_COMPLETE ||
-                            !metadata.fileHash.isNullOrBlank()
-                        ) required.add(metadata.imageId)
+                        val metadata = GeneratedImageMetadata.fromJson(message.opt(GeneratedImageMetadata.KEY)?.toString().orEmpty())
+                        when {
+                            metadata == null -> problem = "a final chat has unreadable generated-image metadata"
+                            metadata.imageId.isBlank() -> problem = "a final chat has generated-image metadata without an image id"
+                            else -> {
+                                all.add(metadata.imageId)
+                                if (metadata.status == GeneratedImageMetadata.STATUS_COMPLETE ||
+                                    !metadata.fileHash.isNullOrBlank()
+                                ) required.add(metadata.imageId)
+                            }
+                        }
+                        problem == null
                     }
+                    problem?.let { return PortableRestoreDependencyRead.Unavailable(it) }
                 }
                 PortableRestoreDependencyRead.Available(ChatImageReferences(all, required))
             } catch (_: Exception) {
@@ -294,16 +289,14 @@ class PortableRestoreFinalState private constructor(
             return try {
                 for (chat in chats.chats) {
                     val seen = HashSet<String>()
-                    val messages = JSONArray(chat.messagesJson)
-                    for (index in 0 until messages.length()) {
-                        val message = messages.optJSONObject(index) ?: continue
+                    chat.visitMessages { message ->
                         if (!message.has(GeneratedImageMetadata.KEY) ||
                             message.isNull(GeneratedImageMetadata.KEY)
-                        ) continue
+                        ) return@visitMessages true
                         val metadata = GeneratedImageMetadata.fromJson(
                             message.opt(GeneratedImageMetadata.KEY)?.toString().orEmpty()
-                        ) ?: continue
-                        if (metadata.imageId !in missingIds || !seen.add(metadata.imageId)) continue
+                        ) ?: return@visitMessages true
+                        if (metadata.imageId !in missingIds || !seen.add(metadata.imageId)) return@visitMessages true
                         result.add(MissingChatImage(
                             chatName = chat.listRow["name"],
                             createdAt = metadata.createdAt,
@@ -312,6 +305,7 @@ class PortableRestoreFinalState private constructor(
                             fileName = metadata.assetFileName?.takeIf(String::isNotBlank)
                                 ?: legacyFileName(metadata)
                         ))
+                        true
                     }
                 }
                 PortableRestoreDependencyRead.Available(result)
