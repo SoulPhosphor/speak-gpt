@@ -3300,6 +3300,28 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
             toggleSelection(position)
         }
 
+        @SuppressLint("SetTextI18n")
+        private fun applyMarkdown(chatMessage: HashMap<String, Any>) {
+            if (chatMessage["old"] == true) return oldMarkdown(chatMessage)
+            val src = chatMessage["message"].toString()
+            if (chatMessage["isBot"] == true) {
+                val markwon = ChatMarkdownRenderer.builder(context, message.textSize).build()
+                val pre = ChatMarkdownRenderer.prepare(src)
+                val p0 = System.nanoTime()
+                val parsed = markwon.parse(pre)
+                val p1 = System.nanoTime()
+                val styled = markwon.render(parsed)
+                val p2 = System.nanoTime()
+                val ready = withCodeBlockControls(message, styled)
+                val p3 = System.nanoTime()
+                markwon.setParsedMarkdown(message, ready)
+                android.util.Log.i("P4","parse=${(p1-p0)/1e6} style=${(p2-p1)/1e6} set=${(System.nanoTime()-p3)/1e6} controls=${(p3-p2)/1e6}")
+            } else {
+                message.text = src
+            }
+            enableTextSelection()
+        }
+
         inner class BottomPaddingSpan(private val bottomPadding: Int) : LineHeightSpan {
             override fun chooseHeight(
                 text: CharSequence?, start: Int, end: Int, spanstartv: Int, v: Int, fm: Paint.FontMetricsInt?
@@ -3312,7 +3334,7 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
         }
 
         @SuppressLint("SetTextI18n")
-        private fun applyMarkdown(chatMessage: HashMap<String, Any>) {
+        private fun oldMarkdown(chatMessage: HashMap<String, Any>) {
             if (chatMessage["isBot"] == true) {
                 val src = chatMessage["message"].toString()
                 val markwon = ChatMarkdownRenderer.builder(context, message.textSize)

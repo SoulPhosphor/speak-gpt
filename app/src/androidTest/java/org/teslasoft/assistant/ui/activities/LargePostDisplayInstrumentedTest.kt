@@ -70,7 +70,7 @@ class LargePostDisplayInstrumentedTest {
         val intent = Intent(app, ChatActivity::class.java).putExtra("chatId", chat.id).putExtra("name", "Display test")
         ActivityScenario.launch<ChatActivity>(intent).use { scenario ->
             awaitTranscript(scenario, chat)
-            for (n in listOf(3, 0, 3, 25, 100, 250, 250, 100, 25, 3, 0, 0, 3, 25, 100, 250)) {
+            for ((i,n) in listOf(3, 0, 3, 25, 100, 250, 250, 100, 25, 3, 0, 0, 3, 25, 100, 250, 250, 100, 25, 3, 0).withIndex()) for (old in listOf(i % 2 == 0, i % 2 != 0)) {
                 scenario.onActivity { activity ->
                     val list = activity.findViewById<RecyclerView>(R.id.messages)
                     val adapter = list.adapter as org.teslasoft.assistant.ui.adapters.chat.ChatAdapter
@@ -80,12 +80,13 @@ class LargePostDisplayInstrumentedTest {
                     }
                     val data = HashMap(activity.messages[1])
                     data["message"] = src
+                    data["old"] = old
                     val a = System.nanoTime()
                     row.bind(data, 1)
                     val b = System.nanoTime()
                     row.itemView.measure(android.view.View.MeasureSpec.makeMeasureSpec(list.width, android.view.View.MeasureSpec.EXACTLY), 0)
                     val d = System.nanoTime()
-                    android.util.Log.i("P4", "n=$n bind=${(b-a)/1000000.0} measure=${(d-b)/1000000.0}")
+                    android.util.Log.i("P4", "old=$old n=$n bind=${(b-a)/1000000.0} measure=${(d-b)/1000000.0}")
                 }
             }
         }
