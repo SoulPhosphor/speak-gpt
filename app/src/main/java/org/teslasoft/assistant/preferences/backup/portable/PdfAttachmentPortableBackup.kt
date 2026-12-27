@@ -110,7 +110,7 @@ object PdfAttachmentPortableBackup {
     }
 
     fun includes(chat: ChatLogicalImportPlan.ChatPlan): List<ChatInclude> = buildList {
-        val messages = JSONArray(chat.messagesJson)
+        val messages = JSONArray(chat.historyJson())
         for (index in 0 until messages.length()) {
             val message = messages.optJSONObject(index) ?: continue
             addAll(ChatInclude.listFromJson(message.optString("includes")))

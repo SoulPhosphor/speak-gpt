@@ -38,6 +38,18 @@ internal object ChatDatabaseMerge {
             digest = hash.digest().joinToString("") { "%02x".format(it) }
         }
 
+        override fun historyJson(): String = buildString {
+            append('[')
+            var size = 0
+            store.forEachMessageRef(id) { ref ->
+                if (size++ > 0) append(',')
+                append(ref.payloadJson())
+                true
+            }
+            check(size == count)
+            append(']')
+        }
+
         override fun sameMessages(other: ChatLogicalImportPlan.StoredHistory): Boolean {
             if (other !is History || count != other.count || digest != other.digest) return false
             var position = 0
@@ -59,7 +71,7 @@ internal object ChatDatabaseMerge {
         }
     }
 
-    private fun plan(store: ChatStore, settings: (String) -> Map<String, *>) : PortableChatRestorePlan.Plan {
+    fun plan(store: ChatStore, settings: (String) -> Map<String, *>) : PortableChatRestorePlan.Plan {
         val chats = store.listChats().map { row ->
             check(row.readable)
             val fields = JSONObject(row.listRowJson)

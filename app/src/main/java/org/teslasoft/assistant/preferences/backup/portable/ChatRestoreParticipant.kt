@@ -23,6 +23,14 @@ class ChatRestoreParticipant internal constructor(
     private val incomingPdfAssets: Map<String, File> = emptyMap(),
     private val incomingSnapshotImages: Map<String, File> = emptyMap()
 ) : SelectedCategoryRestoreTransaction.Participant {
+    internal var stages: LegacyRestorePlans? = null
+    private var captured: PortableChatRestorePlan.Plan? = null
+
+    internal fun releaseStages() {
+        stages?.close()
+        stages = null
+    }
+
     private val app = context.applicationContext
     private var prepared: PortableChatRestoreCoordinator.Prepared? = null
 
@@ -80,30 +88,34 @@ class ChatRestoreParticipant internal constructor(
             return true
         }
         val source = incoming ?: return note.fail("no_backup_data")
-        if (!source.isFile || source.length() > PortableRecoveryLimits.WHOLE_READ_RESTORE_CHATS_JSON_BYTES) {
-            return note.fail("backup_data_missing_or_too_large")
-        }
-        val json = try { source.readText(Charsets.UTF_8) } catch (e: Exception) { return note.unexpected(e) }
-        return when (val result = PortableChatRestoreCoordinator.prepare(
-            app, json, mode, folderResolutions
-        )) {
-            is PortableChatRestoreCoordinator.PrepareResult.Ready -> {
-                prepared = result.prepared
-                mergeReport = result.prepared.mergeReport
-                true
+        releaseStages()
+        val plans = LegacyRestorePlans(app)
+        stages = plans
+        return try {
+            val backup = plans.read(source)
+            val current = plans.current(app.cacheDir)
+            captured = current
+            prepared = if (mode == PortableRestoreMode.REPLACE) {
+                PortableChatRestoreCoordinator.Prepared(backup, mode)
+            } else when (val result = ChatMergePlanner.plan(current, backup, folderResolutions)) {
+                is ChatMergePlanner.Result.Ready -> PortableChatRestoreCoordinator.Prepared(result.plan, mode, result.report)
+                is ChatMergePlanner.Result.NeedsFolderDecisions -> {
+                    folderCollisions = result.collisions
+                    return note.fail("folder_decisions_required")
+                }
+                is ChatMergePlanner.Result.NeedsChatDecisions -> {
+                    chatCollisions = result.collisions
+                    return note.fail("chat_decisions_required")
+                }
+                is ChatMergePlanner.Result.Rejected -> return note.fail("backup_chats_rejected: no_reason_given")
             }
-            is PortableChatRestoreCoordinator.PrepareResult.NeedsFolderDecisions -> {
-                folderCollisions = result.collisions
-                note.fail("folder_decisions_required")
-            }
-            is PortableChatRestoreCoordinator.PrepareResult.NeedsChatDecisions -> {
-                chatCollisions = result.collisions
-                note.fail("chat_decisions_required")
-            }
-            is PortableChatRestoreCoordinator.PrepareResult.Rejected -> {
-                validationFailure = result.chatReason
-                note.fail("backup_chats_rejected: ${result.chatReason?.name ?: "no_reason_given"}")
-            }
+            mergeReport = prepared?.mergeReport
+            true
+        } catch (e: ChatDatabaseRestoreStage.Rejected) {
+            validationFailure = e.reason
+            note.fail("backup_chats_rejected: ${e.reason.name}")
+        } catch (e: Exception) {
+            note.unexpected(e)
         }
     }
 
@@ -116,20 +128,7 @@ class ChatRestoreParticipant internal constructor(
                     return note.fail("staging_directory_not_empty")
                 }
             } else if (!stagingRoot.mkdirs()) return note.fail("staging_directory_unavailable")
-            val current = precomputedCurrent ?: run {
-                val serialized = ChatLogicalSerializer.serializeV2(app)
-                val currentJson = (serialized as? ChatLogicalSerializer.Result.Ok)?.json
-                    ?: return note.fail(
-                        "current_chats_unreadable: " +
-                            ((serialized as? ChatLogicalSerializer.Result.Unavailable)?.category?.name
-                                ?: serialized.javaClass.simpleName)
-                    )
-                when (val parsed = PortableChatRestorePlan.parse(currentJson)) {
-                    is PortableChatRestorePlan.Result.Ok -> parsed.plan
-                    is PortableChatRestorePlan.Result.Rejected ->
-                        return note.fail("current_chats_rejected: ${parsed.reason.name}")
-                }
-            }
+            val current = precomputedCurrent ?: checkNotNull(captured)
             val currentArchive = File(stagingRoot, CURRENT_ARCHIVE)
             val desiredArchive = File(stagingRoot, DESIRED_ARCHIVE)
             if (!ConvertedChatRecoveryArchive.snapshot(app, current, currentArchive) || !currentArchive.isFile) {
@@ -148,6 +147,8 @@ class ChatRestoreParticipant internal constructor(
                 note.fail("staged_write_failed: $DESIRED_ARCHIVE")
         } catch (e: Exception) {
             note.unexpected(e)
+        } finally {
+            releaseStages()
         }
     }
 
@@ -165,6 +166,7 @@ class ChatRestoreParticipant internal constructor(
     }
 
     override fun cleanup() {
+        releaseStages()
         stagingRoot.deleteRecursively()
     }
 

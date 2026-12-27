@@ -33,7 +33,7 @@ object ResponseGroupAttachmentBackup {
     }
 
     fun imageRefs(plan: PortableChatRestorePlan.Plan): List<Pair<String, ResponseAttachment>> = plan.chats.flatMap { chat ->
-        val rows = JSONArray(chat.messagesJson)
+        val rows = JSONArray(chat.historyJson())
         (0 until rows.length()).flatMap { i ->
             rows.optJSONObject(i)?.let(::attachments).orEmpty().filter { it.store == "image" }.map { chat.chatId to it }
         }

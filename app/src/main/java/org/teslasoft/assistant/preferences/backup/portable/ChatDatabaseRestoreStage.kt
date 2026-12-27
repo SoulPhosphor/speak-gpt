@@ -17,6 +17,8 @@ import org.teslasoft.assistant.preferences.documents.LocalDocuments
  * No storage authority, production key or live chat file is changed here.
  */
 internal object ChatDatabaseRestoreStage {
+    class Rejected(val reason: PortableChatRestorePlan.Reason) : Exception()
+
     private data class Selection(val index: Int, val saved: Boolean)
 
     // Settings belong to settings.<id>, never to chat history preferences.
@@ -126,6 +128,7 @@ internal object ChatDatabaseRestoreStage {
         val result = DigestInputStream(file.inputStream(), hash).bufferedReader().use {
             ChatsArtifactScanner.scan(it, sink)
         }
+        if (result is ChatsArtifactScanner.Result.Rejected) throw Rejected(result.reason)
         check(result is ChatsArtifactScanner.Result.Ok)
         return hash.digest() to result.summary
     }

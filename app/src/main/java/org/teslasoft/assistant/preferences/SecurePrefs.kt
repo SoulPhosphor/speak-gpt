@@ -117,6 +117,49 @@ object SecurePrefs {
         return encrypted
     }
 
+    /** Cold recovery reads must not populate Android's process-wide XML cache
+     * for every history. Warm handles include pending apply() writes, so keep
+     * using them. Use the normal path for migration and outage handling. */
+    @Synchronized
+    internal fun <T> readForCapture(context: Context, name: String, read: (SharedPreferences) -> T): T {
+        cache[name]?.let { return read(it) }
+        val file = encryptedFile(context, name)
+        val plain = File(file.parentFile, "$name.xml")
+        if (!file.isFile || File(file.path + ".bak").exists() || plain.exists() ||
+            File(plain.path + ".bak").exists() || isLockedName(name)) return read(get(context, name))
+
+        val temporary = "legacy_conversion_" + java.util.UUID.randomUUID()
+        val isolated = object : android.content.ContextWrapper(context) {
+            override fun getApplicationContext(): Context = this
+            override fun getSharedPreferences(name: String, mode: Int): SharedPreferences {
+                check(name == ENC_PREFIX + fileName)
+                return context.getSharedPreferences(temporary, mode)
+            }
+            private val fileName = file.name.removePrefix(ENC_PREFIX).removeSuffix(".xml")
+        }
+        try {
+            val copy = file.copyTo(File(file.parentFile, "$temporary.xml"))
+            val prefs = createEncrypted(isolated, ENC_PREFIX + name)
+            // AndroidX creates keysets on an empty or unreadable file. Never
+            // mistake that for a history that was deliberately never saved.
+            check(copy.length() == file.length() && copy.inputStream().buffered().use { a ->
+                file.inputStream().buffered().use { b ->
+                    val left = ByteArray(DEFAULT_BUFFER_SIZE)
+                    val right = ByteArray(DEFAULT_BUFFER_SIZE)
+                    var same = true
+                    while (same) {
+                        val size = a.read(left)
+                        if (size != b.read(right)) same = false
+                        if (size == -1) break
+                        same = same && left.contentEquals(right)
+                    }
+                    same
+                }
+            })
+            return read(prefs)
+        } finally { context.deleteSharedPreferences(temporary) }
+    }
+
     /** The on-disk encrypted file behind [name]. */
     fun encryptedFile(context: Context, name: String): File =
         File(File(context.dataDir, "shared_prefs"), "$ENC_PREFIX$name.xml")

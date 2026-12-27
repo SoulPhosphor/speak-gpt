@@ -74,6 +74,7 @@ object ChatLogicalImportPlan {
     interface StoredHistory {
         val digest: String
         val latest: Long
+        fun historyJson(): String = error("history unavailable")
         fun sameMessages(other: StoredHistory): Boolean
     }
 
@@ -333,3 +334,7 @@ object ChatLogicalImportPlan {
         )
     }
 }
+
+/** Materialize only the selected legacy preference value, never cache it. */
+internal fun ChatLogicalImportPlan.ChatPlan.historyJson(): String =
+    storedHistory?.historyJson() ?: messagesJson

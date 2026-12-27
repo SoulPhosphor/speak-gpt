@@ -251,7 +251,7 @@ class PortableRestoreFinalState private constructor(
             val required = LinkedHashSet<String>()
             return try {
                 for (chat in chats.chats) {
-                    val messages = JSONArray(chat.messagesJson)
+                    val messages = JSONArray(chat.historyJson())
                     repeat(messages.length()) { index ->
                         val message = messages.optJSONObject(index) ?: return PortableRestoreDependencyRead.Unavailable(
                             "a final chat message is not an object"
@@ -294,7 +294,7 @@ class PortableRestoreFinalState private constructor(
             return try {
                 for (chat in chats.chats) {
                     val seen = HashSet<String>()
-                    val messages = JSONArray(chat.messagesJson)
+                    val messages = JSONArray(chat.historyJson())
                     for (index in 0 until messages.length()) {
                         val message = messages.optJSONObject(index) ?: continue
                         if (!message.has(GeneratedImageMetadata.KEY) ||

@@ -151,15 +151,16 @@ object ConvertedChatRecoveryArchive {
                 // so it stays never-saved rather than becoming empty.
                 if (chat.historySaved) {
                     val historyName = "enc.chat_${chat.chatId}"
+                    val historyJson = chat.historyJson()
                     val historyPreferences = encrypted(historyName)
-                    val historyEditor = historyPreferences.edit().putString("chat", chat.messagesJson)
+                    val historyEditor = historyPreferences.edit().putString("chat", historyJson)
                     val historyType = object : com.google.gson.reflect.TypeToken<List<HashMap<String, Any>>>() {}.type
-                    val historyRows: List<HashMap<String, Any>> = Gson().fromJson(chat.messagesJson, historyType)
+                    val historyRows: List<HashMap<String, Any>> = Gson().fromJson(historyJson, historyType)
                     org.teslasoft.assistant.conversation.responsegroups.ResponseGroupHistory.fingerprint(historyRows)?.let {
                         historyEditor.putString("response_group_fingerprint", it)
                     }
                     check(historyEditor.commit()) { "chat history write failed" }
-                    check(historyPreferences.getString("chat", null) == chat.messagesJson) {
+                    check(historyPreferences.getString("chat", null) == historyJson) {
                         "chat history verification failed"
                     }
                     retain(historyName)
