@@ -4,6 +4,8 @@
 
 ## Work Order
 
+**First Client Recovery · Unresolved.** Some conversations are still missing and earlier imports left [duplicate copies](duplicated-chats.md). Backup tests did not establish that these conversations were recovered. Compare a disposable copy of the first client export with a copy of the current collection before any live import or cleanup. Account for missing chats, exact copies and divergent versions. Preserve unique messages, documents and settings. No deletion is authorized.
+
 **Resume Large Chat Storage at [Storage Integration](#very-large-posts-and-chat-storage) (C).** Backup recovery merged in [#375](https://github.com/SoulPhosphor/speak-gpt/pull/375). Integration is paused. When resumed, check the existing database support and connect the app’s readers and writers while keeping migration off. Verification and activation (D) follow separately.
 
 [Chat performance](#proposed-repair-order) and the numbered voice and memory work are independent of storage. Neither is a prerequisite for resuming it. Use the assignment name in handoffs. If work pauses, update its resume point here.
@@ -36,7 +38,7 @@ Use the merged date support in step 5 for step 6. Include a date regression chec
 
 For an assigned step, read its linked instructions and the [working rules](CLAUDE.md). Keep diagnosis, repair and verification together. Check open work before editing. Resolve only the product decisions needed for that step. A plan entry alone does not authorize a change in app behavior.
 
-**The A through D list ends at activation.** A and B1 through B3 are complete. C and D are deferred. [Chat performance](#chat-screen-performance-plan) is separate. The [storage design](chat-storage-and-backup-plan.md#8-stage-dependencies) also covers later changes to chat loading, search, documents and original files. These are unscheduled. Independent memory repairs can proceed with migration off.
+Independent memory repairs can proceed with migration off.
 
 ## Fix Screen Freezes
 
@@ -84,7 +86,7 @@ The long recording comparison remains unverified on a phone. Punctuation work me
 | **Very large posts** | [Track assignments A through D](#very-large-posts-and-chat-storage). This work stays outside the numbered queue. |
 | Parallel responses | [#252](https://github.com/SoulPhosphor/speak-gpt/pull/252), [#341](https://github.com/SoulPhosphor/speak-gpt/pull/341) and [#342](https://github.com/SoulPhosphor/speak-gpt/pull/342) landed. The [acceptance record](parallel-experimental-mode-plan.md) distinguishes automated coverage from device and provider checks. |
 | Appearance | Review [#302](https://github.com/SoulPhosphor/speak-gpt/pull/302) and [#304](https://github.com/SoulPhosphor/speak-gpt/pull/304) against the current [appearance audit](ui-theme-readiness-audit.md) before resuming. Keep palette redesign paused. |
-| Other investigations | [Timeout reporting](N2%20Error%20Investigation.md), [duplicate cleanup](duplicated-chats.md) and [drawer observations](drawer-and-chat-opening-plan.md) are separate from the current priorities. |
+| Other investigations | [Timeout reporting](N2%20Error%20Investigation.md) and [drawer observations](drawer-and-chat-opening-plan.md) are separate from the current priorities. |
 | Later memory features and proposals | [Decisions and approval limits](planning/2026-12-25-Memory-Dates-and-Behavior.md#deferred-memory-features) |
 
 ### Very Large Posts and Chat Storage
@@ -95,6 +97,8 @@ The long recording comparison remains unverified on a phone. Punctuation work me
 | B · Backup and Restore | Merged [B1](https://github.com/SoulPhosphor/speak-gpt/pull/373), [B2](https://github.com/SoulPhosphor/speak-gpt/pull/374) and [B3](https://github.com/SoulPhosphor/speak-gpt/pull/375) |
 | C · Storage Integration | Deferred. Recheck Stage 2 foundations before use. Complete resumable migration and integration with all readers and writers, including outstanding readable export work from Stage 7. Verify exact copies, resume and rollback with activation off. |
 | D · Verification and Activation | Deferred. Rehearse migration, backup, restore and rollback end to end. Keep originals and activation off until the readiness checks, phone recovery backup and separate activation approval are complete. |
+
+**After Activation · Unscheduled.** The [original storage design](chat-storage-and-backup-plan.md#8-stage-dependencies) still calls for loading long chats in pages when reading and sending (10), processing search, lists and summaries in smaller batches (11), loading document text only when needed (12), and retiring original files only after a verified post-activation recovery backup and the separate safeguards (13). Check what integration actually delivered before scheduling anything. Activation alone does not complete these items.
 
 [Results and requirements](tests/2026-12-27-Large-Posts-and-Backup-Recovery.md#very-large-posts-and-chat-storage) · [Storage design](chat-storage-and-backup-plan.md). Retain originals and keep activation off pending readiness, phone recovery and separate approval.
 
