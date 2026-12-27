@@ -1,0 +1,28 @@
+# Large Posts and Backup Recovery · December 27, 2026
+
+[Work Order](../project-plan.md#work-order) · Date in the title identifies this collection. Individual results retain their original dates.
+
+## App Memory and Backup
+
+- **Backup interference.** Compare the same disposable chat operations with and without capture. Separate time waiting for storage from heap pressure and a disappearing screen. Preserve encrypted snapshots, consistent writes and recovery. See [Outstanding Backup Interference](../voice-memory-plan-2026-12-14.md#outstanding-backup-interference--december-16-2026).
+- **Voice and search together.** Include model loading, release failure, fallback and search recovery when testing transcription while speaking. Reuse the [earlier measurements](../legacy/whisper-memory-and-voice-handoff-2026-11-28.md). Report physical phone limits separately.
+- **Storage and restore.** The current backup writer creates and verifies packages. B3 replaces the whole-collection reader and its 64 MiB refusal. See [the storage checkpoint](../chat-storage-and-backup-plan.md) and [duplicate prevention](../duplicated-chats.md). Keep existing originals and activation gates intact. Readable export is only partly complete.
+
+### Very Large Posts and Chat Storage
+
+As of December 26, 2026, A has emulator results in [PR #368](https://github.com/SoulPhosphor/speak-gpt/pull/368). The December 26 owner decision supersedes the earlier 4a-first proposal in the storage handoff. B1, B2 and B3 landed in order, one reviewed pull request each. Use disposable data and compare conversation contents throughout. Defer the phone backup check to readiness. Letters identify separate assignments. Each can pause at its own verified checkpoint. See the [storage handoff](../chat-storage-and-backup-plan.md) for the original stages, approvals and recovery requirements.
+
+| Assignment | Status | Work and Completion Check |
+| --- | --- | --- |
+| A · Long Message Display | [Expanded Android Checks Passed](https://github.com/SoulPhosphor/speak-gpt/actions/runs/51926733847) | [#368](https://github.com/SoulPhosphor/speak-gpt/pull/368) covers initial position, warmed controls, middle rows, a 200,000 code point multilingual post, a formatted reply, mixed turns and a drawer switch. No storage migration. |
+| B1 · Database Restore Foundations | [#373](https://github.com/SoulPhosphor/speak-gpt/pull/373) · [Android Checks Passed](https://github.com/SoulPhosphor/speak-gpt/actions/runs/52036497012) | Build an isolated encrypted database from v1, v2 and v3 chats. Compare full histories and preserve settings, folders, documents and unsaved histories. Give old conversations repeatable IDs across conversions. Prevent repeat imports without cleaning up existing copies. |
+| B2 · Database Restoration and Repair | [Merged #374](https://github.com/SoulPhosphor/speak-gpt/pull/374) · [Android Checks Passed](https://github.com/SoulPhosphor/speak-gpt/actions/runs/52044509446) | Test replace, merge, repair, interruption, insufficient space, locked keys, wrong passwords and corrupted backups against disposable databases. Keep live storage unchanged. |
+| B3 · Existing Storage Recovery | [#375](https://github.com/SoulPhosphor/speak-gpt/pull/375) · [Large Restore Passed](https://github.com/SoulPhosphor/speak-gpt/actions/runs/52080614499) | Staged replace and merge restored 77,453,590 decoded bytes to encrypted preferences. Full history hashes and original file hashes matched after simulated interruption and rollback. The package gate now uses the shared archive bounds. Keep migration and activation off. |
+| C · Storage Integration | Deferred | Recheck Stage 2 foundations before use. Complete resumable migration and integration with all readers and writers, including outstanding readable export work from Stage 7. Verify exact copies, resume and rollback with activation off. |
+| D · Verification and Activation | Deferred | Rehearse migration, backup, restore and rollback end to end. Keep originals and activation off until the readiness checks, phone recovery backup and separate activation approval are complete. |
+
+**Original Plain Text Results.** [Run 1](https://github.com/SoulPhosphor/speak-gpt/actions/runs/51906141874/job/160480588005) and [run 2](https://github.com/SoulPhosphor/speak-gpt/actions/runs/51910795976/job/160495372697) preserved 198,581 characters, roles, order and IDs. One user post reopened in about 3.5 seconds, 199 rows with the same text in 1.2 to 2.4 seconds and one assistant reply in 2.5 to 3.3 seconds. The single user row used roughly 8 to 10 MiB more sampled peak Java heap than the 199 rows. Cold startup and jumps across the entire list skewed the original comparison.
+
+**Assignment A follow-up.** Display coverage remains here. The timing investigation and proposed repairs continue in the [Chat Screen Performance Plan](../project-plan.md#chat-screen-performance-plan).
+
+**Baseline at [207c98d](https://github.com/SoulPhosphor/speak-gpt/commit/207c98d114a3e9302b4536e0a91999cf2dafe91a).** Live chats still use encrypted preferences. [#330](https://github.com/SoulPhosphor/speak-gpt/pull/330) and [#340](https://github.com/SoulPhosphor/speak-gpt/pull/340) changed display and copying. Neither establishes that a near-limit post works on screen. Keep large backup verification and successful restoration as separate results.

@@ -316,3 +316,7 @@ Keep `CLAUDE.md` short, durable, and operational.
 - Keep temporary priorities, bugs, investigations, research, feature architecture, and implementation status in the task, issue, or feature document.
 - If a rule's current validity is uncertain, ask rather than preserve contradictory versions as instructions.
 - Use Git history to recover old decisions when genuinely needed; agents should not have to read that history to carry out current work.
+
+## Work Tracker and Test Reports
+
+Keep `project-plan.md` to current status, next work, completion criteria and links. Put test reports and measurements in `tests/` with a descriptive Title Case topic and date in both filename and heading. Move superseded material to `legacy/` after preserving decisions and open checks. Update and verify links when moving content. Read only the linked material relevant to the assignment. Findings do not add work to the queue without owner approval.

@@ -1115,6 +1115,8 @@ messages over the limit migrate unchanged.
 
 ## 5. PR sequence (revised October 18 2026)
 
+**Historical numbering.** Use the [current tracker](project-plan.md#very-large-posts-and-chat-storage) for scheduling. B1 through B3 cover restore and repair. C groups migration, compatibility and remaining export work. D covers readiness and separately approved activation. Stages 10 through 13 describe later design work, not a prerequisite for independent features. Check current code before treating any of it as outstanding.
+
 Each PR: branch from current `main` (verify its commit first), Android Checks
 green, Codex review as `CLAUDE.md` §8 describes (the opening review starts
 automatically), address findings, merge when the owner directs. No PR changes
@@ -1240,7 +1242,9 @@ Activation may not be merged until all of these hold:
 
 ## 8. Stage Dependencies
 
-Use [the current working rules](CLAUDE.md#8-branches-checks-reviews-and-merges) and the December checkpoint above. Read §2A.9 before proposing stage 4a. Decisions 1 and 2 still gate it. The table describes dependencies, not a required number of sessions. Follow §5 for mandatory separate changes.
+**Historical groups only.** Letters in this table are local to this document. They do not match the [current assignments](project-plan.md#very-large-posts-and-chat-storage). The December 27 checkpoint supersedes the older restore limits and scheduling notes below.
+
+Use [the current working rules](CLAUDE.md#8-branches-checks-reviews-and-merges) and the December checkpoint above. The table describes dependencies, not a required number of sessions. Follow §5 for mandatory separate changes.
 
 Group related checks, reuse results that still apply and report any failure with its effect. When only remote checks remain, link the run and pause. No monitoring handoff is needed. Record substantive progress and unresolved risks on the pull request.
 
