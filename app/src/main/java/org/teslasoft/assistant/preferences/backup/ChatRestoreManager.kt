@@ -58,6 +58,9 @@ import java.util.zip.ZipFile
  */
 object ChatRestoreManager {
 
+    @androidx.annotation.VisibleForTesting
+    internal var observeSwapFailure: ((Exception) -> Unit)? = null
+
     internal const val UNTOUCHED = "chat_swap_not_started"
     private const val FILE = "storage_health"
     private const val KEY_PHASE = "chatrestore.phase"
@@ -227,6 +230,7 @@ object ChatRestoreManager {
             } catch (e: Exception) {
                 DatabaseHealthState.logHealth(appContext, "error",
                     "Chat restore failed mid-swap (${e.javaClass.simpleName}); the journal will finish it at next start.")
+                observeSwapFailure?.invoke(e)
                 Result(false, e.javaClass.simpleName)
             }
         }

@@ -92,6 +92,7 @@ internal class LegacyRecoveryChecks(private val context: Context, private val ro
         val runtime = Runtime.getRuntime()
         val running = AtomicBoolean(true)
         var peak = 0L
+        ChatRestoreManager.observeSwapFailure = { android.util.Log.e("LegacyRecoveryChecks", "Swap failed", it) }
         val sampler = thread {
             while (running.get()) {
                 peak = maxOf(peak, runtime.totalMemory() - runtime.freeMemory())
@@ -132,6 +133,7 @@ internal class LegacyRecoveryChecks(private val context: Context, private val ro
                 assertEquals("rollback", published("chat_list", "local_only"))
             }
         } finally {
+            ChatRestoreManager.observeSwapFailure = null
             running.set(false)
             sampler.join()
             val metrics = "decoded=" + source.length() + " peakJava=" + peak + " maxJava=" + runtime.maxMemory()

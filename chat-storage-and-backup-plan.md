@@ -1,6 +1,16 @@
 # Chat Storage and Backup Plan (handoff)
 
-## Resume Here — December 14, 2026
+## Existing Storage Recovery · December 27, 2026
+
+This section and [the work tracker](project-plan.md#very-large-posts-and-chat-storage) supersede the December 14 audit and its proposed order. The earlier sections below record the baseline.
+
+* [B1](https://github.com/SoulPhosphor/speak-gpt/pull/373) and [B2](https://github.com/SoulPhosphor/speak-gpt/pull/374) merged. [B2 verification](https://github.com/SoulPhosphor/speak-gpt/actions/runs/52044509446) covers disposable database repair, interrupted publication, attachment durability, staged cleanup, keys, damaged input and rolling back. B2 uses forward cursors for full history comparisons.
+* [B3](https://github.com/SoulPhosphor/speak-gpt/pull/375) keeps encrypted preferences authoritative. The v1 through v3 parser builds isolated SQLCipher stages with disposable keys. Live capture uses the streaming v3 writer, two handles to an unlinked temporary file, and a digest for rechecks. Only the current decision preview survives a collision. The selected transaction owns the successful stages through archive creation. The old-client converter keeps deterministic IDs. The damaged-chat screen rechecks its source after confirmation and loads selected histories one at a time.
+* The archive writer verifies a single encrypted history at a time and releases temporary preference caches. The original encrypted XML, including fields omitted from portable exports, supplies rollback. Archive members and live files are hashed in blocks. The outer journal still decides rollback across categories. A durable marker protects newer files before the swap begins. The inner journal still controls the exact file swap. PDF inventories cover originals, and immutable snapshot images use the same publication helper as B2.
+* Limits remain on individual legacy histories, the shared list including document payloads, metadata, available space and the package format. A backup-sized allocation for chat histories is no longer required. The list index must read the published files through isolated handles while Android caches old preferences. Start-date backfill waits for clean startup.
+* Activation, migration and readable export are separate work. Before C, verify B3 and recheck the Stage 2 foundations including the writer inventory, migration resume and rollback design. Defer the personal recovery backup until readiness and require separate activation approval.
+
+## Historical Audit · December 14, 2026
 
 Verified on `origin/main` at `775ccb7`. This is an audit checkpoint. Preserve the historical stage numbers below. The owner wants work on memory reliability to continue. The storage switch and the alternative designs in §2A.6 remain separate decisions.
 

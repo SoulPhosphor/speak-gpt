@@ -233,7 +233,12 @@ class ResponseGroupStorageInstrumentedTest {
             pdfs.associate { it.file.nameWithoutExtension to it.file }, images.associate { it.file.name to it.file })
         assertTrue(participant.validate())
         assertTrue(participant.stage())
-        assertTrue(participant.apply())
+        val manager = org.teslasoft.assistant.preferences.backup.ChatRestoreManager
+        manager.observeSwapFailure = { throw AssertionError(it) }
+        try {
+            val applied = participant.apply()
+            assertTrue(participant.failureDetail(), applied)
+        } finally { manager.observeSwapFailure = null }
         assertEquals(expected.take(3), read(copy.chatId))
         assertEquals(ResponseGroupHistory.fingerprint(read(copy.chatId)),
             SecurePrefs.get(context, "chat_${copy.chatId}").getString("response_group_fingerprint", null))
