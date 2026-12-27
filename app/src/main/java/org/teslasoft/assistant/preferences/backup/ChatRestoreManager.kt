@@ -17,7 +17,8 @@
 package org.teslasoft.assistant.preferences.backup
 
 import android.content.Context
-import androidx.core.content.edit
+import java.io.InputStream
+import java.security.DigestInputStream
 import org.json.JSONObject
 import org.teslasoft.assistant.preferences.ChatPreferences
 import org.teslasoft.assistant.preferences.SnapshotRegistry
@@ -113,15 +114,20 @@ object ChatRestoreManager {
         val staging = File(appContext.filesDir, "chat_restore_staging/${SnapshotRegistry.uniqueSuffix()}")
         try {
             if (!staging.mkdirs()) return Result(false, "could not create staging")
-            for ((name, bytes) in entries) {
-                File(staging, name).writeBytes(bytes)
-            }
-            for ((name, bytes) in entries) {
-                val staged = File(staging, name)
-                if (!staged.exists() || !MessageDigest.isEqual(sha256(staged.readBytes()), sha256(bytes))) {
-                    throw IllegalStateException("staged file did not verify: $name")
+            ZipFile(archive).use { zip ->
+                for ((name, hash) in entries) {
+                    val staged = File(staging, name)
+                    zip.getInputStream(checkNotNull(zip.getEntry(name))).use { input ->
+                        staged.outputStream().use { output ->
+                            input.copyTo(output)
+                            output.fd.sync()
+                        }
+                    }
+                    check(staged.inputStream().use(::digest) == hash)
                 }
             }
+            check(DurableRecoveryFileOps.syncDirectory(staging))
+            check(DurableRecoveryFileOps.syncDirectory(checkNotNull(staging.parentFile)))
         } catch (e: Exception) {
             try { staging.deleteRecursively() } catch (_: Exception) { }
             return Result(false, "staging failed: ${e.javaClass.simpleName}")
@@ -130,7 +136,7 @@ object ChatRestoreManager {
         // resumed after process death re-verifies the staged bytes by hash —
         // not merely their presence — before it replaces anything. A journal
         // commit that does not land stops the restore before it touches a file.
-        val expectedHashes = entries.mapValues { hex(sha256(it.value)) }
+        val expectedHashes = entries
         if (!writeJournal(appContext, ChatRestorePlanner.PHASE_STAGED, staging.absolutePath, expectedHashes)) {
             try { staging.deleteRecursively() } catch (_: Exception) { }
             return Result(false, "could not journal the staged restore")
@@ -152,6 +158,11 @@ object ChatRestoreManager {
                 ChatSetReplacementCoordinator.pendingBlockNow(appContext)?.let {
                     return@synchronized Result(false, it.detail())
                 }
+                val dir = sharedPrefsDir(appContext)
+                val originalBytes = checkNotNull(dir.listFiles())
+                    .filter { ChatRestorePlanner.isChatStorageFileName(it.name) }.sumOf { it.length() }
+                val desiredBytes = entries.keys.sumOf { File(staging, it).length() }
+                check(dir.usableSpace > originalBytes + desiredBytes)
                 quarantineCurrentChatFiles(appContext)
                 // A SWAPPING commit that does not land stops before any file is
                 // replaced: the persisted phase is still STAGED, so startup
@@ -260,12 +271,12 @@ object ChatRestoreManager {
 
     // ---- internals ----------------------------------------------------------
 
-    /** A verified archive: the exact name → bytes to write, plus the manifest's
+    /** A verified archive: the exact name → digest to write, plus the manifest's
      *  full declared chat-id set. The declared set is a superset of the ids the
      *  entries name — a declared-but-empty chat carries no per-chat file — so it
      *  is what the rebase must invalidate/requeue, not just the ids with files. */
     private data class VerifiedArchive(
-        val entries: Map<String, ByteArray>,
+        val entries: Map<String, String>,
         val declaredChatIds: Set<String>
     )
 
@@ -274,7 +285,7 @@ object ChatRestoreManager {
      *  the strict chat-storage whitelist. Returns the entries and the manifest's
      *  declared chat-id set. */
     private fun readAndVerifyArchive(archive: File): VerifiedArchive {
-        val out = LinkedHashMap<String, ByteArray>()
+        val out = LinkedHashMap<String, String>()
         val declaredChatIds = LinkedHashSet<String>()
         ZipFile(archive).use { zip ->
             val manifestEntry = zip.getEntry("manifest.json")
@@ -309,15 +320,17 @@ object ChatRestoreManager {
                     throw IllegalStateException("disallowed entry name")
                 }
                 val entry = zip.getEntry(name) ?: throw IllegalStateException("missing $name")
-                val bytes = zip.getInputStream(entry).use { it.readBytes() }
-                if (hex(sha256(bytes)) != fileHashes.getString(name)) {
+                val hash = zip.getInputStream(entry).use(::digest)
+                if (hash != fileHashes.getString(name)) {
                     throw IllegalStateException("hash mismatch for $name")
                 }
-                out[name] = bytes
+                out[name] = hash
             }
+            val seen = HashSet<String>()
             val entries = zip.entries()
             while (entries.hasMoreElements()) {
                 val e = entries.nextElement()
+                check(seen.add(e.name))
                 if (e.name != "manifest.json" && e.name !in out) {
                     throw IllegalStateException("unexpected entry")
                 }
@@ -332,7 +345,7 @@ object ChatRestoreManager {
      *  files must be preserved before anything replaces them. */
     private fun quarantineCurrentChatFiles(context: Context) {
         val dir = sharedPrefsDir(context)
-        val current = (dir.listFiles() ?: emptyArray())
+        val current = checkNotNull(dir.listFiles())
             .filter { ChatRestorePlanner.isChatStorageFileName(it.name) }
         if (current.isEmpty()) return
         val quarantineDir = File(context.filesDir, "storage_recovery")
@@ -342,7 +355,7 @@ object ChatRestoreManager {
         val marker = SnapshotRegistry.uniqueSuffix()
         for (file in current) {
             val copy = File(quarantineDir, "${file.name}.pre_restore_$marker")
-            file.copyTo(copy, overwrite = false)
+            check(!copy.exists() && DurableRecoveryFileOps.copyAndSync(file, copy))
             SnapshotRegistry.record(
                 context, copy.name,
                 file.name.removePrefix("enc.").removeSuffix(".xml"),
@@ -363,7 +376,7 @@ object ChatRestoreManager {
      *  copy from verified staging rather than leaving a half-replaced set. */
     private fun performSwap(context: Context, staging: File, names: Collection<String>) {
         val dir = sharedPrefsDir(context)
-        for (file in (dir.listFiles() ?: emptyArray())) {
+        for (file in checkNotNull(dir.listFiles())) {
             if (ChatRestorePlanner.isChatStorageFileName(file.name) && file.name !in names) {
                 if (!file.delete() && file.exists()) {
                     throw IllegalStateException("could not delete a superseded chat file: ${file.name}")
@@ -374,7 +387,7 @@ object ChatRestoreManager {
             val staged = File(staging, name)
             // copyTo throws on an I/O failure; a target that ends up absent or
             // the wrong length is caught by the final live-set verification.
-            staged.copyTo(File(dir, name), overwrite = true)
+            check(DurableRecoveryFileOps.copyAndSync(staged, File(dir, name)))
         }
     }
 
@@ -387,9 +400,9 @@ object ChatRestoreManager {
     private fun verifyLiveSet(context: Context, expected: Map<String, String>) {
         val dir = sharedPrefsDir(context)
         val liveHashes = LinkedHashMap<String, String>()
-        for (file in (dir.listFiles() ?: emptyArray())) {
+        for (file in checkNotNull(dir.listFiles())) {
             if (ChatRestorePlanner.isChatStorageFileName(file.name)) {
-                liveHashes[file.name] = hex(sha256(file.readBytes()))
+                liveHashes[file.name] = file.inputStream().use(::digest)
             }
         }
         ChatRestorePlanner.liveSetDefect(expected, liveHashes)?.let {
@@ -430,20 +443,14 @@ object ChatRestoreManager {
         for ((name, hash) in expected) {
             val staged = File(staging, name)
             if (!staged.exists()) return false
-            val actual = try { hex(sha256(staged.readBytes())) } catch (_: Exception) { return false }
+            val actual = try { staged.inputStream().use(::digest) } catch (_: Exception) { return false }
             if (actual != hash) return false
         }
         return true
     }
 
     private fun clearJournal(context: Context) {
-        try {
-            prefs(context).edit(commit = true) {
-                remove(KEY_PHASE)
-                remove(KEY_STAGING)
-                remove(KEY_FILES)
-            }
-        } catch (_: Exception) { }
+        check(prefs(context).edit().remove(KEY_PHASE).remove(KEY_STAGING).remove(KEY_FILES).commit())
     }
 
     /** Reads the journal's expected name → SHA-256 map. An old-format journal
@@ -463,8 +470,11 @@ object ChatRestoreManager {
         emptyMap()
     }
 
-    private fun sha256(bytes: ByteArray): ByteArray =
-        MessageDigest.getInstance("SHA-256").digest(bytes)
-
-    private fun hex(bytes: ByteArray): String = bytes.joinToString("") { "%02x".format(it) }
+    private fun digest(input: InputStream): String {
+        val hash = MessageDigest.getInstance("SHA-256")
+        val stream = DigestInputStream(input, hash)
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        while (stream.read(buffer) != -1) { /* digest ciphertext in fixed-size blocks */ }
+        return hash.digest().joinToString("") { "%02x".format(it) }
+    }
 }

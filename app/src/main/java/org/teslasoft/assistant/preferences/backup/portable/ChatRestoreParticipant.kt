@@ -132,7 +132,7 @@ class ChatRestoreParticipant internal constructor(
             }
             val currentArchive = File(stagingRoot, CURRENT_ARCHIVE)
             val desiredArchive = File(stagingRoot, DESIRED_ARCHIVE)
-            if (!ConvertedChatRecoveryArchive.write(app, current, currentArchive) || !currentArchive.isFile) {
+            if (!ConvertedChatRecoveryArchive.snapshot(app, current, currentArchive) || !currentArchive.isFile) {
                 return note.fail("staged_write_failed: $CURRENT_ARCHIVE")
             }
             if (!stagePdfTree(current, File(stagingRoot, CURRENT_PDFS), emptyMap())) {

@@ -116,7 +116,7 @@ internal object DurableRecoveryFileOps {
         return syncDirectory(owner) && syncDirectory(root) && syncDirectory(parent)
     }
 
-    private fun syncDirectory(directory: File): Boolean {
+    fun syncDirectory(directory: File): Boolean {
         var descriptor: java.io.FileDescriptor? = null
         return try {
             descriptor = Os.open(
