@@ -169,7 +169,7 @@ class LargeChatBackupInstrumentedTest {
             repeat(MESSAGES_PER_CHAT) { position ->
                 history.put(
                     JSONObject()
-                        .put("message", "$position $text")
+                        .put("message", if (index == 0 && position == 0) text.repeat(36) else "$position $text")
                         .put("isBot", position % 2 == 1)
                         .put("message_id", UUID.randomUUID().toString())
                 )
@@ -241,6 +241,7 @@ class LargeChatBackupInstrumentedTest {
         }
 
         ChatDatabaseRecoveryChecks(context).largeRoundTrip(output, chatIds)
+        LegacyRecoveryChecks(context, tempDirectory("legacy")).exercise(validated.artifacts, chatIds)
 
         // The whole-read restore engine refuses it as too large instead of
         // running out of memory.
