@@ -47,7 +47,8 @@ object ChatMergePlanner {
         val conflicts: List<String>,
         val chatsAdded: Int,
         val foldersAdded: Int,
-        val copiesKept: Int = 0
+        val copiesKept: Int = 0,
+        val matchedChatIds: Map<String, String> = emptyMap()
     )
 
     sealed class Result {
@@ -62,7 +63,8 @@ object ChatMergePlanner {
         backup: PortableChatRestorePlan.Plan,
         folderResolutions: Map<String, FolderResolution> = emptyMap(),
         chatResolutions: Map<String, ChatResolution> = emptyMap(),
-        options: Options = Options()
+        options: Options = Options(),
+        protectedChatIds: Set<String> = emptySet()
     ): Result {
         val currentById = current.chats.associateBy { it.chatId }
         val usedIds = current.chats.mapTo(LinkedHashSet()) { it.chatId }
@@ -78,6 +80,7 @@ object ChatMergePlanner {
         val replacements = LinkedHashMap<String, ChatLogicalImportPlan.ChatPlan>()
         val conflicts = ArrayList<String>()
         val unresolved = ArrayList<ChatCollision>()
+        val matchedIds = LinkedHashMap<String, String>()
         var identicalSkipped = 0
         var longerHistoriesUsed = 0
         var copiesKept = 0
@@ -85,9 +88,13 @@ object ChatMergePlanner {
         for (source in backup.chats) {
             val existing = currentById[source.chatId]
             if (existing == null) {
-                if (source.messageCount > 0) {
+                if (source.messageCount > 0 && source.chatId !in protectedChatIds &&
+                    source.listRow[ChatLogicalImportPlan.CONVERSION_ID] == source.chatId
+                ) {
                     val bucket = candidates[source.messagesJson.hashCode()]
-                    if (bucket != null && bucket.removeFirstMatching(source)) {
+                    val matched = bucket?.removeFirstMatching(source)
+                    if (matched != null) {
+                        matchedIds[source.chatId] = matched.chatId
                         identicalSkipped++
                         continue
                     }
@@ -212,7 +219,8 @@ object ChatMergePlanner {
                 conflicts,
                 selectedIncoming.size,
                 foldersAdded,
-                copiesKept
+                copiesKept,
+                matchedIds
             )
         )
     }
@@ -263,14 +271,13 @@ object ChatMergePlanner {
 
     private fun MutableList<ChatLogicalImportPlan.ChatPlan>.removeFirstMatching(
         source: ChatLogicalImportPlan.ChatPlan
-    ): Boolean {
+    ): ChatLogicalImportPlan.ChatPlan? {
         val index = indexOfFirst {
             it.messagesJson == source.messagesJson && it.documents == source.documents &&
-                it.settings == source.settings && it.historySaved == source.historySaved
+                it.settings == source.settings && it.historySaved == source.historySaved &&
+                it.listRow[ChatLogicalImportPlan.CONVERSION_ID] == null
         }
-        if (index < 0) return false
-        removeAt(index)
-        return true
+        return if (index < 0) null else removeAt(index)
     }
 
     private fun sameContent(
@@ -295,5 +302,5 @@ object ChatMergePlanner {
     private val ORGANIZATION_KEYS = setOf("pinned", ChatNavigationRepository.FOLDER_ID_KEY)
     private val COMPARISON_IGNORED_KEYS = ORGANIZATION_KEYS +
         // Backfilled creation dates describe the list, not a content edit.
-        setOf("timestamp", "created_at", CONTENT_MODIFIED_AT_KEY)
+        setOf("timestamp", "created_at", CONTENT_MODIFIED_AT_KEY, ChatLogicalImportPlan.CONVERSION_ID)
 }

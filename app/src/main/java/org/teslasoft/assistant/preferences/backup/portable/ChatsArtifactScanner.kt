@@ -78,6 +78,7 @@ internal object ChatsArtifactScanner {
 
     private class ChatState(
         val digest: String,
+        val historySaved: Boolean,
         val settings: List<ChatLogicalImportPlan.SettingEntry>,
         val lastChanged: Long,
         val messageCount: Int,
@@ -124,9 +125,12 @@ internal object ChatsArtifactScanner {
         val byId = LinkedHashMap<String, ChatState>()
         val sourceReferencedFolderIds = LinkedHashSet<String>()
 
+        val rootKeys = if (sink != null) HashSet<String>() else null
         reader.beginObject()
         while (reader.hasNext()) {
-            when (reader.nextName()) {
+            val field = reader.nextName()
+            if (rootKeys != null) require(rootKeys.add(field))
+            when (field) {
                 "format" -> format = orgValue(JsonParser.parseReader(reader)) as? String
                 "complete" -> complete = orgValue(JsonParser.parseReader(reader)) as? Boolean
                 "folders" -> folders = orgValue(JsonParser.parseReader(reader)) as? JSONArray
@@ -135,7 +139,6 @@ internal object ChatsArtifactScanner {
                     if (reader.peek() != JsonToken.BEGIN_ARRAY) {
                         throw Stop(Result.Rejected(Reason.MALFORMED, "no chats array"))
                     }
-                    if (sink != null) require(!chatsSeen)
                     chatsSeen = true
                     reader.beginArray()
                     var index = 0
@@ -233,6 +236,7 @@ internal object ChatsArtifactScanner {
         while (reader.hasNext()) {
             val name = reader.nextName()
             if (name != "messages") {
+                if (sink != null) require(!header.has(name))
                 header.put(name, orgValue(JsonParser.parseReader(reader)) ?: JSONObject.NULL)
                 continue
             }
@@ -316,6 +320,7 @@ internal object ChatsArtifactScanner {
         )
         identity.documents?.let { digest.update(it.toByteArray(Charsets.UTF_8)) }
         val state = ChatState(
+            historySaved = identity.historySaved,
             digest = digest.digest().joinToString("") { "%02x".format(it) },
             settings = settings,
             lastChanged = lastChanged,
@@ -333,6 +338,7 @@ internal object ChatsArtifactScanner {
         }
         // Legacy chat-list rows can alias one immutable chat ID; consolidate
         // only when the ID-backed history and settings agree, as parse does.
+        if (sink != null) require(previous.historySaved == identity.historySaved)
         if (previous.digest != state.digest || previous.settings != state.settings) {
             throw Stop(
                 Result.Rejected(

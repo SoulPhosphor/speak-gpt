@@ -978,7 +978,20 @@ object UnifiedPortableRestore {
                     incoming,
                     request.folderResolutions,
                     request.chatResolutions,
-                    request.chatOptions
+                    request.chatOptions,
+                    // Keep identities used by existing gallery links or memory records.
+                    // Those stores cannot be rewritten by a chats-only restore.
+                    protectedChatIds = buildSet<String> {
+                        live.generatedImages?.active?.mapNotNullTo(this) { it.originChatId }
+                        live.generatedImages?.backfillChats?.keys?.let { addAll(it) }
+                        for (memory in listOfNotNull(live.memories, backup.memories)) {
+                            for (rows in memory.tables.values) for (row in rows) {
+                                for ((column, value) in row) {
+                                    if (column.endsWith("chat_id") && value is String) add(value)
+                                }
+                            }
+                        }
+                    }
                 )) {
                     is ChatMergePlanner.Result.NeedsChatDecisions ->
                         return PlanningResult.ChatDecisions(merged.collisions)
@@ -1011,9 +1024,10 @@ object UnifiedPortableRestore {
         var plannedGenerated: PlannedGenerated? = null
         val finalGenerated = if (live.generatedImages != null) {
             val current = live.generatedImages
-            val incoming = backup.generatedImages ?: GeneratedImagePortableRestoreManager.Prepared(
-                emptyGeneratedSnapshot(), emptyMap()
-            )
+            val matches = plannedChat?.desired?.mergeReport?.matchedChatIds.orEmpty()
+            val incoming = backup.generatedImages?.let {
+                it.copy(snapshot = GeneratedImageMergePlanner.remapChats(it.snapshot, matches))
+            } ?: GeneratedImagePortableRestoreManager.Prepared(emptyGeneratedSnapshot(), emptyMap())
             if (PortableRestoreCategory.GENERATED_IMAGES in modes) {
                 val plannedResult = GeneratedImageCategoryPlanner.plan(
                     current,

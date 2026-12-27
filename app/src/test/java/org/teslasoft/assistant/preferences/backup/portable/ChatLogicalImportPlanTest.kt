@@ -265,6 +265,15 @@ class ChatLogicalImportPlanTest {
                 .plan.chats.associateBy { it.listRow["name"] }
         val original = convert(first, second)
         assertEquals(original, convert(second, first))
+        val old = original.getValue("First")
+        val previous = old.copy(chatId = convertedUuid, listRow = mapOf("name" to "Renamed", "id" to convertedUuid))
+        fun merge(current: List<ChatLogicalImportPlan.ChatPlan>) =
+            (ChatMergePlanner.plan(PortableChatRestorePlan.Plan(current, emptyList()),
+                PortableChatRestorePlan.Plan(convert(first, second).values.toList(), emptyList()))
+                as ChatMergePlanner.Result.Ready).plan.chats
+        val once = merge(listOf(previous))
+        assertEquals(listOf(previous, original.getValue("Second")), once)
+        assertEquals(once, merge(once))
         val reserved = original.getValue("First").chatId
         val modern = chat(reserved, "Modern", mapOf("id" to reserved))
         val collided = convert(first, modern)

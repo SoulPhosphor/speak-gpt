@@ -41,6 +41,9 @@ import java.util.UUID
  */
 object ChatLogicalImportPlan {
 
+    // A Keep Both copy receives a different ID and must never be mistaken for a conversion.
+    internal const val CONVERSION_ID = "legacy_conversion_id"
+
     /** The one artifact format this converter accepts. */
     const val SUPPORTED_FORMAT = ChatLogicalSerializer.FORMAT
 
@@ -186,6 +189,7 @@ object ChatLogicalImportPlan {
             usedDestinationIds.add(destinationId)
             val destinationRow = LinkedHashMap(plan.listRow)
             destinationRow["id"] = destinationId
+            if (destinationId != plan.chatId) destinationRow[CONVERSION_ID] = destinationId
             plans.add(plan.copy(chatId = destinationId, listRow = destinationRow))
         }
         return Result.Ok(Plan(plans, duplicateRowsConsolidated))

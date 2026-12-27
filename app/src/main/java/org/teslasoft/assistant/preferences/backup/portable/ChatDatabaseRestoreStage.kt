@@ -19,20 +19,39 @@ import org.teslasoft.assistant.preferences.documents.LocalDocuments
 internal object ChatDatabaseRestoreStage {
     private data class Selection(val index: Int, val saved: Boolean)
 
-    fun build(context: Context, artifact: File, key: ByteArray): StagedChatDatabase {
+    // Settings belong to settings.<id>, never to chat history preferences.
+    // Keep them encrypted beside the chat stage until both can be committed together.
+    class Prepared(val chats: StagedChatDatabase, private val settings: StagedChatDatabase) {
+        val store: ChatStore get() = chats.store
+
+        fun settingsFor(id: String): Map<String, Any> =
+            checkNotNull(TypedValueCodec.decodeMap(checkNotNull(settings.store.getMeta("settings.$id"))))
+
+        fun discard(): Boolean {
+            val removed = settings.discard()
+            return chats.discard() && removed
+        }
+    }
+
+    fun build(context: Context, artifact: File, key: ByteArray): Prepared {
         require(key.isNotEmpty())
         // Validate before writing. Headers (including history_saved) may follow messages.
         // Keep just the winning row index for each identity, in original list order.
         val winners = linkedMapOf<String, Selection>()
-        val first = scan(artifact, object : ChatsArtifactScanner.Sink {
+        val sourceHash = scan(artifact, object : ChatsArtifactScanner.Sink {
             override fun selected(index: Int, identity: PortableChatRestorePlan.IdentityResult.Ok,
                                   settings: List<ChatLogicalImportPlan.SettingEntry>, count: Int, digest: String) {
                 require(identity.historySaved || count == 0)
                 winners[identity.declaredId] = Selection(index, identity.historySaved)
             }
-        })
+        }).first
         val stage = StagedChatDatabase.create(context, "restore", key.copyOf())
+        var sidecar: StagedChatDatabase? = null
         try {
+            val settingsStage = StagedChatDatabase.create(context, "settings", key.copyOf())
+            sidecar = settingsStage
+            val prepared = Prepared(stage, settingsStage)
+            settingsStage.store.markListSaved()
             val store = stage.store
             val byIndex = winners.entries.associate { it.value.index to it.key }
             val retainedFolders = HashSet<String>()
@@ -42,7 +61,7 @@ internal object ChatDatabaseRestoreStage {
                     store.putChat(ChatStore.StoredChat(id, order.toLong(), JSONObject().put("id", id).toString(),
                         "{}", true, 0L, selection.saved))
                 }
-                val second = scan(artifact, object : ChatsArtifactScanner.Sink {
+                val (readHash, summary) = scan(artifact, object : ChatsArtifactScanner.Sink {
                     override fun message(index: Int, message: JSONObject) {
                         val id = byIndex[index] ?: return
                         val messageId = if (message.isNull("message_id")) null else message.getString("message_id")
@@ -64,25 +83,25 @@ internal object ChatDatabaseRestoreStage {
                         val values = settings.associate { it.key to it.value }
                         check(values.size == settings.size)
                         val prefs = checkNotNull(TypedValueCodec.encodeMap(values))
-                        val chat = checkNotNull(store.getChat(id)).copy(
-                            listRowJson = JSONObject(row).toString(), prefsJson = prefs
-                        )
+                        settingsStage.store.setMeta("settings.$id", prefs)
+                        check(prepared.settingsFor(id) == values)
+                        val chat = checkNotNull(store.getChat(id)).copy(listRowJson = JSONObject(row).toString())
                         store.putChat(chat)
                         val actual = checkNotNull(store.getChat(id))
                         check(actual.copy(revision = chat.revision) == chat)
-                        check(TypedValueCodec.decodeMap(actual.prefsJson) == values)
                         check(actual.historySaved == identity.historySaved)
                         verifyMessages(store, id, count, digest, identity.documents)
                     }
                 })
-                check(first.first.contentEquals(second.first))
-                val folders = second.second.folders.filter { it.id in retainedFolders }
+                check(sourceHash.contentEquals(readHash))
+                val folders = summary.folders.filter { it.id in retainedFolders }
                 saveValue(store, ChatNavigationRepository.FOLDERS_KEY, ChatFolderPortableCodec.encodeStored(folders))
                 saveValue(store, ChatNavigationRepository.SCHEMA_VERSION_KEY, ChatNavigationRepository.SCHEMA_VERSION)
             }
-            check(stage.validate())
-            return stage
+            check(stage.validate() && settingsStage.validate())
+            return prepared
         } catch (failure: Throwable) {
+            sidecar?.discard()
             stage.discard()
             throw failure
         }

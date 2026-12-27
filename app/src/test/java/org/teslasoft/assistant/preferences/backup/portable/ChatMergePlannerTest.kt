@@ -250,19 +250,28 @@ class ChatMergePlannerTest {
     @Test
     fun earlierRandomIdsMatchOnceAndOnlyWithCompleteNonemptyContent() {
         val original = chat(chatId, """[{"message":"Aa"}]""")
-        val same = chat(backupFolderId, original.messagesJson)
-        val different = chat(currentFolderId, """[{"message":"BB"}]""")
+        fun converted(id: String, messages: String) =
+            chat(id, messages, mapOf(ChatLogicalImportPlan.CONVERSION_ID to id))
+        val same = converted(backupFolderId, original.messagesJson)
+        val different = converted(currentFolderId, """[{"message":"BB"}]""")
         // A deliberate String.hashCode collision must still compare every character.
         assertEquals(same.messagesJson.hashCode(), different.messagesJson.hashCode())
         fun merge(vararg rows: ChatLogicalImportPlan.ChatPlan) =
             (ChatMergePlanner.plan(plan(original), plan(*rows)) as ChatMergePlanner.Result.Ready).plan.chats
+        val matched = ChatMergePlanner.plan(plan(original), plan(same)) as ChatMergePlanner.Result.Ready
+        assertEquals(mapOf(same.chatId to original.chatId), matched.report.matchedChatIds)
+        val linked = ChatMergePlanner.plan(plan(original), plan(same),
+            protectedChatIds = setOf(same.chatId)) as ChatMergePlanner.Result.Ready
+        assertEquals(listOf(original, same), linked.plan.chats)
         assertEquals(listOf(original), merge(same))
+        assertEquals(2, merge(chat(backupFolderId, original.messagesJson)).size)
+        assertEquals(listOf(original, different), merge(different))
         assertEquals(listOf(original, different), merge(same, different))
-        assertEquals(2, merge(same, chat(currentFolderId, same.messagesJson)).size)
+        assertEquals(2, merge(same, converted(currentFolderId, same.messagesJson)).size)
         assertEquals(2, merge(same, original).size)
         assertEquals(2, merge(same.copy(documents = "independent draft")).size)
-        assertEquals(2, merge(same.copy(settings = listOf(ChatLogicalImportPlan.SettingEntry("k","s","v")))).size)
-        val empty = ChatMergePlanner.plan(plan(chat(chatId, "[]")), plan(chat(backupFolderId, "[]")))
+        assertEquals(2, merge(same.copy(settings = listOf(ChatLogicalImportPlan.SettingEntry("k", "s", "v")))).size)
+        val empty = ChatMergePlanner.plan(plan(chat(chatId, "[]")), plan(converted(backupFolderId, "[]")))
         assertEquals(2, (empty as ChatMergePlanner.Result.Ready).plan.chatCount)
     }
 
