@@ -289,11 +289,14 @@ class ChatLogicalImportPlanTest {
             val history = JSONArray().put(JSONObject().put("messageTime", time).put("message", body))
             if (reply) history.put(JSONObject().put("message", "reply").put("isBot", true))
             val row = chat(Hash.hash(name), name, emptyMap(), history.toString())
+            if (name == "Opened") row.put("list_created_at", time).put("list_timestamp", 999)
             return (ChatLogicalImportPlan.parse(artifact(row)) as ChatLogicalImportPlan.Result.Ok)
                 .plan.chats.single().chatId
         }
         val first = convert("Before", 101, "Hello")
         assertEquals(first, convert("After", 101, "Hello", true))
+        assertEquals(first, convert("Opened", 101, "Hello"))
+        assertEquals(convert("Before", 0, "Hello"), convert("Opened", 0, "Hello"))
         assertFalse(first == convert("Before", 102, "Hello"))
         assertFalse(first == convert("Before", 101, "Different"))
         val left = chat(Hash.hash("Left"), "Left", emptyMap(), """[{"message":"same"}]""")

@@ -201,18 +201,14 @@ object ChatLogicalImportPlan {
     // complete history when a timestamp is available. Replies then keep the same ID.
     private fun legacyAnchor(plan: ChatPlan): String {
         val first = JSONArray(plan.messagesJson).optJSONObject(0)
-        val created = plan.listRow["created_at"]?.toLongOrNull()?.takeIf { it > 0 }
-            ?: plan.listRow["timestamp"]?.toLongOrNull()?.takeIf { it > 0 && first == null }
-        val time = first?.optLong("messageTime", 0L)?.takeIf { it > 0 }
-        val body = first?.optString("message", "").orEmpty()
-        val anchor = JSONArray().put(created ?: JSONObject.NULL).put(time ?: JSONObject.NULL)
-        if (first == null) {
-            // Empty histories have no content. Keep separate undated rows distinct.
-            return anchor.put(created ?: plan.chatId).put(plan.messagesJson).toString()
-        }
+        // Reading a conversation can backfill created_at or refresh its list
+        // timestamp. Neither belongs in the identity of a recorded history.
+        if (first == null) return JSONArray().put(plan.chatId).put(plan.messagesJson).toString()
+        val time = first.optLong("messageTime", 0L).takeIf { it > 0 }
+        val body = first.optString("message", "")
         // Without a timestamp a common opening like "Hi" is not distinctive.
-        if (body.isBlank() || (created == null && time == null)) return anchor.put(plan.messagesJson).toString()
-        return anchor.put(first.optBoolean("isBot", false)).put(body).toString()
+        if (body.isBlank() || time == null) return plan.messagesJson
+        return JSONArray().put(time).put(first.optBoolean("isBot", false)).put(body).toString()
     }
 
     // Keep the namespace stable across conversions. Reserve modern IDs first.
