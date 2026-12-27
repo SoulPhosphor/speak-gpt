@@ -7,6 +7,9 @@ package org.teslasoft.assistant.ui.util
 import android.app.Activity
 import android.app.Application
 import android.content.Context
+import android.content.Intent
+import org.teslasoft.assistant.ui.activities.SummarizerSettingsActivity
+import org.teslasoft.assistant.util.summarizer.SummaryWorkQueue
 import android.graphics.Rect
 import android.os.Bundle
 import android.os.Handler
@@ -42,9 +45,8 @@ import java.lang.ref.WeakReference
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * App-wide collapsible status shade attached below the top header of the
- * foreground screen while Compaction, Summarizing, or the Memory Scanner is
- * active (or awaiting confirmation after finishing).
+ * Summaries and compactions follow the user between chats. Memory scanning
+ * retains its separate app-wide section.
  *
  * Non-blocking: the user can open Quick Settings, switch screens, or keep
  * chatting while operations run. New chats start expanded or collapsed from
@@ -73,7 +75,7 @@ object BackgroundStatusShade : Application.ActivityLifecycleCallbacks {
     private data class BoundSummarizer(
         val view: View,
         val progressView: SummarizerProgressView,
-        var operationId: Long? = null
+        var rendered: List<ShadeResult> = emptyList()
     )
 
     private val summarizerViews = LinkedHashMap<String, BoundSummarizer>()
@@ -82,8 +84,22 @@ object BackgroundStatusShade : Application.ActivityLifecycleCallbacks {
     private var memoryState: MemoryAnalysisState? = null
     private var memorySuspended: SuspendedMemoryScan? = null
 
-    private val summarizerListener = SummarizerControllerRegistry.AppListener { _, _ ->
+    // A retry can replace a controller's state before the user reads its failure.
+    private class ShadeResult(val chatId: String, val state: OperationState, var expanded: Boolean = false)
+    private val results = mutableListOf<ShadeResult>()
+    private val summarizerListener = SummarizerControllerRegistry.AppListener { id, state ->
+        if (SummarizerController.kindOf(state) != OperationKind.OUTLINING &&
+            (state is OperationState.Failed || state is OperationState.Succeeded)
+        ) {
+            results.add(ShadeResult(id, state))
+        }
         main.post { refresh() }
+    }
+
+    internal fun drawerChanged(activity: Activity, visible: Boolean) {
+        if (attachedActivity?.get() === activity) {
+            shadeRoot?.visibility = if (visible) View.GONE else View.VISIBLE
+        }
     }
 
     fun register(app: Application) {
@@ -91,6 +107,7 @@ object BackgroundStatusShade : Application.ActivityLifecycleCallbacks {
         registered = true
         app.registerActivityLifecycleCallbacks(this)
         SummarizerControllerRegistry.addAppListener(summarizerListener)
+        scope.launch { SummaryWorkQueue.queued.collect { refresh() } }
         scope.launch {
             MemoryAnalysisForegroundService.state.combine(
                 MemoryAnalysisForegroundService.suspended
@@ -120,6 +137,7 @@ object BackgroundStatusShade : Application.ActivityLifecycleCallbacks {
     /** Clears per-chat remembered state (used by tests). */
     internal fun resetStateForTest() {
         expandedByKey.clear()
+        results.clear()
     }
 
     override fun onActivityResumed(activity: Activity) {
@@ -151,19 +169,12 @@ object BackgroundStatusShade : Application.ActivityLifecycleCallbacks {
             detachFromCurrent()
             return
         }
-        val activeChatId = (activity as? ChatActivity)?.activeChatId()
-        val summarizerOps = SummarizerControllerRegistry.allOperations().filter { (chatId, state) ->
-            val kind = SummarizerController.kindOf(state)
-            if (kind != OperationKind.COMPACTING && kind != OperationKind.SUMMARIZING) return@filter false
-            when (state) {
-                is OperationState.Running, is OperationState.Succeeded -> true
-                is OperationState.Failed -> {
-                    // On the chat screen itself, ChatActivity shows the full compaction error dialog.
-                    !(kind == OperationKind.COMPACTING && chatId == activeChatId)
-                }
-                else -> false
-            }
+        val active = SummarizerControllerRegistry.allOperations().firstOrNull { (_, state) ->
+            state is OperationState.Running && state.kind != OperationKind.OUTLINING
         }
+        val focus = active ?: (results.lastOrNull { it.state is OperationState.Failed }
+            ?: results.lastOrNull())?.let { it.chatId to it.state }
+        val summarizerOps = if (activity is ChatActivity) listOfNotNull(focus) else emptyList()
         val runningMemory = memoryState as? MemoryAnalysisState.Running
         val pausedMemory = if (runningMemory == null) memorySuspended?.takeIf { it.paused } else null
         val hasMemory = runningMemory != null || pausedMemory != null
@@ -174,10 +185,11 @@ object BackgroundStatusShade : Application.ActivityLifecycleCallbacks {
         }
 
         val container = ensureAttached(activity) ?: return
+        if (activity is ChatActivity) drawerChanged(activity, activity.isChatDrawerVisible())
         val inflater = LayoutInflater.from(activity)
 
         // Remove stale summarizer sections.
-        val activeKeys = summarizerOps.map { "chat:${it.first}" }.toSet()
+        val activeKeys = summarizerOps.map { (id, state) -> bindingKey(id, state) }.toSet()
         val stale = summarizerViews.keys.filter { it !in activeKeys }
         for (key in stale) {
             summarizerViews.remove(key)?.let { bound ->
@@ -200,14 +212,14 @@ object BackgroundStatusShade : Application.ActivityLifecycleCallbacks {
 
         var sectionCount = 0
         for ((chatId, state) in summarizerOps) {
-            val key = "chat:$chatId"
+            val key = bindingKey(chatId, state)
             val bound = summarizerViews.getOrPut(key) {
                 val itemView = inflater.inflate(R.layout.view_status_shade_summarizer_item, container, false)
                 BoundSummarizer(itemView, SummarizerProgressView(itemView, chatId))
             }
             if (sectionCount > 0) addDivider(activity, container)
-            ensureChildOrder(container, bound.view)
-            bindSummarizerItem(activity, key, chatId, activeChatId, state, bound)
+            if (bound.view.parent !== container) container.addView(bound.view, 0)
+            bindSummarizerItem(activity, "chat:$chatId", chatId, state, bound)
             sectionCount++
         }
 
@@ -216,7 +228,8 @@ object BackgroundStatusShade : Application.ActivityLifecycleCallbacks {
                 memoryView = it
             }
             if (sectionCount > 0) addDivider(activity, container)
-            ensureChildOrder(container, view)
+            if (view.parent === container) container.removeView(view)
+            container.addView(view)
             bindMemoryItem(activity, view, runningMemory, pausedMemory)
         }
 
@@ -238,130 +251,141 @@ object BackgroundStatusShade : Application.ActivityLifecycleCallbacks {
         container.addView(divider)
     }
 
-    private fun ensureChildOrder(container: LinearLayout, child: View) {
-        if (child.parent === container) {
-            container.removeView(child)
-        }
-        container.addView(child)
-    }
+    private fun bindingKey(id: String, state: OperationState): String =
+        if (state is OperationState.Running) "running:${state.progress?.operationId}:$id" else "done:$id"
 
     private fun bindSummarizerItem(
         activity: Activity,
         key: String,
         chatId: String,
-        activeChatId: String?,
         state: OperationState,
         bound: BoundSummarizer
     ) {
         val view = bound.view
-        val kind = SummarizerController.kindOf(state) ?: return
-        val titleView = view.findViewById<TextView>(R.id.compaction_title)
-        val percentView = view.findViewById<TextView>(R.id.compaction_percent)
-        val statusView = view.findViewById<TextView>(R.id.compaction_status)
-        val dotsView = view.findViewById<View>(R.id.compaction_dots)
-        val chatNameView = view.findViewById<TextView>(R.id.status_shade_chat_name)
-        val header = view.findViewById<View>(R.id.status_shade_header)
+        val compact = SummarizerController.kindOf(state) == OperationKind.COMPACTING
+        val running = state as? OperationState.Running
+        val errors = results.count { it.state is OperationState.Failed }
+        val queued = SummaryWorkQueue.queued.value
+        view.findViewById<TextView>(R.id.compaction_title).text =
+            shadeTitle(activity, compact, running != null, errors, queued)
+
         val body = view.findViewById<View>(R.id.status_shade_body)
         val chevron = view.findViewById<ImageButton>(R.id.status_shade_chevron)
-        val destructive = view.findViewById<MaterialButton>(R.id.status_shade_destructive)
-        val primary = view.findViewById<MaterialButton>(R.id.status_shade_primary)
-
-        titleView.setText(
-            if (kind == OperationKind.COMPACTING) R.string.compaction_dialog_title
-            else R.string.status_shade_summarizing_title
-        )
-
-        val chatName = when (state) {
-            is OperationState.Running -> state.chatName
-            is OperationState.Succeeded -> state.chatName
-            is OperationState.Failed -> state.chatName
-            else -> ""
+        fun expand(open: Boolean) {
+            body.visibility = if (open) View.VISIBLE else View.GONE
+            chevron.rotation = if (open) CHEVRON_EXPANDED_DEGREES else CHEVRON_COLLAPSED_DEGREES
         }
-        if (chatId != activeChatId && chatName.isNotBlank()) {
-            chatNameView.visibility = View.VISIBLE
-            chatNameView.text = activity.getString(R.string.status_shade_chat_label, chatName)
-        } else {
-            chatNameView.visibility = View.GONE
-        }
+        expand(isExpanded(activity, key))
+        val toggle = View.OnClickListener { expand(toggleExpanded(activity, key)) }
+        view.findViewById<View>(R.id.status_shade_header).setOnClickListener(toggle)
+        chevron.setOnClickListener(toggle)
 
-        val applyExpanded: (Boolean) -> Unit = { expanded ->
-            body.visibility = if (expanded) View.VISIBLE else View.GONE
-            chevron.rotation = if (expanded) CHEVRON_EXPANDED_DEGREES else CHEVRON_COLLAPSED_DEGREES
-        }
-        applyExpanded(isExpanded(activity, key))
-        val toggleClick = View.OnClickListener {
-            applyExpanded(toggleExpanded(activity, key))
-        }
-        header.setOnClickListener(toggleClick)
-        chevron.setOnClickListener(toggleClick)
-
-        when (state) {
-            is OperationState.Running -> {
-                if (bound.operationId != state.progress?.operationId) {
-                    bound.operationId = state.progress?.operationId
-                    statusView.setText(R.string.compaction_dialog_processing)
-                    dotsView.visibility = View.VISIBLE
-                }
-                bound.progressView.running(state)
-                destructive.visibility = View.VISIBLE
-                destructive.setText(R.string.btn_cancel)
-                destructive.setOnClickListener {
+        view.findViewById<View>(R.id.shade_active).visibility = if (running != null) View.VISIBLE else View.GONE
+        view.findViewById<View>(R.id.compaction_percent).visibility = if (running != null) View.VISIBLE else View.GONE
+        if (running != null) {
+            view.findViewById<TextView>(R.id.status_shade_chat_name).apply {
+                text = activity.getString(R.string.status_shade_chat_label, running.chatName)
+                visibility = View.VISIBLE
+            }
+            bound.progressView.running(running)
+            view.findViewById<View>(R.id.status_shade_destructive).setOnClickListener {
+                val current = SummarizerControllerRegistry.operationState(chatId) as? OperationState.Running
+                if (current != null && current.progress?.operationId == running.progress?.operationId) {
                     SummarizerControllerRegistry.cancel(chatId)
                 }
-                primary.visibility = View.GONE
             }
-            is OperationState.Succeeded -> {
-                val completeRes = if (kind == OperationKind.COMPACTING) {
-                    R.string.compaction_dialog_complete
-                } else {
-                    R.string.status_shade_summarizing_complete
-                }
-                bound.progressView.complete(state, completeRes)
-                if (kind == OperationKind.COMPACTING &&
-                    SummarizerControllerRegistry.canDiscardFinishedCompaction(chatId)
-                ) {
-                    destructive.visibility = View.VISIBLE
-                    destructive.setText(R.string.btn_cancel)
-                    destructive.setOnClickListener {
-                        SummarizerControllerRegistry.discardFinishedCompaction(chatId)
-                    }
-                    primary.visibility = View.VISIBLE
-                    primary.setText(R.string.okay)
-                    primary.setOnClickListener {
-                        SummarizerControllerRegistry.keepFinishedCompaction(chatId)
-                    }
-                } else {
-                    destructive.visibility = View.GONE
-                    primary.visibility = View.VISIBLE
-                    primary.setText(R.string.okay)
-                    primary.setOnClickListener {
-                        if (kind == OperationKind.COMPACTING) {
-                            SummarizerControllerRegistry.keepFinishedCompaction(chatId)
-                        } else {
-                            SummarizerControllerRegistry.dismissFinishedProgress(chatId)
-                        }
-                    }
-                }
-            }
-            is OperationState.Failed -> {
-                bound.progressView.stop()
-                percentView.text = ""
-                statusView.setText(
-                    if (kind == OperationKind.COMPACTING) R.string.status_shade_compaction_failed
-                    else R.string.status_shade_summarizing_failed
-                )
-                dotsView.visibility = View.GONE
-                view.findViewById<View>(R.id.progress_dialog_step_row).visibility = View.GONE
-                view.findViewById<View>(R.id.progress_dialog_context).visibility = View.GONE
-                destructive.visibility = View.GONE
-                primary.visibility = View.VISIBLE
-                primary.setText(R.string.okay)
-                primary.setOnClickListener {
-                    SummarizerControllerRegistry.dismissFailedProgress(chatId)
-                }
-            }
-            else -> {}
         }
+        if (bound.rendered != results) {
+            val rows = view.findViewById<LinearLayout>(R.id.shade_results)
+            rows.removeAllViews()
+            bound.rendered = results.toList()
+            for (result in bound.rendered.sortedBy { it.state is OperationState.Failed }) {
+                bindResult(activity, rows, result)
+            }
+        }
+        view.findViewById<View>(R.id.status_shade_actions).visibility =
+            if (results.isEmpty()) View.GONE else View.VISIBLE
+        view.findViewById<View>(R.id.shade_settings).apply {
+            visibility = if (errors > 0) View.VISIBLE else View.GONE
+            setOnClickListener { activity.startActivity(Intent(activity, SummarizerSettingsActivity::class.java)) }
+        }
+        view.findViewById<View>(R.id.status_shade_primary).apply {
+            visibility = View.VISIBLE
+            setOnClickListener {
+                results.removeAll(bound.rendered.toSet())
+                for ((id, current) in SummarizerControllerRegistry.allOperations()) {
+                    if (bound.rendered.none { it.state === current }) continue
+                    when {
+                        current is OperationState.Failed -> SummarizerControllerRegistry.dismissFailedProgress(id)
+                        compactResult(current) -> SummarizerControllerRegistry.keepFinishedCompaction(id)
+                        else -> SummarizerControllerRegistry.dismissFinishedProgress(id)
+                    }
+                }
+                refresh()
+            }
+        }
+    }
+
+    private fun compactResult(state: OperationState) =
+        state is OperationState.Succeeded && state.kind == OperationKind.COMPACTING
+
+    internal fun shadeTitle(context: Context, compact: Boolean, running: Boolean, errors: Int, queued: Int): String {
+        val title = when {
+            !running && errors > 0 -> if (compact) R.string.shade_compacting_failed else R.string.shade_summarizing_failed
+            !running -> if (compact) R.string.shade_compacting_complete else R.string.shade_summarizing_complete
+            errors + queued == 0 -> if (compact) R.string.compaction_dialog_title else R.string.status_shade_summarizing_title
+            compact -> R.string.usage_function_compacting
+            else -> R.string.usage_function_summarizing
+        }
+        var text = context.getString(title)
+        if (errors > 0 && (running || errors > 1)) {
+            text = context.resources.getQuantityString(R.plurals.shade_errors, errors, text, errors)
+        }
+        return if (queued > 0) context.getString(R.string.shade_queued, text, queued) else text
+    }
+
+    private fun bindResult(activity: Activity, rows: LinearLayout, result: ShadeResult) {
+        val item = activity.layoutInflater.inflate(R.layout.view_shade_result, rows, false)
+        val failed = result.state as? OperationState.Failed
+        val name = failed?.chatName ?: (result.state as OperationState.Succeeded).chatName
+        item.findViewById<TextView>(R.id.shade_result_name).text =
+            activity.getString(R.string.status_shade_chat_label, name)
+        val status = item.findViewById<TextView>(R.id.shade_result_status)
+        status.setText(if (failed == null) R.string.shade_success else R.string.shade_failed)
+        val arrow = item.findViewById<View>(R.id.shade_result_arrow)
+        rows.addView(item)
+        if (failed == null) {
+            arrow.visibility = View.GONE
+            return
+        }
+        status.setTextColor(com.google.android.material.color.MaterialColors.getColor(status, R.attr.appErrorAccentColor))
+        val details = item.findViewById<View>(R.id.shade_result_details)
+        val row = item.findViewById<View>(R.id.shade_result_row)
+        fun update() {
+            arrow.rotation = if (result.expanded) CHEVRON_EXPANDED_DEGREES else CHEVRON_COLLAPSED_DEGREES
+            details.visibility = if (result.expanded) View.VISIBLE else View.GONE
+            ViewCompat.setStateDescription(row, activity.getString(
+                if (result.expanded) R.string.shade_expanded else R.string.shade_collapsed
+            ))
+            if (!result.expanded || details.tag != null) return
+            details.tag = true
+            if (failed.model.isNotBlank()) item.findViewById<TextView>(R.id.shade_result_model).apply {
+                text = activity.getString(R.string.progress_dialog_summarizer_model, failed.model)
+                visibility = View.VISIBLE
+            }
+            val error = summaryFailureText(activity, failed)
+            item.findViewById<TextView>(R.id.shade_result_title).setText(error.title)
+            val message = item.findViewById<TextView>(R.id.shade_result_message)
+            message.text = error.message
+            if (failed.category == org.teslasoft.assistant.util.summarizer.SummarizerErrorCategory.SAVE_FAILED ||
+                failed.category == org.teslasoft.assistant.util.summarizer.SummarizerErrorCategory.UNEXPECTED
+            ) DialogErrorLogLink.attach(message, activity.getString(R.string.compaction_err_log_link), result.chatId)
+        }
+        row.setOnClickListener {
+            result.expanded = !result.expanded
+            update()
+        }
+        update()
     }
 
     private fun bindMemoryItem(
@@ -457,15 +481,11 @@ object BackgroundStatusShade : Application.ActivityLifecycleCallbacks {
         val content = activity.findViewById<ViewGroup>(android.R.id.content) ?: return null
         val root = LayoutInflater.from(activity)
             .inflate(R.layout.view_background_status_shade, content, false) as LinearLayout
-        val marginH = activity.resources.getDimensionPixelSize(R.dimen.status_shade_margin_horizontal)
         val params = FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT,
             Gravity.TOP
-        ).apply {
-            marginStart = marginH
-            marginEnd = marginH
-        }
+        )
         content.addView(root, params)
         attachedActivity = WeakReference(activity)
         shadeRoot = root

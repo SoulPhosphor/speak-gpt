@@ -1,0 +1,31 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Widget.App.StatusShade.Body">
+    <LinearLayout
+        android:id="@+id/shade_result_row"
+        style="@style/Widget.App.StatusShade.Result">
+        <TextView
+            android:id="@+id/shade_result_name"
+            style="@style/Widget.App.StatusShade.ResultName" />
+        <TextView
+            android:id="@+id/shade_result_status"
+            style="@style/Widget.App.StatusShade.Percent" />
+        <ImageView
+            android:id="@+id/shade_result_arrow"
+            style="@style/Widget.App.StatusShade.Chevron"
+            android:importantForAccessibility="no" />
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/shade_result_details"
+        style="@style/Widget.App.StatusShade.Body"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/shade_result_model"
+            style="@style/Widget.App.ProgressDialog.Model" />
+        <TextView
+            android:id="@+id/shade_result_title"
+            style="@style/Widget.App.StatusShade.ErrorTitle" />
+        <TextView
+            android:id="@+id/shade_result_message"
+            style="@style/Widget.App.StatusShade.ErrorMessage" />
+    </LinearLayout>
+</LinearLayout>
