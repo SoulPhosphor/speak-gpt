@@ -502,6 +502,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         pendingScreenDialog.clear()
         pdfSendConversion?.job?.cancel()
         pdfSendConversion?.detach()
+        deviceSpeech.reset()
         pdfSendConversion = null
         cancelWork()
         closed = true
@@ -615,10 +616,9 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
      * conversation and is saved (ReplyRun.handOff).
      */
     fun releaseConversation(serviceStopReason: String) {
-        if (tts != null) {
-            tts!!.stop()
-            tts!!.shutdown()
-        }
+        readbackSession++
+        ttsUtteranceText.clear()
+        deviceSpeech.reset()
         // Null-safe: when the locked-storage gate finishes onCreate early,
         // mediaPlayer was never constructed but onDestroy still runs.
         if (mediaPlayer?.isPlaying == true) {
@@ -700,6 +700,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
 
     /** A readback of [row] (a reply) speaking [spoken] begins; any other speech has no owner. */
     internal fun beginReadback(row: Map<String, Any>?, spoken: String) {
+        detectedLanguage = null
         val id = row?.let { org.teslasoft.assistant.preferences.MessageIdentity.idOf(it) }.orEmpty()
         readbackOwner = if (id.isNotBlank() && chatId.isNotBlank()) PreservedVoiceAudio.Owner(chatId, id) else null
         readbackSpoken = spoken
@@ -1155,8 +1156,6 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     // Init states
     internal var isRecording = false
     internal var transcriptionInProgress = false
-    internal var isTTSInitialized = false
-    internal var appliedDeviceSpeechSettings: List<Any?>? = null
     internal var autoLangDetect = false
     internal var cancelState = false
     internal val sttGate = TtsRequestGate()
@@ -1506,11 +1505,99 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         if (isHandsFreeEngaged()) return true
         return preferences?.autoSend() == true && boxWasEmpty
     }
-    // Init TTS
-    internal var tts: TextToSpeech? = null
+    private data class DeviceSettings(
+        val language: Locale?,
+        val voiceId: String?,
+        val rate: Float,
+        val pitch: Float
+    )
+
+    // The session outlives individual screens. Queue disposal behind any
+    // in-flight Binder work, even when close() cancels the session scope.
+    private val speechWorker = Dispatchers.IO.limitedParallelism(1)
+    private var detectedLanguage: Locale? = null
+    private val deviceSpeech = DeviceSpeech<TextToSpeech, DeviceSettings>(
+        open = { complete ->
+            TextToSpeech(applicationContext) { status ->
+                mainHandler.post { complete(status == TextToSpeech.SUCCESS) }
+            }
+        },
+        configure = { engine, settings, complete ->
+            speechWorker.dispatch(kotlin.coroutines.EmptyCoroutineContext, Runnable {
+                val warning = try {
+                    configureDeviceVoice(engine, settings)
+                } catch (e: Exception) {
+                    Log.w("TTS", "Could not configure device voice", e)
+                    "the active speech engine did not provide a voice list"
+                }
+                mainHandler.post { complete(warning) }
+            })
+        },
+        dispose = { engine ->
+            speechWorker.dispatch(kotlin.coroutines.EmptyCoroutineContext, Runnable {
+                runCatching { engine.stop() }
+                runCatching { engine.shutdown() }
+            })
+        },
+        deadline = { expire ->
+            val timeout = Runnable { expire() }
+            mainHandler.postDelayed(timeout, HANDS_FREE_HARD_FALLBACK_MS)
+            val cancel = { mainHandler.removeCallbacks(timeout) }
+            cancel
+        }
+    )
+    internal val pendingSpeak: String? get() = deviceSpeech.pendingText
+    internal val tts: TextToSpeech? get() = deviceSpeech.ready
+
+    private fun configureDeviceVoice(engine: TextToSpeech, settings: DeviceSettings): String? {
+        settings.language?.let {
+            val result = engine.setLanguage(it)
+            if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+                Log.w("TTS", "Language missing or unsupported: $it")
+            }
+        }
+        val id = settings.voiceId ?: return null
+        val voices: Set<Voice>? = engine.voices
+        if (voices == null) return "the active speech engine did not provide a voice list"
+        val voice = voices.firstOrNull { it.name == id }
+            ?: return "it is not available from the active speech engine (${engine.defaultEngine})"
+        return if (engine.setVoice(voice) == TextToSpeech.ERROR) {
+            "the active speech engine (${engine.defaultEngine}) rejected it"
+        } else null
+    }
+
+    private fun prepareDeviceSpeech(message: String, session: Int, selected: TtsVoiceSelection) {
+        fun current() = session == readbackSession && !isDestroyed && !deletingChat &&
+            preferences?.getSelectedTtsVoice() == selected
+        deviceSpeech.prepare(
+            text = message,
+            settings = {
+                val prefs = preferences
+                if (prefs == null || !current()) null else DeviceSettings(
+                    if (autoLangDetect) detectedLanguage else LocaleParser.parse(prefs.getLanguage()),
+                    if (autoLangDetect) null else selected.voiceId,
+                    prefs.getTtsSpeechRate(), prefs.getTtsPitch()
+                )
+            },
+            failed = {
+                if (current()) {
+                    showSavedVoiceUnavailable("the phone's default speech engine could not start")
+                    finishApiReadback()
+                }
+            },
+            play = { engine, spoken, warning, changed ->
+                if (changed) {
+                    engine.setOnUtteranceProgressListener(ttsProgressListener)
+                    applyTtsDeliveryTuning(isRetry = false)
+                    if (warning != null) showSavedVoiceUnavailable(warning)
+                }
+                if (current()) playDeviceChunk(engine, spoken, session)
+            }
+        )
+    }
+
+
     internal var savedVoiceUnavailableShown = false
-    internal var pendingSpeak: String? = null
-    internal var pendingSpeakSession: Int? = null
     internal var ttsUtteranceCounter: Long = 0
     // Readback session stamp, bumped by every user stop (stopReadback()).
     // speak() can be reached through async hops — ML Kit language detection,
@@ -1556,38 +1643,16 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     // Did the current utterance actually begin speaking (onStart) before it
     // failed? Distinguishes "engine rejected it outright" from "failed
     // mid-synthesis" — the two have very different causes for the same -8.
-    internal var lastTtsUtteranceStarted = false
+    @Volatile internal var lastTtsUtteranceStarted = false
     // Consecutive failures for the current readback. A reply the engine keeps
     // rejecting is capped so it gives up after three errors instead of
     // re-initialising forever. Reset when a readback completes or a new one
     // starts.
     internal var ttsErrorRetries = 0
     internal val TTS_MAX_ERROR_RETRIES = 3
-    internal val ttsListener: TextToSpeech.OnInitListener =
-        TextToSpeech.OnInitListener { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                ttsPostInit()
-                tts?.setOnUtteranceProgressListener(ttsProgressListener)
-                isTTSInitialized = true
-                val retainedText = pendingSpeak
-                val retainedSession = pendingSpeakSession
-                if (retainedText != null && retainedSession != null) {
-                    pendingSpeak = null
-                    pendingSpeakSession = null
-                    Handler(Looper.getMainLooper()).post {
-                        speak(retainedText, retainedSession)
-                    }
-                }
-            } else {
-                isTTSInitialized = false
-                Log.w("TTS", "TextToSpeech init failed with status $status")
-                showSavedVoiceUnavailable(
-                    "the phone's default speech engine could not start (status $status)"
-                )
-            }
-        }
     internal val ttsProgressListener = object : UtteranceProgressListener() {
         override fun onStart(utteranceId: String?) {
+            if (utteranceId == null || !ttsUtteranceText.containsKey(utteranceId)) return
             lastTtsUtteranceStarted = true
             logTtsLifecycle("TTS onStart engine=google utteranceId=$utteranceId")
         }
@@ -1609,14 +1674,19 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             }
         }
         override fun onDone(utteranceId: String?) {
+            if (Looper.myLooper() != Looper.getMainLooper()) {
+                mainHandler.post { onDone(utteranceId) }
+                return
+            }
             if (utteranceId == null || ttsUtteranceText.remove(utteranceId) == null) return
             val isFinal = utteranceId == finalTtsUtteranceId
             logTtsLifecycle("TTS onDone engine=google utteranceId=$utteranceId final=$isFinal")
             if (!isFinal) {
                 val remainingText = ttsRemainingText
                 ttsRemainingText = ""
-                Handler(Looper.getMainLooper()).post {
-                    if (remainingText.isNotEmpty()) speak(remainingText, ttsChunkSession)
+                val session = ttsChunkSession
+                mainHandler.post {
+                    if (remainingText.isNotEmpty()) speak(remainingText, session)
                 }
                 return
             }
@@ -1648,6 +1718,10 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
      * the same as before.
      */
     internal fun handleTtsReadbackError(utteranceId: String?, errorCode: Int?) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            mainHandler.post { handleTtsReadbackError(utteranceId, errorCode) }
+            return
+        }
         // Ignore any extra callbacks after this readback has already given up.
         if (ttsErrorRetries >= TTS_MAX_ERROR_RETRIES) return
 
@@ -1703,8 +1777,6 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             adapter?.clearSpeakingPosition()
         }
         if (ttsErrorRetries >= TTS_MAX_ERROR_RETRIES) {
-            pendingSpeak = null
-            pendingSpeakSession = null
             ttsUtteranceText.clear()
             runOnUiThread {
                 logVoiceEventAlways("TTS gave up on this readback after $ttsErrorRetries failures; continuing without reading it aloud")
@@ -1725,17 +1797,11 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             onHandsFreeReadbackFinished()
             return
         }
-        pendingSpeak = unsaidText
-        pendingSpeakSession = retrySession
-        // The current playback watchdog must not mistake the retry gap for a
-        // completed readback and reopen the mic.
         handsFreeReadbackToken++
-        Handler(Looper.getMainLooper()).post {
-            if (retrySession == readbackSession &&
-                pendingSpeak != null &&
-                pendingSpeakSession == retrySession
-            ) {
-                reinitTTS()
+        deviceSpeech.reset()
+        mainHandler.post {
+            if (retrySession == readbackSession && !isDestroyed && !deletingChat) {
+                speak(unsaidText, retrySession)
             }
         }
     }
@@ -1876,13 +1942,14 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 // Speech never started in time and nothing is queued behind a
                 // TTS re-init; assume the utterance was lost and re-arm so the
                 // conversation doesn't dead-end.
-                !everPlaying && pendingSpeak == null && elapsed > startTimeoutMs -> {
+                !everPlaying && !deviceSpeech.pending && elapsed > startTimeoutMs -> {
                     logVoiceEvent("readback never became audible within ${elapsed}ms; continuing the loop anyway")
                     onHandsFreeReadbackFinished()
                 }
                 // Absolute cap so a stuck TTS re-init can't strand the loop.
                 !everPlaying && elapsed > HANDS_FREE_HARD_FALLBACK_MS -> {
                     logVoiceEvent("readback never started after ${elapsed}ms (hard fallback); continuing the loop anyway")
+                    deviceSpeech.cancelPending()
                     onHandsFreeReadbackFinished()
                 }
                 else -> handsFreeHandler.postDelayed(poll, HANDS_FREE_READBACK_POLL_MS)
@@ -1890,18 +1957,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         }
         handsFreeHandler.postDelayed(poll, HANDS_FREE_READBACK_POLL_MS)
     }
-    internal fun reinitTTS() {
-        try {
-            tts?.stop()
-            tts?.shutdown()
-        } catch (_: Exception) { /* ignore */ }
-        isTTSInitialized = false
-        tts = TextToSpeech(this, ttsListener)
-    }
-    // One-shot guard for the delivery-tuning retry so overlapping ttsPostInit
-    // calls (init listener + the language-detect reset path) can't stack
-    // multiple scheduled re-applications. Main thread only.
-    internal var ttsTuningRetryPending = false
+    private var tuningRetryEngine: TextToSpeech? = null
     /**
      * Applies the saved speech rate / pitch to the device TTS engine and
      * checks whether the engine ACCEPTED them. The Google engine can reject a
@@ -1949,60 +2005,15 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         }
     }
     internal fun scheduleTtsTuningRetry() {
-        if (ttsTuningRetryPending) return
-        ttsTuningRetryPending = true
-        Handler(Looper.getMainLooper()).postDelayed({
-            ttsTuningRetryPending = false
-            if (!isFinishing && !isDestroyed) applyTtsDeliveryTuning(isRetry = true)
+        val engine = tts ?: return
+        if (tuningRetryEngine === engine) return
+        tuningRetryEngine = engine
+        mainHandler.postDelayed({
+            if (tuningRetryEngine === engine) {
+                tuningRetryEngine = null
+                if (!isDestroyed && tts === engine) applyTtsDeliveryTuning(isRetry = true)
+            }
         }, 750)
-    }
-    internal fun deviceSpeechSettings(): List<Any?>? = preferences?.let {
-        listOf(it.getTtsSpeechRate(), it.getTtsPitch(), it.getAutoLangDetect(),
-            it.getLanguage(), it.getVoice())
-    }
-    internal fun ttsPostInit() {
-        appliedDeviceSpeechSettings = deviceSpeechSettings()
-        // Delivery tuning (advanced voice settings). Device-TTS only; the
-        // OpenAI voice renders server-side and ignores these. Applied with
-        // accept/reject verification — see applyTtsDeliveryTuning.
-        applyTtsDeliveryTuning(isRetry = false)
-        if (!autoLangDetect) {
-            val result = tts!!.setLanguage(
-                LocaleParser.parse(
-                    preferences!!.getLanguage()
-                )
-            )
-
-            if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
-                Log.w("TTS", "Language missing or unsupported: ${preferences!!.getLanguage()}")
-            }
-
-            // tts.voices is declared non-null but the platform can return null
-            // (engine reports init success before voice metadata is ready, or
-            // doesn't support enumeration), which previously crashed the app
-            // with an NPE on the TTS init thread. Guard it and fail soft.
-            val voices: Set<Voice>? = try {
-                tts!!.voices
-            } catch (t: Throwable) {
-                Log.w("TTS", "Could not query voices", t)
-                null
-            }
-            if (voices != null) {
-                val savedVoiceId = preferences!!.getVoice()
-                val savedVoice = voices.firstOrNull { it.name == savedVoiceId }
-                val activeEngine = tts?.defaultEngine ?: "the phone's default engine"
-                when {
-                    savedVoice == null -> showSavedVoiceUnavailable(
-                        "it is not available from the active speech engine ($activeEngine)"
-                    )
-                    tts!!.setVoice(savedVoice) == TextToSpeech.ERROR -> showSavedVoiceUnavailable(
-                        "the active speech engine ($activeEngine) rejected it"
-                    )
-                }
-            } else {
-                showSavedVoiceUnavailable("the active speech engine did not provide a voice list")
-            }
-        }
     }
     @Suppress("DEPRECATION")
     internal fun startWhisper() {
@@ -2798,7 +2809,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                     mediaPlayer?.stop()
                     mediaPlayer?.reset()
                 }
-                tts!!.stop()
+                tts?.stop()
             } catch (_: java.lang.Exception) {/* unused */}
             if (handsFreeMode) {
                 stopHandsFreeLoop("mic button tapped while listening (google)")
@@ -2822,7 +2833,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                     mediaPlayer?.stop()
                     mediaPlayer?.reset()
                 }
-                tts!!.stop()
+                tts?.stop()
             } catch (_: java.lang.Exception) {/* unused */}
             if (handsFreeMode) micHandsFreeActive(listening = true)
             else { dictationBuffer = ""; dictationStopRequested = false; micRecording() }
@@ -2846,9 +2857,6 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     internal fun initSpeechListener() {
         recognizer = SpeechRecognizer.createSpeechRecognizer(this)
         recognizer?.setRecognitionListener(speechListener)
-    }
-    internal fun initTTS() {
-        tts = TextToSpeech(this, ttsListener)
     }
     /**
      * A manual turn — typed send or regenerate — while hands-free mode is on
@@ -3152,7 +3160,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     /**
      * Silence any readback, current or queued, and make sure nothing can start
      * one behind the user's back: bumps [readbackSession] (kills speak() calls
-     * still in an async hop), drops [pendingSpeak] (an utterance parked behind
+     * still in an async hop), drops pending speech (an utterance parked behind
      * a TTS re-init used to survive a stop and play AFTER it), stops both audio
      * paths, cancels an in-flight cloud-voice fetch, and releases the
      * read-aloud keep-alive so the notification bar clears instead of a silent
@@ -3163,8 +3171,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         speechSelectionGate.cancel()
         speechNotice?.dismiss()
         apiReadback?.stop()
-        pendingSpeak = null
-        pendingSpeakSession = null
+        deviceSpeech.cancelPending()
         ttsRemainingText = ""
         finalTtsUtteranceId = null
         ttsUtteranceText.clear()
@@ -3705,27 +3712,16 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                     languageIdentifier = LanguageIdentification.getClient()
                     languageIdentifier?.identifyLanguage(spoken)
                         ?.addOnSuccessListener { languageCode ->
-                            if (languageCode == "und") {
-                                Log.i("MLKit", "Can't identify language.")
-                            } else {
-                                Log.i("MLKit", "Language: $languageCode")
-                                tts!!.language = Locale.forLanguageTag(
-                                    languageCode
-                                )
-                            }
-
+                            if (session != readbackSession || isDestroyed || deletingChat) return@addOnSuccessListener
+                            detectedLanguage = languageCode.takeUnless { it == "und" }?.let { Locale.forLanguageTag(it) }
                             speak(spoken, session)
                         }?.addOnFailureListener {
-                            // Ignore auto language detection if an error is occurred
+                            if (session != readbackSession || isDestroyed || deletingChat) return@addOnFailureListener
                             autoLangDetect = false
-                            ttsPostInit()
-
                             speak(spoken, session)
                         }
                 } catch (_: NullPointerException) {
                     autoLangDetect = false
-                    ttsPostInit()
-
                     speak(spoken, session)
                 }
             } else {
@@ -3757,6 +3753,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         settings.registerOnSharedPreferenceChangeListener(speechSelectionListener)
     }
     internal fun speak(message: String, session: Int = readbackSession, selected: TtsVoiceSelection? = null) {
+        if (isDestroyed) return
         observeSpeechSelection()
         // The user stopped this readback while it was still in flight (see
         // readbackSession) — starting the audio now would speak over a stop.
@@ -3782,67 +3779,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         }
         if (preferences?.getSelectedTtsVoice() != selected) return
         if (selected.kind == TtsVoiceKind.DEVICE) {
-
-            val engine = tts
-            if (engine == null || !isTTSInitialized) {
-                pendingSpeak = message
-                pendingSpeakSession = session
-                if (engine == null) {
-                    Handler(Looper.getMainLooper()).post { initTTS() }
-                }
-                return
-            }
-            val runSpeak = runSpeak@{
-                // Re-check on the main looper too: a stop can land between the
-                // entry check above and this posted execution.
-                if (session != readbackSession || deletingChat) {
-                    logTtsLifecycle("TTS skipped reason=stale_session (stopped between dispatch and main-looper run)")
-                    return@runSpeak
-                }
-                // A voice selected while Settings covered this existing engine must take
-                // effect without requiring activity recreation. Preserve auto-language behavior.
-                if (!autoLangDetect) {
-                    val voice = runCatching { engine.voices?.firstOrNull { it.name == selected.voiceId } }.getOrNull()
-                    if (voice != null && engine.voice?.name != selected.voiceId) engine.setVoice(voice)
-                }
-                val maxLength = try {
-                    TextToSpeech.getMaxSpeechInputLength()
-                } catch (_: Throwable) {
-                    4000
-                }
-                val chunks = splitTtsText(message, maxLength.coerceAtLeast(1))
-                val chunk = chunks.first()
-                ttsRemainingText = chunks.drop(1).joinToString("")
-                ttsChunkSession = session
-                ttsUtteranceCounter++
-                val utteranceId = "speakgpt-$ttsUtteranceCounter"
-                lastTtsUtteranceStarted = false
-                // Fresh utterance, fresh progress marker (utterance ids are
-                // monotonic, so a stale marker can never match a new failure).
-                ttsRangeUtteranceId = utteranceId
-                ttsSpokenRangeStart = 0
-                // Where this part starts in the whole reply, so recovery can
-                // continue from it even if the engine reports no finer position.
-                ttsChunkBase = readbackSpoken.takeIf { it.endsWith(message) }?.let { it.length - message.length } ?: -1
-                if (ttsChunkBase >= 0) {
-                    readbackProgressed(org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryState.Voice.DEVICE, ttsChunkBase)
-                }
-                ttsUtteranceText[utteranceId] = chunk
-                finalTtsUtteranceId = if (ttsRemainingText.isEmpty()) utteranceId else null
-                val result = engine.speak(chunk, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
-                if (result == TextToSpeech.ERROR) {
-                    Log.w("TTS", "speak() returned ERROR")
-                    logTtsLifecycle("TTS onError utteranceId=$utteranceId code=dispatch_rejected (engine.speak() returned ERROR)")
-                    handleTtsReadbackError(utteranceId, TextToSpeech.ERROR)
-                } else {
-                    beginHandsFreeReadbackWatch()
-                }
-            }
-            if (Looper.myLooper() == Looper.getMainLooper()) {
-                runSpeak()
-            } else {
-                Handler(Looper.getMainLooper()).post { runSpeak() }
-            }
+            runOnUiThread { prepareDeviceSpeech(message, session, selected) }
         } else {
             val playback = apiReadback ?: TtsPlayback(this).also { apiReadback = it }
             val usagePreferences = preferences
@@ -3903,6 +3840,41 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 })
         }
     }
+    private fun playDeviceChunk(engine: TextToSpeech, message: String, session: Int) {
+        val maxLength = try {
+            TextToSpeech.getMaxSpeechInputLength()
+        } catch (_: Throwable) {
+            4000
+        }
+        val chunks = splitTtsText(message, maxLength.coerceAtLeast(1))
+        val chunk = chunks.first()
+        ttsRemainingText = chunks.drop(1).joinToString("")
+        ttsChunkSession = session
+        ttsUtteranceCounter++
+        val utteranceId = "speakgpt-$ttsUtteranceCounter"
+        lastTtsUtteranceStarted = false
+        // Fresh utterance, fresh progress marker (utterance ids are
+        // monotonic, so a stale marker can never match a new failure).
+        ttsRangeUtteranceId = utteranceId
+        ttsSpokenRangeStart = 0
+        // Where this part starts in the whole reply, so recovery can
+        // continue from it even if the engine reports no finer position.
+        ttsChunkBase = readbackSpoken.takeIf { it.endsWith(message) }?.let { it.length - message.length } ?: -1
+        if (ttsChunkBase >= 0) {
+            readbackProgressed(org.teslasoft.assistant.conversation.voice.HandsFreeRecoveryState.Voice.DEVICE, ttsChunkBase)
+        }
+        ttsUtteranceText[utteranceId] = chunk
+        finalTtsUtteranceId = if (ttsRemainingText.isEmpty()) utteranceId else null
+        val result = engine.speak(chunk, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
+        if (result == TextToSpeech.ERROR) {
+            Log.w("TTS", "speak() returned ERROR")
+            logTtsLifecycle("TTS onError utteranceId=$utteranceId code=dispatch_rejected (engine.speak() returned ERROR)")
+            handleTtsReadbackError(utteranceId, TextToSpeech.ERROR)
+        } else {
+            beginHandsFreeReadbackWatch()
+        }
+    }
+
     internal fun finishApiReadback() {
         adapter?.clearSpeakingPosition()
         onHandsFreeReadbackFinished()
@@ -4093,7 +4065,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             currentToolTurn != null || replyJob?.isActive == true
         val readbackPending = handsFreeReadbackExpected ||        // loop readback in flight
                 readbackKeepAliveActive ||                        // plain read-aloud in flight
-                pendingSpeak != null ||                           // utterance parked behind a TTS init
+                deviceSpeech.pending ||                           // waiting for device speech
                 (adapter?.getSpeakingPosition() ?: -1) != -1      // manual speaker-button readback
         return ttsSpeaking || mediaPlaying || progressVisible || turnRunning || readbackPending
     }
@@ -5320,7 +5292,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 mediaPlayer?.stop()
                 mediaPlayer?.reset()
             }
-            tts!!.stop()
+            tts?.stop()
         } catch (_: java.lang.Exception) {/* unused */}
         stopReadback()
         if (message != "") {
