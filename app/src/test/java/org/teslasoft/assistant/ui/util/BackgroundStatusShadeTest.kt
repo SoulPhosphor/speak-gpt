@@ -12,6 +12,8 @@ import org.teslasoft.assistant.util.summarizer.SummarizerController.OperationKin
 import org.teslasoft.assistant.util.summarizer.SummarizerController.OperationState
 import org.teslasoft.assistant.util.summarizer.SummarizerErrorCategory
 import org.teslasoft.assistant.util.summarizer.SummaryWorkQueue
+import org.teslasoft.assistant.util.summarizer.ManualCompactionStorageGuard
+import org.teslasoft.assistant.preferences.MessageVisibility
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -114,6 +116,7 @@ class BackgroundStatusShadeTest {
             val ticket = SummaryWorkQueue.Ticket()
             try {
                 ticket.enter()
+                assertTrue(SummaryWorkQueue.busy)
                 order.add(index)
             } finally {
                 ticket.release()
@@ -132,6 +135,7 @@ class BackgroundStatusShadeTest {
             first.release()
         }
         coroutineContext[kotlinx.coroutines.Job]!!.children.toList().forEach { it.join() }
+        assertFalse(SummaryWorkQueue.busy)
         assertEquals(listOf(1, 3), order)
         assertEquals(0, SummaryWorkQueue.queued.value)
     }
@@ -186,5 +190,14 @@ class BackgroundStatusShadeTest {
         } finally {
             prefs.setUseSummarizedConversationProjection(original)
         }
+    }
+
+    @Test
+    fun hidingAMessageInvalidatesTheQueuedCompactionSnapshot() {
+        val row = hashMapOf<String, Any>("message" to "private", "isBot" to false)
+        val frozen = ManualCompactionStorageGuard.rows(listOf(row))
+        MessageVisibility.set(row, true)
+        val stored = ManualCompactionStorageGuard.rows(listOf(row))
+        assertFalse(ManualCompactionStorageGuard.prefixStillCurrent(frozen, stored))
     }
 }

@@ -10,6 +10,9 @@ internal object SummaryWorkQueue {
     private val waiting = MutableStateFlow(0)
     val queued = waiting.asStateFlow()
 
+    // Includes the brief handoff after unlock and before the next coroutine resumes.
+    val busy: Boolean get() = gate.isLocked || queued.value > 0
+
     class Ticket {
         suspend fun enter(): Boolean {
             if (gate.tryLock(this)) return false

@@ -470,6 +470,7 @@ class SummarizerController(
                 }
             } finally {
                 ticket.release()
+                org.teslasoft.assistant.service.SummarizerForegroundService.finishHandoff(appContext)
             }
         }
     }
@@ -568,6 +569,7 @@ class SummarizerController(
                 }
             } finally {
                 ticket.release()
+                org.teslasoft.assistant.service.SummarizerForegroundService.finishHandoff(appContext)
             }
         }
     }
