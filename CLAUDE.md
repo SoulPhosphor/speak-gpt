@@ -302,7 +302,7 @@ Use the [work tracker](project-plan.md#work-order) for the next assignment. Use 
 | Palettes and the Palette Designer | `palette-designer.html` and `ui-style-guide.md`, "Applying a palette from the Palette Designer" |
 | UI redesign | `ui-redesign-plan.md` |
 | Document attachments | `document-includes-plan.md` |
-| Local speech and remaining voice work | [Voice work order](voice-memory-plan-2026-12-14.md). Earlier [measurements](legacy/whisper-memory-and-voice-handoff-2026-11-28.md) are historical. |
+| Completed voice work | [Voice plan](completed/voice-memory-plan-2026-12-14.md). Earlier [measurements](legacy/whisper-memory-and-voice-handoff-2026-11-28.md) are historical. |
 | API speech-to-text | `api-voice-service-plan.md` |
 
 Feature plans specify intended outcomes and work orders. Current code shows the implementation. If they disagree, identify the exact discrepancy; do not quietly choose a side or restart a completed feature. Historical documents are research only unless a current approved work order explicitly relies on them.

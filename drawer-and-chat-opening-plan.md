@@ -2,7 +2,7 @@
 
 Status, October 30 2026: **section 1 is built as a separate database**
 (owner decision; see "As built" below). The earlier sections of part 1
-describe the superseded chat-list-field design. The window fix in section 2 shipped in [#159](https://github.com/SoulPhosphor/speak-gpt/pull/159). A later disappearing window report is tracked separately in the [voice and performance plan](voice-memory-plan-2026-12-14.md).
+describe the superseded chat-list-field design. The window fix in section 2 shipped in [#159](https://github.com/SoulPhosphor/speak-gpt/pull/159). A later disappearing window report is tracked separately in the [voice and performance plan](completed/voice-memory-plan-2026-12-14.md).
 Section 3 is information only.
 
 Related: `duplicated-chats.md` (the duplicated old-client chats, which also
