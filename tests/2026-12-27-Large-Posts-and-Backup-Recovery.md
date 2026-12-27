@@ -26,3 +26,23 @@ As of December 26, 2026, A has emulator results in [PR #368](https://github.com/
 **Assignment A follow-up.** Display coverage remains here. The timing investigation and proposed repairs continue in the [Chat Screen Performance Plan](../project-plan.md#chat-screen-performance-plan).
 
 **Baseline at [207c98d](https://github.com/SoulPhosphor/speak-gpt/commit/207c98d114a3e9302b4536e0a91999cf2dafe91a).** Live chats still use encrypted preferences. [#330](https://github.com/SoulPhosphor/speak-gpt/pull/330) and [#340](https://github.com/SoulPhosphor/speak-gpt/pull/340) changed display and copying. Neither establishes that a near-limit post works on screen. Keep large backup verification and successful restoration as separate results.
+
+## Storage Integration
+
+At main `9576916`, [B3 post-merge Android Checks](https://github.com/SoulPhosphor/speak-gpt/actions/runs/52112346374) passed the test, Android 16 notification, recovery matrix and verified Beta publishing jobs. The earlier B3 collection measurement applies to restore only.
+
+### Storage Access Inventory
+
+Search production sources for ChatPreferences, ChatSource, ChatStore, ChatStorageAuthority, chat and list preference names, shared_prefs, encryptedFile, chatFile, list locks and capture calls. Trace through the following boundaries when reviewing integration.
+
+* ChatPreferences handles list rows, previews, pins, dates, document ownership, history, edits, rename and deletion. Follow its users through ChatActivity, ChatSession, chat adapters and drawer, detached and parallel replies, response groups, image jobs, summaries, bookmarks, transcript and catalog backfills, memory scan, Archivist, source lines and username fill.
+* NewConversationCoordinator creates and abandons pending files. ChatNavigationRepository commits rows and folders together. MainActivity initializes the list. LocalDocuments reads pending histories and staged versions from preferences. EditableDocumentStore has a separate key and retains version ownership. Message includes carry nested JSON including PDF fallback text.
+* ChatSearchIndexManager reads revision directly. SavedChatIndexSource uses file size and time. AdvancedMemorySettingsActivity reads modification dates. Derived stores must observe replacement, rename and repair.
+* ChatRenameTransaction, RenameJournal, deletion recovery, SecurePrefs, SnapshotRegistry, OutageReconciler and DamagedChatRepair need explicit separation of legacy file repair from migrated reads. Preserve journal exclusions and rollback bytes.
+* Manual and automatic recovery use ChatsArtifactWriter, portable capture tokens and receipts. ChatSources currently refuses database authority. DirectDatabaseRestoreCoordinator and ChatDatabasePublication require database authority during installation. Migration needs a journaled transition with no premature authority change. Keep B1 reference matching, B2 forward comparison and asset durability, and B3 isolated restore reads.
+* ReadableChatBackup still collects histories. MemoryExporter streams its file but materializes each history. Retain response group sanitization, folder options and generated image assets.
+* MainApplication settles recovery, pending conversations and folder schema before search. Check earlier steps actually settled before migration and gate entry points and workers.
+
+### C1 Coverage
+
+ChatStorageFoundationsInstrumentedTest checks isolated typed metadata, cache retention, saved versus missing histories and a Unicode character split across the hash encoder buffer. ChatStoreInstrumentedTest checks contradictory history flags and exact reopened document and settings values larger than a cursor window. These tests use disposable data. Android results pending.
