@@ -41,6 +41,9 @@ import java.util.UUID
  */
 object ChatLogicalImportPlan {
 
+    // A Keep Both copy receives a different ID and must never be mistaken for a conversion.
+    internal const val CONVERSION_ID = "legacy_conversion_id"
+
     /** The one artifact format this converter accepts. */
     const val SUPPORTED_FORMAT = ChatLogicalSerializer.FORMAT
 
@@ -107,7 +110,7 @@ object ChatLogicalImportPlan {
 
     fun parse(
         json: String,
-        idFactory: () -> String = { UUID.randomUUID().toString() }
+        idFactory: (() -> String)? = null
     ): Result {
         val root = try {
             JSONObject(json)
@@ -150,7 +153,6 @@ object ChatLogicalImportPlan {
 
         val plans = ArrayList<ChatPlan>(chats.length())
         val bySourceId = LinkedHashMap<String, ChatPlan>()
-        val legacyIdMap = LinkedHashMap<String, String>()
         var duplicateRowsConsolidated = 0
         for (index in 0 until chats.length()) {
             val entry = chats.optJSONObject(index)
@@ -174,26 +176,48 @@ object ChatLogicalImportPlan {
                 continue
             }
             bySourceId[plan.chatId] = plan
+        }
 
-            val explicitId = plan.listRow["id"]
-            val destinationId = if (explicitId == plan.chatId && isCanonicalUuid(explicitId)) {
-                explicitId
-            } else {
-                legacyIdMap.getOrPut(plan.chatId) {
-                    allocateUuid(idFactory, usedDestinationIds)
-                }
-            }
-            usedDestinationIds.add(destinationId)
+        // Allocate in source-key order so the outcome of any collision cannot depend
+        // on export order. Keep presentation order unchanged in the returned plan.
+        val converted = LinkedHashMap<String, String>()
+        for (plan in bySourceId.values.sortedBy { it.chatId }) {
+            if (plan.listRow["id"] == plan.chatId && isCanonicalUuid(plan.chatId)) continue
+            val id = allocateUuid(legacyAnchor(plan), idFactory, usedDestinationIds)
+            usedDestinationIds.add(id)
+            converted[plan.chatId] = id
+        }
+        for (plan in bySourceId.values) {
+            val destinationId = converted[plan.chatId] ?: plan.chatId
             val destinationRow = LinkedHashMap(plan.listRow)
             destinationRow["id"] = destinationId
+            if (destinationId != plan.chatId) destinationRow[CONVERSION_ID] = destinationId
             plans.add(plan.copy(chatId = destinationId, listRow = destinationRow))
         }
         return Result.Ok(Plan(plans, duplicateRowsConsolidated))
     }
 
-    private fun allocateUuid(factory: () -> String, used: Set<String>): String {
-        repeat(100) {
-            val candidate = factory()
+    // The source key distinguishes two chats with identical content even when
+    // only one appears in a later export. A stored old key survives a rename.
+    // Only the opening message contributes, so appending replies is harmless.
+    private fun legacyAnchor(plan: ChatPlan): String {
+        val first = JSONArray(plan.messagesJson).optJSONObject(0)
+        // Reading a conversation can backfill created_at or refresh its list
+        // timestamp. Neither belongs in the identity of a recorded history.
+        val anchor = JSONArray().put(plan.chatId)
+        if (first == null) return anchor.put(plan.messagesJson).toString()
+        return anchor.put(first.optLong("messageTime", 0L))
+            .put(first.optBoolean("isBot", false))
+            .put(first.optString("message", ""))
+            .toString()
+    }
+
+    // Keep the namespace stable across conversions. Reserve modern IDs first.
+    private fun allocateUuid(source: String, factory: (() -> String)?, used: Set<String>): String {
+        repeat(100) { attempt ->
+            val candidate = factory?.invoke() ?: UUID.nameUUIDFromBytes(
+                "speak-gpt/legacy-chat/v1\u0000$source\u0000$attempt".toByteArray(Charsets.UTF_8)
+            ).toString()
             if (isCanonicalUuid(candidate) && candidate !in used) return candidate
         }
         throw IllegalStateException("unable to allocate a unique chat UUID")

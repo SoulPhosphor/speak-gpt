@@ -42,6 +42,26 @@ object GeneratedImageMergePlanner {
         val report: Report
     )
 
+    /** Redirect only incoming links, before either gallery restore or chat-only asset selection. */
+    internal fun remapChats(
+        snapshot: GeneratedImageCatalogSnapshot,
+        matches: Map<String, String>
+    ): GeneratedImageCatalogSnapshot {
+        if (matches.isEmpty()) return snapshot
+        val backfill = LinkedHashMap<String, Long>()
+        for ((id, scanned) in snapshot.backfillChats) {
+            val kept = matches[id] ?: id
+            backfill[kept] = maxOf(backfill[kept] ?: scanned, scanned)
+        }
+        return snapshot.copy(
+            active = snapshot.active.map { record ->
+                val kept = record.originChatId?.let { matches[it] }
+                if (kept == null) record else record.copy(originChatId = kept)
+            },
+            backfillChats = backfill
+        )
+    }
+
     fun merge(
         current: GeneratedImageCatalogSnapshot,
         backup: GeneratedImageCatalogSnapshot

@@ -108,6 +108,18 @@ class GeneratedImageMergePlannerTest {
         assertEquals(mapOf("chat" to 20L, "new-chat" to 30L), result.snapshot.backfillChats)
     }
 
+    @Test
+    fun importedImagesFollowTheChatKeptByTheMerge() {
+        val incoming = record(ID_ONE, "one.png", "1".repeat(64)).copy(originChatId = "converted")
+        val unrelated = record(ID_TWO, "two.png", "2".repeat(64)).copy(originChatId = "other")
+        val backup = snapshot(active = listOf(incoming, unrelated),
+            backfill = mapOf("converted" to 20L, "kept" to 10L))
+        val mapped = GeneratedImageMergePlanner.remapChats(backup, mapOf("converted" to "kept"))
+        assertEquals(listOf(incoming.copy(originChatId = "kept"), unrelated), mapped.active)
+        assertEquals(mapOf("kept" to 20L), mapped.backfillChats)
+        assertEquals("converted", backup.active.first().originChatId)
+    }
+
     private fun snapshot(
         active: List<GeneratedImageCatalogRecord> = emptyList(),
         tombstones: List<GeneratedImageCatalogTombstone> = emptyList(),

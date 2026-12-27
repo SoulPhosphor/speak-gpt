@@ -256,6 +256,69 @@ class ChatLogicalImportPlanTest {
         assertTrue(ChatLogicalImportPlan.parse(artifact(row)) is ChatLogicalImportPlan.Result.Rejected)
     }
 
+    @Test
+    fun conversionIsStableAcrossRunsOrderChangesAndReservedIds() {
+        val first = chat(Hash.hash("First"), "First", emptyMap(), """[{"message":"one 🌙"}]""")
+        val second = chat(Hash.hash("Second"), "Second", emptyMap(), """[{"message":"two"}]""")
+        fun convert(vararg rows: JSONObject) =
+            (ChatLogicalImportPlan.parse(artifact(*rows)) as ChatLogicalImportPlan.Result.Ok)
+                .plan.chats.associateBy { it.listRow["name"] }
+        val original = convert(first, second)
+        assertEquals(original, convert(second, first))
+        val old = original.getValue("First")
+        val previous = old.copy(chatId = convertedUuid, listRow = mapOf("name" to "Renamed", "id" to convertedUuid))
+        fun merge(current: List<ChatLogicalImportPlan.ChatPlan>) =
+            (ChatMergePlanner.plan(PortableChatRestorePlan.Plan(current, emptyList()),
+                PortableChatRestorePlan.Plan(convert(first, second).values.toList(), emptyList()))
+                as ChatMergePlanner.Result.Ready).plan.chats
+        val once = merge(listOf(previous))
+        assertEquals(listOf(previous, original.getValue("Second")), once)
+        assertEquals(once, merge(once))
+        val reserved = original.getValue("First").chatId
+        val modern = chat(reserved, "Modern", mapOf("id" to reserved))
+        val collided = convert(first, modern)
+        assertEquals(reserved, collided.getValue("Modern").chatId)
+        assertFalse(reserved == collided.getValue("First").chatId)
+        assertEquals(collided, convert(modern, first))
+        assertEquals(original.getValue("First").messagesJson, collided.getValue("First").messagesJson)
+    }
+
+    @Test
+    fun oldIdentityUsesContentAndTimeAcrossRenamesAndAddedReplies() {
+        fun convert(name: String, time: Long, body: String, reply: Boolean = false): String {
+            val history = JSONArray().put(JSONObject().put("messageTime", time).put("message", body))
+            if (reply) history.put(JSONObject().put("message", "reply").put("isBot", true))
+            val source = Hash.hash("Before")
+            val extras = if (name == "Before") emptyMap() else mapOf("id" to source)
+            val row = chat(source, name, extras, history.toString())
+            if (name == "Opened") row.put("list_created_at", time).put("list_timestamp", 999)
+            return (ChatLogicalImportPlan.parse(artifact(row)) as ChatLogicalImportPlan.Result.Ok)
+                .plan.chats.single().chatId
+        }
+        val first = convert("Before", 101, "Hello")
+        assertEquals(first, convert("After", 101, "Hello", true))
+        assertEquals(first, convert("Opened", 101, "Hello"))
+        assertEquals(convert("Before", 0, "Hello"), convert("Opened", 0, "Hello"))
+        assertFalse(first == convert("Before", 102, "Hello"))
+        assertFalse(first == convert("Before", 101, "Different"))
+        val left = chat(Hash.hash("Left"), "Left", emptyMap(), """[{"message":"same"}]""")
+        val right = chat(Hash.hash("Right"), "Right", emptyMap(), """[{"message":"same"}]""")
+        fun ids(vararg rows: JSONObject) =
+            (ChatLogicalImportPlan.parse(artifact(*rows)) as ChatLogicalImportPlan.Result.Ok)
+                .plan.chats.associate { it.listRow["name"] to it.chatId }
+        assertEquals(ids(left, right), ids(right, left))
+        assertEquals(2, ids(left, right).values.toSet().size)
+        for (time in listOf(0L, 101L)) {
+            for (row in listOf(left, right)) row.getJSONArray("messages").getJSONObject(0).put("messageTime", time)
+            right.put("settings", JSONArray("""[{"k":"model","t":"s","v":"other"}]"""))
+            val both = ids(left, right)
+            assertEquals(both, ids(right, left))
+            assertEquals(both.getValue("Left"), ids(left).getValue("Left"))
+            assertEquals(both.getValue("Right"), ids(right).getValue("Right"))
+            assertEquals(2, both.values.toSet().size)
+        }
+    }
+
     private fun chat(
         id: String,
         name: String,

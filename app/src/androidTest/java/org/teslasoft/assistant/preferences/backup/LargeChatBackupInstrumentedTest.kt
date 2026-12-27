@@ -17,6 +17,13 @@
 package org.teslasoft.assistant.preferences.backup
 
 import org.teslasoft.assistant.preferences.backup.portable.BackupSourceChangeProbe
+import org.teslasoft.assistant.preferences.backup.portable.ChatDatabaseRestoreStage
+import org.teslasoft.assistant.preferences.chatstore.TypedValueCodec
+import org.teslasoft.assistant.preferences.documents.LocalDocuments
+import org.teslasoft.assistant.preferences.chatnavigation.ChatNavigationRepository
+import org.teslasoft.assistant.preferences.backup.portable.ChatFolderPortableCodec
+import org.teslasoft.assistant.preferences.backup.portable.UnifiedPortableRestore
+import org.teslasoft.assistant.preferences.chatstore.StagedChatDatabase
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -212,6 +219,27 @@ class LargeChatBackupInstrumentedTest {
         )
         assertTrue("full check: $full", full is PortableRecoverySemanticValidator.Result.Valid)
 
+        val stage = ChatDatabaseRestoreStage.build(context, chats, disposableKey())
+        try {
+            assertEquals(chatIds, stage.store.listChats().map { it.chatId })
+            for (id in chatIds) {
+                val source = SecurePrefs.get(context, "chat_$id").getString("chat", null)
+                assertEquals(source != null, checkNotNull(stage.store.getChat(id)).historySaved)
+                val expected = JSONArray(source ?: "[]")
+                var seen = 0
+                stage.store.forEachMessageRef(id) { ref ->
+                    val original = expected.getJSONObject(seen++)
+                    assertEquals(original.toString(), ref.payloadJson())
+                    assertEquals(original.getString("message_id"), ref.messageId)
+                    assertEquals(original.getBoolean("isBot"), ref.isBot)
+                    true
+                }
+                assertEquals(expected.length(), seen)
+            }
+        } finally {
+            assertTrue(stage.discard())
+        }
+
         // The whole-read restore engine refuses it as too large instead of
         // running out of memory.
         assertTrue(
@@ -219,6 +247,78 @@ class LargeChatBackupInstrumentedTest {
                 validated.artifacts, validated.declaredCategories, validated.explicitlyEmptyCategories
             ) is PortableRecoverySemanticValidator.Result.TooLarge
         )
+    }
+
+    @Test
+    fun chatsOnlyRestoreDetectsMemoryLinksWithoutReadingConversationText() {
+        val stage = StagedChatDatabase.create(context, "linktest", disposableKey())
+        try {
+            val db = stage.store.writableDatabase
+            db.execSQL("CREATE TABLE memory_sources(chat_id TEXT, body TEXT)")
+            db.execSQL("INSERT INTO memory_sources VALUES ('first', 'unrelated'), (NULL, 'ignored')")
+            db.execSQL("CREATE TABLE scan_chat_progress(chat_id TEXT)")
+            db.execSQL("INSERT INTO scan_chat_progress VALUES ('second')")
+            assertEquals(setOf("first", "second"), UnifiedPortableRestore.memoryChatLinks(db))
+        } finally {
+            assertTrue(stage.discard())
+        }
+    }
+
+    private fun disposableKey() = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }
+
+    @Test
+    fun stageReadsAllFormatsIncludingSplitMessagesAndRejectsTruncation() {
+        val id = UUID.randomUUID().toString()
+        val message = JSONObject().put("message", "snow 🌙".repeat(160_000)).put("isBot", true)
+            .put("other", JSONObject().put("unknown", 17))
+        val file = tempFile("chats.json")
+        for (format in listOf(ChatLogicalSerializer.FORMAT_V1, ChatLogicalSerializer.FORMAT_V2,
+                ChatLogicalSerializer.FORMAT_V3)) {
+            val row = JSONObject().put("messages", JSONArray().put(message)).put("name", "Test")
+                .put("chat_id", id).put("list_id", id).put("history_saved", true)
+                .put("settings", JSONArray().put(JSONObject().put("k", "model").put("t", "s").put("v", "sample")))
+            file.writeText(JSONObject().put("format", format).put("complete", true)
+                .put("folders", JSONArray()).put("chats", JSONArray().put(row)).toString())
+            val stage = ChatDatabaseRestoreStage.build(context, file, disposableKey())
+            try {
+                val chat = checkNotNull(stage.store.getChat(id))
+                assertTrue(checkNotNull(TypedValueCodec.decodeMap(chat.prefsJson)).isEmpty())
+                assertEquals("sample", stage.settingsFor(id)["model"])
+                assertEquals(message.toString(), stage.store.messageAt(id, 0)?.payloadJson)
+            } finally {
+                assertTrue(stage.discard())
+            }
+        }
+        java.io.RandomAccessFile(file, "rw").use { it.setLength(it.length() - 3) }
+        assertTrue(runCatching { ChatDatabaseRestoreStage.build(context, file, disposableKey()) }.isFailure)
+    }
+
+    @Test
+    fun stagedFoldersAndDraftsStayWithTheirConversation() {
+        val id = UUID.randomUUID().toString()
+        val folder = UUID.randomUUID().toString()
+        val draft = """[{"id":"$id","title":"Draft","access":"DETACHED","versions":[{"revision":1,"time":1,"author":"USER","text":"private"}]}]"""
+        val row = JSONObject().put("chat_id", id).put("list_id", id).put("name", "Example")
+            .put("list_folder_id", folder).put("history_saved", true)
+            .put("messages", JSONArray()).put("settings", JSONArray())
+            .put("editable_documents_v1", draft).put("list_document_owner", "untrusted")
+        val folderRow = JSONObject().put("id", folder).put("name", "Research").put("pinned", true)
+        val file = tempFile("folders.json")
+        file.writeText(JSONObject().put("format", ChatLogicalSerializer.FORMAT_V3).put("complete", true)
+            .put("folders", JSONArray().put(folderRow)).put("chats", JSONArray().put(row)).toString())
+        val stage = ChatDatabaseRestoreStage.build(context, file, disposableKey())
+        try {
+            val stored = JSONObject(checkNotNull(stage.store.getChat(id)).listRowJson)
+            assertEquals(folder, stored.getString(ChatNavigationRepository.FOLDER_ID_KEY))
+            val owner = stored.getString(LocalDocuments.OWNER)
+            assertTrue(owner != "untrusted")
+            fun read(key: String) = TypedValueCodec.decodeValue(checkNotNull(stage.store.getListState(key))) as String
+            assertEquals(draft, read(LocalDocuments.stagedKey(owner)))
+            val folders = checkNotNull(ChatFolderPortableCodec.decodeStored(read(ChatNavigationRepository.FOLDERS_KEY)))
+            assertEquals(ChatFolderPortableCodec.Folder(folder, "Research", true), folders.single())
+        } finally {
+            assertTrue(stage.discard())
+        }
     }
 
     /** Count [needle] in [file] a block at a time, never reading it whole. */
