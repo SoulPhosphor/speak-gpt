@@ -1,6 +1,9 @@
 package org.teslasoft.assistant.ui.util
 
 import android.content.Context
+import android.os.Looper
+import org.robolectric.Shadows.shadowOf
+import org.teslasoft.assistant.util.summarizer.SummarizerController
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
@@ -149,6 +152,39 @@ class BackgroundStatusShadeTest {
             val error = summaryFailureText(context, state)
             assertTrue(error.message.startsWith(context.getString(error.reason)))
             assertTrue(error.message.endsWith(longError))
+        }
+    }
+
+    @Test
+    fun queuedReviewsAreProtectedAndPausedWorkDoesNotReadMessages() = runBlocking {
+        val blocker = SummaryWorkQueue.Ticket()
+        val compact = SummarizerController(context) { "queued-compact" }
+        val summary = SummarizerController(context) { "paused-summary" }
+        val prefs = Preferences.getPreferences(context, "paused-summary")
+        val original = prefs.getUseSummarizedConversationProjection()
+        var reads = 0
+        var finished = false
+        try {
+            blocker.enter()
+            try {
+                compact.runManualCompaction(
+                    SummarizerController.Snapshot(listOf(SummarizerController.Entry(false, "test")), 1),
+                    "Test", stillCurrent = { false }, onFinished = {}
+                )
+                prefs.setUseSummarizedConversationProjection(true)
+                summary.runCycle(true, "Test", { reads++; null }, onFinished = { finished = true })
+                assertEquals(OperationKind.COMPACTING, compact.reviewWorkKind())
+                assertEquals(OperationKind.SUMMARIZING, summary.reviewWorkKind())
+                prefs.setUseSummarizedConversationProjection(false)
+            } finally {
+                blocker.release()
+                shadowOf(Looper.getMainLooper()).idle()
+            }
+            assertTrue(finished)
+            assertEquals(0, reads)
+            assertTrue(compact.reviewWorkKind() == null && summary.reviewWorkKind() == null)
+        } finally {
+            prefs.setUseSummarizedConversationProjection(original)
         }
     }
 }

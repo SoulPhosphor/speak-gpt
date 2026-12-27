@@ -255,6 +255,13 @@ class SummarizerController(
 
     fun isRunning(): Boolean = job?.isActive == true
 
+    // Review must be read-only from acceptance, even before the foreground run starts.
+    internal fun reviewWorkKind(): OperationKind? = when {
+        manualCompactionRunning -> OperationKind.COMPACTING
+        summaryRecordHolder != null -> OperationKind.SUMMARIZING
+        else -> null
+    }
+
     fun isManualCompactionRunning(): Boolean = manualCompactionRunning
 
     fun isOutlineRunning(): Boolean = outlineRunning
@@ -404,8 +411,13 @@ class SummarizerController(
             try {
                 var advancedAny = false
                 try {
-                    ticket.enter()
+                    val waited = ticket.enter()
                     kotlinx.coroutines.yield()
+                    if (waited) {
+                        val id = chatIdProvider()
+                        if (id.isBlank() || !Preferences.getPreferences(appContext, id)
+                                .getUseSummarizedConversationProjection()) return@launch
+                    }
                     while (true) {
                         val advanced = buildOneSection(force, chatName, snapshotProvider)
                         if (!advanced) break
@@ -415,6 +427,7 @@ class SummarizerController(
                     // Deliberate cancellation — not a Summarizer Error (§4). Each
                     // section is saved on its own, so finished sections stay and
                     // the unfinished one is simply discarded.
+                    if (summaryRecordHolder === cycleRecord) summaryRecordHolder = null
                     setOperationState(
                         OperationState.Cancelled(
                             OperationKind.SUMMARIZING,
@@ -426,6 +439,8 @@ class SummarizerController(
                     recordUnexpectedFailure(e, OperationKind.SUMMARIZING, chatName)
                 } finally {
                     val result = cycleResult
+                    val ownsCycle = summaryRecordHolder === cycleRecord
+                    if (ownsCycle) summaryRecordHolder = null
                     if (operationState is OperationState.Running) {
                         val failure = lastFailureCategory
                         setOperationState(
@@ -444,8 +459,12 @@ class SummarizerController(
                             }
                         )
                     }
+                    // A paused or no-longer-eligible cycle never published Running.
+                    // Release a review opened during its wait without claiming success.
+                    else if (ownsCycle && SummarizerReviewGate.isOpen(chatIdProvider())) {
+                        setOperationState(OperationState.Cancelled(OperationKind.SUMMARIZING, chatName, 0))
+                    }
                     endRun(OperationKind.SUMMARIZING, cycleRecord[0])
-                    if (summaryRecordHolder === cycleRecord) summaryRecordHolder = null
                     // A catch-up is complete only when nothing this run made was thrown away.
                     onFinished?.invoke(advancedAny && lastFailureCategory == null && result.discarded == 0 && !result.stoppedEarly)
                 }
@@ -492,6 +511,7 @@ class SummarizerController(
                 try {
                     val waited = ticket.enter()
                     if (waited && !stillCurrent()) {
+                        manualCompactionRunning = false
                         setOperationState(OperationState.Cancelled(OperationKind.COMPACTING, chatName, 0))
                         return@launch
                     }
@@ -512,8 +532,9 @@ class SummarizerController(
                         redoNewest
                     )
                 } catch (_: CancellationException) {
-                    // Waiting never starts a foreground run or changes a checkpoint.
-                    if (operationState is OperationState.Running) {
+                    // Release review even when cancelled before the first provider call.
+                    manualCompactionRunning = false
+                    if (operationState !is OperationState.Cancelled || compactionRecord == null) {
                         setOperationState(OperationState.Cancelled(OperationKind.COMPACTING, chatName, 0))
                     }
                 } catch (e: Exception) {
@@ -1088,6 +1109,7 @@ class SummarizerController(
             } else {
                 withContext(NonCancellable) { restoreRunLock(prefs, startingLock) }
             }
+            manualCompactionRunning = false
             setOperationState(OperationState.Cancelled(OperationKind.COMPACTING, chatName, savedPartial))
             throw cancelled
         }
