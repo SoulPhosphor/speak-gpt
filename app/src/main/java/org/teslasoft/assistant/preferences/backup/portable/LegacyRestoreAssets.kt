@@ -41,13 +41,16 @@ internal object LegacyRestoreAssets {
     }
 
     fun verify(root: File) {
-        // Transactions started before B3 do not have an inventory.
-        val proof = receipt(root)
-        if (proof.exists()) check(proof.readText() == inventory(root))
+        check(receipt(root).readText() == inventory(root))
+    }
+
+    fun verifyOriginals(context: Context, root: File) {
+        verify(root)
+        val current = live(context)
+        check(inventory(root) == if (current.exists()) inventory(current) else "")
     }
 
     fun install(context: Context, root: File): Boolean {
-        verify(root)
         if (!PdfAttachmentStore.replaceAllFromStaging(context, root)) return false
         val destination = live(context)
         return inventory(root) == inventory(destination) && files(destination).all {

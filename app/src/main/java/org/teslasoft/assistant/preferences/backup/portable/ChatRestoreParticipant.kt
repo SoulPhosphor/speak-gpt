@@ -182,7 +182,9 @@ class ChatRestoreParticipant internal constructor(
             return !ChatRestoreManager.hasPendingRecovery(app)
         }
         // Also handles pre-B3 transactions, which have no untouched marker.
-        return restore(File(stagingRoot, CURRENT_ARCHIVE), File(stagingRoot, CURRENT_PDFS))
+        val current = File(stagingRoot, CURRENT_ARCHIVE)
+        return restore(if (current.exists()) current else File(stagingRoot, OLD_ARCHIVE),
+            File(stagingRoot, CURRENT_PDFS))
     }
 
     override fun cleanup() {
@@ -193,8 +195,11 @@ class ChatRestoreParticipant internal constructor(
     private fun restore(archive: File, pdfRoot: File): Boolean {
         if (!archive.isFile) return note.fail("staged_copy_unreadable: ${archive.name}")
         return try {
-            LegacyRestoreAssets.verify(pdfRoot)
-            val rollback = archive.name == CURRENT_ARCHIVE
+            // Only pre-B3 journals can lack a PDF inventory. A lost receipt
+            // for a current transaction must stop before replacing live files.
+            val rollback = archive.name != DESIRED_ARCHIVE
+            if (archive.name != OLD_ARCHIVE) LegacyRestoreAssets.verify(pdfRoot)
+            if (!rollback) LegacyRestoreAssets.verifyOriginals(app, File(stagingRoot, CURRENT_PDFS))
             val result = ChatRestoreManager.restoreFromArchive(
                 app, archive, if (rollback) null else File(stagingRoot, CURRENT_ARCHIVE), rollback
             )
@@ -237,7 +242,8 @@ class ChatRestoreParticipant internal constructor(
     } catch (_: Exception) { false }
 
     internal companion object {
-        private const val CURRENT_ARCHIVE = "current.zip"
+        private const val OLD_ARCHIVE = "current.zip"
+        private const val CURRENT_ARCHIVE = "current_with_inventory.zip"
         private const val DESIRED_ARCHIVE = "desired.zip"
         private const val CURRENT_PDFS = "current_pdfs"
         private const val DESIRED_PDFS = "desired_pdfs"

@@ -272,6 +272,7 @@ object ChatRestoreManager {
                         appContext, ChatRestorePlanner.restoredChatIds(names)
                     )
                     if (rebase.ok) {
+                        verifyLiveSet(appContext, expectedHashes)
                         clearJournal(appContext)
                         try { staging!!.deleteRecursively() } catch (_: Exception) { }
                         DatabaseHealthState.logHealth(appContext, "warning",

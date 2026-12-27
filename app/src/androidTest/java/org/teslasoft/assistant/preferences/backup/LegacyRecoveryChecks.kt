@@ -78,6 +78,36 @@ internal class LegacyRecoveryChecks(private val context: Context, private val ro
         assertEquals(id, convert())
     }
 
+    fun verifyFormat(file: File, id: String, message: JSONObject) {
+        val before = originals()
+        val participant = ChatRestoreParticipant(context, file, PortableRestoreMode.REPLACE, emptyMap(), File(root, "work"))
+        try {
+            check(participant.validate()) { participant.failureDetail().orEmpty() }
+            check(participant.stage()) { participant.failureDetail().orEmpty() }
+            check(participant.apply()) { participant.failureDetail().orEmpty() }
+            try {
+                assertEquals(JSONArray().put(message).toString(), published("chat_$id", "chat"))
+                assertEquals("sample", published("settings.$id", "model"))
+            } finally { assertTrue(participant.rollback()) }
+            assertEquals(before, originals())
+        } finally { participant.cleanup() }
+    }
+
+    // Drop the fixture writer's cached ciphertext to exercise a cold restore.
+    // Only the generated histories from this disposable test are detached.
+    private fun releaseFixtureHandles(ids: List<String>) {
+        val names = ids.map { "chat_$it" }
+        SecurePrefs.invalidateCache(names)
+        for (name in names) {
+            val xml = SecurePrefs.encryptedFile(context, name)
+            if (!xml.isFile) continue
+            val saved = File(directory, "fixture_" + UUID.randomUUID())
+            check(xml.renameTo(saved))
+            try { context.deleteSharedPreferences("enc.$name") }
+            finally { check(saved.renameTo(xml)) }
+        }
+    }
+
     fun exercise(artifacts: List<PortablePackage.ValidatedArtifact>, ids: List<String>) {
         val source = artifacts.single { it.type == PortablePackage.TYPE_CHATS_JSON }.stagedFile
         val expected = ids.associateWith { fingerprint(published("chat_$it", "chat")) }
@@ -89,7 +119,11 @@ internal class LegacyRecoveryChecks(private val context: Context, private val ro
         SecurePrefs.get(context, "chat_$extra")
         SecurePrefs.get(context, "settings.$extra")
         val before = originals()
+        releaseFixtureHandles(ids)
+        assertEquals(before, originals())
         val runtime = Runtime.getRuntime()
+        runtime.gc()
+        val baseline = runtime.totalMemory() - runtime.freeMemory()
         val running = AtomicBoolean(true)
         var peak = 0L
         ChatRestoreManager.observeSwapFailure = { android.util.Log.e("LegacyRecoveryChecks", "Swap failed", it) }
@@ -136,7 +170,7 @@ internal class LegacyRecoveryChecks(private val context: Context, private val ro
             ChatRestoreManager.observeSwapFailure = null
             running.set(false)
             sampler.join()
-            val metrics = "decoded=" + source.length() + " peakJava=" + peak + " maxJava=" + runtime.maxMemory()
+            val metrics = "decoded=" + source.length() + " baselineJava=" + baseline + " peakJava=" + peak + " maxJava=" + runtime.maxMemory()
             android.util.Log.i("LegacyRecoveryChecks", metrics)
             androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().sendStatus(
                 2, android.os.Bundle().apply { putString("legacy_recovery_metrics", metrics) }
