@@ -12,6 +12,8 @@ import android.content.SharedPreferences
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import com.google.gson.Gson
+import org.teslasoft.assistant.conversation.responsegroups.ResponseGroupCodec
+import org.teslasoft.assistant.conversation.responsegroups.ResponseGroupHistory
 import java.io.File
 import java.security.MessageDigest
 import java.security.DigestInputStream
@@ -154,10 +156,14 @@ object ConvertedChatRecoveryArchive {
                     val historyJson = chat.historyJson()
                     val historyPreferences = encrypted(historyName)
                     val historyEditor = historyPreferences.edit().putString("chat", historyJson)
-                    val historyType = object : com.google.gson.reflect.TypeToken<List<HashMap<String, Any>>>() {}.type
-                    val historyRows: List<HashMap<String, Any>> = Gson().fromJson(historyJson, historyType)
-                    org.teslasoft.assistant.conversation.responsegroups.ResponseGroupHistory.fingerprint(historyRows)?.let {
-                        historyEditor.putString("response_group_fingerprint", it)
+                    // The staged writer emits normalized JSONObject keys.
+                    // Ordinary histories need no second, parsed copy.
+                    if (chat.storedHistory == null || ResponseGroupCodec.KEY in historyJson) {
+                        val historyType = object : com.google.gson.reflect.TypeToken<List<HashMap<String, Any>>>() {}.type
+                        val rowsWithGroups: List<HashMap<String, Any>> = Gson().fromJson(historyJson, historyType)
+                        ResponseGroupHistory.fingerprint(rowsWithGroups)?.let {
+                            historyEditor.putString("response_group_fingerprint", it)
+                        }
                     }
                     check(historyEditor.commit()) { "chat history write failed" }
                     check(historyPreferences.getString("chat", null) == historyJson) {

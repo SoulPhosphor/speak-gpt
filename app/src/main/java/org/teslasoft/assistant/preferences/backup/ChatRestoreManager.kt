@@ -58,6 +58,7 @@ import java.util.zip.ZipFile
  */
 object ChatRestoreManager {
 
+    internal const val UNTOUCHED = "chat_swap_not_started"
     private const val FILE = "storage_health"
     private const val KEY_PHASE = "chatrestore.phase"
     private const val KEY_STAGING = "chatrestore.staging_dir"
@@ -91,7 +92,15 @@ object ChatRestoreManager {
      * On success the app MUST be restarted by the caller before any chat
      * read/write happens.
      */
-    fun restoreFromArchive(context: Context, archive: File): Result {
+    fun restoreFromArchive(context: Context, archive: File): Result =
+        restoreFromArchive(context, archive, null, false)
+
+    /** The outer transaction has already saved exact rollback bytes. Before
+     * publishing, fence those bytes against changes during archive creation. */
+    internal fun restoreFromArchive(
+        context: Context, archive: File, baseline: File?, rollingBack: Boolean,
+        available: () -> Long = { context.filesDir.usableSpace }
+    ): Result {
         val appContext = context.applicationContext
         // Phase 9.1 steps 1–2: settle every recoverable pending operation, then
         // refuse with a typed reason if any incompatible journal is still
@@ -103,8 +112,10 @@ object ChatRestoreManager {
 
         // ---- 1. validate the whole archive before touching anything ----
         val verified: VerifiedArchive
+        val original: VerifiedArchive?
         try {
             verified = readAndVerifyArchive(archive)
+            original = baseline?.let(::readAndVerifyArchive)
         } catch (e: Exception) {
             return Result(false, "archive failed verification: ${e.javaClass.simpleName}")
         }
@@ -159,11 +170,24 @@ object ChatRestoreManager {
                     return@synchronized Result(false, it.detail())
                 }
                 val dir = sharedPrefsDir(appContext)
-                val originalBytes = checkNotNull(dir.listFiles())
-                    .filter { ChatRestorePlanner.isChatStorageFileName(it.name) }.sumOf { it.length() }
+                val live = checkNotNull(dir.listFiles())
+                check(live.none { it.name.endsWith(".bak") &&
+                    ChatRestorePlanner.isChatStorageFileName(it.name.removeSuffix(".bak")) })
+                val originalBytes = live.filter { ChatRestorePlanner.isChatStorageFileName(it.name) }.sumOf { it.length() }
                 val desiredBytes = entries.keys.sumOf { File(staging, it).length() }
-                check(dir.usableSpace > originalBytes + desiredBytes)
-                quarantineCurrentChatFiles(appContext)
+                // Keep space for the quarantine, new files and re-extraction of
+                // rollback data. A rollback already has a quarantine and must
+                // never make a second snapshot of a partially published set.
+                if (!rollingBack) {
+                    check(available() > originalBytes + desiredBytes +
+                        (if (original != null) originalBytes else 0L))
+                    if (original != null) verifyLiveSet(appContext, original.entries)
+                    quarantineCurrentChatFiles(appContext)
+                }
+                if (baseline != null) {
+                    val untouched = File(baseline.parentFile, UNTOUCHED)
+                    check(untouched.isFile && DurableRecoveryFileOps.deleteAndSync(untouched))
+                }
                 // A SWAPPING commit that does not land stops before any file is
                 // replaced: the persisted phase is still STAGED, so startup
                 // discards the staging and leaves the live files untouched.
@@ -193,6 +217,7 @@ object ChatRestoreManager {
                         "chat set replaced but ${rebase.detail()}; it will be retried at the next start"
                     )
                 }
+                verifyLiveSet(appContext, expectedHashes)
                 clearJournal(appContext)
                 try { staging.deleteRecursively() } catch (_: Exception) { }
                 DatabaseHealthState.logHealth(appContext, "info",
@@ -441,6 +466,7 @@ object ChatRestoreManager {
      *  source instead. */
     private fun stagedBytesMatch(staging: File, expected: Map<String, String>): Boolean {
         for ((name, hash) in expected) {
+            if (!ChatRestorePlanner.isAllowedEntryName(name)) return false
             val staged = File(staging, name)
             if (!staged.exists()) return false
             val actual = try { staged.inputStream().use(::digest) } catch (_: Exception) { return false }

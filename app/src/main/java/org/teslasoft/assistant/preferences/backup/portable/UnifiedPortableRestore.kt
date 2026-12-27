@@ -236,7 +236,12 @@ object UnifiedPortableRestore {
                 is PortableRestoreStablePlanner.Result.Ready -> stable.planned
                 is PortableRestoreStablePlanner.Result.Unavailable -> {
                     if (stable.reason == CHAT_DECISIONS_REQUIRED && chatCollisions.isNotEmpty()) {
-                        return BuildResult.NeedsChatDecisions(chatCollisions)
+                        // The coordinator asks one question and rebuilds after the answer.
+                        // Preserve only that preview before releasing the databases.
+                        val next = chatCollisions.first()
+                        return BuildResult.NeedsChatDecisions(listOf(next.copy(
+                            current = next.current.preview(), incoming = next.incoming.preview()
+                        )))
                     }
                     if (stable.reason == FOLDER_DECISIONS_REQUIRED && folderCollisions.isNotEmpty()) {
                         return BuildResult.NeedsFolderDecisions(folderCollisions)
@@ -745,8 +750,7 @@ object UnifiedPortableRestore {
             PortableRestoreCategory.GENERATED_IMAGES in modes
         val chats = if (needChats) {
             val current = try {
-                if (plans != null) plans.current(root)
-                else LegacyRestorePlans(context).use { it.current(root) }
+                LegacyRestorePlans.capture(context, root, plans)
             } catch (e: Exception) {
                 reject(PortableRestoreDiagnostics.unexpected(e))
                 null
@@ -758,8 +762,8 @@ object UnifiedPortableRestore {
                         listOf(PortableRestoreCategory.GENERATED_IMAGES)
                     )
                 )
-            generations[PortableRestoreFinalState.Source.CHATS] = chatToken(current)
-            current
+            generations[PortableRestoreFinalState.Source.CHATS] = current.second
+            current.first
         } else null
 
         val generated = if (needChats) {
@@ -1908,21 +1912,6 @@ object UnifiedPortableRestore {
     ): Boolean = first.keys == second.keys && first.keys.all { table ->
         first.getValue(table).toSet() == second.getValue(table).toSet()
     }
-
-    private fun chatToken(plan: PortableChatRestorePlan.Plan): String = Hash.hash(
-        buildString {
-            append(plan.sourceFormat).append('|')
-            plan.folders.forEach {
-                append(it.id).append(':').append(it.name).append(':').append(it.pinned).append('|')
-            }
-            plan.chats.forEach { chat ->
-                append(chat.chatId).append(':').append(chat.listRow).append(':')
-                    .append(chat.historySaved).append(':').append(checkNotNull(chat.storedHistory).digest)
-                    .append(':').append(chat.settings).append('|')
-                chat.documents?.let { append(it).append('|') }
-            }
-        }
-    )
 
     internal fun identityToken(manifest: CompanionBackupManifest): String = Hash.hash(
         CompanionBackupCodec.toJson(manifest.copy(appVersion = "", exportedAt = ""))

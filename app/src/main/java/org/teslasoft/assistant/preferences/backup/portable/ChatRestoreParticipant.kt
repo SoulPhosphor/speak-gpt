@@ -8,7 +8,7 @@ package org.teslasoft.assistant.preferences.backup.portable
 import android.content.Context
 import java.io.File
 import org.teslasoft.assistant.preferences.backup.ChatRestoreManager
-import org.teslasoft.assistant.preferences.includes.ChatInclude
+import org.teslasoft.assistant.preferences.backup.DurableRecoveryFileOps
 import org.teslasoft.assistant.preferences.includes.PdfAttachmentStore
 
 /** Chats adapter for the selected-category outer transaction. */
@@ -24,6 +24,7 @@ class ChatRestoreParticipant internal constructor(
     private val incomingSnapshotImages: Map<String, File> = emptyMap()
 ) : SelectedCategoryRestoreTransaction.Participant {
     internal var stages: LegacyRestorePlans? = null
+    private var expectedImages = emptySet<String>()
     private var captured: PortableChatRestorePlan.Plan? = null
 
     internal fun releaseStages() {
@@ -89,25 +90,25 @@ class ChatRestoreParticipant internal constructor(
         }
         val source = incoming ?: return note.fail("no_backup_data")
         releaseStages()
+        prepared = null
         val plans = LegacyRestorePlans(app)
         stages = plans
         return try {
             val backup = plans.read(source)
             val current = plans.current(app.cacheDir)
             captured = current
-            prepared = if (mode == PortableRestoreMode.REPLACE) {
-                PortableChatRestoreCoordinator.Prepared(backup, mode)
-            } else when (val result = ChatMergePlanner.plan(current, backup, folderResolutions)) {
-                is ChatMergePlanner.Result.Ready -> PortableChatRestoreCoordinator.Prepared(result.plan, mode, result.report)
-                is ChatMergePlanner.Result.NeedsFolderDecisions -> {
+            prepared = when (val result = PortableChatRestoreCoordinator.prepare(current, backup, mode, folderResolutions)) {
+                is PortableChatRestoreCoordinator.PrepareResult.Ready -> result.prepared
+                is PortableChatRestoreCoordinator.PrepareResult.NeedsFolderDecisions -> {
                     folderCollisions = result.collisions
                     return note.fail("folder_decisions_required")
                 }
-                is ChatMergePlanner.Result.NeedsChatDecisions -> {
+                is PortableChatRestoreCoordinator.PrepareResult.NeedsChatDecisions -> {
                     chatCollisions = result.collisions
                     return note.fail("chat_decisions_required")
                 }
-                is ChatMergePlanner.Result.Rejected -> return note.fail("backup_chats_rejected: no_reason_given")
+                is PortableChatRestoreCoordinator.PrepareResult.Rejected ->
+                    return note.fail("backup_chats_rejected: no_reason_given")
             }
             mergeReport = prepared?.mergeReport
             true
@@ -116,6 +117,8 @@ class ChatRestoreParticipant internal constructor(
             note.fail("backup_chats_rejected: ${e.reason.name}")
         } catch (e: Exception) {
             note.unexpected(e)
+        } finally {
+            if (prepared == null) releaseStages()
         }
     }
 
@@ -137,14 +140,24 @@ class ChatRestoreParticipant internal constructor(
             if (!stagePdfTree(current, File(stagingRoot, CURRENT_PDFS), emptyMap())) {
                 return note.fail("staged_write_failed: $CURRENT_PDFS")
             }
+            LegacyRestoreAssets.preserve(app, File(stagingRoot, CURRENT_PDFS))
+            expectedImages = ResponseGroupAttachmentBackup.imageRefs(desired.plan)
+                .mapTo(hashSetOf()) { (id, ref) -> sanitize(id) + "/" + ref.fileName }
             if (!ResponseGroupAttachmentBackup.stageImages(app, desired.plan, current, incomingSnapshotImages,
                     File(stagingRoot, "snapshot_images"))) return note.fail("snapshot_image_staging_failed")
             val available = incomingPdfAssets + localPdfAssets(current)
             if (!stagePdfTree(desired.plan, File(stagingRoot, DESIRED_PDFS), available)) {
                 return note.fail("staged_write_failed: $DESIRED_PDFS")
             }
-            ConvertedChatRecoveryArchive.write(app, desired.plan, desiredArchive) && desiredArchive.isFile ||
-                note.fail("staged_write_failed: $DESIRED_ARCHIVE")
+            LegacyRestoreAssets.seal(File(stagingRoot, DESIRED_PDFS))
+            if (!ConvertedChatRecoveryArchive.write(app, desired.plan, desiredArchive) || !desiredArchive.isFile) {
+                return note.fail("staged_write_failed: $DESIRED_ARCHIVE")
+            }
+            // If the outer journal records "started" but publication never
+            // starts, rollback must leave any concurrent live changes alone.
+            check(DurableRecoveryFileOps.writeAtomic(File(stagingRoot, ChatRestoreManager.UNTOUCHED), byteArrayOf(1)))
+            check(DurableRecoveryFileOps.syncDirectory(checkNotNull(stagingRoot.parentFile)))
+            true
         } catch (e: Exception) {
             note.unexpected(e)
         } finally {
@@ -154,7 +167,9 @@ class ChatRestoreParticipant internal constructor(
 
     override fun apply(): Boolean {
         note.reset()
-        if (!ResponseGroupAttachmentBackup.installImages(app, File(stagingRoot, "snapshot_images"))) {
+        val images = File(stagingRoot, "snapshot_images")
+        if (images.walkTopDown().filter(File::isFile).map { it.relativeTo(images).path }.toSet() != expectedImages ||
+            !ResponseGroupAttachmentBackup.installImages(app, images)) {
             return note.fail("snapshot_image_install_failed")
         }
         return restore(File(stagingRoot, DESIRED_ARCHIVE), File(stagingRoot, DESIRED_PDFS))
@@ -162,6 +177,11 @@ class ChatRestoreParticipant internal constructor(
 
     override fun rollback(): Boolean {
         note.reset()
+        if (File(stagingRoot, ChatRestoreManager.UNTOUCHED).isFile) {
+            ChatRestoreManager.resumeIfPending(app)
+            return !ChatRestoreManager.hasPendingRecovery(app)
+        }
+        // Also handles pre-B3 transactions, which have no untouched marker.
         return restore(File(stagingRoot, CURRENT_ARCHIVE), File(stagingRoot, CURRENT_PDFS))
     }
 
@@ -173,8 +193,12 @@ class ChatRestoreParticipant internal constructor(
     private fun restore(archive: File, pdfRoot: File): Boolean {
         if (!archive.isFile) return note.fail("staged_copy_unreadable: ${archive.name}")
         return try {
-            val result = ChatRestoreManager.restoreFromArchive(app, archive)
-            if (result.ok && PdfAttachmentStore.replaceAllFromStaging(app, pdfRoot)) true
+            LegacyRestoreAssets.verify(pdfRoot)
+            val rollback = archive.name == CURRENT_ARCHIVE
+            val result = ChatRestoreManager.restoreFromArchive(
+                app, archive, if (rollback) null else File(stagingRoot, CURRENT_ARCHIVE), rollback
+            )
+            if (result.ok && LegacyRestoreAssets.install(app, pdfRoot)) true
             else note.fail(
                 "chat_write_failed: " + (result.detail ?: "PDF attachment restore failed")
             )
@@ -186,9 +210,8 @@ class ChatRestoreParticipant internal constructor(
     private fun localPdfAssets(plan: PortableChatRestorePlan.Plan): Map<String, File> {
         val out = LinkedHashMap<String, File>()
         plan.chats.forEach { chat ->
-            includes(chat).filter(ChatInclude::hasLivePdfBytes).forEach { include ->
-                val hash = include.pdfFileHash ?: return@forEach
-                PdfAttachmentStore.pdfFile(app, chat.chatId, include)?.takeIf(File::isFile)?.let {
+            PdfAttachmentPortableBackup.hashes(chat).forEach { hash ->
+                PdfAttachmentStore.pdfFile(app, chat.chatId, hash)?.takeIf(File::isFile)?.let {
                     out.putIfAbsent(hash, it)
                 }
             }
@@ -203,15 +226,15 @@ class ChatRestoreParticipant internal constructor(
     ): Boolean = try {
         val local = localPdfAssets(plan)
         val entries = plan.chats.flatMap { chat ->
-            includes(chat).filter(ChatInclude::hasLivePdfBytes).map { include ->
-                chat.chatId to (include.pdfFileHash ?: error("missing PDF hash"))
-            }
+            PdfAttachmentPortableBackup.hashes(chat).map { chat.chatId to it }
         }
-        stagePdfFiles(root, entries) { hash -> supplied[hash] ?: local[hash] }
+        stagePdfFiles(root, entries) { hash -> supplied[hash] ?: local[hash] } &&
+            entries.distinct().all { (chat, hash) ->
+                val staged = File(File(root, sanitize(chat)), "$hash.pdf")
+                PdfAttachmentPortableBackup.sha256(staged) == hash &&
+                    DurableRecoveryFileOps.syncFile(staged) && DurableRecoveryFileOps.syncAttachmentPath(staged)
+            }
     } catch (_: Exception) { false }
-
-    private fun includes(chat: ChatLogicalImportPlan.ChatPlan): List<ChatInclude> =
-        PdfAttachmentPortableBackup.includes(chat)
 
     internal companion object {
         private const val CURRENT_ARCHIVE = "current.zip"

@@ -312,6 +312,11 @@ class LargeChatBackupInstrumentedTest {
     }
 
     @Test
+    fun stagedLegacyAliasesKeepStableIdentityAndActualPreview() {
+        LegacyRecoveryChecks(context, tempDirectory("legacy-aliases")).verifyAliases()
+    }
+
+    @Test
     fun stagedFoldersAndDraftsStayWithTheirConversation() {
         val id = UUID.randomUUID().toString()
         val folder = UUID.randomUUID().toString()

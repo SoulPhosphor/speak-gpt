@@ -299,10 +299,10 @@ object RecoveryBackupManager {
             ZipOutputStream(staged.outputStream().buffered()).use { zip ->
                 for ((entryName, src) in files) {
                     zip.putNextEntry(ZipEntry(entryName))
-                    val bytes = src.readBytes()
-                    zip.write(bytes)
+                    val hash = MessageDigest.getInstance("SHA-256")
+                    java.security.DigestInputStream(src.inputStream(), hash).use { it.copyTo(zip) }
                     zip.closeEntry()
-                    fileHashes.put(entryName, sha256(bytes))
+                    fileHashes.put(entryName, hash.digest().joinToString("") { "%02x".format(it) })
                 }
                 val meta = JSONObject()
                 meta.put("manifest_version", ChatSnapshotManifest.MANIFEST_VERSION)
@@ -383,8 +383,8 @@ object RecoveryBackupManager {
                 expected.add(name)
                 val entry = zip.getEntry(name)
                     ?: throw IllegalStateException("chats archive missing expected file $name")
-                val bytes = zip.getInputStream(entry).use { it.readBytes() }
-                if (sha256(bytes) != fileHashes.getString(name)) {
+                val digest = zip.getInputStream(entry).use { sha256(it) }
+                if (digest != fileHashes.getString(name)) {
                     throw IllegalStateException("chats archive hash mismatch for $name")
                 }
             }

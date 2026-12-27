@@ -98,6 +98,10 @@ object SecurePrefs {
 
     @Synchronized
     fun get(context: Context, name: String): SharedPreferences {
+        if (restoredReads.get() == true && (name.startsWith("chat_") ||
+                (name.startsWith("settings.") && name != "settings."))) {
+            return restoredCopy(context.applicationContext, name)
+        }
         cache[name]?.let { return it }
         val appContext = context.applicationContext
 
@@ -117,48 +121,69 @@ object SecurePrefs {
         return encrypted
     }
 
-    /** Cold recovery reads must not populate Android's process-wide XML cache
-     * for every history. Warm handles include pending apply() writes, so keep
-     * using them. Use the normal path for migration and outage handling. */
+    private val restoredReads = ThreadLocal<Boolean>()
+
+    /** Only the synchronous list-index rebuild sees this view. Android's own
+     * SharedPreferences cache still contains the pre-swap files until restart. */
+    internal fun <T> withRestoredFiles(block: () -> T): T {
+        check(restoredReads.get() == null)
+        restoredReads.set(true)
+        return try { block() } finally { restoredReads.remove() }
+    }
+
+    /** Warm handles include pending apply() writes. Keep the normal path for
+     * migration and outages, but don't populate Android's cache for cold histories. */
     @Synchronized
     internal fun <T> readForCapture(context: Context, name: String, read: (SharedPreferences) -> T): T {
         cache[name]?.let { return read(it) }
         val file = encryptedFile(context, name)
-        val plain = File(file.parentFile, "$name.xml")
-        if (!file.isFile || File(file.path + ".bak").exists() || plain.exists() ||
-            File(plain.path + ".bak").exists() || isLockedName(name)) return read(get(context, name))
+        val plain = context.getSharedPreferences(name, Context.MODE_PRIVATE)
+        if (!file.isFile || File(file.path + ".bak").exists() ||
+            plain.all.keys.any { it != MIGRATED_MARKER } || isLockedName(name)) return read(get(context, name))
+        return read(restoredCopy(context, name))
+    }
 
+    /** AndroidX authenticates against the final filename. Redirect just the
+     * backing XML, then evict that temporary name before returning the loaded
+     * map. The caller can neither modify live files nor retain a cached copy. */
+    private fun restoredCopy(app: Context, logical: String): SharedPreferences {
+        val file = encryptedFile(app, logical)
         val temporary = "legacy_conversion_" + java.util.UUID.randomUUID()
-        val isolated = object : android.content.ContextWrapper(context) {
+        val isolated = object : android.content.ContextWrapper(app) {
             override fun getApplicationContext(): Context = this
             override fun getSharedPreferences(name: String, mode: Int): SharedPreferences {
-                check(name == ENC_PREFIX + fileName)
-                return context.getSharedPreferences(temporary, mode)
+                check(name == ENC_PREFIX + logical)
+                return app.getSharedPreferences(temporary, mode)
             }
-            private val fileName = file.name.removePrefix(ENC_PREFIX).removeSuffix(".xml")
         }
         try {
-            val copy = file.copyTo(File(file.parentFile, "$temporary.xml"))
-            val prefs = createEncrypted(isolated, ENC_PREFIX + name)
-            // AndroidX creates keysets on an empty or unreadable file. Never
-            // mistake that for a history that was deliberately never saved.
-            check(copy.length() == file.length() && copy.inputStream().buffered().use { a ->
-                file.inputStream().buffered().use { b ->
-                    val left = ByteArray(DEFAULT_BUFFER_SIZE)
-                    val right = ByteArray(DEFAULT_BUFFER_SIZE)
-                    var same = true
-                    while (same) {
-                        val size = a.read(left)
-                        if (size != b.read(right)) same = false
-                        if (size == -1) break
-                        same = same && left.contentEquals(right)
-                    }
-                    same
-                }
-            })
-            return read(prefs)
-        } finally { context.deleteSharedPreferences(temporary) }
+            val copy = File(file.parentFile, "$temporary.xml")
+            val exists = file.exists()
+            if (exists) file.copyTo(copy)
+            val prefs = createEncrypted(isolated, ENC_PREFIX + logical)
+            // AndroidX creates new keysets for missing/corrupt XML. A changed
+            // copy of an existing file must never be taken for an empty chat.
+            if (exists) check(copy.length() == file.length() && sameBytes(copy, file))
+            return object : SharedPreferences by prefs {
+                override fun edit(): SharedPreferences.Editor = error("read-only recovery snapshot")
+            }
+        } finally { app.deleteSharedPreferences(temporary) }
     }
+
+    private fun sameBytes(left: File, right: File): Boolean =
+        left.inputStream().buffered().use { a ->
+            right.inputStream().buffered().use { b ->
+                val first = ByteArray(DEFAULT_BUFFER_SIZE)
+                val second = ByteArray(DEFAULT_BUFFER_SIZE)
+                while (true) {
+                    val n = a.read(first)
+                    if (n != b.read(second)) return false
+                    if (n < 0) break
+                    if (!first.contentEquals(second)) return false
+                }
+                true
+            }
+        }
 
     /** The on-disk encrypted file behind [name]. */
     fun encryptedFile(context: Context, name: String): File =

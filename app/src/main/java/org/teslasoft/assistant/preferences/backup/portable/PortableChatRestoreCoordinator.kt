@@ -36,32 +36,14 @@ object PortableChatRestoreCoordinator {
         data class Failed(val detail: String) : RestoreResult()
     }
 
-    fun prepare(
-        context: Context,
-        backupJson: String,
+    /** Both inputs have already passed the same staged reader. */
+    internal fun prepare(
+        current: PortableChatRestorePlan.Plan,
+        backup: PortableChatRestorePlan.Plan,
         mode: PortableRestoreMode,
         folderResolutions: Map<String, ChatMergePlanner.FolderResolution> = emptyMap()
     ): PrepareResult {
-        val backup = when (val parsed = PortableChatRestorePlan.parse(backupJson)) {
-            is PortableChatRestorePlan.Result.Ok -> parsed.plan
-            is PortableChatRestorePlan.Result.Rejected -> {
-                return PrepareResult.Rejected(parsed.detail, parsed.reason)
-            }
-        }
         if (mode == PortableRestoreMode.REPLACE) return PrepareResult.Ready(Prepared(backup, mode))
-
-        val currentJson = when (val serialized = ChatLogicalSerializer.serializeV2(context)) {
-            is ChatLogicalSerializer.Result.Ok -> serialized.json
-            is ChatLogicalSerializer.Result.Unavailable -> {
-                return PrepareResult.Rejected("current chat storage is unavailable")
-            }
-        }
-        val current = when (val parsed = PortableChatRestorePlan.parse(currentJson)) {
-            is PortableChatRestorePlan.Result.Ok -> parsed.plan
-            is PortableChatRestorePlan.Result.Rejected -> {
-                return PrepareResult.Rejected("current chat storage failed validation")
-            }
-        }
         return when (val merged = ChatMergePlanner.plan(current, backup, folderResolutions)) {
             is ChatMergePlanner.Result.NeedsChatDecisions ->
                 PrepareResult.NeedsChatDecisions(merged.collisions)

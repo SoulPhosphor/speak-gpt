@@ -49,6 +49,35 @@ internal class LegacyRecoveryChecks(private val context: Context, private val ro
         MessageDigest.getInstance("SHA-256").digest(it.toByteArray()).toList()
     }
 
+    fun verifyAliases() {
+        val original = org.teslasoft.assistant.util.Hash.hash("First")
+        val first = JSONObject().put("message", "Opening").put("isBot", false).put("messageTime", 107L)
+        val history = JSONArray().put(first)
+        val row = JSONObject().put("chat_id", original).put("name", "First")
+            .put("messages", history).put("settings", JSONArray())
+        val source = File(root, "old.json")
+        fun convert(): String {
+            source.writeText(JSONObject().put("format", ChatLogicalSerializer.FORMAT_V1)
+                .put("complete", true).put("chats", JSONArray().put(row).put(row)).toString())
+            val inline = (ChatLogicalImportPlan.parse(source.readText()) as ChatLogicalImportPlan.Result.Ok).plan
+            LegacyRestorePlans(context).use { stages ->
+                val captured = stages.read(source)
+                val converted = ChatLogicalImportPlan.convert(captured.chats, captured.duplicateRowsConsolidated)
+                assertEquals(1, converted.duplicateRowsConsolidated)
+                val chat = converted.chats.single()
+                assertEquals(inline.chats.single().chatId, chat.chatId)
+                assertEquals(history.toString(), chat.historyJson())
+                assertEquals("Opening", JSONArray(chat.preview().messagesJson).getJSONObject(0).getString("message"))
+                assertTrue(ConvertedChatRecoveryArchive.write(context, converted, File(root, "converted.zip")))
+                return chat.chatId
+            }
+        }
+        val id = convert()
+        history.put(JSONObject().put("message", "Reply").put("isBot", true))
+        row.put("name", "Renamed").put("list_id", original)
+        assertEquals(id, convert())
+    }
+
     fun exercise(artifacts: List<PortablePackage.ValidatedArtifact>, ids: List<String>) {
         val source = artifacts.single { it.type == PortablePackage.TYPE_CHATS_JSON }.stagedFile
         val expected = ids.associateWith { fingerprint(published("chat_$it", "chat")) }
@@ -88,6 +117,8 @@ internal class LegacyRecoveryChecks(private val context: Context, private val ro
                 try {
                     val restored = JSONArray(checkNotNull(published("chat_list", "data")))
                     val wanted = if (mode == PortableRestoreMode.REPLACE) ids else ids + extra
+                    assertNull(published("chat_list", "local_only"))
+                    assertFalse(originals().getValue("enc.chat_list.xml") == before.getValue("enc.chat_list.xml"))
                     assertEquals(wanted, (0 until restored.length()).map { restored.getJSONObject(it).getString("id") })
                     for ((id, hash) in expected) {
                         assertEquals(id, hash, fingerprint(published("chat_$id", "chat")))
@@ -103,8 +134,11 @@ internal class LegacyRecoveryChecks(private val context: Context, private val ro
         } finally {
             running.set(false)
             sampler.join()
-            android.util.Log.i("LegacyRecoveryChecks", "decoded=" + source.length() +
-                " peakJava=" + peak + " maxJava=" + runtime.maxMemory())
+            val metrics = "decoded=" + source.length() + " peakJava=" + peak + " maxJava=" + runtime.maxMemory()
+            android.util.Log.i("LegacyRecoveryChecks", metrics)
+            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().sendStatus(
+                2, android.os.Bundle().apply { putString("legacy_recovery_metrics", metrics) }
+            )
         }
     }
 }

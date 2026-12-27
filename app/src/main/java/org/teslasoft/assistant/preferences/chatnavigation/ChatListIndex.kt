@@ -380,18 +380,21 @@ object ChatListIndex {
         // Restored chats may be missing their start dates; fill them again.
         maintenance(context).edit().putBoolean(KEY_START_DATES_FILLED, false).commit()
         val rebuilt = runCatching {
-            val target = core(context)
-            target.replace(restoredChatIds)
-            target.prepareAll()
+            SecurePrefs.withRestoredFiles {
+                val target = core(context)
+                target.replace(restoredChatIds)
+                target.prepareAll()
+            }
         }
         // If the restored chats' details could not be rebuilt, no outdated
         // details may survive: discard everything and prepare it again.
         if (rebuilt.isFailure) {
             discardAll(context)
-            runCatching { core(context).prepareAll() }
+            runCatching { SecurePrefs.withRestoredFiles { core(context).prepareAll() } }
         }
         notifyChanged()
-        fillStartDates(context)
+        // Backfill on the next clean startup. Writing through the old Android
+        // handle here could overwrite the verified list (including on rollback).
     }
 
     /** The chat's history or recorded usage changed. */
