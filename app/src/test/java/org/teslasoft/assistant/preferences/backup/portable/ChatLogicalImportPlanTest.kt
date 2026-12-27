@@ -288,7 +288,9 @@ class ChatLogicalImportPlanTest {
         fun convert(name: String, time: Long, body: String, reply: Boolean = false): String {
             val history = JSONArray().put(JSONObject().put("messageTime", time).put("message", body))
             if (reply) history.put(JSONObject().put("message", "reply").put("isBot", true))
-            val row = chat(Hash.hash(name), name, emptyMap(), history.toString())
+            val source = Hash.hash("Before")
+            val extras = if (name == "Before") emptyMap() else mapOf("id" to source)
+            val row = chat(source, name, extras, history.toString())
             if (name == "Opened") row.put("list_created_at", time).put("list_timestamp", 999)
             return (ChatLogicalImportPlan.parse(artifact(row)) as ChatLogicalImportPlan.Result.Ok)
                 .plan.chats.single().chatId
@@ -306,6 +308,15 @@ class ChatLogicalImportPlanTest {
                 .plan.chats.associate { it.listRow["name"] to it.chatId }
         assertEquals(ids(left, right), ids(right, left))
         assertEquals(2, ids(left, right).values.toSet().size)
+        for (time in listOf(0L, 101L)) {
+            for (row in listOf(left, right)) row.getJSONArray("messages").getJSONObject(0).put("messageTime", time)
+            right.put("settings", JSONArray("""[{"k":"model","t":"s","v":"other"}]"""))
+            val both = ids(left, right)
+            assertEquals(both, ids(right, left))
+            assertEquals(both.getValue("Left"), ids(left).getValue("Left"))
+            assertEquals(both.getValue("Right"), ids(right).getValue("Right"))
+            assertEquals(2, both.values.toSet().size)
+        }
     }
 
     private fun chat(
