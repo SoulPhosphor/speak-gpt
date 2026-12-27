@@ -240,6 +240,8 @@ class LargeChatBackupInstrumentedTest {
             assertTrue(stage.discard())
         }
 
+        ChatDatabaseRecoveryChecks(context).largeRoundTrip(output, chatIds)
+
         // The whole-read restore engine refuses it as too large instead of
         // running out of memory.
         assertTrue(
@@ -262,6 +264,16 @@ class LargeChatBackupInstrumentedTest {
         } finally {
             assertTrue(stage.discard())
         }
+    }
+
+    @Test
+    fun databaseInterruptionsAndRollbackKeepExactContent() {
+        ChatDatabaseRecoveryChecks(context).interruptions()
+    }
+
+    @Test
+    fun databaseRepairChecksPasswordsSpaceKeysAndOriginals() {
+        ChatDatabaseRecoveryChecks(context).repair()
     }
 
     private fun disposableKey() = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }

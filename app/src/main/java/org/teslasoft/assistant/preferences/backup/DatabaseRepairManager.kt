@@ -17,6 +17,8 @@
 package org.teslasoft.assistant.preferences.backup
 
 import android.content.Context
+import org.teslasoft.assistant.preferences.backup.portable.ChatDatabaseRestore
+import org.teslasoft.assistant.preferences.backup.portable.PortableRestoreMode
 import org.teslasoft.assistant.preferences.SnapshotRegistry
 import org.teslasoft.assistant.preferences.StartupHealth
 import org.teslasoft.assistant.preferences.lorebook.LoreBookEncryption
@@ -31,8 +33,8 @@ import java.time.LocalDate
 
 /**
  * The Build Phase 3 repair/replace engine for the three DATABASES (§15.2,
- * §15.6, §15.16). Chats are not a database and never pass through here — their
- * recovery is [ChatRestoreManager] plus the existing Round-4 lock machinery.
+ * §15.6, §15.16). Chat database repair accepts only a verified package.
+ * Existing preference-based chats continue through [ChatRestoreManager].
  *
  * LAWS (build plan Build Phase 3 item 2 — do not weaken):
  *  - PRESERVE THE ORIGINAL before any repair: the damaged database AND its
@@ -91,7 +93,7 @@ object DatabaseRepairManager {
                 ProfileImageStore.invalidateInstance()
                 ProfileImageDb.invalidateInstance()
             }
-            BackupType.CHATS -> { /* not a database */ }
+            BackupType.CHATS -> Unit // Scoped handles are closed by the database restore target.
         }
     }
 
@@ -343,12 +345,19 @@ object DatabaseRepairManager {
      * integrity check and mark degraded ONLY when the check confirms damage.
      * Returns true when damage was confirmed. Never called for chats.
      */
+    /** Recovery packages are authenticated and staged before the damaged
+     * database is quarantined. Never try in-place chat salvage. */
+    internal fun repairChatDatabase(
+        context: Context, recovery: File, password: CharArray? = null, secret: ByteArray? = null
+    ): Outcome = ChatDatabaseRestore.restore(context, recovery,
+        ChatDatabaseRestore.Choices(PortableRestoreMode.REPLACE), password, secret)
+
     fun confirmDamage(context: Context, type: BackupType): Boolean {
         val result = when (type) {
             BackupType.MEMORY -> DatabaseHealthChecker.checkMemory(context)
             BackupType.LOREBOOK -> DatabaseHealthChecker.checkLorebook(context)
             BackupType.USER_IMAGE -> DatabaseHealthChecker.checkUserImage(context)
-            BackupType.CHATS -> return false
+            BackupType.CHATS -> DatabaseHealthChecker.checkChats(context)
         }
         return if (result.status == DatabaseHealthChecker.Status.DAMAGED) {
             DatabaseHealthState.markDegraded(context, type, result.detail ?: "integrity check failed")

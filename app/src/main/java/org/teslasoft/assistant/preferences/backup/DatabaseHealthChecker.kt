@@ -51,6 +51,22 @@ object DatabaseHealthChecker {
         checkUserImage(context)
     )
 
+    /** Explicit database-target check. The ordinary startup list remains
+     * unchanged until database activation. Never create a key to check a file. */
+    internal fun checkChats(context: Context): Result {
+        val type = BackupType.CHATS
+        if (org.teslasoft.assistant.preferences.chatstore.ChatStorageAuthority.current(context) !=
+            org.teslasoft.assistant.preferences.chatstore.ChatStorageAuthority.Authority.DATABASE ||
+            DirectDatabaseRestoreCoordinator.blocksStore(context, type)
+        ) return Result(type, Status.UNAVAILABLE, null)
+        val key = org.teslasoft.assistant.preferences.memory.DatabaseKeys.readExisting(
+            context, org.teslasoft.assistant.preferences.memory.DatabaseKeys.KEY_CHATS
+        ) ?: return Result(type, Status.UNAVAILABLE, null)
+        key.fill(0)
+        return if (ChatDatabasePublication.healthy(context)) Result(type, Status.OK, null)
+            else Result(type, Status.DAMAGED, null)
+    }
+
     fun checkMemory(context: Context): Result {
         // Already degraded = damage was CONFIRMED earlier and the store is
         // gated shut (getInstance would throw); report the truth rather than

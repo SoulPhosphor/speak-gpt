@@ -5,6 +5,9 @@
 package org.teslasoft.assistant.preferences.backup
 
 import android.content.Context
+import org.teslasoft.assistant.preferences.chatstore.ChatStorageAuthority
+import org.teslasoft.assistant.preferences.chatstore.ChatStore
+import org.teslasoft.assistant.preferences.backup.portable.ChatDatabaseRestoreStage
 import java.io.File
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -23,7 +26,7 @@ import org.teslasoft.assistant.preferences.memory.DatabaseKeys
 import org.teslasoft.assistant.preferences.memory.MemoryStore
 import org.teslasoft.assistant.preferences.profileimages.ProfileImageDb
 
-/** Crash-safe publisher for direct Memory, Lorebook, and Profile Image DBs. */
+/** Crash-safe publisher for direct database restores including staged chats. */
 internal object DirectDatabaseRestoreCoordinator {
     private val activeTypes: MutableSet<BackupType> =
         Collections.newSetFromMap(ConcurrentHashMap<BackupType, Boolean>())
@@ -66,7 +69,7 @@ internal object DirectDatabaseRestoreCoordinator {
             DirectDatabaseRestoreJournal.SourceKind.DATABASE_SNAPSHOT,
         faultInjector: FaultInjector = FaultInjector { }
     ): DatabaseRepairManager.Outcome = RecoveryOperationGate.runExclusive {
-        require(type != BackupType.CHATS) { "chats are not a database" }
+        require(type != BackupType.CHATS) { "use installChats for verified chat stages" }
         val app = context.applicationContext
         if (DirectDatabaseRestoreJournal.root(app, type).exists()) {
             if (!recoverOne(app, type)) {
@@ -88,10 +91,39 @@ internal object DirectDatabaseRestoreCoordinator {
         }
     }
 
+    /** The caller holds the recovery gate and the chat write lock. A raw
+     * database snapshot can never enter the chat path without its settings. */
+    internal fun installChats(
+        context: Context,
+        prepared: ChatDatabaseRestoreStage.Prepared,
+        key: ByteArray,
+        faults: FaultInjector
+    ): DatabaseRepairManager.Outcome = RecoveryOperationGate.runExclusive {
+        check(ChatStorageAuthority.current(context) == ChatStorageAuthority.Authority.DATABASE)
+        check(!hasPending(context))
+        check(prepared.chats.validate() && prepared.settings.validate())
+        prepared.close()
+        activeTypes.add(BackupType.CHATS)
+        recoveryThread.set(true)
+        try {
+            installLocked(context, BackupType.CHATS, prepared.chats.file, key, false,
+                DirectDatabaseRestoreJournal.SourceKind.DATABASE_SNAPSHOT, faults, prepared.settings.file)
+        } finally {
+            recoveryThread.remove()
+            activeTypes.remove(BackupType.CHATS)
+        }
+    }
+
     /** Must run before any affected store is made available in a new process. */
     fun recoverAll(context: Context): Boolean = RecoveryOperationGate.runExclusive {
         val app = context.applicationContext
         for (type in DirectDatabaseRestoreJournal.databaseTypes()) {
+            if (type == BackupType.CHATS &&
+                ChatStorageAuthority.current(app) != ChatStorageAuthority.Authority.DATABASE
+            ) {
+                if (DirectDatabaseRestoreJournal.root(app, type).exists()) return@runExclusive false
+                continue
+            }
             if (!DirectDatabaseRestoreJournal.root(app, type).exists()) {
                 clearRecoveryKeys(app, type)
                 cleanupUnpublishedStages(app, type)
@@ -117,7 +149,8 @@ internal object DirectDatabaseRestoreCoordinator {
         sourceKey: ByteArray?,
         sourcePlaintext: Boolean,
         sourceKind: DirectDatabaseRestoreJournal.SourceKind,
-        faultInjector: FaultInjector
+        faultInjector: FaultInjector,
+        chatSettings: File? = null
     ): DatabaseRepairManager.Outcome {
         val active = context.getDatabasePath(databaseName(type))
         val operationId = SnapshotRegistry.uniqueSuffix().replace('_', '-')
@@ -130,6 +163,11 @@ internal object DirectDatabaseRestoreCoordinator {
             return DatabaseRepairManager.Outcome(false, null, "database key state unavailable")
         }
         val originalKey = (originalState as? DatabaseKeys.StoredKeyState.Present)?.value
+        if (type == BackupType.CHATS && ((active.exists() && originalKey == null) ||
+                (originalKey != null && !originalKey.contentEquals(sourceKey)))) {
+            originalKey?.fill(0)
+            return DatabaseRepairManager.Outcome(false, null, "database key state unavailable")
+        }
         val intendedKey = intendedKey(type, sourceKey, sourcePlaintext, originalKey)
             ?: run {
                 originalKey?.fill(0)
@@ -158,6 +196,13 @@ internal object DirectDatabaseRestoreCoordinator {
                 )
             }
 
+            val settingsHash = chatSettings?.let { sourceSettings ->
+                val target = File(staged.path + ".settings")
+                val expected = sha256(sourceSettings)
+                check(DurableRecoveryFileOps.copyAndSync(sourceSettings, target))
+                check(sha256(target) == expected)
+                expected
+            }
             if (!persistRecoveryKeys(context, type, originalKey, intendedKey)) {
                 return DatabaseRepairManager.Outcome(false, quarantine.takeIf { active.exists() }?.path, "could not preserve database key state")
             }
@@ -175,7 +220,8 @@ internal object DirectDatabaseRestoreCoordinator {
                 intendedKey = intendedKeyEvidence,
                 originalFiles = originalFiles,
                 installedFiles = installedFiles,
-                phase = Phase.PREPARED
+                phase = Phase.PREPARED,
+                settingsHash = settingsHash
             )
             if (!DirectDatabaseRestoreJournal.write(context, record)) {
                 DirectDatabaseRestoreJournal.delete(context, type)
@@ -236,6 +282,9 @@ internal object DirectDatabaseRestoreCoordinator {
             )
         } catch (e: Exception) {
             val record = DirectDatabaseRestoreJournal.read(context, type)
+            if (record?.phase == Phase.COMMITTED && type == BackupType.CHATS) {
+                return DatabaseRepairManager.Outcome(false, record.quarantinePath, e.javaClass.simpleName)
+            }
             if (record != null) {
                 return failAndRecover(context, record, e.javaClass.simpleName)
             }
@@ -247,6 +296,7 @@ internal object DirectDatabaseRestoreCoordinator {
             intendedKey.fill(0)
             if (!DirectDatabaseRestoreJournal.root(context, type).exists()) {
                 cleanupFileSet(staged)
+                if (type == BackupType.CHATS) cleanupFileSet(File(staged.path + ".settings"))
                 clearRecoveryKeys(context, type)
             }
         }
@@ -277,6 +327,12 @@ internal object DirectDatabaseRestoreCoordinator {
                 DirectDatabaseRestoreJournal.matches(active, record.originalFiles) ->
                 DirectDatabaseRestoreRecoveryPlanner.FileState.ORIGINAL
             else -> DirectDatabaseRestoreRecoveryPlanner.FileState.UNKNOWN
+        }
+        if (record.type == BackupType.CHATS) {
+            val settings = File(record.stagedPath + ".settings")
+            if (!settings.isFile || runCatching { sha256(settings) }.getOrNull() != record.settingsHash) {
+                return record.phase != Phase.COMMITTED && rollback(context, record)
+            }
         }
         val decision = DirectDatabaseRestoreRecoveryPlanner.decide(
             DirectDatabaseRestoreRecoveryPlanner.Evidence(
@@ -342,7 +398,8 @@ internal object DirectDatabaseRestoreCoordinator {
             record = record.copy(phase = Phase.COMMITTED)
             DirectDatabaseRestoreJournal.write(context, record) && retireCommitted(context, record)
         } catch (_: Exception) {
-            rollback(context, record)
+            if (record.type == BackupType.CHATS && record.phase == Phase.COMMITTED) false
+            else rollback(context, record)
         } finally {
             intended.fill(0)
         }
@@ -405,6 +462,16 @@ internal object DirectDatabaseRestoreCoordinator {
         context: Context,
         record: DirectDatabaseRestoreJournal.Record
     ): Boolean {
+        if (record.type == BackupType.CHATS) {
+            // COMMITTED is the point of no return. Keep the journal until
+            // settings and derived stores are durably caught up on restart.
+            val complete = try {
+                val settings = File(record.stagedPath + ".settings")
+                settings.isFile && sha256(settings) == record.settingsHash &&
+                    ChatDatabasePublication.finish(context, settings)
+            } catch (_: Exception) { false }
+            if (!complete) return false
+        }
         DatabaseHealthState.clearDegraded(
             context,
             record.type,
@@ -417,6 +484,7 @@ internal object DirectDatabaseRestoreCoordinator {
         )
         if (!DirectDatabaseRestoreJournal.delete(context, record.type)) return false
         cleanupFileSet(File(record.stagedPath))
+        if (record.type == BackupType.CHATS) cleanupFileSet(File(record.stagedPath + ".settings"))
         clearRecoveryKeys(context, record.type)
         return true
     }
@@ -427,6 +495,7 @@ internal object DirectDatabaseRestoreCoordinator {
     ): Boolean {
         if (!DirectDatabaseRestoreJournal.delete(context, record.type)) return false
         cleanupFileSet(File(record.stagedPath))
+        if (record.type == BackupType.CHATS) cleanupFileSet(File(record.stagedPath + ".settings"))
         clearRecoveryKeys(context, record.type)
         return true
     }
@@ -536,7 +605,9 @@ internal object DirectDatabaseRestoreCoordinator {
             BackupType.USER_IMAGE -> RecoveryBackupManager.integrityCheckPlain(
                 file, "profile_images"
             )
-            BackupType.CHATS -> throw IllegalArgumentException("chats are not a database")
+            BackupType.CHATS -> RecoveryBackupManager.integrityCheckCipher(
+                file, checkNotNull(key), "chats"
+            )
         }
     }
 
@@ -561,7 +632,10 @@ internal object DirectDatabaseRestoreCoordinator {
             BackupType.MEMORY -> MemoryStore.getInstance(context).integrityCheck()
             BackupType.LOREBOOK -> LoreBookStore.getInstance(context).integrityCheck()
             BackupType.USER_IMAGE -> ProfileImageDb.getInstance(context).integrityCheck()
-            BackupType.CHATS -> throw IllegalArgumentException("chats are not a database")
+            BackupType.CHATS -> {
+                check(ChatDatabasePublication.healthy(context))
+                null
+            }
         }
         if (problem != null) throw IllegalStateException("normal store integrity check failed")
     }
@@ -579,7 +653,7 @@ internal object DirectDatabaseRestoreCoordinator {
             else -> ByteArray(32).also(SecureRandom()::nextBytes)
         }
         BackupType.USER_IMAGE -> ByteArray(0)
-        BackupType.CHATS -> null
+        BackupType.CHATS -> sourceKey?.copyOf()
     }
 
     private fun keyState(context: Context, type: BackupType): DatabaseKeys.StoredKeyState =
@@ -587,7 +661,7 @@ internal object DirectDatabaseRestoreCoordinator {
             BackupType.MEMORY -> DatabaseKeys.readState(context, DatabaseKeys.KEY_MEMORY)
             BackupType.LOREBOOK -> DatabaseKeys.readState(context, DatabaseKeys.KEY_LOREBOOK)
             BackupType.USER_IMAGE -> DatabaseKeys.StoredKeyState.Absent
-            BackupType.CHATS -> DatabaseKeys.StoredKeyState.Unavailable
+            BackupType.CHATS -> DatabaseKeys.readState(context, DatabaseKeys.KEY_CHATS)
         }
 
     private fun keyEvidence(type: BackupType, state: DatabaseKeys.StoredKeyState): KeyEvidence =
@@ -708,7 +782,7 @@ internal object DirectDatabaseRestoreCoordinator {
         val prefix = ".${active.name}.direct-restore-"
         active.parentFile?.listFiles()?.filter {
             it.name.startsWith(prefix) &&
-                (it.name.endsWith(".stage") || it.name.contains(".stage-"))
+                (it.name.endsWith(".stage") || it.name.contains(".stage-") || it.name.contains(".stage.settings"))
         }?.forEach { runCatching { it.delete() } }
     }
 
@@ -721,6 +795,7 @@ internal object DirectDatabaseRestoreCoordinator {
     private fun keyName(type: BackupType): String = when (type) {
         BackupType.MEMORY -> DatabaseKeys.KEY_MEMORY
         BackupType.LOREBOOK -> DatabaseKeys.KEY_LOREBOOK
+        BackupType.CHATS -> DatabaseKeys.KEY_CHATS
         else -> throw IllegalArgumentException("database has no key")
     }
 
@@ -731,7 +806,7 @@ internal object DirectDatabaseRestoreCoordinator {
         BackupType.MEMORY -> MemoryStore.DATABASE_NAME
         BackupType.LOREBOOK -> LoreBookStore.DATABASE_NAME
         BackupType.USER_IMAGE -> ProfileImageDb.DATABASE_NAME
-        BackupType.CHATS -> throw IllegalArgumentException("chats are not a database")
+        BackupType.CHATS -> ChatStore.DATABASE_NAME
     }
 
     private fun sha256(file: File): String {
