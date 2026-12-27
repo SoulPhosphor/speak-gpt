@@ -117,7 +117,7 @@ Separate from the numbered queue and A through H. Preserve outstanding phone che
 | P1 | Investigate and Fix Startup Position and Avatar Flashes | **Implemented** | [Merged #370](https://github.com/SoulPhosphor/speak-gpt/pull/370) |
 | P2 | Initialize Device Speech on Demand | **Implemented** | [Merged #372](https://github.com/SoulPhosphor/speak-gpt/pull/372) |
 | P3 | Reduce Repeated Text Layout | **Implemented** | [Merged #371](https://github.com/SoulPhosphor/speak-gpt/pull/371) |
-| P4 | Reduce Formatted Reply Work | **In Review** | [In Review #376](https://github.com/SoulPhosphor/speak-gpt/pull/376) |
+| P4 | Reduce Formatted Reply Work | **Implemented** | [Merged #376](https://github.com/SoulPhosphor/speak-gpt/pull/376) · [Results and phone checks](tests/2026-12-27-Chat-Screen-Performance.md#p4--reduce-formatted-reply-work) |
 | P5 | Isolate Document Opening Cost | **Proposed** | Compare the same chat with and without a document. |
 | P6 | Recheck Remaining Startup and Transition Delays | **Proposed** | If assigned, reuse the P5 run for empty chats and drawer transitions. |
 
