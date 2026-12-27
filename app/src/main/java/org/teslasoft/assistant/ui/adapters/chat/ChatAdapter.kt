@@ -3341,8 +3341,15 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
                     .build()
 
                 val pre = ChatMarkdownRenderer.prepare(src)
-                markwon.setMarkdown(message, pre)
+                val p0 = System.nanoTime()
+                val parsed = markwon.parse(pre)
+                val p1 = System.nanoTime()
+                val styled = markwon.render(parsed)
+                val p2 = System.nanoTime()
+                markwon.setParsedMarkdown(message, styled)
+                val p3 = System.nanoTime()
                 addCodeBlockCopyControls(message)
+                android.util.Log.i("P4","parse=${(p1-p0)/1e6} style=${(p2-p1)/1e6} set=${(p3-p2)/1e6} controls=${(System.nanoTime()-p3)/1e6}")
             } else {
                 message.text = chatMessage["message"].toString()
             }

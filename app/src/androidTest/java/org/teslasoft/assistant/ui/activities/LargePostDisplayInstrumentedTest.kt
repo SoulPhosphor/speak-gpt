@@ -63,6 +63,34 @@ class LargePostDisplayInstrumentedTest {
     private data class Post(val text: String, val bot: Boolean, val id: String = UUID.randomUUID().toString())
     private data class Chat(val id: String, val posts: List<Post>)
 
+    @Test fun density() {
+        ApiEndpointPreferences.getApiEndpointPreferences(app).setApiEndpoint(app,
+            ApiEndpointObject("Display test", "https://fixture.invalid/v1", "synthetic", id = endpoint))
+        val chat = save(listOf(Post("Question.", false), Post("Initial reply.", true)))
+        val intent = Intent(app, ChatActivity::class.java).putExtra("chatId", chat.id).putExtra("name", "Display test")
+        ActivityScenario.launch<ChatActivity>(intent).use { scenario ->
+            awaitTranscript(scenario, chat)
+            for (n in listOf(3, 0, 3, 25, 100, 250, 250, 100, 25, 3, 0, 0, 3, 25, 100, 250)) {
+                scenario.onActivity { activity ->
+                    val list = activity.findViewById<RecyclerView>(R.id.messages)
+                    val adapter = list.adapter as org.teslasoft.assistant.ui.adapters.chat.ChatAdapter
+                    val row = adapter.onCreateViewHolder(list, adapter.getItemViewType(1)) as org.teslasoft.assistant.ui.adapters.chat.ChatAdapter.ViewHolder
+                    val src = (0 until n).joinToString("") { "**Step**\n\n- A\n\n```kt\nf($it)\n```\n\n" }.let {
+                        it + "Lake 🌙 你好 مرحبا. ".repeat(700).take(9750 - it.length)
+                    }
+                    val data = HashMap(activity.messages[1])
+                    data["message"] = src
+                    val a = System.nanoTime()
+                    row.bind(data, 1)
+                    val b = System.nanoTime()
+                    row.itemView.measure(android.view.View.MeasureSpec.makeMeasureSpec(list.width, android.view.View.MeasureSpec.EXACTLY), 0)
+                    val d = System.nanoTime()
+                    android.util.Log.i("P4", "n=$n bind=${(b-a)/1000000.0} measure=${(d-b)/1000000.0}")
+                }
+            }
+        }
+    }
+
     @After fun cleanUp() {
         try {
             if (listed.isNotEmpty()) {
@@ -307,8 +335,8 @@ class LargePostDisplayInstrumentedTest {
             body.setTextIsSelectable(true)
             fun measure(width: Int): Pair<Int, Int> {
                 body.forceLayout()
-                body.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.AT_MOST),
-                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+                body.measure(android.view.View.MeasureSpec.makeMeasureSpec(width, android.view.View.MeasureSpec.AT_MOST),
+                    android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED))
                 val layout = checkNotNull(body.layout)
                 assertEquals(body.text.length, layout.getLineEnd(layout.lineCount - 1))
                 return body.measuredWidth to layout.lineCount
