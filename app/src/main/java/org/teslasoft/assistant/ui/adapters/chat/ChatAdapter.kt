@@ -3312,10 +3312,14 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
                 val p1 = System.nanoTime()
                 val styled = markwon.render(parsed)
                 val p2 = System.nanoTime()
-                val ready = withCodeBlockControls(message, styled)
+                markwon.setParsedMarkdown(message, styled)
                 val p3 = System.nanoTime()
-                markwon.setParsedMarkdown(message, ready)
-                android.util.Log.i("P4","parse=${(p1-p0)/1e6} style=${(p2-p1)/1e6} set=${(System.nanoTime()-p3)/1e6} controls=${(p3-p2)/1e6}")
+                val rendered = message.text as? Spanned
+                if (rendered != null) {
+                    val decorated = withCodeBlockControls(message, rendered)
+                    if (decorated !== rendered) message.text = decorated
+                }
+                android.util.Log.i("P4","parse=${(p1-p0)/1e6} style=${(p2-p1)/1e6} set=${(p3-p2)/1e6} controls=${(System.nanoTime()-p3)/1e6}")
             } else {
                 message.text = src
             }
