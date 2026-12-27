@@ -6,12 +6,25 @@
 
 **Start with the owner’s current assignment.** Phone checks remain open until verified. They do not restart development. A serious defect can interrupt this order. Record the interrupted step so work resumes in the right place. The numbers here are the only sequence to use in handoffs. Older numbers in technical files identify evidence and requirements.
 
+**Remaining feature work in this list:** scanner date suggestions, memory fading and always included memories. Fading still needs timing and default decisions. The work below stays in its original order. [Storage](#very-large-posts-and-chat-storage) is deferred and [performance](#proposed-repair-order) is tracked separately.
+
+### Phone Verification
+
+Group steps 1 through 4 in one phone session when practical. Reuse the same long recordings for transcription and punctuation. Record freezes, speech accuracy, punctuation and memory updates separately so a failed check only reopens the affected behavior.
+
 | Step | Work | Status | Finish When |
 | --- | --- | --- | --- |
 | 1 | [Fix Screen Freezes](#fix-screen-freezes) | Automated Checks Passed · Phone Check Open | The cause is isolated, the same action works after the fix and a regression test protects it. |
 | 2 | [Transcribe While Speaking](completed/voice-memory-plan-2026-12-14.md#transcribe-while-speaking) | [Merged #354](https://github.com/SoulPhosphor/speak-gpt/pull/354) · Phone Check Open | Long turns finish faster without lost speech, duplicate words, broken cancellation or unsafe memory use. |
 | 3 | [Improve Punctuation](completed/voice-memory-plan-2026-12-14.md#improve-punctuation) | Automated Checks Passed ([#364](https://github.com/SoulPhosphor/speak-gpt/pull/364)) · Phone Check Open | The same recordings demonstrate better sentence boundaries without changing meaning. |
 | 4 | [Verify and Repair Memory Updates](#saved-memory-and-recall) | Automated Checks Passed ([#366](https://github.com/SoulPhosphor/speak-gpt/pull/366)) · Phone Check Open | A corrected fact survives review and restart, reaches the right conversation and stays out of unrelated replies. |
+
+### Memory Features
+
+Use the merged date support in step 5 for step 6. Include a date regression check with scanner verification. Steps 7 and 8 can share test data for memory selection, but each retains its own behavior and approval requirements.
+
+| Step | Work | Status | Finish When |
+| --- | --- | --- | --- |
 | 5 | [Add Dates to Memories](#add-dates-to-memories) | [Merged #367](https://github.com/SoulPhosphor/speak-gpt/pull/367) | Dates work across midnight, time zones, edits and restore without requiring always included memories. |
 | 6 | [Let the Scanner Suggest Dates](#let-the-scanner-suggest-dates) | Planned | Proposals use the original message date, handle uncertainty and can be reviewed before saving. |
 | 7 | [Add Memory Fading](#add-memory-fading) | Planned | Retirement and reinstatement work as approved, with sources intact. |
@@ -94,8 +107,9 @@ Separate from the numbered queue and A through D. Preserve outstanding phone che
 | P2 · Initialize Device Speech on Demand | [Merged #372](https://github.com/SoulPhosphor/speak-gpt/pull/372) |
 | P3 · Reduce Repeated Text Layout | [Merged #371](https://github.com/SoulPhosphor/speak-gpt/pull/371) |
 | P4 · Reduce Formatted Reply Work | [In Review #376](https://github.com/SoulPhosphor/speak-gpt/pull/376) |
-| P5 · Isolate Document Opening Cost | Proposed |
-| P6 · Recheck Remaining Startup and Transition Delays | Proposed |
+| P5 and P6 · Opening and Transition Delays | Proposed together. If assigned, compare opening the same chat with and without a document, then check empty chats and drawer transitions in the same run. Isolate only reproducible delays. |
+
+Report the time from the tap until the app accepts input, visible stalls and regressions. Separate internal timings from end to end results. If user impact is unknown, say so. A faster internal operation alone does not establish that the app feels faster.
 
 [Completion criteria](tests/2026-12-27-Chat-Screen-Performance.md#proposed-repair-order)
 
@@ -160,6 +174,6 @@ Separate from the numbered queue and A through D. Preserve outstanding phone che
 
 Keep `project-plan.md` to current status, next work, completion criteria and links. Put test reports and measurements in `tests/` with a descriptive Title Case topic and date in both filename and heading. Move superseded material to `legacy/` after preserving decisions and open checks. Update and verify links when moving content. Read only the linked material relevant to the assignment. Findings do not add work to the queue without owner approval.
 
-Keep the step numbers stable. Update the affected row and mark work as next only when assigned. If a major defect interrupts the list, record the paused step and the precise place to resume. Return there after the repair. Link the pull request and record the remaining uncertainty in the same work. Keep measurements in their existing evidence files. At a logical stopping point, tell the owner what finished and give one ready-to-paste next assignment with its starting point and completion check. If the series is finished, say so. Keep the next action on this page or the pull request. A pending test alone never needs a handoff.
+Keep the step numbers stable. Update the affected row and mark work as next only when assigned. If a major defect interrupts the list, record the paused step and the precise place to resume. Return there after the repair. Link the pull request and record the remaining uncertainty in the same work. Keep measurements in their existing evidence files. Record progress and the exact resume point here or in the linked pull request so the owner can resume without reconstructing prior sessions. Give a handoff only for remaining assigned work. If the series is finished, say so. Keep the next action on this page or the pull request. A pending test alone never needs a handoff.
 
 Archive a superseded work order only after preserving open risks, decisions and exact approved wording. Check references after moving it. Historical instructions never direct a new build, migration or merge. Keep existing acceptance requirements until they are verified or explicitly revised.
