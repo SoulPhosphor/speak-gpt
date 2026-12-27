@@ -66,6 +66,14 @@ object ChatMergePlanner {
     ): Result {
         val currentById = current.chats.associateBy { it.chatId }
         val usedIds = current.chats.mapTo(LinkedHashSet()) { it.chatId }
+        // A previous conversion may have given this history a random ID.
+        // Reserve direct matches first. Consume each remaining match just once
+        // so two distinct copies in one backup survive a merge.
+        val incomingIds = backup.chats.mapTo(HashSet()) { it.chatId }
+        val candidates by lazy {
+            current.chats.filter { it.messageCount > 0 && it.chatId !in incomingIds }
+                .groupByTo(HashMap<Int, MutableList<ChatLogicalImportPlan.ChatPlan>>()) { it.messagesJson.hashCode() }
+        }
         val selectedIncoming = ArrayList<ChatLogicalImportPlan.ChatPlan>()
         val replacements = LinkedHashMap<String, ChatLogicalImportPlan.ChatPlan>()
         val conflicts = ArrayList<String>()
@@ -77,6 +85,13 @@ object ChatMergePlanner {
         for (source in backup.chats) {
             val existing = currentById[source.chatId]
             if (existing == null) {
+                if (source.messageCount > 0) {
+                    val bucket = candidates[source.messagesJson.hashCode()]
+                    if (bucket != null && bucket.removeFirstMatching(source)) {
+                        identicalSkipped++
+                        continue
+                    }
+                }
                 selectedIncoming.add(source)
                 usedIds.add(source.chatId)
                 continue
@@ -115,7 +130,7 @@ object ChatMergePlanner {
                     if (source.messageCount > existing.messageCount) longerHistoriesUsed++
                 }
                 ChatResolution.KeepBoth -> {
-                    val copyId = allocateCopyId(source, usedIds)
+                    val copyId = allocateCopyId(source, usedIds + incomingIds)
                     val copyRow = LinkedHashMap(source.listRow).apply { put("id", copyId) }
                     selectedIncoming.add(source.copy(chatId = copyId, listRow = copyRow))
                     usedIds.add(copyId)
@@ -244,6 +259,18 @@ object ChatMergePlanner {
             if (candidate !in usedIds) return candidate
         }
         throw IllegalStateException("unable to allocate a chat copy UUID")
+    }
+
+    private fun MutableList<ChatLogicalImportPlan.ChatPlan>.removeFirstMatching(
+        source: ChatLogicalImportPlan.ChatPlan
+    ): Boolean {
+        val index = indexOfFirst {
+            it.messagesJson == source.messagesJson && it.documents == source.documents &&
+                it.settings == source.settings && it.historySaved == source.historySaved
+        }
+        if (index < 0) return false
+        removeAt(index)
+        return true
     }
 
     private fun sameContent(

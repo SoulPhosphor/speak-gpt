@@ -107,7 +107,7 @@ object ChatLogicalImportPlan {
 
     fun parse(
         json: String,
-        idFactory: () -> String = { UUID.randomUUID().toString() }
+        idFactory: (() -> String)? = null
     ): Result {
         val root = try {
             JSONObject(json)
@@ -180,7 +180,7 @@ object ChatLogicalImportPlan {
                 explicitId
             } else {
                 legacyIdMap.getOrPut(plan.chatId) {
-                    allocateUuid(idFactory, usedDestinationIds)
+                    allocateUuid(plan.chatId, idFactory, usedDestinationIds)
                 }
             }
             usedDestinationIds.add(destinationId)
@@ -191,9 +191,12 @@ object ChatLogicalImportPlan {
         return Result.Ok(Plan(plans, duplicateRowsConsolidated))
     }
 
-    private fun allocateUuid(factory: () -> String, used: Set<String>): String {
-        repeat(100) {
-            val candidate = factory()
+    // Keep the namespace stable across conversions. Reserve modern IDs first.
+    private fun allocateUuid(source: String, factory: (() -> String)?, used: Set<String>): String {
+        repeat(100) { attempt ->
+            val candidate = factory?.invoke() ?: UUID.nameUUIDFromBytes(
+                "speak-gpt/legacy-chat/v1\u0000$source\u0000$attempt".toByteArray(Charsets.UTF_8)
+            ).toString()
             if (isCanonicalUuid(candidate) && candidate !in used) return candidate
         }
         throw IllegalStateException("unable to allocate a unique chat UUID")

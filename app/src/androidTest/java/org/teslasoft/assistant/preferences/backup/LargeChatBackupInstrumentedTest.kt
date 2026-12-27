@@ -17,6 +17,8 @@
 package org.teslasoft.assistant.preferences.backup
 
 import org.teslasoft.assistant.preferences.backup.portable.BackupSourceChangeProbe
+import org.teslasoft.assistant.preferences.backup.portable.ChatDatabaseRestoreStage
+import org.teslasoft.assistant.preferences.chatstore.TypedValueCodec
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -212,6 +214,27 @@ class LargeChatBackupInstrumentedTest {
         )
         assertTrue("full check: $full", full is PortableRecoverySemanticValidator.Result.Valid)
 
+        val stage = ChatDatabaseRestoreStage.build(context, chats, disposableKey())
+        try {
+            assertEquals(chatIds, stage.store.listChats().map { it.chatId })
+            for (id in chatIds) {
+                val source = SecurePrefs.get(context, "chat_$id").getString("chat", null)
+                assertEquals(source != null, checkNotNull(stage.store.getChat(id)).historySaved)
+                val expected = JSONArray(source ?: "[]")
+                var seen = 0
+                stage.store.forEachMessageRef(id) { ref ->
+                    val original = expected.getJSONObject(seen++)
+                    assertEquals(original.toString(), ref.payloadJson())
+                    assertEquals(original.getString("message_id"), ref.messageId)
+                    assertEquals(original.getBoolean("isBot"), ref.isBot)
+                    true
+                }
+                assertEquals(expected.length(), seen)
+            }
+        } finally {
+            assertTrue(stage.discard())
+        }
+
         // The whole-read restore engine refuses it as too large instead of
         // running out of memory.
         assertTrue(
@@ -219,6 +242,34 @@ class LargeChatBackupInstrumentedTest {
                 validated.artifacts, validated.declaredCategories, validated.explicitlyEmptyCategories
             ) is PortableRecoverySemanticValidator.Result.TooLarge
         )
+    }
+
+    private fun disposableKey() = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }
+
+    @Test
+    fun stageReadsAllFormatsIncludingSplitMessagesAndRejectsTruncation() {
+        val id = UUID.randomUUID().toString()
+        val message = JSONObject().put("message", "snow 🌙".repeat(160_000)).put("isBot", true)
+            .put("other", JSONObject().put("unknown", 17))
+        val file = tempFile("chats.json")
+        for (format in listOf(ChatLogicalSerializer.FORMAT_V1, ChatLogicalSerializer.FORMAT_V2,
+                ChatLogicalSerializer.FORMAT_V3)) {
+            val row = JSONObject().put("messages", JSONArray().put(message)).put("name", "Test")
+                .put("chat_id", id).put("list_id", id).put("history_saved", true)
+                .put("settings", JSONArray().put(JSONObject().put("k", "model").put("t", "s").put("v", "sample")))
+            file.writeText(JSONObject().put("format", format).put("complete", true)
+                .put("folders", JSONArray()).put("chats", JSONArray().put(row)).toString())
+            val stage = ChatDatabaseRestoreStage.build(context, file, disposableKey())
+            try {
+                val chat = checkNotNull(stage.store.getChat(id))
+                assertEquals("sample", TypedValueCodec.decodeMap(chat.prefsJson)?.get("model"))
+                assertEquals(message.toString(), stage.store.messageAt(id, 0)?.payloadJson)
+            } finally {
+                assertTrue(stage.discard())
+            }
+        }
+        java.io.RandomAccessFile(file, "rw").use { it.setLength(it.length() - 3) }
+        assertTrue(runCatching { ChatDatabaseRestoreStage.build(context, file, disposableKey()) }.isFailure)
     }
 
     /** Count [needle] in [file] a block at a time, never reading it whole. */

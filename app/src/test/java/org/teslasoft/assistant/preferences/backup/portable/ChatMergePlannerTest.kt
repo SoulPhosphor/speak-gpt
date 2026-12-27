@@ -247,6 +247,25 @@ class ChatMergePlannerTest {
 
     private fun plan(vararg chats: ChatLogicalImportPlan.ChatPlan) = plan(chats.toList())
 
+    @Test
+    fun earlierRandomIdsMatchOnceAndOnlyWithCompleteNonemptyContent() {
+        val original = chat(chatId, """[{"message":"Aa"}]""")
+        val same = chat(backupFolderId, original.messagesJson)
+        val different = chat(currentFolderId, """[{"message":"BB"}]""")
+        // A deliberate String.hashCode collision must still compare every character.
+        assertEquals(same.messagesJson.hashCode(), different.messagesJson.hashCode())
+        fun merge(vararg rows: ChatLogicalImportPlan.ChatPlan) =
+            (ChatMergePlanner.plan(plan(original), plan(*rows)) as ChatMergePlanner.Result.Ready).plan.chats
+        assertEquals(listOf(original), merge(same))
+        assertEquals(listOf(original, different), merge(same, different))
+        assertEquals(2, merge(same, chat(currentFolderId, same.messagesJson)).size)
+        assertEquals(2, merge(same, original).size)
+        assertEquals(2, merge(same.copy(documents = "independent draft")).size)
+        assertEquals(2, merge(same.copy(settings = listOf(ChatLogicalImportPlan.SettingEntry("k","s","v")))).size)
+        val empty = ChatMergePlanner.plan(plan(chat(chatId, "[]")), plan(chat(backupFolderId, "[]")))
+        assertEquals(2, (empty as ChatMergePlanner.Result.Ready).plan.chatCount)
+    }
+
     private fun chat(
         id: String,
         messages: String,

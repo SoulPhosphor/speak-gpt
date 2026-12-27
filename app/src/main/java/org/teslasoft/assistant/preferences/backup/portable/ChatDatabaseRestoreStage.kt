@@ -1,0 +1,118 @@
+package org.teslasoft.assistant.preferences.backup.portable
+
+import android.content.Context
+import java.io.File
+import java.security.DigestInputStream
+import java.security.MessageDigest
+import java.util.UUID
+import org.json.JSONObject
+import org.teslasoft.assistant.preferences.chatnavigation.ChatNavigationRepository
+import org.teslasoft.assistant.preferences.chatstore.ChatStore
+import org.teslasoft.assistant.preferences.chatstore.StagedChatDatabase
+import org.teslasoft.assistant.preferences.chatstore.TypedValueCodec
+import org.teslasoft.assistant.preferences.documents.LocalDocuments
+
+/** Builds an isolated encrypted database from an extracted chats.json.
+ * The caller owns a successful stage and must discard it after use.
+ * No storage authority, production key or live chat file is changed here.
+ */
+internal object ChatDatabaseRestoreStage {
+    private data class Selection(val index: Int, val saved: Boolean)
+
+    fun build(context: Context, artifact: File, key: ByteArray): StagedChatDatabase {
+        require(key.isNotEmpty())
+        // Validate before writing. Headers (including history_saved) may follow messages.
+        // Keep just the winning row index for each identity, in original list order.
+        val winners = linkedMapOf<String, Selection>()
+        val first = scan(artifact, object : ChatsArtifactScanner.Sink {
+            override fun selected(index: Int, identity: PortableChatRestorePlan.IdentityResult.Ok,
+                                  settings: List<ChatLogicalImportPlan.SettingEntry>, count: Int, digest: String) {
+                require(identity.historySaved || count == 0)
+                winners[identity.declaredId] = Selection(index, identity.historySaved)
+            }
+        })
+        val stage = StagedChatDatabase.create(context, "restore", key.copyOf())
+        try {
+            val store = stage.store
+            val byIndex = winners.entries.associate { it.value.index to it.key }
+            val retainedFolders = HashSet<String>()
+            store.inTransaction {
+                store.markListSaved()
+                winners.entries.forEachIndexed { order, (id, selection) ->
+                    store.putChat(ChatStore.StoredChat(id, order.toLong(), JSONObject().put("id", id).toString(),
+                        "{}", true, 0L, selection.saved))
+                }
+                val second = scan(artifact, object : ChatsArtifactScanner.Sink {
+                    override fun message(index: Int, message: JSONObject) {
+                        val id = byIndex[index] ?: return
+                        val messageId = if (message.isNull("message_id")) null else message.getString("message_id")
+                        store.appendMessage(id, ChatStore.MessageRow(messageId,
+                            message.optBoolean("isBot", false), message.toString()))
+                    }
+
+                    override fun selected(index: Int, identity: PortableChatRestorePlan.IdentityResult.Ok,
+                                          settings: List<ChatLogicalImportPlan.SettingEntry>, count: Int, digest: String) {
+                        val id = byIndex[index] ?: return
+                        check(id == identity.declaredId)
+                        val row = LinkedHashMap(identity.listRow)
+                        row[ChatNavigationRepository.FOLDER_ID_KEY]?.let { retainedFolders.add(it) }
+                        identity.documents?.let { data ->
+                            val owner = UUID.randomUUID().toString()
+                            row[LocalDocuments.OWNER] = owner
+                            saveValue(store, LocalDocuments.stagedKey(owner), data)
+                        }
+                        val values = settings.associate { it.key to it.value }
+                        check(values.size == settings.size)
+                        val prefs = checkNotNull(TypedValueCodec.encodeMap(values))
+                        val chat = checkNotNull(store.getChat(id)).copy(
+                            listRowJson = JSONObject(row).toString(), prefsJson = prefs
+                        )
+                        store.putChat(chat)
+                        val actual = checkNotNull(store.getChat(id))
+                        check(actual.copy(revision = chat.revision) == chat)
+                        check(TypedValueCodec.decodeMap(actual.prefsJson) == values)
+                        check(actual.historySaved == identity.historySaved)
+                        verifyMessages(store, id, count, digest, identity.documents)
+                    }
+                })
+                check(first.first.contentEquals(second.first))
+                val folders = second.second.folders.filter { it.id in retainedFolders }
+                saveValue(store, ChatNavigationRepository.FOLDERS_KEY, ChatFolderPortableCodec.encodeStored(folders))
+                saveValue(store, ChatNavigationRepository.SCHEMA_VERSION_KEY, ChatNavigationRepository.SCHEMA_VERSION)
+            }
+            check(stage.validate())
+            return stage
+        } catch (failure: Throwable) {
+            stage.discard()
+            throw failure
+        }
+    }
+
+    private fun saveValue(store: ChatStore, key: String, value: Any) {
+        store.putListState(key, checkNotNull(TypedValueCodec.encodeValue(value)))
+        check(TypedValueCodec.decodeValue(checkNotNull(store.getListState(key))) == value)
+    }
+
+    private fun scan(file: File, sink: ChatsArtifactScanner.Sink): Pair<ByteArray, ChatsArtifactScanner.Summary> {
+        val hash = MessageDigest.getInstance("SHA-256")
+        val result = DigestInputStream(file.inputStream(), hash).bufferedReader().use {
+            ChatsArtifactScanner.scan(it, sink)
+        }
+        check(result is ChatsArtifactScanner.Result.Ok)
+        return hash.digest() to result.summary
+    }
+
+    /** Recompute the scanner's ordered history digest from database payloads, including split rows. */
+    private fun verifyMessages(store: ChatStore, id: String, count: Int, expected: String, documents: String?) {
+        val hash = MessageDigest.getInstance("SHA-256")
+        var seen = 0
+        store.forEachMessageRef(id) { ref ->
+            check(ref.seq == seen.toLong())
+            if (seen++ > 0) hash.update(','.code.toByte())
+            hash.update(ref.payloadJson().toByteArray(Charsets.UTF_8))
+            true
+        }
+        documents?.let { hash.update(it.toByteArray(Charsets.UTF_8)) }
+        check(seen == count && hash.digest().joinToString("") { "%02x".format(it) } == expected)
+    }
+}

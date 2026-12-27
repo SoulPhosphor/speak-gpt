@@ -256,6 +256,24 @@ class ChatLogicalImportPlanTest {
         assertTrue(ChatLogicalImportPlan.parse(artifact(row)) is ChatLogicalImportPlan.Result.Rejected)
     }
 
+    @Test
+    fun conversionIsStableAcrossRunsOrderChangesAndReservedIds() {
+        val first = chat(Hash.hash("First"), "First", emptyMap(), """[{"message":"one 🌙"}]""")
+        val second = chat(Hash.hash("Second"), "Second", emptyMap(), """[{"message":"two"}]""")
+        fun convert(vararg rows: JSONObject) =
+            (ChatLogicalImportPlan.parse(artifact(*rows)) as ChatLogicalImportPlan.Result.Ok)
+                .plan.chats.associateBy { it.listRow["name"] }
+        val original = convert(first, second)
+        assertEquals(original, convert(second, first))
+        val reserved = original.getValue("First").chatId
+        val modern = chat(reserved, "Modern", mapOf("id" to reserved))
+        val collided = convert(first, modern)
+        assertEquals(reserved, collided.getValue("Modern").chatId)
+        assertFalse(reserved == collided.getValue("First").chatId)
+        assertEquals(collided, convert(modern, first))
+        assertEquals(original.getValue("First").messagesJson, collided.getValue("First").messagesJson)
+    }
+
     private fun chat(
         id: String,
         name: String,

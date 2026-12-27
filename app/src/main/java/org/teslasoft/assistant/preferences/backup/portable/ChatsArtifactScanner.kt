@@ -62,7 +62,8 @@ internal object ChatsArtifactScanner {
         /** Each chat's required generated-image ids, so a missing image can be
          *  traced back to the chats that point to it. */
         val requiredImageIdsByChat: Map<String, Set<String>> = emptyMap(),
-        val snapshotImageRefs: List<SnapshotImageRef> = emptyList()
+        val snapshotImageRefs: List<SnapshotImageRef> = emptyList(),
+        val folders: List<PortableChatRestorePlan.FolderPlan> = emptyList()
     )
 
     sealed class Result {
@@ -88,10 +89,19 @@ internal object ChatsArtifactScanner {
 
     private class Stop(val result: Result) : Exception(null, null, false, false)
 
-    fun scan(input: Reader): Result {
+    /** Callbacks are provisional until the entire scan succeeds. Only write to scratch storage. */
+    interface Sink {
+        fun message(index: Int, message: JSONObject) {}
+        fun selected(index: Int, identity: PortableChatRestorePlan.IdentityResult.Ok,
+                     settings: List<ChatLogicalImportPlan.SettingEntry>, count: Int, digest: String) {}
+    }
+
+    fun scan(input: Reader): Result = scan(input, null)
+
+    fun scan(input: Reader, sink: Sink?): Result {
         val reader = JsonReader(input).apply { strictness = Strictness.LENIENT }
         return try {
-            scanRoot(reader)
+            scanRoot(reader, sink)
         } catch (stop: Stop) {
             stop.result
         } catch (_: ResponseGroupAttachmentBackup.UnreadableMetadata) {
@@ -106,7 +116,7 @@ internal object ChatsArtifactScanner {
         }
     }
 
-    private fun scanRoot(reader: JsonReader): Result {
+    private fun scanRoot(reader: JsonReader, sink: Sink?): Result {
         var format: String? = null
         var complete: Boolean? = null
         var folders: JSONArray? = null
@@ -125,11 +135,12 @@ internal object ChatsArtifactScanner {
                     if (reader.peek() != JsonToken.BEGIN_ARRAY) {
                         throw Stop(Result.Rejected(Reason.MALFORMED, "no chats array"))
                     }
+                    if (sink != null) require(!chatsSeen)
                     chatsSeen = true
                     reader.beginArray()
                     var index = 0
                     while (reader.hasNext()) {
-                        scanChat(reader, index++, checkedFormat, byId, sourceReferencedFolderIds)
+                        scanChat(reader, index++, checkedFormat, byId, sourceReferencedFolderIds, sink)
                     }
                     reader.endArray()
                 }
@@ -137,14 +148,17 @@ internal object ChatsArtifactScanner {
             }
         }
         reader.endObject()
+        if (sink != null) require(reader.peek() == JsonToken.END_DOCUMENT)
         val checkedFormat = checkFormat(format, complete)
         if (!chatsSeen) return Result.Rejected(Reason.MALFORMED, "no chats array")
 
+        var definitions = emptyList<PortableChatRestorePlan.FolderPlan>()
         if (checkedFormat != ChatLogicalSerializer.FORMAT_V1) {
             val rawFolders = folders
                 ?: return Result.Rejected(Reason.MALFORMED_FOLDERS, "no folders array")
             val decoded = ChatFolderPortableCodec.decodeArtifact(rawFolders)
                 ?: return Result.Rejected(Reason.MALFORMED_FOLDERS, "folder definitions failed validation")
+            definitions = decoded.map { PortableChatRestorePlan.FolderPlan(it.id, it.name, it.pinned) }
             val folderIds = decoded.mapTo(LinkedHashSet()) { it.id }
             val missing = sourceReferencedFolderIds - folderIds
             if (missing.isNotEmpty()) {
@@ -172,7 +186,8 @@ internal object ChatsArtifactScanner {
                 imageIdsRequired = chats.flatMapTo(LinkedHashSet()) { it.imageIdsRequired },
                 requiredImageIdsByChat = byId.filterValues { it.imageIdsRequired.isNotEmpty() }
                     .mapValues { it.value.imageIdsRequired },
-                snapshotImageRefs = chats.flatMap { it.snapshotImageRefs }.distinct()
+                snapshotImageRefs = chats.flatMap { it.snapshotImageRefs }.distinct(),
+                folders = definitions
             )
         )
     }
@@ -194,7 +209,8 @@ internal object ChatsArtifactScanner {
         index: Int,
         format: String,
         byId: MutableMap<String, ChatState>,
-        sourceReferencedFolderIds: MutableSet<String>
+        sourceReferencedFolderIds: MutableSet<String>,
+        sink: Sink?
     ) {
         if (reader.peek() != JsonToken.BEGIN_OBJECT) {
             throw Stop(Result.Rejected(Reason.MALFORMED, "entry $index is not an object"))
@@ -220,6 +236,7 @@ internal object ChatsArtifactScanner {
                 header.put(name, orgValue(JsonParser.parseReader(reader)) ?: JSONObject.NULL)
                 continue
             }
+            if (sink != null) require(!messagesSeen)
             messagesSeen = true
             if (reader.peek() != JsonToken.BEGIN_ARRAY) {
                 messagesMalformed = true
@@ -249,6 +266,7 @@ internal object ChatsArtifactScanner {
                 if (messageCount > 0) digest.update(','.code.toByte())
                 digest.update((message?.toString() ?: element.toString()).toByteArray(Charsets.UTF_8))
                 if (message != null) {
+                    sink?.message(index, message)
                     lastMessageTime = maxOf(
                         lastMessageTime,
                         ChatMergePlanner.timestamp(message.opt(ChatMergePlanner.MESSAGE_MODIFIED_AT_KEY)) ?: 0L,
@@ -310,6 +328,7 @@ internal object ChatsArtifactScanner {
         val previous = byId[chatId]
         if (previous == null) {
             byId[chatId] = state
+            sink?.selected(index, identity, settings, messageCount, state.digest)
             return
         }
         // Legacy chat-list rows can alias one immutable chat ID; consolidate
@@ -322,7 +341,10 @@ internal object ChatsArtifactScanner {
                 )
             )
         }
-        if (state.lastChanged > previous.lastChanged) byId[chatId] = state
+        if (state.lastChanged > previous.lastChanged) {
+            byId[chatId] = state
+            sink?.selected(index, identity, settings, messageCount, state.digest)
+        }
     }
 
     /** Hash and size of each live PDF in an includes value. */
