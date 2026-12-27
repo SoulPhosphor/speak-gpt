@@ -21,6 +21,8 @@ import com.google.gson.Gson
 import com.google.gson.JsonElement
 import com.google.gson.JsonPrimitive
 import java.io.StringReader
+import java.io.OutputStream
+import java.security.DigestOutputStream
 import java.security.MessageDigest
 import org.teslasoft.assistant.preferences.ChatPreferences
 import org.teslasoft.assistant.preferences.ChatStorageHealth
@@ -142,8 +144,23 @@ class LegacyChatSource(context: Context, private val isolatedReads: Boolean = fa
         val raw = readRaw(historyFile(chatId), HISTORY_KEY) as? Raw.Value ?: return null
         // A stored history the reader would not deliver gets no token.
         if (StreamingJson.countObjectList(StringReader(raw.json)) == StreamingJson.INVALID) return null
-        val digest = MessageDigest.getInstance("SHA-256").digest(raw.json.toByteArray(Charsets.UTF_8))
-        return TOKEN_PREFIX + digest.joinToString("") { "%02x".format(it) }
+        // Missing and explicitly saved [] are different storage states. Stream
+        // UTF-8 through the encoder so hashing never allocates a second history.
+        if (!raw.keyPresent) return TOKEN_PREFIX + "missing"
+        val digest = MessageDigest.getInstance("SHA-256")
+        val sink = object : OutputStream() {
+            override fun write(b: Int) = Unit
+            override fun write(bytes: ByteArray, off: Int, len: Int) = Unit
+        }
+        DigestOutputStream(sink, digest).writer(Charsets.UTF_8).use { writer ->
+            var start = 0
+            while (start < raw.json.length) {
+                val size = minOf(8192, raw.json.length - start)
+                writer.write(raw.json, start, size)
+                start += size
+            }
+        }
+        return TOKEN_PREFIX + digest.digest().joinToString("") { "%02x".format(it) }
     }
 
     /**
@@ -173,16 +190,16 @@ class LegacyChatSource(context: Context, private val isolatedReads: Boolean = fa
     /** Every value in [file] except [skipKey], with its stored type. */
     private fun readValues(file: String, skipKey: String): ChatSource.ValuesRead {
         val all = try {
-            val prefs = SecurePrefs.get(app, file)
-            if (SecurePrefs.isLockedName(file)) {
-                return ChatSource.ValuesRead(ReadState.LOCKED, emptyMap())
-            }
-            // Decrypts every value, including the skipped one; there is no way
-            // to list an encrypted file's keys without it.
-            prefs.all
+            // all decrypts the history too. Keep cold files out of both caches
+            // just as readHistory does, including when only metadata is needed.
+            fun values(prefs: android.content.SharedPreferences): Map<String, *>? =
+                if (SecurePrefs.isLockedName(file)) null else prefs.all
+            if (isolatedReads && skipKey == HISTORY_KEY) SecurePrefs.readForCapture(app, file, ::values)
+            else values(SecurePrefs.get(app, file))
         } catch (_: Exception) {
             return ChatSource.ValuesRead(ReadState.FAILED, emptyMap())
         }
+        if (all == null) return ChatSource.ValuesRead(ReadState.LOCKED, emptyMap())
         val values = LinkedHashMap<String, Any>()
         for ((key, value) in all) {
             if (key != skipKey && value != null) values[key] = value

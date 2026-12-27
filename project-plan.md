@@ -84,7 +84,7 @@ The long recording comparison remains unverified on a phone. Punctuation work me
 
 ### Very Large Posts and Chat Storage
 
-**Resume at C · Storage Integration** when storage work continues. The first client recovery issue remains separate.
+**C · Storage Integration** is in progress. Keep encrypted preferences authoritative. The first client recovery issue remains separate.
 
 | Step | Work | Implementation | Verification and Remaining Work |
 | --- | --- | --- | --- |
@@ -92,7 +92,11 @@ The long recording comparison remains unverified on a phone. Punctuation work me
 | B1 | Database Restore Foundations | **Implemented** | [#373](https://github.com/SoulPhosphor/speak-gpt/pull/373) · Staged restore checks passed. |
 | B2 | Database Restoration and Repair | **Implemented** | [#374](https://github.com/SoulPhosphor/speak-gpt/pull/374) · Database recovery checks passed. |
 | B3 | Existing Storage Recovery | **Implemented** | [#375](https://github.com/SoulPhosphor/speak-gpt/pull/375) · Large restore rehearsal passed. Phone recovery check remains open. |
-| C | **Storage Integration** | **Pending · Next** | Use the existing database and restore code. Connect the remaining readers and writers, finish resumable migration and complete readable chat export. Memory export already streams. Verify exact copies, resume and rollback with activation off. |
+| C1 | Storage Foundations | **In Review** | Isolate metadata reads, distinguish unsaved histories, verify row consistency and read large document state. [Audit and checks](tests/2026-12-27-Large-Posts-and-Backup-Recovery.md#storage-integration) |
+| C2 | Staging and Verification | **Pending C1** | Separate and reconstruct attachment text, stream exact comparisons and resume one conversation at a time. Preserve distinct IDs and damaged originals. |
+| C3 | Storage Compatibility | **Pending C2** | Route foreground, background, recovery and backup access by authority. Verify both stores, including pending chats and repaired histories. |
+| C4 | Migration and Recovery | **Pending C3** | Gate writers and startup, show progress, recheck sources and publish through the existing journal. Test interruption and rollback with activation off. |
+| C5 | Readable Export | **Pending C3** | Stream text, versioned JSON and memory history from either source. Verify incremental selection and document the viewer format. |
 | D | Verification and Activation | **Pending** | Rehearse migration, backup, restore and rollback end to end. Retain originals. Keep activation off until readiness checks, a phone recovery backup and separate approval are complete. |
 | E | Open and Send Without Loading the Entire Chat | **Partially Implemented** | Database paging and message updates are implemented. Use them in the chat screen and send path. Verify scrolling, jumps and sending in long chats. |
 | F | Limit History Reads in Search, Lists and Summaries | **Partially Implemented** | Search revision tracking is implemented. Replace remaining full history reads with smaller batches. Verify matching results. |

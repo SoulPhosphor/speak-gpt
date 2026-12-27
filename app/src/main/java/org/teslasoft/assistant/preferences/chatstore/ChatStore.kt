@@ -161,8 +161,7 @@ class ChatStore private constructor(
     /* ------------------------------ meta ------------------------------ */
 
     fun getMeta(key: String): String? =
-        readableDatabase.rawQuery("SELECT value FROM meta WHERE key = ?", arrayOf(key))
-            .use { if (it.moveToFirst()) it.getString(0) else null }
+        readValue("meta", "value", key)
 
     fun setMeta(key: String, value: String) = putMeta(writableDatabase, key, value)
 
@@ -290,8 +289,35 @@ class ChatStore private constructor(
     }
 
     fun getListState(key: String): String? =
-        readableDatabase.rawQuery("SELECT value_json FROM list_state WHERE key = ?", arrayOf(key))
-            .use { if (it.moveToFirst()) it.getString(0) else null }
+        readValue("list_state", "value_json", key)
+
+    // A restored editable document (including its versions) or a settings
+    // sidecar can exceed Android's cursor window. Page the SQL result, keeping
+    // the existing v1 representation. SQLite substr counts Unicode code points.
+    private fun readValue(table: String, column: String, key: String): String? {
+        val db = readableDatabase
+        val first = db.rawQuery(
+            "SELECT substr($column, 1, $PART_CHARS) FROM $table WHERE key = ?", arrayOf(key)
+        ).use { if (it.moveToFirst()) it.getString(0) else return null }
+        if (first.length < PART_CHARS) return first
+        // Re-read from the start under a transaction so a concurrent update
+        // cannot splice the first chunk of one version onto a later version.
+        return inTransaction { locked ->
+            val result = StringBuilder()
+            var offset = 1
+            while (true) {
+                val part = locked.rawQuery(
+                    "SELECT substr($column, ?, $PART_CHARS) FROM $table WHERE key = ?",
+                    arrayOf(offset.toString(), key)
+                ).use { if (it.moveToFirst()) it.getString(0) else return@inTransaction null }
+                result.append(part)
+                val size = part.codePointCount(0, part.length)
+                if (size < PART_CHARS) break
+                offset += size
+            }
+            result.toString()
+        }
+    }
 
     fun listStateKeys(): List<String> =
         readableDatabase.rawQuery("SELECT key FROM list_state ORDER BY key", null).use { c ->
@@ -610,7 +636,7 @@ class ChatStore private constructor(
         if (anyChat && listSaved == null) return false
         // Foreign keys cannot see a missing child row, so check that every
         // message is stored exactly one way and every split value is whole.
-        if (SPLIT_CONSISTENCY_CHECKS.any { sql -> db.rawQuery(sql, null).use { it.moveToFirst() } }) return false
+        if (ROW_CONSISTENCY_CHECKS.any { sql -> db.rawQuery(sql, null).use { it.moveToFirst() } }) return false
         if (!allChatIdsMatchTheirRows(db)) return false
         return allPayloadsReadable(db)
     }
@@ -829,7 +855,11 @@ class ChatStore private constructor(
             "chat_id, list_order, list_row_json, prefs_json, readable, revision, history_saved"
 
         /** Each query returns a row only when stored data is inconsistent. */
-        private val SPLIT_CONSISTENCY_CHECKS = listOf(
+        private val ROW_CONSISTENCY_CHECKS = listOf(
+            "SELECT 1 FROM chats WHERE readable NOT IN (0,1) OR history_saved NOT IN (0,1) " +
+                "OR revision <= 0 LIMIT 1",
+            "SELECT 1 FROM messages m JOIN chats c ON c.chat_id = m.chat_id " +
+                "WHERE c.readable = 0 OR c.history_saved = 0 OR m.seq < 0 OR m.is_bot NOT IN (0,1) LIMIT 1",
             // Inline payload that also has parts.
             "SELECT 1 FROM messages m WHERE m.payload_json IS NOT NULL AND EXISTS " +
                 "(SELECT 1 FROM message_parts p WHERE p.message_row = m.row_id) LIMIT 1",

@@ -398,6 +398,31 @@ class ChatStorageFoundationsInstrumentedTest {
     }
 
     @Test
+    fun isolatedMetadataDoesNotRetainHistoriesAndTokensRespectPresenceAndUnicode() {
+        writeLegacy()
+        val source = LegacyChatSource(context, isolatedReads = true)
+        val missing = source.changeToken("fa3")
+        assertNotNull(missing)
+        assertTrue(SecurePrefs.get(context, "chat_fa3").edit().putString("chat", "[]").commit())
+        assertNotEquals(missing, source.changeToken("fa3"))
+
+        val prefix = "[{\"message\":\""
+        val json = prefix + "x".repeat(8191 - prefix.length) + "🌙" + "\"}]"
+        assertTrue(SecurePrefs.get(context, "chat_fa1").edit().putString("chat", json).commit())
+        SecurePrefs.invalidateCache(listOf("chat_fa1"))
+        val expected = java.security.MessageDigest.getInstance("SHA-256").digest(json.toByteArray())
+            .joinToString("") { "%02x".format(it) }
+        assertEquals("legacy:$expected", source.changeToken("fa1"))
+        val values = source.readChatValues("fa1")
+        assertEquals(ReadState.OK, values.state)
+        assertEquals(setOf("x", "y"), values.values["tags"])
+        assertFalse(values.values.containsKey("chat"))
+        val cache = SecurePrefs::class.java.getDeclaredField("cache").apply { isAccessible = true }
+            .get(SecurePrefs) as Map<*, *>
+        assertFalse(synchronized(SecurePrefs) { cache.containsKey("chat_fa1") })
+    }
+
+    @Test
     fun damagedLegacyHistory_isReportedThroughTheAppsOwnHandlingNeverAsEmpty() {
         writeLegacy()
         SecurePrefs.get(context, "chat_fa1").edit()

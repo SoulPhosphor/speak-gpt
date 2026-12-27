@@ -487,6 +487,37 @@ class ChatStoreInstrumentedTest {
         }
     }
 
+    @Test
+    fun largeDocumentVersionsAndSettingsSurviveCursorBoundariesAndReopen() {
+        val name = "chat-store-test-${System.nanoTime()}.db"
+        val store = open(name)
+        val book = ("🌙" + "界".repeat(ChatStore.PART_CHARS - 1)).repeat(7) + "end"
+        val versions = checkNotNull(TypedValueCodec.encodeValue(book))
+        val settings = checkNotNull(TypedValueCodec.encodeMap(mapOf("notes" to book)))
+        store.inTransaction {
+            store.putListState("versions", versions)
+            store.setMeta("settings.a", settings)
+            assertEquals(versions, store.getListState("versions"))
+        }
+        store.close()
+        val reopened = open(name)
+        assertEquals(book, TypedValueCodec.decodeValue(checkNotNull(reopened.getListState("versions"))))
+        assertEquals(settings, reopened.getMeta("settings.a"))
+        assertTrue(reopened.integrityOk())
+    }
+
+    @Test
+    fun integrityRejectsMessagesHiddenByHistoryFlags() {
+        val store = open()
+        store.putChat(chat("a"))
+        store.appendMessage("a", row("preserve me"))
+        assertTrue(store.integrityOk())
+        store.writableDatabase.execSQL("UPDATE chats SET history_saved = 0")
+        assertFalse(store.integrityOk())
+        store.writableDatabase.execSQL("UPDATE chats SET history_saved = 1, readable = 0")
+        assertFalse(store.integrityOk())
+    }
+
     private fun includePartCount(store: ChatStore): Int =
         store.readableDatabase.rawQuery("SELECT COUNT(*) FROM include_text_parts", null)
             .use { it.moveToFirst(); it.getInt(0) }
