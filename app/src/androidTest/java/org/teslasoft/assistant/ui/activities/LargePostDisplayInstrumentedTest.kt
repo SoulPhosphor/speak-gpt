@@ -654,13 +654,14 @@ class LargePostDisplayInstrumentedTest {
                     val expected = List(count) { "print(\"你好 🌙 $count/$it\")\n# مرحبا" }
                     val source = "**Examples**\n\n" + expected.joinToString("\n\n") { "```python\n$it\n```" }
                     // Copy exactly the rendered range, including Markwon's padding, as before P4.
-                    val reference = ChatMarkdownRenderer.builder(activity, body.textSize).build()
-                        .toMarkdown(ChatMarkdownRenderer.prepare(source))
+                    ChatMarkdownRenderer.builder(activity, body.textSize).build()
+                        .setMarkdown(body, ChatMarkdownRenderer.prepare(source))
+                    val reference = body.text as Spanned
                     val original = reference.getSpans(0, reference.length, CodeBlockSpan::class.java)
                         .sortedBy { reference.getSpanStart(it) }
                     val text = bind(source)
                     val display = text.toString()
-                    assertEquals(reference.toString(), visible(display).replace("\uFFFC\n", ""))
+                    assertEquals(visible(reference), visible(display).replace("\uFFFC\n", ""))
                     val blocks = text.getSpans(0, text.length, CodeBlockSpan::class.java)
                         .sortedBy { text.getSpanStart(it) }
                     assertEquals(count, blocks.size)
@@ -671,8 +672,8 @@ class LargePostDisplayInstrumentedTest {
                         assertEquals("\uFFFC\n", text.subSequence(start, start + 2).toString())
                         val before = reference.toString().substring(reference.getSpanStart(original[index]),
                             reference.getSpanEnd(original[index]))
-                        assertTrue(before.contains(expected[index]))
-                        assertEquals(before, visible(display.substring(start + 2, end)))
+                        assertTrue(visible(before).contains(expected[index]))
+                        assertEquals(visible(before), visible(display.substring(start + 2, end)))
                         val action = text.getSpans(start, start + 1, CopyCodeSpan::class.java).single()
                         assertEquals(before.trim('\n'), action.code)
                         assertEquals(start, text.getSpanStart(action))

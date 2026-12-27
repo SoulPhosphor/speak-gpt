@@ -44,6 +44,7 @@ import android.util.DisplayMetrics
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.LayoutInflater
+import android.text.Spanned
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
@@ -3295,8 +3296,13 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
             if (chatMessage["isBot"] == true) {
                 val markwon = ChatMarkdownRenderer.builder(context, message.textSize).build()
                 val pre = ChatMarkdownRenderer.prepare(src)
-                val rendered = markwon.toMarkdown(pre)
-                markwon.setParsedMarkdown(message, withCodeBlockControls(message, rendered))
+                markwon.setMarkdown(message, pre)
+                // Copy from the same portrait-aware text as before, including bidi boundaries.
+                val rendered = message.text as? Spanned
+                if (rendered != null) {
+                    val decorated = withCodeBlockControls(message, rendered)
+                    if (decorated !== rendered) message.text = decorated
+                }
             } else {
                 message.text = src
             }
