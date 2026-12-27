@@ -10,10 +10,11 @@ package org.teslasoft.assistant.preferences.damaged
 import android.content.Context
 import org.teslasoft.assistant.preferences.ChatPreferences
 import org.teslasoft.assistant.preferences.ChatStorageHealth
-import org.teslasoft.assistant.preferences.backup.portable.PortableChatRestorePlan
+import org.teslasoft.assistant.preferences.backup.portable.LegacyRestorePlans
+import org.teslasoft.assistant.preferences.backup.portable.PdfAttachmentPortableBackup
+import org.teslasoft.assistant.preferences.backup.portable.historyJson
 import org.teslasoft.assistant.preferences.backup.portable.PortablePackage
 import org.teslasoft.assistant.preferences.backup.portable.PortablePackageFormat
-import org.teslasoft.assistant.preferences.backup.portable.PortableRecoveryLimits
 import java.io.File
 
 /**
@@ -26,7 +27,8 @@ object DamagedChatBackupReader {
 
     data class BackupChat(
         val chatId: String,
-        val messages: List<HashMap<String, Any>>,
+        internal val source: File,
+        internal val digest: String,
         val lastActivity: Long?
     )
 
@@ -44,7 +46,7 @@ object DamagedChatBackupReader {
 
     /** Decodes [packageFile] (with [password], or the recovery [secret]; an
      *  unprotected backup takes an empty secret) into [stagingDir]. */
-    fun read(packageFile: File, stagingDir: File, secret: ByteArray?, password: CharArray?): Read {
+    fun read(context: Context, packageFile: File, stagingDir: File, secret: ByteArray?, password: CharArray?): Read {
         val decoded = if (password != null) {
             PortablePackage.decodeWithPassword(packageFile, password, stagingDir)
         } else {
@@ -63,24 +65,36 @@ object DamagedChatBackupReader {
         }
         val artifact = validated.artifacts.firstOrNull { it.type == PortablePackage.TYPE_CHATS_JSON }
             ?: return Read.Ok(emptyMap())
-        // This reader holds the chats artifact whole (until plan stage 4).
-        if (artifact.stagedFile.length() > PortableRecoveryLimits.WHOLE_READ_RESTORE_CHATS_JSON_BYTES) {
-            return Read.Failed(PortablePackageFormat.RestoreError.TOO_LARGE)
-        }
-        val plan = try {
-            PortableChatRestorePlan.parse(artifact.stagedFile.readText())
+        return try {
+            val source = artifact.stagedFile
+            LegacyRestorePlans(context).use { plans ->
+                val plan = plans.read(source)
+                val digest = PdfAttachmentPortableBackup.sha256(source)
+                Read.Ok(plan.chats.associate { chat ->
+                    chat.chatId to BackupChat(chat.chatId, source, digest, chat.listRow["timestamp"]?.toLongOrNull())
+                })
+            }
         } catch (_: Exception) {
-            null
+            Read.Failed(PortablePackageFormat.RestoreError.DAMAGED_OR_ALTERED)
         }
-        if (plan !is PortableChatRestorePlan.Result.Ok) {
-            return Read.Failed(PortablePackageFormat.RestoreError.DAMAGED_OR_ALTERED)
+    }
+
+    /** Revalidate the exact file confirmed by the user. Only one selected
+     * history is decoded at a time, on the repair worker. */
+    internal fun replace(context: Context, backup: Map<String, BackupChat>, matches: Matches): DamagedChatRepair.Result {
+        val ids = matches.found.map { it.chatId }
+        return try {
+            val copy = backup.getValue(ids.first())
+            LegacyRestorePlans(context).use { plans ->
+                val chats = plans.read(copy.source).chats.associateBy { it.chatId }
+                check(PdfAttachmentPortableBackup.sha256(copy.source) == copy.digest && ids.all(chats::containsKey))
+                DamagedChatRepair.replaceSelected(context, ids) { id ->
+                    DamagedChatRepair.parseMessages(chats.getValue(id).historyJson())
+                }
+            }
+        } catch (_: Exception) {
+            DamagedChatRepair.Result(emptySet(), ids.toSet())
         }
-        val chats = LinkedHashMap<String, BackupChat>()
-        for (chat in plan.plan.chats) {
-            val messages = DamagedChatRepair.parseMessages(chat.messagesJson) ?: continue
-            chats[chat.chatId] = BackupChat(chat.chatId, messages, chat.listRow["timestamp"]?.toLongOrNull())
-        }
-        return Read.Ok(chats)
     }
 
     /** The damaged chats in the log that [backup] holds, and those it does not. */

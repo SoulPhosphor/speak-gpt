@@ -28,16 +28,18 @@ internal class ChatRestoreAssets(artifacts: List<PortablePackage.ValidatedArtifa
         }
     }
 
-    private fun publish(source: File, target: File, matches: (File) -> Boolean) {
-        if (target.exists()) {
-            check(target.isFile && matches(target) && DurableRecoveryFileOps.syncAttachmentPath(target))
-            return
+    companion object {
+        internal fun publish(source: File, target: File, matches: (File) -> Boolean) {
+            if (target.exists()) {
+                check(target.isFile && matches(target) && DurableRecoveryFileOps.syncAttachmentPath(target))
+                return
+            }
+            val temp = File.createTempFile("restoring-", ".tmp", target.parentFile)
+            try {
+                check(DurableRecoveryFileOps.copyAndSync(source, temp) && matches(temp))
+                Files.move(temp.toPath(), target.toPath())
+                check(matches(target) && DurableRecoveryFileOps.syncAttachmentPath(target))
+            } finally { temp.delete() }
         }
-        val temp = File.createTempFile("restoring-", ".tmp", target.parentFile)
-        try {
-            check(DurableRecoveryFileOps.copyAndSync(source, temp) && matches(temp))
-            Files.move(temp.toPath(), target.toPath())
-            check(matches(target) && DurableRecoveryFileOps.syncAttachmentPath(target))
-        } finally { temp.delete() }
     }
 }

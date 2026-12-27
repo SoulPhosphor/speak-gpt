@@ -346,7 +346,10 @@ run_class_attempt() {
     fi
   fi
 
-  timeout --kill-after=30 "$CLASS_TIMEOUT_SECONDS" \
+  local limit="$CLASS_TIMEOUT_SECONDS"
+  # The large recovery fixture now publishes and rolls back both storage formats.
+  if [ "$result_name" = LargeChatBackupInstrumentedTest ] && [ "$limit" = 1200 ]; then limit=2400; fi
+  timeout --kill-after=30 "$limit" \
     adb shell am instrument -w -r -e class "$class_name" "$TEST_RUNNER" \
     > "$output" 2>&1
   exit_code=$?

@@ -157,6 +157,29 @@ class ChatRestoreEngineTest {
         assertJournalCleared()
     }
 
+    @Test
+    fun lateWriteOrInsufficientSpaceLeavesLiveFilesAndRollbackMarkerIntact() {
+        val list = "enc.chat_list.xml"
+        fun archive(text: String) = buildArchive(emptyList(), mapOf(list to text.toByteArray()))
+        val baseline = archive("original")
+        val desired = archive("incoming")
+        val untouched = File(baseline.parentFile, ChatRestoreManager.UNTOUCHED).apply { writeText("1") }
+        val live = seedLive(list, "original")
+        assertFalse(ChatRestoreManager.restoreFromArchive(context, desired, baseline, false) { 0L }.ok)
+        assertEquals("original", live.readText())
+        assertTrue(untouched.isFile)
+        ChatRestoreManager.resumeIfPending(context)
+        assertJournalCleared()
+
+        live.writeText("newer")
+        assertFalse(ChatRestoreManager.restoreFromArchive(context, desired, baseline, false).ok)
+        assertEquals("newer", live.readText())
+        assertTrue(untouched.isFile)
+        ChatRestoreManager.resumeIfPending(context)
+        assertJournalCleared()
+        assertEquals("newer", live.readText())
+    }
+
     // ---- helpers ------------------------------------------------------------
 
     private fun seedLive(name: String, text: String): File =

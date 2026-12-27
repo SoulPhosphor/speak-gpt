@@ -103,18 +103,19 @@ object PdfAttachmentPortableBackup {
 
     fun requiredHashes(plan: PortableChatRestorePlan.Plan): Set<String> = buildSet {
         plan.chats.forEach { chat ->
-            includes(chat).forEach { include ->
-                if (include.hasLivePdfBytes()) include.pdfFileHash?.let(::add)
-            }
+            addAll(hashes(chat))
         }
     }
 
+    internal fun hashes(chat: ChatLogicalImportPlan.ChatPlan): List<String> =
+        ChatDatabaseMerge.pdfs(chat)?.map { it.hash }
+            ?: includes(chat).filter(ChatInclude::hasLivePdfBytes).map { checkNotNull(it.pdfFileHash) }
+
     fun includes(chat: ChatLogicalImportPlan.ChatPlan): List<ChatInclude> = buildList {
-        val messages = JSONArray(chat.messagesJson)
-        for (index in 0 until messages.length()) {
-            val message = messages.optJSONObject(index) ?: continue
-            addAll(ChatInclude.listFromJson(message.optString("includes")))
+        chat.visitMessages { message ->
+            addAll(ChatInclude.listFromJson(message.optString("includes")).filter(ChatInclude::hasLivePdfBytes))
             addAll(ResponseGroupAttachmentBackup.pdfIncludes(message))
+            true
         }
         chat.settings.firstOrNull { it.key == "pending_includes" }
             ?.value?.toString()?.let { addAll(ChatInclude.listFromJson(it)) }

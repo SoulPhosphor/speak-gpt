@@ -12,8 +12,14 @@ import android.content.SharedPreferences
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import com.google.gson.Gson
+import org.teslasoft.assistant.conversation.responsegroups.ResponseGroupCodec
+import org.teslasoft.assistant.conversation.responsegroups.ResponseGroupHistory
 import java.io.File
 import java.security.MessageDigest
+import java.security.DigestInputStream
+import org.teslasoft.assistant.preferences.ChatPreferences
+import org.teslasoft.assistant.preferences.backup.ChatRestorePlanner
+import org.teslasoft.assistant.preferences.backup.DurableRecoveryFileOps
 import java.util.UUID
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -50,7 +56,8 @@ object ConvertedChatRecoveryArchive {
         val app = context.applicationContext
         val prefix = "legacy_conversion_${UUID.randomUUID()}_"
         val temporaryNames = ArrayList<String>()
-        val files = LinkedHashMap<String, File>()
+        val hashes = JSONObject()
+        var stream: ZipOutputStream? = null
 
         // EncryptedSharedPreferences binds encrypted keys to the supplied file
         // name. Supply the final name to the crypto layer while redirecting the
@@ -71,6 +78,8 @@ object ConvertedChatRecoveryArchive {
 
         try {
             if (output.exists() && !output.delete()) return false
+            val zip = ZipOutputStream(output.outputStream().buffered())
+            stream = zip
             val masterKey = MasterKey.Builder(app)
                 .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
                 .build()
@@ -93,7 +102,10 @@ object ConvertedChatRecoveryArchive {
                 check(physical.exists() && physical.length() > 0L) {
                     "temporary encrypted preference was not written"
                 }
-                files["$finalName.xml"] = physical
+                append(zip, hashes, "$finalName.xml", physical)
+                // Android caches the full encrypted XML until deleteSharedPreferences.
+                check(app.deleteSharedPreferences(temporaryName))
+                temporaryNames.remove(temporaryName)
             }
 
             val listName = "enc.chat_list"
@@ -141,15 +153,20 @@ object ConvertedChatRecoveryArchive {
                 // so it stays never-saved rather than becoming empty.
                 if (chat.historySaved) {
                     val historyName = "enc.chat_${chat.chatId}"
+                    val historyJson = chat.historyJson()
                     val historyPreferences = encrypted(historyName)
-                    val historyEditor = historyPreferences.edit().putString("chat", chat.messagesJson)
-                    val historyType = object : com.google.gson.reflect.TypeToken<List<HashMap<String, Any>>>() {}.type
-                    val historyRows: List<HashMap<String, Any>> = Gson().fromJson(chat.messagesJson, historyType)
-                    org.teslasoft.assistant.conversation.responsegroups.ResponseGroupHistory.fingerprint(historyRows)?.let {
-                        historyEditor.putString("response_group_fingerprint", it)
+                    val historyEditor = historyPreferences.edit().putString("chat", historyJson)
+                    // The staged writer emits normalized JSONObject keys.
+                    // Ordinary histories need no second, parsed copy.
+                    if (chat.storedHistory == null || ResponseGroupCodec.KEY in historyJson) {
+                        val historyType = object : com.google.gson.reflect.TypeToken<List<HashMap<String, Any>>>() {}.type
+                        val rowsWithGroups: List<HashMap<String, Any>> = Gson().fromJson(historyJson, historyType)
+                        ResponseGroupHistory.fingerprint(rowsWithGroups)?.let {
+                            historyEditor.putString("response_group_fingerprint", it)
+                        }
                     }
                     check(historyEditor.commit()) { "chat history write failed" }
-                    check(historyPreferences.getString("chat", null) == chat.messagesJson) {
+                    check(historyPreferences.getString("chat", null) == historyJson) {
                         "chat history verification failed"
                     }
                     retain(historyName)
@@ -166,7 +183,10 @@ object ConvertedChatRecoveryArchive {
                 retain(settingsName)
             }
 
-            writeZip(output, chats, files)
+            finish(zip, hashes, chats.map { it.chatId })
+            zip.close()
+            stream = null
+            check(DurableRecoveryFileOps.syncFile(output))
             if (!ChatRestoreManager.archivePassesValidation(output)) {
                 output.delete()
                 return false
@@ -176,6 +196,7 @@ object ConvertedChatRecoveryArchive {
             runCatching { output.delete() }
             return false
         } finally {
+            runCatching { stream?.close() }
             for (name in temporaryNames) {
                 runCatching { app.deleteSharedPreferences(name) }
             }
@@ -211,42 +232,44 @@ object ConvertedChatRecoveryArchive {
         entry.key to value
     }
 
-    private fun writeZip(
-        output: File,
-        chatsToWrite: List<ChatLogicalImportPlan.ChatPlan>,
-        files: Map<String, File>
-    ) {
-        val hashes = JSONObject()
-        ZipOutputStream(output.outputStream().buffered()).use { zip ->
-            for ((entryName, source) in files) {
-                val bytes = source.readBytes()
-                zip.putNextEntry(ZipEntry(entryName))
-                zip.write(bytes)
-                zip.closeEntry()
-                hashes.put(entryName, sha256Hex(bytes))
+    /** Preserve ciphertext, including private values outside the portable schema. */
+    internal fun snapshot(context: Context, plan: PortableChatRestorePlan.Plan, output: File): Boolean =
+        synchronized(ChatPreferences.CHAT_LIST_LOCK) {
+            val dir = File(context.dataDir, "shared_prefs")
+            val files = checkNotNull(dir.listFiles())
+            check(files.none { it.name.endsWith(".bak") &&
+                ChatRestorePlanner.isChatStorageFileName(it.name.removeSuffix(".bak")) })
+            val hashes = JSONObject()
+            val ids = plan.chats.mapTo(linkedSetOf()) { it.chatId }
+            ZipOutputStream(output.outputStream().buffered()).use { zip ->
+                for (file in files.filter { ChatRestorePlanner.isChatStorageFileName(it.name) }) {
+                    append(zip, hashes, file.name, file)
+                }
+                ids.addAll(ChatRestorePlanner.restoredChatIds(hashes.keys().asSequence().toList()))
+                finish(zip, hashes, ids)
             }
-
-            val chats = JSONArray()
-            for (chat in chatsToWrite) {
-                chats.put(
-                    JSONObject()
-                        .put("chat_id", chat.chatId)
-                        .put("available", true)
-                )
-            }
-            val manifest = JSONObject()
-                .put("manifest_version", ChatSnapshotManifest.MANIFEST_VERSION)
-                .put("complete", true)
-                .put("chats", chats)
-                .put("file_hashes", hashes)
-            zip.putNextEntry(ZipEntry("manifest.json"))
-            zip.write(manifest.toString().toByteArray(Charsets.UTF_8))
-            zip.closeEntry()
+            DurableRecoveryFileOps.syncFile(output) && ChatRestoreManager.archivePassesValidation(output)
         }
+
+    private fun append(zip: ZipOutputStream, hashes: JSONObject, name: String, source: File) {
+        check(!hashes.has(name))
+        val digest = MessageDigest.getInstance("SHA-256")
+        zip.putNextEntry(ZipEntry(name))
+        DigestInputStream(source.inputStream(), digest).use { it.copyTo(zip) }
+        zip.closeEntry()
+        hashes.put(name, digest.digest().joinToString("") { "%02x".format(it) })
     }
 
-    private fun sha256Hex(bytes: ByteArray): String =
-        MessageDigest.getInstance("SHA-256")
-            .digest(bytes)
-            .joinToString("") { "%02x".format(it) }
+    private fun finish(zip: ZipOutputStream, hashes: JSONObject, ids: Collection<String>) {
+        val chats = JSONArray()
+        for (id in ids) chats.put(JSONObject().put("chat_id", id).put("available", true))
+        val manifest = JSONObject()
+            .put("manifest_version", ChatSnapshotManifest.MANIFEST_VERSION)
+            .put("complete", true)
+            .put("chats", chats)
+            .put("file_hashes", hashes)
+        zip.putNextEntry(ZipEntry("manifest.json"))
+        zip.write(manifest.toString().toByteArray(Charsets.UTF_8))
+        zip.closeEntry()
+    }
 }

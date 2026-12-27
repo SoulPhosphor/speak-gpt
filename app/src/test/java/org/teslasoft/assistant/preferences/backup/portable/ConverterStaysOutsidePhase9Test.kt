@@ -78,10 +78,16 @@ class ConverterStaysOutsidePhase9Test {
     fun conversionValidatesThenWritesOnlyTheRequestedOutput() {
         val conversion = source("preferences/backup/portable/LegacyChatConversion.kt")
         val body = conversion.substringAfter("fun convert(")
-        val parsed = body.indexOf("ChatLogicalImportPlan.parse(json)")
+        val parsed = body.indexOf("stages.read(chats.stagedFile)")
+        val converted = body.indexOf("ChatLogicalImportPlan.convert(")
+        assertFalse(body.contains("stagedFile.readText("))
+        assertTrue(body.contains("LegacyRestorePlans(context).use"))
+        assertTrue(body.contains("source.sourceFormat != ChatLogicalImportPlan.SUPPORTED_FORMAT"))
         val written = body.indexOf("ConvertedChatRecoveryArchive.write")
         assertTrue(parsed >= 0)
-        assertTrue(written > parsed)
+        assertTrue(converted > parsed)
+        assertTrue(written > converted)
+        assertTrue(body.contains("ConvertedChatRecoveryArchive.write(context, plan, outputFile)"))
         assertFalse(body.contains("SecurePrefs"))
         assertFalse(body.contains("ChatPreferences"))
     }

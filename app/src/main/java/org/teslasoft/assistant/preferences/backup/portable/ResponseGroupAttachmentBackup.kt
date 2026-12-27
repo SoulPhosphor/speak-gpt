@@ -3,7 +3,6 @@ package org.teslasoft.assistant.preferences.backup.portable
 import android.content.Context
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
-import org.json.JSONArray
 import org.json.JSONObject
 import org.teslasoft.assistant.conversation.responsegroups.ResponseAttachment
 import org.teslasoft.assistant.conversation.responsegroups.ResponseGroupAttachments
@@ -33,9 +32,11 @@ object ResponseGroupAttachmentBackup {
     }
 
     fun imageRefs(plan: PortableChatRestorePlan.Plan): List<Pair<String, ResponseAttachment>> = plan.chats.flatMap { chat ->
-        val rows = JSONArray(chat.messagesJson)
-        (0 until rows.length()).flatMap { i ->
-            rows.optJSONObject(i)?.let(::attachments).orEmpty().filter { it.store == "image" }.map { chat.chatId to it }
+        ChatDatabaseMerge.images(chat)?.map { chat.chatId to it.attachment } ?: buildList {
+            chat.visitMessages { message ->
+                for (item in attachments(message)) if (item.store == "image") add(chat.chatId to item)
+                true
+            }
         }
     }
 
@@ -67,24 +68,19 @@ object ResponseGroupAttachmentBackup {
             val file = supplied[ref.fileName] ?: local[ref.fileName] ?: error("snapshot_image_missing")
             require(matches(file, ref)) { "snapshot_image_identity" }
             val destination = File(File(staging, safe(chat)).apply { mkdirs() }, ref.fileName)
-            file.copyTo(destination, overwrite = false)
+            check(org.teslasoft.assistant.preferences.backup.DurableRecoveryFileOps.copyAndSync(file, destination))
+            require(matches(destination, ref))
         }
         true
     } catch (_: Exception) { false }
 
     fun installImages(context: Context, staging: File): Boolean = try {
-        staging.listFiles().orEmpty().filter(File::isDirectory).forEach { chat ->
-            chat.listFiles().orEmpty().forEach { file ->
+        if (staging.exists()) checkNotNull(staging.listFiles()).filter(File::isDirectory).forEach { chat ->
+            checkNotNull(chat.listFiles()).forEach { file ->
                 val destination = File(ImageImporter.chatImagesDir(context, chat.name), file.name)
-                if (destination.exists()) require(digest(destination) == digest(file))
-                else {
-                    val temporary = File.createTempFile("snapshot-", ".tmp", destination.parentFile)
-                    try {
-                        file.copyTo(temporary, overwrite = true)
-                        require(digest(temporary) == digest(file))
-                        require(temporary.renameTo(destination))
-                    } finally { temporary.delete() }
-                }
+                val hash = file.name.substringBeforeLast('.')
+                require(digest(file) == hash)
+                ChatRestoreAssets.publish(file, destination) { digest(it) == hash }
             }
         }
         true

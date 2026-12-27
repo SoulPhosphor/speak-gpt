@@ -2,6 +2,7 @@ package org.teslasoft.assistant.preferences.backup.portable
 
 import android.content.Context
 import java.io.File
+import java.io.InputStream
 import java.security.DigestInputStream
 import java.security.MessageDigest
 import java.util.UUID
@@ -17,11 +18,15 @@ import org.teslasoft.assistant.preferences.documents.LocalDocuments
  * No storage authority, production key or live chat file is changed here.
  */
 internal object ChatDatabaseRestoreStage {
+    class Rejected(val reason: PortableChatRestorePlan.Reason) : Exception()
+
     private data class Selection(val index: Int, val saved: Boolean)
 
     // Settings belong to settings.<id>, never to chat history preferences.
     // Keep them encrypted beside the chat stage until both can be committed together.
     class Prepared(val chats: StagedChatDatabase, internal val settings: StagedChatDatabase) {
+        internal var format = ChatLogicalSerializer.FORMAT_V3
+        internal var duplicateRows = 0
         internal var pdfs = emptyList<ChatsArtifactScanner.PdfRef>()
         internal var images = emptyList<ChatsArtifactScanner.SnapshotImageRef>()
         val store: ChatStore get() = chats.store
@@ -40,12 +45,15 @@ internal object ChatDatabaseRestoreStage {
         }
     }
 
-    fun build(context: Context, artifact: File, key: ByteArray): Prepared {
+    fun build(context: Context, artifact: File, key: ByteArray): Prepared =
+        build(context, key) { artifact.inputStream() }
+
+    fun build(context: Context, key: ByteArray, open: () -> InputStream): Prepared {
         require(key.isNotEmpty())
         // Validate before writing. Headers (including history_saved) may follow messages.
         // Keep just the winning row index for each identity, in original list order.
         val winners = linkedMapOf<String, Selection>()
-        val sourceHash = scan(artifact, object : ChatsArtifactScanner.Sink {
+        val sourceHash = scan(open(), object : ChatsArtifactScanner.Sink {
             override fun selected(index: Int, identity: PortableChatRestorePlan.IdentityResult.Ok,
                                   settings: List<ChatLogicalImportPlan.SettingEntry>, count: Int, digest: String) {
                 require(identity.historySaved || count == 0)
@@ -68,7 +76,7 @@ internal object ChatDatabaseRestoreStage {
                     store.putChat(ChatStore.StoredChat(id, order.toLong(), JSONObject().put("id", id).toString(),
                         "{}", true, 0L, selection.saved))
                 }
-                val (readHash, summary) = scan(artifact, object : ChatsArtifactScanner.Sink {
+                val (readHash, summary) = scan(open(), object : ChatsArtifactScanner.Sink {
                     override fun message(index: Int, message: JSONObject) {
                         val id = byIndex[index] ?: return
                         val messageId = if (message.isNull("message_id")) null else message.getString("message_id")
@@ -101,6 +109,8 @@ internal object ChatDatabaseRestoreStage {
                     }
                 })
                 check(sourceHash.contentEquals(readHash))
+                prepared.format = summary.format
+                prepared.duplicateRows = summary.duplicateRows
                 prepared.pdfs = summary.pdfRefs
                 prepared.images = summary.snapshotImageRefs
                 val folders = summary.folders.filter { it.id in retainedFolders }
@@ -121,11 +131,12 @@ internal object ChatDatabaseRestoreStage {
         check(TypedValueCodec.decodeValue(checkNotNull(store.getListState(key))) == value)
     }
 
-    private fun scan(file: File, sink: ChatsArtifactScanner.Sink): Pair<ByteArray, ChatsArtifactScanner.Summary> {
+    private fun scan(input: InputStream, sink: ChatsArtifactScanner.Sink): Pair<ByteArray, ChatsArtifactScanner.Summary> {
         val hash = MessageDigest.getInstance("SHA-256")
-        val result = DigestInputStream(file.inputStream(), hash).bufferedReader().use {
+        val result = DigestInputStream(input, hash).bufferedReader().use {
             ChatsArtifactScanner.scan(it, sink)
         }
+        if (result is ChatsArtifactScanner.Result.Rejected) throw Rejected(result.reason)
         check(result is ChatsArtifactScanner.Result.Ok)
         return hash.digest() to result.summary
     }

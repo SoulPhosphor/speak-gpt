@@ -334,7 +334,7 @@ class DamagedChatLogActivity : SettingsPageActivity() {
         val app = applicationContext
         Thread {
             val read = try {
-                DamagedChatBackupReader.read(packageFile, File(root, "decoded").apply { mkdirs() }, secret, password)
+                DamagedChatBackupReader.read(app, packageFile, File(root, "decoded").apply { mkdirs() }, secret, password)
             } finally {
                 secret?.fill(0)
                 password?.fill('\u0000')
@@ -407,10 +407,9 @@ class DamagedChatLogActivity : SettingsPageActivity() {
         }
         replace.setOnClickListener {
             dialog.dismiss()
-            val replacements = matches.found.mapNotNull { m -> backup[m.chatId]?.let { m.chatId to it.messages } }.toMap()
             val app = applicationContext
             Thread {
-                val result = DamagedChatRepair.replaceFromBackup(app, replacements)
+                val result = DamagedChatBackupReader.replace(app, backup, matches)
                 runOnUiThread {
                     endReplacement()
                     if (isFinishing || isDestroyed) return@runOnUiThread

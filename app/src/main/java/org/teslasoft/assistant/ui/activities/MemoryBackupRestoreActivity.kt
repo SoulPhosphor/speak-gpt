@@ -82,6 +82,7 @@ import org.teslasoft.assistant.preferences.backup.readable.ReadableChatBackup
 import org.teslasoft.assistant.preferences.backup.readable.ReadableBackupCategory
 import org.teslasoft.assistant.preferences.backup.readable.ReadableDataBackup
 import org.teslasoft.assistant.preferences.Logger
+import org.teslasoft.assistant.preferences.backup.portable.CHAT_PREVIEW_CHARACTER_LIMIT
 import org.teslasoft.assistant.preferences.backup.portable.ChatMergePlanner
 import org.teslasoft.assistant.preferences.backup.portable.ChatRestorePreferences
 import org.teslasoft.assistant.preferences.backup.portable.PackageCrypto
@@ -135,7 +136,6 @@ open class MemoryBackupRestoreActivity : SettingsPageActivity() {
         /** Intent extra: a BackupType key whose A1 repair dialog should open
          *  immediately (the A2 chat banner's Repair action lands here). */
         const val EXTRA_START_REPAIR_FOR = "startRepairFor"
-        private const val CHAT_PREVIEW_CHARACTER_LIMIT = 250_000
     }
 
     protected open val isBackupOptionsPage: Boolean = false

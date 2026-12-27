@@ -768,6 +768,7 @@ object UnifiedPortableRestoreCoordinator {
         if (!UnifiedPortableRestore.sourceGenerationsMatch(context, ready, transactionRoot) { mismatch = it }) {
             if (current.stalePlanRetries++ == 0) {
                 synchronized(lock) {
+                    ready.chatParticipant?.releaseStages()
                     current.ready = null
                     current.next = Next.PREFLIGHT
                     publishLocked(State.Progress(nextVersionLocked(), ProgressPhase.PREFLIGHT))
@@ -1003,6 +1004,7 @@ object UnifiedPortableRestoreCoordinator {
         wipe(current.unlock)
         current.unlock = null
         PortableStaging.delete(current.decodeRoot)
+        current.ready?.chatParticipant?.releaseStages()
         if (!keepTransactionForRecovery) current.transactionRoot?.deleteRecursively()
     }
 

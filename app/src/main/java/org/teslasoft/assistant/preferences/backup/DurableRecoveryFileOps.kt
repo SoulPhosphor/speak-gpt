@@ -8,6 +8,8 @@ import android.system.Os
 import android.system.OsConstants
 import java.io.File
 import java.io.FileOutputStream
+import java.nio.channels.FileChannel
+import java.nio.file.StandardOpenOption
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
@@ -116,20 +118,24 @@ internal object DurableRecoveryFileOps {
         return syncDirectory(owner) && syncDirectory(root) && syncDirectory(parent)
     }
 
-    private fun syncDirectory(directory: File): Boolean {
-        var descriptor: java.io.FileDescriptor? = null
+    fun syncDirectory(directory: File): Boolean {
+        if (!directory.isDirectory) return false
+        val descriptor = try {
+            Os.open(directory.path, OsConstants.O_RDONLY, 0)
+        } catch (_: Exception) {
+            null
+        }
+        // Host Android implementations can expose regular files through Os
+        // but require NIO to open directories. Both paths force metadata.
         return try {
-            descriptor = Os.open(
-                directory.path,
-                OsConstants.O_RDONLY,
-                0
-            )
-            Os.fsync(descriptor)
+            if (descriptor != null) {
+                try { Os.fsync(descriptor) } finally { Os.close(descriptor) }
+            } else {
+                FileChannel.open(directory.toPath(), StandardOpenOption.READ).use { it.force(true) }
+            }
             true
         } catch (_: Exception) {
             false
-        } finally {
-            descriptor?.let { runCatching { Os.close(it) } }
         }
     }
 }

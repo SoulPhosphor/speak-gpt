@@ -63,7 +63,7 @@ object PortableRecoverySemanticValidator {
         declaredCategories: Set<PortableRestoreCategory>? = null,
         explicitlyEmptyCategories: Set<PortableRestoreCategory> = emptySet()
     ): Result = try {
-        when (val checked = checkArtifacts(artifacts, forRestore = true)) {
+        when (val checked = checkArtifacts(artifacts)) {
             null -> {
                 val inventory = PortableRestoreInventory.from(
                     artifacts, declaredCategories, explicitlyEmptyCategories
@@ -95,7 +95,7 @@ object PortableRecoverySemanticValidator {
             return "an artifact of type ${it.type} is not a known restore artifact"
         }
         artifacts.firstOrNull {
-            !PortableRecoveryLimits.acceptsForRestore(it.entryName, it.type, it.stagedFile.length())
+            !PortableRecoveryLimits.accepts(it.entryName, it.type, it.stagedFile.length())
         }?.let {
             return "an artifact of type ${it.type} is larger than the size limit"
         }
@@ -109,8 +109,7 @@ object PortableRecoverySemanticValidator {
     }
 
     private fun checkArtifacts(
-        artifacts: List<PortablePackage.ValidatedArtifact>,
-        forRestore: Boolean = false
+        artifacts: List<PortablePackage.ValidatedArtifact>
     ): Result? {
         artifacts.forEach { artifact ->
             if (!artifact.stagedFile.isFile) {
@@ -120,11 +119,7 @@ object PortableRecoverySemanticValidator {
                 return Result.Invalid("an artifact of type ${artifact.type} is not a known backup artifact")
             }
             val size = artifact.stagedFile.length()
-            val fits = if (forRestore) {
-                PortableRecoveryLimits.acceptsForRestore(artifact.entryName, artifact.type, size)
-            } else {
-                PortableRecoveryLimits.accepts(artifact.entryName, artifact.type, size)
-            }
+            val fits = PortableRecoveryLimits.accepts(artifact.entryName, artifact.type, size)
             if (!fits) return Result.TooLarge
         }
         return null

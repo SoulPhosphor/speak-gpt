@@ -8,7 +8,7 @@ package org.teslasoft.assistant.preferences.backup.portable
 import android.content.Context
 import java.io.File
 import org.teslasoft.assistant.preferences.backup.ChatRestoreManager
-import org.teslasoft.assistant.preferences.includes.ChatInclude
+import org.teslasoft.assistant.preferences.backup.DurableRecoveryFileOps
 import org.teslasoft.assistant.preferences.includes.PdfAttachmentStore
 
 /** Chats adapter for the selected-category outer transaction. */
@@ -23,6 +23,15 @@ class ChatRestoreParticipant internal constructor(
     private val incomingPdfAssets: Map<String, File> = emptyMap(),
     private val incomingSnapshotImages: Map<String, File> = emptyMap()
 ) : SelectedCategoryRestoreTransaction.Participant {
+    internal var stages: LegacyRestorePlans? = null
+    private var expectedImages = emptySet<String>()
+    private var captured: PortableChatRestorePlan.Plan? = null
+
+    internal fun releaseStages() {
+        stages?.close()
+        stages = null
+    }
+
     private val app = context.applicationContext
     private var prepared: PortableChatRestoreCoordinator.Prepared? = null
 
@@ -80,30 +89,36 @@ class ChatRestoreParticipant internal constructor(
             return true
         }
         val source = incoming ?: return note.fail("no_backup_data")
-        if (!source.isFile || source.length() > PortableRecoveryLimits.WHOLE_READ_RESTORE_CHATS_JSON_BYTES) {
-            return note.fail("backup_data_missing_or_too_large")
-        }
-        val json = try { source.readText(Charsets.UTF_8) } catch (e: Exception) { return note.unexpected(e) }
-        return when (val result = PortableChatRestoreCoordinator.prepare(
-            app, json, mode, folderResolutions
-        )) {
-            is PortableChatRestoreCoordinator.PrepareResult.Ready -> {
-                prepared = result.prepared
-                mergeReport = result.prepared.mergeReport
-                true
+        releaseStages()
+        prepared = null
+        val plans = LegacyRestorePlans(app)
+        stages = plans
+        return try {
+            val backup = plans.read(source)
+            val current = plans.current(app.cacheDir)
+            captured = current
+            prepared = when (val result = PortableChatRestoreCoordinator.prepare(current, backup, mode, folderResolutions)) {
+                is PortableChatRestoreCoordinator.PrepareResult.Ready -> result.prepared
+                is PortableChatRestoreCoordinator.PrepareResult.NeedsFolderDecisions -> {
+                    folderCollisions = result.collisions
+                    return note.fail("folder_decisions_required")
+                }
+                is PortableChatRestoreCoordinator.PrepareResult.NeedsChatDecisions -> {
+                    chatCollisions = result.collisions
+                    return note.fail("chat_decisions_required")
+                }
+                is PortableChatRestoreCoordinator.PrepareResult.Rejected ->
+                    return note.fail("backup_chats_rejected: no_reason_given")
             }
-            is PortableChatRestoreCoordinator.PrepareResult.NeedsFolderDecisions -> {
-                folderCollisions = result.collisions
-                note.fail("folder_decisions_required")
-            }
-            is PortableChatRestoreCoordinator.PrepareResult.NeedsChatDecisions -> {
-                chatCollisions = result.collisions
-                note.fail("chat_decisions_required")
-            }
-            is PortableChatRestoreCoordinator.PrepareResult.Rejected -> {
-                validationFailure = result.chatReason
-                note.fail("backup_chats_rejected: ${result.chatReason?.name ?: "no_reason_given"}")
-            }
+            mergeReport = prepared?.mergeReport
+            true
+        } catch (e: ChatDatabaseRestoreStage.Rejected) {
+            validationFailure = e.reason
+            note.fail("backup_chats_rejected: ${e.reason.name}")
+        } catch (e: Exception) {
+            note.unexpected(e)
+        } finally {
+            if (prepared == null) releaseStages()
         }
     }
 
@@ -116,44 +131,45 @@ class ChatRestoreParticipant internal constructor(
                     return note.fail("staging_directory_not_empty")
                 }
             } else if (!stagingRoot.mkdirs()) return note.fail("staging_directory_unavailable")
-            val current = precomputedCurrent ?: run {
-                val serialized = ChatLogicalSerializer.serializeV2(app)
-                val currentJson = (serialized as? ChatLogicalSerializer.Result.Ok)?.json
-                    ?: return note.fail(
-                        "current_chats_unreadable: " +
-                            ((serialized as? ChatLogicalSerializer.Result.Unavailable)?.category?.name
-                                ?: serialized.javaClass.simpleName)
-                    )
-                when (val parsed = PortableChatRestorePlan.parse(currentJson)) {
-                    is PortableChatRestorePlan.Result.Ok -> parsed.plan
-                    is PortableChatRestorePlan.Result.Rejected ->
-                        return note.fail("current_chats_rejected: ${parsed.reason.name}")
-                }
-            }
+            val current = precomputedCurrent ?: checkNotNull(captured)
             val currentArchive = File(stagingRoot, CURRENT_ARCHIVE)
             val desiredArchive = File(stagingRoot, DESIRED_ARCHIVE)
-            if (!ConvertedChatRecoveryArchive.write(app, current, currentArchive) || !currentArchive.isFile) {
+            if (!ConvertedChatRecoveryArchive.snapshot(app, current, currentArchive) || !currentArchive.isFile) {
                 return note.fail("staged_write_failed: $CURRENT_ARCHIVE")
             }
             if (!stagePdfTree(current, File(stagingRoot, CURRENT_PDFS), emptyMap())) {
                 return note.fail("staged_write_failed: $CURRENT_PDFS")
             }
+            LegacyRestoreAssets.preserve(app, File(stagingRoot, CURRENT_PDFS))
+            expectedImages = ResponseGroupAttachmentBackup.imageRefs(desired.plan)
+                .mapTo(hashSetOf()) { (id, ref) -> sanitize(id) + "/" + ref.fileName }
             if (!ResponseGroupAttachmentBackup.stageImages(app, desired.plan, current, incomingSnapshotImages,
                     File(stagingRoot, "snapshot_images"))) return note.fail("snapshot_image_staging_failed")
             val available = incomingPdfAssets + localPdfAssets(current)
             if (!stagePdfTree(desired.plan, File(stagingRoot, DESIRED_PDFS), available)) {
                 return note.fail("staged_write_failed: $DESIRED_PDFS")
             }
-            ConvertedChatRecoveryArchive.write(app, desired.plan, desiredArchive) && desiredArchive.isFile ||
-                note.fail("staged_write_failed: $DESIRED_ARCHIVE")
+            LegacyRestoreAssets.seal(File(stagingRoot, DESIRED_PDFS))
+            if (!ConvertedChatRecoveryArchive.write(app, desired.plan, desiredArchive) || !desiredArchive.isFile) {
+                return note.fail("staged_write_failed: $DESIRED_ARCHIVE")
+            }
+            // If the outer journal records "started" but publication never
+            // starts, rollback must leave any concurrent live changes alone.
+            check(DurableRecoveryFileOps.writeAtomic(File(stagingRoot, ChatRestoreManager.UNTOUCHED), byteArrayOf(1)))
+            check(DurableRecoveryFileOps.syncDirectory(checkNotNull(stagingRoot.parentFile)))
+            true
         } catch (e: Exception) {
             note.unexpected(e)
+        } finally {
+            releaseStages()
         }
     }
 
     override fun apply(): Boolean {
         note.reset()
-        if (!ResponseGroupAttachmentBackup.installImages(app, File(stagingRoot, "snapshot_images"))) {
+        val images = File(stagingRoot, "snapshot_images")
+        if (images.walkTopDown().filter(File::isFile).map { it.relativeTo(images).path }.toSet() != expectedImages ||
+            !ResponseGroupAttachmentBackup.installImages(app, images)) {
             return note.fail("snapshot_image_install_failed")
         }
         return restore(File(stagingRoot, DESIRED_ARCHIVE), File(stagingRoot, DESIRED_PDFS))
@@ -161,18 +177,33 @@ class ChatRestoreParticipant internal constructor(
 
     override fun rollback(): Boolean {
         note.reset()
-        return restore(File(stagingRoot, CURRENT_ARCHIVE), File(stagingRoot, CURRENT_PDFS))
+        if (File(stagingRoot, ChatRestoreManager.UNTOUCHED).isFile) {
+            ChatRestoreManager.resumeIfPending(app)
+            return !ChatRestoreManager.hasPendingRecovery(app)
+        }
+        // Also handles pre-B3 transactions, which have no untouched marker.
+        val current = File(stagingRoot, CURRENT_ARCHIVE)
+        return restore(if (current.exists()) current else File(stagingRoot, OLD_ARCHIVE),
+            File(stagingRoot, CURRENT_PDFS))
     }
 
     override fun cleanup() {
+        releaseStages()
         stagingRoot.deleteRecursively()
     }
 
     private fun restore(archive: File, pdfRoot: File): Boolean {
         if (!archive.isFile) return note.fail("staged_copy_unreadable: ${archive.name}")
         return try {
-            val result = ChatRestoreManager.restoreFromArchive(app, archive)
-            if (result.ok && PdfAttachmentStore.replaceAllFromStaging(app, pdfRoot)) true
+            // Only pre-B3 journals can lack a PDF inventory. A lost receipt
+            // for a current transaction must stop before replacing live files.
+            val rollback = archive.name != DESIRED_ARCHIVE
+            if (archive.name != OLD_ARCHIVE) LegacyRestoreAssets.verify(pdfRoot)
+            if (!rollback) LegacyRestoreAssets.verifyOriginals(app, File(stagingRoot, CURRENT_PDFS))
+            val result = ChatRestoreManager.restoreFromArchive(
+                app, archive, if (rollback) null else File(stagingRoot, CURRENT_ARCHIVE), rollback
+            )
+            if (result.ok && LegacyRestoreAssets.install(app, pdfRoot)) true
             else note.fail(
                 "chat_write_failed: " + (result.detail ?: "PDF attachment restore failed")
             )
@@ -184,9 +215,8 @@ class ChatRestoreParticipant internal constructor(
     private fun localPdfAssets(plan: PortableChatRestorePlan.Plan): Map<String, File> {
         val out = LinkedHashMap<String, File>()
         plan.chats.forEach { chat ->
-            includes(chat).filter(ChatInclude::hasLivePdfBytes).forEach { include ->
-                val hash = include.pdfFileHash ?: return@forEach
-                PdfAttachmentStore.pdfFile(app, chat.chatId, include)?.takeIf(File::isFile)?.let {
+            PdfAttachmentPortableBackup.hashes(chat).forEach { hash ->
+                PdfAttachmentStore.pdfFile(app, chat.chatId, hash)?.takeIf(File::isFile)?.let {
                     out.putIfAbsent(hash, it)
                 }
             }
@@ -201,18 +231,19 @@ class ChatRestoreParticipant internal constructor(
     ): Boolean = try {
         val local = localPdfAssets(plan)
         val entries = plan.chats.flatMap { chat ->
-            includes(chat).filter(ChatInclude::hasLivePdfBytes).map { include ->
-                chat.chatId to (include.pdfFileHash ?: error("missing PDF hash"))
-            }
+            PdfAttachmentPortableBackup.hashes(chat).map { chat.chatId to it }
         }
-        stagePdfFiles(root, entries) { hash -> supplied[hash] ?: local[hash] }
+        stagePdfFiles(root, entries) { hash -> supplied[hash] ?: local[hash] } &&
+            entries.distinct().all { (chat, hash) ->
+                val staged = File(File(root, sanitize(chat)), "$hash.pdf")
+                PdfAttachmentPortableBackup.sha256(staged) == hash &&
+                    DurableRecoveryFileOps.syncFile(staged) && DurableRecoveryFileOps.syncAttachmentPath(staged)
+            }
     } catch (_: Exception) { false }
 
-    private fun includes(chat: ChatLogicalImportPlan.ChatPlan): List<ChatInclude> =
-        PdfAttachmentPortableBackup.includes(chat)
-
     internal companion object {
-        private const val CURRENT_ARCHIVE = "current.zip"
+        private const val OLD_ARCHIVE = "current.zip"
+        private const val CURRENT_ARCHIVE = "current_with_inventory.zip"
         private const val DESIRED_ARCHIVE = "desired.zip"
         private const val CURRENT_PDFS = "current_pdfs"
         private const val DESIRED_PDFS = "desired_pdfs"

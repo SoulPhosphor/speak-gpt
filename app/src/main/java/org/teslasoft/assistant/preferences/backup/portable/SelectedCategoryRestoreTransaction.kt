@@ -293,12 +293,14 @@ object SelectedCategoryRestoreTransaction {
             )
         }
 
-        cleanup(started)
-        return if (deleteJournal(journalRoot)) RecoveryResult.Success
-        else RecoveryResult.Failed(
+        // A second interruption must never find an APPLYING journal after
+        // its rollback archives have already been removed.
+        if (!deleteJournal(journalRoot)) return RecoveryResult.Failed(
             RecoveryStep.DELETE_JOURNAL,
             detail = "journal_delete_failed_after_rollback"
         )
+        cleanup(started)
+        return RecoveryResult.Success
     }
 
     private fun rollbackAfterFailure(

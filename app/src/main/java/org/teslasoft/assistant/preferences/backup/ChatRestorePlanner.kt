@@ -75,8 +75,16 @@ object ChatRestorePlanner {
      */
     private val ALLOWED_ENTRY = Regex("^enc\\.(chat_list|chat_[A-Za-z0-9_-]+|settings\\.[A-Za-z0-9_-]+)\\.xml$")
 
+    // These encrypted journals share the history prefix. Settling deletion
+    // may create one and rebuilding Search may clear the other. Neither is
+    // conversation data, even in a crafted same-device archive.
+    private val journals = setOf(
+        "enc.chat_deletion_journal.xml",
+        "enc.chat_search_journal.xml"
+    )
+
     fun isAllowedEntryName(name: String): Boolean =
-        !name.contains('/') && !name.contains('\\') && ALLOWED_ENTRY.matches(name)
+        !name.contains('/') && !name.contains('\\') && ALLOWED_ENTRY.matches(name) && name !in journals
 
     /** Whether an EXISTING shared_prefs file belongs to chat storage and is
      *  therefore replaced (quarantined first) by a wholesale restore. Same
@@ -157,7 +165,9 @@ object ChatRestorePlanner {
         declared.add(CHAT_LIST_ENTRY)
         val seen = HashSet<String>()
         for (id in chatIds) {
-            if (!SAFE_CHAT_ID.matches(id)) return ManifestDefect.UNSAFE_CHAT_ID
+            if (!SAFE_CHAT_ID.matches(id) || id == "list" || "enc.chat_$id.xml" in journals) {
+                return ManifestDefect.UNSAFE_CHAT_ID
+            }
             if (!seen.add(id)) return ManifestDefect.DUPLICATE_CHAT_ID
             // History and settings are optional per chat — see the contract note
             // above. They are added to the allowed set, never required.
