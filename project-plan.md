@@ -76,7 +76,7 @@ The long recording comparison remains unverified on a phone. Punctuation work me
 
 | Item | Preserve for Later |
 | --- | --- |
-| **Very large posts** | [Track assignments A through D](#very-large-posts-and-chat-storage). This work stays outside the numbered queue. |
+| **Very large posts** | [Track assignments A through H](#very-large-posts-and-chat-storage). This work stays outside the numbered queue. |
 | Parallel responses | [#252](https://github.com/SoulPhosphor/speak-gpt/pull/252), [#341](https://github.com/SoulPhosphor/speak-gpt/pull/341) and [#342](https://github.com/SoulPhosphor/speak-gpt/pull/342) landed. The [acceptance record](parallel-experimental-mode-plan.md) distinguishes automated coverage from device and provider checks. |
 | Appearance | Review [#302](https://github.com/SoulPhosphor/speak-gpt/pull/302) and [#304](https://github.com/SoulPhosphor/speak-gpt/pull/304) against the current [appearance audit](ui-theme-readiness-audit.md) before resuming. Keep palette redesign paused. |
 | Other investigations | [Timeout reporting](N2%20Error%20Investigation.md) and [drawer observations](drawer-and-chat-opening-plan.md) are separate from the current priorities. |
@@ -92,25 +92,22 @@ The long recording comparison remains unverified on a phone. Punctuation work me
 | B1 | Database Restore Foundations | **Implemented** | [#373](https://github.com/SoulPhosphor/speak-gpt/pull/373) · Staged restore checks passed. |
 | B2 | Database Restoration and Repair | **Implemented** | [#374](https://github.com/SoulPhosphor/speak-gpt/pull/374) · Database recovery checks passed. |
 | B3 | Existing Storage Recovery | **Implemented** | [#375](https://github.com/SoulPhosphor/speak-gpt/pull/375) · Large restore rehearsal passed. Phone recovery check remains open. |
-| C | Storage Integration | **Pending** | Database foundations exist. Live chats still use encrypted preferences. Recheck Stage 2 foundations before use. Complete resumable migration and integration with all readers and writers, including outstanding readable export work from Stage 7. Verify exact copies, resume and rollback with activation off. |
-| D | Verification and Activation | **Pending** | Rehearse migration, backup, restore and rollback end to end. Keep originals and activation off until the readiness checks, phone recovery backup and separate activation approval are complete. |
+| C | **Storage Integration** | **Pending · Next** | Use the existing database and restore code. Connect the remaining readers and writers, finish resumable migration and complete readable chat export. Memory export already streams. Verify exact copies, resume and rollback with activation off. |
+| D | Verification and Activation | **Pending** | Rehearse migration, backup, restore and rollback end to end. Retain originals. Keep activation off until readiness checks, a phone recovery backup and separate approval are complete. |
+| E | Open and Send Without Loading the Entire Chat | **Partially Implemented** | Database paging and message updates are implemented. Use them in the chat screen and send path. Verify scrolling, jumps and sending in long chats. |
+| F | Limit History Reads in Search, Lists and Summaries | **Partially Implemented** | Search revision tracking is implemented. Replace remaining full history reads with smaller batches. Verify matching results. |
+| G | Load Document Text Only When Needed | **Partially Implemented** | Separate document text storage is implemented. Connect the screen and request builder so opening a chat skips unused document text. Verify included text reaches the request. |
+| H | Retire Original Storage Files | **Pending** | Require a verified recovery backup from the active database and a matching receipt before removal. Preserve damaged files and verify interrupted cleanup resumes safely. |
 
-### After Activation
+<a name="after-activation"></a>
 
-Original [storage design](chat-storage-and-backup-plan.md#8-stage-dependencies) references, unscheduled. Recheck these rows when integration lands.
-
-| Step | Work | Implementation | Verification and Remaining Work |
-| --- | --- | --- | --- |
-| 10 | Load Conversations in Pages | **Partially Implemented** | Database paging exists. Opening and saving still process full histories. |
-| 11 | Process Search, Lists and Summaries Incrementally | **Partially Implemented** | Search tracks revisions. Search refresh, list details and summaries still read full histories. |
-| 12 | Load Document Text on Demand | **Partially Implemented** | Separate text storage exists. Imported documents still carry full text. |
-| 13 | Retire Original Files | **Pending** | Keep originals until a verified recovery backup after activation and all removal safeguards are in place. |
+E through H correspond to [original storage stages 10 through 13](chat-storage-and-backup-plan.md#8-stage-dependencies), respectively. If an earlier change finishes a later row, mark it Implemented with its evidence in the same update. Skip completed work.
 
 [Results and requirements](tests/2026-12-27-Large-Posts-and-Backup-Recovery.md#very-large-posts-and-chat-storage) · [Storage design](chat-storage-and-backup-plan.md). Retain originals and keep activation off pending readiness, phone recovery and separate approval.
 
 ## Chat Screen Performance Plan
 
-Separate from the numbered queue and A through D. Preserve outstanding phone checks. New production logging and settings require separate approval.
+Separate from the numbered queue and A through H. Preserve outstanding phone checks. New production logging and settings require separate approval.
 
 ### Proposed Repair Order
 
