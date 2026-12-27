@@ -40,11 +40,7 @@ internal object ChatDatabaseRestore {
                 backup.declaredCategories, backup.explicitlyEmptyCategories, backup.categoryRecordCounts)
             check(checked is PortableRecoverySemanticValidator.Result.Valid)
             val artifact = backup.artifacts.single { it.type == PortablePackage.TYPE_CHATS_JSON }
-            // A database-only repair must not publish dangling external assets.
-            // The unified restore participant owns installation of these trees.
-            check(backup.artifacts.none { it.type == PortablePackage.TYPE_CHAT_PDF_ASSET ||
-                it.type == ResponseGroupAttachmentBackup.TYPE_IMAGE })
-            install(app, artifact.stagedFile, choices)
+            install(app, artifact.stagedFile, choices, artifacts = backup.artifacts)
         } catch (e: Exception) {
             DatabaseRepairManager.Outcome(false, null, e.javaClass.simpleName)
         } finally { PortableStaging.delete(root) }
@@ -59,6 +55,7 @@ internal object ChatDatabaseRestore {
      * during publication. No operation here can enable the database authority. */
     internal fun install(
         context: Context, artifact: File, choices: Choices,
+        artifacts: List<PortablePackage.ValidatedArtifact> = emptyList(),
         available: () -> Long = { context.filesDir.usableSpace },
         faults: DirectDatabaseRestoreCoordinator.FaultInjector = DirectDatabaseRestoreCoordinator.FaultInjector {}
     ): DatabaseRepairManager.Outcome = RecoveryOperationGate.runExclusive {
@@ -89,8 +86,11 @@ internal object ChatDatabaseRestore {
                     check(live.isFile && live.length() > 0)
                     val store = ChatStore.open(context, password.copyOf(), ChatStore.CloseOnCorruption)
                     try {
-                        // A stand-alone database operation cannot rewrite external links.
-                        val protectedIds = stage.store.listChats().mapTo(hashSetOf()) { it.chatId }
+                        val rows = stage.store.listChats()
+                        val protectedIds = if (rows.any { it.listRowJson.contains(ChatLogicalImportPlan.CONVERSION_ID) }) {
+                            UnifiedPortableRestore.databaseLinkedChatIds(context, artifacts)
+                                ?: rows.mapTo(hashSetOf()) { it.chatId }
+                        } else emptySet()
                         ChatDatabaseMerge.prepare(context, store, stage, password, choices.folders,
                             choices.chats, choices.options, protectedIds).also { merged = it }
                     } finally { store.close() }
@@ -100,6 +100,7 @@ internal object ChatDatabaseRestore {
                     desired.settingsFor(row.chatId)
                 }
                 check(available() > live.length() + desired.chats.file.length() + desired.settings.file.length())
+                ChatRestoreAssets(artifacts).install(context, desired)
                 check(ChatSetReplacementCoordinator.pendingBlockNow(context) == null)
                 requireDatabase(context)
                 DirectDatabaseRestoreCoordinator.installChats(context, desired, password, faults)

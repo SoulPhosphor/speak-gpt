@@ -7,6 +7,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.teslasoft.assistant.preferences.SecurePrefs
+import org.teslasoft.assistant.preferences.includes.PdfAttachmentStore
 import org.teslasoft.assistant.preferences.backup.portable.*
 import org.teslasoft.assistant.preferences.chatstore.ChatStorageAuthority
 import org.teslasoft.assistant.preferences.chatstore.ChatStore
@@ -90,6 +91,29 @@ internal class ChatDatabaseRecoveryChecks(private val context: Context) {
             assertEquals(1, store.messageCount(id))
         }
         assertEquals(body, ChatDatabasePublication.currentSettings(context, id)["model"])
+    }
+
+    fun immutableAttachment() = disposable {
+        val file = File(root, "sample.pdf").apply { writeText("%PDF-1.4 disposable sample") }
+        val hash = PdfAttachmentPortableBackup.sha256(file)
+        val asset = PortablePackage.ValidatedArtifact("chat_pdfs/$id/$hash.pdf",
+            PortablePackage.TYPE_CHAT_PDF_ASSET, file, null, null, 1)
+        val assets = ChatRestoreAssets(listOf(asset))
+        val stage = ChatDatabaseRestoreStage.build(context, artifact("attachment"), PackageCrypto.newDek())
+        val target = checkNotNull(PdfAttachmentStore.pdfFile(context, id, hash))
+        check(!target.exists())
+        try {
+            stage.pdfs = listOf(ChatsArtifactScanner.PdfRef(id, hash, file.length()))
+            assets.install(context, stage)
+            assets.install(context, stage)
+            assertArrayEquals(file.readBytes(), target.readBytes())
+            target.writeText("preserve these bytes")
+            assertTrue(runCatching { assets.install(context, stage) }.isFailure)
+            assertEquals("preserve these bytes", target.readText())
+        } finally {
+            target.delete()
+            stage.discard()
+        }
     }
 
     private class Interrupted : Error()

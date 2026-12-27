@@ -41,9 +41,12 @@ internal object ChatDatabaseMerge {
         override fun sameMessages(other: ChatLogicalImportPlan.StoredHistory): Boolean {
             if (other !is History || count != other.count || digest != other.digest) return false
             var position = 0
+            var after = Long.MIN_VALUE
             var equal = true
             store.forEachMessageRef(id) { ref ->
-                val right = checkNotNull(other.store.messageAt(other.id, position++))
+                val right = checkNotNull(other.store.firstAfter(other.id, after))
+                after = right.seq
+                position++
                 equal = ref.payloadJson() == right.payloadJson && ref.messageId == right.messageId &&
                     ref.isBot == right.isBot && store.includeTextIds(id, ref.seq) ==
                     other.store.includeTextIds(other.id, right.seq) &&
@@ -98,6 +101,16 @@ internal object ChatDatabaseMerge {
             val side = StagedChatDatabase.create(context, "mergesettings", key.copyOf())
             settings = side
             val prepared = ChatDatabaseRestoreStage.Prepared(target, side)
+            val restored = result.plan.chats.mapNotNull { selected ->
+                val origin = selected.storedHistory as History
+                if (origin.store === incoming.store) origin.id to selected.chatId else null
+            }.toMap()
+            prepared.pdfs = incoming.pdfs.mapNotNull { ref ->
+                restored[ref.chatId]?.let { ref.copy(chatId = it) }
+            }
+            prepared.images = incoming.images.mapNotNull { ref ->
+                restored[ref.chatId]?.let { ref.copy(chatId = it) }
+            }
             val output = target.store
             output.inTransaction {
                 output.markListSaved()
