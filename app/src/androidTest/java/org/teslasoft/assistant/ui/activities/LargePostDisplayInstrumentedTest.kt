@@ -1,5 +1,13 @@
 package org.teslasoft.assistant.ui.activities
 
+import org.teslasoft.assistant.ui.chat.ChatMarkdownRenderer
+import android.text.Spanned
+import android.text.style.ClickableSpan
+import android.text.style.ImageSpan
+import android.text.style.TtsSpan
+import io.noties.markwon.core.spans.CodeBlockSpan
+import org.teslasoft.assistant.ui.adapters.chat.ChatAdapter
+import org.teslasoft.assistant.ui.adapters.chat.CopyCodeSpan
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.BitmapDrawable
@@ -615,6 +623,70 @@ class LargePostDisplayInstrumentedTest {
             val row = checkNotNull(list.findViewHolderForAdapterPosition(index)).itemView
             checkLine(row.findViewById(R.id.message), atEnd = true)
         }
+    }
+
+    @Test fun codeControlsFollowTheirBlocksAcrossRebinds() {
+        ApiEndpointPreferences.getApiEndpointPreferences(app).setApiEndpoint(app,
+            ApiEndpointObject("Display test", "https://fixture.invalid/v1", "synthetic", id = endpoint))
+        val chat = save(listOf(Post("Question.", false), Post("Initial reply.", true)))
+        val intent = Intent(app, ChatActivity::class.java)
+            .putExtra("chatId", chat.id).putExtra("name", "Display test")
+        ActivityScenario.launch<ChatActivity>(intent).use { scenario ->
+            awaitTranscript(scenario, chat)
+            scenario.onActivity { activity ->
+                val list = activity.findViewById<RecyclerView>(R.id.messages)
+                val adapter = list.adapter as ChatAdapter
+                val row = adapter.onCreateViewHolder(list, adapter.getItemViewType(1)) as ChatAdapter.ViewHolder
+                val body = row.itemView.findViewById<TextView>(R.id.message)
+                fun bind(source: String): Spanned {
+                    val data = HashMap(activity.messages[1])
+                    data["message"] = source
+                    row.bind(data, 1)
+                    assertTrue(body.isTextSelectable)
+                    return body.text as Spanned
+                }
+
+                for (count in listOf(250, 3)) {
+                    val expected = List(count) { "print(\"你好 🌙 $count/$it\")\n# مرحبا" }
+                    val source = "**Examples**\n\n" + expected.joinToString("\n\n") { "```python\n$it\n```" }
+                    // Copy exactly the rendered range, including Markwon's padding, as before P4.
+                    val reference = ChatMarkdownRenderer.builder(activity, body.textSize).build()
+                        .toMarkdown(ChatMarkdownRenderer.prepare(source))
+                    val original = reference.getSpans(0, reference.length, CodeBlockSpan::class.java)
+                        .sortedBy { reference.getSpanStart(it) }
+                    val text = bind(source)
+                    val display = text.toString()
+                    assertEquals(reference.toString(), display.replace("\uFFFC\n", ""))
+                    val blocks = text.getSpans(0, text.length, CodeBlockSpan::class.java)
+                        .sortedBy { text.getSpanStart(it) }
+                    assertEquals(count, blocks.size)
+                    assertEquals(count, text.getSpans(0, text.length, CopyCodeSpan::class.java).size)
+                    blocks.forEachIndexed { index, block ->
+                        val start = text.getSpanStart(block)
+                        val end = text.getSpanEnd(block)
+                        assertEquals("\uFFFC\n", text.subSequence(start, start + 2).toString())
+                        val before = reference.toString().substring(reference.getSpanStart(original[index]),
+                            reference.getSpanEnd(original[index]))
+                        assertTrue(before.contains(expected[index]))
+                        assertEquals(before, display.substring(start + 2, end))
+                        val action = text.getSpans(start, start + 1, CopyCodeSpan::class.java).single()
+                        assertEquals(before.trim('\n'), action.code)
+                        assertEquals(start, text.getSpanStart(action))
+                        assertEquals(start + 1, text.getSpanEnd(action))
+                        assertEquals(1, text.getSpans(start, start + 1, ImageSpan::class.java).size)
+                        assertEquals(1, text.getSpans(start, start + 1, TtsSpan::class.java).size)
+                    }
+                    val target = expected.last()
+                    val offset = display.indexOf(target)
+                    android.text.Selection.setSelection(text as android.text.Spannable, offset, offset + target.length)
+                    assertEquals(target, text.subSequence(body.selectionStart, body.selectionEnd).toString())
+                }
+                val plain = bind("Short.")
+                assertTrue(plain.getSpans(0, plain.length, ClickableSpan::class.java).isEmpty())
+                assertTrue(body.selectionEnd <= plain.length)
+            }
+        }
+        verifyStored(chat)
     }
 
     @Test fun boundaryAndFormattedPostsRecycleBetweenShortTurns() {
