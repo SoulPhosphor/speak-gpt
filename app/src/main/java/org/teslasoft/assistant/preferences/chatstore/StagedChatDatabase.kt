@@ -96,6 +96,23 @@ class StagedChatDatabase private constructor(
                 ?: emptyList()
         }
 
+        // Only these four scratch purposes are owned by the restore gate.
+        // The journal has its own verified copies, never these working files.
+        private val RESTORE_STAGE = Regex(
+            """chats-stage-(restore|settings|merge|mergesettings)-[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}[.]db"""
+        )
+
+        internal fun discardRestoreLeftovers(context: Context): Boolean {
+            val dir = context.getDatabasePath(ChatStore.DATABASE_NAME).parentFile ?: return false
+            if (!dir.exists()) return true
+            val files = dir.list() ?: return false
+            val bases = files.map { it.substringBefore(".db-") + if (".db-" in it) ".db" else "" }
+                .filter(RESTORE_STAGE::matches).distinct()
+            var removed = true
+            for (name in bases) if (!discardLeftover(context, name)) removed = false
+            return removed
+        }
+
         /** Delete a leftover staged database by name. True when nothing is left. */
         fun discardLeftover(context: Context, databaseName: String): Boolean {
             require(databaseName.startsWith(NAME_PREFIX) && databaseName.endsWith(".db"))

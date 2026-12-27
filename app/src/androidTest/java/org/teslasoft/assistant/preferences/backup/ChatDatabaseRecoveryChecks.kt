@@ -11,6 +11,7 @@ import org.teslasoft.assistant.preferences.includes.PdfAttachmentStore
 import org.teslasoft.assistant.preferences.backup.portable.*
 import org.teslasoft.assistant.preferences.chatstore.ChatStorageAuthority
 import org.teslasoft.assistant.preferences.chatstore.ChatStore
+import org.teslasoft.assistant.preferences.chatstore.StagedChatDatabase
 import org.teslasoft.assistant.preferences.memory.DatabaseKeys
 
 /** Disposable instrumentation only. Refuse to start over an existing database or key. */
@@ -119,6 +120,19 @@ internal class ChatDatabaseRecoveryChecks(private val context: Context) {
     private class Interrupted : Error()
 
     fun interruptions() = disposable {
+        val unrelated = StagedChatDatabase.create(context, "migration", PackageCrypto.newDek())
+        try {
+            unrelated.store.markListSaved()
+            for (purpose in listOf("restore", "settings", "merge", "mergesettings")) {
+                val orphan = StagedChatDatabase.create(context, purpose, PackageCrypto.newDek())
+                orphan.store.markListSaved()
+                orphan.close()
+                assertTrue(orphan.file.exists())
+                assertTrue(DirectDatabaseRestoreCoordinator.recoverAll(context))
+                assertFalse(orphan.file.exists())
+                assertTrue(unrelated.file.exists())
+            }
+        } finally { unrelated.discard() }
         val old = artifact("original")
         val next = artifact("desired")
         for (point in DirectDatabaseRestoreCoordinator.Boundary.entries) {

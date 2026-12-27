@@ -7,6 +7,7 @@ package org.teslasoft.assistant.preferences.backup
 import android.content.Context
 import org.teslasoft.assistant.preferences.chatstore.ChatStorageAuthority
 import org.teslasoft.assistant.preferences.chatstore.ChatStore
+import org.teslasoft.assistant.preferences.chatstore.StagedChatDatabase
 import org.teslasoft.assistant.preferences.backup.portable.ChatDatabaseRestoreStage
 import java.io.File
 import java.security.MessageDigest
@@ -117,6 +118,9 @@ internal object DirectDatabaseRestoreCoordinator {
     /** Must run before any affected store is made available in a new process. */
     fun recoverAll(context: Context): Boolean = RecoveryOperationGate.runExclusive {
         val app = context.applicationContext
+        // Held exclusively against stage creation. Reclaim even if the device
+        // ran out of space before the first journal write.
+        StagedChatDatabase.discardRestoreLeftovers(app)
         for (type in DirectDatabaseRestoreJournal.databaseTypes()) {
             if (type == BackupType.CHATS &&
                 ChatStorageAuthority.current(app) != ChatStorageAuthority.Authority.DATABASE
