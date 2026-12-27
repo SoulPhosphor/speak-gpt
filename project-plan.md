@@ -1,14 +1,20 @@
 # Phosphor Shines Work Tracker
 
-**December 27, 2026** · [Open Pull Requests](https://github.com/SoulPhosphor/speak-gpt/pulls) · [Merged Work](https://github.com/SoulPhosphor/speak-gpt/pulls?q=is%3Apr+is%3Amerged+sort%3Aupdated-desc) · [Document Guide](#document-guide) · [Chat Screen Performance Plan](#chat-screen-performance-plan) · [Deferred Work](#deferred-work)
+Updated December 27, 2026
 
 ## Work Order
 
-**First Client Recovery · Unresolved.** Some conversations are still missing and earlier imports left [duplicate copies](duplicated-chats.md). Backup tests did not establish that these conversations were recovered. Compare a disposable copy of the first client export with a copy of the current collection before any live import or cleanup. Account for missing chats, exact copies and divergent versions. Preserve unique messages, documents and settings. No deletion is authorized.
+### Next · Recover Missing Chats and Resolve Duplicates
 
-**Resume Large Chat Storage at [Storage Integration](#very-large-posts-and-chat-storage) (C).** Backup recovery merged in [#375](https://github.com/SoulPhosphor/speak-gpt/pull/375). Integration is paused. When resumed, check the existing database support and connect the app’s readers and writers while keeping migration off. Verification and activation (D) follow separately.
+**Start here.** Trace the [first client import](duplicated-chats.md) on the current Beta. Reproduce missing chats and repeat imports with disposable data. The [backup repair](https://github.com/SoulPhosphor/speak-gpt/pull/375) did not verify the owner’s collection.
 
-[Chat performance](#proposed-repair-order) and the numbered voice and memory work are independent of storage. Neither is a prerequisite for resuming it. Use the assignment name in handoffs. If work pauses, update its resume point here.
+**Finish when** every original conversation is accounted for, reimporting adds no duplicate copies, and existing duplicates are resolved without losing unique messages, attachments, settings or bookmarks. Preserve differing versions for review. Check copies of both collections before any live import. No deletion is authorized. If the files are unavailable, record what remains unverified.
+
+**Paused** · [Storage integration](#very-large-posts-and-chat-storage) is where database work stopped. Migration stays off. Verification and activation follow integration.
+
+**Separate work** · [Chat performance](#proposed-repair-order) and [voice and memory](#voice-and-memory) are independent. Their numbers are reference labels. They do not determine what to do next.
+
+## Reference by Area
 
 ### Voice and Memory
 
@@ -164,6 +170,8 @@ Report the time from the tap until the app accepts input, visible stalls and reg
 
 ## Document Guide
 
+[Open Pull Requests](https://github.com/SoulPhosphor/speak-gpt/pulls) · [Merged Work](https://github.com/SoulPhosphor/speak-gpt/pulls?q=is%3Apr+is%3Amerged+sort%3Aupdated-desc)
+
 | Area | Where to Look |
 | --- | --- |
 | Working rules | [Branches, approvals, tests and review](CLAUDE.md) |
@@ -182,6 +190,6 @@ Report the time from the tap until the app accepts input, visible stalls and reg
 
 Keep `project-plan.md` to current status, next work, completion criteria and links. Put test reports and measurements in `tests/` with a descriptive Title Case topic and date in both filename and heading. Move superseded material to `legacy/` after preserving decisions and open checks. Update and verify links when moving content. Read only the linked material relevant to the assignment. Findings do not add work to the queue without owner approval.
 
-Keep the step numbers stable. Update the affected row and mark work as next only when assigned. If a major defect interrupts the list, record the paused step and the precise place to resume. Return there after the repair. Link the pull request and record the remaining uncertainty in the same work. Keep measurements in their existing evidence files. Record progress and the exact resume point here or in the linked pull request so the owner can resume without reconstructing prior sessions. Give a handoff only for remaining assigned work. If the series is finished, say so. Keep the next action on this page or the pull request. A pending test alone never needs a handoff.
+Keep a single Next heading under Work Order. Replace it when priorities change. Preserve reference numbers and update the affected status in the same edit. If a major defect interrupts the list, record the paused step and the precise place to resume. Return there after the repair. Link the pull request and record the remaining uncertainty in the same work. Keep measurements in their existing evidence files. Record progress and the exact resume point here or in the linked pull request so the owner can resume without reconstructing prior sessions. Give a handoff only for remaining assigned work. If the series is finished, say so. Keep the next action on this page or the pull request. A pending test alone never needs a handoff.
 
 Archive a superseded work order only after preserving open risks, decisions and exact approved wording. Check references after moving it. Historical instructions never direct a new build, migration or merge. Keep existing acceptance requirements until they are verified or explicitly revised.
