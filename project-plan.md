@@ -146,7 +146,13 @@ As of December 26, 2026, A has emulator results in [PR #368](https://github.com/
 
 ## Chat Screen Performance Plan
 
-**P3 · [In Review](https://github.com/SoulPhosphor/speak-gpt/pull/371).** P2 remains open. **P1 · Implemented in [#370](https://github.com/SoulPhosphor/speak-gpt/pull/370) · Awaiting Owner Review.** The [benchmark investigation](#chat-screen-performance-investigation) is complete. This independent work began with [long message display](#very-large-posts-and-chat-storage). It leaves the numbered work order and deferred storage assignments B through D unchanged. The active assignment determines repair authorization. New production logging and settings require separate approval.
+**P2 · Initialize Device Speech on Demand · [#372](https://github.com/SoulPhosphor/speak-gpt/pull/372).** P3 merged in [#371](https://github.com/SoulPhosphor/speak-gpt/pull/371). **P1 · Implemented in [#370](https://github.com/SoulPhosphor/speak-gpt/pull/370) · Awaiting Owner Review.** The [benchmark investigation](#chat-screen-performance-investigation) is complete. This independent work began with [long message display](#very-large-posts-and-chat-storage). It leaves the numbered work order and deferred storage assignments B through D unchanged. The active assignment determines repair authorization. New production logging and settings require separate approval.
+
+### P2 · Initialize Device Speech on Demand
+
+The chat session starts Android speech only after a device voice is selected for playback. The pending request retains the text and selection through initialization. Language and catalog work run off the main thread. Successful settings are reused across chunks. Stop, closure, replacement and timeout invalidate late callbacks. Engine recovery requests only the unsaid text. A continuing session keeps ownership across screen changes.
+
+[Android recovery job on 2199a4b1](https://github.com/SoulPhosphor/speak-gpt/actions/runs/52026390251/job/160862360290) passed the idle saved chat, Stop during initialization, selected voice, interrupted readback and continuity checks. One offline US English sample measured 1,195 ms for the first request and 40 ms for the second to Android’s playback start callback with a warmed system service. These are emulator observations, not physical speaker latency or a comparison with the prior build. The separate unit contract that required eager initialization was then updated to check on-demand playback and retain the live microphone guard. On a physical device compare first and subsequent reads, including hands-free restart, automatic language, voice changes, engine loss and leaving the screen during a reply.
 
 ### P3 · Reduce Repeated Text Layout
 
