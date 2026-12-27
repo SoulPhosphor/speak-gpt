@@ -134,6 +134,7 @@ class PortableRestoreFinalState private constructor(
         PROFILE_IMAGES,
         COMPANION_MEMORY_STORE,
         MEMORY_ROWS,
+        MEMORY_CHAT_LINKS,
         MODEL_RULE_ROWS,
         LOREBOOKS,
         MODEL_ENDPOINT_SETTINGS,

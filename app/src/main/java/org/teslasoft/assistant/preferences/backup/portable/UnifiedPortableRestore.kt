@@ -171,7 +171,8 @@ object UnifiedPortableRestore {
                             passModes,
                             identitySelections.isNotEmpty(),
                             File(passRoot, "attempt_${attempt}_${if (verification) "after" else "before"}"),
-                            blame
+                            blame,
+                            checkChatLinks = parsedBackup.checkChatLinks && PortableRestoreCategory.CHATS in passModes
                         )
                     } catch (e: Exception) {
                         PortableRestoreDependencyRead.Unavailable(
@@ -282,6 +283,8 @@ object UnifiedPortableRestore {
     }
 
     private data class ParsedBackup(
+        val checkChatLinks: Boolean,
+        val memoryLinks: Set<String>?,
         val chats: PortableChatRestorePlan.Plan? = null,
         val chatPdfAssets: Map<String, File> = emptyMap(),
         val snapshotImages: Map<String, File> = emptyMap(),
@@ -305,6 +308,7 @@ object UnifiedPortableRestore {
         val identityReferences: MemoryReferenceIds = MemoryReferenceIds(),
         val profileImages: ProfileImageRestoreParticipant.Snapshot? = null,
         val sharedMemory: MemorySharedRestoreRows? = null,
+        val memoryLinks: Set<String>?,
         val memories: MemoryPortableRows? = null,
         val modelRules: MemoryPortableRows? = null,
         val lorebooks: LorebookPortableData? = null,
@@ -645,7 +649,15 @@ object UnifiedPortableRestore {
         }
 
         val chatPdfAssets = if (chats != null) parsedPdfAssets.orEmpty() else emptyMap()
+        val checkChatLinks = modes[PortableRestoreCategory.CHATS] == PortableRestoreMode.MERGE &&
+            chats?.chats?.any { it.listRow[ChatLogicalImportPlan.CONVERSION_ID] == it.chatId } == true
+        val memoryLinks = when {
+            !checkChatLinks || !memoryPresent -> emptySet()
+            else -> readMemoryDatabase(artifacts, {}, ::memoryChatLinks)
+        }
         return ParsedBackup(
+            checkChatLinks = checkChatLinks,
+            memoryLinks = memoryLinks,
             chats = chats.takeIf { PortableRestoreCategory.CHATS !in failures },
             chatPdfAssets = chatPdfAssets,
             snapshotImages = snapshotImages.orEmpty(),
@@ -669,7 +681,8 @@ object UnifiedPortableRestore {
         modes: Map<PortableRestoreCategory, PortableRestoreMode>,
         identitiesSelected: Boolean,
         root: File,
-        blame: MutableMap<PortableRestoreCategory, CategoryFailure>? = null
+        blame: MutableMap<PortableRestoreCategory, CategoryFailure>? = null,
+        checkChatLinks: Boolean = false
     ): PortableRestoreDependencyRead<PortableRestoreStablePlanner.Capture<LiveState>> {
         val identityModes = modes.keys intersect IDENTITY_CATEGORIES
         // The most recent reader's reason, appended to the next unavailable().
@@ -697,6 +710,20 @@ object UnifiedPortableRestore {
             return PortableRestoreDependencyRead.Unavailable("planning storage is unavailable")
         }
         val generations = LinkedHashMap<PortableRestoreFinalState.Source, String>()
+        // A later, separate memory restore still needs the original conversation ID.
+        // Read only link columns, even if this operation selected chats alone.
+        val memoryLinks = if (checkChatLinks) {
+            val ids = try {
+                when {
+                    !MemoryStore.isProvisioned(context) -> emptySet()
+                    DatabaseHealthState.isDegraded(context, BackupType.MEMORY) -> null
+                    else -> memoryChatLinks(MemoryStore.getInstance(context).readableDatabase)
+                }
+            } catch (_: Exception) { null }
+            generations[PortableRestoreFinalState.Source.MEMORY_CHAT_LINKS] =
+                ids?.let { Hash.hash(org.json.JSONArray(it.sorted()).toString()) } ?: "unavailable"
+            ids
+        } else emptySet()
         val needChats = PortableRestoreCategory.CHATS in modes ||
             PortableRestoreCategory.GENERATED_IMAGES in modes
         val chats = if (needChats) {
@@ -913,6 +940,7 @@ object UnifiedPortableRestore {
                     identityReferences,
                     profile,
                     sharedMemory,
+                    memoryLinks,
                     memories,
                     rules,
                     lorebooks,
@@ -984,12 +1012,16 @@ object UnifiedPortableRestore {
                     protectedChatIds = buildSet<String> {
                         live.generatedImages?.active?.mapNotNullTo(this) { it.originChatId }
                         live.generatedImages?.backfillChats?.keys?.let { addAll(it) }
-                        for (memory in listOfNotNull(live.memories, backup.memories)) {
-                            for (rows in memory.tables.values) for (row in rows) {
-                                for ((column, value) in row) {
-                                    if (column.endsWith("chat_id") && value is String) add(value)
-                                }
-                            }
+                        if (PortableRestoreCategory.GENERATED_IMAGES !in modes) {
+                            backup.generatedImages?.snapshot?.active?.mapNotNullTo(this) { it.originChatId }
+                            backup.generatedImages?.snapshot?.backfillChats?.keys?.let { addAll(it) }
+                        }
+                        if (live.memoryLinks == null || backup.memoryLinks == null) {
+                            // A locked or unreadable store cannot prove an ID is unused.
+                            incoming.chats.mapTo(this) { it.chatId }
+                        } else {
+                            addAll(live.memoryLinks)
+                            addAll(backup.memoryLinks)
                         }
                     }
                 )) {
@@ -1421,7 +1453,8 @@ object UnifiedPortableRestore {
                 context.applicationContext,
                 modes,
                 modes.keys.any(IDENTITY_CATEGORIES::contains),
-                verificationRoot
+                verificationRoot,
+                checkChatLinks = PortableRestoreFinalState.Source.MEMORY_CHAT_LINKS in ready.finalState.sourceGenerations
             )
         } catch (e: Exception) {
             PortableRestoreDependencyRead.Unavailable(
@@ -1701,14 +1734,44 @@ object UnifiedPortableRestore {
         incomingIsEmpty: Boolean,
         reject: (String) -> Unit = {}
     ): MemoryPortableRows? {
-        fun refuse(reason: String): MemoryPortableRows? {
+        if (incomingIsEmpty && artifacts.none {
+                it.type == PortablePackage.TYPE_SQLCIPHER_DB && it.entryName == "memory.db"
+            }) return emptyMemoryRows(group)
+        return readMemoryDatabase(artifacts, reject) { opened ->
+            MemoryPortableRowFormat.read(opened, group, includeLegacy = true)
+        }
+    }
+
+    internal fun memoryChatLinks(db: SQLiteDatabase): Set<String> = buildSet {
+        val chatColumn = Regex("[a-zA-Z0-9_]*chat_id", RegexOption.IGNORE_CASE)
+        val tables = MemoryPortableRowFormat.memorySpecs.map { it.table } + MemoryPortableRowFormat.legacyTables
+        for (table in tables) {
+            db.rawQuery("PRAGMA table_info($table)", emptyArray<String>()).use { columns ->
+                val name = columns.getColumnIndexOrThrow("name")
+                while (columns.moveToNext()) {
+                    val column = columns.getString(name)
+                    if (!column.matches(chatColumn)) continue
+                    db.rawQuery("SELECT DISTINCT $column FROM $table WHERE $column IS NOT NULL",
+                        emptyArray<String>()).use { rows ->
+                        while (rows.moveToNext()) add(rows.getString(0))
+                    }
+                }
+            }
+        }
+    }
+
+    private fun <T> readMemoryDatabase(
+        artifacts: List<PortablePackage.ValidatedArtifact>,
+        reject: (String) -> Unit,
+        read: (SQLiteDatabase) -> T?
+    ): T? {
+        fun refuse(reason: String): T? {
             reject(reason)
             return null
         }
         val matches = artifacts.filter {
             it.type == PortablePackage.TYPE_SQLCIPHER_DB && it.entryName == "memory.db"
         }
-        if (matches.isEmpty() && incomingIsEmpty) return emptyMemoryRows(group)
         if (matches.size != 1) return refuse("backup holds ${matches.size} memory databases")
         val databaseArtifact = matches.single()
         if (databaseArtifact.keySemantics != PortablePackage.KEY_SEMANTICS_PASSPHRASE) {
@@ -1729,8 +1792,7 @@ object UnifiedPortableRestore {
             )
             database = opened
             if (!opened.isDatabaseIntegrityOk) return refuse("backup memory database failed its integrity check")
-            // A backup made before Stage 6A may carry legacy scan rows.
-            MemoryPortableRowFormat.read(opened, group, includeLegacy = true)
+            read(opened)
         } catch (e: Exception) {
             refuse("backup memory database could not be read: ${PortableRestoreDiagnostics.unexpected(e)}")
         } finally {

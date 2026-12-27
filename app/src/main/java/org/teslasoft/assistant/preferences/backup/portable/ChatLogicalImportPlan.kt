@@ -153,7 +153,6 @@ object ChatLogicalImportPlan {
 
         val plans = ArrayList<ChatPlan>(chats.length())
         val bySourceId = LinkedHashMap<String, ChatPlan>()
-        val legacyIdMap = LinkedHashMap<String, String>()
         var duplicateRowsConsolidated = 0
         for (index in 0 until chats.length()) {
             val entry = chats.optJSONObject(index)
@@ -177,22 +176,43 @@ object ChatLogicalImportPlan {
                 continue
             }
             bySourceId[plan.chatId] = plan
+        }
 
-            val explicitId = plan.listRow["id"]
-            val destinationId = if (explicitId == plan.chatId && isCanonicalUuid(explicitId)) {
-                explicitId
-            } else {
-                legacyIdMap.getOrPut(plan.chatId) {
-                    allocateUuid(plan.chatId, idFactory, usedDestinationIds)
-                }
-            }
-            usedDestinationIds.add(destinationId)
+        // Allocate in source-key order so the outcome of any collision cannot depend
+        // on export order. Keep presentation order unchanged in the returned plan.
+        val converted = LinkedHashMap<String, String>()
+        for (plan in bySourceId.values.sortedBy { it.chatId }) {
+            if (plan.listRow["id"] == plan.chatId && isCanonicalUuid(plan.chatId)) continue
+            val id = allocateUuid(legacyAnchor(plan), idFactory, usedDestinationIds)
+            usedDestinationIds.add(id)
+            converted[plan.chatId] = id
+        }
+        for (plan in bySourceId.values) {
+            val destinationId = converted[plan.chatId] ?: plan.chatId
             val destinationRow = LinkedHashMap(plan.listRow)
             destinationRow["id"] = destinationId
             if (destinationId != plan.chatId) destinationRow[CONVERSION_ID] = destinationId
             plans.add(plan.copy(chatId = destinationId, listRow = destinationRow))
         }
         return Result.Ok(Plan(plans, duplicateRowsConsolidated))
+    }
+
+    // Use the oldest available content rather than a mutable title or the
+    // complete history when a timestamp is available. Replies then keep the same ID.
+    private fun legacyAnchor(plan: ChatPlan): String {
+        val first = JSONArray(plan.messagesJson).optJSONObject(0)
+        val created = plan.listRow["created_at"]?.toLongOrNull()?.takeIf { it > 0 }
+            ?: plan.listRow["timestamp"]?.toLongOrNull()?.takeIf { it > 0 && first == null }
+        val time = first?.optLong("messageTime", 0L)?.takeIf { it > 0 }
+        val body = first?.optString("message", "").orEmpty()
+        val anchor = JSONArray().put(created ?: JSONObject.NULL).put(time ?: JSONObject.NULL)
+        if (first == null) {
+            // Empty histories have no content. Keep separate undated rows distinct.
+            return anchor.put(created ?: plan.chatId).put(plan.messagesJson).toString()
+        }
+        // Without a timestamp a common opening like "Hi" is not distinctive.
+        if (body.isBlank() || (created == null && time == null)) return anchor.put(plan.messagesJson).toString()
+        return anchor.put(first.optBoolean("isBot", false)).put(body).toString()
     }
 
     // Keep the namespace stable across conversions. Reserve modern IDs first.

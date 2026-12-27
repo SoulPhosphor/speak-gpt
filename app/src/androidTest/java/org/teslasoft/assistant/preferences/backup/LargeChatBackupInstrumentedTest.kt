@@ -22,6 +22,8 @@ import org.teslasoft.assistant.preferences.chatstore.TypedValueCodec
 import org.teslasoft.assistant.preferences.documents.LocalDocuments
 import org.teslasoft.assistant.preferences.chatnavigation.ChatNavigationRepository
 import org.teslasoft.assistant.preferences.backup.portable.ChatFolderPortableCodec
+import org.teslasoft.assistant.preferences.backup.portable.UnifiedPortableRestore
+import org.teslasoft.assistant.preferences.chatstore.StagedChatDatabase
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -245,6 +247,21 @@ class LargeChatBackupInstrumentedTest {
                 validated.artifacts, validated.declaredCategories, validated.explicitlyEmptyCategories
             ) is PortableRecoverySemanticValidator.Result.TooLarge
         )
+    }
+
+    @Test
+    fun chatsOnlyRestoreDetectsMemoryLinksWithoutReadingConversationText() {
+        val stage = StagedChatDatabase.create(context, "linktest", disposableKey())
+        try {
+            val db = stage.store.writableDatabase
+            db.execSQL("CREATE TABLE memory_sources(chat_id TEXT, body TEXT)")
+            db.execSQL("INSERT INTO memory_sources VALUES ('first', 'unrelated'), (NULL, 'ignored')")
+            db.execSQL("CREATE TABLE scan_chat_progress(chat_id TEXT)")
+            db.execSQL("INSERT INTO scan_chat_progress VALUES ('second')")
+            assertEquals(setOf("first", "second"), UnifiedPortableRestore.memoryChatLinks(db))
+        } finally {
+            assertTrue(stage.discard())
+        }
     }
 
     private fun disposableKey() = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }

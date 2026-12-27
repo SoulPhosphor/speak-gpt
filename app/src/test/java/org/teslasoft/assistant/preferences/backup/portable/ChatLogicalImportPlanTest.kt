@@ -283,6 +283,28 @@ class ChatLogicalImportPlanTest {
         assertEquals(original.getValue("First").messagesJson, collided.getValue("First").messagesJson)
     }
 
+    @Test
+    fun oldIdentityUsesContentAndTimeAcrossRenamesAndAddedReplies() {
+        fun convert(name: String, time: Long, body: String, reply: Boolean = false): String {
+            val history = JSONArray().put(JSONObject().put("messageTime", time).put("message", body))
+            if (reply) history.put(JSONObject().put("message", "reply").put("isBot", true))
+            val row = chat(Hash.hash(name), name, emptyMap(), history.toString())
+            return (ChatLogicalImportPlan.parse(artifact(row)) as ChatLogicalImportPlan.Result.Ok)
+                .plan.chats.single().chatId
+        }
+        val first = convert("Before", 101, "Hello")
+        assertEquals(first, convert("After", 101, "Hello", true))
+        assertFalse(first == convert("Before", 102, "Hello"))
+        assertFalse(first == convert("Before", 101, "Different"))
+        val left = chat(Hash.hash("Left"), "Left", emptyMap(), """[{"message":"same"}]""")
+        val right = chat(Hash.hash("Right"), "Right", emptyMap(), """[{"message":"same"}]""")
+        fun ids(vararg rows: JSONObject) =
+            (ChatLogicalImportPlan.parse(artifact(*rows)) as ChatLogicalImportPlan.Result.Ok)
+                .plan.chats.associate { it.listRow["name"] to it.chatId }
+        assertEquals(ids(left, right), ids(right, left))
+        assertEquals(2, ids(left, right).values.toSet().size)
+    }
+
     private fun chat(
         id: String,
         name: String,
