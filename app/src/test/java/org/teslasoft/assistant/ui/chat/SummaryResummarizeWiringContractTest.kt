@@ -65,9 +65,20 @@ class SummaryResummarizeWiringContractTest {
     }
 
     @Test
-    fun aCompactFailureShowsTheErrorBoxAndLengthIsNeverAFailure() {
-        assertTrue(activity.contains("showCompactionFailure(state)"))
-        assertTrue(activity.contains("summarizerController?.dismissFailedProgress()"))
+    fun compactFailureStaysInTheShadeUntilAcknowledgedAndLengthIsNeverAFailure() {
+        val shade = source("src/main/java/org/teslasoft/assistant/ui/util/BackgroundStatusShade.kt")
+        val chatHandler = activity.substringAfter("private fun renderCompactionDialog(")
+            .substringBefore("private fun showCompactionFailure(")
+        assertFalse(chatHandler.contains("showCompactionFailure(state)"))
+        assertFalse(chatHandler.contains("dismissFailedProgress"))
+        assertTrue(shade.contains("results.add(ShadeResult(id, state))"))
+        assertTrue(shade.contains("summaryFailureText(activity, failed)"))
+        assertTrue(shade.contains("message.text = error.message"))
+        assertTrue(shade.contains("SummarizerSettingsActivity::class.java"))
+        val acknowledge = shade.substringAfter("R.id.status_shade_primary").substringBefore("private fun compactResult")
+        assertTrue(acknowledge.contains("results.removeAll(bound.rendered.toSet())"))
+        assertTrue(acknowledge.contains("SummarizerControllerRegistry.dismissFailedProgress(id)"))
+        // Preserve the separate legacy dialog contract for its remaining caller.
         val actions = source("src/main/res/layout/dialog_compaction_error_actions.xml")
         assertTrue(actions.contains(
             "app:constraint_referenced_ids=\"btn_compaction_error_retry,btn_compaction_error_copy,btn_compaction_error_okay\""
