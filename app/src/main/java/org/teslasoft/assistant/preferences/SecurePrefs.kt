@@ -143,6 +143,22 @@ object SecurePrefs {
         return read(restoredCopy(context, name))
     }
 
+    /** Migration cannot invoke the ordinary repair or provisioning path.
+     * A missing history stays missing. Ambiguous backup files and pending
+     * plaintext conversion block the attempt, even on a warm handle. */
+    @Synchronized
+    internal fun migrationValues(context: Context, name: String): Map<String, *>? {
+        require('/' !in name && '\\' !in name)
+        if (isLockedName(name)) return null
+        val file = encryptedFile(context, name)
+        check(!File(file.path + ".bak").exists())
+        check(context.getSharedPreferences(name, Context.MODE_PRIVATE).all.keys.none { it != MIGRATED_MARKER })
+        cache[name]?.let { return it.all }
+        if (!file.exists()) return emptyMap<String, Any>()
+        check(file.isFile && file.length() > 0)
+        return restoredCopy(context, name).all
+    }
+
     /** AndroidX authenticates against the final filename. Redirect just the
      * backing XML, then evict that temporary name before returning the loaded
      * map. The caller can neither modify live files nor retain a cached copy. */

@@ -92,8 +92,8 @@ The long recording comparison remains unverified on a phone. Punctuation work me
 | B1 | Database Restore Foundations | **Implemented** | [#373](https://github.com/SoulPhosphor/speak-gpt/pull/373) · Staged restore checks passed. |
 | B2 | Database Restoration and Repair | **Implemented** | [#374](https://github.com/SoulPhosphor/speak-gpt/pull/374) · Database recovery checks passed. |
 | B3 | Existing Storage Recovery | **Implemented** | [#375](https://github.com/SoulPhosphor/speak-gpt/pull/375) · Large restore rehearsal passed. Phone recovery check remains open. |
-| C1 | Storage Foundations | **In Review** | Isolate metadata reads, distinguish unsaved histories, verify row consistency and read large document state. [Audit and checks](tests/2026-12-27-Large-Posts-and-Backup-Recovery.md#storage-integration) |
-| C2 | Staging and Verification | **Pending C1** | Separate and reconstruct attachment text, stream exact comparisons and resume one conversation at a time. Preserve distinct IDs and damaged originals. |
+| C1 | Storage Foundations | **[Implemented](https://github.com/SoulPhosphor/speak-gpt/pull/378)** | Isolate metadata reads, distinguish unsaved histories, verify row consistency and read large document state. [Audit and checks](tests/2026-12-27-Large-Posts-and-Backup-Recovery.md#storage-integration) |
+| C2 | Staging and Verification | **In Review** | Separate and reconstruct attachment text, stream exact comparisons and resume one conversation at a time. Preserve distinct IDs and damaged originals. |
 | C3 | Storage Compatibility | **Pending C2** | Route foreground, background, recovery and backup access by authority. Verify both stores, including pending chats and repaired histories. |
 | C4 | Migration and Recovery | **Pending C3** | Gate writers and startup, show progress, recheck sources and publish through the existing journal. Test interruption and rollback with activation off. |
 | C5 | Readable Export | **Pending C3** | Stream text, versioned JSON and memory history from either source. Verify incremental selection and document the viewer format. |

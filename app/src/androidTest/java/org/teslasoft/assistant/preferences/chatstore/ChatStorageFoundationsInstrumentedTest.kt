@@ -66,12 +66,14 @@ class ChatStorageFoundationsInstrumentedTest {
 
     @Before
     fun prepare() {
+        clearMigration()
         resetLegacyFiles()
         ChatStorageAuthority.clearForTest(context)
     }
 
     @After
     fun cleanup() {
+        clearMigration()
         stores.forEach { runCatching { it.close() } }
         stages.forEach { runCatching { it.discard() } }
         resetLegacyFiles()
@@ -494,5 +496,163 @@ class ChatStorageFoundationsInstrumentedTest {
         assertTrue(stage.databaseName in StagedChatDatabase.leftovers(context))
         assertTrue(StagedChatDatabase.discardLeftover(context, stage.databaseName))
         assertFalse(stage.file.exists())
+    }
+
+    private fun clearMigration() {
+        check(StagedChatDatabase.discardLeftover(context, StagedChatDatabase.MIGRATION_NAME))
+    }
+
+    private fun inspectMigration(block: (ChatStore) -> Unit) {
+        val stage = StagedChatDatabase.resumeMigration(context, key)
+        try { block(stage.store) } finally { stage.close() }
+    }
+
+    @Test
+    fun interruptedMigrationReopensAndRechecksEveryRecord() {
+        writeLegacy()
+        val legacy = LegacyChatSource(context)
+        val before = messages(legacy, "fa1")
+        val files = (chatIds.map { "chat_$it" } + "chat_list").map { SecurePrefs.encryptedFile(context, it) }
+        val originals = files.map { it.readBytes() }
+        for (stop in ChatMigrationStage.Boundary.entries) {
+            clearMigration()
+            var reached = false
+            val attempt = ChatMigrationStage(context) { step, _ ->
+                if (step == stop) {
+                    reached = true
+                    error("interrupted")
+                }
+            }
+            assertTrue(runCatching { attempt.prepare(key) }.isFailure)
+            assertTrue(reached)
+            ChatStorageAuthority.forgetCachedForTest()
+            val result = ChatMigrationStage(context).prepare(key)
+            assertEquals(3, result.copied + result.resumed)
+            assertEquals(0, result.unreadable)
+            assertEquals(3, ChatMigrationStage(context).prepare(key).resumed)
+            inspectMigration { store ->
+                val database = DatabaseChatSource(store, legacy)
+                assertEquals(before, messages(database, "fa1"))
+                assertEquals(ReadState.EMPTY, messages(database, "fa2").first)
+                assertEquals(ReadState.MISSING, messages(database, "fa3").first)
+                assertEquals(legacy.readChatValues("fa1").values, database.readChatValues("fa1").values)
+                assertEquals(legacy.readListValues().values, database.readListValues().values)
+            }
+            files.forEachIndexed { i, file -> assertTrue(originals[i].contentEquals(file.readBytes())) }
+            assertEquals(ChatStorageAuthority.Authority.LEGACY, ChatStorageAuthority.current(context))
+        }
+    }
+
+    @Test
+    fun migrationPreservesDistinctCopiesAndRemovesOnlyDeletedStagedRecords() {
+        writeLegacy()
+        val first = SecurePrefs.get(context, "chat_fa1")
+        val second = SecurePrefs.get(context, "chat_fa2")
+        val list = SecurePrefs.get(context, "chat_list")
+        assertTrue(second.edit().putString("chat", history1).commit())
+        val engine = ChatMigrationStage(context)
+        assertEquals(3, engine.prepare(key).copied)
+        inspectMigration { store ->
+            assertEquals(3, store.messageCount("fa1"))
+            assertEquals(3, store.messageCount("fa2"))
+            // Valid JSON and identical counts are insufficient evidence.
+            store.replaceMessage("fa1", 0, ChatStore.MessageRow("m-1", false, """{"message":"wrong"}"""))
+        }
+        assertEquals(1, engine.prepare(key).copied)
+        assertTrue(first.edit().putLong("revision", 27L).commit())
+        assertEquals(1, engine.prepare(key).copied)
+        assertTrue(second.edit().putString("chat", """[{"message":"changed"}]""").commit())
+        assertTrue(list.edit().remove("folders").putString("data",
+            """[{"id":"fa2","name":"After","pinned":"true"},{"id":"fa1","name":"After"}]""").commit())
+        engine.prepare(key)
+        inspectMigration { store ->
+            assertEquals(listOf("fa2", "fa1"), store.listChats().map { it.chatId })
+            assertNull(store.getMeta("verified.fa3"))
+            assertNull(store.getListState("folders"))
+            assertEquals("""{"message":"changed"}""", store.messageAt("fa2", 0)?.payloadJson)
+            assertEquals(27L, TypedValueCodec.decodeMap(store.getChat("fa1")!!.prefsJson)?.get("revision"))
+        }
+        val changing = ChatMigrationStage(context) { step, index ->
+            if (step == ChatMigrationStage.Boundary.COMMITTED && index == 1) {
+                assertTrue(second.edit().putBoolean("changedAgain", true).commit())
+            }
+        }
+        assertTrue(runCatching { changing.prepare(key) }.isFailure)
+        assertEquals(1, engine.prepare(key).copied)
+    }
+
+    @Test
+    fun migrationRefusesDamagedListAndPreservesDamagedHistoryForRepair() {
+        writeLegacy()
+        val prefs = SecurePrefs.get(context, "chat_fa1")
+        val broken = """[{"message":"""
+        assertTrue(prefs.edit().putString("chat", broken).commit())
+        val engine = ChatMigrationStage(context)
+        assertTrue(runCatching { ChatMigrationStage(context, available = { 0L }).prepare(key) }.isFailure)
+        assertTrue(runCatching { engine.prepare(byteArrayOf()) }.isFailure)
+        assertEquals(1, engine.prepare(key).unreadable)
+        assertEquals(broken, prefs.getString("chat", null))
+        inspectMigration {
+            assertFalse(it.getChat("fa1")!!.readable)
+            assertEquals(0, it.messageCount("fa1"))
+        }
+        assertTrue(prefs.edit().putString("chat", history1).commit())
+        assertEquals(0, engine.prepare(key).unreadable)
+        val list = SecurePrefs.get(context, "chat_list")
+        assertTrue(list.edit().putString("data", broken).commit())
+        assertTrue(runCatching { engine.prepare(key) }.isFailure)
+        assertEquals(broken, list.getString("data", null))
+        inspectMigration { assertEquals(3, it.messageCount("fa1")) }
+    }
+
+    @Test
+    fun migrationReassemblesEveryAttachmentAndLongReplyThroughBothReadPaths() {
+        writeLegacy()
+        val gson = com.google.gson.Gson()
+        val book = "界🌙\n".repeat(125000)
+        val includes = gson.toJson(listOf(mapOf("id" to "doc", "full" to book),
+            mapOf("id" to "pdf", "pdfFallbackText" to "fallback", "pdfFileHash" to "pdf-ref"),
+            mapOf("id" to "image", "imageFileHash" to "img-ref")))
+        val history = gson.toJson(listOf(
+            mapOf("message" to "字".repeat(200000), "includes" to includes, "message_id" to "human",
+                "isBot" to false, "bookmark" to true, "unknown" to mapOf("includes" to "nested")),
+            mapOf("message" to "a".repeat(1500000), "isBot" to true, "message_id" to "reply",
+                "messageTime" to 1700000000123L, "responseGroup" to "group", "variants" to "[1,2]")))
+        assertTrue(SecurePrefs.get(context, "chat_fa1").edit().putString("chat", history).commit())
+        val engine = ChatMigrationStage(context)
+        engine.prepare(key)
+        val legacy = LegacyChatSource(context)
+        val expected = messages(legacy, "fa1")
+        inspectMigration { store ->
+            assertEquals(expected, messages(DatabaseChatSource(store, legacy), "fa1"))
+            assertEquals(expected.second.map { it.payloadJson }, store.readPage("fa1", 0, 2).map { it.payloadJson })
+            val parts = store.readableDatabase.rawQuery("SELECT COUNT(*) FROM include_text_parts", null)
+                .use { it.moveToFirst(); it.getInt(0) }
+            assertTrue(parts > 1)
+            store.writableDatabase.execSQL("DELETE FROM include_text_parts WHERE part_index = 1")
+            assertFalse(store.integrityOk())
+        }
+        assertTrue(runCatching { engine.prepare(key) }.isFailure)
+        engine.prepare(key)
+        inspectMigration { assertEquals(expected, messages(DatabaseChatSource(it, legacy), "fa1")) }
+    }
+
+    @Test
+    fun longConversationKeepsPositionsAndTimestamps() {
+        writeLegacy()
+        val count = 20000
+        fun message(i: Int) = """{"message":"reply $i","message_id":"m$i","messageTime":${1700000000000L + i},"isBot":${i % 2 == 1}}"""
+        val json = (0 until count).joinToString(",", "[", "]") { message(it) }
+        assertTrue(SecurePrefs.get(context, "chat_fa1").edit().putString("chat", json).commit())
+        ChatMigrationStage(context).prepare(key)
+        inspectMigration { store ->
+            var index = 0
+            store.forEachMessageRef("fa1") { ref ->
+                assertEquals(index.toLong(), ref.seq)
+                assertEquals(message(index++), ref.payloadJson())
+                true
+            }
+            assertEquals(count, index)
+        }
     }
 }
