@@ -319,4 +319,4 @@ Keep `CLAUDE.md` short, durable, and operational.
 
 ## Work Tracker and Test Reports
 
-Keep `project-plan.md` to current status, next work, completion criteria and links. Put test reports and measurements in `tests/` with a descriptive Title Case topic and date in both filename and heading. Move superseded material to `legacy/` after preserving decisions and open checks. Update and verify links when moving content. Read only the linked material relevant to the assignment. Findings do not add work to the queue without owner approval.
+Keep `project-plan.md` to current status, next work, completion criteria and links. Put test reports and measurements in `tests/` with a descriptive Title Case topic and date in both filename and heading. Keep finished work in `completed/` and treat its instructions as historical. Move superseded material to `legacy/` after preserving decisions and open checks. Update and verify links when moving content. Read only the linked material relevant to the assignment. Findings do not add work to the queue without owner approval.

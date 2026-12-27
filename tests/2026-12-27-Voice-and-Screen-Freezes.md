@@ -24,6 +24,6 @@
 
 ## Transcribe While Speaking
 
-December 20 · A 311-second turn on `5a0ed51` stopped before the final decode. [Repair and temporary recovery](../completed/voice-memory-plan-2026-12-14.md#transcribe-while-speaking) await automated checks and a long-turn comparison with other apps open. Keep Step 2 open even if manual retry works.
+December 20 · A 311-second turn on `5a0ed51` stopped before the final decode. [Repair and temporary recovery](../completed/voice-memory-plan-2026-12-14.md#transcribe-while-speaking) landed in [#354](https://github.com/SoulPhosphor/speak-gpt/pull/354). The long recording comparison with other apps open remains unverified. A manual retry alone does not verify it.
 
-December 20 · Both local recording modes share one window worker and keep the existing end-of-turn owner. Verify the [voice comparison](../completed/voice-memory-plan-2026-12-14.md#transcribe-while-speaking) before closing this step. Use Whisper Performance to compare pending audio, stop delay, join recovery, thermal status and window cost. Keep Step 3 on hold.
+December 20 · Both local recording modes share one window worker and keep the existing end-of-turn owner. Verify the [voice comparison](../completed/voice-memory-plan-2026-12-14.md#transcribe-while-speaking) before closing this step. Use Whisper Performance to compare pending audio, stop delay, join recovery, thermal status and window cost. Punctuation changes subsequently merged in #364.
