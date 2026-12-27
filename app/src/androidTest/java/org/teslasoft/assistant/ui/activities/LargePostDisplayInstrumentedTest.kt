@@ -646,6 +646,10 @@ class LargePostDisplayInstrumentedTest {
                     return body.text as Spanned
                 }
 
+                // The portrait view isolates paragraphs whose direction differs from the
+                // margin. Ignore only those display markers, never alter the copy payload.
+                fun visible(value: CharSequence) = value.toString().filterNot { it in '\u2066'..'\u2069' }
+
                 for (count in listOf(250, 3)) {
                     val expected = List(count) { "print(\"你好 🌙 $count/$it\")\n# مرحبا" }
                     val source = "**Examples**\n\n" + expected.joinToString("\n\n") { "```python\n$it\n```" }
@@ -656,7 +660,7 @@ class LargePostDisplayInstrumentedTest {
                         .sortedBy { reference.getSpanStart(it) }
                     val text = bind(source)
                     val display = text.toString()
-                    assertEquals(reference.toString(), display.replace("\uFFFC\n", ""))
+                    assertEquals(reference.toString(), visible(display).replace("\uFFFC\n", ""))
                     val blocks = text.getSpans(0, text.length, CodeBlockSpan::class.java)
                         .sortedBy { text.getSpanStart(it) }
                     assertEquals(count, blocks.size)
@@ -668,7 +672,7 @@ class LargePostDisplayInstrumentedTest {
                         val before = reference.toString().substring(reference.getSpanStart(original[index]),
                             reference.getSpanEnd(original[index]))
                         assertTrue(before.contains(expected[index]))
-                        assertEquals(before, display.substring(start + 2, end))
+                        assertEquals(before, visible(display.substring(start + 2, end)))
                         val action = text.getSpans(start, start + 1, CopyCodeSpan::class.java).single()
                         assertEquals(before.trim('\n'), action.code)
                         assertEquals(start, text.getSpanStart(action))
@@ -677,9 +681,11 @@ class LargePostDisplayInstrumentedTest {
                         assertEquals(1, text.getSpans(start, start + 1, TtsSpan::class.java).size)
                     }
                     val target = expected.last()
-                    val offset = display.indexOf(target)
-                    android.text.Selection.setSelection(text as android.text.Spannable, offset, offset + target.length)
-                    assertEquals(target, text.subSequence(body.selectionStart, body.selectionEnd).toString())
+                    val offset = display.indexOf(target.substringBefore('\n'))
+                    val lastLine = target.substringAfter('\n')
+                    val selectionEnd = display.indexOf(lastLine, offset) + lastLine.length
+                    android.text.Selection.setSelection(text as android.text.Spannable, offset, selectionEnd)
+                    assertEquals(target, visible(text.subSequence(body.selectionStart, body.selectionEnd)))
                 }
                 val plain = bind("Short.")
                 assertTrue(plain.getSpans(0, plain.length, ClickableSpan::class.java).isEmpty())
