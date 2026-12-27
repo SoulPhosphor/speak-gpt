@@ -107,6 +107,15 @@ internal object DurableRecoveryFileOps {
         }
     }
 
+    /** Flush the owning directory, the per-category root and its parent.
+     * The attachment directories are created by the existing storage helpers. */
+    fun syncAttachmentPath(file: File): Boolean {
+        val owner = file.parentFile ?: return false
+        val root = owner.parentFile ?: return false
+        val parent = root.parentFile ?: return false
+        return syncDirectory(owner) && syncDirectory(root) && syncDirectory(parent)
+    }
+
     private fun syncDirectory(directory: File): Boolean {
         var descriptor: java.io.FileDescriptor? = null
         return try {

@@ -74,7 +74,7 @@ object ChatMergePlanner {
         val incomingIds = backup.chats.mapTo(HashSet()) { it.chatId }
         val candidates by lazy {
             current.chats.filter { it.messageCount > 0 && it.chatId !in incomingIds }
-                .groupByTo(HashMap<Int, MutableList<ChatLogicalImportPlan.ChatPlan>>()) { it.messagesJson.hashCode() }
+                .groupByTo(HashMap<Int, MutableList<ChatLogicalImportPlan.ChatPlan>>()) { historyKey(it).hashCode() }
         }
         val selectedIncoming = ArrayList<ChatLogicalImportPlan.ChatPlan>()
         val replacements = LinkedHashMap<String, ChatLogicalImportPlan.ChatPlan>()
@@ -91,7 +91,7 @@ object ChatMergePlanner {
                 if (source.messageCount > 0 && source.chatId !in protectedChatIds &&
                     source.listRow[ChatLogicalImportPlan.CONVERSION_ID] == source.chatId
                 ) {
-                    val bucket = candidates[source.messagesJson.hashCode()]
+                    val bucket = candidates[historyKey(source).hashCode()]
                     val matched = bucket?.removeFirstMatching(source)
                     if (matched != null) {
                         matchedIds[source.chatId] = matched.chatId
@@ -229,6 +229,7 @@ object ChatMergePlanner {
         var latest = timestamp(chat.listRow[CONTENT_MODIFIED_AT_KEY])
             ?: timestamp(chat.listRow["timestamp"])
             ?: 0L
+        chat.storedHistory?.let { return maxOf(latest, it.latest) }
         val messages = try { JSONArray(chat.messagesJson) } catch (_: Exception) { return latest }
         for (index in 0 until messages.length()) {
             val message = messages.optJSONObject(index) ?: continue
@@ -262,7 +263,7 @@ object ChatMergePlanner {
         usedIds: Set<String>
     ): String {
         repeat(100) { attempt ->
-            val seed = "${incoming.chatId}\u0000${incoming.messagesJson}\u0000$attempt"
+            val seed = "${incoming.chatId}\u0000${historyKey(incoming)}\u0000$attempt"
             val candidate = UUID.nameUUIDFromBytes(seed.toByteArray(StandardCharsets.UTF_8)).toString()
             if (candidate !in usedIds) return candidate
         }
@@ -273,11 +274,21 @@ object ChatMergePlanner {
         source: ChatLogicalImportPlan.ChatPlan
     ): ChatLogicalImportPlan.ChatPlan? {
         val index = indexOfFirst {
-            it.messagesJson == source.messagesJson && it.documents == source.documents &&
+            sameHistory(it, source) && it.documents == source.documents &&
                 it.settings == source.settings && it.historySaved == source.historySaved &&
                 it.listRow[ChatLogicalImportPlan.CONVERSION_ID] == null
         }
         return if (index < 0) null else removeAt(index)
+    }
+
+    private fun historyKey(chat: ChatLogicalImportPlan.ChatPlan) =
+        chat.storedHistory?.digest ?: chat.messagesJson
+
+    private fun sameHistory(a: ChatLogicalImportPlan.ChatPlan, b: ChatLogicalImportPlan.ChatPlan): Boolean {
+        val stored = a.storedHistory
+        if (stored == null) return b.storedHistory == null && a.messagesJson == b.messagesJson
+        val other = b.storedHistory ?: return false
+        return a.historySaved == b.historySaved && stored.digest == other.digest && stored.sameMessages(other)
     }
 
     private fun sameContent(
@@ -286,7 +297,7 @@ object ChatMergePlanner {
     ): Boolean = contentRow(current.listRow) == contentRow(backup.listRow) &&
         current.settings == backup.settings &&
         current.documents == backup.documents &&
-        current.messagesJson == backup.messagesJson
+        sameHistory(current, backup)
 
     internal fun timestamp(value: Any?): Long? = when (value) {
         null, JSONObject.NULL -> null

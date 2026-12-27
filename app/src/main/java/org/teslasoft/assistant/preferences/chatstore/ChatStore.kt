@@ -334,6 +334,13 @@ class ChatStore private constructor(
         return rows.asReversed()
     }
 
+    /** Walk two histories in lockstep without rescanning an ever larger OFFSET. */
+    internal fun firstAfter(chatId: String, after: Long): StoredMessage? =
+        readRows(
+            "SELECT $MESSAGE_COLUMNS FROM messages WHERE chat_id = ? AND seq > ? ORDER BY seq LIMIT 1",
+            arrayOf(chatId, after.toString())
+        ).singleOrNull()
+
     fun messageAt(chatId: String, position: Int): StoredMessage? =
         readPage(chatId, position, 1).firstOrNull()
 

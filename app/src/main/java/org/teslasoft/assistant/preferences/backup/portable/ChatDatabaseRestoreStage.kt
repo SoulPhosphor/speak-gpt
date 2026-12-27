@@ -21,11 +21,18 @@ internal object ChatDatabaseRestoreStage {
 
     // Settings belong to settings.<id>, never to chat history preferences.
     // Keep them encrypted beside the chat stage until both can be committed together.
-    class Prepared(val chats: StagedChatDatabase, private val settings: StagedChatDatabase) {
+    class Prepared(val chats: StagedChatDatabase, internal val settings: StagedChatDatabase) {
+        internal var pdfs = emptyList<ChatsArtifactScanner.PdfRef>()
+        internal var images = emptyList<ChatsArtifactScanner.SnapshotImageRef>()
         val store: ChatStore get() = chats.store
 
         fun settingsFor(id: String): Map<String, Any> =
             checkNotNull(TypedValueCodec.decodeMap(checkNotNull(settings.store.getMeta("settings.$id"))))
+
+        fun close() {
+            chats.close()
+            settings.close()
+        }
 
         fun discard(): Boolean {
             val removed = settings.discard()
@@ -94,6 +101,8 @@ internal object ChatDatabaseRestoreStage {
                     }
                 })
                 check(sourceHash.contentEquals(readHash))
+                prepared.pdfs = summary.pdfRefs
+                prepared.images = summary.snapshotImageRefs
                 val folders = summary.folders.filter { it.id in retainedFolders }
                 saveValue(store, ChatNavigationRepository.FOLDERS_KEY, ChatFolderPortableCodec.encodeStored(folders))
                 saveValue(store, ChatNavigationRepository.SCHEMA_VERSION_KEY, ChatNavigationRepository.SCHEMA_VERSION)

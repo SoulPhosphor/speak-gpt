@@ -48,10 +48,12 @@ internal object DirectDatabaseRestoreJournal {
         val intendedKey: KeyEvidence,
         val originalFiles: List<FileEvidence>,
         val installedFiles: List<FileEvidence>,
-        val phase: Phase
+        val phase: Phase,
+        val settingsHash: String? = null
     ) {
         init {
             require(SAFE_ID.matches(operationId))
+            require(if (type == BackupType.CHATS) settingsHash != null && HASH.matches(settingsHash) else settingsHash == null)
             require(HASH.matches(sourceIdentity))
             require(activePath.isNotBlank() && stagedPath.isNotBlank() && quarantinePath.isNotBlank())
             require(originalFiles.map { it.suffix }.size == originalFiles.map { it.suffix }.toSet().size)
@@ -142,6 +144,7 @@ internal object DirectDatabaseRestoreJournal {
         .put("original_files", encodeFiles(record.originalFiles))
         .put("installed_files", encodeFiles(record.installedFiles))
         .put("phase", record.phase.name)
+        .put("settings_sha256", record.settingsHash)
 
     private fun decode(root: JSONObject): Record {
         require(root.getInt("version") == VERSION)
@@ -162,7 +165,8 @@ internal object DirectDatabaseRestoreJournal {
             intendedKey = decodeKey(root.getJSONObject("intended_key")),
             originalFiles = decodeFiles(root.getJSONArray("original_files")),
             installedFiles = decodeFiles(root.getJSONArray("installed_files")),
-            phase = Phase.valueOf(root.getString("phase"))
+            phase = Phase.valueOf(root.getString("phase")),
+            settingsHash = if (root.isNull("settings_sha256")) null else root.getString("settings_sha256")
         )
     }
 
@@ -209,7 +213,7 @@ internal object DirectDatabaseRestoreJournal {
         BackupType.MEMORY -> "companion_memory.db"
         BackupType.LOREBOOK -> "lorebook.db"
         BackupType.USER_IMAGE -> "profile_images.db"
-        BackupType.CHATS -> throw IllegalArgumentException("chats are not a database")
+        BackupType.CHATS -> org.teslasoft.assistant.preferences.chatstore.ChatStore.DATABASE_NAME
     }
 
     private fun sha256(file: File): String {
@@ -234,7 +238,7 @@ internal object DirectDatabaseRestoreJournal {
     private const val STATE_FILE = "state.json"
     private const val VERSION = 1
     private const val MAX_BYTES = 128L * 1024L
-    private val DATABASE_TYPES = listOf(BackupType.MEMORY, BackupType.LOREBOOK, BackupType.USER_IMAGE)
+    private val DATABASE_TYPES = listOf(BackupType.MEMORY, BackupType.LOREBOOK, BackupType.USER_IMAGE, BackupType.CHATS)
     private val ALLOWED_SUFFIXES = listOf("", "-wal", "-shm", "-journal")
     private val SAFE_ID = Regex("[a-z0-9-]{1,80}")
     private val HASH = Regex("[0-9a-f]{64}")

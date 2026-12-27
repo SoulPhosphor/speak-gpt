@@ -65,8 +65,17 @@ object ChatLogicalImportPlan {
         val settings: List<SettingEntry>,
         /** False only for a v3 chat whose history was never saved. */
         val historySaved: Boolean = true,
-        val documents: String? = null
+        val documents: String? = null,
+        val storedHistory: StoredHistory? = null
     )
+
+    /** Database-backed plans compare messages on demand. Inline plans still
+     * use messagesJson. The reference survives row remapping and Keep Both. */
+    interface StoredHistory {
+        val digest: String
+        val latest: Long
+        fun sameMessages(other: StoredHistory): Boolean
+    }
 
     data class Plan(
         val chats: List<ChatPlan>,

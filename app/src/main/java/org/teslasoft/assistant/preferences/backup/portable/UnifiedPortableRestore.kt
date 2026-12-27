@@ -1742,6 +1742,30 @@ object UnifiedPortableRestore {
         }
     }
 
+    /** Standalone database restore has no gallery or memory participant.
+     * Keep every externally referenced ID, including for later category restores. */
+    internal fun databaseLinkedChatIds(
+        context: Context, artifacts: List<PortablePackage.ValidatedArtifact>
+    ): Set<String>? = try {
+        val live = checkNotNull(readCurrentGeneratedImages(context))
+        val incoming = GeneratedImagePortableRestoreManager.prepare(artifacts)
+        check(incoming !is GeneratedImagePortableRestoreManager.PrepareResult.Invalid)
+        val gallery = (incoming as? GeneratedImagePortableRestoreManager.PrepareResult.Ready)?.prepared?.snapshot
+        buildSet<String> {
+            for (catalog in listOfNotNull(live, gallery)) {
+                catalog.active.mapNotNullTo(this) { it.originChatId }
+                addAll(catalog.backfillChats.keys)
+            }
+            if (MemoryStore.isProvisioned(context)) {
+                check(!DatabaseHealthState.isDegraded(context, BackupType.MEMORY))
+                addAll(memoryChatLinks(MemoryStore.getInstance(context).readableDatabase))
+            }
+            if (artifacts.any { it.entryName == "memory.db" }) {
+                addAll(checkNotNull(readMemoryDatabase(artifacts, {}, ::memoryChatLinks)))
+            }
+        }
+    } catch (_: Exception) { null }
+
     internal fun memoryChatLinks(db: SQLiteDatabase): Set<String> = buildSet {
         val chatColumn = Regex("[a-zA-Z0-9_]*chat_id", RegexOption.IGNORE_CASE)
         val tables = MemoryPortableRowFormat.memorySpecs.map { it.table } + MemoryPortableRowFormat.legacyTables

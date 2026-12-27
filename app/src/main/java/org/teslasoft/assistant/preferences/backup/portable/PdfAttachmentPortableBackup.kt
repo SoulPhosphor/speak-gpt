@@ -138,7 +138,7 @@ object PdfAttachmentPortableBackup {
 
     private fun safeChatId(id: String): String = id.replace(Regex("[^A-Za-z0-9_-]"), "_")
 
-    private fun sha256(file: File): String {
+    internal fun sha256(file: File): String {
         val digest = MessageDigest.getInstance("SHA-256")
         file.inputStream().use { input ->
             val buffer = ByteArray(64 * 1024)
