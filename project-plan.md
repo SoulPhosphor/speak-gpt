@@ -4,47 +4,34 @@ Updated December 27, 2026
 
 ## Work Order
 
-### Next · Recover Missing Chats and Resolve Duplicates
-
-**Start here.** Trace the [first client import](duplicated-chats.md) on the current Beta. Reproduce missing chats and repeat imports with disposable data. The [backup repair](https://github.com/SoulPhosphor/speak-gpt/pull/375) did not verify the owner’s collection.
-
-**Finish when** every original conversation is accounted for, reimporting adds no duplicate copies, and existing duplicates are resolved without losing unique messages, attachments, settings or bookmarks. Preserve differing versions for review. Check copies of both collections before any live import. No deletion is authorized. If the files are unavailable, record what remains unverified.
-
-**Paused** · [Storage integration](#very-large-posts-and-chat-storage) is where database work stopped. Migration stays off. Verification and activation follow integration.
-
-**Separate work** · [Chat performance](#proposed-repair-order) and [voice and memory](#voice-and-memory) are independent. Their numbers are reference labels. They do not determine what to do next.
-
-## Reference by Area
+**Implemented** means the change is on main. Open phone checks stay in the last column. Each list keeps its original order. [Large Chat Storage](#very-large-posts-and-chat-storage) · [Chat Performance](#proposed-repair-order) · [First Client Recovery](#first-client-recovery)
 
 ### Voice and Memory
 
-#### Phone Verification
+| Step | Work | Implementation | Verification and Remaining Work |
+| --- | --- | --- | --- |
+| 1 | [Fix Screen Freezes](#fix-screen-freezes) | **Implemented** | Automated Checks Passed · Phone Check Open. The cause is isolated, the same action works after the fix and a regression test protects it. |
+| 2 | [Transcribe While Speaking](completed/voice-memory-plan-2026-12-14.md#transcribe-while-speaking) | **Implemented** | [Merged #354](https://github.com/SoulPhosphor/speak-gpt/pull/354) · Phone Check Open. Long turns finish faster without lost speech, duplicate words, broken cancellation or unsafe memory use. |
+| 3 | [Improve Punctuation](completed/voice-memory-plan-2026-12-14.md#improve-punctuation) | **Implemented** | Automated Checks Passed ([#364](https://github.com/SoulPhosphor/speak-gpt/pull/364)) · Phone Check Open. The same recordings demonstrate better sentence boundaries without changing meaning. |
+| 4 | [Verify and Repair Memory Updates](#saved-memory-and-recall) | **Implemented** | Automated Checks Passed ([#366](https://github.com/SoulPhosphor/speak-gpt/pull/366)) · Phone Check Open. A corrected fact survives review and restart, reaches the right conversation and stays out of unrelated replies. |
+| 5 | [Add Dates to Memories](#add-dates-to-memories) | **Implemented** | [Merged #367](https://github.com/SoulPhosphor/speak-gpt/pull/367). Dates work across midnight, time zones, edits and restore without requiring always included memories. |
+| 6 | [Let the Scanner Suggest Dates](#let-the-scanner-suggest-dates) | **Planned** | Proposals use the original message date, handle uncertainty and can be reviewed before saving. |
+| 7 | [Add Memory Fading](#add-memory-fading) | **Planned** | Retirement and reinstatement work as approved, with sources intact. |
+| 8 | [Add Always Included Memories](#add-always-included-memories) | **Planned** | Selected memories respect permissions and appear once even if date or search also selects them. |
 
 Group steps 1 through 4 in one phone session when practical. Reuse the same long recordings for transcription and punctuation. Record freezes, speech accuracy, punctuation and memory updates separately so a failed check only reopens the affected behavior.
-
-| Step | Work | Status | Finish When |
-| --- | --- | --- | --- |
-| 1 | [Fix Screen Freezes](#fix-screen-freezes) | Automated Checks Passed · Phone Check Open | The cause is isolated, the same action works after the fix and a regression test protects it. |
-| 2 | [Transcribe While Speaking](completed/voice-memory-plan-2026-12-14.md#transcribe-while-speaking) | [Merged #354](https://github.com/SoulPhosphor/speak-gpt/pull/354) · Phone Check Open | Long turns finish faster without lost speech, duplicate words, broken cancellation or unsafe memory use. |
-| 3 | [Improve Punctuation](completed/voice-memory-plan-2026-12-14.md#improve-punctuation) | Automated Checks Passed ([#364](https://github.com/SoulPhosphor/speak-gpt/pull/364)) · Phone Check Open | The same recordings demonstrate better sentence boundaries without changing meaning. |
-| 4 | [Verify and Repair Memory Updates](#saved-memory-and-recall) | Automated Checks Passed ([#366](https://github.com/SoulPhosphor/speak-gpt/pull/366)) · Phone Check Open | A corrected fact survives review and restart, reaches the right conversation and stays out of unrelated replies. |
-
-#### Memory Features
-
-Scanner date suggestions, memory fading and always included memories remain planned. Fading still needs timing and default decisions.
-
 Use the merged date support in step 5 for step 6. Include a date regression check with scanner verification. Steps 7 and 8 can share test data for memory selection, but each retains its own behavior and approval requirements.
-
-| Step | Work | Status | Finish When |
-| --- | --- | --- | --- |
-| 5 | [Add Dates to Memories](#add-dates-to-memories) | [Merged #367](https://github.com/SoulPhosphor/speak-gpt/pull/367) | Dates work across midnight, time zones, edits and restore without requiring always included memories. |
-| 6 | [Let the Scanner Suggest Dates](#let-the-scanner-suggest-dates) | Planned | Proposals use the original message date, handle uncertainty and can be reviewed before saving. |
-| 7 | [Add Memory Fading](#add-memory-fading) | Planned | Retirement and reinstatement work as approved, with sources intact. |
-| 8 | [Add Always Included Memories](#add-always-included-memories) | Planned | Selected memories respect permissions and appear once even if date or search also selects them. |
 
 For an assigned step, read its linked instructions and the [working rules](CLAUDE.md). Keep diagnosis, repair and verification together. Check open work before editing. Resolve only the product decisions needed for that step. A plan entry alone does not authorize a change in app behavior.
 
 Independent memory repairs can proceed with migration off.
+
+## First Client Recovery
+
+**Partially Implemented.** Repeat imports can match some earlier copies. Existing [duplicates](duplicated-chats.md) and missing chats remain unresolved.
+Reproduce missing chats and repeat imports with disposable data. The [backup repair](https://github.com/SoulPhosphor/speak-gpt/pull/375) did not verify the owner’s collection.
+
+**Finish when** every original conversation is accounted for, reimporting adds no duplicate copies, and existing duplicates are resolved without losing unique messages, attachments, settings or bookmarks. Preserve differing versions for review. Check copies of both collections before any live import. No deletion is authorized. If the files are unavailable, record what remains unverified.
 
 ## Fix Screen Freezes
 
@@ -97,14 +84,27 @@ The long recording comparison remains unverified on a phone. Punctuation work me
 
 ### Very Large Posts and Chat Storage
 
-| Work | Status |
-| --- | --- |
-| A · Long Message Display | [Display checks](https://github.com/SoulPhosphor/speak-gpt/pull/368) complete |
-| B · Backup and Restore | Merged [B1](https://github.com/SoulPhosphor/speak-gpt/pull/373), [B2](https://github.com/SoulPhosphor/speak-gpt/pull/374) and [B3](https://github.com/SoulPhosphor/speak-gpt/pull/375) |
-| C · Storage Integration | Deferred. Recheck Stage 2 foundations before use. Complete resumable migration and integration with all readers and writers, including outstanding readable export work from Stage 7. Verify exact copies, resume and rollback with activation off. |
-| D · Verification and Activation | Deferred. Rehearse migration, backup, restore and rollback end to end. Keep originals and activation off until the readiness checks, phone recovery backup and separate activation approval are complete. |
+**Resume at C · Storage Integration** when storage work continues. The first client recovery issue remains separate.
 
-**After Activation · Unscheduled.** The [original storage design](chat-storage-and-backup-plan.md#8-stage-dependencies) still calls for loading long chats in pages when reading and sending (10), processing search, lists and summaries in smaller batches (11), loading document text only when needed (12), and retiring original files only after a verified post-activation recovery backup and the separate safeguards (13). Check what integration actually delivered before scheduling anything. Activation alone does not complete these items.
+| Step | Work | Implementation | Verification and Remaining Work |
+| --- | --- | --- | --- |
+| A | Long Message Display | **Implemented** | [#368](https://github.com/SoulPhosphor/speak-gpt/pull/368) · Display checks passed. |
+| B1 | Database Restore Foundations | **Implemented** | [#373](https://github.com/SoulPhosphor/speak-gpt/pull/373) · Staged restore checks passed. |
+| B2 | Database Restoration and Repair | **Implemented** | [#374](https://github.com/SoulPhosphor/speak-gpt/pull/374) · Database recovery checks passed. |
+| B3 | Existing Storage Recovery | **Implemented** | [#375](https://github.com/SoulPhosphor/speak-gpt/pull/375) · Large restore rehearsal passed. Phone recovery check remains open. |
+| C | Storage Integration | **Pending** | Database foundations exist. Live chats still use encrypted preferences. Recheck Stage 2 foundations before use. Complete resumable migration and integration with all readers and writers, including outstanding readable export work from Stage 7. Verify exact copies, resume and rollback with activation off. |
+| D | Verification and Activation | **Pending** | Rehearse migration, backup, restore and rollback end to end. Keep originals and activation off until the readiness checks, phone recovery backup and separate activation approval are complete. |
+
+### After Activation
+
+Original [storage design](chat-storage-and-backup-plan.md#8-stage-dependencies) references, unscheduled. Recheck these rows when integration lands.
+
+| Step | Work | Implementation | Verification and Remaining Work |
+| --- | --- | --- | --- |
+| 10 | Load Conversations in Pages | **Partially Implemented** | Database paging exists. Opening and saving still process full histories. |
+| 11 | Process Search, Lists and Summaries Incrementally | **Partially Implemented** | Search tracks revisions. Search refresh, list details and summaries still read full histories. |
+| 12 | Load Document Text on Demand | **Partially Implemented** | Separate text storage exists. Imported documents still carry full text. |
+| 13 | Retire Original Files | **Pending** | Keep originals until a verified recovery backup after activation and all removal safeguards are in place. |
 
 [Results and requirements](tests/2026-12-27-Large-Posts-and-Backup-Recovery.md#very-large-posts-and-chat-storage) · [Storage design](chat-storage-and-backup-plan.md). Retain originals and keep activation off pending readiness, phone recovery and separate approval.
 
@@ -114,14 +114,15 @@ Separate from the numbered queue and A through D. Preserve outstanding phone che
 
 ### Proposed Repair Order
 
-| Work | Status |
-| --- | --- |
-| P0 · Investigation | [Measured](tests/2026-12-27-Chat-Screen-Performance.md#chat-screen-performance-investigation) |
-| P1 · Investigate and Fix Startup Position and Avatar Flashes | [Merged #370](https://github.com/SoulPhosphor/speak-gpt/pull/370) |
-| P2 · Initialize Device Speech on Demand | [Merged #372](https://github.com/SoulPhosphor/speak-gpt/pull/372) |
-| P3 · Reduce Repeated Text Layout | [Merged #371](https://github.com/SoulPhosphor/speak-gpt/pull/371) |
-| P4 · Reduce Formatted Reply Work | [In Review #376](https://github.com/SoulPhosphor/speak-gpt/pull/376) |
-| P5 and P6 · Opening and Transition Delays | Proposed together. If assigned, compare opening the same chat with and without a document, then check empty chats and drawer transitions in the same run. Isolate only reproducible delays. |
+| Step | Work | Implementation | Verification and Remaining Work |
+| --- | --- | --- | --- |
+| P0 | Investigation | **Completed** | [Measured](tests/2026-12-27-Chat-Screen-Performance.md#chat-screen-performance-investigation) |
+| P1 | Investigate and Fix Startup Position and Avatar Flashes | **Implemented** | [Merged #370](https://github.com/SoulPhosphor/speak-gpt/pull/370) |
+| P2 | Initialize Device Speech on Demand | **Implemented** | [Merged #372](https://github.com/SoulPhosphor/speak-gpt/pull/372) |
+| P3 | Reduce Repeated Text Layout | **Implemented** | [Merged #371](https://github.com/SoulPhosphor/speak-gpt/pull/371) |
+| P4 | Reduce Formatted Reply Work | **In Review** | [In Review #376](https://github.com/SoulPhosphor/speak-gpt/pull/376) |
+| P5 | Isolate Document Opening Cost | **Proposed** | Compare the same chat with and without a document. |
+| P6 | Recheck Remaining Startup and Transition Delays | **Proposed** | If assigned, reuse the P5 run for empty chats and drawer transitions. |
 
 Report the time from the tap until the app accepts input, visible stalls and regressions. Separate internal timings from end to end results. If user impact is unknown, say so. A faster internal operation alone does not establish that the app feels faster.
 
@@ -190,6 +191,6 @@ Report the time from the tap until the app accepts input, visible stalls and reg
 
 Keep `project-plan.md` to current status, next work, completion criteria and links. Put test reports and measurements in `tests/` with a descriptive Title Case topic and date in both filename and heading. Move superseded material to `legacy/` after preserving decisions and open checks. Update and verify links when moving content. Read only the linked material relevant to the assignment. Findings do not add work to the queue without owner approval.
 
-Keep a single Next heading under Work Order. Replace it when priorities change. Preserve reference numbers and update the affected status in the same edit. If a major defect interrupts the list, record the paused step and the precise place to resume. Return there after the repair. Link the pull request and record the remaining uncertainty in the same work. Keep measurements in their existing evidence files. Record progress and the exact resume point here or in the linked pull request so the owner can resume without reconstructing prior sessions. Give a handoff only for remaining assigned work. If the series is finished, say so. Keep the next action on this page or the pull request. A pending test alone never needs a handoff.
+Keep every step in its original order, including completed steps. On merge, mark the row Implemented and link the PR. Keep pending checks in the verification column. Preserve reference numbers and update the affected status in the same edit. If a major defect interrupts the list, record the paused step and the precise place to resume. Return there after the repair. Link the pull request and record the remaining uncertainty in the same work. Keep measurements in their existing evidence files. Record progress and the exact resume point here or in the linked pull request so the owner can resume without reconstructing prior sessions. Give a handoff only for remaining assigned work. If the series is finished, say so. Keep the next action on this page or the pull request. A pending test alone never needs a handoff.
 
 Archive a superseded work order only after preserving open risks, decisions and exact approved wording. Check references after moving it. Historical instructions never direct a new build, migration or merge. Keep existing acceptance requirements until they are verified or explicitly revised.
