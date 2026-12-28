@@ -50,6 +50,12 @@ class FavoriteModelsPreferences private constructor(
             return instance!!
         }
 
+        @Synchronized
+        internal fun resetForTest() {
+            instance = null
+            dedicatedInstances.clear()
+        }
+
         /** The favorites of [scope]'s model picker. */
         fun getPreferences(context: Context, scope: ModelPickerScope): FavoriteModelsPreferences =
             if (scope == ModelPickerScope.CHAT) getPreferences(context) else dedicated(context, scope)
@@ -275,6 +281,8 @@ class FavoriteModelsPreferences private constructor(
             val providers = existing?.get("favoriteProviders")
                 ?: model.favoriteProviders.takeIf { it.isNotEmpty() }?.let { Gson().toJson(it) }
             providers?.let { entry["favoriteProviders"] = it }
+            (model.autoSwitchProvider?.toString() ?: existing?.get("autoSwitchProvider"))
+                ?.let { entry["autoSwitchProvider"] = it }
             if (pin || existing?.get("pinned") == "true") entry["pinned"] = "true"
             if (existingIndex >= 0) {
                 models[existingIndex] = entry
@@ -351,7 +359,8 @@ class FavoriteModelsPreferences private constructor(
             topP = entry["topP"]?.toFloatOrNull(),
             frequencyPenalty = entry["frequencyPenalty"]?.toFloatOrNull(),
             presencePenalty = entry["presencePenalty"]?.toFloatOrNull(),
-            favoriteProviders = parseStringList(entry["favoriteProviders"])
+            favoriteProviders = parseStringList(entry["favoriteProviders"]),
+            autoSwitchProvider = entry["autoSwitchProvider"]?.toBooleanStrictOrNull()
         )
 
     private fun isDefaultRouting(model: FavoriteModelObject): Boolean =
@@ -373,6 +382,43 @@ class FavoriteModelsPreferences private constructor(
                 } else entry
             }
             if (found) updated else current
+        }
+        return saved && found
+    }
+
+    /** Atomically saves a Chat favorite's full profile (thinking level, provider
+     *  list & routing, auto-switch toggle, and sampling parameters). */
+    fun saveChatProfile(updated: FavoriteModelObject): Boolean {
+        val cleanedProviders = updated.favoriteProviders.filter { it.isNotBlank() }
+            .distinctBy { it.lowercase() }
+        var found = false
+        val saved = state.edit { _, current ->
+            val next = current.map { entry ->
+                if (entry["modelId"] == updated.modelId && entry["endpointId"] == updated.endpointId) {
+                    found = true
+                    LinkedHashMap(entry).apply {
+                        put("routingType", updated.routingType)
+                        put("selectedProvider", updated.selectedProvider)
+                        put("allowFallbacks", updated.allowFallbacks.toString())
+                        put("providerOrder", Gson().toJson(updated.providerOrder))
+                        put("ignoredProviders", Gson().toJson(updated.ignoredProviders))
+                        put("reasoningEffort", updated.reasoningEffort)
+                        put("showReasoning", updated.showReasoning.toString())
+                        if (cleanedProviders.isEmpty()) remove("favoriteProviders")
+                        else put("favoriteProviders", Gson().toJson(cleanedProviders))
+                        updated.autoSwitchProvider?.let { put("autoSwitchProvider", it.toString()) }
+                        updated.streaming?.let { put("streaming", it.toString()) }
+                        updated.temperature?.let { put("temperature", it.toString()) }
+                        updated.topP?.let { put("topP", it.toString()) }
+                        updated.frequencyPenalty?.let { put("frequencyPenalty", it.toString()) }
+                        updated.presencePenalty?.let { put("presencePenalty", it.toString()) }
+                    }
+                } else entry
+            }
+            if (found) next else current
+        }
+        if (saved && found && updated.routingType == FavoriteModelObject.ROUTING_ONLY && updated.selectedProvider.isNotBlank()) {
+            recentOnlyProviders?.record(updated.endpointId, updated.modelId, updated.selectedProvider)
         }
         return saved && found
     }

@@ -7878,43 +7878,122 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 // Every normal chat goes straight to the regular request;
                 // image creation lives in the create_image tool coordinator.
                 run {
-                    try {
-                        regularGPTResponse(shouldPronounce, preparedTurn)
-                    } catch (toolsError: Exception) {
-                        // §8: ONLY a clear tools-not-supported rejection of a
-                        // tool-bearing request learns the capability and
-                        // retries once without tools — the user's message is
-                        // neither lost nor duplicated. Anything else (or a
-                        // failing retry) falls through to the normal error
-                        // funnel below.
-                        if (toolsError !is CancellationException &&
-                            lastRegularRequestCarriedImageTools && !run.documentExchangeStarted &&
-                            ToolSupportClassifier.isToolsNotSupportedError(toolsError.message)
-                        ) {
-                            // The first attempt was a real visible streamed
-                            // request that the provider rejected for carrying
-                            // tools. Close its lifecycle record before the
-                            // without-tools retry opens a fresh primary record.
-                            finalizeLifecycleTerminal(
-                                ResponseLifecycle.Outcome.INCOMPLETE, "missing", true,
-                                ResponseLifecycle.Termination.PROVIDER_ERROR, toolsError.message
-                            )
-                            val previousState = learnToolsUnsupportedAndNotify()
-                            var retrySucceeded = false
+                    val triedFallbackProviders = HashSet<String>()
+                    var initialFailedProvider: String? = null
+                    while (true) {
+                        try {
                             try {
-                                regularGPTResponse(
-                                    shouldPronounce,
-                                    preparedTurn,
-                                    suppressImageTools = true
-                                )
-                                retrySucceeded = true
-                            } finally {
-                                recordToolCapabilityChangeEntry(
-                                    previousState, toolsError.message, retrySucceeded
-                                )
+                                regularGPTResponse(shouldPronounce, preparedTurn)
+                            } catch (toolsError: Exception) {
+                                // §8: ONLY a clear tools-not-supported rejection of a
+                                // tool-bearing request learns the capability and
+                                // retries once without tools — the user's message is
+                                // neither lost nor duplicated. Anything else (or a
+                                // failing retry) falls through to the normal error
+                                // funnel below.
+                                if (toolsError !is CancellationException &&
+                                    lastRegularRequestCarriedImageTools && !run.documentExchangeStarted &&
+                                    ToolSupportClassifier.isToolsNotSupportedError(toolsError.message)
+                                ) {
+                                    // The first attempt was a real visible streamed
+                                    // request that the provider rejected for carrying
+                                    // tools. Close its lifecycle record before the
+                                    // without-tools retry opens a fresh primary record.
+                                    finalizeLifecycleTerminal(
+                                        ResponseLifecycle.Outcome.INCOMPLETE, "missing", true,
+                                        ResponseLifecycle.Termination.PROVIDER_ERROR, toolsError.message
+                                    )
+                                    val previousState = learnToolsUnsupportedAndNotify()
+                                    var retrySucceeded = false
+                                    try {
+                                        regularGPTResponse(
+                                            shouldPronounce,
+                                            preparedTurn,
+                                            suppressImageTools = true
+                                        )
+                                        retrySucceeded = true
+                                    } finally {
+                                        recordToolCapabilityChangeEntry(
+                                            previousState, toolsError.message, retrySucceeded
+                                        )
+                                    }
+                                } else {
+                                    throw toolsError
+                                }
                             }
-                        } else {
-                            throw toolsError
+                            break
+                        } catch (providerError: Exception) {
+                            val endpoint = apiEndpointObject
+                            val chatPrefs = preferences
+                            val endpointId = endpoint?.id.orEmpty()
+                            val canAutoSwitch = endpoint?.isOpenRouterRouting() == true &&
+                                chatPrefs != null &&
+                                endpointId.isNotBlank() &&
+                                model.isNotBlank() &&
+                                run.text.isEmpty() &&
+                                !run.documentExchangeStarted &&
+                                !turnFence.isStale() &&
+                                org.teslasoft.assistant.providers.ChatProviderAutoSwitch.isProviderUnavailableError(providerError)
+                            val switchPlan = if (canAutoSwitch) {
+                                val fav = FavoriteModelsPreferences.getPreferences(
+                                    this@ChatSession,
+                                    org.teslasoft.assistant.preferences.ModelPickerScope.CHAT
+                                ).getFavorite(model, endpointId)
+                                val effective = org.teslasoft.assistant.preferences.ChatModelRouting.effective(
+                                    this@ChatSession, chatPrefs, endpointId, model
+                                )
+                                org.teslasoft.assistant.providers.ChatProviderAutoSwitch.resolveSwitch(
+                                    fav, effective, triedFallbackProviders
+                                )
+                            } else null
+
+                            if (switchPlan != null && chatPrefs != null) {
+                                finalizeLifecycleTerminal(
+                                    ResponseLifecycle.Outcome.INCOMPLETE, "missing", true,
+                                    ResponseLifecycle.Termination.PROVIDER_ERROR, providerError.message
+                                )
+                                if (initialFailedProvider == null) {
+                                    initialFailedProvider = switchPlan.failedProvider
+                                }
+                                triedFallbackProviders.add(switchPlan.failedProvider.lowercase())
+                                triedFallbackProviders.add(switchPlan.nextProvider.lowercase())
+
+                                // Apply strictly as a chat-scoped override so the favorite's primary
+                                // provider is never mutated and a new chat resets to the primary.
+                                org.teslasoft.assistant.preferences.ChatModelRouting.use(chatPrefs, switchPlan.nextRouting)
+                                org.teslasoft.assistant.providers.ChatProviderAutoSwitch.saveNotice(
+                                    chatPrefs,
+                                    org.teslasoft.assistant.providers.ChatProviderAutoSwitch.FallbackNotice(
+                                        failedProvider = initialFailedProvider,
+                                        activeProvider = switchPlan.nextProvider,
+                                        modelId = model,
+                                        endpointId = endpointId
+                                    )
+                                )
+                                val names = org.teslasoft.assistant.providers.RecentOnlyProvidersStore.get(this@ChatSession)
+                                val failedLabel = names.displayName(switchPlan.failedProvider)
+                                val nextLabel = names.displayName(switchPlan.nextProvider)
+                                runOnUiThread {
+                                    if (!isFinishing && !isDestroyed) {
+                                        Toast.makeText(
+                                            this@ChatSession,
+                                            getString(R.string.provider_auto_switch_toast, failedLabel, nextLabel),
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                        screen?.refreshProviderFallbackWarning()
+                                    }
+                                }
+                                // Remove the empty placeholder assistant bubble before retrying.
+                                if (run.ownsRow() && messages.isNotEmpty() &&
+                                    messages[messages.size - 1]["isBot"] == true &&
+                                    messages[messages.size - 1]["message"].toString().isEmpty()
+                                ) {
+                                    messages.removeAt(messages.size - 1)
+                                    adapter?.notifyItemRemoved(messages.size)
+                                }
+                            } else {
+                                throw providerError
+                            }
                         }
                     }
                 }

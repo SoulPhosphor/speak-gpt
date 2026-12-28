@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Model Picker Settings: global model picker display and provider defaults.
+     Appearance comes strictly from shared Widget.App.* styles. -->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/root"
+    android:focusableInTouchMode="true"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/action_bar"
+        style="@style/Widget.App.ActionBar"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <ImageButton
+            android:id="@+id/btn_back"
+            style="@style/Widget.App.ActionBar.BackButton"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <TextView
+            android:id="@+id/activity_title"
+            style="@style/Widget.App.ActionBar.Title"
+            android:text="@string/model_picker_settings_title"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <ScrollView
+        android:id="@+id/scroll"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:clipToPadding="false"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/action_bar">
+
+        <LinearLayout style="@style/Widget.App.Page.Content">
+
+            <LinearLayout style="@style/Widget.App.Row.Toggle">
+                <LinearLayout style="@style/Widget.App.Row.TextColumn">
+                    <TextView
+                        style="@style/Widget.App.Row.Title"
+                        android:text="@string/model_picker_thinking_indicator_title" />
+                    <TextView
+                        style="@style/Widget.App.Row.Subtitle"
+                        android:text="@string/model_picker_thinking_indicator_hint" />
+                </LinearLayout>
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switch_thinking_model_indicator"
+                    style="@style/Widget.App.Row.Switch" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/Widget.App.Row.Toggle">
+                <LinearLayout style="@style/Widget.App.Row.TextColumn">
+                    <TextView
+                        style="@style/Widget.App.Row.Title"
+                        android:text="@string/model_picker_auto_switch_title" />
+                    <TextView
+                        style="@style/Widget.App.Row.Subtitle"
+                        android:text="@string/model_picker_auto_switch_global_hint" />
+                </LinearLayout>
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switch_auto_switch_provider_default"
+                    style="@style/Widget.App.Row.Switch" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/Widget.App.Row.Toggle">
+                <LinearLayout style="@style/Widget.App.Row.TextColumn">
+                    <TextView
+                        style="@style/Widget.App.Row.Title"
+                        android:text="@string/model_picker_default_routing_title" />
+                    <TextView
+                        style="@style/Widget.App.Row.Subtitle"
+                        android:text="@string/model_picker_default_routing_hint" />
+                </LinearLayout>
+                <TextView
+                    android:id="@+id/dropdown_default_routing"
+                    style="@style/Widget.App.Dropdown.CanonicalValue.Trailing" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/Widget.App.Row.Number">
+                <LinearLayout style="@style/Widget.App.Row.TextColumn">
+                    <TextView
+                        style="@style/Widget.App.Row.Title"
+                        android:labelFor="@id/model_picker_recent_limit"
+                        android:text="@string/model_picker_recent_limit_title" />
+                    <TextView
+                        style="@style/Widget.App.Row.Subtitle"
+                        android:text="@string/model_picker_recent_limit_hint" />
+                </LinearLayout>
+                <EditText
+                    android:id="@+id/model_picker_recent_limit"
+                    style="@style/Widget.App.Row.Number.Field"
+                    android:ems="2"
+                    android:imeOptions="actionDone"
+                    android:maxLength="2" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</androidx.constraintlayout.widget.ConstraintLayout>

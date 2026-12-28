@@ -137,7 +137,9 @@ class ModelListAdapter(
         ReasoningBulbDiagnostics.logResolvedOnce(
             context, loggedReasoningRows, "ModelListAdapter(View All)", apiEndpointId, modelId, capability
         )
-        if (!capability.isReasoningCapable) {
+        if (!capability.isReasoningCapable ||
+            !Preferences.getPreferences(context, "").getThinkingModelIndicatorEnabled()
+        ) {
             viewHolder.reasoningIndicator.visibility = View.GONE
             return
         }

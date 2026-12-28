@@ -1746,9 +1746,18 @@ internal class ReplyRun(
         if (endpointId.isBlank() || usedModel.isBlank() || !personaExists) return
         val routing = hooks.favorite(usedModel)?.routingType
             ?: FavoriteModelObject.ROUTING_AUTOMATIC
-        val routingOverride = state.chatPreferences?.takeIf {
-            org.teslasoft.assistant.preferences.ChatModelRouting.overrideFor(it, endpointId, usedModel) != null
-        }?.let { org.teslasoft.assistant.preferences.ChatModelRouting.storedOverride(it) }.orEmpty()
+        val hasFallbackNotice = state.chatPreferences?.let { prefs ->
+            org.teslasoft.assistant.providers.ChatProviderAutoSwitch.activeNotice(
+                prefs, endpointId, usedModel, hooks.favorite(usedModel)
+            ) != null
+        } == true
+        val routingOverride = if (hasFallbackNotice) {
+            ""
+        } else {
+            state.chatPreferences?.takeIf {
+                org.teslasoft.assistant.preferences.ChatModelRouting.overrideFor(it, endpointId, usedModel) != null
+            }?.let { org.teslasoft.assistant.preferences.ChatModelRouting.storedOverride(it) }.orEmpty()
+        }
         state.chatPreferences?.setLastSuccessfulConfig(endpointId, usedModel, routing, personaId, routingOverride)
     }
 

@@ -66,6 +66,9 @@ class AppearanceActivity : SettingsPageActivity() {
         findViewById<View>(R.id.row_alert_sounds)?.setOnClickListener {
             startActivity(Intent(this, AlertSoundsActivity::class.java))
         }
+        findViewById<View>(R.id.row_model_picker_settings)?.setOnClickListener {
+            startActivity(Intent(this, ModelPickerSettingsActivity::class.java))
+        }
     }
 
     override fun onAttachedToWindow() {

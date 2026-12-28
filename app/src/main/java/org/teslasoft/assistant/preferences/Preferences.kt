@@ -652,13 +652,54 @@ class Preferences internal constructor(
     fun getAutomaticDocumentEditing() = getGlobalBoolean("documents_auto_edit", false)
     fun setAutomaticDocumentEditing(value: Boolean) = documentSetting("documents_auto_edit", value)
 
-    /** Enable Model Settings (App Appearance). Off by default: no settings are
-     *  saved per model and every chat starts from the API profile's defaults. */
-    fun getModelSettingsEnabled(): Boolean =
-        getGlobalBoolean("model_settings_enabled", false)
+    /** Per-model settings are always enabled; models without saved values
+     *  inherit defaults from their API endpoint profile automatically. */
+    fun getModelSettingsEnabled(): Boolean = true
 
     fun setModelSettingsEnabled(state: Boolean) {
-        putGlobalBoolean("model_settings_enabled", state, false)
+        putGlobalBoolean("model_settings_enabled", true, true)
+    }
+
+    /** Model Picker Settings: show lightbulb next to extended-thinking models. Default on. */
+    fun getThinkingModelIndicatorEnabled(): Boolean =
+        getGlobalBoolean("thinking_model_indicator_enabled", true)
+
+    fun setThinkingModelIndicatorEnabled(state: Boolean) {
+        putGlobalBoolean("thinking_model_indicator_enabled", state, true)
+    }
+
+    /** Model Picker Settings: default value for per-model automatic provider switching. Default off. */
+    fun getAutoSwitchProviderDefault(): Boolean =
+        getGlobalBoolean("auto_switch_provider_default", false)
+
+    fun setAutoSwitchProviderDefault(state: Boolean) {
+        putGlobalBoolean("auto_switch_provider_default", state, false)
+    }
+
+    /** Model Picker Settings: pre-selected routing mode when choosing a new provider (Preferred or Only). */
+    fun getDefaultProviderRouting(): String {
+        val raw = getGlobalString(
+            "default_provider_routing",
+            org.teslasoft.assistant.preferences.dto.FavoriteModelObject.ROUTING_ONLY
+        )
+        return if (raw == org.teslasoft.assistant.preferences.dto.FavoriteModelObject.ROUTING_PREFERRED) {
+            org.teslasoft.assistant.preferences.dto.FavoriteModelObject.ROUTING_PREFERRED
+        } else {
+            org.teslasoft.assistant.preferences.dto.FavoriteModelObject.ROUTING_ONLY
+        }
+    }
+
+    fun setDefaultProviderRouting(mode: String) {
+        val valid = if (mode == org.teslasoft.assistant.preferences.dto.FavoriteModelObject.ROUTING_PREFERRED) {
+            org.teslasoft.assistant.preferences.dto.FavoriteModelObject.ROUTING_PREFERRED
+        } else {
+            org.teslasoft.assistant.preferences.dto.FavoriteModelObject.ROUTING_ONLY
+        }
+        putGlobalString(
+            "default_provider_routing",
+            valid,
+            org.teslasoft.assistant.preferences.dto.FavoriteModelObject.ROUTING_ONLY
+        )
     }
 
     /** This chat's own provider routing, set when the chat uses a provider or
@@ -668,6 +709,13 @@ class Preferences internal constructor(
 
     fun setChatRoutingOverride(json: String) {
         putString("chat_routing_override", json)
+    }
+
+    /** Per-chat notice shown in the chat header when auto-switch moved away from an unavailable provider. */
+    fun getProviderFallbackNotice(): String = getString("chat_provider_fallback_notice", "")
+
+    fun setProviderFallbackNotice(json: String) {
+        putString("chat_provider_fallback_notice", json)
     }
 
     /** The routing override of the last chat that got a successful reply, so a

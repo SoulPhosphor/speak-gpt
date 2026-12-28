@@ -319,6 +319,9 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
             applyFavoriteParametersForCurrentModel(savedModel)
             textModel?.text = savedModel
         }
+        if (result.resultCode == Activity.RESULT_OK) {
+            org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(preferences)
+        }
         saveParametersLink?.refresh()
         updateListener?.onUpdate()
         shouldForceUpdate = true
@@ -842,6 +845,7 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
             Toast.makeText(requireContext(), R.string.msg_api_compatibility_change, Toast.LENGTH_SHORT).show()
         }
         prefs.setModel(model)
+        org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(prefs)
         if (changed) applyFavoriteParametersForCurrentModel(model)
         saveParametersLink?.refresh()
         updateListener?.onUpdate()
@@ -980,6 +984,7 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
         routing.selectedProvider = slug
         // A favorite provider goes on the favorite; any other stays with this chat.
         ChatModelRouting.save(requireContext(), preferences, routing)
+        org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(preferences)
         updateListener?.onUpdate()
         shouldForceUpdate = true
         refreshProviderModeDisplay()
@@ -1062,6 +1067,7 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
         if (routing.routingType != mode) {
             routing.routingType = mode
             ChatModelRouting.save(requireContext(), preferences, routing)
+            org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(preferences)
         }
         updateListener?.onUpdate()
         shouldForceUpdate = true

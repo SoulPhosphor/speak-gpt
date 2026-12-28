@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chat Favorite Model Profile screen.
+     Layout order: Model Title -> Automatic Thinking Level -> Providers -> Parameters (all visible). -->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/action_bar"
+        style="@style/Widget.App.ActionBar"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <ImageButton
+            android:id="@+id/btn_back"
+            style="@style/Widget.App.ActionBar.BackButton"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <TextView
+            android:id="@+id/activity_title"
+            style="@style/Widget.App.ActionBar.Title.NearBack"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@+id/btn_restore_defaults"
+            app:layout_constraintStart_toEndOf="@+id/btn_back"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <ImageButton
+            android:id="@+id/btn_restore_defaults"
+            style="@style/Widget.App.ActionBar.ChainedButton.Plain"
+            android:contentDescription="@string/model_parameters_restore_desc"
+            android:src="@drawable/ic_reset_settings"
+            android:tooltipText="@string/model_parameters_restore_desc"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@+id/btn_save"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <ImageButton
+            android:id="@+id/btn_save"
+            style="@style/Widget.App.ActionBar.SaveButton"
+            android:contentDescription="@string/btn_save"
+            android:src="@drawable/ic_save"
+            android:tooltipText="@string/btn_save"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:srcCompat="@drawable/ic_save" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/scroll"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:clipToPadding="false"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/action_bar">
+
+        <LinearLayout style="@style/Widget.App.Page.Content">
+
+            <!-- Thinking Level section (hidden when model has no configurable thinking) -->
+            <LinearLayout
+                android:id="@+id/section_thinking"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/row_automatic_thinking"
+                    style="@style/Widget.App.Row.Toggle">
+
+                    <LinearLayout style="@style/Widget.App.Row.TextColumn">
+                        <TextView
+                            style="@style/Widget.App.Row.Title"
+                            android:text="@string/model_profile_automatic_thinking_title" />
+                    </LinearLayout>
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/switch_automatic_thinking"
+                        style="@style/Widget.App.Row.Switch" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/row_thinking_level"
+                    style="@style/Widget.App.Page.ControlRow"
+                    android:visibility="gone">
+
+                    <TextView
+                        style="@style/Widget.App.Dropdown.CanonicalLabel"
+                        android:text="@string/model_profile_thinking_level_label" />
+
+                    <TextView
+                        android:id="@+id/dropdown_thinking_level"
+                        style="@style/Widget.App.Dropdown.CanonicalValue.Trailing" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Providers section (hidden for endpoints without multiple providers) -->
+            <LinearLayout
+                android:id="@+id/section_providers"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/Widget.App.Section.Title"
+                    android:text="@string/model_profile_providers_section" />
+
+                <LinearLayout
+                    android:id="@+id/row_routing_automatic"
+                    style="@style/Widget.App.ModelProfile.AutomaticRow">
+
+                    <LinearLayout style="@style/Widget.App.Row.TextColumn">
+                        <TextView
+                            style="@style/Widget.App.Row.Title"
+                            android:text="@string/model_profile_routing_automatic" />
+                    </LinearLayout>
+
+                    <ImageButton
+                        android:id="@+id/btn_routing_automatic_cog"
+                        style="@style/Widget.App.Row.Cog"
+                        android:contentDescription="@string/endpoint_choose_provider_title" />
+                </LinearLayout>
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/list_profile_providers"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:nestedScrollingEnabled="false"
+                    android:visibility="gone" />
+
+                <LinearLayout style="@style/Widget.App.ModelProfile.TrailingButtonColumn">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_add_provider"
+                        style="@style/Widget.App.ModelProfile.AddProviderButton"
+                        android:text="@string/model_profile_add_provider" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_clear_unavailable_providers"
+                        style="@style/Widget.App.ModelProfile.ClearUnavailableButton"
+                        android:text="@string/model_profile_clear_unavailable_providers"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/row_auto_switch_provider"
+                    style="@style/Widget.App.Row.Toggle">
+
+                    <LinearLayout style="@style/Widget.App.Row.TextColumn">
+                        <TextView
+                            style="@style/Widget.App.Row.Title"
+                            android:text="@string/model_picker_auto_switch_title" />
+                        <TextView
+                            style="@style/Widget.App.Row.Subtitle"
+                            android:text="@string/model_picker_auto_switch_profile_hint" />
+                    </LinearLayout>
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/switch_auto_switch_provider"
+                        style="@style/Widget.App.Row.Switch" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Parameters section: always displayed directly at the bottom -->
+            <TextView
+                style="@style/Widget.App.Section.Title"
+                android:text="@string/model_profile_parameters_section" />
+
+            <org.teslasoft.assistant.ui.widgets.ParameterSectionHeader
+                style="@style/Widget.App.PlainParameter.Header"
+                app:parameterTitle="@string/streaming_title"
+                app:parameterInfo="@string/streaming_description" />
+
+            <LinearLayout
+                android:id="@+id/row_streaming"
+                style="@style/Widget.App.PlainParameter.CheckRow">
+
+                <com.google.android.material.checkbox.MaterialCheckBox
+                    android:id="@+id/check_streaming"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:clickable="false" />
+
+                <TextView
+                    style="@style/Widget.App.CheckOption.Label"
+                    android:text="@string/streaming_title" />
+            </LinearLayout>
+
+            <org.teslasoft.assistant.ui.widgets.ParameterSectionHeader
+                style="@style/Widget.App.PlainParameter.Header"
+                app:parameterTitle="@string/sampling_label_temperature"
+                app:parameterInfo="@string/sampling_hint_temperature" />
+
+            <org.teslasoft.assistant.ui.widgets.SamplingParameterControl
+                android:id="@+id/temperature_slider"
+                style="@style/Widget.App.SamplingSlider.Container"
+                android:contentDescription="@string/set_temperature" />
+
+            <org.teslasoft.assistant.ui.widgets.ParameterSectionHeader
+                style="@style/Widget.App.PlainParameter.Header"
+                app:parameterTitle="@string/sampling_label_top_p"
+                app:parameterInfo="@string/sampling_hint_top_p" />
+
+            <org.teslasoft.assistant.ui.widgets.SamplingParameterControl
+                android:id="@+id/top_p_slider"
+                style="@style/Widget.App.SamplingSlider.Container"
+                android:contentDescription="@string/set_top_p" />
+
+            <org.teslasoft.assistant.ui.widgets.ParameterSectionHeader
+                style="@style/Widget.App.PlainParameter.Header"
+                app:parameterTitle="@string/sampling_label_frequency_penalty"
+                app:parameterInfo="@string/sampling_hint_frequency_penalty" />
+
+            <org.teslasoft.assistant.ui.widgets.SamplingParameterControl
+                android:id="@+id/frequency_penalty_slider"
+                style="@style/Widget.App.SamplingSlider.Container"
+                android:contentDescription="@string/set_frequency_penalty" />
+
+            <org.teslasoft.assistant.ui.widgets.ParameterSectionHeader
+                style="@style/Widget.App.PlainParameter.Header"
+                app:parameterTitle="@string/sampling_label_presence_penalty"
+                app:parameterInfo="@string/sampling_hint_presence_penalty" />
+
+            <org.teslasoft.assistant.ui.widgets.SamplingParameterControl
+                android:id="@+id/presence_penalty_slider"
+                style="@style/Widget.App.SamplingSlider.Container"
+                android:contentDescription="@string/set_presence_penalty" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</androidx.constraintlayout.widget.ConstraintLayout>

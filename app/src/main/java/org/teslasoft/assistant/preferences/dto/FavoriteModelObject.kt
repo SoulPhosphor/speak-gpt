@@ -80,14 +80,21 @@ class FavoriteModelObject(
      *  model's Favorites row and are starred in Quick Settings. Never filled in
      *  automatically. Kept at the END of the constructor so existing positional
      *  callers stay valid. */
-    @SerializedName("favoriteProviders") var favoriteProviders: List<String> = emptyList()
+    @SerializedName("favoriteProviders") var favoriteProviders: List<String> = emptyList(),
+    /** Whether an unavailable provider during a chat automatically switches to
+     *  the next provider underneath the last active in [favoriteProviders].
+     *  Null means unset (treated as off at runtime; inherits the global Model
+     *  Picker Settings default when configuring providers). Kept at the END of
+     *  the constructor so existing positional callers stay valid. */
+    @SerializedName("autoSwitchProvider") var autoSwitchProvider: Boolean? = null
 ) {
     /** An independent copy, so a caller can change routing for one use
      *  without touching the stored favorite. */
     fun copy(): FavoriteModelObject = FavoriteModelObject(
         modelId, endpointId, routingType, selectedProvider, allowFallbacks,
         providerOrder.toList(), ignoredProviders.toList(), reasoningEffort, showReasoning,
-        streaming, temperature, topP, frequencyPenalty, presencePenalty, favoriteProviders.toList()
+        streaming, temperature, topP, frequencyPenalty, presencePenalty, favoriteProviders.toList(),
+        autoSwitchProvider
     )
 
     /** True when [slug] is one of this model's favorite providers. */

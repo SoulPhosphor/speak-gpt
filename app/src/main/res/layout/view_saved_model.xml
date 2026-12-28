@@ -11,6 +11,13 @@
             android:src="@drawable/ic_kid_star"
             android:contentDescription="@string/chat_menu_unpin" />
 
+        <ImageButton
+            android:id="@+id/model_picker_provider_warning"
+            style="@style/Widget.App.ModelPicker.WarningIcon"
+            android:src="@drawable/ic_warning"
+            android:contentDescription="@string/provider_unavailable_dialog_title"
+            android:visibility="gone" />
+
         <LinearLayout style="@style/Widget.App.Row.TextColumn">
             <TextView
                 android:id="@+id/model_picker_model_name"
@@ -59,11 +66,6 @@
                 android:id="@id/btn_routing_settings"
                 style="@style/Widget.App.ModelPicker.Action"
                 android:src="@drawable/ic_settings_outline" />
-            <TextView
-                android:id="@+id/model_picker_provider_warning"
-                style="@style/Widget.App.ModelPicker.ProviderWarning"
-                android:text="!"
-                android:contentDescription="@string/provider_unavailable_dialog_title" />
         </FrameLayout>
 
         <ImageButton

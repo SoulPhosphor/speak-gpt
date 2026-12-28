@@ -121,6 +121,8 @@ class ChooseProviderActivity : SettingsPageActivity() {
         const val EXTRA_CLEANUP_ORIGINAL = "cleanupOriginal"
         const val EXTRA_CLEANUP_UPDATED = "cleanupUpdated"
         const val EXTRA_CLEANUP_AVAILABLE = "cleanupAvailable"
+        const val EXTRA_ADD_TO_PROFILE = "addToProfile"
+        const val EXTRA_ADDED_PROVIDERS = "addedProviders"
         private const val STATE_PROVIDER_DRAFT = "cleanupDraft"
         private const val STATE_SAVED_PICKER_MODEL = "savedPickerModel"
 
@@ -211,6 +213,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
 
     private var persistDirectly: Boolean = false
     private var cleanupEdit = false
+    private var addToProfile = false
     private var keepRoutingOnModelChange: Boolean = false
     private var host: String = ""
     private var apiKey: String = ""
@@ -270,6 +273,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
             ?.let { Preferences.getPreferences(this, it) }
         persistDirectly = intent.getBooleanExtra(EXTRA_PERSIST_DIRECTLY, false)
         cleanupEdit = intent.getBooleanExtra(EXTRA_CLEANUP_EDIT, false)
+        addToProfile = intent.getBooleanExtra(EXTRA_ADD_TO_PROFILE, false)
         returnOnBackAfterSave = intent.getBooleanExtra(EXTRA_RETURN_ON_BACK_AFTER_SAVE, false)
         savedPickerModel = savedInstanceState?.getString(STATE_SAVED_PICKER_MODEL)
         keepRoutingOnModelChange = intent.getBooleanExtra(EXTRA_KEEP_ROUTING_ON_MODEL_CHANGE, false)
@@ -292,8 +296,17 @@ class ChooseProviderActivity : SettingsPageActivity() {
             routingForEditing(model)?.routingType
                 ?: favoriteModelsPreferences?.getRoutingType(model, endpointId)
         }
-        selectedRoutingType = (restoredRouting ?: intent.getStringExtra(EXTRA_ROUTING_TYPE))
+        val initialRouting = (restoredRouting ?: intent.getStringExtra(EXTRA_ROUTING_TYPE))
             ?.takeIf { it in routingTypes } ?: FavoriteModelObject.ROUTING_AUTOMATIC
+        selectedRoutingType = if (
+            scope == ModelPickerScope.CHAT &&
+            supportsRouting &&
+            initialRouting == FavoriteModelObject.ROUTING_AUTOMATIC
+        ) {
+            preferences?.getDefaultProviderRouting() ?: FavoriteModelObject.ROUTING_ONLY
+        } else {
+            initialRouting
+        }
 
         // Filters always start from the default view for a fresh screen.
         ProviderFilterState.reset()
@@ -322,7 +335,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
             updateModeViews()
             updateOrderBox()
         }
-        if (cleanupEdit) {
+        if (cleanupEdit || addToProfile) {
             fieldChooseModel?.isEnabled = false
             btnViewAllModels?.visibility = View.GONE
         }
@@ -589,9 +602,18 @@ class ChooseProviderActivity : SettingsPageActivity() {
         ignored.addAll(favorite?.ignoredProviders ?: emptyList())
         switchAllowFallbacks?.isChecked = favorite?.allowFallbacks ?: true
         if (adoptFavoriteRoutingType) {
-            selectedRoutingType = favorite?.routingType
+            val savedMode = favorite?.routingType
                 ?.takeIf { it in routingTypes }
                 ?: FavoriteModelObject.ROUTING_AUTOMATIC
+            selectedRoutingType = if (
+                scope == ModelPickerScope.CHAT &&
+                supportsRouting &&
+                savedMode == FavoriteModelObject.ROUTING_AUTOMATIC
+            ) {
+                preferences?.getDefaultProviderRouting() ?: FavoriteModelObject.ROUTING_ONLY
+            } else {
+                savedMode
+            }
             fieldRoutingType?.text = routingLabel(selectedRoutingType)
         }
         updateOrderBox()
@@ -1248,10 +1270,13 @@ class ChooseProviderActivity : SettingsPageActivity() {
             return
         }
 
-        // Keep the chosen provider's display name for the Quick Settings
-        // Provider row, which lists recent Only-mode providers offline.
-        if (supportsRouting && selectedRoutingType == FavoriteModelObject.ROUTING_ONLY) {
-            RecentOnlyProvidersStore.get(this).rememberName(selectedProvider, displayNames[selectedProvider])
+        // Keep chosen provider display names for dropdowns and profile rows offline.
+        if (supportsRouting) {
+            val store = RecentOnlyProvidersStore.get(this)
+            if (selectedRoutingType == FavoriteModelObject.ROUTING_ONLY && selectedProvider.isNotBlank()) {
+                store.rememberName(selectedProvider, displayNames[selectedProvider])
+            }
+            orderList.forEach { slug -> store.rememberName(slug, displayNames[slug]) }
         }
 
         // Saving never makes a model a favorite. A missing default is repaired
@@ -1259,9 +1284,17 @@ class ChooseProviderActivity : SettingsPageActivity() {
         // trial; that, and any choice for a model that is not a favorite, stays
         // with the chat and the model's Recent entry. When not opened from the
         // routing gear the choices are handed back to the caller instead.
-        if (persistDirectly || savingOtherProfile) {
+        if ((persistDirectly || savingOtherProfile) && !addToProfile) {
             if (selectedModel.isNotBlank()) {
                 val routing = if (supportsRouting) providerDraft() else FavoriteModelObject(selectedModel, endpointId)
+                if (scope == ModelPickerScope.CHAT && supportsRouting &&
+                    selectedRoutingType != FavoriteModelObject.ROUTING_AUTOMATIC
+                ) {
+                    val existingFav = favoriteModelsPreferences?.getFavorite(selectedModel, endpointId)
+                    if (existingFav != null && existingFav.autoSwitchProvider == null) {
+                        routing.autoSwitchProvider = preferences?.getAutoSwitchProviderDefault() == true
+                    }
+                }
                 val currentEndpoint = ApiEndpointPreferences.getApiEndpointPreferences(this).getApiEndpoint(this, endpointId)
                 val discoveryStillCurrent = currentEndpoint.host.trimEnd('/') == host.trimEnd('/') &&
                     currentEndpoint.providerDiscoveryPath.ifBlank { ApiEndpointObject.DEFAULT_PROVIDER_DISCOVERY_PATH } == discoveryPath
@@ -1304,6 +1337,12 @@ class ChooseProviderActivity : SettingsPageActivity() {
             orderList.clear()
             ignored.clear()
         }
+        val addedProviders = ArrayList<String>().apply {
+            when (selectedRoutingType) {
+                FavoriteModelObject.ROUTING_ONLY -> if (selectedProvider.isNotBlank()) add(selectedProvider)
+                FavoriteModelObject.ROUTING_PREFERRED -> addAll(orderList.filter { it.isNotBlank() })
+            }
+        }
         data.putExtra(EXTRA_ENDPOINT_ID, endpointId)
         data.putExtra(EXTRA_MODEL, selectedModel)
         data.putExtra(EXTRA_ROUTING_TYPE, selectedRoutingType)
@@ -1311,6 +1350,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
         data.putExtra(EXTRA_ALLOW_FALLBACKS, switchAllowFallbacks?.isChecked != false)
         data.putStringArrayListExtra(EXTRA_PROVIDER_ORDER, ArrayList(orderList))
         data.putStringArrayListExtra(EXTRA_IGNORED_PROVIDERS, ArrayList(ignored))
+        data.putStringArrayListExtra(EXTRA_ADDED_PROVIDERS, addedProviders)
         data.putExtra(EXTRA_ROUTE_TOOL_CAPABILITY, selectedRouteToolCapability().key)
         setResult(RESULT_OK, data)
         btnSave?.let { SaveIconFlash.flash(it) }

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One saved provider entry inside Favorite Model Profile.
+     Drag handle (::) appears only while Automatically Switch to Next Provider is on. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/profile_provider_row"
+    style="@style/Widget.App.ModelProfile.ProviderRow">
+
+    <ImageView
+        android:id="@+id/btn_drag_provider"
+        style="@style/Widget.App.ModelProfile.ProviderRow.DragHandle"
+        android:src="@drawable/ic_drag_indicator"
+        android:visibility="gone" />
+
+    <ImageView
+        android:id="@+id/icon_provider_unavailable"
+        style="@style/Widget.App.ModelProfile.ProviderRow.Warning"
+        android:contentDescription="@string/provider_unavailable_dialog_title"
+        android:src="@drawable/ic_warning"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/profile_provider_content"
+        style="@style/Widget.App.Row.TextColumn">
+
+        <TextView
+            android:id="@+id/text_api_profile_name"
+            style="@style/Widget.App.ModelProfile.ProviderRow.ProfileName" />
+
+        <TextView
+            android:id="@+id/text_provider_name"
+            style="@style/Widget.App.ModelProfile.ProviderRow.ProviderName" />
+    </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/btn_remove_provider"
+        style="@style/Widget.App.ModelProfile.ProviderRow.Remove"
+        android:src="@drawable/ic_close" />
+</LinearLayout>
