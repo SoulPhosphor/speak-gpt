@@ -52,3 +52,14 @@ ChatStorageFoundationsInstrumentedTest checks isolated typed metadata, cache ret
 The staged copy uses the existing recovery and chat locks. It has no production caller. The attachment field is stored as one ordered stream per message in include_text_parts. This preserves nested JSON exactly, including PDF fallback and unknown fields. Individual attachment loading is deferred to G. Editable document versions use their existing owner and separate database. C3 must still route live writes, repair and backup. C4 must settle pending operations, gate all entry points, check disk and key availability, recheck under the same lock and publish through the recovery journal.
 
 The emulator cases exercise interrupted transactions and reopen, repeat runs, changed or deleted sources, damaged list and history preservation, a 20,000 message conversation, large text and attachment reconstruction and cold staging with the B3 fixture. Reopening after injected failure simulates a restart without killing the instrumentation process. [C1 after merge](https://github.com/SoulPhosphor/speak-gpt/actions/runs/52165824368) lost emulator availability for seven classes and skipped publication. [C2 at 36edbbe](https://github.com/SoulPhosphor/speak-gpt/actions/runs/52166363770) passed 366 recovery tests. The 77,453,590 byte artifact fixture took 28,256 ms for migration and independent comparison. Progress samples reached 42,426,064 Java bytes against 201,326,592 available. This is not a continuous peak measurement. Review added zero-length and malformed encrypted XML cases plus an unresolved backup guard.
+
+The [final C2 pull request run](https://github.com/SoulPhosphor/speak-gpt/actions/runs/52200314853) passed 367 recovery tests. The [merged run](https://github.com/SoulPhosphor/speak-gpt/actions/runs/52207151990) passed Android Checks and published the verified Beta. Both runs staged and compared the 77,453,590 byte fixture with 201,326,592 Java heap bytes available.
+
+| C2 Run | Elapsed Milliseconds | Highest Sampled Java Bytes |
+| --- | ---: | ---: |
+| Final pull request | 40,635 | 41,258,096 |
+| Merged main | 34,799 | 50,584,672 |
+
+### C3 Compatibility
+
+Rechecked the inventory at e6a2df0 including summary refinement. Outlines and tags still belong to encrypted per-chat settings. Migration checks their original bytes and the associated chat and message identifiers. The database backup case keeps different legacy content on disk, compares the receipt to the installed store and restores the package after replacing the database. The shared portable writer serves both automatic and manual capture. Unified restore has a separate transaction participant that still needs routing in C3c.

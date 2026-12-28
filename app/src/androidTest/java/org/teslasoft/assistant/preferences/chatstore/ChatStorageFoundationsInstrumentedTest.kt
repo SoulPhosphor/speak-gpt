@@ -508,6 +508,31 @@ class ChatStorageFoundationsInstrumentedTest {
     }
 
     @Test
+    fun migrationRetainsOutlineAndTagsInOriginalEncryptedSettings() {
+        writeLegacy()
+        val name = "settings.fa1"
+        val settings = SecurePrefs.get(context, name)
+        val outline = """[{"text":"A lantern","message_id":"m-1"}]"""
+        val tags = "lantern, night"
+        try {
+            check(settings.edit().putString("chat_outlines", outline)
+                .putString("chat_outline_tags", tags).commit())
+            val file = SecurePrefs.encryptedFile(context, name)
+            val original = file.readBytes()
+            ChatMigrationStage(context).prepare(key)
+            inspectMigration { store ->
+                assertEquals("fa1", store.getChat("fa1")?.chatId)
+                assertEquals("m-1", store.messageAt("fa1", 0)?.messageId)
+            }
+            assertTrue(original.isNotEmpty() && original.contentEquals(file.readBytes()))
+            assertEquals(outline, settings.getString("chat_outlines", null))
+            assertEquals(tags, settings.getString("chat_outline_tags", null))
+        } finally {
+            settings.edit().remove("chat_outlines").remove("chat_outline_tags").commit()
+        }
+    }
+
+    @Test
     fun interruptedMigrationReopensAndRechecksEveryRecord() {
         writeLegacy()
         val legacy = LegacyChatSource(context)

@@ -19,26 +19,55 @@ package org.teslasoft.assistant.preferences.chatstore
 import android.content.Context
 import org.teslasoft.assistant.preferences.backup.RecoveryBackupReceipt
 
-/** The [ChatSource] that holds the authoritative chats, per [ChatStorageAuthority]. */
-object ChatSources {
+import org.teslasoft.assistant.preferences.ChatPreferences
+import org.teslasoft.assistant.preferences.backup.DirectDatabaseRestoreCoordinator
+import org.teslasoft.assistant.preferences.memory.DatabaseKeys
 
-    /** The source, and how a backup captured from it is described in its receipt. */
+/** Borrow a source only for the duration of the operation. No open handle
+ * survives a replacement, and a missing database never becomes an empty one. */
+object ChatSources {
     class Authoritative(val source: ChatSource, val receiptSource: RecoveryBackupReceipt.Source)
 
-    /**
-     * The authoritative source, or null when it cannot be used. Until the
-     * database becomes authoritative (plan stage 9) this is always the legacy
-     * storage; opening chats.db for readers arrives with the compatibility
-     * layer (plan stage 6), so a database or unreadable authority yields null
-     * and callers refuse rather than read the wrong storage.
-     */
-    fun authoritative(context: Context): Authoritative? =
-        when (ChatStorageAuthority.current(context)) {
-            ChatStorageAuthority.Authority.LEGACY -> Authoritative(
-                LegacyChatSource(context, isolatedReads = true),
-                RecoveryBackupReceipt.Source(RecoveryBackupReceipt.STORAGE_LEGACY)
-            )
-            ChatStorageAuthority.Authority.DATABASE,
-            ChatStorageAuthority.Authority.UNREADABLE -> null
+    internal fun <T> withInstalled(context: Context, operation: (ChatStore) -> T): T =
+        synchronized(ChatPreferences.CHAT_LIST_LOCK) {
+            check(ChatStorageAuthority.current(context) == ChatStorageAuthority.Authority.DATABASE)
+            check(!DirectDatabaseRestoreCoordinator.hasPending(context))
+            val file = context.getDatabasePath(ChatStore.DATABASE_NAME)
+            check(file.isFile && file.length() > 0)
+            val key = checkNotNull(DatabaseKeys.readExisting(context, DatabaseKeys.KEY_CHATS))
+            try {
+                val store = ChatStore.open(context, key, ChatStore.CloseOnCorruption)
+                try { operation(store) } finally { store.close() }
+            } finally { key.fill(0) }
+        }
+
+    /** Capture the receipt inside the same critical section as the payload.
+     * A failed open must never fall back to a pre-migration file. */
+    internal fun <T> authoritative(context: Context, read: (Authoritative) -> T): T? =
+        synchronized(ChatPreferences.CHAT_LIST_LOCK) {
+            val legacy = LegacyChatSource(context, isolatedReads = true)
+            when (ChatStorageAuthority.current(context)) {
+                ChatStorageAuthority.Authority.LEGACY -> read(Authoritative(
+                    legacy, RecoveryBackupReceipt.Source(RecoveryBackupReceipt.STORAGE_LEGACY)
+                ))
+                ChatStorageAuthority.Authority.DATABASE -> {
+                    var reading = false
+                    try {
+                        withInstalled(context) { store ->
+                            val receipt = RecoveryBackupReceipt.Source(
+                                RecoveryBackupReceipt.STORAGE_DATABASE,
+                                checkNotNull(store.storeId()).also { check(it.isNotBlank()) },
+                                store.generation()
+                            )
+                            reading = true
+                            read(Authoritative(DatabaseChatSource(store, legacy), receipt))
+                        }
+                    } catch (failure: Exception) {
+                        if (reading) throw failure
+                        null
+                    }
+                }
+                ChatStorageAuthority.Authority.UNREADABLE -> null
+            }
         }
 }

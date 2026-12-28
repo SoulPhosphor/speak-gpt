@@ -39,11 +39,12 @@ internal class LegacyRestorePlans(private val context: Context) : Closeable {
         /** Verification passes need only the exact v3 byte digest, not another
          * SQLCipher stage or a string containing all documents and settings. */
         fun capture(context: Context, root: File, owner: LegacyRestorePlans?): Pair<PortableChatRestorePlan.Plan?, String> {
-            val source = checkNotNull(ChatSources.authoritative(context)).source
             fun write(target: OutputStream): String {
                 val digest = MessageDigest.getInstance("SHA-256")
                 DigestOutputStream(target, digest).bufferedWriter().use { writer ->
-                    check(ChatsArtifactWriter.write(context, source, writer) is ChatsArtifactWriter.Result.Ok)
+                    check(ChatSources.authoritative(context) { storage ->
+                        ChatsArtifactWriter.write(context, storage.source, writer)
+                    } is ChatsArtifactWriter.Result.Ok)
                 }
                 return digest.digest().joinToString("") { "%02x".format(it) }
             }
