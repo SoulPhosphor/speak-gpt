@@ -16,8 +16,8 @@
   body{margin:0;padding:12px;background:var(--background);color:var(--foreground);font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
   button{cursor:pointer;font:inherit;color:inherit;background:none;border:0}
   .wrap{display:flex;flex-direction:column;gap:12px;align-items:center}
-  #phone{position:relative;width:400px;max-width:100%;height:780px;border-radius:26px;overflow:hidden;border:1px solid var(--card-border);font-size:14px;line-height:1.3}
-  #screen{position:absolute;inset:0;overflow-y:auto;padding-bottom:28px}
+  #phone{position:relative;width:400px;max-width:100%;border-radius:26px;overflow:clip;border:1px solid var(--card-border);font-size:14px;line-height:1.3}
+  #screen{padding-bottom:28px}
   .slide{position:relative;display:flex;border-radius:999px;padding:4px}
   .slide .thumb{position:absolute;top:4px;bottom:4px;border-radius:999px;transition:transform .25s ease}
   .slide button{position:relative;flex:1;min-height:40px;font-weight:600;font-size:14px;border-radius:999px;z-index:1}
@@ -189,17 +189,17 @@ function render(){
       ${body}
     </div></div>`;
   requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('[data-slide]').forEach(s=>{s.querySelector('.thumb').style.transform=`translateX(${s.dataset.to*100}%)`})));
-  if(S.toast){const e=document.createElement('div');e.textContent=S.toast;e.style.cssText=`position:absolute;left:16px;right:16px;bottom:16px;padding:12px;border-radius:12px;background:${da.ac};color:${da.btnText};text-align:center;font-weight:600;z-index:5`;$('phone').appendChild(e);setTimeout(()=>e.remove(),1600);S.toast=''}
+  if(S.toast){const e=document.createElement('div');e.textContent=S.toast;e.style.cssText=`position:fixed;left:50%;transform:translateX(-50%);bottom:20px;width:min(368px,calc(100% - 32px));padding:12px;border-radius:12px;background:${da.ac};color:${da.btnText};text-align:center;font-weight:600;z-index:5`;document.body.appendChild(e);setTimeout(()=>e.remove(),1600);S.toast=''}
 }
 document.addEventListener('click',e=>{
   const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act,v=a.dataset.v;
-  const keep=$('screen').scrollTop;
+  const keep=window.scrollY;
   if(act==='tab'){S.tab=v;if(v!=='custom'&&find(S.sel).kind!==v)S.sel=THEMES.find(t=>t.kind===v).id}
   else if(act==='pick')S.sel=a.dataset.id;
   else if(act==='both')S.both=!S.both;
   else if(act==='view')S.view=v;
   else if(act==='apply'){S.applied={id:a.dataset.id,mode:a.dataset.mode};S.toast=find(a.dataset.id).name+' ('+(a.dataset.mode==='light'?'Light':'Dark')+') applied (mockup)'}
-  render();$('screen').scrollTop=keep;
+  render();window.scrollTo({top:keep,behavior:'instant'});
 });
 render();
 </script>
