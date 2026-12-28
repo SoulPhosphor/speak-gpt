@@ -892,8 +892,11 @@ class ChatStorageFoundationsInstrumentedTest {
             {"message":"echo","isBot":true,"reasoningText":"private","variants":"[{\"message\":\"other\"}]","responseGroup":"{\"slots\":[],\"version\":3}"},
             {"message":"echo","isBot":true}
         ]"""
-        check(SecurePrefs.get(context, "chat_list").edit().putString("data",
-            """[{"id":"fa1","name":"Same"},{"id":"fa2","name":"Same"},{"id":"fa3","name":"Empty"}]""").commit())
+        val folder = java.util.UUID.randomUUID().toString()
+        check(SecurePrefs.get(context, "chat_list").edit()
+            .putString("folders", """{"version":1,"folders":[{"id":"$folder","name":"Stories"}]}""")
+            .putString("data", """[{"id":"fa1","name":"Same"},{"id":"fa2","name":"Same"},
+                {"id":"fa3","name":"Empty","folder_id":"$folder"}]""").commit())
         check(SecurePrefs.get(context, "chat_fa1").edit().putString("chat", rows).commit())
         check(SecurePrefs.get(context, "chat_fa2").edit().putString("chat", rows).commit())
         try {
@@ -905,7 +908,8 @@ class ChatStorageFoundationsInstrumentedTest {
                     check(SecurePrefs.get(context, "chat_fa1").edit().putString("chat", "[]").commit())
                 }
                 check(prefs.edit().putString(username, "Reader").commit())
-                val result = readable(file, !database) as ReadableDataBackup.Result.Ok
+                val result = readable(file, !database)
+                check(result is ReadableDataBackup.Result.Ok) { "database=$database result=${result.javaClass.simpleName}" }
                 java.util.zip.ZipFile(file).use { zip ->
                     fun entry(name: String) = zip.getInputStream(zip.getEntry("chats/$name")).bufferedReader().use { it.readText() }
                     assertEquals(6, zip.size())
@@ -914,7 +918,8 @@ class ChatStorageFoundationsInstrumentedTest {
                     assertEquals(1, chat.getInt("format_version"))
                     assertEquals("fa1", chat.getString("chat_id"))
                     assertEquals("fa2", org.json.JSONObject(entry("Same-2.json")).getString("chat_id"))
-                    assertEquals("Empty\n", entry("Empty.txt"))
+                    assertEquals("Empty\n", entry("Stories/Empty.txt"))
+                    assertEquals("Stories", org.json.JSONObject(entry("Stories/Empty.json")).getString("folder_name"))
                     assertTrue(entry("Same.txt").contains("Reader"))
                     assertFalse(entry("Same.txt").contains("private"))
                     val messages = chat.getJSONArray("messages")
@@ -962,6 +967,7 @@ class ChatStorageFoundationsInstrumentedTest {
     @Test
     fun readableRefusesDamageUnavailableAuthorityAndFailedWrites() {
         writeLegacy()
+        check(SecurePrefs.get(context, "chat_list").edit().remove("folders").commit())
         val file = java.io.File(context.cacheDir, "failed-c5.zip")
         val baseline = ReadableBackupState.getFileBaseline(context)
         try {
