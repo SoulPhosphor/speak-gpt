@@ -43,7 +43,7 @@ import java.security.MessageDigest
  * memory and every chat before writing it; on a large chat history that
  * string alone ran the app out of its working memory at every start.
  *
- * Only one chat's history is in memory at a time. The memory-store part is
+ * Chat history is written one stored message at a time. The memory-store part is
  * the same object tree as before, written one element at a time. Readers
  * parse the file as JSON, so key order, spacing and number spelling do not
  * matter; every member and value is the same as in the old format.
@@ -55,7 +55,11 @@ internal object MemoryExportStream {
     /** One chat in `app_chats`. [messages] is null when the chat's history
      *  could not be read: it is written as `"unavailable": true`, never as an
      *  empty history, and the export is marked incomplete. */
-    class Chat(val header: Map<String, Any>, val messages: List<Map<String, Any?>>?)
+    class Chat(
+        val header: Map<String, Any>,
+        val messages: List<Map<String, Any?>>?,
+        val stream: ((JsonWriter) -> Boolean)? = null
+    )
 
     /** What a finished write produced. */
     class Written(val bytes: Long, val sha256: ByteArray, val chatsComplete: Boolean)
@@ -106,7 +110,12 @@ internal object MemoryExportStream {
                     json.name(key)
                     gson.toJson(value, value.javaClass, json)
                 }
-                if (chat.messages != null) {
+                if (chat.stream != null) {
+                    if (!chat.stream.invoke(json)) {
+                        json.name("unavailable").value(true)
+                        complete = false
+                    }
+                } else if (chat.messages != null) {
                     json.name("messages")
                     gson.toJson(chat.messages, chat.messages.javaClass, json)
                 } else {

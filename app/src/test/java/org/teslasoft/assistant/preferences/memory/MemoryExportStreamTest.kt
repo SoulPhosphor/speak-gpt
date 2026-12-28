@@ -205,4 +205,31 @@ class MemoryExportStreamTest {
         assertEquals("stored", MemoryExporter.chatHeader(mapOf("name" to "N", "chat_id" to "stored"), "derived")!!["chat_id"])
         assertNull(MemoryExporter.chatHeader(mapOf("pinned" to "true"), "id"))
     }
+
+    @Test fun fullDestinationDuringStreamKeepsPriorExport() {
+        val target = File(folder.root, "existing.json").apply { writeText("prior") }
+        val history = MemoryExportStream.Chat(mapOf("chat_id" to "a"), null) { json ->
+            json.name("messages").beginArray()
+            repeat(100) { json.beginObject().name("message").value("x".repeat(8192)).endObject() }
+            json.endArray()
+            true
+        }
+        try {
+            MemoryExportStream.writeVerifiedFile(target) { out ->
+                val limited = object : OutputStream() {
+                    var remaining = 100000
+                    override fun write(b: Int) {
+                        if (--remaining < 0) throw java.io.IOException("ENOSPC")
+                        out.write(b)
+                    }
+                }
+                stream(chats = listOf(history), out = limited)
+            }
+            fail("short write accepted")
+        } catch (failure: java.io.IOException) {
+            assertEquals("ENOSPC", failure.message)
+        }
+        assertEquals("prior", target.readText())
+        assertFalse(File(folder.root, "existing.json.tmp").exists())
+    }
 }

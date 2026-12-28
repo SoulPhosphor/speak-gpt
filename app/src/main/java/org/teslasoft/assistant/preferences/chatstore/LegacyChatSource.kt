@@ -185,10 +185,29 @@ class LegacyChatSource(context: Context, private val isolatedReads: Boolean = fa
         return null
     }
 
+    /** Select and render from one decryption. The visitor is valid only for this callback. */
+    internal fun withExportHistory(
+        chatId: String,
+        render: (String, ((ChatSource.Message) -> Boolean) -> Unit) -> Unit
+    ): Boolean {
+        val raw = readRaw(historyFile(chatId), HISTORY_KEY)
+        if (raw is Raw.Locked) return false
+        if (raw !is Raw.Value || StreamingJson.countObjectList(StringReader(raw.json)) == StreamingJson.INVALID) {
+            deferHistory(chatId, DamagedChatOperation.READABLE_BACKUP)
+            return false
+        }
+        render(token(raw)) { action -> visit(raw.json, action) }
+        return true
+    }
+
     override fun changeToken(chatId: String): String? {
         val raw = readRaw(historyFile(chatId), HISTORY_KEY) as? Raw.Value ?: return null
         // A stored history the reader would not deliver gets no token.
         if (StreamingJson.countObjectList(StringReader(raw.json)) == StreamingJson.INVALID) return null
+        return token(raw)
+    }
+
+    private fun token(raw: Raw.Value): String {
         // Missing and explicitly saved [] are different storage states. Stream
         // UTF-8 through the encoder so hashing never allocates a second history.
         if (!raw.keyPresent) return TOKEN_PREFIX + "missing"

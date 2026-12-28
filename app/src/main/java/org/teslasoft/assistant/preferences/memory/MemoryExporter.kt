@@ -18,6 +18,10 @@ package org.teslasoft.assistant.preferences.memory
 
 import org.teslasoft.assistant.preferences.damaged.DamagedChatOperation
 import android.content.Context
+import com.google.gson.GsonBuilder
+import com.google.gson.ToNumberPolicy
+import org.teslasoft.assistant.preferences.chatstore.ChatSources
+import org.teslasoft.assistant.preferences.chatstore.ChatSource
 import org.teslasoft.assistant.preferences.ChatPreferences
 import org.teslasoft.assistant.preferences.ChatStorageHealth
 import java.io.File
@@ -93,7 +97,7 @@ object MemoryExporter {
             // OutOfMemoryError is caught too: a null return refuses the reset
             // and shows the backup-failed dialog instead of crashing the app.
             if (e !is Exception && e !is OutOfMemoryError) throw e
-            MemoryLog.log(context, "MemoryExport", "error", "Backup-before-reset failed: ${e.message}")
+            MemoryLog.log(context, "MemoryExport", "error", "Backup-before-reset failed: ${e.javaClass.simpleName}")
             null
         }
     }
@@ -148,18 +152,20 @@ object MemoryExporter {
      */
     internal fun streamExport(context: Context, out: OutputStream): MemoryExportStream.Written {
         val store = MemoryStore.getInstance(context)
-        // Belt: callers gate on isChatListUnavailable before invoking. If a
-        // path reaches here anyway while the list is unavailable, omit the
-        // chat envelope entirely and mark it incomplete — never serialize a
-        // masked empty list as though it were all chats.
-        val listUnavailable = isChatListUnavailable(context)
-        return MemoryExportStream.write(
-            out,
-            memoryRoot = MemorySeedCodec.memoryRoot(store.exportData()),
-            chats = if (listUnavailable) null else appChats(context),
-            exportedAtIso = MemoryStore.nowIso(),
-            storageDegraded = { chatStorageDegraded(context) }
+        return writeHistory(context, out, MemorySeedCodec.memoryRoot(store.exportData()))
+    }
+
+    internal fun writeHistory(
+        context: Context, out: OutputStream, root: org.json.JSONObject
+    ): MemoryExportStream.Written {
+        fun write(chats: Iterator<MemoryExportStream.Chat>?) = MemoryExportStream.write(
+            out, root, chats, MemoryStore.nowIso(), storageDegraded = { chatStorageDegraded(context) }
         )
+        return ChatSources.export(context) { source ->
+            val list = source.readList()
+            check(ChatStorageHealth.isAuthoritative(list.state))
+            write(appChats(source, list))
+        } ?: error("Chat storage unavailable")
     }
 
     /** Streams into [file] inside [dir] after clearing leftovers of cut-off
@@ -187,24 +193,33 @@ object MemoryExporter {
      * key — never a fabricated empty history — and the whole export is
      * marked incomplete. Recovery snapshots are never included as chats.
      */
-    private fun appChats(context: Context): Iterator<MemoryExportStream.Chat> {
-        val chatPreferences = ChatPreferences.getChatPreferences()
-        // first_message is discarded (chatHeader skips it); read the list
-        // without the whole-store history parse and read each chat's history
-        // exactly once, via getChatByIdResult.
-        val list = chatPreferences.getChatListResult(context, includeFirstMessage = false).chats
-        return list.asSequence()
-            .mapNotNull { chat ->
-                val header = chatHeader(chat, ChatPreferences.storedChatId(chat)) ?: return@mapNotNull null
-                val history = chatPreferences.getChatByIdResult(
-                    context, ChatPreferences.storedChatId(chat), DamagedChatOperation.MEMORY
-                )
-                MemoryExportStream.Chat(
-                    header,
-                    if (ChatStorageHealth.isAuthoritative(history.state)) history.messages else null
-                )
+    private fun appChats(source: ChatSource, list: ChatSource.ListRead): Iterator<MemoryExportStream.Chat> {
+        val gson = GsonBuilder().setObjectToNumberStrategy(ToNumberPolicy.LAZILY_PARSED_NUMBER).create()
+        return list.chats.asSequence().map { entry ->
+            @Suppress("UNCHECKED_CAST")
+            val row = gson.fromJson(entry.listRowJson, Map::class.java) as Map<String, Any?>
+            val header = chatHeader(row, entry.chatId)
+                ?: checkNotNull(chatHeader(row + ("name" to ""), entry.chatId))
+            MemoryExportStream.Chat(header, null) { json ->
+                var started = false
+                val state = source.readHistory(entry.chatId, DamagedChatOperation.MEMORY) { item ->
+                    check(!Thread.currentThread().isInterrupted)
+                    if (!started) {
+                        json.name("messages").beginArray()
+                        started = true
+                    }
+                    json.jsonValue(item.payloadJson)
+                    true
+                }
+                val readable = ChatStorageHealth.isAuthoritative(state)
+                // Once any bytes have escaped, a failed read invalidates the entire staged file.
+                if (started) {
+                    check(readable)
+                    json.endArray()
+                } else if (readable) json.name("messages").beginArray().endArray()
+                readable
             }
-            .iterator()
+        }.iterator()
     }
 
     /**
