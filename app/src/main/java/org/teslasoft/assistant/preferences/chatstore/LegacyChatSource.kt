@@ -129,6 +129,8 @@ class LegacyChatSource(context: Context, private val isolatedReads: Boolean = fa
         require(id.isNotBlank() && id != "list")
         val all = try {
             SecurePrefs.migrationValues(app, historyFile(id))
+        } catch (_: SecurePrefs.DamagedEncryptedFile) {
+            return Snapshot(ReadState.CORRUPT, null, emptyMap())
         } catch (_: java.security.GeneralSecurityException) {
             return Snapshot(ReadState.LOCKED, null, emptyMap())
         } catch (_: SecurityException) {

@@ -655,4 +655,35 @@ class ChatStorageFoundationsInstrumentedTest {
             assertEquals(count, index)
         }
     }
+
+    @Test
+    fun damagedEncryptedFileStaysUntouchedWhileAmbiguousBackupsBlockTheStage() {
+        writeLegacy()
+        val name = "chat_fa1"
+        val xml = SecurePrefs.encryptedFile(context, name)
+        val original = xml.readBytes()
+        val pending = java.io.File(xml.path + ".bak")
+        assertFalse(pending.exists())
+        SecurePrefs.invalidateCache(listOf(name))
+        try {
+            for (bytes in listOf(byteArrayOf(), "<map><string".toByteArray())) {
+                xml.writeBytes(bytes)
+                val result = ChatMigrationStage(context).prepare(key)
+                assertEquals(1, result.unreadable)
+                assertTrue(bytes.contentEquals(xml.readBytes()))
+                inspectMigration { store ->
+                    assertFalse(store.getChat("fa1")!!.readable)
+                    assertTrue(store.getChat("fa2")!!.readable)
+                    assertTrue(store.getChat("fa3")!!.readable)
+                }
+            }
+            pending.writeBytes(original)
+            assertTrue(runCatching { ChatMigrationStage(context).prepare(key) }.isFailure)
+            assertTrue(original.contentEquals(pending.readBytes()))
+        } finally {
+            xml.writeBytes(original)
+            pending.delete()
+        }
+        assertEquals(0, ChatMigrationStage(context).prepare(key).unreadable)
+    }
 }
