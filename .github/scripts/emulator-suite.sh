@@ -309,13 +309,20 @@ prepare_storage_rehearsal() {
     adb_t 30 -e root && adb_t 60 -e wait-for-device &&
       adb_t 30 -e shell setprop dalvik.vm.heapgrowthlimit 256m &&
       adb_t 30 -e shell stop && adb_t 30 -e shell start || return 1
-    local deadline=$((SECONDS + 180))
-    until adb_t 10 -e shell pm path "$APP_PACKAGE" | grep -q '^package:'; do
-      [ "$SECONDS" -lt "$deadline" ] || return 1
-      sleep 3
-    done
-    adb_t 30 -e unroot && adb_t 60 -e wait-for-device && wait_for_boot || return 1
+    adb_t 30 -e unroot && adb_t 60 -e wait-for-device || return 1
   fi
+  # sys.boot_completed survives a framework restart. The package service
+  # also answers before user 0 can open credential-protected preferences.
+  local deadline=$((SECONDS + 180))
+  until adb_t 15 -e shell am get-started-user-state 0 2>/dev/null | grep -q 'RUNNING_UNLOCKED' ||
+        adb_t 15 -e shell dumpsys activity users 2>/dev/null | grep -E 'User #0:.*RUNNING_UNLOCKED' >/dev/null; do
+    if [ "$SECONDS" -ge "$deadline" ]; then
+      event "emulator user 0 did not unlock for the storage rehearsal"
+      return 1
+    fi
+    sleep 3
+  done
+  adb_t 15 -e shell wm dismiss-keyguard || return 1
   adb_t 60 -e shell pm clear "$APP_PACKAGE" | grep -q '^Success'
 }
 

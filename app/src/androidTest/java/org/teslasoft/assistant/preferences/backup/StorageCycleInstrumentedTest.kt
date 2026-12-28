@@ -42,11 +42,15 @@ internal object StorageRehearsal {
         val app = runner.targetContext.applicationContext
         check(app.packageName == "com.soulphosphor.phosphorshines")
         assertEquals("ART heap limit", 256L * 1024 * 1024, Runtime.getRuntime().maxMemory())
-        check(ChatStorageAuthority.confirmLegacy(app))
+        check(app.getSystemService(android.os.UserManager::class.java)?.isUserUnlocked == true) {
+            "Emulator credential storage is locked"
+        }
+        check(ChatStorageAuthority.confirmLegacy(app)) { "Initial authority: ${ChatStorageAuthority.current(app)}" }
         check(!app.getDatabasePath(ChatStore.DATABASE_NAME).exists())
         check(DatabaseKeys.readState(app, DatabaseKeys.KEY_CHATS) === DatabaseKeys.StoredKeyState.Absent)
         check(!DirectDatabaseRestoreCoordinator.hasPending(app))
-        check(LegacyChatSource(app).readList().chats.isEmpty())
+        val list = LegacyChatSource(app).readList()
+        check(org.teslasoft.assistant.preferences.ChatStorageHealth.isAuthoritative(list.state) && list.chats.isEmpty())
         ChatMigrationStartup.begin(app)
         check(!ChatMigrationStartup.running)
         return app
