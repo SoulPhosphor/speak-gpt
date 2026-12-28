@@ -104,11 +104,14 @@ internal object ChatDatabaseMerge {
             ChatLogicalImportPlan.ChatPlan(row.chatId, listRow, "[]", history.count, entries,
                 row.historySaved, documents, history)
         }
+        return PortableChatRestorePlan.Plan(chats, folders(store))
+    }
+
+    fun folders(store: ChatStore): List<PortableChatRestorePlan.FolderPlan> {
         val raw = store.getListState(ChatNavigationRepository.FOLDERS_KEY)
-        val folders = if (raw == null) emptyList() else checkNotNull(
+        return if (raw == null) emptyList() else checkNotNull(
             ChatFolderPortableCodec.decodeStored(TypedValueCodec.decodeValue(raw) as String)
         ).map { PortableChatRestorePlan.FolderPlan(it.id, it.name, it.pinned) }
-        return PortableChatRestorePlan.Plan(chats, folders)
     }
 
     fun prepare(
@@ -167,12 +170,13 @@ internal object ChatDatabaseMerge {
                 output.putListState(ChatNavigationRepository.SCHEMA_VERSION_KEY,
                     checkNotNull(TypedValueCodec.encodeValue(ChatNavigationRepository.SCHEMA_VERSION)))
                 plan.chats.forEachIndexed { order, selected ->
-                    val source = selected.storedHistory as History
+                    val selectedHistory = selected.storedHistory as History
                     val id = selected.chatId
                     // Portable capture omits private metadata, preview and the live
                     // document owner. Keep the exact row for a retained conversation.
-                    val original = if (current != null && retained?.get(id)?.storedHistory === source)
+                    val original = if (current != null && retained?.get(id)?.storedHistory === selectedHistory)
                         checkNotNull(current.getChat(id)) else null
+                    val source = if (original != null) History(checkNotNull(current), original) else selectedHistory
                     val fields = LinkedHashMap(selected.listRow)
                     if (original == null) selected.documents?.let { docs ->
                         val owner = JSONObject(source.row.listRowJson).getString(LocalDocuments.OWNER)
@@ -182,8 +186,7 @@ internal object ChatDatabaseMerge {
                     val row = original?.copy(listOrder = order.toLong()) ?: source.row.copy(chatId = id, listOrder = order.toLong(),
                         listRowJson = JSONObject(fields).toString())
                     output.putChat(row)
-                    val metadata = if (original != null) checkNotNull(current) else source.store
-                    output.setMeta("failedReplies.$id", metadata.getMeta("failedReplies.${source.id}") ?: "0")
+                    output.setMeta("failedReplies.$id", source.store.getMeta("failedReplies.${source.id}") ?: "0")
                     source.store.forEachMessageRef(source.id) { ref ->
                         val seq = output.appendMessage(id, ChatStore.MessageRow(ref.messageId, ref.isBot, ref.payloadJson()))
                         for (part in source.store.includeTextIds(source.id, ref.seq)) {

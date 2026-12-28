@@ -1,6 +1,7 @@
 package org.teslasoft.assistant.preferences.backup
 
 import android.content.Context
+import org.teslasoft.assistant.preferences.chatstore.TypedValueCodec
 import org.teslasoft.assistant.preferences.includes.ChatInclude
 import org.teslasoft.assistant.preferences.includes.IncludeKind
 import org.teslasoft.assistant.preferences.includes.IncludeForm
@@ -186,9 +187,17 @@ internal class ChatDatabaseRecoveryChecks(private val context: Context) {
         val failed = Transaction.execute(journal, unified(artifact("after")).participants + failure)
         check(failed is Transaction.Result.Failed && failed.categoryKey == "later") { failed.toString() }
         exact("before")
+        val empty = PortableChatRestorePlan.FolderPlan(UUID.randomUUID().toString(), "Empty", true)
+        read { store ->
+            check(store.putIncludeText(id, 0L, "document", "retained text"))
+            store.putListState(ChatNavigationRepository.FOLDERS_KEY,
+                checkNotNull(TypedValueCodec.encodeValue(ChatFolderPortableCodec.encodeStored(listOf(empty)))))
+        }
         val built = unified(artifact("after"), PortableRestoreMode.MERGE)
         assertEquals(Transaction.Result.Success, UnifiedPortableRestore.execute(journal, built))
         read { store ->
+            assertEquals(listOf(empty), ChatDatabaseMerge.folders(store))
+            assertEquals("retained text", store.readIncludeText(id, 0L, "document"))
             val copy = store.listChats().map { it.chatId }.single { it != id }
             assertEquals(message("before").toString(), store.messageAt(id, 0)?.payloadJson)
             assertEquals(message("after").toString(), store.messageAt(copy, 0)?.payloadJson)

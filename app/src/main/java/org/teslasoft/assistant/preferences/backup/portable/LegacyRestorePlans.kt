@@ -47,6 +47,7 @@ internal class LegacyRestorePlans(private val context: Context) : Closeable {
         fun capture(context: Context, root: File, owner: LegacyRestorePlans?): Pair<PortableChatRestorePlan.Plan?, String> {
             val authority = ChatStorageAuthority.current(context)
             check(authority != ChatStorageAuthority.Authority.UNREADABLE)
+            var liveFolders: List<PortableChatRestorePlan.FolderPlan>? = null
             fun write(target: OutputStream): String {
                 val digest = MessageDigest.getInstance("SHA-256")
                 var prefix = ""
@@ -54,6 +55,12 @@ internal class LegacyRestorePlans(private val context: Context) : Closeable {
                     check(ChatSources.authoritative(context) { storage ->
                         check(ChatStorageAuthority.current(context) == authority)
                         if (authority == ChatStorageAuthority.Authority.DATABASE) {
+                            // Portable artifacts omit empty folders. Borrow the same
+                            // handle so conflict planning sees the whole live catalog.
+                            // List writes advance the generation in this receipt.
+                            if (owner != null) {
+                                liveFolders = ChatSources.withInstalled(context, ChatDatabaseMerge::folders)
+                            }
                             val receipt = storage.receiptSource
                             prefix = "db:${checkNotNull(receipt.storeId)}:${checkNotNull(receipt.generation)}:"
                         }
@@ -81,7 +88,7 @@ internal class LegacyRestorePlans(private val context: Context) : Closeable {
                         val plan = owner.stage { reads.next() }
                         owner.capturedAuthority = authority
                         owner.capturedToken = digest
-                        return plan to digest
+                        return plan.copy(folders = liveFolders ?: plan.folders) to digest
                     }
                 }
             } finally { file.delete() }
