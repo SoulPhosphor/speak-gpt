@@ -39,14 +39,31 @@ internal class LegacyRestorePlans(private val context: Context) : Closeable {
 
     /** Use the same v3 snapshot and consistency checks as backup. Never put a
      * decoded copy in the durable transaction or retain it across a UI wait. */
-    fun current(root: File): PortableChatRestorePlan.Plan = capture(context, root, this).first!!
+    fun current(root: File): PortableChatRestorePlan.Plan = captureAuthoritative(context, root, this).first!!
 
     companion object {
+        /** Archive-only callers cannot publish or roll back a database. */
+        fun capture(context: Context, root: File, owner: LegacyRestorePlans?): Pair<PortableChatRestorePlan.Plan?, String> {
+            check(ChatStorageAuthority.legacy(context))
+            return captureFor(context, root, owner, ChatStorageAuthority.Authority.LEGACY)
+        }
+
+        /** Only the unified participant has both publication and rollback paths. */
+        fun captureAuthoritative(
+            context: Context, root: File, owner: LegacyRestorePlans?
+        ): Pair<PortableChatRestorePlan.Plan?, String> =
+            when (ChatStorageAuthority.current(context)) {
+                ChatStorageAuthority.Authority.LEGACY -> capture(context, root, owner)
+                ChatStorageAuthority.Authority.DATABASE ->
+                    captureFor(context, root, owner, ChatStorageAuthority.Authority.DATABASE)
+                ChatStorageAuthority.Authority.UNREADABLE -> error("chat storage unavailable")
+            }
+
         /** Verification passes need only the exact v3 byte digest, not another
          * SQLCipher stage or a string containing all documents and settings. */
-        fun capture(context: Context, root: File, owner: LegacyRestorePlans?): Pair<PortableChatRestorePlan.Plan?, String> {
-            val authority = ChatStorageAuthority.current(context)
-            check(authority != ChatStorageAuthority.Authority.UNREADABLE)
+        private fun captureFor(
+            context: Context, root: File, owner: LegacyRestorePlans?, authority: ChatStorageAuthority.Authority
+        ): Pair<PortableChatRestorePlan.Plan?, String> {
             var liveFolders: List<PortableChatRestorePlan.FolderPlan>? = null
             fun write(target: OutputStream): String {
                 val digest = MessageDigest.getInstance("SHA-256")

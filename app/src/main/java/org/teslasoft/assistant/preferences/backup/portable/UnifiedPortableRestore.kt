@@ -750,7 +750,7 @@ object UnifiedPortableRestore {
             PortableRestoreCategory.GENERATED_IMAGES in modes
         val chats = if (needChats) {
             val current = try {
-                LegacyRestorePlans.capture(context, root, plans)
+                LegacyRestorePlans.captureAuthoritative(context, root, plans)
             } catch (e: Exception) {
                 reject(PortableRestoreDiagnostics.unexpected(e))
                 null

@@ -45,7 +45,7 @@ internal class UnifiedChatDatabase(private val app: Context, private val root: F
 
     private fun checkSource() {
         check(ChatSetReplacementCoordinator.pendingBlockNow(app) == null)
-        check(LegacyRestorePlans.capture(app, root, null).second == baseline)
+        check(LegacyRestorePlans.captureAuthoritative(app, root, null).second == baseline)
         check(PortableBackupPreferenceTokens.chatSettings(app, extraSettings.keys.toList()) == extraSettings)
     }
 
