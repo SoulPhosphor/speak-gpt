@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SpeakGPT — Themes Screen Mockup</title>
+<style>
+  :root{
+    color-scheme:dark;
+    --background:#111216;
+    --foreground:#eceef2;
+    --muted-foreground:#9aa0ad;
+    --card-border:#2c303a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:12px;background:var(--background);color:var(--foreground);font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+  button{cursor:pointer;font:inherit;color:inherit;background:none;border:0}
+  .wrap{display:flex;flex-direction:column;gap:12px;align-items:center}
+  #phone{position:relative;width:400px;max-width:100%;height:780px;border-radius:26px;overflow:hidden;border:1px solid var(--card-border);font-size:14px;line-height:1.3}
+  #screen{position:absolute;inset:0;overflow-y:auto;padding-bottom:28px}
+  .slide{position:relative;display:flex;border-radius:999px;padding:4px}
+  .slide .thumb{position:absolute;top:4px;bottom:4px;border-radius:999px;transition:transform .25s ease}
+  .slide button{position:relative;flex:1;min-height:40px;font-weight:600;font-size:14px;border-radius:999px;z-index:1}
+  .chip{display:flex;align-items:center;justify-content:flex-start;text-align:left;gap:10px;border-radius:4px;padding:0 12px;min-height:56px;width:100%;font-size:14px;line-height:1.2;border:1px solid transparent;position:relative}
+  .chip .ck{position:absolute;right:10px;top:8px;font-size:12px;opacity:.9}
+  .btn{border-radius:4px;padding:0 18px;min-height:40px;font-weight:700;font-size:14px;flex:none}
+  .circles{display:inline-flex;flex:none}
+  .circles i{width:18px;height:18px;border-radius:50%;margin-left:-6px}
+  .circles i:first-child{margin-left:0}
+  .row{display:flex;align-items:center;gap:12px;padding:8px 0}
+  .sw{width:36px;height:36px;border-radius:10px;flex:none}
+  .hexp{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;border-radius:8px;padding:6px 10px;flex:none}
+  .tgl{width:46px;height:28px;border-radius:14px;position:relative;flex:none;transition:background .2s}
+  .tgl i{position:absolute;top:4px;width:20px;height:20px;border-radius:50%;transition:left .2s}
+  .note{font-size:13px;color:var(--muted-foreground);text-align:center;max-width:400px;margin:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="phone"><div id="screen"></div></div>
+  <p class="note">Reference mockup for the Themes screen (10 hand-tuned Light &amp; Dark palette pairs). Everything inside the phone frame is interactive.</p>
+</div>
+
+<script>
+/* ---------- color math ---------- */
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const h2r=h=>{h=h.replace('#','');return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16))};
+const r2h=(r,g,b)=>'#'+[r,g,b].map(v=>Math.round(clamp(v,0,255)).toString(16).padStart(2,'0')).join('');
+const mix=(a,b,t)=>{const A=h2r(a),B=h2r(b);return r2h(A[0]*t+B[0]*(1-t),A[1]*t+B[1]*(1-t),A[2]*t+B[2]*(1-t))};
+const lum=hex=>{const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};const[r,g,b]=h2r(hex);return .2126*f(r)+.7152*f(g)+.0722*f(b)};
+const ratio=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+const ink=bg=>ratio('#0F1218',bg)>=ratio('#FFFFFF',bg)?'#0F1218':'#FFFFFF';
+
+/* ---------- 10 cohesive themes with hand-tuned Light & Dark pairs ---------- */
+const THEMES=[
+  /* ===== 5 VIVID ===== */
+  {
+    id:'tropical', kind:'vivid', name:'Tropical',
+    dots:['#14B8A6','#F2D9B1','#FF6F59'],
+    light:{
+      bg:'#F3FAF9', sf:'#FFFFFF', header:'#E4F3F1',
+      mine:'#0A7D72', mineText:'#FFFFFF',
+      ai:'#F4E8D1', aiText:'#2B2114',
+      ac:'#C83E28', btnText:'#FFFFFF',
+      text:'#102629', quiet:'#426367', line:'#CBE0DD',
+      edges:['#0D9488','#2DD4BF','#F27D52']
+    },
+    dark:{
+      bg:'#071A1E', sf:'#0F2B31', header:'#11323A',
+      mine:'#1EC8B7', mineText:'#041D1A',
+      ai:'#2F281E', aiText:'#F8ECD6',
+      ac:'#FF7861', btnText:'#1E0906',
+      text:'#EBF7F6', quiet:'#8FB3B7', line:'#1F424A',
+      edges:['#1EC8B7','#3CE8D5','#FF7861']
+    }
+  },
+  {
+    id:'pastel', kind:'vivid', name:'Pastel Pop',
+    dots:['#F4A9D0','#B6C6FF','#C9B2FF'],
+    light:{
+      bg:'#FAF7FD', sf:'#FFFFFF', header:'#F1EAF9',
+      mine:'#F7D3E8', mineText:'#3B142C',
+      ai:'#E0E7FF', aiText:'#1B244A',
+      ac:'#6E4EB5', btnText:'#FFFFFF',
+      text:'#231B36', quiet:'#5B5175', line:'#DDD4EC',
+      edges:['#F299CA','#B296FF','#8EC2FF']
+    },
+    dark:{
+      bg:'#151226', sf:'#211D3A', header:'#262142',
+      mine:'#F3B5D8', mineText:'#290E1E',
+      ai:'#C2D0FF', aiText:'#131B3D',
+      ac:'#CAB4FF', btnText:'#1A1133',
+      text:'#F5F1FF', quiet:'#B1A8CF', line:'#37315A',
+      edges:['#F3B5D8','#CAB4FF','#FFF0D4']
+    }
+  },
+  {
+    id:'tokyo', kind:'vivid', name:'Tokyo Drift',
+    dots:['#E82E7D','#8C52FF','#2DD4F7'],
+    light:{
+      bg:'#F4F7FC', sf:'#FFFFFF', header:'#E9EFFA',
+      mine:'#C41E68', mineText:'#FFFFFF',
+      ai:'#DCF2FA', aiText:'#0B2B3A',
+      ac:'#007EA3', btnText:'#FFFFFF',
+      text:'#10182B', quiet:'#4B5A78', line:'#CFD9EC',
+      edges:['#E62E7D','#8C52FF','#0EA5C6']
+    },
+    dark:{
+      bg:'#0B0E1A', sf:'#141A30', header:'#171E38',
+      mine:'#D42672', mineText:'#FFFFFF',
+      ai:'#132C44', aiText:'#E0F6FF',
+      ac:'#38D9F5', btnText:'#041A22',
+      text:'#EEF3FF', quiet:'#93A3C6', line:'#263154',
+      edges:['#FF3B8D','#9B5CFF','#38D9F5']
+    }
+  },
+  {
+    id:'ember', kind:'vivid', name:'Sunset Ember',
+    dots:['#E85D3F','#FFA94D','#B84A62'],
+    light:{
+      bg:'#FDF7F3', sf:'#FFFFFF', header:'#F7EAE2',
+      mine:'#C44229', mineText:'#FFFFFF',
+      ai:'#F5E4D3', aiText:'#2E1810',
+      ac:'#A84F00', btnText:'#FFFFFF',
+      text:'#2A1612', quiet:'#6C4D45', line:'#E6D3C6',
+      edges:['#E64B58','#F2834B','#F5B841']
+    },
+    dark:{
+      bg:'#160D14', sf:'#241621', header:'#2B1A27',
+      mine:'#FF7B54', mineText:'#1E0804',
+      ai:'#36212C', aiText:'#FCEEE6',
+      ac:'#FFB347', btnText:'#211103',
+      text:'#FBF0EB', quiet:'#BCA0A8', line:'#472D3C',
+      edges:['#FF5E62','#FF9966','#FFD166']
+    }
+  },
+  {
+    id:'aurora', kind:'vivid', name:'Aurora',
+    dots:['#34D399','#38BDF8','#818CF8'],
+    light:{
+      bg:'#F3F8FA', sf:'#FFFFFF', header:'#E5F0F5',
+      mine:'#0D7A5F', mineText:'#FFFFFF',
+      ai:'#E3E8FA', aiText:'#172047',
+      ac:'#3F51B5', btnText:'#FFFFFF',
+      text:'#10202B', quiet:'#496070', line:'#CBDCE4',
+      edges:['#10B981','#0EA5E9','#6366F1']
+    },
+    dark:{
+      bg:'#08121A', sf:'#10202E', header:'#132636',
+      mine:'#34D399', mineText:'#042117',
+      ai:'#1D2647', aiText:'#E9EEFF',
+      ac:'#7D9BFF', btnText:'#091230',
+      text:'#ECF5FA', quiet:'#8FAAC0', line:'#22384D',
+      edges:['#34D399','#38BDF8','#818CF8']
+    }
+  },
+
+  /* ===== 5 CALM ===== */
+  {
+    id:'sapphire', kind:'calm', name:'Midnight Sapphire',
+    dots:['#1D4ED8','#60A5FA','#94A3B8'],
+    light:{
+      bg:'#F3F6FA', sf:'#FFFFFF', header:'#E7EEF7',
+      mine:'#1D4ED8', mineText:'#FFFFFF',
+      ai:'#E4ECF5', aiText:'#0F1D36',
+      ac:'#1D4ED8', btnText:'#FFFFFF',
+      text:'#0F1D36', quiet:'#4B5E7A', line:'#CBD6E6',
+      edges:null
+    },
+    dark:{
+      bg:'#0C121E', sf:'#151F32', header:'#18243A',
+      mine:'#60A5FA', mineText:'#0A1931',
+      ai:'#1C2942', aiText:'#EAF1FA',
+      ac:'#60A5FA', btnText:'#0A1931',
+      text:'#EEF4FC', quiet:'#93A6C2', line:'#263652',
+      edges:null
+    }
+  },
+  {
+    id:'matcha', kind:'calm', name:'Matcha & Cream',
+    dots:['#4D7C56','#A3C79F','#DDD6C5'],
+    light:{
+      bg:'#F6F7F2', sf:'#FFFFFF', header:'#ECEFE6',
+      mine:'#3B6945', mineText:'#FFFFFF',
+      ai:'#EAE7DC', aiText:'#21261E',
+      ac:'#3B6945', btnText:'#FFFFFF',
+      text:'#1D241C', quiet:'#546152', line:'#D4D8CC',
+      edges:null
+    },
+    dark:{
+      bg:'#111613', sf:'#1B231E', header:'#202923',
+      mine:'#93BC90', mineText:'#0D1C0F',
+      ai:'#282C25', aiText:'#EEF0E8',
+      ac:'#A3CBA0', btnText:'#0D1C0F',
+      text:'#EEF2EC', quiet:'#9AA997', line:'#2E3B32',
+      edges:null
+    }
+  },
+  {
+    id:'seaglass', kind:'calm', name:'Sea Glass',
+    dots:['#0F766E','#6BC2BC','#C8DCDF'],
+    light:{
+      bg:'#F2F8F8', sf:'#FFFFFF', header:'#E4F0F0',
+      mine:'#0F766E', mineText:'#FFFFFF',
+      ai:'#DFECEE', aiText:'#10292D',
+      ac:'#0F766E', btnText:'#FFFFFF',
+      text:'#102629', quiet:'#496469', line:'#C9DCDF',
+      edges:null
+    },
+    dark:{
+      bg:'#0D1618', sf:'#162428', header:'#1A2B30',
+      mine:'#6BC2BC', mineText:'#071F1D',
+      ai:'#203238', aiText:'#E8F3F5',
+      ac:'#7CD3CC', btnText:'#071F1D',
+      text:'#EBF4F5', quiet:'#90AAB0', line:'#283E45',
+      edges:null
+    }
+  },
+  {
+    id:'terracotta', kind:'calm', name:'Terracotta',
+    dots:['#B55336','#E09A7E','#E6D6C7'],
+    light:{
+      bg:'#FAF6F2', sf:'#FFFFFF', header:'#F1E8E0',
+      mine:'#A6492D', mineText:'#FFFFFF',
+      ai:'#EFE5DB', aiText:'#2B1F1A',
+      ac:'#A6492D', btnText:'#FFFFFF',
+      text:'#291E19', quiet:'#69564D', line:'#E0D2C5',
+      edges:null
+    },
+    dark:{
+      bg:'#171312', sf:'#241E1C', header:'#2B2321',
+      mine:'#DC8B6E', mineText:'#210E08',
+      ai:'#322925', aiText:'#F5EDE8',
+      ac:'#E6A287', btnText:'#210E08',
+      text:'#F5EFEA', quiet:'#B3A096', line:'#3D322E',
+      edges:null
+    }
+  },
+  {
+    id:'rose', kind:'calm', name:'Dusty Rose',
+    dots:['#9E3E5B','#DC93A6','#E8D8DF'],
+    light:{
+      bg:'#FBF6F8', sf:'#FFFFFF', header:'#F3E8ED',
+      mine:'#993B57', mineText:'#FFFFFF',
+      ai:'#F0E4E9', aiText:'#2D1821',
+      ac:'#993B57', btnText:'#FFFFFF',
+      text:'#2B1820', quiet:'#6B515C', line:'#E2CFD8',
+      edges:null
+    },
+    dark:{
+      bg:'#171215', sf:'#241C21', header:'#2B2127',
+      mine:'#DE95A8', mineText:'#240D15',
+      ai:'#33272F', aiText:'#F7EDF2',
+      ac:'#E8A9BA', btnText:'#240D15',
+      text:'#F7EFF3', quiet:'#B59CA7', line:'#40313A',
+      edges:null
+    }
+  }
+];
+
+const find=id=>THEMES.find(t=>t.id===id);
+const dots=t=>t.dots;
+function derive(t,mode){ return {...t[mode], mode}; }
+
+/* ---------- state ---------- */
+const S={tab:'vivid',sel:'tropical',both:true,view:'light',applied:{id:'tropical',mode:'dark'},toast:''};
+const PREV={};
+const $=id=>document.getElementById(id);
+
+/* ---------- pieces ---------- */
+const gradBorder=(fill,d)=>`border:1.5px solid transparent;background:linear-gradient(${fill},${fill}) padding-box,linear-gradient(135deg,${d.edges.join(',')}) border-box;box-shadow:0 0 ${d.mode==='light'?5:10}px ${d.edges[0]}${d.mode==='light'?'40':'66'};`;
+const box=(fill,d)=>d.edges?gradBorder(fill,d):`border:1px solid ${d.line};background:${fill};`;
+
+function chat(d){
+  return `<div style="background:${d.bg};color:${d.text};display:flex;flex-direction:column;overflow:hidden;height:400px">
+   <div style="background:${d.header};padding:10px 14px;display:flex;align-items:center;gap:8px;font-weight:600;border-bottom:1px solid ${d.line}">
+     <span style="width:12px;height:12px;border-radius:50%;background:${d.ac}"></span>Chat<span style="margin-left:auto;color:${d.ac}">&#9776;</span></div>
+   <div style="flex:1;min-height:0;padding:12px;display:flex;flex-direction:column;gap:9px">
+     <div style="${box(d.ai,d)}color:${d.aiText};border-radius:16px 16px 16px 4px;padding:9px 12px;max-width:80%">Hey! Want to pick a new look?</div>
+     <div style="${d.edges?gradBorder(d.mine,d):`background:${d.mine};`}color:${d.mineText};border-radius:16px 16px 4px 16px;padding:9px 12px;max-width:74%;align-self:flex-end">Yes, show me.</div>
+     <div style="color:${d.quiet};font-size:12px">Typing&hellip;</div>
+     <div style="display:flex;gap:6px"><span style="background:${mix(d.ac,d.bg,.22)};color:${ink(mix(d.ac,d.bg,.22))};border-radius:999px;padding:5px 12px">Chosen</span><span style="background:${d.sf};border:1px solid ${d.line};border-radius:999px;padding:5px 12px">Other</span></div>
+     <div style="display:flex;align-items:center;gap:10px"><span style="width:42px;height:24px;border-radius:12px;background:${d.ac};position:relative"><i style="position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:${d.btnText}"></i></span>Switch on</div>
+     <div style="display:flex;gap:8px;margin-top:2px">
+       <span style="background:${d.ac};color:${d.btnText};border-radius:10px;padding:8px 16px;font-weight:600">Save</span>
+       <span style="border:1.5px solid ${d.ac};color:${d.ac};border-radius:10px;padding:8px 16px">Cancel</span></div>
+   </div>
+   <div style="padding:0 12px 12px"><div style="${box(d.sf,d)}border-radius:16px;padding:11px 14px;color:${d.quiet}">Message&hellip;</div></div>
+  </div>`;
+}
+// Sliding pill, matching the app's Widget.App.SegmentedPill style.
+function slide(id,opts,active,act,da,small){
+  const i=opts.findIndex(o=>o[0]===active),n=opts.length,from=PREV[id]??i;
+  PREV[id]=i;
+  const w=`calc((100% - 8px) / ${n})`;
+  const capBg=mix(da.ac,da.sf,.28);
+  return `<div class="slide" data-slide="${id}" data-to="${i}" style="background:${da.sf};border:1px solid ${da.line};${small?'width:190px':''}">
+    <span class="thumb" style="width:${w};background:${capBg};transform:translateX(${from*100}%)"></span>
+    ${opts.map(o=>`<button data-act="${act}" data-v="${o[0]}" style="color:${o[0]===active?ink(capBg):da.quiet}">${o[1]}</button>`).join('')}</div>`;
+}
+const chip=(t,da,on)=>{
+  const selBg=mix(da.ac,da.bg,.24);
+  return `<button class="chip" data-act="pick" data-id="${t.id}" style="${on?`background:${selBg};color:${ink(selBg)};border-color:${da.ac}`:`background:${da.sf};color:${da.text};border-color:${da.line}`}"><span class="circles">${dots(t).map(c=>`<i style="background:${c};box-shadow:0 0 0 2px ${on?selBg:da.sf}"></i>`).join('')}</span><span style="min-width:0">${t.name}</span>${S.applied.id===t.id?'<span class="ck">&#10003;</span>':''}</button>`;
+};
+const applyBtn=(t,mode,da)=>{const on=S.applied.id===t.id&&S.applied.mode===mode;return `<button class="btn" data-act="apply" data-id="${t.id}" data-mode="${mode}" style="${on?`background:transparent;color:${da.quiet};border:1.5px solid ${da.line}`:`background:${da.ac};color:${da.btnText}`}">${on?'Applied':'Apply'}</button>`};
+
+const ROWS=[['bg','Background','Page, drawer, header base'],['sf','Surfaces','Cards and message box'],['mine','Your bubble','Messages you send'],['ai','AI bubble','Messages from the AI'],['ac','Accent','Buttons, icons, switches'],['btnText','Words on accent','Text on buttons'],['text','Main text','Titles and body'],['quiet','Quiet text','Hints and timestamps'],['line','Lines','Thin borders']];
+function card(t,d,da,label){
+  return `<div style="background:${da.sf};border:1px solid ${da.line};border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:12px">
+    ${label==='both'?`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.06em;color:${da.quiet}"><span style="width:10px;height:10px;border-radius:50%;background:${d.mode==='light'?'#f3f3f3':'#10131a'};border:1.5px solid ${da.quiet}"></span>${d.mode==='light'?'LIGHT MODE':'DARK MODE'}</div>${applyBtn(t,d.mode,da)}</div>`
+     :`<div style="display:flex;justify-content:center">${slide('view',[['light','Light'],['dark','Dark']],S.view,'view',da,true)}</div>`}
+    <div style="border-radius:16px;overflow:hidden;border:1px solid ${d.line}">${chat(d)}</div>
+    <div>${ROWS.map(([k,n,w])=>`<div class="row"><span class="sw" style="background:${d[k]};border:1px solid ${da.line}"></span><span style="flex:1;min-width:0"><span style="display:block;font-weight:600">${n}</span><span style="display:block;font-size:12px;color:${da.quiet}">${w}</span></span><span class="hexp" style="background:${da.bg};border:1px solid ${da.line};color:${da.text}">${d[k].toUpperCase()}</span></div>`).join('')}</div>
+  </div>`;
+}
+
+function render(){
+  const da=derive(find(S.applied.id),S.applied.mode);
+  $('phone').style.background=da.bg;
+  const list=THEMES.filter(t=>t.kind===S.tab),t=find(S.sel);
+  let body='';
+  if(S.tab!=='custom'){
+    const L=derive(t,'light'),D=derive(t,'dark');
+    body=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${list.map(x=>chip(x,da,x.id===S.sel)).join('')}</div>
+     <button data-act="both" class="row" style="width:100%;text-align:left;padding:6px 0"><span style="flex:1;font-weight:600;font-size:15px">View Light &amp; Dark Versions</span><span class="tgl" style="background:${S.both?da.ac:da.line}"><i style="background:${S.both?da.btnText:da.text};left:${S.both?'22px':'4px'}"></i></span></button>
+     <div style="border-top:1px solid ${da.line};padding-top:14px;display:flex;align-items:center;gap:10px"><span class="circles">${dots(t).map(c=>`<i style="background:${c};width:24px;height:24px;box-shadow:0 0 0 2px ${da.bg}"></i>`).join('')}</span><b style="font-size:19px;flex:1;min-width:0">${t.name}</b>${S.both?'':applyBtn(t,S.view,da)}</div>
+     ${S.both?card(t,L,da,'both')+card(t,D,da,'both'):card(t,S.view==='light'?L:D,da,'one')}`;
+  }
+  $('screen').innerHTML=`<div style="background:${da.bg};color:${da.text};min-height:100%">
+    <div style="background:${da.header};padding:14px 16px;font-weight:700;font-size:18px;border-bottom:1px solid ${da.line}">Themes</div>
+    <div style="padding:14px 16px;display:flex;flex-direction:column;gap:14px">
+      ${slide('tab',[['vivid','Vivid'],['calm','Calm'],['custom','Custom']],S.tab,'tab',da)}
+      ${body}
+    </div></div>`;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('[data-slide]').forEach(s=>{s.querySelector('.thumb').style.transform=`translateX(${s.dataset.to*100}%)`})));
+  if(S.toast){const e=document.createElement('div');e.textContent=S.toast;e.style.cssText=`position:absolute;left:16px;right:16px;bottom:16px;padding:12px;border-radius:12px;background:${da.ac};color:${da.btnText};text-align:center;font-weight:600;z-index:5`;$('phone').appendChild(e);setTimeout(()=>e.remove(),1600);S.toast=''}
+}
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act,v=a.dataset.v;
+  const keep=$('screen').scrollTop;
+  if(act==='tab'){S.tab=v;if(v!=='custom'&&find(S.sel).kind!==v)S.sel=THEMES.find(t=>t.kind===v).id}
+  else if(act==='pick')S.sel=a.dataset.id;
+  else if(act==='both')S.both=!S.both;
+  else if(act==='view')S.view=v;
+  else if(act==='apply'){S.applied={id:a.dataset.id,mode:a.dataset.mode};S.toast=find(a.dataset.id).name+' ('+(a.dataset.mode==='light'?'Light':'Dark')+') applied (mockup)'}
+  render();$('screen').scrollTop=keep;
+});
+render();
+</script>
+</body>
+</html>
