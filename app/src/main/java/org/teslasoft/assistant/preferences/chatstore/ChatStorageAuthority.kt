@@ -64,6 +64,21 @@ object ChatStorageAuthority {
         }
     }
 
+    internal fun confirmLegacy(context: Context) = synchronized(this) {
+        legacy(context) && read(context) == Authority.LEGACY
+    }
+
+    // A failed commit can still change Android's in-memory preference map.
+    // Fence this process until restart can decide from disk and the journal.
+    internal fun publishMigration(context: Context) = synchronized(this) {
+        check(confirmLegacy(context))
+        cached = Authority.UNREADABLE
+        check(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString(KEY, VALUE_DATABASE).commit())
+        check(read(context) == Authority.DATABASE)
+        cached = Authority.DATABASE
+    }
+
     /** Durably store [authority] (LEGACY or DATABASE) for tests. */
     @VisibleForTesting
     internal fun setForTest(context: Context, authority: Authority): Boolean {

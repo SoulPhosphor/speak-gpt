@@ -32,6 +32,7 @@ import org.teslasoft.assistant.preferences.generatedimages.GeneratedImageCatalog
 import org.teslasoft.assistant.preferences.chatdeletion.ChatDeletionCoordinator
 import org.teslasoft.assistant.preferences.chatsearch.ChatSearchIndexManager
 import org.teslasoft.assistant.preferences.chatnavigation.ChatNavigationRepository
+import org.teslasoft.assistant.preferences.chatnavigation.ChatNavigationResult
 import org.teslasoft.assistant.conversation.NewConversationCoordinator
 import org.teslasoft.assistant.preferences.GlobalPreferences
 import org.teslasoft.assistant.preferences.Logger
@@ -142,6 +143,7 @@ class MainApplication : Application() {
         // integrity_check surfaced loudly per the spec, then the rotating
         // automatic backup if one is due. Off the main thread; app start must
         // not wait on SQLCipher.
+        ChatMigrationStartup.begin(this)
         PortableRestoreProcessGate.beginStartupRecoveryIfNeeded(this)
         Thread {
             try {
@@ -150,10 +152,12 @@ class MainApplication : Application() {
                 // any ordinary startup reader can open an affected store.
                 if (!DirectDatabaseRestoreCoordinator.recoverAll(this)) {
                     PortableRestoreProcessGate.finishStartupRecovery(false)
+                    ChatMigrationStartup.finish()
                     return@Thread
                 }
                 if (!DirectProfileImageRestoreRecovery.recoverPending(this)) {
                     PortableRestoreProcessGate.finishStartupRecovery(false)
+                    ChatMigrationStartup.finish()
                     return@Thread
                 }
                 // A failed portable restore can leave an outer rollback journal
@@ -174,17 +178,20 @@ class MainApplication : Application() {
                 // observes or mutates a possibly mixed category set.
                 if (!UnifiedPortableRestoreCoordinator.recoverPending(this)) {
                     PortableRestoreProcessGate.finishStartupRecovery(false)
+                    ChatMigrationStartup.finish()
                     return@Thread
                 }
                 if (!PortableRestoreProcessGate.clearRecoveredPreviousProcess(this) &&
                     PortableRestoreProcessGate.blocksCurrentProcess(this)
                 ) {
                     PortableRestoreProcessGate.finishStartupRecovery(false)
+                    ChatMigrationStartup.finish()
                     return@Thread
                 }
                 PortableRestoreProcessGate.finishStartupRecovery(true)
             } catch (_: Exception) {
                 PortableRestoreProcessGate.finishStartupRecovery(false)
+                ChatMigrationStartup.finish()
                 return@Thread
             }
             try {
@@ -293,11 +300,13 @@ class MainApplication : Application() {
                     DefaultUsernameFill.onStartupSettled(this)
                 }
             } catch (_: Exception) { }
-            try {
-                ChatNavigationRepository.get(this).migrateSchema()
+            val foldersReady = try {
+                ChatNavigationRepository.get(this).migrateSchema() is ChatNavigationResult.Success<*>
             } catch (_: Exception) {
                 // Folder metadata remains untouched and unavailable on failure.
+                false
             }
+            if (!ChatMigrationStartup.afterFolders(this, foldersReady)) return@Thread
             // Search is derived and disposable. This idempotent call resumes a
             // first-use or policy/locale rebuild after source restore/recovery.
             ChatSearchIndexManager.get(this).ensureReady()

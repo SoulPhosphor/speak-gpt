@@ -49,11 +49,18 @@ internal object DirectDatabaseRestoreJournal {
         val originalFiles: List<FileEvidence>,
         val installedFiles: List<FileEvidence>,
         val phase: Phase,
-        val settingsHash: String? = null
+        val settingsHash: String? = null,
+        val migration: Boolean = false
     ) {
         init {
             require(SAFE_ID.matches(operationId))
-            require(if (type == BackupType.CHATS) settingsHash != null && HASH.matches(settingsHash) else settingsHash == null)
+            if (migration) {
+                require(type == BackupType.CHATS && !originalExisted && originalFiles.isEmpty())
+                require(originalKey.kind == KeyKind.PRESENT && originalKey == intendedKey)
+                require(installedFiles.single().sha256 == sourceIdentity)
+                require(phase == Phase.PREPARED || phase == Phase.VERIFIED)
+            }
+            require(if (type == BackupType.CHATS && !migration) settingsHash != null && HASH.matches(settingsHash) else settingsHash == null)
             require(HASH.matches(sourceIdentity))
             require(activePath.isNotBlank() && stagedPath.isNotBlank() && quarantinePath.isNotBlank())
             require(originalFiles.map { it.suffix }.size == originalFiles.map { it.suffix }.toSet().size)
@@ -145,6 +152,7 @@ internal object DirectDatabaseRestoreJournal {
         .put("installed_files", encodeFiles(record.installedFiles))
         .put("phase", record.phase.name)
         .put("settings_sha256", record.settingsHash)
+        .put("migration", record.migration)
 
     private fun decode(root: JSONObject): Record {
         require(root.getInt("version") == VERSION)
@@ -166,7 +174,8 @@ internal object DirectDatabaseRestoreJournal {
             originalFiles = decodeFiles(root.getJSONArray("original_files")),
             installedFiles = decodeFiles(root.getJSONArray("installed_files")),
             phase = Phase.valueOf(root.getString("phase")),
-            settingsHash = if (root.isNull("settings_sha256")) null else root.getString("settings_sha256")
+            settingsHash = if (root.isNull("settings_sha256")) null else root.getString("settings_sha256"),
+            migration = root.optBoolean("migration", false)
         )
     }
 
@@ -199,6 +208,12 @@ internal object DirectDatabaseRestoreJournal {
             val staged = File(record.stagedPath).canonicalFile
             val quarantine = File(record.quarantinePath).canonicalFile
             val recoveryRoot = File(context.filesDir, "storage_recovery").canonicalFile
+            if (record.migration) {
+                return active == expectedActive &&
+                    staged == context.getDatabasePath(
+                        org.teslasoft.assistant.preferences.chatstore.StagedChatDatabase.MIGRATION_NAME
+                    ).canonicalFile && quarantine == staged
+            }
             active == expectedActive &&
                 staged.parentFile == expectedActive.parentFile &&
                 staged.name.startsWith(".${expectedActive.name}.direct-restore-") &&

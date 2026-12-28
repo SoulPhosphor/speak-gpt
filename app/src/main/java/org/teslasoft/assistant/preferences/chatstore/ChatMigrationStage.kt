@@ -23,6 +23,10 @@ internal class ChatMigrationStage(
     private val legacy = LegacyChatSource(app, isolatedReads = true)
 
     fun prepare(key: ByteArray, progress: (Int, Int) -> Unit = { _, _ -> }): Result =
+        build(key, progress, verifyNow = true)
+
+    // The journaled publisher performs the final comparison on the reopened file.
+    internal fun build(key: ByteArray, progress: (Int, Int) -> Unit, verifyNow: Boolean): Result =
         RecoveryOperationGate.runExclusive {
             synchronized(ChatPreferences.CHAT_LIST_LOCK) {
                 requireLegacy()
@@ -35,7 +39,7 @@ internal class ChatMigrationStage(
                         check(stage.discard())
                         error("Invalid migration stage")
                     }
-                    copy(stage.store, inventory, progress)
+                    copy(stage.store, inventory, progress).also { if (verifyNow) recheck(stage.store) }
                 } finally {
                     stage.close()
                 }
@@ -89,7 +93,6 @@ internal class ChatMigrationStage(
             progress(index + 1, entries.size)
         }
         check(store.integrityOk())
-        recheck(store)
         return Result(copied, entries.size - copied, unreadable)
     }
 
