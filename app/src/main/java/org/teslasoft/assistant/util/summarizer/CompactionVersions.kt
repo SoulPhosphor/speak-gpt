@@ -49,16 +49,26 @@ object CompactionVersions {
 
     private fun State.core(index: Int): Int = (index downTo 0).first { versions[it].slot == 0 }
 
-    fun canRefine(state: State, index: Int): Boolean =
-        index in state.versions.indices && index >= state.versions.indexOfLast { it.slot == 0 } &&
-            state.versions.size - state.core(index) < 3
+    private fun State.newestCore() = versions.indexOfLast { it.slot == 0 }
+
+    fun canRefine(state: State, index: Int): Boolean {
+        val core = state.newestCore()
+        return core >= 0 && index in core until state.versions.size && state.versions.size - core < 3
+    }
+
+    // Retrying an older group would silently rewind the boundary and cause the
+    // next compaction to discard every later group. Only explicit Use may rewind.
+    fun canRetry(state: State, index: Int): Boolean {
+        val core = state.newestCore()
+        return core >= 0 && index in (core + 1) until state.versions.size
+    }
 
     fun refined(state: State, index: Int, redo: Boolean, text: String): State {
         val source = state.versions[index]
         require(text.isNotBlank())
         val next = state.versions.toMutableList()
         if (redo) {
-            require(source.slot != 0)
+            require(canRetry(state, index))
             next[index] = source.copy(text = text)
             return State(next, index)
         }
@@ -121,6 +131,17 @@ object CompactionVersions {
                     slot = o.optInt("slot", 0),
                     parentSlot = o.optInt("parentSlot", 0)
                 )
+            }
+            // Never treat a malformed or orphaned slot as a deletable summary.
+            val slots = mutableSetOf<Int>()
+            var coreCount: Int? = null
+            for (version in versions) {
+                if (version.slot == 0) {
+                    slots.clear()
+                    coreCount = version.count
+                } else if (version.slot !in 1..2 || version.count != coreCount ||
+                    version.parentSlot != 0 && version.parentSlot !in slots || !slots.add(version.slot)
+                ) return EMPTY
             }
             if (versions.isEmpty()) EMPTY
             else State(versions, root.optInt("active", versions.lastIndex).coerceIn(0, versions.lastIndex))

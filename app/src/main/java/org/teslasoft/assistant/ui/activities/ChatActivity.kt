@@ -2762,6 +2762,9 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         // otherwise the screen's coroutines end as the screen is destroyed and
         // the conversation's own work ends with them.
         val continuing = session.screen !== this || session.continuesWithoutScreen()
+        if (!continuing && isFinishing && !recreatingForSettings && chatId.isNotBlank()) {
+            SummarizerPromptSession.reset(chatId)
+        }
         if (!continuing) session.cancelWork()
         // Parallel Responses already sent keep running and saving; a continuing
         // conversation keeps receiving them in its rows.

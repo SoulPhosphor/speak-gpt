@@ -605,7 +605,9 @@ class ConversationSummaryActivity : FragmentActivity(), ConversationPreviewSheet
         val popup = PopupMenu(this, anchor)
         if (!showingActive()) popup.menu.add(0, MENU_USE_VERSION, 0, R.string.compaction_version_use)
         if (canRedo) popup.menu.add(0, MENU_REDO_VERSION, 1, R.string.compaction_version_redo)
-        if (version.slot != 0) popup.menu.add(0, MENU_RETRY, 1, R.string.refine_redo)
+        if (CompactionVersions.canRetry(versionState, index)) {
+            popup.menu.add(0, MENU_RETRY, 1, R.string.refine_redo)
+        }
         if (CompactionVersions.canRefine(versionState, index)) {
             popup.menu.add(0, MENU_REFINE, 2, R.string.refine_summary)
         }
@@ -614,8 +616,11 @@ class ConversationSummaryActivity : FragmentActivity(), ConversationPreviewSheet
             when (item.itemId) {
                 MENU_REFINE, MENU_RETRY, MENU_DELETE -> {
                     if (locked || versionState.versions.getOrNull(index) != version) return@setOnMenuItemClickListener true
+                    val expected = versionState
                     val action = {
-                        if (item.itemId == MENU_DELETE) {
+                        if (expected != versionState || !stillCurrent(expected)) {
+                            Toast.makeText(this, R.string.label_sorry_action_failed, Toast.LENGTH_LONG).show()
+                        } else if (item.itemId == MENU_DELETE) {
                             commitVersions(CompactionVersions.deleteRefinement(versionState, index))
                         } else {
                             val request = SummaryRefinement.Request(versionState, index, item.itemId == MENU_RETRY)
