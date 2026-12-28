@@ -132,6 +132,17 @@ internal object DirectDatabaseRestoreCoordinator {
         // ran out of space before the first journal write.
         StagedChatDatabase.discardRestoreLeftovers(app)
         for (type in DirectDatabaseRestoreJournal.databaseTypes()) {
+            if (type == BackupType.CHATS && DirectDatabaseRestoreJournal.root(app, type).exists()) {
+                val record = DirectDatabaseRestoreJournal.read(app, type)
+                if (record?.migration == true) {
+                    if (!ChatMigration.recover(app, record)) return@runExclusive false
+                    continue
+                }
+                if (!DirectDatabaseRestoreJournal.stateFile(app, type).exists()) {
+                    if (!recoverOne(app, type)) return@runExclusive false
+                    continue
+                }
+            }
             if (type == BackupType.CHATS &&
                 ChatStorageAuthority.current(app) != ChatStorageAuthority.Authority.DATABASE
             ) {

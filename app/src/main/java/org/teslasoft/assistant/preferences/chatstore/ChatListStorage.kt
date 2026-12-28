@@ -11,15 +11,18 @@ import org.teslasoft.assistant.preferences.SecurePrefs
  * from an empty or partial read. Only the deletion coordinator supplies IDs. */
 internal class ChatListStorage private constructor(
     private val context: Context?,
-    private val legacy: SharedPreferences?
+    private val fixed: SharedPreferences?
 ) {
     constructor(prefs: SharedPreferences) : this(null, prefs)
 
     companion object {
-        fun get(context: Context) = if (ChatStorageAuthority.legacy(context))
-            ChatListStorage(SecurePrefs.get(context, "chat_list"))
-        else ChatListStorage(context.applicationContext, null)
+        fun get(context: Context) = ChatListStorage(context.applicationContext, null)
     }
+
+    // A navigation repository can outlive the authority it was created under.
+    private val legacy: SharedPreferences?
+        get() = fixed ?: context?.takeIf { ChatStorageAuthority.legacy(it) }
+            ?.let { SecurePrefs.get(it, "chat_list") }
 
     fun locked() = legacy != null && SecurePrefs.isLockedName("chat_list")
     private fun value(key: String): Any? = ChatSources.withInstalled(checkNotNull(context)) { store ->
@@ -28,8 +31,10 @@ internal class ChatListStorage private constructor(
 
     fun contains(key: String) = legacy?.contains(key) ?: (value(key) != null)
     fun getInt(key: String, default: Int) = legacy?.getInt(key, default) ?: (value(key) as Int? ?: default)
-    fun getString(key: String, default: String?): String? =
-        if (legacy != null) legacy.getString(key, default) else value(key) as String? ?: default
+    fun getString(key: String, default: String?): String? {
+        val prefs = legacy
+        return if (prefs != null) prefs.getString(key, default) else value(key) as String? ?: default
+    }
 
     fun edit() = Edit()
     inner class Edit {
@@ -45,6 +50,11 @@ internal class ChatListStorage private constructor(
         }
 
         fun commit(rollback: Boolean = false, async: Boolean = false): Boolean {
+            synchronized(ChatPreferences.CHAT_LIST_LOCK) { return commitLocked(rollback, async) }
+        }
+
+        private fun commitLocked(rollback: Boolean, async: Boolean): Boolean {
+            val legacy = legacy
             if (legacy != null) {
                 val editor = legacy.edit()
                 rows?.let { changes["data"] = Gson().toJson(it) }

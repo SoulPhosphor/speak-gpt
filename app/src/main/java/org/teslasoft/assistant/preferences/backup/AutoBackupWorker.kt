@@ -51,6 +51,7 @@ import androidx.work.WorkerParameters
 class AutoBackupWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
 
     override fun doWork(): Result {
+        if (org.teslasoft.assistant.app.ChatMigrationStartup.running) return Result.retry()
         return try {
             when (AutoBackupController.runIfDue(applicationContext)) {
                 AutoBackupController.Outcome.PERMISSION_LOST -> Result.failure()

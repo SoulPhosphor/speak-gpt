@@ -1,0 +1,23 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Widget.App.ProgressDialog.Content"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center_vertical"
+    android:orientation="vertical">
+    <TextView style="@style/Widget.App.ProgressDialog.Title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_weight="0"
+        android:text="@string/chat_migration_title" />
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+        android:id="@+id/migration_bar"
+        style="@style/Widget.App.ProgressDialog.Bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+    <TextView android:id="@+id/migration_count"
+        style="@style/Widget.App.ProgressDialog.Status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_weight="0"
+        android:accessibilityLiveRegion="polite" />
+</LinearLayout>

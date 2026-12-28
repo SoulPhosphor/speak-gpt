@@ -18,6 +18,12 @@ package org.teslasoft.assistant.preferences.chatstore
 
 import android.content.Context
 import android.content.SharedPreferences
+import org.teslasoft.assistant.preferences.backup.ChatMigration
+import org.teslasoft.assistant.preferences.backup.BackupType
+import org.teslasoft.assistant.preferences.backup.DirectDatabaseRestoreCoordinator
+import org.teslasoft.assistant.preferences.backup.DirectDatabaseRestoreJournal
+import org.teslasoft.assistant.preferences.memory.DatabaseKeys
+import org.teslasoft.assistant.app.ChatMigrationStartup
 import org.teslasoft.assistant.preferences.ChatHistoryWriteOrder
 import org.teslasoft.assistant.preferences.ChatPreferences
 import org.teslasoft.assistant.preferences.MessageIdentity
@@ -56,6 +62,143 @@ class ChatStorageFoundationsInstrumentedTest {
     private val key = "chat-foundations-test-key".toByteArray()
     private val chatIds = listOf("fa1", "fa2", "fa3")
     private val stores = ArrayList<ChatStore>()
+    @Test
+    fun migrationBlocksChatEntryAndUsesSharedProgressLayout() {
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val themed = android.view.ContextThemeWrapper(context, org.teslasoft.assistant.R.style.UI_Material)
+            val view = android.view.LayoutInflater.from(themed).inflate(org.teslasoft.assistant.R.layout.chat_migration, null)
+            assertNotNull(view.findViewById<android.view.View>(org.teslasoft.assistant.R.id.migration_bar))
+            try {
+                ChatMigrationStartup.progress.value = ChatMigrationStartup.Progress(1, 3)
+                val factory = org.teslasoft.assistant.app.ChatStartupFactory()
+                for (name in listOf("MainActivity", "ChatActivity", "ChatOutlineActivity")) {
+                    val activity = factory.instantiateActivity(context.classLoader,
+                        "org.teslasoft.assistant.ui.activities.$name", android.content.Intent())
+                    assertTrue(activity is org.teslasoft.assistant.app.MigrationProgressActivity)
+                }
+            } finally { ChatMigrationStartup.finish() }
+        }
+    }
+
+    private class PowerLoss : Error()
+
+    private fun disposableMigration(test: () -> Unit) {
+        check(!context.getDatabasePath(ChatStore.DATABASE_NAME).exists())
+        check(!DirectDatabaseRestoreCoordinator.hasPending(context))
+        check(DatabaseKeys.readState(context, DatabaseKeys.KEY_CHATS) === DatabaseKeys.StoredKeyState.Absent)
+        try {
+            writeLegacy()
+            test()
+        } finally {
+            ChatMigrationStartup.finish()
+            DirectDatabaseRestoreJournal.root(context, BackupType.CHATS).deleteRecursively()
+            context.deleteDatabase(ChatStore.DATABASE_NAME)
+            DatabaseKeys.clearExisting(context, DatabaseKeys.KEY_CHATS)
+            ChatStorageAuthority.clearForTest(context)
+            clearMigration()
+        }
+    }
+
+    @Test
+    fun migrationRestartsOnEitherSideOfAuthorityCommit() {
+        ChatMigrationStartup.begin(context)
+        assertFalse(ChatMigrationStartup.running)
+        for (stop in ChatMigration.Step.values()) disposableMigration {
+            val list = ChatListStorage.get(context)
+            val progress = mutableListOf<Int>()
+            try {
+                ChatMigration(context) { if (it == stop) throw PowerLoss() }.run { done, total ->
+                    assertEquals(3, total)
+                    progress.add(done)
+                }
+                error("Missed interruption")
+            } catch (_: PowerLoss) {}
+            assertEquals(listOf(0, 1, 2, 3), progress)
+            ChatStorageAuthority.forgetCachedForTest()
+            assertTrue(DirectDatabaseRestoreCoordinator.recoverAll(context))
+            assertFalse(DirectDatabaseRestoreCoordinator.hasPending(context))
+            if (stop != ChatMigration.Step.PUBLISHED) {
+                assertTrue(ChatStorageAuthority.legacy(context))
+                assertFalse(context.getDatabasePath(ChatStore.DATABASE_NAME).exists())
+                assertEquals(3, ChatMigration(context).run().resumed)
+            }
+            assertEquals(ChatStorageAuthority.Authority.DATABASE, ChatStorageAuthority.current(context))
+            assertTrue(list.edit().putInt("post_migration", 42).commit())
+            assertFalse(SecurePrefs.get(context, "chat_list").contains("post_migration"))
+            assertEquals(history1, SecurePrefs.get(context, "chat_fa1").getString("chat", null))
+            ChatSources.withInstalled(context) { store ->
+                assertTrue(store.integrityOk())
+                assertEquals(chatIds, store.listChats().map { it.chatId })
+                assertEquals(3, store.messageCount("fa1"))
+                assertEquals(42, list.getInt("post_migration", 0))
+            }
+        }
+    }
+
+    @Test
+    fun migrationRefusesPendingWorkSpaceAndMissingKey() = disposableMigration {
+        assertTrue(runCatching { ChatMigration(context, { 1L }).run() }.isFailure)
+        val pending = SecurePrefs.get(context, "pending_conversation_journal")
+        check(pending.edit().putString("fa1", "unsettled").commit())
+        try {
+            assertTrue(runCatching { ChatMigration(context).run() }.isFailure)
+        } finally { check(pending.edit().remove("fa1").commit()) }
+        check(DatabaseKeys.replaceExisting(context, DatabaseKeys.KEY_CHATS, key))
+        ChatMigrationStage(context).prepare(key)
+        check(DatabaseKeys.clearExisting(context, DatabaseKeys.KEY_CHATS))
+        assertTrue(runCatching { ChatMigration(context).run() }.isFailure)
+        assertTrue(ChatStorageAuthority.legacy(context))
+        check(DatabaseKeys.replaceExisting(context, DatabaseKeys.KEY_CHATS, key))
+        val active = context.getDatabasePath(ChatStore.DATABASE_NAME)
+        active.writeText("damaged")
+        assertTrue(runCatching { ChatMigration(context).run() }.isFailure)
+        assertEquals("damaged", active.readText())
+        assertTrue(ChatStorageAuthority.legacy(context))
+    }
+
+    @Test
+    fun migrationRejectsNewerSourceAndAlteredStage() = disposableMigration {
+        val history = SecurePrefs.get(context, "chat_fa1")
+        val changed = ChatMigration(context) { step ->
+            if (step == ChatMigration.Step.INSTALLED)
+                check(history.edit().putLong("content_modified_at", 42L).commit())
+        }
+        assertTrue(runCatching { changed.run() }.isFailure)
+        assertTrue(ChatStorageAuthority.legacy(context))
+        assertFalse(DirectDatabaseRestoreCoordinator.hasPending(context))
+        val altered = ChatMigration(context) { step ->
+            if (step == ChatMigration.Step.STAGED) {
+                val password = checkNotNull(DatabaseKeys.readExisting(context, DatabaseKeys.KEY_CHATS))
+                val stage = StagedChatDatabase.resumeMigration(context, password)
+                try { check(stage.store.deleteChat("fa1")) } finally { stage.close(); password.fill(0) }
+            }
+        }
+        assertTrue(runCatching { altered.run() }.isFailure)
+        assertTrue(ChatStorageAuthority.legacy(context))
+        assertEquals(42L, history.getLong("content_modified_at", 0L))
+        assertEquals(1, ChatMigration(context).run().copied)
+    }
+
+    @Test
+    fun migrationSerializesAWaitingFolderWriter() = disposableMigration {
+        val list = ChatListStorage.get(context)
+        val started = java.util.concurrent.CountDownLatch(1)
+        val write = java.util.concurrent.FutureTask<Boolean> {
+            started.countDown()
+            list.edit().putInt("waiting", 7).commit()
+        }
+        ChatMigration(context) { step ->
+            if (step == ChatMigration.Step.PREPARED) {
+                Thread(write).start()
+                assertTrue(started.await(5, java.util.concurrent.TimeUnit.SECONDS))
+                assertFalse(write.isDone)
+            }
+        }.run()
+        assertTrue(write.get(5, java.util.concurrent.TimeUnit.SECONDS))
+        assertEquals(7, list.getInt("waiting", 0))
+        assertFalse(SecurePrefs.get(context, "chat_list").contains("waiting"))
+    }
+
     private val stages = ArrayList<StagedChatDatabase>()
 
     private val history1 = """[

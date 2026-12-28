@@ -244,6 +244,11 @@ class ChatHistoryWriteOrder internal constructor(
 
     /** Main-thread callers queue their snapshots while the storage worker
      * might own the history lock, rather than waiting on that lock. */
+    internal fun publishWhileIdle(publish: () -> Unit) = synchronized(stateLock) {
+        check(!hasBackgroundWork())
+        publish()
+    }
+
     fun hasBackgroundWork(): Boolean = synchronized(stateLock) { states.values.any { it.pending != null } }
 
     /** Provider dispatch can await durability without blocking the main
