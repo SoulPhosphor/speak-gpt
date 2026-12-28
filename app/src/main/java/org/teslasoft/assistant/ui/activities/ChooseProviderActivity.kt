@@ -122,6 +122,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
         const val EXTRA_CLEANUP_UPDATED = "cleanupUpdated"
         const val EXTRA_CLEANUP_AVAILABLE = "cleanupAvailable"
         const val EXTRA_ADD_TO_PROFILE = "addToProfile"
+        const val EXTRA_LOCK_IDENTITY = "lockIdentity"
         const val EXTRA_ADDED_PROVIDERS = "addedProviders"
         private const val STATE_PROVIDER_DRAFT = "cleanupDraft"
         private const val STATE_SAVED_PICKER_MODEL = "savedPickerModel"
@@ -214,6 +215,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
     private var persistDirectly: Boolean = false
     private var cleanupEdit = false
     private var addToProfile = false
+    private var lockIdentity = false
     private var keepRoutingOnModelChange: Boolean = false
     private var host: String = ""
     private var apiKey: String = ""
@@ -274,6 +276,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
         persistDirectly = intent.getBooleanExtra(EXTRA_PERSIST_DIRECTLY, false)
         cleanupEdit = intent.getBooleanExtra(EXTRA_CLEANUP_EDIT, false)
         addToProfile = intent.getBooleanExtra(EXTRA_ADD_TO_PROFILE, false)
+        lockIdentity = addToProfile || intent.getBooleanExtra(EXTRA_LOCK_IDENTITY, false)
         returnOnBackAfterSave = intent.getBooleanExtra(EXTRA_RETURN_ON_BACK_AFTER_SAVE, false)
         savedPickerModel = savedInstanceState?.getString(STATE_SAVED_PICKER_MODEL)
         keepRoutingOnModelChange = intent.getBooleanExtra(EXTRA_KEEP_ROUTING_ON_MODEL_CHANGE, false)
@@ -335,7 +338,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
             updateModeViews()
             updateOrderBox()
         }
-        if (cleanupEdit || addToProfile) {
+        if (cleanupEdit || lockIdentity) {
             fieldChooseModel?.isEnabled = false
             btnViewAllModels?.visibility = View.GONE
         }
@@ -471,6 +474,13 @@ class ChooseProviderActivity : SettingsPageActivity() {
         }
         field.text = options().firstOrNull { it.first == endpointId }?.second
             ?: getString(R.string.dropdown_select)
+        if (lockIdentity) {
+            field.isEnabled = false
+            row.isEnabled = false
+            row.setOnClickListener(null)
+            field.setOnClickListener(null)
+            return
+        }
         row.setOnClickListener { field.performClick() }
         field.setOnClickListener {
             val choices = options()
@@ -519,6 +529,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
         }
 
         fieldChooseModel?.setOnClickListener {
+            if (lockIdentity) return@setOnClickListener
             val dropdown = fieldChooseModel ?: return@setOnClickListener
             favorites = endpointFavoriteModels()
             AppDropdown.show(dropdown, favorites, favorites.indexOf(selectedModel)) { position ->
@@ -545,6 +556,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
             ?: emptyList()
 
     private fun openFullModelPicker() {
+        if (lockIdentity) return
         AdvancedModelSelectorDialogFragment.newProviderScreenModelPicker(selectedModel, endpointId, scope)
             .show(supportFragmentManager, "ChooseProviderModelSelector")
     }
@@ -552,7 +564,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
     /** New model chosen (quick-pick or full picker): reload that model's saved
      *  provider memory and refetch its provider list. */
     private fun onModelChanged(model: String) {
-        if (cleanupEdit) return
+        if (cleanupEdit || lockIdentity) return
         if (model == selectedModel) return
         selectedModel = model
         sourceFavoriteEndpoint = endpointId.takeIf { (persistDirectly || editorLabel != null) &&

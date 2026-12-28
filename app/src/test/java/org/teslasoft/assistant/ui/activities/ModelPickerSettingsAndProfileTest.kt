@@ -232,4 +232,149 @@ class ModelPickerSettingsAndProfileTest {
             owner.pause().stop().destroy()
         }
     }
+
+    @Test
+    fun profileRejectsMismatchedChooseProviderIdentityAndPreservesExplicitAutomaticRouting() {
+        val context = RuntimeEnvironment.getApplication()
+        val endpoint = ApiEndpointObject(
+            label = "My OpenRouter",
+            host = "https://openrouter.ai/api/v1/",
+            apiKey = "",
+            id = "or-ep",
+            identity = ApiEndpointObject.IDENTITY_OPENROUTER
+        )
+        ApiEndpointPreferences.getApiEndpointPreferences(context).setApiEndpointDefinition(endpoint)
+        val chatFavs = FavoriteModelsPreferences.getPreferences(context, ModelPickerScope.CHAT)
+        chatFavs.addFavoriteModel(
+            FavoriteModelObject(
+                modelId = "claude-sonnet",
+                endpointId = "or-ep",
+                routingType = FavoriteModelObject.ROUTING_AUTOMATIC,
+                selectedProvider = "",
+                favoriteProviders = listOf("anthropic", "together")
+            )
+        )
+
+        val intent = FavoriteModelProfileActivity.createIntent(context, "claude-sonnet", "or-ep", "")
+        val owner = Robolectric.buildActivity(FavoriteModelProfileActivity::class.java, intent).setup()
+        try {
+            val activity = owner.get()
+            // Finding 1: mismatched model or endpoint from Choose Provider must be ignored.
+            val wrongModel = android.content.Intent()
+                .putExtra(ChooseProviderActivity.EXTRA_MODEL, "other-model")
+                .putExtra(ChooseProviderActivity.EXTRA_ENDPOINT_ID, "or-ep")
+                .putExtra(ChooseProviderActivity.EXTRA_ROUTING_TYPE, FavoriteModelObject.ROUTING_ONLY)
+                .putExtra(ChooseProviderActivity.EXTRA_SELECTED_PROVIDER, "fireworks")
+            assertFalse(activity.applyChooseProviderResult(wrongModel))
+
+            val wrongEndpoint = android.content.Intent()
+                .putExtra(ChooseProviderActivity.EXTRA_MODEL, "claude-sonnet")
+                .putExtra(ChooseProviderActivity.EXTRA_ENDPOINT_ID, "other-ep")
+                .putExtra(ChooseProviderActivity.EXTRA_ROUTING_TYPE, FavoriteModelObject.ROUTING_ONLY)
+                .putExtra(ChooseProviderActivity.EXTRA_SELECTED_PROVIDER, "fireworks")
+            assertFalse(activity.applyChooseProviderResult(wrongEndpoint))
+
+            // Finding 2: saving a favorite that has favoriteProviders but Automatic routing must keep Automatic.
+            activity.findViewById<View>(R.id.btn_save).performClick()
+            val saved = chatFavs.getFavorite("claude-sonnet", "or-ep")!!
+            assertEquals(FavoriteModelObject.ROUTING_AUTOMATIC, saved.routingType)
+            assertEquals(listOf("anthropic", "together"), saved.favoriteProviders)
+        } finally {
+            owner.pause().stop().destroy()
+        }
+    }
+
+    @Test
+    fun draggingProviderKeepsAdapterOrderAfterRebindAndRestoreDefaultsRetainsOtherDirtyEdits() {
+        val context = RuntimeEnvironment.getApplication()
+        val endpoint = ApiEndpointObject(
+            label = "My OpenRouter",
+            host = "https://openrouter.ai/api/v1/",
+            apiKey = "",
+            id = "or-ep",
+            identity = ApiEndpointObject.IDENTITY_OPENROUTER
+        )
+        ApiEndpointPreferences.getApiEndpointPreferences(context).setApiEndpointDefinition(endpoint)
+        val chatFavs = FavoriteModelsPreferences.getPreferences(context, ModelPickerScope.CHAT)
+        chatFavs.addFavoriteModel(
+            FavoriteModelObject(
+                modelId = "claude-sonnet",
+                endpointId = "or-ep",
+                routingType = FavoriteModelObject.ROUTING_ONLY,
+                selectedProvider = "anthropic",
+                favoriteProviders = listOf("anthropic", "together"),
+                autoSwitchProvider = true
+            )
+        )
+
+        val intent = FavoriteModelProfileActivity.createIntent(context, "claude-sonnet", "or-ep", "")
+        val owner = Robolectric.buildActivity(FavoriteModelProfileActivity::class.java, intent).setup()
+        try {
+            val activity = owner.get()
+            val recycler = activity.findViewById<RecyclerView>(R.id.list_profile_providers)
+            fun layoutRecycler() {
+                recycler.measure(
+                    View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.AT_MOST)
+                )
+                recycler.layout(0, 0, 1080, 1000)
+            }
+            layoutRecycler()
+
+            // Finding 4: drag move updates adapter backing list so rebinding after toggling auto-switch preserves order.
+            assertTrue(activity.moveProvider(0, 1))
+            activity.findViewById<MaterialSwitch>(R.id.switch_auto_switch_provider).isChecked = false
+            layoutRecycler()
+            val firstDisplayed = recycler.findViewHolderForAdapterPosition(0)!!
+                .itemView.findViewById<TextView>(R.id.text_provider_name).text.toString()
+            assertEquals("together", firstDisplayed.lowercase())
+
+            // Finding 5: Restore Defaults resets parameters without erasing unsaved provider/auto-switch dirty state.
+            assertTrue(activity.hasUnsavedChanges())
+            activity.restoreDefaults()
+            assertTrue(activity.hasUnsavedChanges())
+        } finally {
+            owner.pause().stop().destroy()
+        }
+    }
+
+    @Test
+    fun chatModelRoutingSaveCarriesInitializedAutoSwitchDefaultOntoExistingFavorite() {
+        val context = RuntimeEnvironment.getApplication()
+        val endpoint = ApiEndpointObject(
+            label = "My OpenRouter",
+            host = "https://openrouter.ai/api/v1/",
+            apiKey = "",
+            id = "or-ep",
+            identity = ApiEndpointObject.IDENTITY_OPENROUTER
+        )
+        ApiEndpointPreferences.getApiEndpointPreferences(context).setApiEndpointDefinition(endpoint)
+        val chatFavs = FavoriteModelsPreferences.getPreferences(context, ModelPickerScope.CHAT)
+        chatFavs.addFavoriteModel(
+            FavoriteModelObject(
+                modelId = "claude-sonnet",
+                endpointId = "or-ep",
+                routingType = FavoriteModelObject.ROUTING_AUTOMATIC,
+                favoriteProviders = listOf("anthropic", "together"),
+                autoSwitchProvider = null
+            )
+        )
+
+        val chatPrefs = Preferences.getPreferences(context, "chat-test")
+        val routing = FavoriteModelObject(
+            modelId = "claude-sonnet",
+            endpointId = "or-ep",
+            routingType = FavoriteModelObject.ROUTING_ONLY,
+            selectedProvider = "anthropic",
+            autoSwitchProvider = true
+        )
+        org.teslasoft.assistant.preferences.ChatModelRouting.save(context, chatPrefs, routing)
+
+        // Finding 3: initialized autoSwitchProvider is persisted on the actual favorite.
+        val saved = chatFavs.getFavorite("claude-sonnet", "or-ep")!!
+        assertEquals(true, saved.autoSwitchProvider)
+        val plan = org.teslasoft.assistant.providers.ChatProviderAutoSwitch.resolveSwitch(saved, saved)
+        assertNotNull(plan)
+        assertEquals("together", plan!!.nextProvider)
+    }
 }

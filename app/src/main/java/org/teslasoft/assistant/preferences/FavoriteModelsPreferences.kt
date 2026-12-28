@@ -168,6 +168,9 @@ class FavoriteModelsPreferences private constructor(
                         put("providerOrder", Gson().toJson(repaired.providerOrder))
                         put("ignoredProviders", Gson().toJson(repaired.ignoredProviders))
                         put("favoriteProviders", Gson().toJson(repaired.favoriteProviders))
+                        if (!containsKey("autoSwitchProvider") && chosen.autoSwitchProvider != null) {
+                            put("autoSwitchProvider", chosen.autoSwitchProvider.toString())
+                        }
                         replaced = true
                     }
                 }
@@ -202,6 +205,9 @@ class FavoriteModelsPreferences private constructor(
                 put("providerOrder", Gson().toJson(chosen.providerOrder))
                 put("ignoredProviders", Gson().toJson(chosen.ignoredProviders))
                 put("favoriteProviders", Gson().toJson(chosen.favoriteProviders))
+                if (!containsKey("autoSwitchProvider") && chosen.autoSwitchProvider != null) {
+                    put("autoSwitchProvider", chosen.autoSwitchProvider.toString())
+                }
                 if (original["pinned"] == "true") put("pinned", "true")
             }
             changed = true

@@ -141,7 +141,8 @@ class FavoriteModelProfileActivity : FragmentActivity() {
     private var availableSlugs: Set<String>? = null
 
     private var streaming: Boolean = true
-    private var initialSnapshot: String = ""
+    private var initialNonParameterSnapshot: String = ""
+    private var initialParameterSnapshot: String = ""
     private var bindingControls: Boolean = false
 
     private lateinit var providerAdapter: ProfileProviderAdapter
@@ -153,6 +154,15 @@ class FavoriteModelProfileActivity : FragmentActivity() {
     ) { result ->
         if (result.resultCode != RESULT_OK) return@registerForActivityResult
         val data = result.data ?: return@registerForActivityResult
+        applyChooseProviderResult(data)
+    }
+
+    internal fun applyChooseProviderResult(data: Intent): Boolean {
+        val returnedModel = data.getStringExtra(ChooseProviderActivity.EXTRA_MODEL).orEmpty()
+        val returnedEndpoint = data.getStringExtra(ChooseProviderActivity.EXTRA_ENDPOINT_ID).orEmpty()
+        if (returnedModel != modelId || returnedEndpoint != endpointId) {
+            return false
+        }
         val returnedRouting = data.getStringExtra(ChooseProviderActivity.EXTRA_ROUTING_TYPE)
         val returnedSelected = data.getStringExtra(ChooseProviderActivity.EXTRA_SELECTED_PROVIDER).orEmpty()
         val returnedOrder = data.getStringArrayListExtra(ChooseProviderActivity.EXTRA_PROVIDER_ORDER).orEmpty()
@@ -164,7 +174,11 @@ class FavoriteModelProfileActivity : FragmentActivity() {
             routingType = returnedRouting
             allowFallbacks = data.getBooleanExtra(ChooseProviderActivity.EXTRA_ALLOW_FALLBACKS, allowFallbacks)
             if (returnedIgnored != null) ignoredProviders = returnedIgnored
-            if (returnedSelected.isNotBlank()) selectedProvider = returnedSelected
+            if (returnedRouting == FavoriteModelObject.ROUTING_AUTOMATIC) {
+                selectedProvider = ""
+            } else if (returnedSelected.isNotBlank()) {
+                selectedProvider = returnedSelected
+            }
         }
 
         val slugsToAdd = buildList {
@@ -192,6 +206,7 @@ class FavoriteModelProfileActivity : FragmentActivity() {
             renderProviders()
             onEdited()
         }
+        return changed
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -204,7 +219,8 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         outState.putStringArrayList("state_providers", ArrayList(providers))
         outState.putBoolean("state_auto_switch", autoSwitchProvider)
         outState.putBoolean("state_streaming", streaming)
-        outState.putString("state_initial_snapshot", initialSnapshot)
+        outState.putString("state_initial_non_param_snapshot", initialNonParameterSnapshot)
+        outState.putString("state_initial_param_snapshot", initialParameterSnapshot)
         super.onSaveInstanceState(outState)
     }
 
@@ -244,7 +260,8 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         if (savedInstanceState != null) {
             restoreDraftState(savedInstanceState)
         } else {
-            initialSnapshot = snapshot()
+            initialNonParameterSnapshot = nonParameterSnapshot()
+            initialParameterSnapshot = parameterSnapshot()
         }
 
         btnBack?.setOnClickListener { attemptExit() }
@@ -289,7 +306,8 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         }
         streaming = state.getBoolean("state_streaming", streaming)
         checkStreaming?.isChecked = streaming
-        initialSnapshot = state.getString("state_initial_snapshot") ?: snapshot()
+        initialNonParameterSnapshot = state.getString("state_initial_non_param_snapshot") ?: nonParameterSnapshot()
+        initialParameterSnapshot = state.getString("state_initial_param_snapshot") ?: parameterSnapshot()
     }
 
     private fun bindViews() {
@@ -424,14 +442,9 @@ class FavoriteModelProfileActivity : FragmentActivity() {
                 viewHolder: RecyclerView.ViewHolder,
                 target: RecyclerView.ViewHolder
             ): Boolean {
-                if (!autoSwitchProvider) return false
                 val from = viewHolder.bindingAdapterPosition
                 val to = target.bindingAdapterPosition
-                if (from == RecyclerView.NO_POSITION || to == RecyclerView.NO_POSITION) return false
-                Collections.swap(providers, from, to)
-                providerAdapter.notifyItemMoved(from, to)
-                onEdited()
-                return true
+                return moveProvider(from, to)
             }
 
             override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) = Unit
@@ -470,6 +483,15 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         }
 
         renderProviders()
+    }
+
+    internal fun moveProvider(from: Int, to: Int): Boolean {
+        if (!autoSwitchProvider) return false
+        if (from !in providers.indices || to !in providers.indices || from == to) return false
+        Collections.swap(providers, from, to)
+        providerAdapter.move(from, to)
+        onEdited()
+        return true
     }
 
     private fun refreshProviderAvailability() {
@@ -588,6 +610,7 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         ) ?: return
         intent.putExtra(ChooseProviderActivity.EXTRA_PERSIST_DIRECTLY, false)
         intent.putExtra(ChooseProviderActivity.EXTRA_ADD_TO_PROFILE, addMode)
+        intent.putExtra(ChooseProviderActivity.EXTRA_LOCK_IDENTITY, true)
         chooseProviderLauncher.launch(intent)
     }
 
@@ -632,17 +655,21 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         btnSave?.let { SaveIconFlash.reset(it) }
     }
 
-    private fun snapshot(): String =
+    private fun nonParameterSnapshot(): String =
         "${selectedEffort.serialized}|$routingType|$selectedProvider|$allowFallbacks|" +
-            "${providers.joinToString(",")}|${ignoredProviders.joinToString(",")}|$autoSwitchProvider|" +
-            "$streaming|${temperatureControl?.value}|${topPControl?.value}|" +
+            "${providers.joinToString(",")}|${ignoredProviders.joinToString(",")}|$autoSwitchProvider"
+
+    private fun parameterSnapshot(): String =
+        "$streaming|${temperatureControl?.value}|${topPControl?.value}|" +
             "${frequencyPenaltyControl?.value}|${presencePenaltyControl?.value}"
+
+    internal fun hasUnsavedChanges(): Boolean =
+        nonParameterSnapshot() != initialNonParameterSnapshot ||
+            parameterSnapshot() != initialParameterSnapshot
 
     private fun save() {
         val finalRoutingType = if (!supportsMultipleProviders || providers.isEmpty()) {
             FavoriteModelObject.ROUTING_AUTOMATIC
-        } else if (routingType == FavoriteModelObject.ROUTING_AUTOMATIC) {
-            Preferences.getPreferences(this, "").getDefaultProviderRouting()
         } else {
             routingType
         }
@@ -689,7 +716,8 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         }
 
         configurationResult.markSaved()
-        initialSnapshot = snapshot()
+        initialNonParameterSnapshot = nonParameterSnapshot()
+        initialParameterSnapshot = parameterSnapshot()
         btnSave?.let { SaveIconFlash.markSaved(it) }
         Toast.makeText(this, R.string.model_parameters_saved_toast, Toast.LENGTH_SHORT).show()
     }
@@ -715,21 +743,23 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         dialog.show()
     }
 
-    private fun restoreDefaults() {
+    internal fun restoreDefaults() {
         FavoriteModelParameters.restoreDefaults(this, modelId, endpointId, ModelPickerScope.CHAT)
         currentChatPreferencesIfActiveModel()?.let {
             FavoriteModelParameters.applyToChat(this, it, modelId, endpointId)
         }
         seedParameterControls(FavoriteModelParameters.defaults(this, modelId, endpointId, ModelPickerScope.CHAT))
         configurationResult.markSaved()
-        initialSnapshot = snapshot()
+        // Only sampling parameters were persisted/reset; preserve dirty state for
+        // any unsaved thinking, provider, or auto-switch edits.
+        initialParameterSnapshot = parameterSnapshot()
         btnSave?.let { SaveIconFlash.reset(it) }
         btnRestoreDefaults?.let { SaveIconFlash.flash(it) }
         Toast.makeText(this, R.string.model_parameters_restore_done, Toast.LENGTH_SHORT).show()
     }
 
     private fun attemptExit() {
-        if (snapshot() != initialSnapshot) {
+        if (hasUnsavedChanges()) {
             DiscardChangesDialog.show(this) { finish() }
         } else {
             finish()
@@ -746,11 +776,18 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         private val onRemoveClick: (Int) -> Unit
     ) : RecyclerView.Adapter<ProfileProviderAdapter.Holder>() {
 
-        private var items: List<String> = emptyList()
+        private val items: MutableList<String> = mutableListOf()
 
         fun submit(list: List<String>) {
-            items = list.toList()
+            items.clear()
+            items.addAll(list)
             notifyDataSetChanged()
+        }
+
+        fun move(from: Int, to: Int) {
+            if (from !in items.indices || to !in items.indices || from == to) return
+            Collections.swap(items, from, to)
+            notifyItemMoved(from, to)
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
