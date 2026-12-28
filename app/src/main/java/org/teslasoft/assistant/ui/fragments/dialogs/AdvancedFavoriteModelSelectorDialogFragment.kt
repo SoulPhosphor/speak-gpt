@@ -121,7 +121,7 @@ class AdvancedFavoriteModelSelectorDialogFragment : DialogFragment() {
 
         override fun onParametersClick(model: String, endpointId: String) {
             startActivity(
-                org.teslasoft.assistant.ui.activities.ModelParametersActivity.createIntent(
+                org.teslasoft.assistant.ui.activities.FavoriteModelProfileActivity.createIntent(
                     requireActivity(), model, endpointId, requireArguments().getString("chatId").orEmpty()
                 )
             )

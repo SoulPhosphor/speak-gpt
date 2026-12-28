@@ -4235,6 +4235,10 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 learnedCapability: org.teslasoft.assistant.reasoning.ReasoningCapability?
             ) = replyUpdated(run.text)
             override fun documentApprovalChanged() { screen?.documentActions?.showApproval() }
+            override fun providerAutoSwitched(failedProvider: String, activeProvider: String) {
+                if (attachedReply !== run || isFinishing || isDestroyed) return
+                notifyProviderAutoSwitched(failedProvider, activeProvider)
+            }
             override fun replyFinished() {
                 if (attachedReply !== run || isFinishing || isDestroyed) return
                 run.reconcileInto(messages)
@@ -4338,10 +4342,26 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             observation: ReasoningObservationContext,
             learnedCapability: org.teslasoft.assistant.reasoning.ReasoningCapability?
         ) = deliverObservedReasoning(observation, learnedCapability)
+        override fun providerAutoSwitched(failedProvider: String, activeProvider: String) {
+            if (isFinishing || isDestroyed) return
+            notifyProviderAutoSwitched(failedProvider, activeProvider)
+        }
         override fun lifecycleTurnId(): String {
             if (currentLifecycleTurnId.isBlank()) beginLifecycleTurn()
             return currentLifecycleTurnId
         }
+    }
+
+    private fun notifyProviderAutoSwitched(failedProvider: String, activeProvider: String) {
+        val names = org.teslasoft.assistant.providers.RecentOnlyProvidersStore.get(this)
+        val failedLabel = names.displayName(failedProvider)
+        val nextLabel = names.displayName(activeProvider)
+        Toast.makeText(
+            this,
+            getString(R.string.provider_auto_switch_toast, failedLabel, nextLabel),
+            Toast.LENGTH_LONG
+        ).show()
+        screen?.refreshProviderFallbackWarning()
     }
     internal var conversationMode: ConversationMode = ConversationMode.CHAT
     internal var pendingConversation = false
@@ -7877,45 +7897,43 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 // removed entirely (image-generation-rebuild-plan.md §15).
                 // Every normal chat goes straight to the regular request;
                 // image creation lives in the create_image tool coordinator.
-                run {
-                    try {
-                        regularGPTResponse(shouldPronounce, preparedTurn)
-                    } catch (toolsError: Exception) {
-                        // §8: ONLY a clear tools-not-supported rejection of a
-                        // tool-bearing request learns the capability and
-                        // retries once without tools — the user's message is
-                        // neither lost nor duplicated. Anything else (or a
-                        // failing retry) falls through to the normal error
-                        // funnel below.
-                        if (toolsError !is CancellationException &&
-                            lastRegularRequestCarriedImageTools && !run.documentExchangeStarted &&
-                            ToolSupportClassifier.isToolsNotSupportedError(toolsError.message)
-                        ) {
-                            // The first attempt was a real visible streamed
-                            // request that the provider rejected for carrying
-                            // tools. Close its lifecycle record before the
-                            // without-tools retry opens a fresh primary record.
-                            finalizeLifecycleTerminal(
-                                ResponseLifecycle.Outcome.INCOMPLETE, "missing", true,
-                                ResponseLifecycle.Termination.PROVIDER_ERROR, toolsError.message
+                try {
+                    regularGPTResponse(shouldPronounce, preparedTurn)
+                } catch (toolsError: Exception) {
+                    // §8: ONLY a clear tools-not-supported rejection of a
+                    // tool-bearing request learns the capability and
+                    // retries once without tools — the user's message is
+                    // neither lost nor duplicated. Anything else (or a
+                    // failing retry) falls through to the normal error
+                    // funnel below.
+                    if (toolsError !is CancellationException &&
+                        lastRegularRequestCarriedImageTools && !run.documentExchangeStarted &&
+                        ToolSupportClassifier.isToolsNotSupportedError(toolsError.message)
+                    ) {
+                        // The first attempt was a real visible streamed
+                        // request that the provider rejected for carrying
+                        // tools. Close its lifecycle record before the
+                        // without-tools retry opens a fresh primary record.
+                        finalizeLifecycleTerminal(
+                            ResponseLifecycle.Outcome.INCOMPLETE, "missing", true,
+                            ResponseLifecycle.Termination.PROVIDER_ERROR, toolsError.message
+                        )
+                        val previousState = learnToolsUnsupportedAndNotify()
+                        var retrySucceeded = false
+                        try {
+                            regularGPTResponse(
+                                shouldPronounce,
+                                preparedTurn,
+                                suppressImageTools = true
                             )
-                            val previousState = learnToolsUnsupportedAndNotify()
-                            var retrySucceeded = false
-                            try {
-                                regularGPTResponse(
-                                    shouldPronounce,
-                                    preparedTurn,
-                                    suppressImageTools = true
-                                )
-                                retrySucceeded = true
-                            } finally {
-                                recordToolCapabilityChangeEntry(
-                                    previousState, toolsError.message, retrySucceeded
-                                )
-                            }
-                        } else {
-                            throw toolsError
+                            retrySucceeded = true
+                        } finally {
+                            recordToolCapabilityChangeEntry(
+                                previousState, toolsError.message, retrySucceeded
+                            )
                         }
+                    } else {
+                        throw toolsError
                     }
                 }
             }
@@ -9143,7 +9161,12 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 withGenerationRequestContext {
                     // Each piece is recorded by the reply (ReplyRun.accept) as it arrives.
                     val completions: Flow<ChatCompletionChunk> =
-                        replyRun.relay(ai!!.chatCompletions(chatCompletionRequest)) { ReplyPiece.of(it) }
+                        replyRun.relayWithProviderAutoSwitch(
+                            phase = ResponseLifecycle.PHASE_PRIMARY,
+                            requestedMaxOutput = chatCompletionRequest.maxTokens,
+                            initialRequest = chatCompletionRequest,
+                            source = { req -> ai!!.chatCompletions(req ?: chatCompletionRequest) }
+                        ) { ReplyPiece.of(it) }
 
                     // The provider request begins dispatch here; from this point a
                     // failure is a genuine provider/network/stream end, not a
@@ -9189,7 +9212,12 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 withGenerationRequestContext {
                     val client = ai!!
                     // The reply records the whole response (ReplyRun.accept).
-                    replyRun.relayCall({ client.chatCompletion(chatCompletionRequest) }) { ReplyPiece.of(it) }
+                    replyRun.relayCallWithProviderAutoSwitch(
+                        phase = ResponseLifecycle.PHASE_PRIMARY,
+                        requestedMaxOutput = chatCompletionRequest.maxTokens,
+                        initialRequest = chatCompletionRequest,
+                        call = { req -> client.chatCompletion(req ?: chatCompletionRequest) }
+                    ) { ReplyPiece.of(it) }
                 }
             } finally {
                 if (!turnFence.isStale()) generationRequestActive = false

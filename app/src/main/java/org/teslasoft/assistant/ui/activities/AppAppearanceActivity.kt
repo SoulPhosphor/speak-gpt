@@ -8,14 +8,11 @@
 package org.teslasoft.assistant.ui.activities
 
 import android.os.Bundle
-import android.view.inputmethod.EditorInfo
-import android.widget.EditText
 import android.widget.ImageButton
 import androidx.constraintlayout.widget.ConstraintLayout
 import com.google.android.material.materialswitch.MaterialSwitch
 import org.teslasoft.assistant.R
 import org.teslasoft.assistant.preferences.Preferences
-import org.teslasoft.assistant.preferences.RecentModelsPreferences
 import org.teslasoft.assistant.theme.ThemeManager
 import org.teslasoft.assistant.ui.util.ScreenChrome
 
@@ -23,8 +20,6 @@ import org.teslasoft.assistant.ui.util.ScreenChrome
 class AppAppearanceActivity : SettingsPageActivity() {
 
     private lateinit var preferences: Preferences
-    private lateinit var recentModels: RecentModelsPreferences
-    private lateinit var recentLimit: EditText
     private var actionBar: ConstraintLayout? = null
     private var btnBack: ImageButton? = null
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -36,36 +31,6 @@ class AppAppearanceActivity : SettingsPageActivity() {
         bindViews()
         applyTheme()
         bindControls()
-        recentModels = RecentModelsPreferences(this)
-        recentLimit = findViewById(R.id.model_picker_recent_limit)
-        recentLimit.setText(recentModels.limit().toString())
-        recentLimit.setOnFocusChangeListener { _, hasFocus ->
-            if (!hasFocus) saveRecentLimit()
-        }
-        recentLimit.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_DONE) recentLimit.clearFocus()
-            false
-        }
-    }
-
-    override fun onPause() {
-        saveRecentLimit()
-        super.onPause()
-    }
-
-    private fun saveRecentLimit() {
-        val limit = recentLimit.text.toString().toIntOrNull()
-        if (limit != null && limit != recentModels.limit()) {
-            recentModels.setLimit(limit)
-            // One setting for every picker: the Summarizer's and Memory
-            // Scanner's lists follow it.
-            org.teslasoft.assistant.preferences.ModelPickerScope.entries.filter { it != org.teslasoft.assistant.preferences.ModelPickerScope.CHAT }.forEach { scope ->
-                runCatching {
-                    org.teslasoft.assistant.preferences.RecentModelsPreferences(this, scope).trimToLimit()
-                }
-            }
-        }
-        recentLimit.setText(recentModels.limit().toString())
     }
 
     private fun bindViews() {
@@ -113,9 +78,6 @@ class AppAppearanceActivity : SettingsPageActivity() {
         }
         bindSwitch(R.id.switch_show_chat_memory_scan_status, preferences.getShowChatMemoryScanStatus()) {
             preferences.setShowChatMemoryScanStatus(it)
-        }
-        bindSwitch(R.id.switch_model_settings_enabled, preferences.getModelSettingsEnabled()) {
-            preferences.setModelSettingsEnabled(it)
         }
     }
 

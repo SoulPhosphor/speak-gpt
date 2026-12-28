@@ -125,7 +125,9 @@ internal class SavedModelPickerAdapter(
         holder.pin.isVisible = !catalog && row.pinned
         holder.pin.setOnClickListener { onPin(settings, false) }
 
-        val showsReasoning = scope != ModelPickerScope.IMAGE_GENERATION &&
+        val thinkingIndicatorEnabled = Preferences.getPreferences(context, "").getThinkingModelIndicatorEnabled()
+        val showsReasoning = thinkingIndicatorEnabled &&
+            scope != ModelPickerScope.IMAGE_GENERATION &&
             (capability.isReasoningCapable || row.advertisesReasoning)
         // Reasoning settings belong to chat models; the Summarizer does not
         // send them, so its rows only show whether a model reasons.
@@ -139,7 +141,7 @@ internal class SavedModelPickerAdapter(
 
         holder.routing.isVisible = providerControls
         holder.routingFrame.isVisible = providerControls
-        holder.providerWarning.isVisible = source == Source.FAVORITES && row.defaultProviderUnavailable
+        holder.providerWarning.isVisible = providerControls && source == Source.FAVORITES && row.defaultProviderUnavailable
         holder.providerWarning.setOnClickListener { onRoute(target) }
         holder.routing.contentDescription = context.getString(R.string.favorite_routing_settings_desc, target.modelId)
         holder.routing.setImageResource(if (routingConfigured) R.drawable.ic_settings else R.drawable.ic_settings_outline)
@@ -164,9 +166,19 @@ internal class SavedModelPickerAdapter(
                 when (action) {
                     PIN -> onPin(settings, !row.pinned)
                     FAVORITE -> onFavorite(settings)
-                    MODEL_SETTINGS -> if (onParameters != null) onParameters.invoke(target) else context.startActivity(
-                        ModelParametersActivity.createIntent(context, target.modelId, target.endpointId, chatId, scope)
-                    )
+                    MODEL_SETTINGS -> if (onParameters != null) {
+                        onParameters.invoke(target)
+                    } else if (scope == ModelPickerScope.CHAT && source == Source.FAVORITES) {
+                        context.startActivity(
+                            org.teslasoft.assistant.ui.activities.FavoriteModelProfileActivity.createIntent(
+                                context, target.modelId, target.endpointId, chatId
+                            )
+                        )
+                    } else {
+                        context.startActivity(
+                            ModelParametersActivity.createIntent(context, target.modelId, target.endpointId, chatId, scope)
+                        )
+                    }
                     DELETE -> onDelete(target, source)
                 }
                 true

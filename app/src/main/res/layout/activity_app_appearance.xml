@@ -126,29 +126,6 @@
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/switch_show_chat_memory_scan_status" style="@style/Widget.App.Row.Switch" />
             </LinearLayout>
-            <LinearLayout style="@style/Widget.App.Row.Number">
-                <LinearLayout style="@style/Widget.App.Row.TextColumn">
-                    <TextView style="@style/Widget.App.Row.Title"
-                        android:labelFor="@id/model_picker_recent_limit"
-                        android:text="@string/model_picker_recent_limit_title" />
-                    <TextView style="@style/Widget.App.Row.Subtitle"
-                        android:text="@string/model_picker_recent_limit_hint" />
-                </LinearLayout>
-                <EditText
-                    android:id="@+id/model_picker_recent_limit"
-                    style="@style/Widget.App.Row.Number.Field"
-                    android:ems="2"
-                    android:maxLength="2"
-                    android:imeOptions="actionDone" />
-            </LinearLayout>
-            <LinearLayout style="@style/Widget.App.Row.Toggle">
-                <LinearLayout style="@style/Widget.App.Row.TextColumn">
-                    <TextView style="@style/Widget.App.Row.Title" android:text="@string/model_settings_enabled_title" />
-                    <TextView style="@style/Widget.App.Row.Subtitle" android:text="@string/model_settings_enabled_hint" />
-                </LinearLayout>
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/switch_model_settings_enabled" style="@style/Widget.App.Row.Switch" />
-            </LinearLayout>
         </LinearLayout>
     </ScrollView>
 </androidx.constraintlayout.widget.ConstraintLayout>

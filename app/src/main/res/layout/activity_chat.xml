@@ -428,6 +428,20 @@
                 app:srcCompat="@drawable/ic_sync"
                 tools:visibility="visible" />
 
+            <!-- Shown when automatic provider switching moved this chat away
+                 from an unavailable provider; tapping explains which provider
+                 is active, and manual provider switches clear it. -->
+            <ImageButton
+                android:id="@+id/btn_provider_fallback_warning"
+                style="@style/Widget.App.Chat.HeaderAction.Warning"
+                android:contentDescription="@string/provider_auto_switch_warning_desc"
+                android:visibility="gone"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintStart_toEndOf="@+id/btn_conversation_indexing"
+                app:layout_constraintTop_toTopOf="parent"
+                app:srcCompat="@drawable/ic_warning"
+                tools:visibility="visible" />
+
             <!-- The chat title is hidden for now (owner ruling, Nov 18 2026);
                  rename moved to the chat menu. Set this back to visible (and
                  put it back in restoreTopBarVisibility) to bring it back. -->

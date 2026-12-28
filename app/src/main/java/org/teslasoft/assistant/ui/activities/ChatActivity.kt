@@ -1668,6 +1668,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         if (chatStartupComplete && chatId != "") {
             preferences = Preferences.getPreferences(this, chatId)
             org.teslasoft.assistant.conversation.recall.LiveConversationRecall.warmUp(applicationContext, chatId)
+            refreshProviderFallbackWarning()
             fillOpenChatUsernames()
             observeSpeechSelection()
             val recoveryToken = speechRecoveryGate.begin()
@@ -3165,6 +3166,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         summarizerOperationChip = findViewById(R.id.summarizer_operation_chip)
         findViewById<View>(R.id.btn_background_activity)?.visibility = View.GONE
         ConversationIndexingIcon(this, findViewById(R.id.btn_conversation_indexing)).attach()
+        refreshProviderFallbackWarning()
         summarizerOperationSpinner = findViewById(R.id.summarizer_operation_spinner)
         summarizerOperationSuccess = findViewById(R.id.summarizer_operation_success)
         summarizerOperationText = findViewById(R.id.summarizer_operation_text)
@@ -6304,6 +6306,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                     // default) while Quick Settings shows the new one.
                     loadModel()
                     experimentalModeHint?.refresh()
+                    refreshProviderFallbackWarning()
                 }
 
                 override fun onCompanionPicked(sourceChatId: String) {
@@ -8476,6 +8479,38 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         layoutParams.topMargin = 0
 
         messages.layoutParams = layoutParams
+    }
+
+    internal fun refreshProviderFallbackWarning() {
+        val button = findViewById<ImageButton>(R.id.btn_provider_fallback_warning) ?: return
+        val prefs = preferences
+        val endpointId = prefs?.getApiEndpointId().orEmpty()
+        val currentModel = model.ifBlank { prefs?.getModel().orEmpty() }
+        val effective = if (prefs != null && endpointId.isNotBlank() && currentModel.isNotBlank()) {
+            org.teslasoft.assistant.preferences.ChatModelRouting.effective(this, prefs, endpointId, currentModel)
+        } else null
+        val notice = org.teslasoft.assistant.providers.ChatProviderAutoSwitch.activeNotice(
+            prefs, endpointId, currentModel, effective
+        )
+        if (notice == null) {
+            if (prefs != null && prefs.getProviderFallbackNotice().isNotBlank()) {
+                org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(prefs)
+            }
+            button.visibility = View.GONE
+            button.setOnClickListener(null)
+            return
+        }
+        val names = org.teslasoft.assistant.providers.RecentOnlyProvidersStore.get(this)
+        val failedLabel = names.displayName(notice.failedProvider)
+        val activeLabel = names.displayName(notice.activeProvider)
+        button.visibility = View.VISIBLE
+        button.setOnClickListener {
+            MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
+                .setTitle(R.string.provider_auto_switch_warning_title)
+                .setMessage(getString(R.string.provider_auto_switch_warning_hint, failedLabel, activeLabel))
+                .setPositiveButton(R.string.okay, null)
+                .show()
+        }
     }
 
     private fun finishActivity() {

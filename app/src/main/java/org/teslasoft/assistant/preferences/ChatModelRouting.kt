@@ -132,11 +132,17 @@ object ChatModelRouting {
         if (chat == null) {
             val target = favorite ?: FavoriteModelObject(routing.modelId, routing.endpointId)
             routing.copyRoutingTo(target)
+            if (target.autoSwitchProvider == null && routing.autoSwitchProvider != null) {
+                target.autoSwitchProvider = routing.autoSwitchProvider
+            }
             favorites.addFavoriteModel(target, carryRecentRouting = false)
             return
         }
         if (favorite != null && !isTrial(favorite, routing)) {
             routing.copyRoutingTo(favorite)
+            if (favorite.autoSwitchProvider == null && routing.autoSwitchProvider != null) {
+                favorite.autoSwitchProvider = routing.autoSwitchProvider
+            }
             favorites.addFavoriteModel(favorite, carryRecentRouting = false)
             if (overrideFor(chat, routing.endpointId, routing.modelId) != null) clear(chat)
         } else {

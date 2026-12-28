@@ -31,10 +31,11 @@ class StreamingRequestPathTest {
         assertTrue("regularGPTResponse source not found", region.isNotEmpty())
         assertTrue(region.contains("val streamingEnabled = preferences?.getStreaming() ?: true"))
         assertTrue(region.contains("if (streamingEnabled)"))
-        assertTrue(region.contains("ai!!.chatCompletions(chatCompletionRequest)"))
+        assertTrue(region.contains("ai!!.chatCompletions(req ?: chatCompletionRequest)"))
         // Both reply calls run through the reply's relay (ReplyRun).
-        assertTrue(region.contains("replyRun.relay(ai!!.chatCompletions(chatCompletionRequest)) { ReplyPiece.of(it) }"))
-        assertTrue(region.contains("replyRun.relayCall({ client.chatCompletion(chatCompletionRequest) }) { ReplyPiece.of(it) }"))
+        assertTrue(region.contains("replyRun.relayWithProviderAutoSwitch("))
+        assertTrue(region.contains("replyRun.relayCallWithProviderAutoSwitch("))
+        assertTrue(region.contains("call = { req -> client.chatCompletion(req ?: chatCompletionRequest) }"))
         assertTrue(
             region.contains(
                 "streamOptions = if (streamingEnabled) StreamOptions(includeUsage = true) else null"
@@ -55,7 +56,8 @@ class StreamingRequestPathTest {
         assertTrue(hooksSource.contains(".noteHttpResponse(response.status.value, body)"))
         assertTrue(!hooksSource.contains("capturedProviderErrorBody"))
         assertTrue(!source.contains("capturedProviderErrorBody"))
-        assertTrue(source.contains("replyRun.relayCall({ client.chatCompletion(chatCompletionRequest) }) { ReplyPiece.of(it) }"))
+        assertTrue(source.contains("replyRun.relayCallWithProviderAutoSwitch("))
+        assertTrue(source.contains("call = { req -> client.chatCompletion(req ?: chatCompletionRequest) }"))
         assertTrue(source.contains("stream_options"))
     }
 

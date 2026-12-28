@@ -138,6 +138,12 @@
         </activity>
 
         <activity
+            android:name=".ui.activities.FavoriteModelProfileActivity"
+            android:exported="false"
+            android:label="@string/model_picker_model_settings">
+        </activity>
+
+        <activity
             android:name=".ui.activities.ProviderFilterPanelActivity"
             android:exported="false"
             android:label="@string/provider_filters_title">
@@ -392,6 +398,11 @@
             android:name=".ui.activities.AppAppearanceActivity"
             android:exported="false"
             android:label="@string/app_appearance_title" />
+
+        <activity
+            android:name=".ui.activities.ModelPickerSettingsActivity"
+            android:exported="false"
+            android:label="@string/model_picker_settings_title" />
 
         <activity
             android:name=".ui.activities.NameStyleActivity"

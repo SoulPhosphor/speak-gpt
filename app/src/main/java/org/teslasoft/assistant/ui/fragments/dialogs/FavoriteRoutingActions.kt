@@ -102,13 +102,23 @@ object FavoriteRoutingActions {
         if (!endpoint.isOpenRouterRouting() && routingTypeOverride != null) return null
 
         val chat = chatId.takeIf { it.isNotBlank() }?.let { Preferences.getPreferences(context, it) }
-        val routingType = routingTypeOverride
+        val storedRoutingType = routingTypeOverride
             ?: (if (scope.isDedicated) {
                 DedicatedModelRouting.of(scope).forEditing(context, endpointId, modelId)?.routingType
             } else {
                 chat?.let { ChatModelRouting.forEditing(context, it, endpointId, modelId)?.routingType }
             })
             ?: favoriteModelsPreferences.getRoutingType(modelId, endpointId)
+        val routingType = if (
+            routingTypeOverride == null &&
+            scope == ModelPickerScope.CHAT &&
+            endpoint.isOpenRouterRouting() &&
+            storedRoutingType == org.teslasoft.assistant.preferences.dto.FavoriteModelObject.ROUTING_AUTOMATIC
+        ) {
+            Preferences.getPreferences(context, "").getDefaultProviderRouting()
+        } else {
+            storedRoutingType
+        }
 
         return Intent(context, ChooseProviderActivity::class.java)
             .putExtra(ChooseProviderActivity.EXTRA_PERSIST_DIRECTLY, true)

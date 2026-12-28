@@ -56,6 +56,7 @@ object PerChatSettingKeys {
         "function_calling",
         "reasoning_effort",
         "chat_routing_override",
+        "chat_provider_fallback_notice",
 
         // Imaging
         "imageModel",

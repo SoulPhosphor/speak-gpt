@@ -5127,4 +5127,66 @@
         <item name="android:scaleType">centerInside</item>
         <item name="tint">@color/document_format_tint</item>
     </style>
+
+    <!-- Warning triangle before a model name when its provider is unavailable. -->
+    <style name="Widget.App.ModelPicker.WarningIcon" parent="Widget.App.ModelPicker.Action">
+        <item name="android:tint">?attr/appErrorAccentColor</item>
+    </style>
+
+    <!-- Chat header caution triangle shown when auto-switch moved away from an unavailable provider. -->
+    <style name="Widget.App.Chat.HeaderAction.Warning" parent="Widget.App.Chat.HeaderAction.Activity">
+        <item name="android:tint">?attr/appErrorAccentColor</item>
+    </style>
+
+    <!-- Favorite Model Profile screen: provider chips/rows and trailing action stack. -->
+    <style name="Widget.App.ModelProfile.ProviderRow" parent="Widget.App.ModelPicker.Card">
+        <item name="android:layout_marginBottom">8dp</item>
+    </style>
+
+    <style name="Widget.App.ModelProfile.ProviderRow.DragHandle" parent="Widget.App.ModelPicker.Action">
+        <item name="android:tint">?attr/appRowSubtitleColor</item>
+    </style>
+
+    <style name="Widget.App.ModelProfile.ProviderRow.Warning" parent="Widget.App.ModelPicker.Action">
+        <item name="android:background">@android:color/transparent</item>
+        <item name="android:tint">?attr/appErrorAccentColor</item>
+    </style>
+
+    <style name="Widget.App.ModelProfile.ProviderRow.ProfileName" parent="Widget.App.Row.Subtitle">
+        <item name="android:layout_width">wrap_content</item>
+    </style>
+
+    <style name="Widget.App.ModelProfile.ProviderRow.ProviderName" parent="Widget.App.Row.Title">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <style name="Widget.App.ModelProfile.ProviderRow.Remove" parent="Widget.App.ModelPicker.Action">
+        <item name="android:tint">?attr/appRowSubtitleColor</item>
+    </style>
+
+    <style name="Widget.App.ModelProfile.AutomaticRow" parent="Widget.App.ModelPicker.Card">
+        <item name="android:layout_marginBottom">8dp</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <style name="Widget.App.ModelProfile.TrailingButtonColumn" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">end</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:layout_marginTop">4dp</item>
+        <item name="android:layout_marginBottom">8dp</item>
+    </style>
+
+    <style name="Widget.App.ModelProfile.AddProviderButton" parent="AppButton.Primary.Inline">
+        <item name="android:layout_gravity">end</item>
+    </style>
+
+    <style name="Widget.App.ModelProfile.ClearUnavailableButton" parent="AppButton.Destructive.Inline">
+        <item name="android:layout_gravity">end</item>
+        <item name="android:layout_marginTop">8dp</item>
+    </style>
 </resources>

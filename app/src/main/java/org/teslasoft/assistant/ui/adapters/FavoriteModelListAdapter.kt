@@ -214,7 +214,9 @@ class FavoriteModelListAdapter(
         ReasoningBulbDiagnostics.logResolvedOnce(
             context, loggedReasoningRows, "FavoriteModelListAdapter", endpointId, modelId, capability
         )
-        if (!capability.isReasoningCapable) {
+        if (!capability.isReasoningCapable ||
+            !Preferences.getPreferences(context, "").getThinkingModelIndicatorEnabled()
+        ) {
             viewHolder.reasoningSettings.visibility = View.GONE
             viewHolder.reasoningSettings.setOnClickListener(null)
             return

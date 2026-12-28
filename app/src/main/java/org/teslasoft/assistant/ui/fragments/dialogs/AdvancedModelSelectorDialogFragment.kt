@@ -1345,7 +1345,16 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
 
         favoriteRows = saved.values.mapNotNull { entry ->
             val favorite = store.decodeFavorite(entry)
-            row(favorite)?.let { withProviders(it, favorite.favoriteProviders) }
+            val configuredProviders = buildList {
+                addAll(favorite.favoriteProviders)
+                if (favorite.routingType == FavoriteModelObject.ROUTING_ONLY && favorite.selectedProvider.isNotBlank()) {
+                    add(favorite.selectedProvider)
+                }
+                if (favorite.routingType == FavoriteModelObject.ROUTING_PREFERRED) {
+                    addAll(favorite.providerOrder)
+                }
+            }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }
+            row(favorite)?.let { withProviders(it, configuredProviders) }
         }.sortedByDescending { it.pinned }
         recentRows = runCatching { RecentModelsPreferences(context, scope).models() }.getOrDefault(emptyList())
             .mapNotNull { recent ->

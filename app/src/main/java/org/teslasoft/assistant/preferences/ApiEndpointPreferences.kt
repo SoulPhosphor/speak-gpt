@@ -54,6 +54,10 @@ class ApiEndpointPreferences private constructor(
             return apiEndpointPreferences!!
         }
 
+        internal fun resetForTest() {
+            apiEndpointPreferences = null
+        }
+
         /** Test seam: inject in-memory definition/favorite preferences and secrets. */
         internal fun createForTest(
             preferences: SharedPreferences,

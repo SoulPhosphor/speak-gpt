@@ -341,6 +341,7 @@ object ModelEndpointPortableCodec {
     internal val FAVORITE_KEYS = setOf(
         "modelId", "endpointId", "routingType", "selectedProvider", "allowFallbacks",
         "providerOrder", "ignoredProviders", "reasoningEffort", "showReasoning", "streaming",
-        "temperature", "topP", "frequencyPenalty", "presencePenalty", "pinned", "favoriteProviders"
+        "temperature", "topP", "frequencyPenalty", "presencePenalty", "pinned", "favoriteProviders",
+        "autoSwitchProvider"
     )
 }
