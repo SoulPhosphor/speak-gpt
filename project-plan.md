@@ -88,7 +88,7 @@ The long recording comparison remains unverified on a phone. Punctuation work me
 
 ### Very Large Posts and Chat Storage
 
-**C · Storage Integration** is in progress. Keep encrypted preferences authoritative. The first client recovery issue remains separate.
+**C · Storage Integration** is implemented. **D · Verification and Activation** starts with verification only. Keep encrypted preferences authoritative. The first client recovery issue remains separate.
 
 | Step | Work | Implementation | Verification and Remaining Work |
 | --- | --- | --- | --- |
@@ -103,8 +103,8 @@ The long recording comparison remains unverified on a phone. Punctuation work me
 | C3b | Chat Operations | **[Implemented](https://github.com/SoulPhosphor/speak-gpt/pull/383)** | Route histories, metadata, pending chats, background access and repair. |
 | C3c | Restore Compatibility | **[Implemented](https://github.com/SoulPhosphor/speak-gpt/pull/385)** | Route restore transactions and verify replacement and rollback on both stores. |
 | C4 | Migration and Recovery | **[Implemented](https://github.com/SoulPhosphor/speak-gpt/pull/387)** | Startup, writer gating, publication and rollback verified with activation off. [Results](tests/2026-12-27-Large-Posts-and-Backup-Recovery.md#c4-migration-and-recovery--december-28-2026) |
-| C5 | Readable Export | **In Review** | Stream both sources and verify incremental selection. [Viewer format](docs/readable-chat-format.md) |
-| D | Verification and Activation | **Pending** | Rehearse migration, backup, restore and rollback end to end. Retain originals. Keep activation off until readiness checks, a phone recovery backup and separate approval are complete. |
+| C5 | Readable Export | **[Implemented](https://github.com/SoulPhosphor/speak-gpt/pull/389)** | [Viewer format](docs/readable-chat-format.md) · [Results](tests/2026-12-27-Large-Posts-and-Backup-Recovery.md#c5-readable-export--december-28-2026) |
+| D | Verification and Activation | **Verification Next** | Rehearse migration, backup, restore and rollback end to end. Retain originals. Keep activation off until readiness checks, a phone recovery backup and separate approval are complete. |
 | E | Open and Send Without Loading the Entire Chat | **Partially Implemented** | Database paging and message updates are implemented. Use them in the chat screen and send path. Verify scrolling, jumps and sending in long chats. |
 | F | Limit History Reads in Search, Lists and Summaries | **Partially Implemented** | Search revision tracking is implemented. Replace remaining full history reads with smaller batches. Verify matching results. |
 | G | Load Document Text Only When Needed | **Partially Implemented** | Separate document text storage is implemented. Connect the screen and request builder so opening a chat skips unused document text. Verify included text reaches the request. |
