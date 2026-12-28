@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SpeakGPT — Themes Screen Mockup v3</title>
+<style>
+  :root{
+    color-scheme:dark;
+    --background:#0b0c10;
+    --foreground:#eef0f4;
+    --muted-foreground:#9aa1b0;
+    --card-border:#252934;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:12px;background:var(--background);color:var(--foreground);font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+  button{cursor:pointer;font:inherit;color:inherit;background:none;border:0}
+  .wrap{display:flex;flex-direction:column;gap:12px;align-items:center}
+  #phone{position:relative;width:400px;max-width:100%;height:780px;border-radius:26px;overflow:hidden;border:1px solid var(--card-border);font-size:14px;line-height:1.3}
+  #screen{position:absolute;inset:0;overflow-y:auto;padding-bottom:28px}
+  .slide{position:relative;display:flex;border-radius:999px;padding:4px}
+  .slide .thumb{position:absolute;top:4px;bottom:4px;border-radius:999px;transition:transform .25s ease}
+  .slide button{position:relative;flex:1;min-height:40px;font-weight:600;font-size:14px;border-radius:999px;z-index:1}
+  .chip{display:flex;align-items:center;justify-content:flex-start;text-align:left;gap:10px;border-radius:4px;padding:0 12px;min-height:56px;width:100%;font-size:14px;line-height:1.2;border:1px solid transparent;position:relative}
+  .chip .ck{position:absolute;right:10px;top:8px;font-size:12px;opacity:.9}
+  .btn{border-radius:4px;padding:0 18px;min-height:40px;font-weight:700;font-size:14px;flex:none}
+  .circles{display:inline-flex;flex:none}
+  .circles i{width:18px;height:18px;border-radius:50%;margin-left:-6px}
+  .circles i:first-child{margin-left:0}
+  .row{display:flex;align-items:center;gap:12px;padding:8px 0}
+  .sw{width:36px;height:36px;border-radius:10px;flex:none}
+  .hexp{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;border-radius:8px;padding:6px 10px;flex:none}
+  .tgl{width:46px;height:28px;border-radius:14px;position:relative;flex:none;transition:background .2s}
+  .tgl i{position:absolute;top:4px;width:20px;height:20px;border-radius:50%;transition:left .2s}
+  .note{font-size:13px;color:var(--muted-foreground);text-align:center;max-width:400px;margin:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="phone"><div id="screen"></div></div>
+  <p class="note">Reference mockup v3 for the Themes screen (10 curated Light &amp; Dark palette pairs — 5 Vivid, 5 Calm). Solid bubble fills only; Vivid uses 3-stop gradient borders around the outside. Everything inside the phone frame is interactive.</p>
+</div>
+
+<script>
+/* ---------- color math ---------- */
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const h2r=h=>{h=h.replace('#','');return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16))};
+const r2h=(r,g,b)=>'#'+[r,g,b].map(v=>Math.round(clamp(v,0,255)).toString(16).padStart(2,'0')).join('');
+const mix=(a,b,t)=>{const A=h2r(a),B=h2r(b);return r2h(A[0]*t+B[0]*(1-t),A[1]*t+B[1]*(1-t),A[2]*t+B[2]*(1-t))};
+const lum=hex=>{const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};const[r,g,b]=h2r(hex);return .2126*f(r)+.7152*f(g)+.0722*f(b)};
+const ratio=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+const ink=bg=>ratio('#0F1218',bg)>=ratio('#FFFFFF',bg)?'#0F1218':'#FFFFFF';
+
+/* ---------- 10 curated themes (5 Vivid, 5 Calm) ----------
+   - NO gradients behind text: every bubble fill is a flat, solid color.
+   - Light modes use crisp neutral white/off-white canvases (no washed neon tint).
+   - Vivid: deep dark canvases + solid jewel/electric user bubbles + 3-stop
+     gradient borders around the outside of bubbles & message input.
+   - Calm: modern software UI palettes (neutral zinc/slate/charcoal + crisp
+     single accent, zero dusty farmhouse beige/sage/mauve), clean 1px borders. */
+const THEMES=[
+  /* ===== 5 VIVID ===== */
+  {
+    id:'supernova', kind:'vivid', name:'Supernova',
+    dots:['#7C3AED','#EC4899','#F97316'],
+    light:{
+      bg:'#FAFAFC', sf:'#FFFFFF', header:'#F3F2F8',
+      mine:'#6D28D9', mineText:'#FFFFFF',
+      ai:'#F3F1F9', aiText:'#181426',
+      ac:'#6D28D9', btnText:'#FFFFFF',
+      text:'#14121D', quiet:'#59546B', line:'#E2DFEC',
+      edges:['#7C3AED','#DB2777','#F97316']
+    },
+    dark:{
+      bg:'#0A090F', sf:'#13111C', header:'#110F19',
+      mine:'#5B21B6', mineText:'#FFFFFF',
+      ai:'#1A1726', aiText:'#F2EFFB',
+      ac:'#C084FC', btnText:'#180530',
+      text:'#F4F2FA', quiet:'#9C94B2', line:'#28233A',
+      edges:['#A855F7','#F43F5E','#FB923C']
+    }
+  },
+  {
+    id:'cyber', kind:'vivid', name:'Cyber Glow',
+    dots:['#06B6D4','#3B82F6','#8B5CF6'],
+    light:{
+      bg:'#F8FAFC', sf:'#FFFFFF', header:'#EFF4FA',
+      mine:'#1D4ED8', mineText:'#FFFFFF',
+      ai:'#EEF4FB', aiText:'#0F1B2E',
+      ac:'#0369A1', btnText:'#FFFFFF',
+      text:'#0E1726', quiet:'#4B5B73', line:'#D8E2EE',
+      edges:['#06B6D4','#3B82F6','#8B5CF6']
+    },
+    dark:{
+      bg:'#070A12', sf:'#0E1424', header:'#0C111F',
+      mine:'#1E40AF', mineText:'#FFFFFF',
+      ai:'#131C31', aiText:'#EBF3FF',
+      ac:'#38BDF8', btnText:'#041A29',
+      text:'#EEF4FF', quiet:'#8CA3C4', line:'#1F2D4A',
+      edges:['#22D3EE','#3B82F6','#A78BFA']
+    }
+  },
+  {
+    id:'miami', kind:'vivid', name:'Miami',
+    dots:['#EC4899','#F43F5E','#F59E0B'],
+    light:{
+      bg:'#FAFAFB', sf:'#FFFFFF', header:'#F7F1F4',
+      mine:'#BE185D', mineText:'#FFFFFF',
+      ai:'#F5F1F3', aiText:'#24141D',
+      ac:'#BE185D', btnText:'#FFFFFF',
+      text:'#1C1318', quiet:'#66545E', line:'#E8DCE2',
+      edges:['#EC4899','#F43F5E','#F59E0B']
+    },
+    dark:{
+      bg:'#0D090E', sf:'#17111A', header:'#140E16',
+      mine:'#9D174D', mineText:'#FFFFFF',
+      ai:'#201824', aiText:'#FCF1F5',
+      ac:'#FB7185', btnText:'#2A0712',
+      text:'#FAF2F5', quiet:'#B296A4', line:'#312336',
+      edges:['#F472B6','#FB7185','#FBBF24']
+    }
+  },
+  {
+    id:'reef', kind:'vivid', name:'Electric Reef',
+    dots:['#10B981','#06B6D4','#3B82F6'],
+    light:{
+      bg:'#F9FBFA', sf:'#FFFFFF', header:'#EFF5F3',
+      mine:'#047857', mineText:'#FFFFFF',
+      ai:'#EDF5F3', aiText:'#0E2420',
+      ac:'#0F766E', btnText:'#FFFFFF',
+      text:'#0D1C1A', quiet:'#4B635E', line:'#D6E4E0',
+      edges:['#10B981','#06B6D4','#3B82F6']
+    },
+    dark:{
+      bg:'#060C0E', sf:'#0D171A', header:'#0B1417',
+      mine:'#065F46', mineText:'#FFFFFF',
+      ai:'#122126', aiText:'#E9F8F5',
+      ac:'#2DD4BF', btnText:'#031F1C',
+      text:'#ECF7F6', quiet:'#88AAA7', line:'#1D3338',
+      edges:['#34D399','#22D3EE','#60A5FA']
+    }
+  },
+  {
+    id:'hyper', kind:'vivid', name:'Hyper Mint',
+    dots:['#84CC16','#10B981','#06B6D4'],
+    light:{
+      bg:'#F9FAF9', sf:'#FFFFFF', header:'#F1F5F1',
+      mine:'#A3E635', mineText:'#142603',
+      ai:'#EFF4F1', aiText:'#132018',
+      ac:'#15803D', btnText:'#FFFFFF',
+      text:'#111A14', quiet:'#4D5E53', line:'#D8E2DC',
+      edges:['#65A30D','#10B981','#06B6D4']
+    },
+    dark:{
+      bg:'#080C0A', sf:'#101713', header:'#0E1410',
+      mine:'#A3E635', mineText:'#0E1D02',
+      ai:'#16211B', aiText:'#EEF7F0',
+      ac:'#84CC16', btnText:'#0E1D02',
+      text:'#F0F7F2', quiet:'#8FA897', line:'#223329',
+      edges:['#A3E635','#34D399','#22D3EE']
+    }
+  },
+
+  /* ===== 5 CALM ===== */
+  {
+    id:'carbon', kind:'calm', name:'Carbon Blue',
+    dots:['#2563EB','#60A5FA','#71717A'],
+    light:{
+      bg:'#FFFFFF', sf:'#F4F4F5', header:'#FAFAFA',
+      mine:'#2563EB', mineText:'#FFFFFF',
+      ai:'#F4F4F5', aiText:'#09090B',
+      ac:'#2563EB', btnText:'#FFFFFF',
+      text:'#09090B', quiet:'#52525B', line:'#E4E4E7',
+      edges:null
+    },
+    dark:{
+      bg:'#09090B', sf:'#18181B', header:'#111114',
+      mine:'#2563EB', mineText:'#FFFFFF',
+      ai:'#1E1E22', aiText:'#F4F4F5',
+      ac:'#60A5FA', btnText:'#071429',
+      text:'#FAFAFA', quiet:'#A1A1AA', line:'#27272A',
+      edges:null
+    }
+  },
+  {
+    id:'indigo', kind:'calm', name:'Indigo',
+    dots:['#4F46E5','#818CF8','#94A3B8'],
+    light:{
+      bg:'#F8F9FC', sf:'#FFFFFF', header:'#F1F3F9',
+      mine:'#C7D2FE', mineText:'#1E1B4B',
+      ai:'#F1F3F8', aiText:'#111827',
+      ac:'#4F46E5', btnText:'#FFFFFF',
+      text:'#111827', quiet:'#4B5563', line:'#DDE2EC',
+      edges:null
+    },
+    dark:{
+      bg:'#0B0D14', sf:'#141724', header:'#10131E',
+      mine:'#312E81', mineText:'#EEF2FF',
+      ai:'#181C2C', aiText:'#EEF1F8',
+      ac:'#818CF8', btnText:'#0F0D2E',
+      text:'#F3F4F8', quiet:'#94A0B8', line:'#252B40',
+      edges:null
+    }
+  },
+  {
+    id:'arctic', kind:'calm', name:'Arctic',
+    dots:['#0284C7','#38BDF8','#94A3B8'],
+    light:{
+      bg:'#F8FAFC', sf:'#FFFFFF', header:'#F1F5F9',
+      mine:'#BAE6FD', mineText:'#0C4A6E',
+      ai:'#F1F5F9', aiText:'#0F172A',
+      ac:'#0369A1', btnText:'#FFFFFF',
+      text:'#0F172A', quiet:'#475569', line:'#CBD5E1',
+      edges:null
+    },
+    dark:{
+      bg:'#0B1120', sf:'#131C31', header:'#0F172A',
+      mine:'#0C4A6E', mineText:'#F0F9FF',
+      ai:'#162036', aiText:'#F1F5F9',
+      ac:'#38BDF8', btnText:'#082032',
+      text:'#F8FAFC', quiet:'#94A3B8', line:'#23314F',
+      edges:null
+    }
+  },
+  {
+    id:'emerald', kind:'calm', name:'Emerald',
+    dots:['#059669','#34D399','#71717A'],
+    light:{
+      bg:'#F9FAFB', sf:'#FFFFFF', header:'#F3F4F6',
+      mine:'#A7F3D0', mineText:'#064E3B',
+      ai:'#F3F4F6', aiText:'#111827',
+      ac:'#047857', btnText:'#FFFFFF',
+      text:'#111827', quiet:'#4B5563', line:'#E5E7EB',
+      edges:null
+    },
+    dark:{
+      bg:'#0A0D0C', sf:'#141917', header:'#101413',
+      mine:'#064E3B', mineText:'#ECFDF5',
+      ai:'#1A201E', aiText:'#F3F4F6',
+      ac:'#34D399', btnText:'#042318',
+      text:'#F9FAFB', quiet:'#9CA3AF', line:'#262E2B',
+      edges:null
+    }
+  },
+  {
+    id:'obsidian', kind:'calm', name:'Amber Ink',
+    dots:['#D97706','#FBBF24','#71717A'],
+    light:{
+      bg:'#FAFAFA', sf:'#FFFFFF', header:'#F4F4F5',
+      mine:'#FED7AA', mineText:'#431407',
+      ai:'#F4F4F5', aiText:'#18181B',
+      ac:'#B45309', btnText:'#FFFFFF',
+      text:'#09090B', quiet:'#52525B', line:'#E4E4E7',
+      edges:null
+    },
+    dark:{
+      bg:'#0C0C0E', sf:'#17171A', header:'#121215',
+      mine:'#78350F', mineText:'#FFFBEB',
+      ai:'#1D1D21', aiText:'#F4F4F5',
+      ac:'#FBBF24', btnText:'#261402',
+      text:'#FAFAFA', quiet:'#A1A1AA', line:'#2A2A2F',
+      edges:null
+    }
+  }
+];
+
+const find=id=>THEMES.find(t=>t.id===id);
+const dots=t=>t.dots;
+function derive(t,mode){ return {...t[mode], mode}; }
+
+/* ---------- state ---------- */
+const S={tab:'vivid',sel:'supernova',both:true,view:'dark',applied:{id:'supernova',mode:'dark'},toast:''};
+const PREV={};
+const $=id=>document.getElementById(id);
+
+/* ---------- pieces ---------- */
+const gradBorder=(fill,d)=>`border:1.5px solid transparent;background:linear-gradient(${fill},${fill}) padding-box,linear-gradient(135deg,${d.edges.join(',')}) border-box;box-shadow:0 0 ${d.mode==='light'?4:10}px ${d.edges[0]}${d.mode==='light'?'2E':'59'};`;
+const box=(fill,d)=>d.edges?gradBorder(fill,d):`border:1px solid ${d.line};background:${fill};`;
+
+function chat(d){
+  return `<div style="background:${d.bg};color:${d.text};display:flex;flex-direction:column;overflow:hidden;height:400px">
+   <div style="background:${d.header};padding:10px 14px;display:flex;align-items:center;gap:8px;font-weight:600;border-bottom:1px solid ${d.line}">
+     <span style="width:12px;height:12px;border-radius:50%;background:${d.ac}"></span>Chat<span style="margin-left:auto;color:${d.ac}">&#9776;</span></div>
+   <div style="flex:1;min-height:0;padding:12px;display:flex;flex-direction:column;gap:9px">
+     <div style="${box(d.ai,d)}color:${d.aiText};border-radius:16px 16px 16px 4px;padding:9px 12px;max-width:80%">Hey! Want to pick a new look?</div>
+     <div style="${d.edges?gradBorder(d.mine,d):`background:${d.mine};`}color:${d.mineText};border-radius:16px 16px 4px 16px;padding:9px 12px;max-width:74%;align-self:flex-end">Yes, show me.</div>
+     <div style="color:${d.quiet};font-size:12px">Typing&hellip;</div>
+     <div style="display:flex;gap:6px"><span style="background:${mix(d.ac,d.bg,.22)};color:${ink(mix(d.ac,d.bg,.22))};border-radius:999px;padding:5px 12px">Chosen</span><span style="background:${d.sf};border:1px solid ${d.line};border-radius:999px;padding:5px 12px">Other</span></div>
+     <div style="display:flex;align-items:center;gap:10px"><span style="width:42px;height:24px;border-radius:12px;background:${d.ac};position:relative"><i style="position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:${d.btnText}"></i></span>Switch on</div>
+     <div style="display:flex;gap:8px;margin-top:2px">
+       <span style="background:${d.ac};color:${d.btnText};border-radius:10px;padding:8px 16px;font-weight:600">Save</span>
+       <span style="border:1.5px solid ${d.ac};color:${d.ac};border-radius:10px;padding:8px 16px">Cancel</span></div>
+   </div>
+   <div style="padding:0 12px 12px"><div style="${box(d.sf,d)}border-radius:16px;padding:11px 14px;color:${d.quiet}">Message&hellip;</div></div>
+  </div>`;
+}
+// Sliding pill, matching the app's Widget.App.SegmentedPill style.
+function slide(id,opts,active,act,da,small){
+  const i=opts.findIndex(o=>o[0]===active),n=opts.length,from=PREV[id]??i;
+  PREV[id]=i;
+  const w=`calc((100% - 8px) / ${n})`;
+  const capBg=mix(da.ac,da.sf,.28);
+  return `<div class="slide" data-slide="${id}" data-to="${i}" style="background:${da.sf};border:1px solid ${da.line};${small?'width:190px':''}">
+    <span class="thumb" style="width:${w};background:${capBg};transform:translateX(${from*100}%)"></span>
+    ${opts.map(o=>`<button data-act="${act}" data-v="${o[0]}" style="color:${o[0]===active?ink(capBg):da.quiet}">${o[1]}</button>`).join('')}</div>`;
+}
+const chip=(t,da,on)=>{
+  const selBg=mix(da.ac,da.bg,.24);
+  return `<button class="chip" data-act="pick" data-id="${t.id}" style="${on?`background:${selBg};color:${ink(selBg)};border-color:${da.ac}`:`background:${da.sf};color:${da.text};border-color:${da.line}`}"><span class="circles">${dots(t).map(c=>`<i style="background:${c};box-shadow:0 0 0 2px ${on?selBg:da.sf}"></i>`).join('')}</span><span style="min-width:0">${t.name}</span>${S.applied.id===t.id?'<span class="ck">&#10003;</span>':''}</button>`;
+};
+const applyBtn=(t,mode,da)=>{const on=S.applied.id===t.id&&S.applied.mode===mode;return `<button class="btn" data-act="apply" data-id="${t.id}" data-mode="${mode}" style="${on?`background:transparent;color:${da.quiet};border:1.5px solid ${da.line}`:`background:${da.ac};color:${da.btnText}`}">${on?'Applied':'Apply'}</button>`};
+
+const ROWS=[['bg','Background','Page, drawer, header base'],['sf','Surfaces','Cards and message box'],['mine','Your bubble','Messages you send'],['ai','AI bubble','Messages from the AI'],['ac','Accent','Buttons, icons, switches'],['btnText','Words on accent','Text on buttons'],['text','Main text','Titles and body'],['quiet','Quiet text','Hints and timestamps'],['line','Lines','Thin borders']];
+function card(t,d,da,label){
+  return `<div style="background:${da.sf};border:1px solid ${da.line};border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:12px">
+    ${label==='both'?`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.06em;color:${da.quiet}"><span style="width:10px;height:10px;border-radius:50%;background:${d.mode==='light'?'#f3f3f3':'#10131a'};border:1.5px solid ${da.quiet}"></span>${d.mode==='light'?'LIGHT MODE':'DARK MODE'}</div>${applyBtn(t,d.mode,da)}</div>`
+     :`<div style="display:flex;justify-content:center">${slide('view',[['light','Light'],['dark','Dark']],S.view,'view',da,true)}</div>`}
+    <div style="border-radius:16px;overflow:hidden;border:1px solid ${d.line}">${chat(d)}</div>
+    <div>${ROWS.map(([k,n,w])=>`<div class="row"><span class="sw" style="background:${d[k]};border:1px solid ${da.line}"></span><span style="flex:1;min-width:0"><span style="display:block;font-weight:600">${n}</span><span style="display:block;font-size:12px;color:${da.quiet}">${w}</span></span><span class="hexp" style="background:${da.bg};border:1px solid ${da.line};color:${da.text}">${d[k].toUpperCase()}</span></div>`).join('')}</div>
+  </div>`;
+}
+
+function render(){
+  const da=derive(find(S.applied.id),S.applied.mode);
+  $('phone').style.background=da.bg;
+  const list=THEMES.filter(t=>t.kind===S.tab),t=find(S.sel);
+  let body='';
+  if(S.tab!=='custom'){
+    const L=derive(t,'light'),D=derive(t,'dark');
+    body=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${list.map(x=>chip(x,da,x.id===S.sel)).join('')}</div>
+     <button data-act="both" class="row" style="width:100%;text-align:left;padding:6px 0"><span style="flex:1;font-weight:600;font-size:15px">View Light &amp; Dark Versions</span><span class="tgl" style="background:${S.both?da.ac:da.line}"><i style="background:${S.both?da.btnText:da.text};left:${S.both?'22px':'4px'}"></i></span></button>
+     <div style="border-top:1px solid ${da.line};padding-top:14px;display:flex;align-items:center;gap:10px"><span class="circles">${dots(t).map(c=>`<i style="background:${c};width:24px;height:24px;box-shadow:0 0 0 2px ${da.bg}"></i>`).join('')}</span><b style="font-size:19px;flex:1;min-width:0">${t.name}</b>${S.both?'':applyBtn(t,S.view,da)}</div>
+     ${S.both?card(t,L,da,'both')+card(t,D,da,'both'):card(t,S.view==='light'?L:D,da,'one')}`;
+  }
+  $('screen').innerHTML=`<div style="background:${da.bg};color:${da.text};min-height:100%">
+    <div style="background:${da.header};padding:14px 16px;font-weight:700;font-size:18px;border-bottom:1px solid ${da.line}">Themes</div>
+    <div style="padding:14px 16px;display:flex;flex-direction:column;gap:14px">
+      ${slide('tab',[['vivid','Vivid'],['calm','Calm'],['custom','Custom']],S.tab,'tab',da)}
+      ${body}
+    </div></div>`;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('[data-slide]').forEach(s=>{s.querySelector('.thumb').style.transform=`translateX(${s.dataset.to*100}%)`})));
+  if(S.toast){const e=document.createElement('div');e.textContent=S.toast;e.style.cssText=`position:absolute;left:16px;right:16px;bottom:16px;padding:12px;border-radius:12px;background:${da.ac};color:${da.btnText};text-align:center;font-weight:600;z-index:5`;$('phone').appendChild(e);setTimeout(()=>e.remove(),1600);S.toast=''}
+}
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act,v=a.dataset.v;
+  const keep=$('screen').scrollTop;
+  if(act==='tab'){S.tab=v;if(v!=='custom'&&find(S.sel).kind!==v)S.sel=THEMES.find(t=>t.kind===v).id}
+  else if(act==='pick')S.sel=a.dataset.id;
+  else if(act==='both')S.both=!S.both;
+  else if(act==='view')S.view=v;
+  else if(act==='apply'){S.applied={id:a.dataset.id,mode:a.dataset.mode};S.toast=find(a.dataset.id).name+' ('+(a.dataset.mode==='light'?'Light':'Dark')+') applied (mockup)'}
+  render();$('screen').scrollTop=keep;
+});
+render();
+</script>
+</body>
+</html>
