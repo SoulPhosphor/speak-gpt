@@ -1395,6 +1395,13 @@ class SummarizerController(
         val runtime = resolveFoldRuntime(prefs, SummarizerPromptSets.Kind.REFINING, instruction) ?: return null
         val evidence = SummarizerDiagnostics.RequestEvidence()
         val body = "$instruction\n\nSummary to refine:\n$source"
+        val privateValues = listOf(body, instruction, source, runtime.endpoint.apiKey)
+        fun logFailure(owner: SummarizerDiagnostics.Owner, error: Throwable?) {
+            recordOneShotFailure(
+                prefs, owner, error, evidence, runtime.endpoint, runtime.model,
+                runtime.requestedProvider, privateValues, functionName(OperationKind.COMPACTING)
+            )
+        }
         val result = try {
             withContext(Dispatchers.IO) {
                 summarizerCompletion(
@@ -1408,18 +1415,20 @@ class SummarizerController(
         } catch (e: Exception) {
             val classified = GenerationErrorClassifier.classify(e, evidence.snapshot())
             val owner = SummarizerDiagnostics.owner(e, classified, evidence)
+            logFailure(owner, e)
             recordFailure(
                 prefs, SummarizerErrorClassifier.categorize(classified), runtime.endpoint.label,
                 runtime.model, classified.httpStatus, SummarizerErrorDetail.readable(e),
                 failureOwner = owner, providerEvidence = evidence.snapshot(),
-                requestEndpoint = runtime.endpoint, requestedProvider = runtime.requestedProvider,
-                privateValues = listOf(body, instruction, source, runtime.endpoint.apiKey) + evidence.privateResponseValues()
+                privateValues = privateValues + evidence.privateResponseValues(), diagnosticRecorded = true
             )
             return null
         }
         if (result.isBlank()) {
+            logFailure(SummarizerDiagnostics.Owner.EXTERNAL, null)
             recordFailure(prefs, SummarizerErrorCategory.RESPONSE_UNREADABLE,
-                runtime.endpoint.label, runtime.model, evidence.status, null)
+                runtime.endpoint.label, runtime.model, evidence.status, null,
+                failureOwner = SummarizerDiagnostics.Owner.EXTERNAL, diagnosticRecorded = true)
             return null
         }
         return result

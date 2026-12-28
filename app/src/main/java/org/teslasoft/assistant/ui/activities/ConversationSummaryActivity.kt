@@ -24,6 +24,7 @@ import android.os.Bundle
 import android.view.View
 import androidx.activity.viewModels
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.withResumed
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.teslasoft.assistant.preferences.includes.IncludeTextPolicy
@@ -706,20 +707,27 @@ class ConversationSummaryActivity : FragmentActivity(), ConversationPreviewSheet
         }
         progress.show()
         lifecycleScope.launch {
-            val next = try {
-                pending.await()
-            } catch (_: CancellationException) {
-                null
+            try {
+                val next = try {
+                    pending.await()
+                } catch (_: CancellationException) {
+                    null
+                }
+                // A stopped screen may already have saved the previous active draft.
+                // Only the resumed owner can consume this result, including after rotation.
+                lifecycle.withResumed {
+                    if (isFinishing || isChangingConfigurations || refinement.pending !== pending) return@withResumed
+                    refinement.pending = null
+                    refinement.request = null
+                    if (next != null && request.versions == versionState) {
+                        commitVersions(next)
+                    } else {
+                        Toast.makeText(this@ConversationSummaryActivity,
+                            R.string.label_sorry_action_failed, Toast.LENGTH_LONG).show()
+                    }
+                }
             } finally {
                 progress.dismiss()
-            }
-            if (isDestroyed || isFinishing || isChangingConfigurations || refinement.pending !== pending) return@launch
-            refinement.pending = null
-            refinement.request = null
-            if (next != null && request.versions == versionState) {
-                commitVersions(next)
-            } else {
-                Toast.makeText(this@ConversationSummaryActivity, R.string.label_sorry_action_failed, Toast.LENGTH_LONG).show()
             }
         }
     }
