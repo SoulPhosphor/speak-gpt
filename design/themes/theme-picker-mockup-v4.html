@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Themes Screen Mockup v4</title>
+<style>
+  :root{
+    color-scheme:dark;
+    --background:#0b0c10;
+    --foreground:#eef0f4;
+    --muted-foreground:#9aa1b0;
+    --card-border:#252934;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:12px;background:var(--background);color:var(--foreground);font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+  button{cursor:pointer;font:inherit;color:inherit;background:none;border:0}
+  .wrap{display:flex;flex-direction:column;gap:12px;align-items:center}
+  #phone{position:relative;width:400px;max-width:100%;border-radius:26px;overflow:clip;border:1px solid var(--card-border);font-size:14px;line-height:1.3}
+  #screen{padding-bottom:28px}
+  .slide{position:relative;display:flex;border-radius:999px;padding:4px}
+  .slide .thumb{position:absolute;top:4px;bottom:4px;border-radius:999px;transition:transform .25s ease}
+  .slide button{position:relative;flex:1;min-height:40px;font-weight:600;font-size:14px;border-radius:999px;z-index:1}
+  .chip{display:flex;align-items:center;justify-content:flex-start;text-align:left;gap:10px;border-radius:4px;padding:0 12px;min-height:56px;width:100%;font-size:14px;line-height:1.2;border:1px solid transparent;position:relative}
+  .chip .ck{position:absolute;right:10px;top:8px;font-size:12px;opacity:.9}
+  .btn{border-radius:4px;padding:0 18px;min-height:40px;font-weight:700;font-size:14px;flex:none}
+  .circles{display:inline-flex;flex:none}
+  .circles i{width:18px;height:18px;border-radius:50%;margin-left:-6px}
+  .circles i:first-child{margin-left:0}
+  .row{display:flex;align-items:center;gap:12px;padding:8px 0}
+  .sw{width:36px;height:36px;border-radius:10px;flex:none}
+  .hexp{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;border-radius:8px;padding:6px 10px;flex:none}
+  .tgl{width:46px;height:28px;border-radius:14px;position:relative;flex:none;transition:background .2s}
+  .tgl i{position:absolute;top:4px;width:20px;height:20px;border-radius:50%;transition:left .2s}
+  .note{font-size:13px;color:var(--muted-foreground);text-align:center;max-width:400px;margin:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="phone"><div id="screen"></div></div>
+  <p class="note">Fourth color study: twelve original light and dark pairs. Vivid adds blended outlines and a soft edge glow. Calm uses a single colored outline with no glow. Bubble fills stay solid in every theme.</p>
+</div>
+
+<script>
+/* ---------- color math ---------- */
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const h2r=h=>{h=h.replace('#','');return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16))};
+const r2h=(r,g,b)=>'#'+[r,g,b].map(v=>Math.round(clamp(v,0,255)).toString(16).padStart(2,'0')).join('');
+const mix=(a,b,t)=>{const A=h2r(a),B=h2r(b);return r2h(A[0]*t+B[0]*(1-t),A[1]*t+B[1]*(1-t),A[2]*t+B[2]*(1-t))};
+const lum=hex=>{const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};const[r,g,b]=h2r(hex);return .2126*f(r)+.7152*f(g)+.0722*f(b)};
+const ratio=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+const ink=bg=>ratio('#0F1218',bg)>=ratio('#FFFFFF',bg)?'#0F1218':'#FFFFFF';
+
+/* Twelve proposed palettes: solid bubble fills and independently tuned light/dark colors.
+   Vivid puts blended color and a soft glow outside the text-bearing surface.
+   Calm uses one colored, unlit outline around each bubble and the input. */
+const THEMES=[
+  {
+    "id": "lantern",
+    "kind": "vivid",
+    "name": "Lantern Parade",
+    "dots": [
+      "#943D9A",
+      "#F17878",
+      "#F7BD63"
+    ],
+    "light": {
+      "bg": "#FAF9FC",
+      "sf": "#FFFFFF",
+      "header": "#F3F0F7",
+      "mine": "#693178",
+      "mineText": "#FFFFFF",
+      "ai": "#F1EDF5",
+      "aiText": "#201827",
+      "ac": "#71317D",
+      "btnText": "#FFFFFF",
+      "text": "#1D1824",
+      "quiet": "#5C5365",
+      "line": "#DCD6E3",
+      "edges": [
+        "#AD62C2",
+        "#F07483",
+        "#F5BC69"
+      ]
+    },
+    "dark": {
+      "bg": "#10101B",
+      "sf": "#191827",
+      "header": "#171523",
+      "mine": "#713880",
+      "mineText": "#FFFFFF",
+      "ai": "#252136",
+      "aiText": "#F5F0FC",
+      "ac": "#E3ADEB",
+      "btnText": "#26102A",
+      "text": "#F8F5FC",
+      "quiet": "#ADA7BE",
+      "line": "#373148",
+      "edges": [
+        "#AD62C2",
+        "#F07483",
+        "#F5BC69"
+      ]
+    }
+  },
+  {
+    "id": "prism",
+    "kind": "vivid",
+    "name": "Prism Garden",
+    "dots": [
+      "#138D86",
+      "#A97DE2",
+      "#D2D85D"
+    ],
+    "light": {
+      "bg": "#F8FAFA",
+      "sf": "#FFFFFF",
+      "header": "#F0F5F4",
+      "mine": "#096F6B",
+      "mineText": "#FFFFFF",
+      "ai": "#EDF4F3",
+      "aiText": "#122826",
+      "ac": "#126C69",
+      "btnText": "#FFFFFF",
+      "text": "#142523",
+      "quiet": "#526562",
+      "line": "#D7E4E1",
+      "edges": [
+        "#39C8BB",
+        "#AD8DE4",
+        "#C7D75E"
+      ]
+    },
+    "dark": {
+      "bg": "#0C1517",
+      "sf": "#142225",
+      "header": "#112023",
+      "mine": "#12675F",
+      "mineText": "#FFFFFF",
+      "ai": "#1C3033",
+      "aiText": "#ECFAF7",
+      "ac": "#79DDD0",
+      "btnText": "#092925",
+      "text": "#F1FAF8",
+      "quiet": "#A5BCB8",
+      "line": "#304449",
+      "edges": [
+        "#39C8BB",
+        "#AD8DE4",
+        "#C7D75E"
+      ]
+    }
+  },
+  {
+    "id": "carnival",
+    "kind": "vivid",
+    "name": "Citrus Carnival",
+    "dots": [
+      "#4B65C5",
+      "#F19A4F",
+      "#E772A2"
+    ],
+    "light": {
+      "bg": "#FAFAFC",
+      "sf": "#FFFFFF",
+      "header": "#F1F2F8",
+      "mine": "#3B5099",
+      "mineText": "#FFFFFF",
+      "ai": "#EFF1F8",
+      "aiText": "#1B2340",
+      "ac": "#3B5099",
+      "btnText": "#FFFFFF",
+      "text": "#1A2030",
+      "quiet": "#565D70",
+      "line": "#DCE0EC",
+      "edges": [
+        "#7790F1",
+        "#FFAA65",
+        "#F287AF"
+      ]
+    },
+    "dark": {
+      "bg": "#101522",
+      "sf": "#1A2030",
+      "header": "#171D2C",
+      "mine": "#42599B",
+      "mineText": "#FFFFFF",
+      "ai": "#242B3F",
+      "aiText": "#F2F5FF",
+      "ac": "#FFCA83",
+      "btnText": "#33200B",
+      "text": "#F5F6FC",
+      "quiet": "#AAB3CA",
+      "line": "#384157",
+      "edges": [
+        "#7790F1",
+        "#FFAA65",
+        "#F287AF"
+      ]
+    }
+  },
+  {
+    "id": "velvet",
+    "kind": "vivid",
+    "name": "Velvet Bloom",
+    "dots": [
+      "#93478E",
+      "#D86387",
+      "#FFBEA4"
+    ],
+    "light": {
+      "bg": "#FBF9FA",
+      "sf": "#FFFFFF",
+      "header": "#F6F0F4",
+      "mine": "#81335F",
+      "mineText": "#FFFFFF",
+      "ai": "#F6EEF3",
+      "aiText": "#301726",
+      "ac": "#8C355D",
+      "btnText": "#FFFFFF",
+      "text": "#251722",
+      "quiet": "#62515C",
+      "line": "#E8D9E3",
+      "edges": [
+        "#B973C9",
+        "#E27C9D",
+        "#F7BB9C"
+      ]
+    },
+    "dark": {
+      "bg": "#181019",
+      "sf": "#241824",
+      "header": "#201522",
+      "mine": "#7C365B",
+      "mineText": "#FFFFFF",
+      "ai": "#322237",
+      "aiText": "#FAEFF7",
+      "ac": "#F6A8C4",
+      "btnText": "#331222",
+      "text": "#F8F2F8",
+      "quiet": "#BAA7B6",
+      "line": "#493449",
+      "edges": [
+        "#B973C9",
+        "#E27C9D",
+        "#F7BB9C"
+      ]
+    }
+  },
+  {
+    "id": "comet",
+    "kind": "vivid",
+    "name": "Blue Comet",
+    "dots": [
+      "#2874CB",
+      "#64C8E6",
+      "#B68CEB"
+    ],
+    "light": {
+      "bg": "#F8FAFD",
+      "sf": "#FFFFFF",
+      "header": "#EFF4FA",
+      "mine": "#21589B",
+      "mineText": "#FFFFFF",
+      "ai": "#ECF3F9",
+      "aiText": "#162A42",
+      "ac": "#205BA2",
+      "btnText": "#FFFFFF",
+      "text": "#182638",
+      "quiet": "#526376",
+      "line": "#D8E3EF",
+      "edges": [
+        "#438FE0",
+        "#68CDE8",
+        "#B897E9"
+      ]
+    },
+    "dark": {
+      "bg": "#0C1420",
+      "sf": "#152333",
+      "header": "#121E2D",
+      "mine": "#24598C",
+      "mineText": "#FFFFFF",
+      "ai": "#1C3144",
+      "aiText": "#EDF6FF",
+      "ac": "#9CD8FC",
+      "btnText": "#0C2A40",
+      "text": "#F3F8FE",
+      "quiet": "#ABC1D4",
+      "line": "#344A5C",
+      "edges": [
+        "#438FE0",
+        "#68CDE8",
+        "#B897E9"
+      ]
+    }
+  },
+  {
+    "id": "poppy",
+    "kind": "vivid",
+    "name": "Poppy Circuit",
+    "dots": [
+      "#E65F4E",
+      "#F4AA55",
+      "#A178D7"
+    ],
+    "light": {
+      "bg": "#FCFAF9",
+      "sf": "#FFFFFF",
+      "header": "#F8F0ED",
+      "mine": "#AA3C33",
+      "mineText": "#FFFFFF",
+      "ai": "#F9EEEA",
+      "aiText": "#33211F",
+      "ac": "#A53B31",
+      "btnText": "#FFFFFF",
+      "text": "#2D211E",
+      "quiet": "#675954",
+      "line": "#EADDD7",
+      "edges": [
+        "#EE705A",
+        "#F5B368",
+        "#B18AE3"
+      ]
+    },
+    "dark": {
+      "bg": "#190F14",
+      "sf": "#261A20",
+      "header": "#22161C",
+      "mine": "#A73D3C",
+      "mineText": "#FFFFFF",
+      "ai": "#35242B",
+      "aiText": "#FCEFE9",
+      "ac": "#FFC091",
+      "btnText": "#351808",
+      "text": "#FCF4F0",
+      "quiet": "#C8AEA7",
+      "line": "#4A363C",
+      "edges": [
+        "#EE705A",
+        "#F5B368",
+        "#B18AE3"
+      ]
+    }
+  },
+  {
+    "id": "copper",
+    "kind": "calm",
+    "name": "Copperleaf",
+    "dots": [
+      "#A44D2A",
+      "#E5A37A",
+      "#6E4841"
+    ],
+    "light": {
+      "bg": "#FCFAF8",
+      "sf": "#FFFFFF",
+      "header": "#F6F0EC",
+      "mine": "#F4D5C1",
+      "mineText": "#3B2117",
+      "ai": "#F3F0EE",
+      "aiText": "#2C2422",
+      "ac": "#9A451E",
+      "btnText": "#FFFFFF",
+      "text": "#2C2422",
+      "quiet": "#62554E",
+      "line": "#E4D8D1",
+      "outline": "#AE714E",
+      "edges": null
+    },
+    "dark": {
+      "bg": "#171312",
+      "sf": "#211B1A",
+      "header": "#1D1817",
+      "mine": "#714027",
+      "mineText": "#FFFFFF",
+      "ai": "#2B2422",
+      "aiText": "#F7F1EE",
+      "ac": "#F5AE7E",
+      "btnText": "#2A1609",
+      "text": "#F8F2EF",
+      "quiet": "#B9ACA7",
+      "line": "#473631",
+      "outline": "#CE8E69",
+      "edges": null
+    }
+  },
+  {
+    "id": "juniper",
+    "kind": "calm",
+    "name": "Juniper",
+    "dots": [
+      "#147E70",
+      "#79C5AE",
+      "#476D66"
+    ],
+    "light": {
+      "bg": "#F8FAF9",
+      "sf": "#FFFFFF",
+      "header": "#EFF5F2",
+      "mine": "#D5EAE2",
+      "mineText": "#18362F",
+      "ai": "#EDF3F0",
+      "aiText": "#1F302A",
+      "ac": "#126F61",
+      "btnText": "#FFFFFF",
+      "text": "#1C3029",
+      "quiet": "#52675E",
+      "line": "#D9E5DF",
+      "outline": "#72A998",
+      "edges": null
+    },
+    "dark": {
+      "bg": "#101918",
+      "sf": "#182421",
+      "header": "#15201E",
+      "mine": "#27594D",
+      "mineText": "#FFFFFF",
+      "ai": "#24322D",
+      "aiText": "#F0F8F3",
+      "ac": "#8CDBBD",
+      "btnText": "#0E2B22",
+      "text": "#F1F8F4",
+      "quiet": "#ACC4B7",
+      "line": "#384940",
+      "outline": "#66B79B",
+      "edges": null
+    }
+  },
+  {
+    "id": "iris",
+    "kind": "calm",
+    "name": "Iris Slate",
+    "dots": [
+      "#6651A1",
+      "#C5AFE6",
+      "#5C5971"
+    ],
+    "light": {
+      "bg": "#FAF9FC",
+      "sf": "#FFFFFF",
+      "header": "#F2F0F7",
+      "mine": "#E6DFF4",
+      "mineText": "#302448",
+      "ai": "#F1EFF5",
+      "aiText": "#272331",
+      "ac": "#5C4B91",
+      "btnText": "#FFFFFF",
+      "text": "#242130",
+      "quiet": "#5C5567",
+      "line": "#DED9E8",
+      "outline": "#9A86BC",
+      "edges": null
+    },
+    "dark": {
+      "bg": "#14131B",
+      "sf": "#1E1C28",
+      "header": "#1B1924",
+      "mine": "#493D72",
+      "mineText": "#FFFFFF",
+      "ai": "#2A2736",
+      "aiText": "#F5F1FC",
+      "ac": "#C9B4F4",
+      "btnText": "#27183D",
+      "text": "#F7F4FC",
+      "quiet": "#B8B1C9",
+      "line": "#444052",
+      "outline": "#A995D7",
+      "edges": null
+    }
+  },
+  {
+    "id": "cobalt",
+    "kind": "calm",
+    "name": "Cobalt Linen",
+    "dots": [
+      "#2D69B2",
+      "#98C5F4",
+      "#606D80"
+    ],
+    "light": {
+      "bg": "#F9FAFC",
+      "sf": "#FFFFFF",
+      "header": "#F0F3F8",
+      "mine": "#D7E6F8",
+      "mineText": "#183754",
+      "ai": "#EDF1F6",
+      "aiText": "#1D2C3B",
+      "ac": "#205EA6",
+      "btnText": "#FFFFFF",
+      "text": "#1C2938",
+      "quiet": "#536171",
+      "line": "#D9E1EB",
+      "outline": "#83A6D1",
+      "edges": null
+    },
+    "dark": {
+      "bg": "#101820",
+      "sf": "#19232D",
+      "header": "#16212B",
+      "mine": "#28527E",
+      "mineText": "#FFFFFF",
+      "ai": "#253342",
+      "aiText": "#F0F7FF",
+      "ac": "#A8CEF7",
+      "btnText": "#102B45",
+      "text": "#F2F7FC",
+      "quiet": "#ADBECE",
+      "line": "#3B4C5E",
+      "outline": "#74A6D7",
+      "edges": null
+    }
+  },
+  {
+    "id": "rhubarb",
+    "kind": "calm",
+    "name": "Rhubarb",
+    "dots": [
+      "#963B62",
+      "#D797AF",
+      "#6D4D61"
+    ],
+    "light": {
+      "bg": "#FBFAFA",
+      "sf": "#FFFFFF",
+      "header": "#F6F0F2",
+      "mine": "#F1D7E0",
+      "mineText": "#4B1E35",
+      "ai": "#F4EFF1",
+      "aiText": "#33252D",
+      "ac": "#8C365C",
+      "btnText": "#FFFFFF",
+      "text": "#2D2028",
+      "quiet": "#67565F",
+      "line": "#E8DCE1",
+      "outline": "#B87592",
+      "edges": null
+    },
+    "dark": {
+      "bg": "#181117",
+      "sf": "#241B23",
+      "header": "#211820",
+      "mine": "#683049",
+      "mineText": "#FFFFFF",
+      "ai": "#30252E",
+      "aiText": "#FCF0F4",
+      "ac": "#EDA7C3",
+      "btnText": "#3A1424",
+      "text": "#FAF2F6",
+      "quiet": "#C8B3BE",
+      "line": "#493842",
+      "outline": "#C980A1",
+      "edges": null
+    }
+  },
+  {
+    "id": "saffron",
+    "kind": "calm",
+    "name": "Saffron",
+    "dots": [
+      "#AE7D1D",
+      "#F1C661",
+      "#736043"
+    ],
+    "light": {
+      "bg": "#FCFBF8",
+      "sf": "#FFFFFF",
+      "header": "#F7F3E9",
+      "mine": "#F7E7BB",
+      "mineText": "#47300A",
+      "ai": "#F5F1E8",
+      "aiText": "#2C261C",
+      "ac": "#8B620B",
+      "btnText": "#FFFFFF",
+      "text": "#28251E",
+      "quiet": "#645C4E",
+      "line": "#E8DFCB",
+      "outline": "#BE9B49",
+      "edges": null
+    },
+    "dark": {
+      "bg": "#181712",
+      "sf": "#242219",
+      "header": "#211F18",
+      "mine": "#65501C",
+      "mineText": "#FFFFFF",
+      "ai": "#302C21",
+      "aiText": "#F9F3E5",
+      "ac": "#F1CD72",
+      "btnText": "#302004",
+      "text": "#F9F5E9",
+      "quiet": "#C3BAA5",
+      "line": "#4A4431",
+      "outline": "#D7B867",
+      "edges": null
+    }
+  }
+];
+
+const find=id=>THEMES.find(t=>t.id===id);
+const dots=t=>t.dots;
+function derive(t,mode){ return {...t[mode], mode}; }
+
+/* ---------- state ---------- */
+const S={tab:'vivid',sel:'lantern',both:true,view:'dark',applied:{id:'lantern',mode:'dark'},toast:''};
+const PREV={};
+const $=id=>document.getElementById(id);
+
+/* ---------- pieces ---------- */
+const gradBorder=(fill,d)=>`border:1.5px solid transparent;background:linear-gradient(${fill},${fill}) padding-box,linear-gradient(135deg,${d.edges.join(',')}) border-box;box-shadow:0 0 ${d.mode==='light'?4:10}px ${d.edges[0]}${d.mode==='light'?'2E':'59'};`;
+const box=(fill,d)=>d.edges?gradBorder(fill,d):`border:1.5px solid ${d.outline};background:${fill};`;
+
+function chat(d){
+  return `<div style="background:${d.bg};color:${d.text};display:flex;flex-direction:column;overflow:hidden;height:400px">
+   <div style="background:${d.header};padding:10px 14px;display:flex;align-items:center;gap:8px;font-weight:600;border-bottom:1px solid ${d.line}">
+     <span style="width:12px;height:12px;border-radius:50%;background:${d.ac}"></span>Chat<span style="margin-left:auto;color:${d.ac}">&#9776;</span></div>
+   <div style="flex:1;min-height:0;padding:12px;display:flex;flex-direction:column;gap:9px">
+     <div style="${box(d.ai,d)}color:${d.aiText};border-radius:16px 16px 16px 4px;padding:9px 12px;max-width:80%">Hey! Want to pick a new look?</div>
+     <div style="${box(d.mine,d)}color:${d.mineText};border-radius:16px 16px 4px 16px;padding:9px 12px;max-width:74%;align-self:flex-end">Yes, show me.</div>
+     <div style="color:${d.quiet};font-size:12px">Typing&hellip;</div>
+     <div style="display:flex;gap:6px"><span style="background:${mix(d.ac,d.bg,.22)};color:${ink(mix(d.ac,d.bg,.22))};border-radius:999px;padding:5px 12px">Chosen</span><span style="background:${d.sf};border:1px solid ${d.line};border-radius:999px;padding:5px 12px">Other</span></div>
+     <div style="display:flex;align-items:center;gap:10px"><span style="width:42px;height:24px;border-radius:12px;background:${d.ac};position:relative"><i style="position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:${d.btnText}"></i></span>Switch on</div>
+     <div style="display:flex;gap:8px;margin-top:2px">
+       <span style="background:${d.ac};color:${d.btnText};border-radius:10px;padding:8px 16px;font-weight:600">Save</span>
+       <span style="border:1.5px solid ${d.ac};color:${d.ac};border-radius:10px;padding:8px 16px">Cancel</span></div>
+   </div>
+   <div style="padding:0 12px 12px"><div style="${box(d.sf,d)}border-radius:16px;padding:11px 14px;color:${d.quiet}">Message&hellip;</div></div>
+  </div>`;
+}
+// Sliding pill, matching the app's Widget.App.SegmentedPill style.
+function slide(id,opts,active,act,da,small){
+  const i=opts.findIndex(o=>o[0]===active),n=opts.length,from=PREV[id]??i;
+  PREV[id]=i;
+  const w=`calc((100% - 8px) / ${n})`;
+  const capBg=mix(da.ac,da.sf,.28);
+  return `<div class="slide" data-slide="${id}" data-to="${i}" style="background:${da.sf};border:1px solid ${da.line};${small?'width:190px':''}">
+    <span class="thumb" style="width:${w};background:${capBg};transform:translateX(${from*100}%)"></span>
+    ${opts.map(o=>`<button data-act="${act}" data-v="${o[0]}" style="color:${o[0]===active?ink(capBg):da.quiet}">${o[1]}</button>`).join('')}</div>`;
+}
+const chip=(t,da,on)=>{
+  const selBg=mix(da.ac,da.bg,.24);
+  return `<button class="chip" data-act="pick" data-id="${t.id}" style="${on?`background:${selBg};color:${ink(selBg)};border-color:${da.ac}`:`background:${da.sf};color:${da.text};border-color:${da.line}`}"><span class="circles">${dots(t).map(c=>`<i style="background:${c};box-shadow:0 0 0 2px ${on?selBg:da.sf}"></i>`).join('')}</span><span style="min-width:0">${t.name}</span>${S.applied.id===t.id?'<span class="ck">&#10003;</span>':''}</button>`;
+};
+const applyBtn=(t,mode,da)=>{const on=S.applied.id===t.id&&S.applied.mode===mode;return `<button class="btn" data-act="apply" data-id="${t.id}" data-mode="${mode}" style="${on?`background:transparent;color:${da.quiet};border:1.5px solid ${da.line}`:`background:${da.ac};color:${da.btnText}`}">${on?'Applied':'Apply'}</button>`};
+
+const ROWS=[['bg','Background','Page, drawer, header base'],['sf','Surfaces','Cards and message box'],['mine','Your bubble','Messages you send'],['ai','AI bubble','Messages from the AI'],['ac','Accent','Buttons, icons, switches'],['btnText','Words on accent','Text on buttons'],['text','Main text','Titles and body'],['quiet','Quiet text','Hints and timestamps'],['line','Lines','Thin borders']];
+function card(t,d,da,label){
+  return `<div style="background:${da.sf};border:1px solid ${da.line};border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:12px">
+    ${label==='both'?`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.06em;color:${da.quiet}"><span style="width:10px;height:10px;border-radius:50%;background:${d.mode==='light'?'#f3f3f3':'#10131a'};border:1.5px solid ${da.quiet}"></span>${d.mode==='light'?'LIGHT MODE':'DARK MODE'}</div>${applyBtn(t,d.mode,da)}</div>`
+     :`<div style="display:flex;justify-content:center">${slide('view',[['light','Light'],['dark','Dark']],S.view,'view',da,true)}</div>`}
+    <div style="border-radius:16px;overflow:hidden;border:1px solid ${d.line}">${chat(d)}</div>
+    <div>${ROWS.map(([k,n,w])=>`<div class="row"><span class="sw" style="background:${d[k]};border:1px solid ${da.line}"></span><span style="flex:1;min-width:0"><span style="display:block;font-weight:600">${n}</span><span style="display:block;font-size:12px;color:${da.quiet}">${w}</span></span><span class="hexp" style="background:${da.bg};border:1px solid ${da.line};color:${da.text}">${d[k].toUpperCase()}</span></div>`).join('')}</div>
+  </div>`;
+}
+
+function render(){
+  const da=derive(find(S.applied.id),S.applied.mode);
+  $('phone').style.background=da.bg;
+  const list=THEMES.filter(t=>t.kind===S.tab),t=find(S.sel);
+  let body='';
+  if(S.tab!=='custom'){
+    const L=derive(t,'light'),D=derive(t,'dark');
+    body=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${list.map(x=>chip(x,da,x.id===S.sel)).join('')}</div>
+     <button data-act="both" class="row" style="width:100%;text-align:left;padding:6px 0"><span style="flex:1;font-weight:600;font-size:15px">View Light &amp; Dark Versions</span><span class="tgl" style="background:${S.both?da.ac:da.line}"><i style="background:${S.both?da.btnText:da.text};left:${S.both?'22px':'4px'}"></i></span></button>
+     <div style="border-top:1px solid ${da.line};padding-top:14px;display:flex;align-items:center;gap:10px"><span class="circles">${dots(t).map(c=>`<i style="background:${c};width:24px;height:24px;box-shadow:0 0 0 2px ${da.bg}"></i>`).join('')}</span><b style="font-size:19px;flex:1;min-width:0">${t.name}</b>${S.both?'':applyBtn(t,S.view,da)}</div>
+     ${S.both?card(t,L,da,'both')+card(t,D,da,'both'):card(t,S.view==='light'?L:D,da,'one')}`;
+  }
+  $('screen').innerHTML=`<div style="background:${da.bg};color:${da.text};min-height:100%">
+    <div style="background:${da.header};padding:14px 16px;font-weight:700;font-size:18px;border-bottom:1px solid ${da.line}">Themes</div>
+    <div style="padding:14px 16px;display:flex;flex-direction:column;gap:14px">
+      ${slide('tab',[['vivid','Vivid'],['calm','Calm'],['custom','Custom']],S.tab,'tab',da)}
+      ${body}
+    </div></div>`;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('[data-slide]').forEach(s=>{s.querySelector('.thumb').style.transform=`translateX(${s.dataset.to*100}%)`})));
+  if(S.toast){const e=document.createElement('div');e.textContent=S.toast;e.style.cssText=`position:fixed;left:50%;transform:translateX(-50%);bottom:20px;width:min(368px,calc(100% - 32px));padding:12px;border-radius:12px;background:${da.ac};color:${da.btnText};text-align:center;font-weight:600;z-index:5`;document.body.appendChild(e);setTimeout(()=>e.remove(),1600);S.toast=''}
+}
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act,v=a.dataset.v;
+  const keep=window.scrollY;
+  if(act==='tab'){S.tab=v;if(v!=='custom'&&find(S.sel).kind!==v)S.sel=THEMES.find(t=>t.kind===v).id}
+  else if(act==='pick')S.sel=a.dataset.id;
+  else if(act==='both')S.both=!S.both;
+  else if(act==='view')S.view=v;
+  else if(act==='apply'){S.applied={id:a.dataset.id,mode:a.dataset.mode};S.toast=find(a.dataset.id).name+' ('+(a.dataset.mode==='light'?'Light':'Dark')+') applied (mockup)'}
+  render();window.scrollTo({top:keep,behavior:'instant'});
+});
+render();
+</script>
+</body>
+</html>
+
