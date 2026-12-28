@@ -390,7 +390,7 @@ import org.teslasoft.assistant.conversation.recall.*
 import org.teslasoft.assistant.util.RequestCapacity
 import org.teslasoft.assistant.util.MessageLengthLimit
 import org.teslasoft.assistant.util.RequestMessageSnapshot
-import org.teslasoft.assistant.util.RequestHeapState
+import org.teslasoft.assistant.util.ResourceDiagnostics
 import org.teslasoft.assistant.util.WindowInsetsUtil
 import org.teslasoft.assistant.util.chatMessage
 import org.teslasoft.assistant.util.providerDetailBlock
@@ -5915,7 +5915,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                         LiveConversationRecall.withMessages(request, delivery.withoutRecall(request.messages)),
                         delivery.prompt!!,
                         apiEndpointObject?.takeIf { it.contextWindowModelId == request.model.id }?.contextWindowTokens,
-                        LiveConversationRecall.nativeDocuments(currentTurnNativePdfs))
+                        LiveConversationRecall.nativeDocuments(currentTurnNativePdfs), context = this@ChatSession)
             } } catch (e: CancellationException) { throw e }
                 catch (_: Exception) { false }
             if (!valid) {
@@ -5963,7 +5963,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                             withContext(Dispatchers.IO) {
                                 LiveConversationRecall.fits(
                                     stripped, activeRecall.prompt!!, continuationContextWindow,
-                                    LiveConversationRecall.nativeDocuments(currentTurnNativePdfs)
+                                    LiveConversationRecall.nativeDocuments(currentTurnNativePdfs), context = this@ChatSession
                                 )
                             }
                         } catch (e: CancellationException) { throw e }
@@ -5978,10 +5978,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                         val payload = LiveConversationRecall.payload(
                             validatedRequest, LiveConversationRecall.nativeDocuments(currentTurnNativePdfs)
                         )
-                        val fitsHeap = RequestCapacity.canAssemble(
-                            RequestCapacity.measure(payload),
-                            RequestHeapState.current()
-                        )
+                        val fitsHeap = ResourceDiagnostics.requestFitsHeap(this@ChatSession, "toolContinuation", payload)
                         val tokens = (RequestCapacity.approximateInputTokens(payload)
                             as org.teslasoft.assistant.util.TokenMeasurement.Approximate).value.toLong()
                         fitsHeap to tokens
@@ -6286,21 +6283,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                             maximumResponseTokens = maximumResponseTokens,
                             manualMemoryIds = manualMemorySnapshot
                         )
-                        val measurement = RequestCapacity.measure(frozen.payload)
-                        var canAssemble = RequestCapacity.canAssemble(
-                            measurement,
-                            RequestHeapState.current()
-                        )
-                        if (!canAssemble) {
-                            // A stale heap sample must not randomly reject the same
-                            // request. Retry only the would-be failure after reclaiming
-                            // unreachable request-preparation objects, off the UI thread.
-                            Runtime.getRuntime().gc()
-                            canAssemble = RequestCapacity.canAssemble(
-                                measurement,
-                                RequestHeapState.current()
-                            )
-                        }
+                        val canAssemble = ResourceDiagnostics.requestFitsHeap(this@ChatSession, "prepare", frozen.payload)
                         Triple(
                             Pair(frozen, conversationProjection.hasFullImages),
                             canAssemble,
@@ -6583,7 +6566,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                             val recallFits = try {
                                 withContext(Dispatchers.IO) {
                                     LiveConversationRecall.fits(
-                                        stripped, updatedRecallDelivery.prompt!!, contextWindow, nativeDocs
+                                        stripped, updatedRecallDelivery.prompt!!, contextWindow, nativeDocs, context = this@ChatSession
                                     )
                                 }
                             } catch (e: CancellationException) {
@@ -6601,12 +6584,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                         }
                         val (updatedPayload, canAssemble, approxInput) = withContext(Dispatchers.Default) {
                             val payload = LiveConversationRecall.payload(updatedRequest, nativeDocs)
-                            val measurement = RequestCapacity.measure(payload)
-                            var fitsHeap = RequestCapacity.canAssemble(measurement, RequestHeapState.current())
-                            if (!fitsHeap) {
-                                Runtime.getRuntime().gc()
-                                fitsHeap = RequestCapacity.canAssemble(measurement, RequestHeapState.current())
-                            }
+                            val fitsHeap = ResourceDiagnostics.requestFitsHeap(this@ChatSession, "revalidate", payload)
                             Triple(payload, fitsHeap, RequestCapacity.approximateInputTokens(payload))
                         }
                         currentCoroutineContext().ensureActive()
@@ -8554,7 +8532,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             ) { text ->
                 LiveConversationRecall.fits(request, text,
                     apiEndpointObject?.takeIf { it.contextWindowModelId == selectedModel }?.contextWindowTokens,
-                    payload.frozenNativeDocuments)
+                    payload.frozenNativeDocuments, context = this@ChatSession)
             }
         }
         if (recallDelivery.prompt != null) {
@@ -8985,7 +8963,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             ) { text ->
                 LiveConversationRecall.fits(chatCompletionRequest, text,
                     apiEndpointObject?.takeIf { it.contextWindowModelId == model }?.contextWindowTokens,
-                    LiveConversationRecall.nativeDocuments(legacyConversationProjection?.nativePdfs.orEmpty()))
+                    LiveConversationRecall.nativeDocuments(legacyConversationProjection?.nativePdfs.orEmpty()), context = this@ChatSession)
             }
         }
         if (recallDelivery.prompt != null)
@@ -9068,7 +9046,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                         val recallFits = try {
                             withContext(Dispatchers.IO) {
                                 LiveConversationRecall.fits(
-                                    stripped, recallDelivery.prompt!!, dispatchContextWindow, nativeDocs
+                                    stripped, recallDelivery.prompt!!, dispatchContextWindow, nativeDocs, context = this@ChatSession
                                 )
                             }
                         } catch (e: CancellationException) { throw e }
@@ -9084,12 +9062,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                     }
                     val (canAssemble, approxTokenMeasurement) = withContext(Dispatchers.Default) {
                         val payload = LiveConversationRecall.payload(chatCompletionRequest, nativeDocs)
-                        val measurement = RequestCapacity.measure(payload)
-                        var fitsHeap = RequestCapacity.canAssemble(measurement, RequestHeapState.current())
-                        if (!fitsHeap) {
-                            Runtime.getRuntime().gc()
-                            fitsHeap = RequestCapacity.canAssemble(measurement, RequestHeapState.current())
-                        }
+                        val fitsHeap = ResourceDiagnostics.requestFitsHeap(this@ChatSession, "dispatch", payload)
                         fitsHeap to RequestCapacity.approximateInputTokens(payload)
                     }
                     if (!canAssemble) {

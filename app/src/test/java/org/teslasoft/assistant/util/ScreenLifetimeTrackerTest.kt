@@ -30,6 +30,19 @@ class ScreenLifetimeTrackerTest {
         assertEquals(1 to 1, tracker.counts())
     }
 
+    @Test fun teardownSnapshotCountsClosedScreenAndKeepsReplacementOpen() {
+        val old = Any()
+        val replacement = Any()
+        tracker.created(old)
+        tracker.created(replacement)
+        val snapshot = tracker.afterTeardown(old) {
+            val (open, closed) = tracker.counts()
+            "open=$open closed=$closed"
+        }
+        assertEquals("timing=afterTeardown open=1 closed=1", snapshot)
+        assertEquals(1 to 1, tracker.counts())
+    }
+
     @Test fun destroyingAnUntrackedScreenIsIgnored() {
         tracker.destroyed(Any())
         assertEquals(0 to 0, tracker.counts())

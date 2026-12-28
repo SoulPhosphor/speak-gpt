@@ -195,12 +195,12 @@ object LiveConversationRecall {
     }
 
     fun fits(request: ChatCompletionRequest, text: String, contextWindow: Int?,
-        nativeDocuments: List<FrozenNativeDocumentPayload> = emptyList()
+        nativeDocuments: List<FrozenNativeDocumentPayload> = emptyList(), context: Context? = null
     ): Boolean {
         val messages = request.messages.dropLast(1) +
             ChatMessage(role = ChatRole.System, content = text) + request.messages.takeLast(1)
         val payload = payload(withMessages(request, messages), nativeDocuments)
-        return RequestCapacity.canAssemble(RequestCapacity.measure(payload), RequestHeapState.current()) &&
+        return ResourceDiagnostics.requestFitsHeap(context, "recall", payload) &&
             (contextWindow == null || (RequestCapacity.approximateInputTokens(payload) as TokenMeasurement.Approximate).value.toLong() +
                 payload.maximumResponseTokens <= contextWindow.toLong())
     }

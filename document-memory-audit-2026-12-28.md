@@ -3,7 +3,7 @@
 Repository: `SoulPhosphor/speak-gpt`  
 Inspected main revision: [8e1dab40e3b7864136f8340c266c9b922c922907](https://github.com/SoulPhosphor/speak-gpt/commit/8e1dab40e3b7864136f8340c266c9b922c922907)  
 Branch: `fix/document-continuation-memory`  
-**Unverified checkpoint. No tests or builds run. No PR or merge.** The read-only audit describes the original incident and the proposed changes preserved on this branch.
+**Historical audit of [checkpoint 8683791](https://github.com/SoulPhosphor/speak-gpt/tree/8683791bf531e003cedf75bd7ac1d9c5a962f4b4).** Code excerpts and line numbers below describe the original investigation and its untested first patch. The later draft removes manual collection and makes heap estimates advisory for text and recall. Only requests carrying inline image data or native PDF bytes retain the heap guard. The destruction sample now follows teardown. See the draft's checks for current verification.
 
 The primary request returned HTTP 200 with `finish_reason=tool_calls`, 7,240 prompt tokens, 139 completion tokens and a requested output maximum of 150,000. The original Documents error was `stage=continuation capacity exceeded`. The code used one error for two checks. It did not record the failing check, operation names, request size or heap sample. The screen readings cannot establish which condition rejected this continuation.
 

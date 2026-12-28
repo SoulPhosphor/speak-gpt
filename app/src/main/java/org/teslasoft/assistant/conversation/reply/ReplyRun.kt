@@ -462,7 +462,7 @@ internal class ReplyRun(
                     LiveConversationRecall.validForSend(app, state.chatId, delivery, history) &&
                         LiveConversationRecall.fits(stripped, delivery.prompt!!,
                             contextWindow,
-                            LiveConversationRecall.nativeDocuments(documentPdfs))
+                            LiveConversationRecall.nativeDocuments(documentPdfs), context = app)
                 }
                 if (!valid) {
                     request = stripped
@@ -500,7 +500,7 @@ internal class ReplyRun(
                             val recallFits = withContext(Dispatchers.IO) {
                                 LiveConversationRecall.fits(
                                     stripped, activeRecall.prompt!!, contextWindow,
-                                    LiveConversationRecall.nativeDocuments(documentPdfs)
+                                    LiveConversationRecall.nativeDocuments(documentPdfs), context = app
                                 )
                             }
                             if (!recallFits) {
@@ -525,13 +525,13 @@ internal class ReplyRun(
                 if (contextWindow != null && approxInput >= contextWindow.toLong()) {
                     return@withContext "cause=context estimatedInputTokens=$approxInput contextTokens=$contextWindow"
                 }
-                val measurement = RequestCapacity.measure(payload)
-                RequestCapacity.heapFailureAfterRecheck(measurement)?.let { failure ->
-                    val heap = failure.rechecked
-                    "cause=heap usedBeforeKiB=${failure.initial.heapUsed / 1024} usedAfterKiB=${heap.heapUsed / 1024} " +
-                        "limitKiB=${heap.heapLimit / 1024} remainingKiB=${(heap.heapLimit - heap.heapUsed) / 1024} " +
-                        "estimatedExtraKiB=${RequestCapacity.estimatedAdditionalMemory(measurement) / 1024}"
+                val assessment = RequestCapacity.assessHeap(payload)
+                if (assessment.tight && !assessment.blocked) {
+                    org.teslasoft.assistant.util.ResourceDiagnostics.requestHeapWarning(
+                        app, documentStage("continuation"), assessment
+                    )
                 }
+                if (assessment.blocked) assessment.diagnostic() else null
             }
             if (capacityFailure != null) {
                 logDocumentFailure(app, documentStage("continuation capacity exceeded") + " $capacityFailure")
@@ -802,7 +802,7 @@ internal class ReplyRun(
                 LiveConversationRecall.validForSend(app, state.chatId, delivery, history) &&
                     LiveConversationRecall.fits(
                         stripped, delivery.prompt!!, contextWindow,
-                        LiveConversationRecall.nativeDocuments(documentPdfs)
+                        LiveConversationRecall.nativeDocuments(documentPdfs), context = app
                     )
             }
             if (!valid) {
@@ -851,7 +851,7 @@ internal class ReplyRun(
                         val recallFits = withContext(Dispatchers.IO) {
                             LiveConversationRecall.fits(
                                 stripped, activeRecall.prompt!!, contextWindow,
-                                LiveConversationRecall.nativeDocuments(documentPdfs)
+                                LiveConversationRecall.nativeDocuments(documentPdfs), context = app
                             )
                         }
                         if (!recallFits) {

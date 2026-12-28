@@ -132,27 +132,49 @@ class RequestCapacityTest {
     }
 
     @Test
-    fun `document continuation rechecks only a failed heap sample`() {
-        val mib = 1024L * 1024L
-        val measurement = SerializedRequestMeasurement(2 * mib, 2 * mib)
-        val low = RequestHeapState(128 * mib, 118 * mib)
-        val enough = RequestHeapState(128 * mib, 115 * mib)
-        fun checkSamples(expected: Boolean, vararg samples: RequestHeapState) {
-            var reads = 0
-            var collections = 0
-            val failure = RequestCapacity.heapFailureAfterRecheck(
-                measurement,
-                sample = { samples[reads++] },
-                reclaim = { assertEquals(1, reads); collections++ }
-            )
-            assertEquals(expected, failure == null)
-            if (!expected) assertEquals(RequestCapacity.HeapFailure(samples.first(), samples.last()), failure)
-            assertEquals(samples.size, reads)
-            assertEquals(samples.size - 1, collections)
+    fun `text and tool results only warn even when the estimate exceeds remaining heap`() {
+        val full = RequestHeapState(256L * 1024 * 1024, 256L * 1024 * 1024)
+        val inputs = listOf(
+            payload("private text"),
+            payload(message = FrozenPayloadMessage("tool", "private text")),
+            payload(message = FrozenPayloadMessage("user", "", listOf(
+                FrozenTextPayloadPart("data:image/png;base64,YWJj"),
+                FrozenImagePayloadPart("https://example.org/image.png"),
+                FrozenImagePayloadPart("data:image/png;base64,")
+            ))).copy(nativeDocuments = listOf(FrozenNativeDocumentPayload(0, 0)))
+        )
+        for (input in inputs) {
+            val check = RequestCapacity.assessHeap(input, full)
+            assertTrue(check.tight)
+            assertFalse(check.hasBinary)
+            assertFalse(check.blocked)
+            assertTrue(check.diagnostic().contains("action=warn"))
+            assertFalse(check.diagnostic().contains("private text"))
         }
-        checkSamples(true, enough)
-        checkSamples(true, low, enough)
-        checkSamples(false, low.copy(heapUsed = 122 * mib), low)
+    }
+
+    @Test
+    fun `only inline bytes still sent with a tool result enforce the binary guard without a reserve`() {
+        val mib = 1024L * 1024L
+        val result = FrozenPayloadMessage("tool", "document passage")
+        val image = FrozenPayloadMessage("user", "", listOf(
+            FrozenImagePayloadPart("data:image/png;base64,YWJj")
+        ))
+        val mixed = listOf(
+            payload().copy(messages = listOf(image, result)),
+            payload(message = result).copy(nativeDocuments = listOf(FrozenNativeDocumentPayload(4096, 1500)))
+        )
+        for (input in mixed) {
+            val high = RequestHeapState(256 * mib, 212 * mib)
+            val check = RequestCapacity.assessHeap(input, high)
+            assertTrue(check.hasBinary)
+            assertFalse(check.blocked)
+            val exact = high.copy(heapUsed = high.heapLimit - check.estimatedBytes)
+            assertFalse(RequestCapacity.assessHeap(input, exact).blocked)
+            val short = RequestCapacity.assessHeap(input, exact.copy(heapUsed = exact.heapUsed + 1))
+            assertTrue(short.blocked)
+            assertTrue(short.diagnostic().contains("action=block"))
+        }
     }
 
     @Test
