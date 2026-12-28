@@ -38,7 +38,7 @@
 <body>
 <div class="wrap">
   <div id="phone"><div id="screen"></div></div>
-  <p class="note">Fourth color study: eight original light and dark pairs. Vivid adds blended outlines and a soft edge glow. Calm uses a single colored outline with no glow. Bubble fills stay solid in every theme.</p>
+  <p class="note">Fourth color study: twelve original light and dark pairs. Vivid adds blended outlines and a soft edge glow. Calm uses a single colored outline with no glow. Bubble fills stay solid in every theme.</p>
 </div>
 
 <script>
@@ -51,7 +51,7 @@ const lum=hex=>{const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.
 const ratio=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
 const ink=bg=>ratio('#0F1218',bg)>=ratio('#FFFFFF',bg)?'#0F1218':'#FFFFFF';
 
-/* Eight proposed palettes: solid bubble fills and independently tuned light/dark colors.
+/* Twelve proposed palettes: solid bubble fills and independently tuned light/dark colors.
    Vivid puts blended color and a soft glow outside the text-bearing surface.
    Calm uses one colored, unlit outline around each bubble and the input. */
 const THEMES=[
@@ -248,6 +248,102 @@ const THEMES=[
     }
   },
   {
+    "id": "comet",
+    "kind": "vivid",
+    "name": "Blue Comet",
+    "dots": [
+      "#2874CB",
+      "#64C8E6",
+      "#B68CEB"
+    ],
+    "light": {
+      "bg": "#F8FAFD",
+      "sf": "#FFFFFF",
+      "header": "#EFF4FA",
+      "mine": "#21589B",
+      "mineText": "#FFFFFF",
+      "ai": "#ECF3F9",
+      "aiText": "#162A42",
+      "ac": "#205BA2",
+      "btnText": "#FFFFFF",
+      "text": "#182638",
+      "quiet": "#526376",
+      "line": "#D8E3EF",
+      "edges": [
+        "#438FE0",
+        "#68CDE8",
+        "#B897E9"
+      ]
+    },
+    "dark": {
+      "bg": "#0C1420",
+      "sf": "#152333",
+      "header": "#121E2D",
+      "mine": "#24598C",
+      "mineText": "#FFFFFF",
+      "ai": "#1C3144",
+      "aiText": "#EDF6FF",
+      "ac": "#9CD8FC",
+      "btnText": "#0C2A40",
+      "text": "#F3F8FE",
+      "quiet": "#ABC1D4",
+      "line": "#344A5C",
+      "edges": [
+        "#438FE0",
+        "#68CDE8",
+        "#B897E9"
+      ]
+    }
+  },
+  {
+    "id": "poppy",
+    "kind": "vivid",
+    "name": "Poppy Circuit",
+    "dots": [
+      "#E65F4E",
+      "#F4AA55",
+      "#A178D7"
+    ],
+    "light": {
+      "bg": "#FCFAF9",
+      "sf": "#FFFFFF",
+      "header": "#F8F0ED",
+      "mine": "#AA3C33",
+      "mineText": "#FFFFFF",
+      "ai": "#F9EEEA",
+      "aiText": "#33211F",
+      "ac": "#A53B31",
+      "btnText": "#FFFFFF",
+      "text": "#2D211E",
+      "quiet": "#675954",
+      "line": "#EADDD7",
+      "edges": [
+        "#EE705A",
+        "#F5B368",
+        "#B18AE3"
+      ]
+    },
+    "dark": {
+      "bg": "#190F14",
+      "sf": "#261A20",
+      "header": "#22161C",
+      "mine": "#A73D3C",
+      "mineText": "#FFFFFF",
+      "ai": "#35242B",
+      "aiText": "#FCEFE9",
+      "ac": "#FFC091",
+      "btnText": "#351808",
+      "text": "#FCF4F0",
+      "quiet": "#C8AEA7",
+      "line": "#4A363C",
+      "edges": [
+        "#EE705A",
+        "#F5B368",
+        "#B18AE3"
+      ]
+    }
+  },
+  {
     "id": "copper",
     "kind": "calm",
     "name": "Copperleaf",
@@ -412,6 +508,90 @@ const THEMES=[
       "quiet": "#ADBECE",
       "line": "#3B4C5E",
       "outline": "#74A6D7",
+      "edges": null
+    }
+  },
+  {
+    "id": "rhubarb",
+    "kind": "calm",
+    "name": "Rhubarb",
+    "dots": [
+      "#963B62",
+      "#D797AF",
+      "#6D4D61"
+    ],
+    "light": {
+      "bg": "#FBFAFA",
+      "sf": "#FFFFFF",
+      "header": "#F6F0F2",
+      "mine": "#F1D7E0",
+      "mineText": "#4B1E35",
+      "ai": "#F4EFF1",
+      "aiText": "#33252D",
+      "ac": "#8C365C",
+      "btnText": "#FFFFFF",
+      "text": "#2D2028",
+      "quiet": "#67565F",
+      "line": "#E8DCE1",
+      "outline": "#B87592",
+      "edges": null
+    },
+    "dark": {
+      "bg": "#181117",
+      "sf": "#241B23",
+      "header": "#211820",
+      "mine": "#683049",
+      "mineText": "#FFFFFF",
+      "ai": "#30252E",
+      "aiText": "#FCF0F4",
+      "ac": "#EDA7C3",
+      "btnText": "#3A1424",
+      "text": "#FAF2F6",
+      "quiet": "#C8B3BE",
+      "line": "#493842",
+      "outline": "#C980A1",
+      "edges": null
+    }
+  },
+  {
+    "id": "saffron",
+    "kind": "calm",
+    "name": "Saffron",
+    "dots": [
+      "#AE7D1D",
+      "#F1C661",
+      "#736043"
+    ],
+    "light": {
+      "bg": "#FCFBF8",
+      "sf": "#FFFFFF",
+      "header": "#F7F3E9",
+      "mine": "#F7E7BB",
+      "mineText": "#47300A",
+      "ai": "#F5F1E8",
+      "aiText": "#2C261C",
+      "ac": "#8B620B",
+      "btnText": "#FFFFFF",
+      "text": "#28251E",
+      "quiet": "#645C4E",
+      "line": "#E8DFCB",
+      "outline": "#BE9B49",
+      "edges": null
+    },
+    "dark": {
+      "bg": "#181712",
+      "sf": "#242219",
+      "header": "#211F18",
+      "mine": "#65501C",
+      "mineText": "#FFFFFF",
+      "ai": "#302C21",
+      "aiText": "#F9F3E5",
+      "ac": "#F1CD72",
+      "btnText": "#302004",
+      "text": "#F9F5E9",
+      "quiet": "#C3BAA5",
+      "line": "#4A4431",
+      "outline": "#D7B867",
       "edges": null
     }
   }
