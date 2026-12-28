@@ -136,6 +136,7 @@ class FavoriteModelProfileActivity : FragmentActivity() {
     private var selectedProvider: String = ""
     private var allowFallbacks: Boolean = true
     private var ignoredProviders: List<String> = emptyList()
+    private val preferredOrder: MutableList<String> = mutableListOf()
     private val providers: MutableList<String> = mutableListOf()
     private var autoSwitchProvider: Boolean = false
     private var availableSlugs: Set<String>? = null
@@ -171,6 +172,7 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         val returnedFavoriteProviders = data.getStringArrayListExtra(ChooseProviderActivity.EXTRA_FAVORITE_PROVIDERS)
 
         val previousProviders = providers.toList()
+        val previousPreferredOrder = preferredOrder.toList()
         val previousRouting = routingType
         val previousSelected = selectedProvider
         val previousAllowFallbacks = allowFallbacks
@@ -188,36 +190,43 @@ class FavoriteModelProfileActivity : FragmentActivity() {
             }
         }
 
+        val nextPreferredOrder = ArrayList<String>()
         val nextProviders = ArrayList<String>()
-        fun appendUnique(slug: String) {
-            if (slug.isNotBlank() && nextProviders.none { it.equals(slug, ignoreCase = true) }) {
-                nextProviders.add(slug)
+        fun appendUnique(target: MutableList<String>, slug: String) {
+            if (slug.isNotBlank() && target.none { it.equals(slug, ignoreCase = true) }) {
+                target.add(slug)
             }
         }
         when (routingType) {
             FavoriteModelObject.ROUTING_PREFERRED -> {
-                returnedOrder.forEach(::appendUnique)
-                returnedAdded.forEach(::appendUnique)
-                // Preserve any provider newly starred via the child ⋮ menu even if not checked in orderList.
-                returnedFavoriteProviders?.forEach { slug ->
-                    if (previousProviders.none { it.equals(slug, ignoreCase = true) }) {
-                        appendUnique(slug)
+                returnedOrder.forEach { appendUnique(nextPreferredOrder, it) }
+                nextPreferredOrder.forEach { appendUnique(nextProviders, it) }
+                returnedAdded.forEach { appendUnique(nextProviders, it) }
+                // Keep starred-only providers in providers without silently adding them to preferredOrder.
+                val baseFavorites = returnedFavoriteProviders ?: previousProviders
+                baseFavorites.forEach { slug ->
+                    if (returnedFavoriteProviders != null ||
+                        nextPreferredOrder.any { it.equals(slug, ignoreCase = true) }
+                    ) {
+                        appendUnique(nextProviders, slug)
                     }
                 }
             }
             FavoriteModelObject.ROUTING_ONLY -> {
                 val baseFavorites = returnedFavoriteProviders ?: previousProviders
-                baseFavorites.forEach(::appendUnique)
-                if (returnedSelected.isNotBlank()) appendUnique(returnedSelected)
-                returnedAdded.forEach(::appendUnique)
+                baseFavorites.forEach { appendUnique(nextProviders, it) }
+                if (returnedSelected.isNotBlank()) appendUnique(nextProviders, returnedSelected)
+                returnedAdded.forEach { appendUnique(nextProviders, it) }
             }
             else -> {
                 val baseFavorites = returnedFavoriteProviders ?: previousProviders
-                baseFavorites.forEach(::appendUnique)
-                returnedAdded.forEach(::appendUnique)
+                baseFavorites.forEach { appendUnique(nextProviders, it) }
+                returnedAdded.forEach { appendUnique(nextProviders, it) }
             }
         }
 
+        preferredOrder.clear()
+        preferredOrder.addAll(nextPreferredOrder)
         providers.clear()
         providers.addAll(nextProviders)
         if (routingType == FavoriteModelObject.ROUTING_ONLY && selectedProvider.isBlank() && providers.isNotEmpty()) {
@@ -230,6 +239,7 @@ class FavoriteModelProfileActivity : FragmentActivity() {
             bindingControls = false
         }
         val changed = providers != previousProviders ||
+            preferredOrder != previousPreferredOrder ||
             routingType != previousRouting ||
             selectedProvider != previousSelected ||
             allowFallbacks != previousAllowFallbacks ||
@@ -248,12 +258,25 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         outState.putString("state_selected_provider", selectedProvider)
         outState.putBoolean("state_allow_fallbacks", allowFallbacks)
         outState.putStringArrayList("state_ignored_providers", ArrayList(ignoredProviders))
+        outState.putStringArrayList("state_preferred_order", ArrayList(preferredOrder))
         outState.putStringArrayList("state_providers", ArrayList(providers))
         outState.putBoolean("state_auto_switch", autoSwitchProvider)
         outState.putBoolean("state_streaming", streaming)
+        temperatureControl?.value?.let { outState.putFloat("state_temperature", it) }
+        topPControl?.value?.let { outState.putFloat("state_top_p", it) }
+        frequencyPenaltyControl?.value?.let { outState.putFloat("state_frequency_penalty", it) }
+        presencePenaltyControl?.value?.let { outState.putFloat("state_presence_penalty", it) }
         outState.putString("state_initial_non_param_snapshot", initialNonParameterSnapshot)
         outState.putString("state_initial_param_snapshot", initialParameterSnapshot)
         super.onSaveInstanceState(outState)
+    }
+
+    override fun onRestoreInstanceState(savedInstanceState: Bundle) {
+        super.onRestoreInstanceState(savedInstanceState)
+        // Re-apply explicitly saved sampling values after Android's view-state
+        // restoration so colliding child view IDs inside SamplingParameterControl
+        // cannot overwrite one parameter with another.
+        restoreSamplingValues(savedInstanceState)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -308,6 +331,27 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         }
     }
 
+    private fun restoreSamplingValues(state: Bundle) {
+        if (state.containsKey("state_temperature")) {
+            temperatureControl?.configure(SamplingParameterSpec.TEMPERATURE, state.getFloat("state_temperature")) { onEdited() }
+        }
+        if (state.containsKey("state_top_p")) {
+            topPControl?.configure(SamplingParameterSpec.TOP_P, state.getFloat("state_top_p")) { onEdited() }
+        }
+        if (state.containsKey("state_frequency_penalty")) {
+            frequencyPenaltyControl?.configure(
+                SamplingParameterSpec.FREQUENCY_PENALTY,
+                state.getFloat("state_frequency_penalty")
+            ) { onEdited() }
+        }
+        if (state.containsKey("state_presence_penalty")) {
+            presencePenaltyControl?.configure(
+                SamplingParameterSpec.PRESENCE_PENALTY,
+                state.getFloat("state_presence_penalty")
+            ) { onEdited() }
+        }
+    }
+
     private fun restoreDraftState(state: Bundle) {
         state.getString("state_effort")?.let { serialized ->
             ReasoningEffort.fromSerialized(serialized)?.let { effort ->
@@ -326,6 +370,10 @@ class FavoriteModelProfileActivity : FragmentActivity() {
             state.getString("state_selected_provider")?.let { selectedProvider = it }
             allowFallbacks = state.getBoolean("state_allow_fallbacks", allowFallbacks)
             state.getStringArrayList("state_ignored_providers")?.let { ignoredProviders = it.toList() }
+            state.getStringArrayList("state_preferred_order")?.let { restored ->
+                preferredOrder.clear()
+                preferredOrder.addAll(restored)
+            }
             state.getStringArrayList("state_providers")?.let { restored ->
                 providers.clear()
                 providers.addAll(restored)
@@ -338,6 +386,7 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         }
         streaming = state.getBoolean("state_streaming", streaming)
         checkStreaming?.isChecked = streaming
+        restoreSamplingValues(state)
         initialNonParameterSnapshot = state.getString("state_initial_non_param_snapshot") ?: nonParameterSnapshot()
         initialParameterSnapshot = state.getString("state_initial_param_snapshot") ?: parameterSnapshot()
     }
@@ -443,14 +492,25 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         allowFallbacks = favorite.allowFallbacks
         ignoredProviders = favorite.ignoredProviders.toList()
 
+        preferredOrder.clear()
+        if (favorite.routingType == FavoriteModelObject.ROUTING_PREFERRED) {
+            for (slug in favorite.providerOrder) {
+                if (slug.isNotBlank() && preferredOrder.none { it.equals(slug, ignoreCase = true) }) {
+                    preferredOrder.add(slug)
+                }
+            }
+        }
+
         providers.clear()
         val initial = buildList {
-            addAll(favorite.favoriteProviders)
-            if (favorite.routingType == FavoriteModelObject.ROUTING_ONLY && favorite.selectedProvider.isNotBlank()) {
-                add(favorite.selectedProvider)
-            }
             if (favorite.routingType == FavoriteModelObject.ROUTING_PREFERRED) {
-                addAll(favorite.providerOrder)
+                addAll(preferredOrder)
+                addAll(favorite.favoriteProviders)
+            } else {
+                addAll(favorite.favoriteProviders)
+                if (favorite.routingType == FavoriteModelObject.ROUTING_ONLY && favorite.selectedProvider.isNotBlank()) {
+                    add(favorite.selectedProvider)
+                }
             }
         }
         for (slug in initial) {
@@ -521,6 +581,12 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         if (!autoSwitchProvider) return false
         if (from !in providers.indices || to !in providers.indices || from == to) return false
         Collections.swap(providers, from, to)
+        if (routingType == FavoriteModelObject.ROUTING_PREFERRED && preferredOrder.isNotEmpty()) {
+            val preferredSet = preferredOrder.mapTo(HashSet()) { it.lowercase() }
+            val reordered = providers.filter { it.lowercase() in preferredSet }
+            preferredOrder.clear()
+            preferredOrder.addAll(reordered)
+        }
         providerAdapter.move(from, to)
         onEdited()
         return true
@@ -561,6 +627,8 @@ class FavoriteModelProfileActivity : FragmentActivity() {
     private fun removeProviderAt(position: Int) {
         if (position !in providers.indices) return
         val removed = providers.removeAt(position)
+        val previousPreferredOrder = preferredOrder.toList()
+        preferredOrder.removeAll { it.equals(removed, ignoreCase = true) }
         val previousSelected = selectedProvider
         val previousRouting = routingType
         if (providers.isEmpty()) {
@@ -579,6 +647,8 @@ class FavoriteModelProfileActivity : FragmentActivity() {
                 if (providers.none { it.equals(removed, ignoreCase = true) }) {
                     providers.add(restoreIndex, removed)
                 }
+                preferredOrder.clear()
+                preferredOrder.addAll(previousPreferredOrder)
                 selectedProvider = previousSelected
                 routingType = previousRouting
                 renderProviders()
@@ -611,6 +681,7 @@ class FavoriteModelProfileActivity : FragmentActivity() {
     private fun clearUnavailableProviders() {
         val removed = providers.removeAll(::isProviderUnavailable)
         if (!removed) return
+        preferredOrder.removeAll(::isProviderUnavailable)
         if (providers.isEmpty()) {
             routingType = FavoriteModelObject.ROUTING_AUTOMATIC
             selectedProvider = ""
@@ -650,7 +721,7 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         )
         intent.putStringArrayListExtra(
             ChooseProviderActivity.EXTRA_DRAFT_PROVIDER_ORDER,
-            ArrayList(if (routingType == FavoriteModelObject.ROUTING_PREFERRED) providers else emptyList())
+            ArrayList(if (routingType == FavoriteModelObject.ROUTING_PREFERRED) preferredOrder else emptyList())
         )
         intent.putStringArrayListExtra(
             ChooseProviderActivity.EXTRA_DRAFT_IGNORED_PROVIDERS,
@@ -712,7 +783,7 @@ class FavoriteModelProfileActivity : FragmentActivity() {
 
     private fun nonParameterSnapshot(): String =
         "${selectedEffort.serialized}|$routingType|$selectedProvider|$allowFallbacks|" +
-            "${providers.joinToString(",")}|${ignoredProviders.joinToString(",")}|$autoSwitchProvider"
+            "${preferredOrder.joinToString(",")}|${providers.joinToString(",")}|${ignoredProviders.joinToString(",")}|$autoSwitchProvider"
 
     private fun parameterSnapshot(): String =
         "$streaming|${temperatureControl?.value}|${topPControl?.value}|" +
@@ -737,7 +808,7 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         }
 
         val finalProviderOrder = if (finalRoutingType == FavoriteModelObject.ROUTING_PREFERRED) {
-            providers.toList()
+            preferredOrder.toList()
         } else {
             emptyList()
         }

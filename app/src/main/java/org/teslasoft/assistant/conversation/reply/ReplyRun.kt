@@ -642,24 +642,37 @@ internal class ReplyRun(
     fun <T> relayWithProviderAutoSwitch(
         phase: String,
         requestedMaxOutput: Int?,
-        source: () -> kotlinx.coroutines.flow.Flow<T>,
+        initialRequest: ChatCompletionRequest? = null,
+        source: (ChatCompletionRequest?) -> kotlinx.coroutines.flow.Flow<T>,
         piece: (T) -> ReplyPiece
     ): kotlinx.coroutines.flow.Flow<T> {
         requireScreenRequestOwner()
         beginReceiving()
         val initialContext = state.requestContext.get()
+        val initialRoutingSnapshot = currentRoutingSnapshot()
         val retryable = kotlinx.coroutines.flow.flow {
             val triedFallbackProviders = HashSet<String>()
             var initialFailedProvider: String? = null
             var attemptContext = initialContext
+            var attemptRequest = initialRequest
+            var attemptRouting = initialRoutingSnapshot
             while (true) {
                 try {
-                    source()
-                        .flowOn(state.requestContext.asContextElement(attemptContext))
-                        .collect { item ->
-                            accept(piece(item))
-                            emit(item)
+                    kotlinx.coroutines.flow.flow {
+                        state.generationRequestActive = true
+                        try {
+                            source(attemptRequest).collect { item ->
+                                accept(piece(item))
+                                emit(item)
+                            }
+                        } finally {
+                            if (handedOff && !retired && !fence.isStale()) {
+                                state.generationRequestActive = false
+                            }
                         }
+                    }
+                        .flowOn(state.requestContext.asContextElement(attemptContext))
+                        .collect { item -> emit(item) }
                     break
                 } catch (e: Throwable) {
                     val switchResult = tryAutoSwitchProvider(
@@ -667,11 +680,15 @@ internal class ReplyRun(
                         phase,
                         requestedMaxOutput,
                         attemptContext,
+                        attemptRequest,
+                        attemptRouting,
                         triedFallbackProviders,
                         initialFailedProvider
                     ) ?: throw e
                     initialFailedProvider = switchResult.initialFailedProvider
                     attemptContext = switchResult.nextContext
+                    attemptRequest = switchResult.nextRequest
+                    attemptRouting = switchResult.nextRoutingSnapshot
                     beginReceiving()
                 }
             }
@@ -686,31 +703,188 @@ internal class ReplyRun(
     suspend fun <T> relayCallWithProviderAutoSwitch(
         phase: String,
         requestedMaxOutput: Int?,
-        call: suspend () -> T,
+        initialRequest: ChatCompletionRequest? = null,
+        call: suspend (ChatCompletionRequest?) -> T,
         piece: (T) -> ReplyPiece
     ): T = relayWithProviderAutoSwitch(
         phase = phase,
         requestedMaxOutput = requestedMaxOutput,
-        source = { kotlinx.coroutines.flow.flow { emit(call()) } },
+        initialRequest = initialRequest,
+        source = { req -> kotlinx.coroutines.flow.flow { emit(call(req)) } },
         piece = piece
     ).single()
 
+    private data class RoutingRevisionSnapshot(
+        val endpointId: String,
+        val modelId: String,
+        val effectiveRouting: FavoriteModelObject?,
+        val storedOverride: String,
+        val activeSlug: String
+    )
+
     private data class AutoSwitchAttempt(
         val initialFailedProvider: String,
-        val nextContext: GenerationRequestContext?
+        val nextContext: GenerationRequestContext?,
+        val nextRequest: ChatCompletionRequest?,
+        val nextRoutingSnapshot: RoutingRevisionSnapshot?
     )
+
+    private fun currentRoutingSnapshot(): RoutingRevisionSnapshot? {
+        val endpoint = state.endpoint ?: return null
+        val chatPrefs = state.chatPreferences ?: return null
+        val endpointId = endpoint.id
+        val usedModel = host.model.ifBlank { chatPrefs.getModel().orEmpty() }
+        if (!endpoint.isOpenRouterRouting() || endpointId.isBlank() || usedModel.isBlank()) {
+            return null
+        }
+        val fav = org.teslasoft.assistant.preferences.FavoriteModelsPreferences.getPreferences(
+            app, org.teslasoft.assistant.preferences.ModelPickerScope.CHAT
+        ).getFavorite(usedModel, endpointId)
+        val effective = org.teslasoft.assistant.preferences.ChatModelRouting.effective(
+            app, chatPrefs, endpointId, usedModel
+        )
+        val storedOverride = org.teslasoft.assistant.preferences.ChatModelRouting.storedOverride(chatPrefs)
+        val activeSlug = org.teslasoft.assistant.providers.ChatProviderAutoSwitch.activeProviderSlug(effective, fav)
+        return RoutingRevisionSnapshot(endpointId, usedModel, effective, storedOverride, activeSlug)
+    }
+
+    @OptIn(com.aallam.openai.api.BetaOpenAI::class)
+    private fun stripToolsFromRequest(
+        original: ChatCompletionRequest,
+        requestMessages: List<ChatMessage>
+    ): ChatCompletionRequest = ChatCompletionRequest(
+        model = original.model,
+        messages = requestMessages,
+        maxTokens = original.maxTokens,
+        temperature = original.temperature,
+        topP = original.topP,
+        frequencyPenalty = original.frequencyPenalty,
+        presencePenalty = original.presencePenalty,
+        seed = original.seed,
+        logitBias = original.logitBias,
+        streamOptions = original.streamOptions
+    )
+
+    /**
+     * Revalidate every private request augmentation (conversation recall,
+     * saved memories, and document authorization) before dispatching a
+     * fallback attempt to another provider.
+     */
+    private suspend fun revalidatePrivateContentForRetry(
+        original: ChatCompletionRequest?
+    ): ChatCompletionRequest? {
+        var request = original ?: return null
+        val contextWindow = state.endpoint?.takeIf { it.contextWindowModelId == request.model.id }?.contextWindowTokens
+
+        val delivery = toolTurnRecallDelivery
+        if (delivery?.prompt != null) {
+            val history = host.conversationSnapshot().map { HashMap(it) }
+            val stripped = LiveConversationRecall.withMessages(request, delivery.withoutRecall(request.messages))
+            val valid = withContext(Dispatchers.IO) {
+                LiveConversationRecall.validForSend(app, state.chatId, delivery, history) &&
+                    LiveConversationRecall.fits(
+                        stripped, delivery.prompt!!, contextWindow,
+                        LiveConversationRecall.nativeDocuments(documentPdfs)
+                    )
+            }
+            if (!valid) {
+                request = stripped
+                toolTurnMemoryReferences = toolTurnMemoryReferences.filterNot {
+                    it.source == org.teslasoft.assistant.preferences.memory.ActiveMemoryReference.SOURCE_CONVERSATION
+                }
+                toolTurnRecallDelivery = null
+            }
+        }
+
+        val savedDelivery = toolTurnSavedMemoryDelivery
+        if (savedDelivery != null && (savedDelivery.hasContent || savedDelivery.manualMemoryIds.isNotEmpty())) {
+            val revalidation = try {
+                withContext(Dispatchers.IO) { savedDelivery.revalidate(app) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                if (savedDelivery.manualMemoryIds.isNotEmpty()) {
+                    org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.InvalidManual(
+                        "A selected memory is no longer available."
+                    )
+                } else {
+                    org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.Updated(
+                        null, emptyList(),
+                        org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.EMPTY
+                    )
+                }
+            }
+            when (revalidation) {
+                is org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.Unchanged -> Unit
+                is org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.Updated -> {
+                    request = LiveConversationRecall.withMessages(
+                        request, savedDelivery.applyTo(request.messages, revalidation)
+                    )
+                    toolTurnMemoryReferences = org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery
+                        .replaceMemoryReferences(toolTurnMemoryReferences, revalidation.memoryReferences)
+                    toolTurnSavedMemoryDelivery = revalidation.delivery.takeIf {
+                        it.hasContent || it.manualMemoryIds.isNotEmpty()
+                    }
+                    val activeRecall = toolTurnRecallDelivery
+                    if (activeRecall?.prompt != null) {
+                        val stripped = LiveConversationRecall.withMessages(
+                            request, activeRecall.withoutRecall(request.messages)
+                        )
+                        val recallFits = withContext(Dispatchers.IO) {
+                            LiveConversationRecall.fits(
+                                stripped, activeRecall.prompt!!, contextWindow,
+                                LiveConversationRecall.nativeDocuments(documentPdfs)
+                            )
+                        }
+                        if (!recallFits) {
+                            request = stripped
+                            toolTurnMemoryReferences = toolTurnMemoryReferences.filterNot {
+                                it.source == org.teslasoft.assistant.preferences.memory.ActiveMemoryReference.SOURCE_CONVERSATION
+                            }
+                            toolTurnRecallDelivery = null
+                        }
+                    }
+                }
+                is org.teslasoft.assistant.preferences.memory.enforcer.SavedMemoryDelivery.Revalidation.InvalidManual -> {
+                    toolTurnSavedMemoryDelivery = null
+                    throw IllegalStateException(revalidation.reason)
+                }
+            }
+        }
+
+        val authorization = documentTurn
+        if (authorization != null) {
+            val stillValid = state.chatPreferences?.getChatExperimentalMode() == false &&
+                withContext(Dispatchers.IO) { authorization.valid(app, state.chatId) }
+            if (!stillValid) {
+                request = stripToolsFromRequest(request, authorization.withoutMetadata(request.messages))
+                clearDocuments()
+                requestCarriedTools = false
+                toolTurnRequest = request
+            } else {
+                documentRequest = request
+                toolTurnRequest = stripToolsFromRequest(request, authorization.withoutMetadata(request.messages))
+            }
+        } else {
+            toolTurnRequest = request
+        }
+        return request
+    }
 
     private suspend fun tryAutoSwitchProvider(
         error: Throwable,
         phase: String,
         requestedMaxOutput: Int?,
         currentContext: GenerationRequestContext?,
+        currentRequest: ChatCompletionRequest?,
+        dispatchedRouting: RoutingRevisionSnapshot?,
         triedFallbackProviders: MutableSet<String>,
         initialFailedProvider: String?
     ): AutoSwitchAttempt? {
         if (error is CancellationException || userStopped || retired || ended || fence.isStale()) return null
         if (text.isNotEmpty() || toolCalls.assembled().isNotEmpty() || documentExchangeStarted) return null
         if (!org.teslasoft.assistant.providers.ChatProviderAutoSwitch.isProviderUnavailableError(error)) return null
+        val attemptDispatched = dispatchedRouting ?: return null
 
         return withContext(Dispatchers.Main) {
             if (userStopped || retired || ended || fence.isStale()) return@withContext null
@@ -719,23 +893,43 @@ internal class ReplyRun(
             val chatPrefs = state.chatPreferences ?: return@withContext null
             val endpointId = endpoint.id
             val usedModel = host.model.ifBlank { chatPrefs.getModel().orEmpty() }
-            if (!endpoint.isOpenRouterRouting() || endpointId.isBlank() || usedModel.isBlank()) {
+            if (!endpoint.isOpenRouterRouting() ||
+                endpointId != attemptDispatched.endpointId ||
+                usedModel != attemptDispatched.modelId
+            ) {
                 return@withContext null
             }
+
+            fun routingStillMatchesDispatched(): Boolean {
+                val now = currentRoutingSnapshot() ?: return false
+                return now.endpointId == attemptDispatched.endpointId &&
+                    now.modelId == attemptDispatched.modelId &&
+                    now.storedOverride == attemptDispatched.storedOverride &&
+                    now.activeSlug.equals(attemptDispatched.activeSlug, ignoreCase = true)
+            }
+            if (!routingStillMatchesDispatched()) return@withContext null
+
             val fav = org.teslasoft.assistant.preferences.FavoriteModelsPreferences.getPreferences(
                 app, org.teslasoft.assistant.preferences.ModelPickerScope.CHAT
             ).getFavorite(usedModel, endpointId)
-            val effective = org.teslasoft.assistant.preferences.ChatModelRouting.effective(
-                app, chatPrefs, endpointId, usedModel
-            )
             val switchPlan = org.teslasoft.assistant.providers.ChatProviderAutoSwitch.resolveSwitch(
-                fav, effective, triedFallbackProviders
+                fav, attemptDispatched.effectiveRouting, triedFallbackProviders
             ) ?: return@withContext null
+
+            // Revalidate private request content (recall, saved memories, documents)
+            // before committing a fallback switch or dispatching to another provider.
+            val nextRequest = revalidatePrivateContentForRetry(currentRequest)
 
             finalizeLifecycleTerminal(
                 ResponseLifecycle.Outcome.INCOMPLETE, "missing", true,
                 ResponseLifecycle.Termination.PROVIDER_ERROR, error.message
             )
+
+            // Re-verify revision and cancellation after the suspension points above so
+            // a concurrent routing edit or stop/retire is never overwritten.
+            if (userStopped || retired || ended || fence.isStale()) return@withContext null
+            if (!routingStillMatchesDispatched()) return@withContext null
+
             val firstFailed = initialFailedProvider ?: switchPlan.failedProvider
             triedFallbackProviders.add(switchPlan.failedProvider.lowercase())
             triedFallbackProviders.add(switchPlan.nextProvider.lowercase())
@@ -760,9 +954,10 @@ internal class ReplyRun(
                 pricingCatalog = pricingCatalog,
                 pricingCatalogEndpointFingerprint = pricingCatalogEndpointFingerprint
             )
+            val nextRoutingSnapshot = currentRoutingSnapshot()
             host.providerAutoSwitched(switchPlan.failedProvider, switchPlan.nextProvider)
             screenObserver?.providerAutoSwitched(switchPlan.failedProvider, switchPlan.nextProvider)
-            AutoSwitchAttempt(firstFailed, nextContext)
+            AutoSwitchAttempt(firstFailed, nextContext, nextRequest, nextRoutingSnapshot)
         }
     }
 

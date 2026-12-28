@@ -9164,7 +9164,8 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                         replyRun.relayWithProviderAutoSwitch(
                             phase = ResponseLifecycle.PHASE_PRIMARY,
                             requestedMaxOutput = chatCompletionRequest.maxTokens,
-                            source = { ai!!.chatCompletions(chatCompletionRequest) }
+                            initialRequest = chatCompletionRequest,
+                            source = { req -> ai!!.chatCompletions(req ?: chatCompletionRequest) }
                         ) { ReplyPiece.of(it) }
 
                     // The provider request begins dispatch here; from this point a
@@ -9214,7 +9215,8 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                     replyRun.relayCallWithProviderAutoSwitch(
                         phase = ResponseLifecycle.PHASE_PRIMARY,
                         requestedMaxOutput = chatCompletionRequest.maxTokens,
-                        call = { client.chatCompletion(chatCompletionRequest) }
+                        initialRequest = chatCompletionRequest,
+                        call = { req -> client.chatCompletion(req ?: chatCompletionRequest) }
                     ) { ReplyPiece.of(it) }
                 }
             } finally {

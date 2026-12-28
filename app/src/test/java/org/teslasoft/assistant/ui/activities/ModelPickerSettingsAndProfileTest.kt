@@ -546,16 +546,18 @@ class ModelPickerSettingsAndProfileTest {
         }
 
         val attempts = java.util.concurrent.atomic.AtomicInteger(0)
+        val retryHadGenerationActive = java.util.concurrent.atomic.AtomicBoolean(false)
         run.relayWithProviderAutoSwitch(
             phase = org.teslasoft.assistant.preferences.ResponseLifecycle.PHASE_PRIMARY,
             requestedMaxOutput = 1024,
-            source = {
+            source = { _ ->
                 kotlinx.coroutines.flow.flow {
                     val attempt = attempts.incrementAndGet()
                     if (attempt == 1) {
                         attemptGate.await()
                         throw IllegalStateException("HTTP 503 Service Unavailable: provider is currently unavailable")
                     }
+                    retryHadGenerationActive.set(state.generationRequestActive)
                     emit("Hello from together")
                 }
             },
@@ -572,8 +574,10 @@ class ModelPickerSettingsAndProfileTest {
             }
         )
 
-        // Simulate the user closing the chat screen before the first provider fails.
+        // Simulate the user closing the chat screen before the first provider fails
+        // (and ChatSession's finally clearing generationRequestActive).
         run.handOff(detachedHost, run.screenCompletion)
+        state.generationRequestActive = false
         run.screenCompletion.complete(Unit)
         attemptGate.complete(Unit)
 
@@ -586,6 +590,7 @@ class ModelPickerSettingsAndProfileTest {
 
         assertTrue("Detached reply should complete after auto-switching", finished.isCompleted)
         assertEquals(2, attempts.get())
+        assertTrue("Detached retry must keep generationRequestActive true", retryHadGenerationActive.get())
         assertEquals("Hello from together", run.text)
         val effective = org.teslasoft.assistant.preferences.ChatModelRouting.effective(
             context, chatPrefs, "or-ep", "claude-sonnet"
@@ -598,5 +603,85 @@ class ModelPickerSettingsAndProfileTest {
         assertEquals("together", notice.activeProvider)
         // Favorite primary order must remain untouched.
         assertEquals(listOf("anthropic", "together"), chatFavs.getFavorite("claude-sonnet", "or-ep")?.providerOrder)
+    }
+
+    @Test
+    fun profilePreservesPreferredOrderAndSamplingDraftValuesAcrossRecreation() {
+        val context = RuntimeEnvironment.getApplication()
+        val endpoint = ApiEndpointObject(
+            label = "My OpenRouter",
+            host = "https://openrouter.ai/api/v1/",
+            apiKey = "",
+            id = "or-ep",
+            identity = ApiEndpointObject.IDENTITY_OPENROUTER
+        )
+        ApiEndpointPreferences.getApiEndpointPreferences(context).setApiEndpointDefinition(endpoint)
+        val chatFavs = FavoriteModelsPreferences.getPreferences(context, ModelPickerScope.CHAT)
+        chatFavs.addFavoriteModel(
+            FavoriteModelObject(
+                modelId = "claude-sonnet",
+                endpointId = "or-ep",
+                routingType = FavoriteModelObject.ROUTING_PREFERRED,
+                providerOrder = listOf("anthropic", "together"),
+                favoriteProviders = listOf("together", "anthropic", "fireworks"),
+                autoSwitchProvider = true
+            )
+        )
+
+        val intent = FavoriteModelProfileActivity.createIntent(context, "claude-sonnet", "or-ep", "")
+        val owner = Robolectric.buildActivity(FavoriteModelProfileActivity::class.java, intent).setup()
+        val savedBundle = android.os.Bundle()
+        try {
+            val activity = owner.get()
+            activity.findViewById<org.teslasoft.assistant.ui.widgets.SamplingParameterControl>(R.id.temperature_slider)
+                .configure(org.teslasoft.assistant.ui.widgets.SamplingParameterSpec.TEMPERATURE, 0.35f) {}
+            activity.findViewById<org.teslasoft.assistant.ui.widgets.SamplingParameterControl>(R.id.top_p_slider)
+                .configure(org.teslasoft.assistant.ui.widgets.SamplingParameterSpec.TOP_P, 0.85f) {}
+            activity.findViewById<org.teslasoft.assistant.ui.widgets.SamplingParameterControl>(R.id.frequency_penalty_slider)
+                .configure(org.teslasoft.assistant.ui.widgets.SamplingParameterSpec.FREQUENCY_PENALTY, 0.4f) {}
+            activity.findViewById<org.teslasoft.assistant.ui.widgets.SamplingParameterControl>(R.id.presence_penalty_slider)
+                .configure(org.teslasoft.assistant.ui.widgets.SamplingParameterSpec.PRESENCE_PENALTY, -0.2f) {}
+            owner.saveInstanceState(savedBundle)
+        } finally {
+            owner.pause().stop().destroy()
+        }
+
+        // Recreate activity from savedInstanceState (simulating rotation or child activity recreation).
+        val recreated = Robolectric.buildActivity(FavoriteModelProfileActivity::class.java, intent)
+            .create(savedBundle)
+            .start()
+            .restoreInstanceState(savedBundle)
+            .resume()
+        try {
+            val activity = recreated.get()
+            assertEquals(
+                0.35f,
+                activity.findViewById<org.teslasoft.assistant.ui.widgets.SamplingParameterControl>(R.id.temperature_slider).value,
+                0.01f
+            )
+            assertEquals(
+                0.85f,
+                activity.findViewById<org.teslasoft.assistant.ui.widgets.SamplingParameterControl>(R.id.top_p_slider).value,
+                0.01f
+            )
+            assertEquals(
+                0.4f,
+                activity.findViewById<org.teslasoft.assistant.ui.widgets.SamplingParameterControl>(R.id.frequency_penalty_slider).value,
+                0.01f
+            )
+            assertEquals(
+                -0.2f,
+                activity.findViewById<org.teslasoft.assistant.ui.widgets.SamplingParameterControl>(R.id.presence_penalty_slider).value,
+                0.01f
+            )
+
+            // Saving after only changing sampling values must preserve exact Preferred order
+            // without reordering or adding starred-only "fireworks" into providerOrder.
+            activity.findViewById<View>(R.id.btn_save).performClick()
+            val saved = chatFavs.getFavorite("claude-sonnet", "or-ep")!!
+            assertEquals(listOf("anthropic", "together"), saved.providerOrder)
+        } finally {
+            recreated.pause().stop().destroy()
+        }
     }
 }
