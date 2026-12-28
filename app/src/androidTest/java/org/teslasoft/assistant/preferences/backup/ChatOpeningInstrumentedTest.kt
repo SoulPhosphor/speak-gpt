@@ -29,6 +29,7 @@ import org.teslasoft.assistant.preferences.MessageIdentity
 import org.teslasoft.assistant.preferences.Preferences
 import org.teslasoft.assistant.preferences.SecurePrefs
 import org.teslasoft.assistant.preferences.chatsearch.ChatSearchIndexManager
+import org.teslasoft.assistant.preferences.chatstore.ChatSources
 import org.teslasoft.assistant.preferences.chatstore.ChatStorageAuthority
 import org.teslasoft.assistant.preferences.chatstore.ChatStorageAuthority.Authority
 import org.teslasoft.assistant.preferences.damaged.DamagedChatOperation
@@ -172,7 +173,17 @@ class ChatOpeningInstrumentedTest {
                 select(store)
                 for (sample in cases) {
                     val label = "${store.name}_${sample.label}"
+                    ChatSearchIndexManager.get(app).awaitIdleForTest()
                     val history = StorageRehearsal.measure("read_$label") { read(sample) }
+                    // Isolate opening SQLCipher from reconstructing rows. Borrow the
+                    // existing handle only inside this synchronous diagnostic read.
+                    if (store == Authority.DATABASE) {
+                        ChatSources.withInstalled(app) { db ->
+                            checkNotNull(db.storeId())
+                            val opened = StorageRehearsal.measure("already_open_$label") { read(sample) }
+                            check(history == opened)
+                        }
+                    }
                     assertEquals(sample.count + 1, history.size)
                     assertEquals(sample.last, history.last()["message"])
                     history.add(hashMapOf<String, Any>("message" to "Offline", "isBot" to false,

@@ -386,9 +386,21 @@ class StorageCycleInstrumentedTest {
             fun originals() = (ids.map { "chat_$it" } + "chat_list").associateWith {
                 SecurePrefs.encryptedFile(app, it).takeIf(File::isFile)?.let(PdfAttachmentPortableBackup::sha256)
             }
-            val initial = originals()
+            val unsaved = "chat_${ids.last()}"
+            val seeded = originals()
+            assertEquals(setOf(unsaved), seeded.filterValues { it == null }.keys)
             val before = StorageRehearsal.measure("legacy_backup") {
                 backup("legacy", RecoveryBackupReceipt.Source(RecoveryBackupReceipt.STORAGE_LEGACY))
+            }
+            // The legacy capture reader opens SecurePrefs.get for a missing file.
+            // AndroidX provisions its keysets. Verify zero application values and
+            // pin those bytes too before the migration is allowed to start.
+            val initial = originals()
+            for ((name, hash) in seeded) {
+                if (name != unsaved) assertEquals(name, hash, initial.getValue(name))
+            }
+            if (initial.getValue(unsaved) != null) {
+                check(checkNotNull(legacy.publishedValues(unsaved)).isEmpty())
             }
             val migration = StorageRehearsal.measure("migration") { ChatMigration(app).run() }
             assertEquals(ids.size, migration.copied)
