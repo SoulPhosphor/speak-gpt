@@ -361,7 +361,9 @@ class ChatSearchIndexManager private constructor(context: Context) {
     }
 
     private fun sourceRevision(chatId: String): String? = try {
-        SecurePrefs.get(app, "chat_$chatId").getString(SEARCH_REVISION_KEY, null)
+        if (org.teslasoft.assistant.preferences.chatstore.ChatStorageAuthority.legacy(app))
+            SecurePrefs.get(app, "chat_$chatId").getString(SEARCH_REVISION_KEY, null)
+        else org.teslasoft.assistant.preferences.chatstore.HistoryStorage.values(app, chatId)[SEARCH_REVISION_KEY] as? String
     } catch (_: Exception) { null }
 
     private fun displayTitle(item: ChatNavigationItem): String =

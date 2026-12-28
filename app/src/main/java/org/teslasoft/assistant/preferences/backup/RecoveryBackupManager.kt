@@ -271,6 +271,7 @@ object RecoveryBackupManager {
      * yields no archive — the chats artifact simply pauses.
      */
     private fun snapshotChats(context: Context, staged: File): Boolean {
+        check(org.teslasoft.assistant.preferences.chatstore.ChatStorageAuthority.legacy(context))
         val sharedPrefsDir = File(context.dataDir, "shared_prefs")
         // Hold CHAT_LIST_LOCK across BOTH the manifest read and the file archive
         // so no mutation can interleave between them (build() re-enters the same

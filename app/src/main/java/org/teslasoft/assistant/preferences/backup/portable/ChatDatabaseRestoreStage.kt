@@ -76,9 +76,12 @@ internal object ChatDatabaseRestoreStage {
                     store.putChat(ChatStore.StoredChat(id, order.toLong(), JSONObject().put("id", id).toString(),
                         "{}", true, 0L, selection.saved))
                 }
+                val replies = mutableMapOf<String, org.teslasoft.assistant.preferences.chatstore.ReplyStatus>()
                 val (readHash, summary) = scan(open(), object : ChatsArtifactScanner.Sink {
                     override fun message(index: Int, message: JSONObject) {
                         val id = byIndex[index] ?: return
+                        replies.getOrPut(id) { org.teslasoft.assistant.preferences.chatstore.ReplyStatus() }
+                            .add(message.optBoolean("isBot", false), message.optString("state", ""))
                         val messageId = if (message.isNull("message_id")) null else message.getString("message_id")
                         store.appendMessage(id, ChatStore.MessageRow(messageId,
                             message.optBoolean("isBot", false), message.toString()))
@@ -88,6 +91,7 @@ internal object ChatDatabaseRestoreStage {
                                           settings: List<ChatLogicalImportPlan.SettingEntry>, count: Int, digest: String) {
                         val id = byIndex[index] ?: return
                         check(id == identity.declaredId)
+                        replies.remove(id)?.save(store, id)
                         val row = LinkedHashMap(identity.listRow)
                         row[ChatNavigationRepository.FOLDER_ID_KEY]?.let { retainedFolders.add(it) }
                         identity.documents?.let { data ->

@@ -45,17 +45,23 @@ class PendingConversationDurabilityTest {
         assertTrue(abandon.contains("if (!ChatStorageHealth.isAuthoritative(stored.state)) return false"))
         // Content is committed, not discarded.
         assertTrue(abandon.contains("if (stored.messages.isNotEmpty())"))
-        assertTrue(
-            abandon.indexOf("commitPendingConversation(") <
-                abandon.indexOf("SecurePrefs.get(app, \"chat_\$chatId\").edit().clear()")
-        )
+        val commit = abandon.indexOf("commitPendingConversation(")
+        assertTrue(commit >= 0 && commit < abandon.indexOf("HistoryStorage.abandon(app, chatId)"))
+        val discard = source("preferences/chatstore/HistoryStorage.kt")
+            .substringAfter("fun abandon(").substringBefore("fun publish(")
+        assertTrue(discard.contains("SecurePrefs.get(context, \"chat_\$id\").edit().clear().commit()"))
+        assertTrue(discard.contains("row.listOrder == PENDING && store.messageCount(id) == 0 && store.deleteChat(id)"))
     }
 
     @Test
     fun aRetainedStartupSessionWithTurnsIsCommittedBeforeItIsReleased() {
         val restore = coordinator.substringAfter("fun createOrRestoreStartupPendingConversation()")
             .substringBefore("fun createPendingConversation(")
-        assertTrue(restore.contains("if (history.messages.isEmpty())"))
+        val resume = coordinator.substringAfter("private fun resumeBlank(")
+            .substringBefore("fun createOrRestoreStartupPendingConversation()")
+        assertTrue(resume.contains("!ChatStorageHealth.isAuthoritative(history.state) || history.messages.isNotEmpty()"))
+        assertTrue(restore.contains("if (resumeBlank(id, history)) return PendingConversationState"))
+        assertTrue(restore.indexOf("if (history.messages.isNotEmpty())") in 0 until restore.indexOf("commitPendingConversation("))
         assertTrue(
             restore.indexOf("commitPendingConversation(") <
                 restore.indexOf("session.edit().clear().commit()")

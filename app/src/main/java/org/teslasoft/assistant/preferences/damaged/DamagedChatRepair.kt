@@ -8,6 +8,8 @@
 package org.teslasoft.assistant.preferences.damaged
 
 import android.content.Context
+import org.teslasoft.assistant.preferences.chatstore.ChatStorageAuthority
+import org.teslasoft.assistant.preferences.chatstore.LegacyChatSource
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import org.teslasoft.assistant.preferences.ChatPreferences
@@ -88,11 +90,10 @@ object DamagedChatRepair {
             val chats = ChatPreferences.getChatPreferences()
             val operation = DamagedChatLog.operationFor(context, chatId) ?: DamagedChatOperation.OPENING_A_CHAT
             val current = chats.getChatByIdResult(context, chatId, operation)
-            when (current.state) {
-                ChatStorageHealth.ReadState.LOCKED -> return Outcome.NOT_ATTEMPTED
-                ChatStorageHealth.ReadState.CORRUPT -> return Outcome.FAILED
-                else -> if (!ChatStorageHealth.isAuthoritative(current.state)) return Outcome.FAILED
-            }
+            val damagedOriginal = current.state == ChatStorageHealth.ReadState.CORRUPT &&
+                !ChatStorageAuthority.legacy(context)
+            if (current.state == ChatStorageHealth.ReadState.LOCKED) return Outcome.NOT_ATTEMPTED
+            if (!damagedOriginal && !ChatStorageHealth.isAuthoritative(current.state)) return Outcome.FAILED
             // Reads correctly now. A chat reset after a parse failure still
             // has its saved-aside contents to recover.
             // Saved copies an earlier successful repair already merged are
@@ -102,9 +103,9 @@ object DamagedChatRepair {
             val savedCopies = SnapshotRegistry.entries(context)
                 .filter { it.chatId == chatId && it.origin == SnapshotRegistry.ORIGIN_CORRUPT_JSON && it.id !in consumed }
                 .sortedBy { it.createdAt }
-            if (savedCopies.isEmpty()) return Outcome.REPAIRED
-            var merged: List<HashMap<String, Any>> = current.messages
-            var recoveredAny = false
+            if (savedCopies.isEmpty() && !damagedOriginal) return Outcome.REPAIRED
+            var merged = if (damagedOriginal) salvageOriginal(context, chatId) else current.messages
+            var recoveredAny = damagedOriginal && merged.isNotEmpty()
             for (copy in savedCopies) {
                 val prefs = SecurePrefs.get(context, copy.snapshotName)
                 if (SecurePrefs.isLockedName(copy.snapshotName)) return Outcome.NOT_ATTEMPTED
@@ -115,10 +116,10 @@ object DamagedChatRepair {
                 merged = DamagedChatSalvage.merge(recovered, merged)
             }
             if (!recoveredAny) return Outcome.FAILED
-            val outcome = if (merged.size == current.messages.size) {
+            val outcome = if (!damagedOriginal && merged.size == current.messages.size) {
                 Outcome.REPAIRED // everything recovered is already in the chat
             } else {
-                writeVerified(context, chatId, operation, ArrayList(merged), rollbackTo = current.messages, preserved)
+                writeVerified(context, chatId, operation, ArrayList(merged), rollbackTo = if (damagedOriginal) null else current.messages, preserved)
             }
             // The chat leaves the log only once its saved copies are durably
             // recorded as used; otherwise it stays to be tried again.
@@ -129,6 +130,10 @@ object DamagedChatRepair {
             }
         }
     }
+
+    private fun salvageOriginal(context: Context, id: String) = try {
+        DamagedChatSalvage.salvage(LegacyChatSource(context, isolatedReads = true).snapshot(id).json)
+    } catch (_: Exception) { emptyList<HashMap<String, Any>>() }
 
     private fun replaceOne(context: Context, chatId: String, backupMessages: List<HashMap<String, Any>>): Outcome {
         return synchronized(ChatPreferences.CHAT_LIST_LOCK) {
@@ -145,7 +150,13 @@ object DamagedChatRepair {
             val savedCopies = SnapshotRegistry.entries(context)
                 .filter { it.chatId == chatId && it.origin == SnapshotRegistry.ORIGIN_CORRUPT_JSON && it.id !in consumed }
                 .sortedBy { it.createdAt }
-            var merged = DamagedChatSalvage.merge(backupMessages, if (readable) current.messages else emptyList())
+            val original = when {
+                readable -> current.messages
+                !ChatStorageAuthority.legacy(context) && current.state == ChatStorageHealth.ReadState.CORRUPT ->
+                    salvageOriginal(context, chatId)
+                else -> emptyList()
+            }
+            var merged = DamagedChatSalvage.merge(backupMessages, original)
             for (copy in savedCopies) {
                 val prefs = SecurePrefs.get(context, copy.snapshotName)
                 if (SecurePrefs.isLockedName(copy.snapshotName)) return Outcome.NOT_ATTEMPTED
@@ -185,6 +196,10 @@ object DamagedChatRepair {
         preserved: Preserved
     ): Outcome {
         if (saveAndVerify(context, chatId, operation, messages)) return Outcome.REPAIRED
+        // A database repair compares every message and typed value before commit.
+        // The original preference file is evidence, never a rollback destination.
+        if (!ChatStorageAuthority.legacy(context))
+            return Outcome.NOT_ATTEMPTED
         val undone = rollbackTo != null && saveAndVerify(context, chatId, operation, rollbackTo)
         if (!undone) {
             // Writes stay blocked whether or not the copy went back; when it
@@ -202,9 +217,13 @@ object DamagedChatRepair {
         messages: ArrayList<HashMap<String, Any>>
     ): Boolean {
         val chats = ChatPreferences.getChatPreferences()
-        if (chats.saveChatHistory(context, chatId, messages, synchronous = true) != ChatStorageHealth.WriteOutcome.OK) {
+        if (chats.repairHistory(context, chatId, messages) != ChatStorageHealth.WriteOutcome.OK) {
             return false
         }
+        // Database writes already verified exact serialized payloads and typed
+        // values inside the transaction. Parsing the result again would coerce
+        // integral message numbers to Double and produce a false mismatch.
+        if (!ChatStorageAuthority.legacy(context)) return true
         val back = chats.getChatByIdResult(context, chatId, operation)
         return ChatStorageHealth.isAuthoritative(back.state) &&
             Gson().toJson(back.messages) == Gson().toJson(messages)

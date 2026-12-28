@@ -1,6 +1,16 @@
 package org.teslasoft.assistant.preferences.backup
 
 import android.content.Context
+import org.teslasoft.assistant.preferences.SnapshotRegistry
+import org.teslasoft.assistant.preferences.damaged.DamagedChatRepair
+import org.teslasoft.assistant.preferences.ChatPreferences
+import org.teslasoft.assistant.preferences.ChatStorageHealth
+import org.teslasoft.assistant.preferences.chatstore.HistoryStorage
+import org.teslasoft.assistant.preferences.chatstore.ChatListStorage
+import org.teslasoft.assistant.preferences.chatnavigation.ChatNavigationRepository
+import org.teslasoft.assistant.preferences.chatnavigation.ChatNavigationResult
+import org.teslasoft.assistant.preferences.damaged.DamagedChatOperation
+import org.teslasoft.assistant.conversation.NewConversationCoordinator
 import org.teslasoft.assistant.preferences.chatstore.ChatSources
 import java.io.File
 import java.util.UUID
@@ -119,6 +129,141 @@ internal class ChatDatabaseRecoveryChecks(private val context: Context) {
     }
 
     private class Interrupted : Error()
+    fun missingOriginal() = disposable {
+        check(ChatDatabaseRestore.install(context, artifact("original"), replace).ok)
+        check(!SecurePrefs.encryptedFile(context, "chat_$other").exists())
+        read { store ->
+            val metadata = checkNotNull(org.teslasoft.assistant.preferences.chatstore.TypedValueCodec
+                .encodeMap(mapOf("retained" to 19L)))
+            store.putChat(ChatStore.StoredChat(other, 1, JSONObject().put("id", other)
+                .put("name", "Missing").toString(), metadata, false, 0))
+        }
+        val chats = ChatPreferences.getChatPreferences()
+        val operation = DamagedChatOperation.OPENING_A_CHAT
+        val replacement = listOf(hashMapOf<String, Any>("message" to "restored", "isBot" to false))
+        assertEquals(ChatStorageHealth.ReadState.FAILED, chats.getChatByIdResult(context, other, operation).state)
+        assertEquals(ChatStorageHealth.WriteOutcome.FAILED, chats.saveChatHistory(context, other, replacement))
+        assertTrue(DamagedChatRepair.replaceFromBackup(context, mapOf(other to replacement)).repaired.contains(other))
+        assertEquals("restored", chats.getChatByIdResult(context, other, operation).messages.single()["message"])
+        assertEquals(19L, HistoryStorage.values(context, other)["retained"])
+        assertFalse(SecurePrefs.encryptedFile(context, "chat_$other").exists())
+    }
+
+    fun combinedRepair() = disposable {
+        check(ChatDatabaseRestore.install(context, artifact("original"), replace).ok)
+        val original = SecurePrefs.get(context, "chat_$other")
+        val name = "chat_${other}_corrupt_${SnapshotRegistry.uniqueSuffix()}"
+        val saved = SecurePrefs.get(context, name)
+        try {
+            read { store ->
+                store.putChat(ChatStore.StoredChat(other, 1, JSONObject().put("id", other)
+                    .put("name", "Damaged").toString(), "{}", false, 0))
+            }
+            val partial = "[${message("second")},"
+            check(original.edit().putString("chat", partial).putInt("typed", 97).commit())
+            check(saved.edit().putString("chat", "[${message("first")},").commit())
+            SnapshotRegistry.record(context, name, "chat_$other", SnapshotRegistry.ORIGIN_CORRUPT_JSON, "test", other)
+            val chats = ChatPreferences.getChatPreferences()
+            val operation = DamagedChatOperation.OPENING_A_CHAT
+            assertEquals(ChatStorageHealth.ReadState.CORRUPT, chats.getChatByIdResult(context, other, operation).state)
+            assertTrue(DamagedChatRepair.repairChats(context, listOf(other)).repaired.contains(other))
+            val result = chats.getChatByIdResult(context, other, operation)
+            assertEquals(listOf("first", "second"), result.messages.map { it["message"] })
+            assertEquals(97, HistoryStorage.values(context, other)["typed"])
+            assertEquals(partial, original.getString("chat", null))
+            assertEquals(ChatStorageHealth.WriteOutcome.OK,
+                chats.saveChatHistory(context, other, result.messages.drop(1), synchronous = true))
+            assertTrue(DamagedChatRepair.repairChats(context, listOf(other)).repaired.contains(other))
+            assertEquals("second", chats.getChatByIdResult(context, other, operation).messages.single()["message"])
+        } finally {
+            original.edit().clear().commit()
+            saved.edit().clear().commit()
+        }
+    }
+
+    fun lifecycle() = disposable {
+        check(ChatDatabaseRestore.install(context, artifact("original"), replace).ok)
+        val chats = ChatPreferences.getChatPreferences()
+        val coordinator = NewConversationCoordinator(context)
+        val navigation = ChatNavigationRepository.get(context)
+        val operation = DamagedChatOperation.OPENING_A_CHAT
+        val blank = coordinator.createPendingConversation(NewConversationCoordinator.StartRequest("Blank"))
+        assertEquals(ChatStorageHealth.ReadState.EMPTY, chats.getChatByIdResult(context, blank.id, operation).state)
+        assertEquals(listOf(id), chats.getChatListResult(context, false).chats.map { it["id"] })
+        assertTrue(coordinator.abandonPendingConversation(blank.id))
+        read { assertNull(it.getChat(blank.id)) }
+
+        val interrupted = coordinator.createOrRestoreStartupPendingConversation()
+        check(HistoryStorage.abandon(context, interrupted.id))
+        val pending = coordinator.createOrRestoreStartupPendingConversation()
+        assertEquals(interrupted.id, pending.id)
+        val settings = SecurePrefs.get(context, "settings.${pending.id}")
+        val legacy = SecurePrefs.get(context, "chat_${pending.id}")
+        try {
+            check(settings.edit().putString("chat_outlines", "[1]").putString("chat_outline_tags", "tag").commit())
+            check(legacy.edit().putString("chat", "[]").commit())
+            val attachment = """[{"type":"pdf","fallback":"${"🌙".repeat(70000)}","extra":true}]"""
+            val rows = arrayListOf(hashMapOf<String, Any>("message" to "original", "isBot" to false,
+                "message_id" to UUID.randomUUID().toString(), "includes" to attachment))
+            assertTrue(coordinator.commitPendingConversation(pending, rows).succeeded)
+            val version = HistoryStorage.token(context, pending.id)
+            rows.add(hashMapOf("message" to "retry", "isBot" to true, "state" to "failed",
+                "variants" to """["a","b"]""", "unknown" to "round trip"))
+            assertEquals(ChatStorageHealth.WriteOutcome.OK,
+                chats.saveChatHistory(context, pending.id, rows, synchronous = true, bookmarkChanged = true))
+            assertNotEquals(version, HistoryStorage.token(context, pending.id))
+            val preview = chats.getChatList(context).single { it["id"] == pending.id }
+            assertEquals("original", preview["first_message"])
+            assertEquals("true", preview["no_good_reply"])
+            val saved = chats.getChatByIdResult(context, pending.id, operation).messages
+            assertEquals(attachment, saved.first()["includes"])
+            assertEquals("round trip", saved.last()["unknown"])
+            assertEquals(rows.last()["variants"], saved.last()["variants"])
+            assertEquals("[]", legacy.getString("chat", null))
+            assertTrue(chats.editChat(context, "Renamed", pending.name, pending.id))
+            assertEquals("[1]", settings.getString("chat_outlines", null))
+            assertEquals("tag", settings.getString("chat_outline_tags", null))
+            val folder = (navigation.createFolder("Examples") as ChatNavigationResult.Success).value
+            assertTrue(navigation.moveChat(pending.id, folder.id) is ChatNavigationResult.Success)
+            assertTrue(navigation.setChatPinned(pending.id, true) is ChatNavigationResult.Success)
+            val metadata = chats.getChatListResult(context, false).chats.single { it["id"] == pending.id }
+            assertEquals("Renamed", metadata["name"])
+            assertEquals(folder.id, metadata["folder_id"])
+            assertEquals("true", metadata["pinned"])
+            assertFalse(ChatListStorage.get(context).edit().rows(emptyList()).commit())
+            assertTrue(navigation.removeChatMetadataBatch(setOf(pending.id), folder.id) is ChatNavigationResult.Success)
+            read {
+                assertNull(it.getChat(pending.id))
+                assertEquals(1, it.messageCount(id))
+                assertEquals(0, it.messageCount(pending.id))
+            }
+            assertEquals(ChatStorageHealth.WriteOutcome.FAILED, chats.saveChatHistory(context, pending.id, rows))
+        } finally {
+            settings.edit().clear().commit()
+            legacy.edit().clear().commit()
+        }
+    }
+
+    fun recoveredOriginal() = disposable {
+        check(ChatDatabaseRestore.install(context, artifact("original"), replace).ok)
+        val chats = ChatPreferences.getChatPreferences()
+        val operation = DamagedChatOperation.OPENING_A_CHAT
+        val original = SecurePrefs.get(context, "chat_$other")
+        try {
+            read { store ->
+                store.putChat(ChatStore.StoredChat(other, 1, JSONObject().put("id", other)
+                    .put("name", "Recovered").toString(), "{}", false, 0))
+            }
+            val json = JSONArray().put(message("rescued")).toString()
+            check(original.edit().putString("chat", json).putLong("typed", 77L).commit())
+            assertEquals("rescued", chats.getChatByIdResult(context, other, operation).messages.single()["message"])
+            assertEquals(77L, HistoryStorage.values(context, other)["typed"])
+            check(original.edit().putString("chat", "[]").commit())
+            assertEquals("rescued", chats.getChatByIdResult(context, other, operation).messages.single()["message"])
+            read { assertTrue(checkNotNull(it.getChat(other)).readable) }
+        } finally { original.edit().clear().commit() }
+    }
+
 
     fun interruptions() = disposable {
         val unrelated = StagedChatDatabase.create(context, "migration", PackageCrypto.newDek())

@@ -137,6 +137,10 @@ class AdvancedMemorySettingsActivity : SettingsPageActivity() {
         return try {
             val since = java.time.Instant.parse(lastBackupIso).toEpochMilli()
             ids.count { id ->
+                if (!org.teslasoft.assistant.preferences.chatstore.ChatStorageAuthority.legacy(this)) {
+                    val values = org.teslasoft.assistant.preferences.chatstore.HistoryStorage.values(this, id)
+                    return@count (values[ChatPreferences.CHAT_CONTENT_MODIFIED_AT_KEY] as? Long ?: 0L) > since
+                }
                 val file = "chat_$id"
                 val prefs = SecurePrefs.get(this, file)
                 if (SecurePrefs.isLockedName(file)) return null

@@ -20,6 +20,9 @@ import org.teslasoft.assistant.preferences.documents.LocalDocuments
 import org.teslasoft.assistant.preferences.documents.DocumentArchive
 import org.teslasoft.assistant.preferences.damaged.DamagedChatOperation
 import android.content.Context
+import org.teslasoft.assistant.preferences.chatstore.ChatStorageAuthority
+import org.teslasoft.assistant.preferences.chatstore.HistoryStorage
+import org.teslasoft.assistant.preferences.chatstore.ChatListStorage
 import com.google.gson.Gson
 import org.json.JSONArray
 import org.json.JSONObject
@@ -170,7 +173,9 @@ object ChatLogicalSerializer {
                     if (key != "name" && key != "first_message") obj.put("list_$key", value)
                 }
                 val storedModifiedAt = try {
-                    SecurePrefs.get(context, "chat_$chatId").getLong(
+                    if (!ChatStorageAuthority.legacy(context))
+                        HistoryStorage.values(context, chatId)[ChatPreferences.CHAT_CONTENT_MODIFIED_AT_KEY] as? Long ?: 0L
+                    else SecurePrefs.get(context, "chat_$chatId").getLong(
                         ChatPreferences.CHAT_CONTENT_MODIFIED_AT_KEY,
                         0L
                     )
@@ -214,11 +219,11 @@ object ChatLogicalSerializer {
     ): JSONArray? {
         if (referencedIds.isEmpty()) return JSONArray()
         val preferences = try {
-            SecurePrefs.get(context, "chat_list")
+            ChatListStorage.get(context)
         } catch (_: Exception) {
             return null
         }
-        if (SecurePrefs.isLockedName("chat_list")) return null
+        if (preferences.locked()) return null
         val raw = try {
             preferences.getString(ChatNavigationRepository.FOLDERS_KEY, null)
         } catch (_: Exception) {

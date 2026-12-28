@@ -43,7 +43,7 @@ interface ChatSource {
      * One stored message, with the two fields used for lookups pulled out.
      * Read the payload during the [readHistory] visit that delivered it.
      */
-    abstract class Message(val messageId: String?, val isBot: Boolean) {
+    abstract class Message(val messageId: String?, val isBot: Boolean, internal val completion: String? = null) {
         /** The whole payload JSON as one string. */
         abstract val payloadJson: String
 

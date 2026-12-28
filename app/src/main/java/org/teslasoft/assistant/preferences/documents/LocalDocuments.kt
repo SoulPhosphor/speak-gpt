@@ -1,13 +1,13 @@
 package org.teslasoft.assistant.preferences.documents
 
 import android.content.Context
+import org.teslasoft.assistant.preferences.chatstore.*
 import org.teslasoft.assistant.conversation.ConversationMode
 import org.teslasoft.assistant.conversation.NewConversationCoordinator
 import org.teslasoft.assistant.conversation.PendingConversationState
 import org.teslasoft.assistant.preferences.ChatPreferences
 import org.teslasoft.assistant.preferences.ChatSetSourceGeneration
 import org.teslasoft.assistant.preferences.ChatStorageHealth
-import org.teslasoft.assistant.preferences.PreferenceCommitRollback
 import org.teslasoft.assistant.preferences.Preferences
 import org.teslasoft.assistant.preferences.SecurePrefs
 import org.teslasoft.assistant.preferences.memory.DatabaseKeys
@@ -25,20 +25,20 @@ internal object LocalDocuments {
     // Backup may already hold the chat list lock. Never acquire the editor
     // monitor here. SQL provides a single consistent current/history snapshot.
     fun backup(context: Context, owner: String): String? {
-        val prefs = SecurePrefs.get(context, "chat_list")
-        check(!SecurePrefs.isLockedName("chat_list"))
+        val prefs = ChatListStorage.get(context)
+        check(!prefs.locked())
         prefs.getString(stagedKey(owner), null)?.let { return it }
         check(context.getDatabasePath(FILE).exists())
         return open(context).use { it.snapshot(owner) }
     }
 
     private fun hydrate(context: Context, store: EditableDocumentStore, owner: String) {
-        val prefs = SecurePrefs.get(context, "chat_list")
-        check(!SecurePrefs.isLockedName("chat_list"))
+        val prefs = ChatListStorage.get(context)
+        check(!prefs.locked())
         val key = stagedKey(owner)
         val data = prefs.getString(key, null) ?: return
         store.restore(owner, data)
-        check(PreferenceCommitRollback.commit(prefs, prefs.edit().remove(key), setOf(key)))
+        check(prefs.edit().remove(key).commit(rollback = true))
     }
 
     private fun open(context: Context): EditableDocumentStore {
@@ -141,7 +141,7 @@ internal object LocalDocuments {
                     list.chats.any { ChatPreferences.storedChatId(it) == chat || it[OWNER] == expected.owner } ||
                     !coordinator.isPending(chat) || coordinator.hasCommitJournal(chat) ||
                     prefs.getString(draftKey(chat), null) != expected.owner ||
-                    SecurePrefs.get(context, "chat_$chat").getString("chat", null) != "[]"
+                    !HistoryStorage.emptyPending(context, chat)
                 ) return@synchronized false
                 db.deleteOwner(expected.owner)
                 prefs.edit().remove(draftKey(chat)).commit()
@@ -153,8 +153,8 @@ internal object LocalDocuments {
     // live row atomically, so even a recreated chat with the same ID is independent.
     @Synchronized
     fun cleanup(context: Context, chatId: String): Boolean {
-        val prefs = SecurePrefs.get(context, "chat_list")
-        if (SecurePrefs.isLockedName("chat_list")) return false
+        val prefs = ChatListStorage.get(context)
+        if (prefs.locked()) return false
         val key = pendingKey(chatId)
         val owner = prefs.getString(key, null) ?: return true
         if (context.getDatabasePath(FILE).exists()) {
@@ -166,7 +166,6 @@ internal object LocalDocuments {
             }
             open(context).use { it.deleteOwner(owner) }
         }
-        return PreferenceCommitRollback.commit(prefs, prefs.edit().remove(key).remove(stagedKey(owner)),
-            setOf(key, stagedKey(owner)))
+        return prefs.edit().remove(key).remove(stagedKey(owner)).commit(rollback = true)
     }
 }

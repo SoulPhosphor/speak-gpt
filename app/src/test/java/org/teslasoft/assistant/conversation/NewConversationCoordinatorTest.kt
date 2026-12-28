@@ -13,7 +13,12 @@ class NewConversationCoordinatorTest {
     fun coordinatorOwnsStableProvisionalUuidAndDoesNotSaveAListRow() {
         assertTrue(source.contains("UUID.randomUUID().toString()"))
         assertTrue(source.contains("ConversationMode.PENDING_KEY, true"))
-        assertTrue(source.contains("putString(\"chat\", \"[]\").commit()"))
+        assertTrue(source.contains("HistoryStorage.initialize(app, chatId)"))
+        val initialize = source("preferences/chatstore/HistoryStorage.kt")
+            .substringAfter("fun initialize(").substringBefore("fun resumeBlank(")
+        assertTrue(initialize.contains("putString(\"chat\", \"[]\").commit()"))
+        assertTrue(initialize.contains("ChatStore.StoredChat(id, PENDING,"))
+        assertTrue(initialize.contains("check(store.getChat(id) == null)"))
         assertFalse(source.contains("Hash.hash(request.name)"))
         assertFalse(source.contains("addChat("))
     }

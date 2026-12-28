@@ -202,6 +202,20 @@ internal object StreamingJson {
         }
     }
 
+    internal fun writeMap(gson: com.google.gson.Gson, map: Map<String, Any>, out: Appendable) {
+        val writer = gson.newJsonWriter(AppendableWriter(out))
+        writer.beginObject()
+        for ((key, value) in map) {
+            writer.name(key)
+            if (key == "includes" && value is String && out is MessagePieces) {
+                writer.jsonValue("")
+                out.attachment { gson.toJson(value, out) }
+            } else gson.toJson(value, Any::class.java, writer)
+        }
+        writer.endObject()
+        writer.flush()
+    }
+
     private fun copyValue(reader: JsonReader, writer: JsonWriter, pieces: MessagePieces?) {
         var depth = 0
         do {

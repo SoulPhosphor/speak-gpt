@@ -10,6 +10,7 @@ import android.content.Context
 import com.google.gson.JsonParser
 import org.teslasoft.assistant.preferences.ApiEndpointPreferences
 import org.teslasoft.assistant.preferences.ChatPreferences
+import org.teslasoft.assistant.preferences.chatstore.HistoryStorage
 import org.teslasoft.assistant.preferences.ChatStorageHealth
 import org.teslasoft.assistant.preferences.Preferences
 import org.teslasoft.assistant.preferences.documents.LocalDocuments
@@ -70,6 +71,17 @@ class NewConversationCoordinator(private val context: Context) {
         return "_autoname_$number"
     }
 
+    /** A crash can leave pending settings after an empty row was discarded.
+     * Recreate only a still-provisional blank, never a journaled first turn. */
+    private fun resumeBlank(id: String, history: ChatPreferences.ChatHistoryResult): Boolean {
+        if (!ChatStorageHealth.isAuthoritative(history.state) || history.messages.isNotEmpty()) return false
+        if (org.teslasoft.assistant.preferences.chatstore.ChatStorageAuthority.legacy(app)) return true
+        return synchronized(ChatPreferences.CHAT_LIST_LOCK) {
+            if (!isPending(id) || hasCommitJournal(id)) return@synchronized false
+            HistoryStorage.resumeBlank(app, id)
+        }
+    }
+
     /** Reuse the same hidden blank session after launcher/task process restoration. */
     fun createOrRestoreStartupPendingConversation(): PendingConversationState {
         // A closed screen's cleanup of this same blank chat may still be
@@ -84,24 +96,24 @@ class NewConversationCoordinator(private val context: Context) {
                 .chats.any { ChatPreferences.storedChatId(it) == id }
             val history = ChatPreferences.getChatPreferences().getChatByIdResult(app, id, DamagedChatOperation.NEW_CHAT)
             if (!saved && ChatStorageHealth.isAuthoritative(history.state)) {
-                if (history.messages.isEmpty()) {
-                    return PendingConversationState(id, name, readMode(id))
+                if (resumeBlank(id, history)) return PendingConversationState(id, name, readMode(id))
+                if (history.messages.isNotEmpty()) {
+                    // The retained blank session ended up holding real turns (its
+                    // first commit never ran, or failed). Releasing the pointer here
+                    // used to leave that conversation on disk with no chat-list row
+                    // and no way back to it. Finish its commit instead, then open a
+                    // genuinely new blank chat.
+                    commitPendingConversation(
+                        PendingConversationState(id, name, readMode(id)),
+                        history.messages
+                    )
                 }
-                // The retained blank session ended up holding real turns (its
-                // first commit never ran, or failed). Releasing the pointer here
-                // used to leave that conversation on disk with no chat-list row
-                // and no way back to it. Finish its commit instead, then open a
-                // genuinely new blank chat.
-                commitPendingConversation(
-                    PendingConversationState(id, name, readMode(id)),
-                    history.messages
-                )
             }
         }
         // A drawer-created draft can also survive process death.
         pendingConversationIds().firstOrNull { hasDraft(it) }?.let { draft ->
             val history = ChatPreferences.getChatPreferences().getChatByIdResult(app, draft, DamagedChatOperation.NEW_CHAT)
-            if (ChatStorageHealth.isAuthoritative(history.state) && history.messages.isEmpty())
+            if (resumeBlank(draft, history))
                 return PendingConversationState(draft, retainedName(draft), readMode(draft))
         }
         session.edit().clear().commit()
@@ -141,8 +153,7 @@ class NewConversationCoordinator(private val context: Context) {
             check(initialized) { "Unable to initialize pending conversation settings" }
             indexPendingConversation(chatId, request.name)
             check(
-                SecurePrefs.get(app, "chat_$chatId").edit()
-                    .putString("chat", "[]").commit()
+                HistoryStorage.initialize(app, chatId)
             ) { "Unable to initialize pending conversation history" }
             return PendingConversationState(chatId, request.name, ConversationMode.CHAT)
         }
@@ -457,7 +468,8 @@ class NewConversationCoordinator(private val context: Context) {
         }
         return synchronized(ChatPreferences.CHAT_LIST_LOCK) {
             if (!isPending(chatId) || hasDraft(chatId)) return@synchronized false
-            val history = SecurePrefs.get(app, "chat_$chatId").edit().clear().commit()
+            val history = HistoryStorage.abandon(app, chatId)
+            if (!history) return@synchronized false
             val settings = SecurePrefs.get(app, "$SETTINGS_PREFIX$chatId").edit().clear().commit()
             val abandoned = history && settings
             if (abandoned) {

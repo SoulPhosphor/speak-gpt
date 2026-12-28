@@ -18,7 +18,12 @@ class ChatSearchSourceContractTest {
         assertTrue(save.contains("val journal = revision?.let { ChatSearchIndexJournal.get(context) }"))
         assertTrue(save.contains("journal?.record(chatId, revision) != true"))
         assertTrue(save.indexOf("journal?.record(chatId, revision) != true") < save.indexOf("prefs.edit()"))
-        assertTrue(save.indexOf(".putString(\"chat\"") < save.indexOf("SEARCH_REVISION_KEY"))
+        val legacy = save.substringAfter("val editor = prefs.edit()")
+        assertTrue(legacy.indexOf(".putString(\"chat\"") in 0 until legacy.indexOf("SEARCH_REVISION_KEY"))
+        val database = save.substringAfter("val committed = if (prefs == null)").substringBefore("val editor = prefs.edit()")
+        assertTrue(database.indexOf("values[ChatSearchIndexManager.SEARCH_REVISION_KEY] = revision") in
+            0 until database.indexOf("HistoryStorage.save(context, chatId, messages, values"))
+        assertTrue(save.indexOf("journal?.record(chatId, revision) != true") < save.indexOf("HistoryStorage.save("))
         assertTrue(save.contains("if (synchronous || searchableChanged) editor.commit()"))
         assertTrue(save.contains("if (bookmarkChanged || groupChanged) PreferenceCommitRollback.commit("))
         assertTrue(preferences.contains("saveChatHistory(context, chatId, list, synchronous = true)"))
