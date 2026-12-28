@@ -3863,6 +3863,20 @@
          names, without "Prompt". Quick Settings keeps its own row labels. -->
     <string name="summarizer_prompts_option_summary">Summarizer</string>
     <string name="summarizer_prompts_option_compaction">Compaction</string>
+    <string name="summarizer_prompts_option_refining">Refining</string>
+    <string name="summarizer_prompts_refining_intro">Refining rewrites the selected summary. Duplicate a built-in prompt to customize it.</string>
+    <string name="refine_summary">Refine Summary</string>
+    <string name="refine_redo">Redo Refinement</string>
+    <string name="refine_delete">Delete Summary</string>
+    <string name="refine_tab">Refined %1$d</string>
+    <string name="refine_unused">Unused Refined %1$d</string>
+    <string name="refine_tokens">%1$,d Tokens</string>
+    <string name="refine_prompt">Prompt</string>
+    <string name="refine_custom">Custom</string>
+    <string name="refine_custom_label">Custom Prompt</string>
+    <string name="refine_clear">Clear Custom Prompt</string>
+    <string name="refine_action">Refine</string>
+    <string name="refine_running">Refining Summary…</string>
     <string name="summarizer_prompts_option_image">Image</string>
     <string name="summarizer_prompts_option_chat_outline">Chat Outline</string>
     <string name="summarizer_prompts_chat_outline_intro">This prompt gives instructions to the Summarizer Model when you create a chat outline. The outline lists what the conversation covers so you can scan it quickly. It is never sent to your AI.</string>

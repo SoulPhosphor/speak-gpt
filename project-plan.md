@@ -6,6 +6,10 @@ Updated December 27, 2026
 
 **Implemented** means the change is on main. Open phone checks stay in the last column. Each list keeps its original order. [Large Chat Storage](#very-large-posts-and-chat-storage) · [Chat Performance](#proposed-repair-order) · [First Client Recovery](#first-client-recovery)
 
+### Summary Refinement
+
+**In Review** · Verify automatic activation, redo from the original input, recovery after deletion, per-tab token estimates and editable copies of protected prompts.
+
 ### Voice and Memory
 
 | Step | Work | Implementation | Verification and Remaining Work |

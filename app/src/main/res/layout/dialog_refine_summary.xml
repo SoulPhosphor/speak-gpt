@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_weight="1">
+
+        <LinearLayout style="@style/Widget.App.Dialog.Content">
+            <LinearLayout style="@style/Widget.App.Page.ControlRow">
+                <TextView
+                    style="@style/Widget.App.Dropdown.CanonicalLabel"
+                    android:labelFor="@+id/refine_picker"
+                    android:text="@string/refine_prompt" />
+
+                <TextView
+                    android:id="@id/refine_picker"
+                    style="@style/Widget.App.Dropdown.CanonicalValue.Fill" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/refine_custom_area"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout style="@style/Widget.App.Page.ControlRow">
+                    <TextView
+                        style="@style/Widget.App.Dropdown.CanonicalLabel"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:labelFor="@+id/refine_draft"
+                        android:text="@string/refine_custom_label" />
+
+                    <ImageButton
+                        android:id="@+id/refine_clear"
+                        style="@style/Widget.App.VersionTabs.Menu"
+                        android:src="@drawable/ic_delete"
+                        android:contentDescription="@string/refine_clear" />
+                </LinearLayout>
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@id/refine_draft"
+                    style="@style/Widget.App.Field.Box"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textMultiLine|textCapSentences"
+                    android:gravity="top|start"
+                    android:saveEnabled="false"
+                    android:minLines="15" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <include layout="@layout/dialog_two_actions_cancel_first" />
+</LinearLayout>
