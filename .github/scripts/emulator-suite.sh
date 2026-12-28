@@ -296,6 +296,29 @@ pull_step2_evidence() {
   done
 }
 
+# These two classes are last. Keep the existing matrix on the stock heap.
+# Each rehearsal starts with an empty debug sandbox on this job's own AVD.
+prepare_storage_rehearsal() {
+  [ "${GITHUB_ACTIONS:-}" = true ] && emulator_process_alive &&
+    [ "$APP_PACKAGE" = com.soulphosphor.phosphorshines ] &&
+    [ "$(adb_t 15 -e emu avd name | head -1 | tr -d '\r')" = "$AVD_NAME" ] &&
+    [ "$(adb_t 15 -e shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ] || return 1
+  if [ "$(adb_t 15 -e shell getprop dalvik.vm.heapgrowthlimit | tr -d '\r')" != 256m ]; then
+    # Restart Android so the zygote reads the new limit. The test checks
+    # Runtime.maxMemory() independently of the emulator setting.
+    adb_t 30 -e root && adb_t 60 -e wait-for-device &&
+      adb_t 30 -e shell setprop dalvik.vm.heapgrowthlimit 256m &&
+      adb_t 30 -e shell stop && adb_t 30 -e shell start || return 1
+    local deadline=$((SECONDS + 180))
+    until adb_t 10 -e shell pm path "$APP_PACKAGE" | grep -q '^package:'; do
+      [ "$SECONDS" -lt "$deadline" ] || return 1
+      sleep 3
+    done
+    adb_t 30 -e unroot && adb_t 60 -e wait-for-device && wait_for_boot || return 1
+  fi
+  adb_t 60 -e shell pm clear "$APP_PACKAGE" | grep -q '^Success'
+}
+
 # One attempt at one class. Sets OUTCOME. Runs in the current shell so the
 # instrumentation output and annotations reach the job log directly.
 OUTCOME=""
@@ -346,11 +369,20 @@ run_class_attempt() {
     fi
   fi
 
+  local -a extra=()
+  if [[ "$result_name" = ChatOpeningInstrumentedTest || "$result_name" = StorageCycleInstrumentedTest ]]; then
+    if ! prepare_storage_rehearsal; then
+      printf '%s\t%s\tsetup-failure\t%s\t-\tstorage rehearsal setup failed\n' "$class_name" "$attempt" "$((SECONDS - start))" >> "$SUMMARY_TSV"
+      OUTCOME="setup-failure"
+      return
+    fi
+    extra=(-e disposableStorage true)
+  fi
   local limit="$CLASS_TIMEOUT_SECONDS"
   # The large recovery fixture now publishes and rolls back both storage formats.
   if [ "$result_name" = LargeChatBackupInstrumentedTest ] && [ "$limit" = 1200 ]; then limit=2400; fi
   timeout --kill-after=30 "$limit" \
-    adb shell am instrument -w -r -e class "$class_name" "$TEST_RUNNER" \
+    adb shell am instrument -w -r "${extra[@]}" -e class "$class_name" "$TEST_RUNNER" \
     > "$output" 2>&1
   exit_code=$?
   cat "$output"

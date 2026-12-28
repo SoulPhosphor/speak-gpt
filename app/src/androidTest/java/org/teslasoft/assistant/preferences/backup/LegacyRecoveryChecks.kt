@@ -26,7 +26,9 @@ internal class LegacyRecoveryChecks(private val context: Context, private val ro
 
     // Read the published bytes under a unique Android cache name. The production
     // process restarts after publication and cannot use pre-swap preference handles.
-    private fun published(name: String, key: String): String? {
+    internal fun published(name: String, key: String): String? = publishedValues(name)?.get(key) as String?
+
+    internal fun publishedValues(name: String): Map<String, *>? {
         val source = SecurePrefs.encryptedFile(context, name)
         if (!source.exists()) return null
         val temporary = "proof_" + UUID.randomUUID()
@@ -39,7 +41,7 @@ internal class LegacyRecoveryChecks(private val context: Context, private val ro
             source.copyTo(File(directory, "$temporary.xml"))
             return EncryptedSharedPreferences.create(isolated, "enc.$name", master,
                 EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM).getString(key, null)
+                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM).all
         } finally { context.deleteSharedPreferences(temporary) }
     }
 
@@ -97,7 +99,7 @@ internal class LegacyRecoveryChecks(private val context: Context, private val ro
 
     // Drop the fixture writer's cached ciphertext to exercise a cold restore.
     // Only the generated histories from this disposable test are detached.
-    private fun releaseFixtureHandles(ids: List<String>) {
+    internal fun releaseFixtureHandles(ids: List<String>) {
         val names = ids.map { "chat_$it" }
         SecurePrefs.invalidateCache(names)
         for (name in names) {
