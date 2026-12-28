@@ -104,11 +104,14 @@ internal object ChatDatabaseMerge {
             ChatLogicalImportPlan.ChatPlan(row.chatId, listRow, "[]", history.count, entries,
                 row.historySaved, documents, history)
         }
+        return PortableChatRestorePlan.Plan(chats, folders(store))
+    }
+
+    fun folders(store: ChatStore): List<PortableChatRestorePlan.FolderPlan> {
         val raw = store.getListState(ChatNavigationRepository.FOLDERS_KEY)
-        val folders = if (raw == null) emptyList() else checkNotNull(
+        return if (raw == null) emptyList() else checkNotNull(
             ChatFolderPortableCodec.decodeStored(TypedValueCodec.decodeValue(raw) as String)
         ).map { PortableChatRestorePlan.FolderPlan(it.id, it.name, it.pinned) }
-        return PortableChatRestorePlan.Plan(chats, folders)
     }
 
     fun prepare(
@@ -124,42 +127,63 @@ internal object ChatDatabaseMerge {
         val backup = plan(incoming.store, incoming, incoming::settingsFor)
         val result = ChatMergePlanner.plan(live, backup, folders, chats, options, protectedIds)
         check(result is ChatMergePlanner.Result.Ready)
+        val prepared = materialize(context, result.plan, key, current, incoming)
+        if (current.generation() != generation) {
+            prepared.discard()
+            error("chat source changed")
+        }
+        return prepared
+    }
+
+    /** The unified planner already resolved conflicts, including links across categories.
+     * Do not plan a second time or allocate another ID for Keep Both. */
+    fun materialize(
+        context: Context, plan: PortableChatRestorePlan.Plan, key: ByteArray,
+        current: ChatStore?, incoming: ChatDatabaseRestoreStage.Prepared? = null,
+        captured: PortableChatRestorePlan.Plan? = null
+    ): ChatDatabaseRestoreStage.Prepared {
+        val retained = captured?.chats?.associateBy { it.chatId }
         val target = StagedChatDatabase.create(context, "merge", key.copyOf())
         var settings: StagedChatDatabase? = null
         try {
             val side = StagedChatDatabase.create(context, "mergesettings", key.copyOf())
             settings = side
             val prepared = ChatDatabaseRestoreStage.Prepared(target, side)
-            val restored = result.plan.chats.mapNotNull { selected ->
+            val restored = plan.chats.mapNotNull { selected ->
                 val origin = selected.storedHistory as History
-                if (origin.store === incoming.store) origin.id to selected.chatId else null
+                if (origin.store === incoming?.store) origin.id to selected.chatId else null
             }.toMap()
-            prepared.pdfs = incoming.pdfs.mapNotNull { ref ->
+            prepared.pdfs = incoming?.pdfs.orEmpty().mapNotNull { ref ->
                 restored[ref.chatId]?.let { ref.copy(chatId = it) }
             }
-            prepared.images = incoming.images.mapNotNull { ref ->
+            prepared.images = incoming?.images.orEmpty().mapNotNull { ref ->
                 restored[ref.chatId]?.let { ref.copy(chatId = it) }
             }
             val output = target.store
             output.inTransaction {
                 output.markListSaved()
-                for (name in current.listStateKeys()) {
+                if (current != null) for (name in current.listStateKeys()) {
                     output.putListState(name, checkNotNull(current.getListState(name)))
                 }
-                val catalog = ChatFolderPortableCodec.encodeStored(result.plan.folders)
+                val catalog = ChatFolderPortableCodec.encodeStored(plan.folders)
                 output.putListState(ChatNavigationRepository.FOLDERS_KEY, checkNotNull(TypedValueCodec.encodeValue(catalog)))
                 output.putListState(ChatNavigationRepository.SCHEMA_VERSION_KEY,
                     checkNotNull(TypedValueCodec.encodeValue(ChatNavigationRepository.SCHEMA_VERSION)))
-                result.plan.chats.forEachIndexed { order, selected ->
-                    val source = selected.storedHistory as History
+                plan.chats.forEachIndexed { order, selected ->
+                    val selectedHistory = selected.storedHistory as History
                     val id = selected.chatId
+                    // Portable capture omits private metadata, preview and the live
+                    // document owner. Keep the exact row for a retained conversation.
+                    val original = if (current != null && retained?.get(id)?.storedHistory === selectedHistory)
+                        checkNotNull(current.getChat(id)) else null
+                    val source = if (original != null) History(checkNotNull(current), original) else selectedHistory
                     val fields = LinkedHashMap(selected.listRow)
-                    selected.documents?.let { docs ->
+                    if (original == null) selected.documents?.let { docs ->
                         val owner = JSONObject(source.row.listRowJson).getString(LocalDocuments.OWNER)
                         fields[LocalDocuments.OWNER] = owner
                         output.putListState(LocalDocuments.stagedKey(owner), checkNotNull(TypedValueCodec.encodeValue(docs)))
                     }
-                    val row = source.row.copy(chatId = id, listOrder = order.toLong(),
+                    val row = original?.copy(listOrder = order.toLong()) ?: source.row.copy(chatId = id, listOrder = order.toLong(),
                         listRowJson = JSONObject(fields).toString())
                     output.putChat(row)
                     output.setMeta("failedReplies.$id", source.store.getMeta("failedReplies.${source.id}") ?: "0")
@@ -179,7 +203,6 @@ internal object ChatDatabaseMerge {
                     check(prepared.settingsFor(id) == values)
                 }
             }
-            check(current.generation() == generation)
             check(target.validate() && side.validate())
             return prepared
         } catch (failure: Throwable) {

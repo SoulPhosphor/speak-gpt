@@ -104,11 +104,21 @@ internal object DirectDatabaseRestoreCoordinator {
         check(!hasPending(context))
         check(prepared.chats.validate() && prepared.settings.validate())
         prepared.close()
+        installChatSnapshot(context, prepared.chats.file, prepared.settings.file, key, faults)
+    }
+
+    /** Also used for the outer transaction's sealed, encrypted rollback pair. */
+    internal fun installChatSnapshot(
+        context: Context, chats: File, settings: File, key: ByteArray,
+        faults: FaultInjector = FaultInjector {}, beforeJournal: () -> Unit = {}
+    ): DatabaseRepairManager.Outcome = RecoveryOperationGate.runExclusive {
+        check(ChatStorageAuthority.current(context) == ChatStorageAuthority.Authority.DATABASE)
+        check(!hasPending(context))
         activeTypes.add(BackupType.CHATS)
         recoveryThread.set(true)
         try {
-            installLocked(context, BackupType.CHATS, prepared.chats.file, key, false,
-                DirectDatabaseRestoreJournal.SourceKind.DATABASE_SNAPSHOT, faults, prepared.settings.file)
+            installLocked(context, BackupType.CHATS, chats, key, false,
+                DirectDatabaseRestoreJournal.SourceKind.DATABASE_SNAPSHOT, faults, settings, beforeJournal)
         } finally {
             recoveryThread.remove()
             activeTypes.remove(BackupType.CHATS)
@@ -154,7 +164,8 @@ internal object DirectDatabaseRestoreCoordinator {
         sourcePlaintext: Boolean,
         sourceKind: DirectDatabaseRestoreJournal.SourceKind,
         faultInjector: FaultInjector,
-        chatSettings: File? = null
+        chatSettings: File? = null,
+        beforeJournal: () -> Unit = {}
     ): DatabaseRepairManager.Outcome {
         val active = context.getDatabasePath(databaseName(type))
         val operationId = SnapshotRegistry.uniqueSuffix().replace('_', '-')
@@ -227,6 +238,7 @@ internal object DirectDatabaseRestoreCoordinator {
                 phase = Phase.PREPARED,
                 settingsHash = settingsHash
             )
+            beforeJournal()
             if (!DirectDatabaseRestoreJournal.write(context, record)) {
                 DirectDatabaseRestoreJournal.delete(context, type)
                 return DatabaseRepairManager.Outcome(false, quarantine.takeIf { active.exists() }?.path, "restore journal could not be stored")

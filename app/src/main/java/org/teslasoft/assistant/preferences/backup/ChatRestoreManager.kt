@@ -17,6 +17,7 @@
 package org.teslasoft.assistant.preferences.backup
 
 import android.content.Context
+import org.teslasoft.assistant.preferences.chatstore.ChatStorageAuthority
 import java.io.InputStream
 import java.security.DigestInputStream
 import org.json.JSONObject
@@ -105,6 +106,7 @@ object ChatRestoreManager {
         available: () -> Long = { context.filesDir.usableSpace }
     ): Result {
         val appContext = context.applicationContext
+        if (!ChatStorageAuthority.legacy(appContext)) return Result(false, "chat storage unavailable")
         // Phase 9.1 steps 1–2: settle every recoverable pending operation, then
         // refuse with a typed reason if any incompatible journal is still
         // pending. The coordinator owns this so a future replace/import reuses
@@ -242,6 +244,7 @@ object ChatRestoreManager {
      * restore per the pure [ChatRestorePlanner]. Idempotent; never throws.
      */
     fun resumeIfPending(context: Context) {
+        if (!ChatStorageAuthority.legacy(context)) return
         val appContext = context.applicationContext
         try {
             val p = prefs(appContext)

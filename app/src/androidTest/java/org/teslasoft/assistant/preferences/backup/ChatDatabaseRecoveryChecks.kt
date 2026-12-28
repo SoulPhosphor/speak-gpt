@@ -1,6 +1,11 @@
 package org.teslasoft.assistant.preferences.backup
 
 import android.content.Context
+import org.teslasoft.assistant.preferences.chatstore.TypedValueCodec
+import org.teslasoft.assistant.preferences.includes.ChatInclude
+import org.teslasoft.assistant.preferences.includes.IncludeKind
+import org.teslasoft.assistant.preferences.includes.IncludeForm
+import org.teslasoft.assistant.preferences.backup.portable.SelectedCategoryRestoreTransaction as Transaction
 import org.teslasoft.assistant.preferences.SnapshotRegistry
 import org.teslasoft.assistant.preferences.damaged.DamagedChatRepair
 import org.teslasoft.assistant.preferences.ChatPreferences
@@ -103,6 +108,133 @@ internal class ChatDatabaseRecoveryChecks(private val context: Context) {
             assertEquals(1, store.messageCount(id))
         }
         assertEquals(body, ChatDatabasePublication.currentSettings(context, id)["model"])
+    }
+
+    private fun unified(
+        file: File, mode: PortableRestoreMode = PortableRestoreMode.REPLACE,
+        assets: List<PortablePackage.ValidatedArtifact> = emptyList()
+    ): UnifiedPortableRestore.BuildResult.Ready {
+        val artifact = PortablePackage.ValidatedArtifact("chats.json", PortablePackage.TYPE_CHATS_JSON,
+            file, null, null, 3)
+        val request = UnifiedPortableRestore.Request(listOf(
+            PortableRestoreSelectionPlan.Selection(PortableRestoreCategory.CHATS, mode)),
+            chatResolutions = mapOf(id to ChatMergePlanner.ChatResolution.KeepBoth))
+        val built = UnifiedPortableRestore.build(context, listOf(artifact) + assets, request, root)
+        check(built is UnifiedPortableRestore.BuildResult.Ready) { built.javaClass.simpleName }
+        checkNotNull(built.chatParticipant)
+        assertTrue(UnifiedPortableRestore.sourceGenerationsMatch(context, built, root))
+        return built
+    }
+
+    fun unifiedRollback() = disposable {
+        check(ChatDatabaseRestore.install(context, artifact("before"), replace).ok)
+        val original = SecurePrefs.get(context, "settings.$id")
+        check(original.edit().putString("chat_outlines", "[1]").putString("chat_outline_tags", "tag").commit())
+        check(SecurePrefs.get(context, "settings.$other").edit().putLong("local", 42).commit())
+        val file = artifact("after", other)
+        val journal = File(root, "outer")
+        val pdf = File(root, "asset.pdf").apply { writeText("%PDF-1.4 disposable") }
+        val hash = PdfAttachmentPortableBackup.sha256(pdf)
+        val attachment = ChatInclude("pdf", "asset.pdf", IncludeKind.PDF, IncludeForm.FULL, "",
+            pdfFileHash = hash, pdfByteSize = pdf.length())
+        val data = JSONObject(file.readText())
+        data.getJSONArray("chats").getJSONObject(0).getJSONArray("messages").getJSONObject(0)
+            .put("includes", JSONArray().put(attachment.toJson()).toString())
+        file.writeText(data.toString())
+        val asset = PortablePackage.ValidatedArtifact("chat_pdfs/$other/$hash.pdf",
+            PortablePackage.TYPE_CHAT_PDF_ASSET, pdf, null, null, 1)
+        val target = checkNotNull(PdfAttachmentStore.pdfFile(context, other, hash))
+        check(!target.exists())
+        val built = unified(file, assets = listOf(asset))
+        val interrupted = runCatching {
+            Transaction.execute(journal, built.participants, Transaction.InterruptionPoint.AFTER_FIRST_APPLY)
+        }
+        check(interrupted.exceptionOrNull()?.javaClass?.simpleName == "SimulatedInterruption") {
+            interrupted.toString() + built.chatParticipant?.failureDetail()
+        }
+        read { assertEquals(listOf(other), it.listChats().map { row -> row.chatId }) }
+        assertArrayEquals(pdf.readBytes(), target.readBytes())
+        assertEquals("after", ChatDatabasePublication.currentSettings(context, other)["model"])
+        val restart = ChatRestoreParticipant(context, file, PortableRestoreMode.REPLACE, emptyMap(), File(root, "chats"))
+        val participants = mapOf(restart.categoryKey to restart)
+        check(ChatStorageAuthority.setForTest(context, ChatStorageAuthority.Authority.LEGACY))
+        assertFalse(Transaction.recover(journal, participants))
+        check(ChatStorageAuthority.setForTest(context, ChatStorageAuthority.Authority.DATABASE))
+        assertTrue(Transaction.recover(journal, participants))
+        assertFalse(target.exists())
+        exact("before")
+        assertEquals(42L, ChatDatabasePublication.currentSettings(context, other)["local"])
+        assertNull(ChatDatabasePublication.currentSettings(context, other)["model"])
+        val settings = ChatDatabasePublication.currentSettings(context, id)
+        assertEquals("[1]", settings["chat_outlines"])
+        assertEquals("tag", settings["chat_outline_tags"])
+    }
+
+    fun unifiedMerge() = disposable {
+        check(ChatDatabaseRestore.install(context, artifact("before"), replace).ok)
+        val journal = File(root, "outer")
+        val failure = object : Transaction.Participant {
+            override val categoryKey = "later"
+            override fun validate() = true
+            override fun stage() = true
+            override fun apply(): Boolean {
+                exact("after")
+                return false
+            }
+            override fun rollback() = true
+            override fun cleanup() = Unit
+        }
+        val failed = Transaction.execute(journal, unified(artifact("after")).participants + failure)
+        check(failed is Transaction.Result.Failed && failed.categoryKey == "later") { failed.toString() }
+        exact("before")
+        val empty = PortableChatRestorePlan.FolderPlan(UUID.randomUUID().toString(), "Empty", true)
+        read { store ->
+            check(store.putIncludeText(id, 0L, "document", "retained text"))
+            store.putListState(ChatNavigationRepository.FOLDERS_KEY,
+                checkNotNull(TypedValueCodec.encodeValue(ChatFolderPortableCodec.encodeStored(listOf(empty)))))
+        }
+        val built = unified(artifact("after"), PortableRestoreMode.MERGE)
+        assertEquals(Transaction.Result.Success, UnifiedPortableRestore.execute(journal, built))
+        read { store ->
+            assertEquals(listOf(empty), ChatDatabaseMerge.folders(store))
+            assertEquals("retained text", store.readIncludeText(id, 0L, "document"))
+            val copy = store.listChats().map { it.chatId }.single { it != id }
+            assertEquals(message("before").toString(), store.messageAt(id, 0)?.payloadJson)
+            assertEquals(message("after").toString(), store.messageAt(copy, 0)?.payloadJson)
+            assertEquals("after", ChatDatabasePublication.currentSettings(context, copy)["model"])
+            SecurePrefs.get(context, "settings.$copy").edit().clear().commit()
+        }
+    }
+
+    fun unifiedRefusals() = disposable {
+        val file = artifact("incoming")
+        fun refuses() {
+            LegacyRestorePlans(context).use { plans ->
+                assertTrue(runCatching { plans.current(root) }.isFailure)
+            }
+        }
+        refuses()
+        assertFalse(active.exists())
+        check(ChatDatabaseRestore.install(context, artifact("before"), replace).ok)
+        val built = unified(file)
+        val result = Transaction.execute(File(root, "outer"), built.participants,
+            faultInjector = Transaction.FaultInjector { boundary, _ ->
+                if (boundary == Transaction.Boundary.AFTER_PARTICIPANT_STARTED) {
+                    check(SecurePrefs.get(context, "settings.$id").edit().putString("chat_outlines", "[2]").commit())
+                }
+            })
+        check(result is Transaction.Result.Failed && result.reason == Transaction.Failure.APPLY_FAILED)
+        exact("before")
+        assertEquals("[2]", ChatDatabasePublication.currentSettings(context, id)["chat_outlines"])
+        val key = checkNotNull(DatabaseKeys.readExisting(context, DatabaseKeys.KEY_CHATS))
+        check(DatabaseKeys.clearExisting(context, DatabaseKeys.KEY_CHATS))
+        refuses()
+        check(DatabaseKeys.replaceExisting(context, DatabaseKeys.KEY_CHATS, key))
+        key.fill(0)
+        val damaged = "broken database".toByteArray()
+        active.writeBytes(damaged)
+        refuses()
+        assertArrayEquals(damaged, active.readBytes())
     }
 
     fun immutableAttachment() = disposable {

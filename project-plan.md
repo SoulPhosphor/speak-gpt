@@ -100,8 +100,8 @@ The long recording comparison remains unverified on a phone. Punctuation work me
 | C2 | Staging and Verification | **[Implemented](https://github.com/SoulPhosphor/speak-gpt/pull/380)** | Separate and reconstruct attachment text, stream exact comparisons and resume one conversation at a time. Preserve distinct IDs and damaged originals. |
 | C3 | Storage Compatibility | **In Progress** | Route foreground, background, recovery and backup access by authority. Verify both stores, including pending chats and repaired histories. |
 | C3a | Backup Capture | **[Implemented](https://github.com/SoulPhosphor/speak-gpt/pull/382)** | Capture the authoritative source and matching receipt. Verify outline settings survive staging. |
-| C3b | Chat Operations | **In Review** | Route histories, metadata, pending chats, background access and repair. |
-| C3c | Restore Compatibility | **Pending C3b** | Route restore transactions and verify replacement and rollback on both stores. |
+| C3b | Chat Operations | **[Implemented](https://github.com/SoulPhosphor/speak-gpt/pull/383)** | Route histories, metadata, pending chats, background access and repair. |
+| C3c | Restore Compatibility | **In Review** | Route restore transactions and verify replacement and rollback on both stores. |
 | C4 | Migration and Recovery | **Pending C3** | Gate writers and startup, show progress, recheck sources and publish through the existing journal. Test interruption and rollback with activation off. |
 | C5 | Readable Export | **Pending C3** | Stream text, versioned JSON and memory history from either source. Verify incremental selection and document the viewer format. |
 | D | Verification and Activation | **Pending** | Rehearse migration, backup, restore and rollback end to end. Retain originals. Keep activation off until readiness checks, a phone recovery backup and separate approval are complete. |
