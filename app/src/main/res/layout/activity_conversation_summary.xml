@@ -213,6 +213,17 @@
                 android:id="@+id/compaction_version_frame"
                 style="@style/Widget.App.VersionTabs.Frame">
 
+                <TextView
+                    android:id="@+id/compaction_tokens"
+                    style="@style/TextAppearance.App.BodyMedium"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/version_tab_menu_inset"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toStartOf="@+id/btn_compaction_version_menu"
+                    app:layout_constraintTop_toTopOf="@id/btn_compaction_version_menu"
+                    app:layout_constraintBottom_toBottomOf="@id/btn_compaction_version_menu" />
+
                 <ImageButton
                     android:id="@+id/btn_compaction_version_menu"
                     style="@style/Widget.App.VersionTabs.Menu"

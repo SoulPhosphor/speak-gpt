@@ -22,6 +22,12 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.view.View
+import androidx.activity.viewModels
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.withResumed
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import org.teslasoft.assistant.preferences.includes.IncludeTextPolicy
 import android.widget.ImageButton
 import android.widget.TextView
 import android.widget.Toast
@@ -150,6 +156,7 @@ class ConversationSummaryActivity : FragmentActivity(), ConversationPreviewSheet
         }
     private var versionState = CompactionVersions.EMPTY
     /** The tab on screen; the version in use is versionState.activeIndex. */
+    private val refinement by viewModels<SummaryRefinement>()
     private var shownIndex = -1
     /** Unsaved text of the version in use while another tab is shown. */
     private var activeDraft: String? = null
@@ -250,7 +257,11 @@ class ConversationSummaryActivity : FragmentActivity(), ConversationPreviewSheet
             savedText = if (compatible) preferences?.getSummarizerSummary().orEmpty() else ""
             loadVersions()
             field?.setText(savedInstanceState?.getString(STATE_DRAFT) ?: savedText)
-            field?.addTextChangedListener { refreshRevert() }
+            field?.addTextChangedListener {
+                refreshRevert()
+                refreshTokens()
+            }
+            refreshTokens()
             btnRecompactFromScratch?.visibility =
                 if ((preferences?.getManualCompactionBoundary() ?: 0) > 0) View.VISIBLE else View.GONE
             btnRecompactFromScratch?.setOnClickListener { confirmRecompactFromScratch() }
@@ -294,6 +305,7 @@ class ConversationSummaryActivity : FragmentActivity(), ConversationPreviewSheet
         refreshToggle()
         renderOperation(SummarizerControllerRegistry.operationState(chatId))
         SummarizerControllerRegistry.addAppListener(operationListener)
+        refinement.request?.let { presentRefinement(it) }
     }
 
     override fun onResume() {
@@ -516,9 +528,17 @@ class ConversationSummaryActivity : FragmentActivity(), ConversationPreviewSheet
         f.isFocusableInTouchMode = !locked
         if (locked) f.clearFocus()
         btnVersionMenu?.visibility =
-            if (!locked && (!showingActive() || CompactionVersions.canRedo(versionState, shownIndex))) {
+            if (!locked && (!showingActive() || CompactionVersions.canRedo(versionState, shownIndex) ||
+                    CompactionVersions.canRefine(versionState, shownIndex) ||
+                    versionState.active?.slot?.let { it > 0 } == true)) {
                 View.VISIBLE
-            } else View.GONE
+            } else View.INVISIBLE
+    }
+
+    private fun refreshTokens() {
+        val text = field?.text?.toString().orEmpty()
+        findViewById<TextView>(R.id.compaction_tokens).text =
+            getString(R.string.refine_tokens, IncludeTextPolicy.estimateTokens(text))
     }
 
     private fun renderVersionTabs() {
@@ -544,7 +564,9 @@ class ConversationSummaryActivity : FragmentActivity(), ConversationPreviewSheet
                 else -> R.style.Widget_App_PromptTab
             }
             val tab = TextView(this, null, 0, style)
-            tab.text = if (unused) {
+            tab.text = if (version.slot != 0) {
+                getString(if (unused) R.string.refine_unused else R.string.refine_tab, version.slot)
+            } else if (unused) {
                 getString(R.string.compaction_version_unused, version.count)
             } else {
                 version.count.toString()
@@ -580,15 +602,36 @@ class ConversationSummaryActivity : FragmentActivity(), ConversationPreviewSheet
         if (locked) return
         val index = shownIndex
         val canRedo = CompactionVersions.canRedo(versionState, index)
-        if (showingActive() && !canRedo) return
+        val version = versionState.versions.getOrNull(index) ?: return
         val popup = PopupMenu(this, anchor)
-        if (showingActive()) {
-            popup.menu.add(0, MENU_REDO_VERSION, 0, R.string.compaction_version_redo)
-        } else {
-            popup.menu.add(0, MENU_USE_VERSION, 0, R.string.compaction_version_use)
+        if (!showingActive()) popup.menu.add(0, MENU_USE_VERSION, 0, R.string.compaction_version_use)
+        if (canRedo) popup.menu.add(0, MENU_REDO_VERSION, 1, R.string.compaction_version_redo)
+        if (CompactionVersions.canRetry(versionState, index)) {
+            popup.menu.add(0, MENU_RETRY, 1, R.string.refine_redo)
         }
+        if (CompactionVersions.canRefine(versionState, index)) {
+            popup.menu.add(0, MENU_REFINE, 2, R.string.refine_summary)
+        }
+        if (version.slot != 0) popup.menu.add(0, MENU_DELETE, 3, R.string.refine_delete)
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
+                MENU_REFINE, MENU_RETRY, MENU_DELETE -> {
+                    if (locked || versionState.versions.getOrNull(index) != version) return@setOnMenuItemClickListener true
+                    val expected = versionState
+                    val action = {
+                        if (expected != versionState || !stillCurrent(expected)) {
+                            Toast.makeText(this, R.string.label_sorry_action_failed, Toast.LENGTH_LONG).show()
+                        } else if (item.itemId == MENU_DELETE) {
+                            commitVersions(CompactionVersions.deleteRefinement(versionState, index))
+                        } else {
+                            val request = SummaryRefinement.Request(versionState, index, item.itemId == MENU_RETRY)
+                            refinement.request = request
+                            presentRefinement(request)
+                        }
+                    }
+                    if (isDirty()) DiscardChangesDialog.show(this) { action() } else action()
+                    true
+                }
                 MENU_USE_VERSION -> {
                     if (isDirty()) DiscardChangesDialog.show(this) { useVersion(index) } else useVersion(index)
                     true
@@ -620,6 +663,81 @@ class ConversationSummaryActivity : FragmentActivity(), ConversationPreviewSheet
             prefs.getCompactionVersions(), prefs.getSummarizerSummary(), prefs.getManualCompactionBoundary()
         )
         val next = CompactionVersions.use(withSavedActive, index)
+        commitVersions(next)
+    }
+
+    private fun stillCurrent(expected: CompactionVersions.State): Boolean {
+        val prefs = Preferences.getPreferences(this, chatId)
+        return !locked && SummarizerControllerRegistry.reviewWorkKind(chatId) == null &&
+            prefs.getManualCompactionBoundary() == expected.active?.count &&
+            CompactionVersions.current(
+                prefs.getCompactionVersions(), prefs.getSummarizerSummary(), prefs.getManualCompactionBoundary()
+            ) == expected
+    }
+
+    private fun presentRefinement(request: SummaryRefinement.Request) {
+        val prefs = preferences ?: return
+        val pending = refinement.pending
+        if (pending == null) {
+            refineDialog(chatId, prefs, request.redo, { refinement.request = null }) { prompt ->
+                if (stillCurrent(request.versions)) {
+                    refinement.start(chatId, request, prompt)
+                    presentRefinement(request)
+                } else {
+                    refinement.request = null
+                    Toast.makeText(this, R.string.label_sorry_action_failed, Toast.LENGTH_LONG).show()
+                }
+            }
+            return
+        }
+
+        val actions = layoutInflater.inflate(R.layout.dialog_two_actions_cancel_first, null)
+        val progress = MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
+            .setTitle(R.string.refine_running)
+            .setView(actions)
+            .setOnCancelListener {
+                refinement.pending = null
+                refinement.request = null
+                pending.cancel()
+            }.create()
+        actions.findViewById<View>(R.id.btn_dialog_primary_action).visibility = View.GONE
+        actions.findViewById<MaterialButton>(R.id.btn_dialog_destructive_action).apply {
+            setText(R.string.btn_cancel)
+            setOnClickListener { progress.cancel() }
+        }
+        progress.show()
+        lifecycleScope.launch {
+            try {
+                val next = try {
+                    pending.await()
+                } catch (_: CancellationException) {
+                    null
+                }
+                // A stopped screen may already have saved the previous active draft.
+                // Only the resumed owner can consume this result, including after rotation.
+                lifecycle.withResumed {
+                    if (isFinishing || isChangingConfigurations || refinement.pending !== pending) return@withResumed
+                    refinement.pending = null
+                    refinement.request = null
+                    if (next != null && request.versions == versionState) {
+                        commitVersions(next)
+                    } else {
+                        Toast.makeText(this@ConversationSummaryActivity,
+                            R.string.label_sorry_action_failed, Toast.LENGTH_LONG).show()
+                    }
+                }
+            } finally {
+                progress.dismiss()
+            }
+        }
+    }
+
+    private fun commitVersions(next: CompactionVersions.State) {
+        val prefs = preferences ?: return
+        if (!stillCurrent(versionState)) {
+            Toast.makeText(this, R.string.label_sorry_action_failed, Toast.LENGTH_LONG).show()
+            return
+        }
         val chosen = next.active ?: return
         val lock = maxOf(prefs.getCompactionRegenerationLockBoundary(), CompactionVersions.furthestCount(next))
         if (!prefs.commitCompactionVersionSwitch(chosen.text, chosen.count, CompactionVersions.toJson(next), lock)) {
@@ -870,6 +988,9 @@ class ConversationSummaryActivity : FragmentActivity(), ConversationPreviewSheet
 
         private const val MENU_USE_VERSION = 1
         private const val MENU_REDO_VERSION = 2
+        private const val MENU_REFINE = 3
+        private const val MENU_RETRY = 4
+        private const val MENU_DELETE = 5
         private const val STATE_DRAFT = "state_condensed_draft"
 
         /** [sectionId], when given, is scrolled to, flagged, and highlighted. */

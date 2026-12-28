@@ -98,7 +98,7 @@ class SummarizerPromptSetsTest {
         val renamed = SummarizerPromptSets.builtIns(Kind.SUMMARY).map { it.copy(name = "Renamed", text = "Edited.") }
         val normalized = SummarizerPromptSets.normalize(Kind.SUMMARY, renamed)
         assertEquals(listOf(SummarizerPrompts.STORYTELLER_NAME, SummarizerPrompts.REPORTER_NAME), normalized.map { it.name })
-        assertEquals(listOf("Edited.", "Edited."), normalized.map { it.text })
+        assertEquals(SummarizerPromptSets.builtIns(Kind.SUMMARY).map { it.text }, normalized.map { it.text })
         assertEquals(SummarizerPrompts.STORYTELLER, SummarizerPromptSets.originalText(Kind.COMPACTION, SummarizerPromptSets.STORYTELLER_ID))
         assertEquals(SummarizerPrompts.IMAGE_SUMMARY, SummarizerPromptSets.originalText(Kind.IMAGE, SummarizerPromptSets.IMAGE_SUMMARY_ID))
         assertEquals(null, SummarizerPromptSets.originalText(Kind.SUMMARY, "legacy_slot_2"))
@@ -115,7 +115,7 @@ class SummarizerPromptSetsTest {
         val saved = listOf(shipped[0].copy(text = "My outline rules."))
         val normalized = SummarizerPromptSets.normalize(Kind.CHAT_OUTLINE, saved)
         assertEquals(listOf(SummarizerPromptSets.CHAT_OUTLINE_ID, SummarizerPromptSets.NOTES_OUTLINE_ID), normalized.map { it.id })
-        assertEquals("My outline rules.", SummarizerPromptSets.activeTextOf(Kind.CHAT_OUTLINE, normalized))
+        assertEquals(SummarizerPrompts.CHAT_OUTLINE, SummarizerPromptSets.activeTextOf(Kind.CHAT_OUTLINE, normalized))
         assertTrue(SummarizerPromptSets.isBuiltIn(Kind.CHAT_OUTLINE, SummarizerPromptSets.NOTES_OUTLINE_ID))
     }
 
@@ -128,11 +128,11 @@ class SummarizerPromptSetsTest {
         )
         val normalized = SummarizerPromptSets.normalize(Kind.CHAT_OUTLINE, saved)
         assertEquals(listOf(SummarizerPrompts.CHAT_OUTLINE, SummarizerPrompts.NOTES_OUTLINE), normalized.map { it.text })
-        // A prompt the user changed is kept as written.
+        // Edits under a shipped ID follow the current shipped prompt.
         val edited = SummarizerPromptSets.normalize(
             Kind.CHAT_OUTLINE, listOf(shipped[0].copy(text = SummarizerPrompts.PRIOR_CHAT_OUTLINE + " Mine."))
         )
-        assertEquals(SummarizerPrompts.PRIOR_CHAT_OUTLINE + " Mine.", edited[0].text)
+        assertEquals(SummarizerPrompts.CHAT_OUTLINE, edited[0].text)
     }
 
     @Test
@@ -183,8 +183,8 @@ class SummarizerPromptSetsTest {
                 SummarizerPrompts.PRIOR_SECTION_STORYTELLER.replace(" Preserve the information needed for conversation continuity.", " Stay under {length} words.")
                 else SummarizerPrompts.PRIOR_STORYTELLER.replace("Write in clear, compact prose, preserving the information needed for conversation continuity.", "Write in clear, compact prose under {length} words."))
             assertEquals(builtIn.text, SummarizerPromptSets.normalize(kind, listOf(old)).first().text)
-            val custom = builtIn.copy(text = "Preserve all names and exact quotations.")
-            assertEquals(custom.text, SummarizerPromptSets.normalize(kind, listOf(custom)).first().text)
+            val custom = builtIn.copy(id = "duplicate", text = "Preserve all names and exact quotations.")
+            assertEquals(custom.text, SummarizerPromptSets.normalize(kind, listOf(custom)).single { it.id == custom.id }.text)
         }
     }
 
@@ -209,4 +209,27 @@ class SummarizerPromptSetsTest {
         assertEquals(SummarizerPrompts.REPORTER, copied[1].text)
     }
 
+
+    @Test fun builtInsStayCurrentAndCopiesStayIndependentInEveryCollection() {
+        for (kind in Kind.entries) {
+            val shipped = SummarizerPromptSets.builtIns(kind)
+            val copies = (1..30).map { shipped.first().copy(id = "copy$it", text = "mine$it", isDefault = false) }
+            val normalized = SummarizerPromptSets.normalize(kind, shipped.map { it.copy(text = "old") } + copies)
+            assertEquals(shipped + copies, normalized)
+        }
+    }
+
+    @Test fun customDraftSurvivesSelectionButClearsOnTrashOrNewSession() {
+        val session = SummarizerPromptSession
+        session.editDraft("a", "draft")
+        session.choose("a", Kind.REFINING, "saved")
+        assertEquals("draft", session.draft("a"))
+        assertEquals("", session.draft("b"))
+        session.editDraft("a", "")
+        assertEquals("", session.draft("a"))
+        session.editDraft("a", "another")
+        session.reset("a")
+        assertEquals("", session.draft("a"))
+        assertEquals(null, session.chosenId("a", Kind.REFINING))
+    }
 }

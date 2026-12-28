@@ -57,12 +57,22 @@ class SummarizerRoutingWiringTest {
         assertTrue(controller.contains("ProviderRoutingResolver.resolve"))
         assertTrue(controller.contains("ProviderRoutingSerializer.augmentBody"))
         // Image summaries, backup titles and Chat Outline tag suggestions all
-        // carry dedicated routing and request-local response evidence. Sections
-        // and compaction do likewise, all through the one request helper that
+        // carry dedicated routing and request-local response evidence. Sections,
+        // refinements and compaction do likewise, all through the one request helper that
         // builds the client.
         fun calls(text: String) = Regex(Regex.escape(text)).findAll(controller).count()
         assertEquals(3, calls("routingResolution.providerJson, UsageFunction."))
-        assertEquals(2, calls("runtime.providerJson, UsageFunction."))
+        // Check each route independently so one path cannot cover up a missing one.
+        fun assertRoute(method: String, usage: String) {
+            val start = controller.indexOf("suspend fun $method(")
+            assertTrue("Missing $method", start >= 0)
+            val body = controller.substring(start).substringBefore("\n    }")
+            assertTrue("$method must pass the resolved provider",
+                body.contains("runtime.providerJson, UsageFunction.$usage"))
+        }
+        assertRoute("requestSection", "SUMMARIZING")
+        assertRoute("refineSummary", "COMPACTING")
+        assertRoute("foldRequest", "COMPACTING")
         assertEquals(1, calls("buildClient(endpoint, providerJson, evidence, attempt, onProgress)"))
     }
 

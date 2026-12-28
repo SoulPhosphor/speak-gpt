@@ -1002,7 +1002,7 @@ class SummarizerController(
         // Redo applies only to the newest version while it is the one in use.
         val redone = if (redoNewest) {
             priorVersions.versions.lastOrNull()?.takeIf {
-                priorVersions.activeIndex == priorVersions.versions.lastIndex && it.count == target
+                CompactionVersions.canRedo(priorVersions, priorVersions.activeIndex) && it.count == target
             } ?: return false
         } else null
         val operationStartFolded = when {
@@ -1387,6 +1387,51 @@ class SummarizerController(
             return null
         }
         return text
+    }
+
+    /** Only the selected version and instruction go to the summary model. */
+    internal suspend fun refineSummary(prefs: Preferences, instruction: String, source: String): String? {
+        if (source.isBlank() || instruction.isBlank()) return null
+        val runtime = resolveFoldRuntime(prefs, SummarizerPromptSets.Kind.REFINING, instruction) ?: return null
+        val evidence = SummarizerDiagnostics.RequestEvidence()
+        val body = "$instruction\n\nSummary to refine:\n$source"
+        val privateValues = listOf(body, instruction, source, runtime.endpoint.apiKey)
+        fun logFailure(owner: SummarizerDiagnostics.Owner, error: Throwable?) {
+            recordOneShotFailure(
+                prefs, owner, error, evidence, runtime.endpoint, runtime.model,
+                runtime.requestedProvider, privateValues, functionName(OperationKind.COMPACTING)
+            )
+        }
+        val result = try {
+            withContext(Dispatchers.IO) {
+                summarizerCompletion(
+                    prefs, runtime.endpoint, runtime.model, runtime.requestedProvider,
+                    runtime.providerJson, UsageFunction.COMPACTING, evidence,
+                    listOf(ChatMessage(role = ChatRole.User, content = body))
+                ).trim()
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            val classified = GenerationErrorClassifier.classify(e, evidence.snapshot())
+            val owner = SummarizerDiagnostics.owner(e, classified, evidence)
+            logFailure(owner, e)
+            recordFailure(
+                prefs, SummarizerErrorClassifier.categorize(classified), runtime.endpoint.label,
+                runtime.model, classified.httpStatus, SummarizerErrorDetail.readable(e),
+                failureOwner = owner, providerEvidence = evidence.snapshot(),
+                privateValues = privateValues + evidence.privateResponseValues(), diagnosticRecorded = true
+            )
+            return null
+        }
+        if (result.isBlank()) {
+            logFailure(SummarizerDiagnostics.Owner.EXTERNAL, null)
+            recordFailure(prefs, SummarizerErrorCategory.RESPONSE_UNREADABLE,
+                runtime.endpoint.label, runtime.model, evidence.status, null,
+                failureOwner = SummarizerDiagnostics.Owner.EXTERNAL, diagnosticRecorded = true)
+            return null
+        }
+        return result
     }
 
     /** Resolve the configured Summary Model, routing, and the [promptKind]

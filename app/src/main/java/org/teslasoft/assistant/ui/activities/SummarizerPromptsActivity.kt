@@ -82,7 +82,7 @@ class SummarizerPromptsActivity : SettingsPageActivity() {
         ScreenChrome.fitSystemBarsAndKeyboard(findViewById(R.id.root), actionBar, findViewById(R.id.scroll))
 
         // Built-in prompts of whichever collection is open keep their names,
-        // cannot be deleted, and can always return to their shipped text.
+        // are read-only, and can be duplicated for editing.
         editor = PromptVariantEditor(
             this,
             findViewById(R.id.prompt_variant_editor),
@@ -141,6 +141,7 @@ class SummarizerPromptsActivity : SettingsPageActivity() {
         when (kind) {
             SummarizerPromptSets.Kind.SUMMARY -> R.string.summarizer_prompts_option_summary
             SummarizerPromptSets.Kind.COMPACTION -> R.string.summarizer_prompts_option_compaction
+            SummarizerPromptSets.Kind.REFINING -> R.string.summarizer_prompts_option_refining
             SummarizerPromptSets.Kind.IMAGE -> R.string.summarizer_prompts_option_image
             SummarizerPromptSets.Kind.CHAT_OUTLINE -> R.string.summarizer_prompts_option_chat_outline
         }
@@ -150,6 +151,7 @@ class SummarizerPromptsActivity : SettingsPageActivity() {
         when (kind) {
             SummarizerPromptSets.Kind.SUMMARY -> R.string.summarizer_prompts_summary_intro
             SummarizerPromptSets.Kind.COMPACTION -> R.string.summarizer_prompts_compaction_intro
+            SummarizerPromptSets.Kind.REFINING -> R.string.summarizer_prompts_refining_intro
             SummarizerPromptSets.Kind.IMAGE -> R.string.summarizer_prompts_image_intro
             SummarizerPromptSets.Kind.CHAT_OUTLINE -> R.string.summarizer_prompts_chat_outline_intro
         }

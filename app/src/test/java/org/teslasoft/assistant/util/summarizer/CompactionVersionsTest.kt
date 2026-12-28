@@ -104,4 +104,57 @@ class CompactionVersionsTest {
         assertEquals(state, CompactionVersions.fromJson(CompactionVersions.toJson(state)))
         assertEquals(CompactionVersions.EMPTY, CompactionVersions.fromJson("not json"))
     }
+
+    @Test fun twoRefinementsProtectHistoryAndKeepExactRedoInput() {
+        var state = CompactionVersions.EMPTY
+        repeat(4) { state = CompactionVersions.afterCompaction(state, v(it + 1, "core$it")) }
+        state = CompactionVersions.refined(state, 3, false, "first")
+        state = CompactionVersions.refined(state, 4, false, "second")
+        assertEquals(5, state.activeIndex)
+        assertFalse(CompactionVersions.canRefine(state, 5))
+        assertFalse(CompactionVersions.canRedo(state, 5))
+        assertEquals("core3", state.versions[3].text)
+        assertEquals(state, CompactionVersions.fromJson(CompactionVersions.toJson(state)))
+        state = CompactionVersions.deleteRefinement(state, 4)
+        assertEquals("first", state.active?.baseText)
+        state = CompactionVersions.refined(state, 4, true, "retry")
+        assertEquals("retry", state.active?.text)
+        state = CompactionVersions.deleteRefinement(state, 4)
+        assertEquals("core3", state.active?.text)
+        assertEquals(4, state.versions.size)
+    }
+
+    @Test fun siblingsAndCoreSurviveSwitchesUntilTheirGroupExpires() {
+        var state = CompactionVersions.afterCompaction(CompactionVersions.EMPTY, v(5, "core"))
+        state = CompactionVersions.refined(state, 0, false, "a")
+        state = CompactionVersions.refined(state, 0, false, "b")
+        assertEquals("core", state.active?.baseText)
+        state = CompactionVersions.use(state, 1)
+        repeat(3) { state = CompactionVersions.afterCompaction(state, v(6 + it, "new")) }
+        assertEquals(6, state.versions.size)
+        state = CompactionVersions.afterCompaction(state, v(9, "last"))
+        assertEquals(listOf(6, 7, 8, 9), state.versions.map { it.count })
+    }
+
+    @Test fun retryCannotRewindHistoryAndEraseNewerCompactions() {
+        var state = CompactionVersions.EMPTY
+        for (count in 100..400 step 100) {
+            state = CompactionVersions.afterCompaction(state, v(count, "core$count"))
+            state = CompactionVersions.refined(state, state.activeIndex, false, "refined$count")
+        }
+        assertFalse(CompactionVersions.canRetry(state, 1))
+        assertTrue(runCatching { CompactionVersions.refined(state, 1, true, "bad") }.exceptionOrNull() is IllegalArgumentException)
+        assertTrue(CompactionVersions.canRetry(state, 7))
+        state = CompactionVersions.afterCompaction(state, v(500, "next"))
+        assertEquals(listOf(200, 300, 400, 500), state.versions.filter { it.slot == 0 }.map { it.count })
+    }
+
+    @Test fun orphanRefinementFallsBackToSavedCore() {
+        val orphan = v(40, "orphan").copy(slot = 1)
+        val json = CompactionVersions.toJson(CompactionVersions.State(listOf(orphan), 0))
+        val state = CompactionVersions.current(json, "saved", 40)
+        assertEquals(0, state.active?.slot)
+        assertEquals("saved", state.active?.text)
+        assertFalse(CompactionVersions.canRetry(state, 0))
+    }
 }

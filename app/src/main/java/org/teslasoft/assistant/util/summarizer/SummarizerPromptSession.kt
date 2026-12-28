@@ -19,7 +19,18 @@ object SummarizerPromptSession {
 
     private val choices = ConcurrentHashMap<String, ConcurrentHashMap<SummarizerPromptSets.Kind, String>>()
 
+    private val drafts = ConcurrentHashMap<String, String>()
+    const val CUSTOM = "session_custom"
+
+    fun draft(chatId: String): String = drafts[chatId].orEmpty()
+
+    fun editDraft(chatId: String, text: String) {
+        if (text.isBlank()) drafts.remove(chatId) else drafts[chatId] = text
+        choose(chatId, SummarizerPromptSets.Kind.REFINING, CUSTOM)
+    }
+
     fun reset(chatId: String) {
+        drafts.remove(chatId)
         choices.remove(chatId)
     }
 

@@ -20,7 +20,7 @@ import org.teslasoft.assistant.preferences.Preferences
 import org.teslasoft.assistant.preferences.dto.CompanionPromptVariant
 
 /**
- * The three Summarizer prompt collections edited on the Summarizer Prompts
+ * The Summarizer prompt collections edited on the Summarizer Prompts
  * screen (owner ruling, Oct 3 2026). Each collection is a list of named
  * prompts in the same shape as a companion's prompt variants; the one marked
  * default is the prompt in use. Built-in prompts ship with every collection
@@ -36,6 +36,7 @@ object SummarizerPromptSets {
     enum class Kind(val storageKey: String) {
         SUMMARY("summary"),
         COMPACTION("compaction"),
+        REFINING("refining"),
         IMAGE("image"),
         CHAT_OUTLINE("chat_outline")
     }
@@ -77,6 +78,10 @@ object SummarizerPromptSets {
                 isDefault = false
             )
         )
+        Kind.REFINING -> listOf(
+            CompanionPromptVariant("builtin_condense", "Condense and Consolidate", RefiningPrompts.CONDENSE, true),
+            CompanionPromptVariant("builtin_continuity", "Continuity Outline", RefiningPrompts.OUTLINE, false)
+        )
         Kind.IMAGE -> listOf(
             CompanionPromptVariant(
                 id = IMAGE_SUMMARY_ID,
@@ -103,41 +108,6 @@ object SummarizerPromptSets {
 
     fun isBuiltIn(kind: Kind, id: String): Boolean = builtIns(kind).any { it.id == id }
 
-    /** Recognizes untouched shipped prompts saved before length limits were removed. */
-    private fun priorBuiltInTexts(id: String): Set<String> = when (id) {
-        STORYTELLER_ID -> setOf(
-            SummarizerPrompts.STORYTELLER,
-            SummarizerPrompts.SECTION_STORYTELLER,
-            SummarizerPrompts.PRIOR_STORYTELLER,
-            SummarizerPrompts.PRIOR_SECTION_STORYTELLER,
-            SummarizerPrompts.PRIOR_STORYTELLER.replace(
-                "Write in clear, compact prose, preserving the information needed for conversation continuity.",
-                "Write in clear, compact prose under {length} words."
-            ),
-            SummarizerPrompts.PRIOR_SECTION_STORYTELLER.replace(
-                " Preserve the information needed for conversation continuity.",
-                " Stay under {length} words."
-            )
-        )
-        REPORTER_ID -> setOf(
-            SummarizerPrompts.REPORTER,
-            SummarizerPrompts.SECTION_REPORTER,
-            SummarizerPrompts.PRIOR_REPORTER,
-            SummarizerPrompts.PRIOR_SECTION_REPORTER,
-            SummarizerPrompts.PRIOR_REPORTER.replace(
-                "Preserve the information needed for conversation continuity without repetition.",
-                "Keep the complete list under {length} words."
-            ),
-            SummarizerPrompts.PRIOR_SECTION_REPORTER.replace(
-                "Keep the list as short as the section allows while preserving information needed for conversation continuity.",
-                "Keep the list as short as the section allows, and under {length} words."
-            )
-        )
-        CHAT_OUTLINE_ID -> setOf(SummarizerPrompts.PRIOR_CHAT_OUTLINE)
-        NOTES_OUTLINE_ID -> setOf(SummarizerPrompts.PRIOR_NOTES_OUTLINE)
-        else -> emptySet()
-    }
-
     /** A built-in prompt's shipped text, or null for the user's own prompts. */
     fun originalText(kind: Kind, id: String): String? = builtIns(kind).firstOrNull { it.id == id }?.text
 
@@ -154,7 +124,7 @@ object SummarizerPromptSets {
                     savedSummary.ifEmpty { legacySlots(prefs) }
                 }
                 Kind.IMAGE -> fromLegacyImagePrompt(prefs.getImageSummaryPrompt())
-                Kind.CHAT_OUTLINE -> builtIns(Kind.CHAT_OUTLINE)
+                Kind.REFINING, Kind.CHAT_OUTLINE -> builtIns(kind)
             }
         }
         return normalize(kind, base)
@@ -225,10 +195,7 @@ object SummarizerPromptSets {
                 result.add(index.coerceAtMost(result.size), builtIn.copy(isDefault = false))
             } else {
                 existing.name = builtIn.name
-                // Update only untouched shipped text; user-authored prompts stay intact.
-                if (kind != Kind.IMAGE && existing.text in priorBuiltInTexts(builtIn.id)) {
-                    existing.text = builtIn.text
-                }
+                existing.text = builtIn.text
             }
         }
         val defaultIndex = result.indexOfFirst { it.isDefault }.takeIf { it >= 0 } ?: 0
