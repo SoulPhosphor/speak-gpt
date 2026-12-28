@@ -12,8 +12,13 @@ import org.teslasoft.assistant.preferences.chatstore.ChatSources
 import org.teslasoft.assistant.preferences.chatstore.ChatStorageAuthority
 
 /** The preflight owns scratch databases until it hands them to the transaction.
- * Only encrypted preference archives are needed after stage(), including on restart. */
+ * Restart uses the participant's sealed rollback files. */
 internal class LegacyRestorePlans(private val context: Context) : Closeable {
+    var capturedAuthority: ChatStorageAuthority.Authority? = null
+        private set
+    var capturedToken: String? = null
+        private set
+
     private val stages = mutableListOf<ChatDatabaseRestoreStage.Prepared>()
 
     fun read(file: File): PortableChatRestorePlan.Plan {
@@ -40,16 +45,22 @@ internal class LegacyRestorePlans(private val context: Context) : Closeable {
         /** Verification passes need only the exact v3 byte digest, not another
          * SQLCipher stage or a string containing all documents and settings. */
         fun capture(context: Context, root: File, owner: LegacyRestorePlans?): Pair<PortableChatRestorePlan.Plan?, String> {
-            // The unified participant still installs and rolls back preference archives.
-            check(ChatStorageAuthority.current(context) == ChatStorageAuthority.Authority.LEGACY)
+            val authority = ChatStorageAuthority.current(context)
+            check(authority != ChatStorageAuthority.Authority.UNREADABLE)
             fun write(target: OutputStream): String {
                 val digest = MessageDigest.getInstance("SHA-256")
+                var prefix = ""
                 DigestOutputStream(target, digest).bufferedWriter().use { writer ->
                     check(ChatSources.authoritative(context) { storage ->
+                        check(ChatStorageAuthority.current(context) == authority)
+                        if (authority == ChatStorageAuthority.Authority.DATABASE) {
+                            val receipt = storage.receiptSource
+                            prefix = "db:${checkNotNull(receipt.storeId)}:${checkNotNull(receipt.generation)}:"
+                        }
                         ChatsArtifactWriter.write(context, storage.source, writer)
                     } is ChatsArtifactWriter.Result.Ok)
                 }
-                return digest.digest().joinToString("") { "%02x".format(it) }
+                return prefix + digest.digest().joinToString("") { "%02x".format(it) }
             }
             if (owner == null) return null to write(object : OutputStream() {
                 override fun write(value: Int) = Unit
@@ -67,7 +78,10 @@ internal class LegacyRestorePlans(private val context: Context) : Closeable {
                         }
                         check(context.filesDir.usableSpace > first.channel.size())
                         val reads = listOf(first, second).iterator()
-                        return owner.stage { reads.next() } to digest
+                        val plan = owner.stage { reads.next() }
+                        owner.capturedAuthority = authority
+                        owner.capturedToken = digest
+                        return plan to digest
                     }
                 }
             } finally { file.delete() }

@@ -264,6 +264,21 @@ class LargeChatBackupInstrumentedTest {
     }
 
     @Test
+    fun unifiedDatabaseRestartRestoresSettingsAndPdfTree() {
+        ChatDatabaseRecoveryChecks(context).unifiedRollback()
+    }
+
+    @Test
+    fun unifiedDatabaseLaterFailureAndKeepBoth() {
+        ChatDatabaseRecoveryChecks(context).unifiedMerge()
+    }
+
+    @Test
+    fun unifiedDatabasePreservesConcurrentEditAndRefusesUnavailableSources() {
+        ChatDatabaseRecoveryChecks(context).unifiedRefusals()
+    }
+
+    @Test
     fun databaseChatLifecyclePreservesIdentityAndAttachments() {
         ChatDatabaseRecoveryChecks(context).lifecycle()
     }

@@ -6,6 +6,7 @@
 package org.teslasoft.assistant.preferences.backup.portable
 
 import android.content.Context
+import org.teslasoft.assistant.preferences.chatstore.ChatStorageAuthority
 import java.io.File
 import org.teslasoft.assistant.preferences.backup.ChatRestoreManager
 import org.teslasoft.assistant.preferences.backup.DurableRecoveryFileOps
@@ -33,6 +34,8 @@ class ChatRestoreParticipant internal constructor(
     }
 
     private val app = context.applicationContext
+    private val database = UnifiedChatDatabase(app, stagingRoot)
+    private var databaseTarget = false
     private var prepared: PortableChatRestoreCoordinator.Prepared? = null
 
     var mergeReport: ChatMergePlanner.Report? = null
@@ -134,7 +137,13 @@ class ChatRestoreParticipant internal constructor(
             val current = precomputedCurrent ?: checkNotNull(captured)
             val currentArchive = File(stagingRoot, CURRENT_ARCHIVE)
             val desiredArchive = File(stagingRoot, DESIRED_ARCHIVE)
-            if (!ConvertedChatRecoveryArchive.snapshot(app, current, currentArchive) || !currentArchive.isFile) {
+            val authority = ChatStorageAuthority.current(app)
+            check(authority != ChatStorageAuthority.Authority.UNREADABLE)
+            check(authority == (stages?.capturedAuthority ?: ChatStorageAuthority.Authority.LEGACY))
+            databaseTarget = authority == ChatStorageAuthority.Authority.DATABASE
+            if (databaseTarget) {
+                database.stage(current, desired, checkNotNull(stages?.capturedToken))
+            } else if (!ConvertedChatRecoveryArchive.snapshot(app, current, currentArchive) || !currentArchive.isFile) {
                 return note.fail("staged_write_failed: $CURRENT_ARCHIVE")
             }
             if (!stagePdfTree(current, File(stagingRoot, CURRENT_PDFS), emptyMap())) {
@@ -150,7 +159,7 @@ class ChatRestoreParticipant internal constructor(
                 return note.fail("staged_write_failed: $DESIRED_PDFS")
             }
             LegacyRestoreAssets.seal(File(stagingRoot, DESIRED_PDFS))
-            if (!ConvertedChatRecoveryArchive.write(app, desired.plan, desiredArchive) || !desiredArchive.isFile) {
+            if (!databaseTarget && (!ConvertedChatRecoveryArchive.write(app, desired.plan, desiredArchive) || !desiredArchive.isFile)) {
                 return note.fail("staged_write_failed: $DESIRED_ARCHIVE")
             }
             // If the outer journal records "started" but publication never
@@ -172,6 +181,17 @@ class ChatRestoreParticipant internal constructor(
             !ResponseGroupAttachmentBackup.installImages(app, images)) {
             return note.fail("snapshot_image_install_failed")
         }
+        if (databaseTarget) return try {
+            val pdfs = File(stagingRoot, DESIRED_PDFS)
+            database.publish {
+                LegacyRestoreAssets.verify(pdfs)
+                LegacyRestoreAssets.verifyOriginals(app, File(stagingRoot, CURRENT_PDFS))
+            }
+            check(LegacyRestoreAssets.install(app, pdfs))
+            true
+        } catch (e: Exception) {
+            note.unexpected(e)
+        } finally { database.discard() }
         return restore(File(stagingRoot, DESIRED_ARCHIVE), File(stagingRoot, DESIRED_PDFS))
     }
 
@@ -181,6 +201,15 @@ class ChatRestoreParticipant internal constructor(
             ChatRestoreManager.resumeIfPending(app)
             return !ChatRestoreManager.hasPendingRecovery(app)
         }
+        // A fresh participant has no in-memory plan. Never reinterpret a
+        // database rollback as a preference archive after an authority change.
+        if (File(stagingRoot, "original.db").exists()) return try {
+            val pdfs = File(stagingRoot, CURRENT_PDFS)
+            LegacyRestoreAssets.verify(pdfs)
+            database.rollback()
+            check(LegacyRestoreAssets.install(app, pdfs))
+            true
+        } catch (e: Exception) { note.unexpected(e) }
         // Also handles pre-B3 transactions, which have no untouched marker.
         val current = File(stagingRoot, CURRENT_ARCHIVE)
         return restore(if (current.exists()) current else File(stagingRoot, OLD_ARCHIVE),
@@ -189,6 +218,7 @@ class ChatRestoreParticipant internal constructor(
 
     override fun cleanup() {
         releaseStages()
+        database.discard()
         stagingRoot.deleteRecursively()
     }
 

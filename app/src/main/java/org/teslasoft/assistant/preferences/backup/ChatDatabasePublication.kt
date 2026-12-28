@@ -40,7 +40,14 @@ internal object ChatDatabasePublication {
         val settings = ChatStore.open(context, key.copyOf(), ChatStore.CloseOnCorruption, settingsFile.name)
         try {
             check(settings.integrityOk())
-            for (id in ids) {
+            // Outer rollback also reverses settings written for incoming-only IDs.
+            // Those IDs must never become visible chats or enter the search index.
+            val targets = LinkedHashSet(ids)
+            settings.getMeta("rollbackIds")?.let { encoded ->
+                val extra = org.json.JSONArray(encoded)
+                for (i in 0 until extra.length()) targets.add(extra.getString(i))
+            }
+            for (id in targets) {
                 val values = checkNotNull(TypedValueCodec.decodeMap(checkNotNull(settings.getMeta("settings.$id"))))
                 check("api_key" !in values)
                 val current = currentSettings(context, id)
