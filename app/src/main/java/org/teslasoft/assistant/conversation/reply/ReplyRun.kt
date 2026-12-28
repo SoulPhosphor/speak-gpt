@@ -47,6 +47,7 @@ import org.teslasoft.assistant.imagegen.ToolCapabilityScope
 import org.teslasoft.assistant.imagegen.ToolCapability
 import org.teslasoft.assistant.preferences.PersonaPreferences
 import org.teslasoft.assistant.preferences.ApiEndpointPreferences
+import org.teslasoft.assistant.util.RequestCapacity
 import org.teslasoft.assistant.util.chatMessage
 import org.teslasoft.assistant.util.providerDetailBlock
 import org.teslasoft.assistant.util.providerLimitMessage
@@ -268,7 +269,7 @@ internal class ReplyRun(
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (error: Exception) {
-                logDocumentFailure(app, "continuation", error)
+                logDocumentFailure(app, documentStage("continuation"), error)
                 throw error
             } finally {
                 clearDocuments()
@@ -328,13 +329,19 @@ internal class ReplyRun(
         }
     }
 
+    // Keep the last requested operations across the assembler reset for a follow-up.
+    // Never log model-supplied names outside the known schema, arguments or results.
+    private var documentOperations = "none"
+
+    private fun documentStage(stage: String) = "$stage operations=$documentOperations"
+
     private fun documentFailure(stage: String, error: Exception? = null) {
-        logDocumentFailure(app, stage, error)
+        logDocumentFailure(app, documentStage(stage), error)
         documentStatus(R.string.doc_interrupted, failure = true)
     }
 
     private fun documentOutputLimit(stage: String, maxTokens: Int?) {
-        logDocumentFailure(app, stage)
+        logDocumentFailure(app, documentStage(stage))
         if (maxTokens != null && maxTokens > 0) {
             documentStatus(R.string.doc_output_limit, arg = maxTokens, failure = true)
         } else {
@@ -363,6 +370,11 @@ internal class ReplyRun(
         var lastContinuationFinish: String? = null
         while (documentActive()) {
             val calls = toolCalls.assembled()
+            if (calls.isNotEmpty()) {
+                documentOperations = calls.groupingBy {
+                    if (it.name in DocumentTools.names) it.name else "unknown"
+                }.eachCount().entries.joinToString(",") { (name, count) -> "$name($count)" }
+            }
             val effectiveFinish = typedFinish?.trim()?.lowercase()?.ifBlank { null } ?: lastContinuationFinish
             val hitOutputLimit = effectiveFinish in setOf("length", "max_tokens")
             if (calls.none { it.name in DocumentTools.names }) {
@@ -399,13 +411,14 @@ internal class ReplyRun(
               catch (_: CreationDeclined) {
                   toolCalls = StreamedToolCallAssembler()
                   return
-              } catch (_: org.teslasoft.assistant.preferences.documents.DocumentLimitReached) {
+              } catch (error: org.teslasoft.assistant.preferences.documents.DocumentLimitReached) {
+                  logDocumentFailure(app, documentStage("document limit"), error)
                   return documentStatus(R.string.document_limit, failure = true)
               } catch (error: DocumentAlignmentConflict) {
-                  logDocumentFailure(app, "${calls.joinToString { it.name }} / ${turn.stage}", error)
+                  logDocumentFailure(app, documentStage(turn.stage), error)
                   return documentStatus(R.string.doc_alignment_conflict, failure = true)
               } catch (error: Exception) {
-                  return documentFailure("${calls.joinToString { it.name }} / ${turn.stage}", error)
+                  return documentFailure(turn.stage, error)
               }
             if (!documentActive()) throw CancellationException("Reply ended")
             if (results == null) {
@@ -505,18 +518,23 @@ internal class ReplyRun(
                     }
                 }
             }
-            val continuationFits = withContext(Dispatchers.Default) {
+            val capacityFailure = withContext(Dispatchers.Default) {
                 val payload = LiveConversationRecall.payload(request, LiveConversationRecall.nativeDocuments(documentPdfs))
-                val canAssemble = org.teslasoft.assistant.util.RequestCapacity.canAssemble(
-                    org.teslasoft.assistant.util.RequestCapacity.measure(payload),
-                    org.teslasoft.assistant.util.RequestHeapState.current()
-                )
-                val approxInput = (org.teslasoft.assistant.util.RequestCapacity.approximateInputTokens(payload)
+                val approxInput = (RequestCapacity.approximateInputTokens(payload)
                     as org.teslasoft.assistant.util.TokenMeasurement.Approximate).value.toLong()
-                canAssemble && (contextWindow == null || approxInput < contextWindow.toLong())
+                if (contextWindow != null && approxInput >= contextWindow.toLong()) {
+                    return@withContext "cause=context estimatedInputTokens=$approxInput contextTokens=$contextWindow"
+                }
+                val measurement = RequestCapacity.measure(payload)
+                RequestCapacity.heapFailureAfterRecheck(measurement)?.let { failure ->
+                    val heap = failure.rechecked
+                    "cause=heap usedBeforeKiB=${failure.initial.heapUsed / 1024} usedAfterKiB=${heap.heapUsed / 1024} " +
+                        "limitKiB=${heap.heapLimit / 1024} remainingKiB=${(heap.heapLimit - heap.heapUsed) / 1024} " +
+                        "estimatedExtraKiB=${RequestCapacity.estimatedAdditionalMemory(measurement) / 1024}"
+                }
             }
-            if (!continuationFits) {
-                logDocumentFailure(app, "continuation capacity exceeded")
+            if (capacityFailure != null) {
+                logDocumentFailure(app, documentStage("continuation capacity exceeded") + " $capacityFailure")
                 return documentStatus(R.string.doc_context_limit, failure = true)
             }
             val nextObserved = CompletableDeferred<Unit>()

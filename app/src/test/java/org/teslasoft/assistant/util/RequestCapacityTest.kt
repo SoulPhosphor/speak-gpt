@@ -111,29 +111,48 @@ class RequestCapacityTest {
     }
 
     @Test
-    fun `request heap rule includes both character copies bytes overhead and reserve`() {
-        val measurement = SerializedRequestMeasurement(
-            requestCharacters = 2L * 1024L * 1024L,
-            serializedUtf8Bytes = 2L * 1024L * 1024L
+    fun `request fits up to remaining heap including copies bytes and overhead`() {
+        val mib = 1024L * 1024L
+        val measurement = SerializedRequestMeasurement(2 * mib, 2 * mib)
+        assertEquals(11 * mib, RequestCapacity.estimatedAdditionalMemory(measurement))
+        val exact = RequestHeapState(heapLimit = 64 * mib, heapUsed = 53 * mib)
+        assertTrue(RequestCapacity.canAssemble(measurement, exact))
+        assertFalse(RequestCapacity.canAssemble(measurement, exact.copy(heapUsed = exact.heapUsed + 1)))
+    }
+
+    @Test
+    fun `small document requests fit above the former percentage cutoff`() {
+        val mib = 1024L * 1024L
+        val measurement = RequestCapacity.measure(
+            payload("First 📄\n\nSecond 🦊").copy(maximumResponseTokens = 150_000)
         )
-        assertTrue(
-            RequestCapacity.canAssemble(
+        for (used in listOf(176L, 192L, 195L, 212L)) {
+            assertTrue(RequestCapacity.canAssemble(measurement, RequestHeapState(256 * mib, used * mib)))
+        }
+    }
+
+    @Test
+    fun `document continuation rechecks only a failed heap sample`() {
+        val mib = 1024L * 1024L
+        val measurement = SerializedRequestMeasurement(2 * mib, 2 * mib)
+        val low = RequestHeapState(128 * mib, 118 * mib)
+        val enough = RequestHeapState(128 * mib, 115 * mib)
+        fun checkSamples(expected: Boolean, vararg samples: RequestHeapState) {
+            var reads = 0
+            var collections = 0
+            val failure = RequestCapacity.heapFailureAfterRecheck(
                 measurement,
-                RequestHeapState(
-                    heapLimit = 128L * 1024L * 1024L,
-                    heapUsed = 20L * 1024L * 1024L
-                )
+                sample = { samples[reads++] },
+                reclaim = { assertEquals(1, reads); collections++ }
             )
-        )
-        assertFalse(
-            RequestCapacity.canAssemble(
-                measurement,
-                RequestHeapState(
-                    heapLimit = 64L * 1024L * 1024L,
-                    heapUsed = 28L * 1024L * 1024L
-                )
-            )
-        )
+            assertEquals(expected, failure == null)
+            if (!expected) assertEquals(RequestCapacity.HeapFailure(samples.first(), samples.last()), failure)
+            assertEquals(samples.size, reads)
+            assertEquals(samples.size - 1, collections)
+        }
+        checkSamples(true, enough)
+        checkSamples(true, low, enough)
+        checkSamples(false, low.copy(heapUsed = 122 * mib), low)
     }
 
     @Test

@@ -245,12 +245,25 @@ object RequestCapacity {
         measurement: SerializedRequestMeasurement,
         heap: RequestHeapState
     ): Boolean {
-        val safetyReserve = maxOf(32L * 1024L * 1024L, heap.heapLimit / 4L)
-        val required = saturatedAdd(
-            saturatedAdd(heap.heapUsed, estimatedAdditionalMemory(measurement)),
-            safetyReserve
-        )
-        return required <= heap.heapLimit
+        // The estimate already includes copies, encoded bytes and request overhead.
+        // Compare that cost with remaining heap, without withholding a fixed share.
+        return estimatedAdditionalMemory(measurement) <= heap.heapLimit - heap.heapUsed
+    }
+
+    internal data class HeapFailure(val initial: RequestHeapState, val rechecked: RequestHeapState)
+
+    /** Off the UI thread only. As for initial sends, discard temporary allocations
+     * from the previous phase before treating a low heap sample as a hard block. */
+    internal fun heapFailureAfterRecheck(
+        measurement: SerializedRequestMeasurement,
+        sample: () -> RequestHeapState = { RequestHeapState.current() },
+        reclaim: () -> Unit = { Runtime.getRuntime().gc() }
+    ): HeapFailure? {
+        val initial = sample()
+        if (canAssemble(measurement, initial)) return null
+        reclaim()
+        val rechecked = sample()
+        return if (canAssemble(measurement, rechecked)) null else HeapFailure(initial, rechecked)
     }
 
     /**
