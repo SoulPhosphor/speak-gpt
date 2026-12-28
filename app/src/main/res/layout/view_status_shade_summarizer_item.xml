@@ -30,60 +30,81 @@
         android:id="@+id/status_shade_body"
         style="@style/Widget.App.StatusShade.Body">
 
-        <TextView
-            android:id="@+id/status_shade_chat_name"
-            style="@style/Widget.App.ProgressDialog.Model" />
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_weight="1">
+            <LinearLayout style="@style/Widget.App.StatusShade.Body">
+                <LinearLayout
+                    android:id="@+id/shade_active"
+                    style="@style/Widget.App.StatusShade.Body">
+                    <TextView
+                        android:id="@+id/status_shade_chat_name"
+                        style="@style/Widget.App.ProgressDialog.Model" />
 
-        <com.google.android.material.progressindicator.LinearProgressIndicator
-            android:id="@+id/compaction_progress"
-            style="@style/Widget.App.ProgressDialog.Bar" />
+                    <com.google.android.material.progressindicator.LinearProgressIndicator
+                        android:id="@+id/compaction_progress"
+                        style="@style/Widget.App.ProgressDialog.Bar" />
 
-        <LinearLayout style="@style/Widget.App.ProgressDialog.StatusRow">
+                    <LinearLayout style="@style/Widget.App.ProgressDialog.StatusRow">
 
-            <TextView
-                android:id="@+id/compaction_status"
-                style="@style/Widget.App.ProgressDialog.Status"
-                android:text="@string/compaction_dialog_processing" />
+                        <TextView
+                            android:id="@+id/compaction_status"
+                            style="@style/Widget.App.ProgressDialog.Status"
+                            android:text="@string/compaction_dialog_processing" />
 
-            <TextView
-                android:id="@+id/compaction_dots"
-                style="@style/Widget.App.ProgressDialog.Dots" />
-        </LinearLayout>
+                        <TextView
+                            android:id="@+id/compaction_dots"
+                            style="@style/Widget.App.ProgressDialog.Dots" />
+                    </LinearLayout>
 
-        <TextView
-            android:id="@+id/progress_dialog_context"
-            style="@style/Widget.App.ProgressDialog.Model"
-            android:text="@string/summarizer_progress_generating_tags" />
+                    <TextView
+                        android:id="@+id/progress_dialog_context"
+                        style="@style/Widget.App.ProgressDialog.Model"
+                        android:text="@string/summarizer_progress_generating_tags" />
 
-        <LinearLayout
-            android:id="@+id/progress_dialog_step_row"
-            style="@style/Widget.App.ProgressDialog.StatusRow">
+                    <LinearLayout
+                        android:id="@+id/progress_dialog_step_row"
+                        style="@style/Widget.App.ProgressDialog.StatusRow">
 
-            <TextView
-                android:id="@+id/progress_dialog_stage"
-                style="@style/Widget.App.ProgressDialog.Stage" />
+                        <TextView
+                            android:id="@+id/progress_dialog_stage"
+                            style="@style/Widget.App.ProgressDialog.Stage" />
 
-            <TextView
-                android:id="@+id/progress_dialog_step_time"
-                style="@style/Widget.App.ProgressDialog.StepTime" />
-        </LinearLayout>
+                        <TextView
+                            android:id="@+id/progress_dialog_step_time"
+                            style="@style/Widget.App.ProgressDialog.StepTime" />
+                    </LinearLayout>
 
-        <TextView
-            android:id="@+id/progress_dialog_model"
-            style="@style/Widget.App.ProgressDialog.Model" />
+                    <TextView
+                        android:id="@+id/progress_dialog_model"
+                        style="@style/Widget.App.ProgressDialog.Model" />
 
-        <TextView
-            android:id="@+id/progress_dialog_total_time"
-            style="@style/Widget.App.ProgressDialog.Model" />
+                    <TextView
+                        android:id="@+id/progress_dialog_total_time"
+                        style="@style/Widget.App.ProgressDialog.Model" />
+
+                    <LinearLayout style="@style/Widget.App.StatusShade.Actions">
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/status_shade_destructive"
+                            style="@style/Widget.App.StatusShade.ActionDestructive"
+                            android:text="@string/btn_cancel" />
+                    </LinearLayout>
+                </LinearLayout>
+                <LinearLayout
+                    android:id="@+id/shade_results"
+                    style="@style/Widget.App.StatusShade.Body" />
+            </LinearLayout>
+        </ScrollView>
 
         <LinearLayout
             android:id="@+id/status_shade_actions"
             style="@style/Widget.App.StatusShade.Actions">
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/status_shade_destructive"
-                style="@style/Widget.App.StatusShade.ActionDestructive"
-                android:text="@string/btn_cancel" />
+                android:id="@+id/shade_settings"
+                style="@style/Widget.App.StatusShade.ActionPrimary"
+                android:text="@string/title_summarizer_settings" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/status_shade_primary"

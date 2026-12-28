@@ -380,18 +380,19 @@ class ConversationSummaryActivity : FragmentActivity(), ConversationPreviewSheet
      *  only; when the run ends the newest saved text is loaded for editing. */
     private fun renderOperation(state: SummarizerController.OperationState) {
         // A Chat Outline run does not touch the summary or compacted text.
-        if (SummarizerController.kindOf(state) == SummarizerController.OperationKind.OUTLINING) return
-        val running = state as? SummarizerController.OperationState.Running
+        val work = SummarizerControllerRegistry.reviewWorkKind(chatId)
+        if (work == null && SummarizerController.kindOf(state) == SummarizerController.OperationKind.OUTLINING) return
+        val kind = work ?: (state as? SummarizerController.OperationState.Running)?.kind
         val wasLocked = locked
-        locked = running != null
+        locked = kind != null
 
         when {
-            running != null -> {
-                lastRunKind = running.kind
+            kind != null -> {
+                lastRunKind = kind
                 rowStatus?.visibility = View.VISIBLE
                 spinner?.visibility = View.VISIBLE
-                textStatus?.setText(SummarizerOperationMessages.inProgressRes(running.kind))
-                textReadOnly?.setText(SummarizerOperationMessages.readOnlyRes(running.kind))
+                textStatus?.setText(SummarizerOperationMessages.inProgressRes(kind))
+                textReadOnly?.setText(SummarizerOperationMessages.readOnlyRes(kind))
                 textReadOnly?.visibility = View.VISIBLE
             }
             state is SummarizerController.OperationState.Succeeded -> {
@@ -836,10 +837,7 @@ class ConversationSummaryActivity : FragmentActivity(), ConversationPreviewSheet
         val prefs = preferences ?: return
         prefs.setUseSummarizedConversationProjection(false)
         prefs.setSummarizerCatchUpPending(true)
-        val state = SummarizerControllerRegistry.operationState(chatId)
-        if (state is SummarizerController.OperationState.Running &&
-            state.kind == SummarizerController.OperationKind.SUMMARIZING
-        ) {
+        if (SummarizerControllerRegistry.reviewWorkKind(chatId) == SummarizerController.OperationKind.SUMMARIZING) {
             SummarizerControllerRegistry.cancel(chatId)
         }
         refreshToggle()

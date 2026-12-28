@@ -5187,14 +5187,11 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         }
     }
 
+    internal fun isChatDrawerVisible() = drawerController?.isVisible() == true
+
     internal fun activeChatId(): String = chatId
 
-    /**
-     * Compact shows its live progress and completion in the app-wide
-     * [org.teslasoft.assistant.ui.util.BackgroundStatusShade] so the user can
-     * keep chatting, open Quick Settings, or browse other screens. A compaction
-     * failure while this chat is in front still opens the detailed error box.
-     */
+    /** The chat shade owns progress and retains errors until acknowledged. */
     private fun renderCompactionDialog(
         state: org.teslasoft.assistant.util.summarizer.SummarizerController.OperationState
     ): Boolean {
@@ -5202,13 +5199,6 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             org.teslasoft.assistant.util.summarizer.SummarizerController.OperationKind.COMPACTING
         ) return false
         if (!projectionStatusVisible) summarizerOperationChip?.visibility = View.GONE
-        if (state is org.teslasoft.assistant.util.summarizer.SummarizerController.OperationState.Failed &&
-            !isFinishing && !isDestroyed &&
-            lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
-        ) {
-            summarizerController?.dismissFailedProgress()
-            showCompactionFailure(state)
-        }
         return true
     }
 
@@ -5219,45 +5209,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
     private fun showCompactionFailure(
         state: org.teslasoft.assistant.util.summarizer.SummarizerController.OperationState.Failed
     ) {
-        val (title, reason) = when (state.category) {
-            org.teslasoft.assistant.util.summarizer.SummarizerErrorCategory.MODEL_MISSING ->
-                R.string.compaction_err_model_missing_title to R.string.compaction_err_model_missing
-            org.teslasoft.assistant.util.summarizer.SummarizerErrorCategory.SERVICE_UNREACHABLE ->
-                R.string.compaction_err_unreachable_title to R.string.compaction_err_unreachable
-            org.teslasoft.assistant.util.summarizer.SummarizerErrorCategory.CONNECT_TIMEOUT ->
-                R.string.compaction_err_connect_timeout_title to R.string.compaction_err_connect_timeout
-            org.teslasoft.assistant.util.summarizer.SummarizerErrorCategory.RESPONSE_TIMEOUT ->
-                R.string.compaction_err_response_timeout_title to R.string.compaction_err_response_timeout
-            org.teslasoft.assistant.util.summarizer.SummarizerErrorCategory.ACCESS_REJECTED ->
-                R.string.compaction_err_access_rejected_title to R.string.compaction_err_access_rejected
-            org.teslasoft.assistant.util.summarizer.SummarizerErrorCategory.MODEL_UNAVAILABLE ->
-                R.string.compaction_err_model_unavailable_title to R.string.compaction_err_model_unavailable
-            org.teslasoft.assistant.util.summarizer.SummarizerErrorCategory.RATE_LIMIT ->
-                R.string.compaction_err_rate_limit_title to R.string.compaction_err_rate_limit
-            org.teslasoft.assistant.util.summarizer.SummarizerErrorCategory.QUOTA ->
-                R.string.compaction_err_quota_title to R.string.compaction_err_quota
-            org.teslasoft.assistant.util.summarizer.SummarizerErrorCategory.REQUEST_TOO_LARGE ->
-                R.string.compaction_err_too_large_title to R.string.compaction_err_too_large
-            org.teslasoft.assistant.util.summarizer.SummarizerErrorCategory.CONTENT_REJECTED ->
-                R.string.compaction_err_rejected_title to R.string.compaction_err_rejected
-            org.teslasoft.assistant.util.summarizer.SummarizerErrorCategory.SERVICE_ERROR ->
-                R.string.compaction_err_service_title to R.string.compaction_err_service
-            org.teslasoft.assistant.util.summarizer.SummarizerErrorCategory.RESPONSE_UNREADABLE ->
-                R.string.compaction_err_unreadable_title to R.string.compaction_err_unreadable
-            org.teslasoft.assistant.util.summarizer.SummarizerErrorCategory.SAVE_FAILED ->
-                R.string.compaction_err_save_title to R.string.compaction_err_save
-            // An interruption is only reported at the next start, never as a running compaction's failure.
-            org.teslasoft.assistant.util.summarizer.SummarizerErrorCategory.UNEXPECTED,
-            org.teslasoft.assistant.util.summarizer.SummarizerErrorCategory.INTERRUPTED ->
-                R.string.compaction_err_unexpected_title to R.string.compaction_err_unexpected
-        }
-        val message = buildString {
-            append(getString(reason))
-            state.providerError?.let {
-                append("\n")
-                append(getString(R.string.compaction_err_provider, it))
-            }
-        }
+        val (title, reason, message) = org.teslasoft.assistant.ui.util.summaryFailureText(this, state)
         // Retry / Copy / Okay on one row, Summarizer Settings centered beneath
         // (owner ruling, Oct 30 2026). Copy takes the whole pop-up's text.
         val actions = layoutInflater.inflate(R.layout.dialog_compaction_error_actions, null)

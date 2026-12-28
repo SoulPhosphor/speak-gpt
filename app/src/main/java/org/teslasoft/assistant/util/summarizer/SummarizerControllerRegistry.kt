@@ -58,6 +58,10 @@ object SummarizerControllerRegistry {
 
     /** The chat's current operation, without creating a controller. */
     @Synchronized
+    internal fun reviewWorkKind(chatId: String): SummarizerController.OperationKind? =
+        records[chatId]?.controller?.reviewWorkKind()
+
+    @Synchronized
     fun operationState(chatId: String): SummarizerController.OperationState =
         records[chatId]?.controller?.currentOperationState() ?: SummarizerController.OperationState.Idle
 

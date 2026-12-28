@@ -140,7 +140,8 @@ class SummarizerController(
             val chatName: String,
             val category: SummarizerErrorCategory,
             /** The AI service's own error text, when it sent one. */
-            val providerError: String? = null
+            val providerError: String? = null,
+            val model: String = ""
         ) : OperationState
         data class Cancelled(
             val kind: OperationKind,
@@ -208,6 +209,7 @@ class SummarizerController(
     private var outlineRunning = false
     @Volatile private var operationState: OperationState = OperationState.Idle
     private var lastFailureCategory: SummarizerErrorCategory? = null
+    private var lastFailureModel = ""
     private var lastFailureProviderError: String? = null
     private var terminalClearJob: Job? = null
     private var progressSequence = 0L
@@ -252,6 +254,13 @@ class SummarizerController(
     }
 
     fun isRunning(): Boolean = job?.isActive == true
+
+    // Review must be read-only from acceptance, even before the foreground run starts.
+    internal fun reviewWorkKind(): OperationKind? = when {
+        manualCompactionRunning -> OperationKind.COMPACTING
+        summaryRecordHolder != null -> OperationKind.SUMMARIZING
+        else -> null
+    }
 
     fun isManualCompactionRunning(): Boolean = manualCompactionRunning
 
@@ -389,55 +398,79 @@ class SummarizerController(
         storageUnavailable: () -> Boolean = { false }
     ) {
         if (manualCompactionRunning || outlineRunning || isRunning()) return
+        lastFailureModel = ""
+        lastFailureProviderError = null
+        lastFailureCategory = null
         cycleResult = SummaryCycleResult()
         this.storageUnavailable = storageUnavailable
         // The record this cycle creates, so its own clean-up removes it however its state is masked.
         val cycleRecord = arrayOfNulls<String>(1)
         summaryRecordHolder = cycleRecord
-        job = scope.launch {
-            var advancedAny = false
+        job = scope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+            val ticket = SummaryWorkQueue.Ticket()
             try {
-                while (true) {
-                    val advanced = buildOneSection(force, chatName, snapshotProvider)
-                    if (!advanced) break
-                    advancedAny = true
-                }
-            } catch (_: CancellationException) {
-                // Deliberate cancellation — not a Summarizer Error (§4). Each
-                // section is saved on its own, so finished sections stay and
-                // the unfinished one is simply discarded.
-                setOperationState(
-                    OperationState.Cancelled(
-                        OperationKind.SUMMARIZING,
-                        chatName,
-                        (operationState as? OperationState.Running)?.successfulMessages ?: 0
-                    )
-                )
-            } catch (e: Exception) {
-                recordUnexpectedFailure(e, OperationKind.SUMMARIZING, chatName)
-            } finally {
-                val result = cycleResult
-                if (operationState is OperationState.Running) {
-                    val failure = lastFailureCategory
+                var advancedAny = false
+                try {
+                    val waited = ticket.enter()
+                    kotlinx.coroutines.yield()
+                    if (waited) {
+                        val id = chatIdProvider()
+                        if (id.isBlank() || !Preferences.getPreferences(appContext, id)
+                                .getUseSummarizedConversationProjection()) return@launch
+                    }
+                    while (true) {
+                        val advanced = buildOneSection(force, chatName, snapshotProvider)
+                        if (!advanced) break
+                        advancedAny = true
+                    }
+                } catch (_: CancellationException) {
+                    // Deliberate cancellation — not a Summarizer Error (§4). Each
+                    // section is saved on its own, so finished sections stay and
+                    // the unfinished one is simply discarded.
+                    if (summaryRecordHolder === cycleRecord) summaryRecordHolder = null
                     setOperationState(
-                        when (SummaryCycleResult.endOf(result, failure != null)) {
-                            SummaryCycleResult.End.FAILED -> OperationState.Failed(
-                                OperationKind.SUMMARIZING, chatName, failure ?: SummarizerErrorCategory.UNEXPECTED
-                            )
-                            SummaryCycleResult.End.SUCCEEDED -> OperationState.Succeeded(OperationKind.SUMMARIZING, chatName)
-                            SummaryCycleResult.End.PARTIAL -> OperationState.PartiallyUpdated(OperationKind.SUMMARIZING, chatName)
-                            SummaryCycleResult.End.SUPERSEDED -> OperationState.Cancelled(
-                                OperationKind.SUMMARIZING,
-                                chatName,
-                                (operationState as? OperationState.Running)?.successfulMessages ?: 0
-                            )
-                        }
+                        OperationState.Cancelled(
+                            OperationKind.SUMMARIZING,
+                            chatName,
+                            (operationState as? OperationState.Running)?.successfulMessages ?: 0
+                        )
                     )
+                } catch (e: Exception) {
+                    recordUnexpectedFailure(e, OperationKind.SUMMARIZING, chatName)
+                } finally {
+                    val result = cycleResult
+                    val ownsCycle = summaryRecordHolder === cycleRecord
+                    if (ownsCycle) summaryRecordHolder = null
+                    if (operationState is OperationState.Running) {
+                        val failure = lastFailureCategory
+                        setOperationState(
+                            when (SummaryCycleResult.endOf(result, failure != null)) {
+                                SummaryCycleResult.End.FAILED -> OperationState.Failed(
+                                    OperationKind.SUMMARIZING, chatName, failure ?: SummarizerErrorCategory.UNEXPECTED,
+                                    lastFailureProviderError, lastFailureModel
+                                )
+                                SummaryCycleResult.End.SUCCEEDED -> OperationState.Succeeded(OperationKind.SUMMARIZING, chatName)
+                                SummaryCycleResult.End.PARTIAL -> OperationState.PartiallyUpdated(OperationKind.SUMMARIZING, chatName)
+                                SummaryCycleResult.End.SUPERSEDED -> OperationState.Cancelled(
+                                    OperationKind.SUMMARIZING,
+                                    chatName,
+                                    (operationState as? OperationState.Running)?.successfulMessages ?: 0
+                                )
+                            }
+                        )
+                    }
+                    // A paused or no-longer-eligible cycle never published Running.
+                    // Release a review opened during its wait without claiming success.
+                    else if (ownsCycle && SummarizerReviewGate.isOpen(chatIdProvider())) {
+                        setOperationState(OperationState.Cancelled(OperationKind.SUMMARIZING, chatName, 0))
+                    }
+                    endRun(OperationKind.SUMMARIZING, cycleRecord[0])
+                    // A catch-up is complete only when nothing this run made was thrown away.
+                    onFinished?.invoke(advancedAny && lastFailureCategory == null && result.discarded == 0 && !result.stoppedEarly)
                 }
-                endRun(OperationKind.SUMMARIZING, cycleRecord[0])
-                if (summaryRecordHolder === cycleRecord) summaryRecordHolder = null
-                // A catch-up is complete only when nothing this run made was thrown away.
-                onFinished?.invoke(advancedAny && lastFailureCategory == null && result.discarded == 0 && !result.stoppedEarly)
+            } finally {
+                ticket.release()
+                org.teslasoft.assistant.service.SummarizerForegroundService.finishHandoff(appContext)
             }
         }
     }
@@ -467,58 +500,76 @@ class SummarizerController(
         cancel()
         manualCompactionRunning = true
         lastFailureCategory = null
+        lastFailureModel = ""
         lastCompactionRequest = CompactionRequest(snapshot.entries.size, fromScratch, redoNewest)
         lastFailureProviderError = null
         runStartLock = null
-        setOperationState(
-            OperationState.Running(
-                OperationKind.COMPACTING,
-                chatName,
-                snapshot.entries.size,
-                0
-            )
-        )
-        val compactionRecord = runToken(OperationKind.COMPACTING)
-        job = scope.launch {
-            var committed = false
+        job = scope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+            val ticket = SummaryWorkQueue.Ticket()
             try {
-                committed = compactSnapshot(
-                    snapshot,
-                    chatName,
-                    stillCurrent,
-                    fromScratch,
-                    redoNewest
-                )
-            } catch (_: CancellationException) {
-                // A cancelled compaction keeps nothing.
-            } catch (e: Exception) {
-                recordUnexpectedFailure(e, OperationKind.COMPACTING, chatName)
-            } finally {
-                manualCompactionRunning = false
-                if (operationState is OperationState.Running) {
-                    // A failed run saves nothing and puts back the lock.
-                    if (!committed) {
-                        val chatId = chatIdProvider()
-                        val startLock = runStartLock
-                        if (chatId.isNotBlank() && startLock != null) {
-                            restoreRunLock(Preferences.getPreferences(appContext, chatId), startLock)
-                        }
+                var committed = false
+                var compactionRecord: String? = null
+                try {
+                    val waited = ticket.enter()
+                    if (waited && !stillCurrent()) {
+                        manualCompactionRunning = false
+                        setOperationState(OperationState.Cancelled(OperationKind.COMPACTING, chatName, 0))
+                        return@launch
                     }
                     setOperationState(
-                        if (committed) {
-                            OperationState.Succeeded(OperationKind.COMPACTING, chatName)
-                        } else {
-                            OperationState.Failed(
-                                OperationKind.COMPACTING,
-                                chatName,
-                                lastFailureCategory ?: SummarizerErrorCategory.UNEXPECTED,
-                                lastFailureProviderError
-                            )
-                        }
+                        OperationState.Running(
+                            OperationKind.COMPACTING,
+                            chatName,
+                            snapshot.entries.size,
+                            0
+                        )
                     )
+                    compactionRecord = runToken(OperationKind.COMPACTING)
+                    committed = compactSnapshot(
+                        snapshot,
+                        chatName,
+                        stillCurrent,
+                        fromScratch,
+                        redoNewest
+                    )
+                } catch (_: CancellationException) {
+                    // Release review even when cancelled before the first provider call.
+                    manualCompactionRunning = false
+                    if (operationState !is OperationState.Cancelled || compactionRecord == null) {
+                        setOperationState(OperationState.Cancelled(OperationKind.COMPACTING, chatName, 0))
+                    }
+                } catch (e: Exception) {
+                    recordUnexpectedFailure(e, OperationKind.COMPACTING, chatName)
+                } finally {
+                    manualCompactionRunning = false
+                    if (operationState is OperationState.Running) {
+                        // A failed run saves nothing and puts back the lock.
+                        if (!committed) {
+                            val chatId = chatIdProvider()
+                            val startLock = runStartLock
+                            if (chatId.isNotBlank() && startLock != null) {
+                                restoreRunLock(Preferences.getPreferences(appContext, chatId), startLock)
+                            }
+                        }
+                        setOperationState(
+                            if (committed) {
+                                OperationState.Succeeded(OperationKind.COMPACTING, chatName)
+                            } else {
+                                OperationState.Failed(
+                                    OperationKind.COMPACTING,
+                                    chatName,
+                                    lastFailureCategory ?: SummarizerErrorCategory.UNEXPECTED,
+                                    lastFailureProviderError, lastFailureModel
+                                )
+                            }
+                        )
+                    }
+                    endRun(OperationKind.COMPACTING, compactionRecord)
+                    onFinished(committed)
                 }
-                endRun(OperationKind.COMPACTING, compactionRecord)
-                onFinished(committed)
+            } finally {
+                ticket.release()
+                org.teslasoft.assistant.service.SummarizerForegroundService.finishHandoff(appContext)
             }
         }
     }
@@ -1060,6 +1111,7 @@ class SummarizerController(
             } else {
                 withContext(NonCancellable) { restoreRunLock(prefs, startingLock) }
             }
+            manualCompactionRunning = false
             setOperationState(OperationState.Cancelled(OperationKind.COMPACTING, chatName, savedPartial))
             throw cancelled
         }
@@ -1622,6 +1674,7 @@ class SummarizerController(
     ) {
         if (failureOwner == SummarizerDiagnostics.Owner.CANCELLED) return
         lastFailureCategory = category
+        lastFailureModel = model
         lastFailureProviderError = if (failureOwner == SummarizerDiagnostics.Owner.EXTERNAL)
             SummarizerDetailSanitizer.sanitize(providerEvidence?.errorMessages?.joinToString("\n")
                 ?.ifBlank { null } ?: rawProviderError, privateValues) else null

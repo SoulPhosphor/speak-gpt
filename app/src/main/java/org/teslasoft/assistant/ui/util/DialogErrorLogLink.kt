@@ -15,6 +15,10 @@ object DialogErrorLogLink {
     fun attach(dialog: AlertDialog, label: String, chatId: String) {
         if (label.isEmpty()) return
         val message = dialog.findViewById<TextView>(android.R.id.message) ?: return
+        attach(message, label, chatId) { dialog.dismiss() }
+    }
+
+    fun attach(message: TextView, label: String, chatId: String, onOpen: () -> Unit = {}) {
         val start = message.text.toString().indexOf(label)
         if (start < 0) return
         message.text = SpannableStringBuilder(message.text).apply {
@@ -25,7 +29,7 @@ object DialogErrorLogLink {
                             .putExtra("type", "crash")
                             .putExtra("chatId", chatId)
                     )
-                    dialog.dismiss()
+                    onOpen()
                 }
             }, start, start + label.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }

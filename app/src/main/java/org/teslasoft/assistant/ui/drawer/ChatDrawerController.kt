@@ -162,13 +162,16 @@ class ChatDrawerController private constructor(
 
             override fun onDrawerSlide(drawerView: View, slideOffset: Float) {
                 motionRecovery.slid(slideOffset)
+                org.teslasoft.assistant.ui.util.BackgroundStatusShade.drawerChanged(activity, slideOffset > 0f)
             }
 
             override fun onDrawerOpened(drawerView: View) {
+                org.teslasoft.assistant.ui.util.BackgroundStatusShade.drawerChanged(activity, true)
                 // Allow swipe-to-close; the closed callback still disables edge-swipe opening.
                 drawer.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED, GravityCompat.START)
             }
             override fun onDrawerClosed(drawerView: View) {
+                org.teslasoft.assistant.ui.util.BackgroundStatusShade.drawerChanged(activity, false)
                 drawer.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED, GravityCompat.START)
             }
         })
@@ -237,6 +240,8 @@ class ChatDrawerController private constructor(
             Toast.makeText(activity, message, Toast.LENGTH_SHORT).show()
         }
     }
+
+    fun isVisible(): Boolean = drawer.isDrawerVisible(GravityCompat.START)
 
     fun isOpen(): Boolean = drawer.isDrawerOpen(GravityCompat.START)
 

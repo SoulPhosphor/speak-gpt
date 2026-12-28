@@ -4,6 +4,7 @@
  **************************************************************************/
 package org.teslasoft.assistant.util.summarizer
 
+import org.teslasoft.assistant.preferences.MessageVisibility
 import org.teslasoft.assistant.preferences.includes.ChatInclude
 import org.teslasoft.assistant.preferences.includes.PersistentIncludeContext
 import org.teslasoft.assistant.preferences.includes.StableAttachmentReference
@@ -15,7 +16,8 @@ object ManualCompactionStorageGuard {
         val isBot: Boolean,
         val message: String,
         val includes: String,
-        val generatedImage: String
+        val generatedImage: String,
+        val hiddenFromAi: Boolean = false
     )
 
     fun rows(messages: List<HashMap<String, Any>>): List<Row> = messages
@@ -35,7 +37,8 @@ object ManualCompactionStorageGuard {
                 includes = StableAttachmentReference.renderUserMessage(
                     "", ChatInclude.listFromJson(it[PersistentIncludeContext.INCLUDES_KEY]?.toString())
                 ),
-                generatedImage = it["generatedImage"]?.toString().orEmpty()
+                generatedImage = it["generatedImage"]?.toString().orEmpty(),
+                hiddenFromAi = MessageVisibility.isHidden(it)
             )
         }
         .toList()

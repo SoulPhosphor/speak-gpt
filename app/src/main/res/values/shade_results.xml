@@ -1,0 +1,34 @@
+<resources>
+    <string name="shade_expanded">Expanded</string>
+    <string name="shade_collapsed">Collapsed</string>
+    <string name="shade_success">Success</string>
+    <string name="shade_failed">Failed</string>
+    <string name="shade_compacting_failed">Compacting Failed</string>
+    <string name="shade_summarizing_failed">Summarizing Failed</string>
+    <string name="shade_compacting_complete">Compacting Complete</string>
+    <string name="shade_summarizing_complete">Summarizing Complete</string>
+    <plurals name="shade_errors">
+        <item quantity="one">%1$s, %2$d Error</item>
+        <item quantity="other">%1$s, %2$d Errors</item>
+    </plurals>
+    <string name="shade_queued">%1$s, %2$d Queued</string>
+
+    <style name="Widget.App.StatusShade.Result" parent="Widget.App.StatusShade.HeaderRow">
+        <item name="android:minHeight">48dp</item>
+    </style>
+    <style name="Widget.App.StatusShade.ResultName" parent="Widget.App.StatusShade.Title">
+        <item name="android:maxLines">1</item>
+    </style>
+    <style name="Widget.App.StatusShade.ErrorTitle" parent="App.MaterialAlertDialog.Title">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">@dimen/progress_dialog_model_gap</item>
+    </style>
+    <style name="Widget.App.StatusShade.ErrorMessage" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">@dimen/progress_dialog_model_gap</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
+        <item name="android:textIsSelectable">true</item>
+    </style>
+</resources>

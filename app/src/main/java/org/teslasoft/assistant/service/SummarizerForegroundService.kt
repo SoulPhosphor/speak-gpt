@@ -4,6 +4,8 @@
  **************************************************************************/
 package org.teslasoft.assistant.service
 
+import org.teslasoft.assistant.util.summarizer.SummaryWorkQueue
+
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -43,9 +45,40 @@ class SummarizerForegroundService : Service() {
         /** The chat the notification currently shows. */
         @Volatile private var shownChatId: String? = null
 
+        // Keep the same foreground service while the next chat validates its snapshot.
+        private var handingOff = false
+
+        internal fun finishHandoff(context: Context) {
+            if (!handingOff || SummaryWorkQueue.busy) return
+            handingOff = false
+            stopIfIdle(context)
+        }
+
+        private fun stopIfIdle(context: Context) {
+            synchronized(lifecycleLock) {
+                if (pendingStarts != 0 || active.isNotEmpty() || handingOff) return
+                shownChatId = null
+                try { context.stopService(Intent(context, SummarizerForegroundService::class.java)) }
+                catch (_: Exception) { /* already stopped */ }
+            }
+        }
+
         fun begin(context: Context, chatId: String, chatName: String, kind: SummarizerController.OperationKind) {
             val percent = active[chatId]?.percent ?: 0
             active[chatId] = Notice(chatName, kind, percent)
+            val transfer = handingOff
+            handingOff = false
+            if (transfer && (shownChatId != null || pendingStarts > 0)) {
+                // An accepted start still in flight will read the current chat in onStartCommand.
+                if (shownChatId == null) return
+                try {
+                    context.getSystemService(NotificationManager::class.java)?.notify(
+                        NOTIFICATION_ID, build(context, chatId, chatName, kind, percent)
+                    )
+                    shownChatId = chatId
+                    return
+                } catch (_: Exception) { /* fall through to the normal service update */ }
+            }
             val intent = Intent(context, SummarizerForegroundService::class.java)
                 .setAction(ACTION_UPDATE)
                 .putExtra(EXTRA_CHAT_ID, chatId)
@@ -173,13 +206,8 @@ class SummarizerForegroundService : Service() {
             startFailureLogged.remove(chatId)
             val remaining = active.entries.firstOrNull()
             if (remaining == null) {
-                synchronized(lifecycleLock) {
-                    // A start still on its way stops the service itself once it is in the foreground.
-                    if (pendingStarts == 0) {
-                        try { context.stopService(Intent(context, SummarizerForegroundService::class.java)) }
-                        catch (_: Exception) { /* already stopped */ }
-                    }
-                }
+                handingOff = SummaryWorkQueue.queued.value > 0
+                stopIfIdle(context)
             } else {
                 begin(context, remaining.key, remaining.value.name, remaining.value.kind)
             }
@@ -235,7 +263,9 @@ class SummarizerForegroundService : Service() {
         val kind = runCatching {
             SummarizerController.OperationKind.valueOf(intent?.getStringExtra(EXTRA_KIND).orEmpty())
         }.getOrDefault(SummarizerController.OperationKind.COMPACTING)
-        val notification = notification(chatId, chatName, kind)
+        val next = if (chatId !in active.keys) active.entries.firstOrNull() else null
+        val notification = if (next != null) notification(next.key, next.value.name, next.value.kind)
+            else notification(chatId, chatName, kind)
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
@@ -250,7 +280,8 @@ class SummarizerForegroundService : Service() {
         synchronized(lifecycleLock) {
             pendingStarts = (pendingStarts - 1).coerceAtLeast(0)
             // Every operation ended while this start was on its way: stop now that it may be stopped.
-            if (pendingStarts == 0 && active.isEmpty()) {
+            if (pendingStarts == 0 && active.isEmpty() && !handingOff) {
+                shownChatId = null
                 stopForegroundCompat()
                 stopSelf()
             }
