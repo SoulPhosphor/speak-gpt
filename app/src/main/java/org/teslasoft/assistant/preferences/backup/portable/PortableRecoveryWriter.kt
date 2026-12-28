@@ -363,16 +363,16 @@ object PortableRecoveryWriter {
 
             // ---- chats (written one message at a time from the authoritative
             //      storage; LOCKED or unreadable fails visibly) ----
-            val chatStorage = ChatSources.authoritative(context)
-                ?: return failed(
-                    context, Reason.CHATS_UNAVAILABLE, "chats",
-                    "chat storage authority is ${ChatStorageAuthority.current(context)}",
-                    chatFailure = ChatLogicalSerializer.FailureCategory.LIST
-                )
             val stagedChats = File(staging, "chats.json")
-            val written = try {
+            val (written, receipt) = try {
                 stagedChats.outputStream().buffered().writer(Charsets.UTF_8).use { out ->
-                    ChatsArtifactWriter.write(context, chatStorage.source, out)
+                    ChatSources.authoritative(context) { storage ->
+                        ChatsArtifactWriter.write(context, storage.source, out) to storage.receiptSource
+                    } ?: return failed(
+                        context, Reason.CHATS_UNAVAILABLE, "chats",
+                        "chat storage authority is ${ChatStorageAuthority.current(context)}",
+                        chatFailure = ChatLogicalSerializer.FailureCategory.LIST
+                    )
                 }
             } catch (_: OutOfMemoryError) {
                 runCatching { stagedChats.delete() }
@@ -506,7 +506,7 @@ object PortableRecoveryWriter {
                         generatedImageBytes = generatedImageBytes,
                         profileImageCount = profileImageCount,
                         profileImageBytes = profileImageBytes,
-                        chatSource = chatStorage.receiptSource
+                        chatSource = receipt
                     )
                 }
             }

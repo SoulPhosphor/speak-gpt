@@ -1,6 +1,7 @@
 package org.teslasoft.assistant.preferences.backup
 
 import android.content.Context
+import org.teslasoft.assistant.preferences.chatstore.ChatSources
 import java.io.File
 import java.util.UUID
 import org.json.JSONArray
@@ -166,12 +167,15 @@ internal class ChatDatabaseRecoveryChecks(private val context: Context) {
     }
 
     fun repair() = disposable {
+        assertNull(ChatSources.authoritative(context) { it.receiptSource })
+        assertFalse(active.exists())
         val original = artifact("original")
         assertTrue(ChatDatabaseRestore.install(context, original, replace).ok)
         val next = artifact("desired")
         assertFalse(ChatDatabaseRestore.install(context, next, replace, available = { 0L }).ok)
         val key = checkNotNull(DatabaseKeys.readExisting(context, DatabaseKeys.KEY_CHATS))
         assertTrue(DatabaseKeys.clearExisting(context, DatabaseKeys.KEY_CHATS))
+        assertNull(ChatSources.authoritative(context) { it.receiptSource })
         assertFalse(ChatDatabaseRestore.install(context, next, replace).ok)
         assertTrue(DatabaseKeys.replaceExisting(context, DatabaseKeys.KEY_CHATS, key))
         exact("original")
@@ -194,6 +198,20 @@ internal class ChatDatabaseRecoveryChecks(private val context: Context) {
             val result = PortableRecoveryWriter.createPackage(context, backup, secret, blob, "repair-test")
             assertTrue(result.toString(), result is PortableRecoveryWriter.Result.Ok)
             assertFalse(DatabaseRepairManager.repairChatDatabase(context, backup, password).ok)
+
+            // Keep contradictory legacy data on disk during the database capture.
+            check(ChatStorageAuthority.setForTest(context, ChatStorageAuthority.Authority.DATABASE))
+            val captured = File(root, "database.sgbak")
+            assertTrue(runCatching { LegacyRestorePlans.capture(context, root, null) }.isFailure)
+            val saved = PortableRecoveryWriter.createPackage(context, captured, secret, blob, "database-test")
+            assertTrue(saved.toString(), saved is PortableRecoveryWriter.Result.Ok)
+            read { store ->
+                assertEquals(RecoveryBackupReceipt.Source(RecoveryBackupReceipt.STORAGE_DATABASE,
+                    store.storeId(), store.generation()), (saved as PortableRecoveryWriter.Result.Ok).chatSource)
+            }
+            assertTrue(ChatDatabaseRestore.install(context, next, replace).ok)
+            assertTrue(ChatDatabaseRestore.restore(context, captured, replace, secret = secret).ok)
+            exact("original")
         } finally {
             list.edit().clear().commit()
             history.edit().clear().commit()
