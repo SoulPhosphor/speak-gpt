@@ -124,6 +124,13 @@ class ChooseProviderActivity : SettingsPageActivity() {
         const val EXTRA_ADD_TO_PROFILE = "addToProfile"
         const val EXTRA_LOCK_IDENTITY = "lockIdentity"
         const val EXTRA_ADDED_PROVIDERS = "addedProviders"
+        const val EXTRA_USE_DRAFT_STATE = "useDraftState"
+        const val EXTRA_DRAFT_SELECTED_PROVIDER = "draftSelectedProvider"
+        const val EXTRA_DRAFT_PROVIDER_ORDER = "draftProviderOrder"
+        const val EXTRA_DRAFT_IGNORED_PROVIDERS = "draftIgnoredProviders"
+        const val EXTRA_DRAFT_ALLOW_FALLBACKS = "draftAllowFallbacks"
+        const val EXTRA_DRAFT_FAVORITE_PROVIDERS = "draftFavoriteProviders"
+        const val EXTRA_FAVORITE_PROVIDERS = "favoriteProviders"
         private const val STATE_PROVIDER_DRAFT = "cleanupDraft"
         private const val STATE_SAVED_PICKER_MODEL = "savedPickerModel"
 
@@ -595,6 +602,18 @@ class ChooseProviderActivity : SettingsPageActivity() {
     /** Load the model's saved provider memory (rides on its favorite). A model
      *  with no favorite starts from the defaults. */
     private fun seedProviderStateFromFavorite(adoptFavoriteRoutingType: Boolean) {
+        if (intent.getBooleanExtra(EXTRA_USE_DRAFT_STATE, false)) {
+            showProviderMenu = selectedModel.isNotBlank()
+            favoriteProviders = intent.getStringArrayListExtra(EXTRA_DRAFT_FAVORITE_PROVIDERS)?.toList().orEmpty()
+            selectedProvider = intent.getStringExtra(EXTRA_DRAFT_SELECTED_PROVIDER).orEmpty()
+            orderList.clear()
+            orderList.addAll(intent.getStringArrayListExtra(EXTRA_DRAFT_PROVIDER_ORDER).orEmpty())
+            ignored.clear()
+            ignored.addAll(intent.getStringArrayListExtra(EXTRA_DRAFT_IGNORED_PROVIDERS).orEmpty())
+            switchAllowFallbacks?.isChecked = intent.getBooleanExtra(EXTRA_DRAFT_ALLOW_FALLBACKS, true)
+            updateOrderBox()
+            return
+        }
         val stored = if (selectedModel.isBlank()) null
         else favoriteModelsPreferences?.getFavorite(selectedModel, endpointId)
         showProviderMenu = selectedModel.isNotBlank() &&
@@ -1100,7 +1119,8 @@ class ChooseProviderActivity : SettingsPageActivity() {
                     // Dropdowns show the provider by name, also when offline.
                     RecentOnlyProvidersStore.get(this).rememberName(slug, providerName)
                     val editingMove = sourceFavoriteEndpoint?.let { it != endpointId } == true
-                    val changed = if (cleanupEdit || editingMove) {
+                    val deferPersistence = cleanupEdit || editingMove || !persistDirectly
+                    val changed = if (deferPersistence) {
                         favoriteProviders = updated
                         true
                     } else if (scope.isDedicated) {
@@ -1109,7 +1129,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
                         ChatModelRouting.setFavoriteProviders(this, endpointId, selectedModel, updated)
                     }
                     if (changed) {
-                        if (!cleanupEdit && !editingMove) favoriteProviders = favoriteProvidersFor(selectedModel)
+                        if (!deferPersistence) favoriteProviders = favoriteProvidersFor(selectedModel)
                         renderChart()
                     }
                     true
@@ -1363,6 +1383,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
         data.putStringArrayListExtra(EXTRA_PROVIDER_ORDER, ArrayList(orderList))
         data.putStringArrayListExtra(EXTRA_IGNORED_PROVIDERS, ArrayList(ignored))
         data.putStringArrayListExtra(EXTRA_ADDED_PROVIDERS, addedProviders)
+        data.putStringArrayListExtra(EXTRA_FAVORITE_PROVIDERS, ArrayList(favoriteProviders))
         data.putExtra(EXTRA_ROUTE_TOOL_CAPABILITY, selectedRouteToolCapability().key)
         setResult(RESULT_OK, data)
         btnSave?.let { SaveIconFlash.flash(it) }

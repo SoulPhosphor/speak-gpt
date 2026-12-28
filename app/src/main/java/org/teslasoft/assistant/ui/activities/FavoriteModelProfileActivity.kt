@@ -168,8 +168,15 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         val returnedOrder = data.getStringArrayListExtra(ChooseProviderActivity.EXTRA_PROVIDER_ORDER).orEmpty()
         val returnedIgnored = data.getStringArrayListExtra(ChooseProviderActivity.EXTRA_IGNORED_PROVIDERS)
         val returnedAdded = data.getStringArrayListExtra(ChooseProviderActivity.EXTRA_ADDED_PROVIDERS).orEmpty()
+        val returnedFavoriteProviders = data.getStringArrayListExtra(ChooseProviderActivity.EXTRA_FAVORITE_PROVIDERS)
 
-        val hadProviders = providers.isNotEmpty()
+        val previousProviders = providers.toList()
+        val previousRouting = routingType
+        val previousSelected = selectedProvider
+        val previousAllowFallbacks = allowFallbacks
+        val previousIgnored = ignoredProviders
+        val hadProviders = previousProviders.isNotEmpty()
+
         if (returnedRouting != null) {
             routingType = returnedRouting
             allowFallbacks = data.getBooleanExtra(ChooseProviderActivity.EXTRA_ALLOW_FALLBACKS, allowFallbacks)
@@ -181,18 +188,38 @@ class FavoriteModelProfileActivity : FragmentActivity() {
             }
         }
 
-        val slugsToAdd = buildList {
-            addAll(returnedAdded)
-            if (returnedSelected.isNotBlank()) add(returnedSelected)
-            addAll(returnedOrder)
-        }
-        var changed = returnedRouting != null
-        for (slug in slugsToAdd) {
-            if (slug.isNotBlank() && providers.none { it.equals(slug, ignoreCase = true) }) {
-                providers.add(slug)
-                changed = true
+        val nextProviders = ArrayList<String>()
+        fun appendUnique(slug: String) {
+            if (slug.isNotBlank() && nextProviders.none { it.equals(slug, ignoreCase = true) }) {
+                nextProviders.add(slug)
             }
         }
+        when (routingType) {
+            FavoriteModelObject.ROUTING_PREFERRED -> {
+                returnedOrder.forEach(::appendUnique)
+                returnedAdded.forEach(::appendUnique)
+                // Preserve any provider newly starred via the child ⋮ menu even if not checked in orderList.
+                returnedFavoriteProviders?.forEach { slug ->
+                    if (previousProviders.none { it.equals(slug, ignoreCase = true) }) {
+                        appendUnique(slug)
+                    }
+                }
+            }
+            FavoriteModelObject.ROUTING_ONLY -> {
+                val baseFavorites = returnedFavoriteProviders ?: previousProviders
+                baseFavorites.forEach(::appendUnique)
+                if (returnedSelected.isNotBlank()) appendUnique(returnedSelected)
+                returnedAdded.forEach(::appendUnique)
+            }
+            else -> {
+                val baseFavorites = returnedFavoriteProviders ?: previousProviders
+                baseFavorites.forEach(::appendUnique)
+                returnedAdded.forEach(::appendUnique)
+            }
+        }
+
+        providers.clear()
+        providers.addAll(nextProviders)
         if (routingType == FavoriteModelObject.ROUTING_ONLY && selectedProvider.isBlank() && providers.isNotEmpty()) {
             selectedProvider = providers.first()
         }
@@ -202,6 +229,11 @@ class FavoriteModelProfileActivity : FragmentActivity() {
             switchAutoSwitch?.isChecked = autoSwitchProvider
             bindingControls = false
         }
+        val changed = providers != previousProviders ||
+            routingType != previousRouting ||
+            selectedProvider != previousSelected ||
+            allowFallbacks != previousAllowFallbacks ||
+            ignoredProviders != previousIgnored
         if (changed) {
             renderProviders()
             onEdited()
@@ -590,7 +622,7 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         Toast.makeText(this, R.string.model_profile_clear_unavailable_done, Toast.LENGTH_SHORT).show()
     }
 
-    private fun openChooseProvider(addMode: Boolean) {
+    internal fun buildChooseProviderIntent(addMode: Boolean): Intent? {
         val endpointPrefs = ApiEndpointPreferences.getApiEndpointPreferences(this)
         val favPrefs = FavoriteModelsPreferences.getPreferences(this, ModelPickerScope.CHAT)
         val initialMode = if (routingType == FavoriteModelObject.ROUTING_AUTOMATIC) {
@@ -607,10 +639,33 @@ class FavoriteModelProfileActivity : FragmentActivity() {
             routingTypeOverride = initialMode,
             chatId = chatId,
             scope = ModelPickerScope.CHAT
-        ) ?: return
+        ) ?: return null
         intent.putExtra(ChooseProviderActivity.EXTRA_PERSIST_DIRECTLY, false)
         intent.putExtra(ChooseProviderActivity.EXTRA_ADD_TO_PROFILE, addMode)
         intent.putExtra(ChooseProviderActivity.EXTRA_LOCK_IDENTITY, true)
+        intent.putExtra(ChooseProviderActivity.EXTRA_USE_DRAFT_STATE, true)
+        intent.putExtra(
+            ChooseProviderActivity.EXTRA_DRAFT_SELECTED_PROVIDER,
+            if (routingType == FavoriteModelObject.ROUTING_ONLY) selectedProvider else ""
+        )
+        intent.putStringArrayListExtra(
+            ChooseProviderActivity.EXTRA_DRAFT_PROVIDER_ORDER,
+            ArrayList(if (routingType == FavoriteModelObject.ROUTING_PREFERRED) providers else emptyList())
+        )
+        intent.putStringArrayListExtra(
+            ChooseProviderActivity.EXTRA_DRAFT_IGNORED_PROVIDERS,
+            ArrayList(ignoredProviders)
+        )
+        intent.putExtra(ChooseProviderActivity.EXTRA_DRAFT_ALLOW_FALLBACKS, allowFallbacks)
+        intent.putStringArrayListExtra(
+            ChooseProviderActivity.EXTRA_DRAFT_FAVORITE_PROVIDERS,
+            ArrayList(providers)
+        )
+        return intent
+    }
+
+    private fun openChooseProvider(addMode: Boolean) {
+        val intent = buildChooseProviderIntent(addMode) ?: return
         chooseProviderLauncher.launch(intent)
     }
 

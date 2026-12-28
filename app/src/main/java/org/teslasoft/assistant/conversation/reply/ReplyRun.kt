@@ -55,7 +55,9 @@ import org.teslasoft.assistant.R
 import org.teslasoft.assistant.usage.GenerationAttemptFailureException
 import org.teslasoft.assistant.util.GenerationErrorClassifier
 import org.teslasoft.assistant.imagegen.StreamedToolCallAssembler
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.single
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.asContextElement
 import kotlinx.coroutines.Deferred
@@ -126,6 +128,8 @@ internal interface ReplyRunHost {
         observation: ReasoningObservationContext,
         learnedCapability: org.teslasoft.assistant.reasoning.ReasoningCapability?
     )
+    /** A chat reply automatically switched to a fallback provider. Main thread. */
+    fun providerAutoSwitched(failedProvider: String, activeProvider: String) {}
 }
 
 /**
@@ -628,6 +632,140 @@ internal class ReplyRun(
         ) { handedOff }
     }
 
+    /**
+     * Runs a chat provider request through [RequestRelay] with automatic
+     * fallback to the next configured provider when the active provider is
+     * unavailable before any output arrives. Because the retry loop runs
+     * inside the reply's own request owner, detached background replies get
+     * the exact same fallback behavior as open screens.
+     */
+    fun <T> relayWithProviderAutoSwitch(
+        phase: String,
+        requestedMaxOutput: Int?,
+        source: () -> kotlinx.coroutines.flow.Flow<T>,
+        piece: (T) -> ReplyPiece
+    ): kotlinx.coroutines.flow.Flow<T> {
+        requireScreenRequestOwner()
+        beginReceiving()
+        val initialContext = state.requestContext.get()
+        val retryable = kotlinx.coroutines.flow.flow {
+            val triedFallbackProviders = HashSet<String>()
+            var initialFailedProvider: String? = null
+            var attemptContext = initialContext
+            while (true) {
+                try {
+                    source()
+                        .flowOn(state.requestContext.asContextElement(attemptContext))
+                        .collect { item ->
+                            accept(piece(item))
+                            emit(item)
+                        }
+                    break
+                } catch (e: Throwable) {
+                    val switchResult = tryAutoSwitchProvider(
+                        e,
+                        phase,
+                        requestedMaxOutput,
+                        attemptContext,
+                        triedFallbackProviders,
+                        initialFailedProvider
+                    ) ?: throw e
+                    initialFailedProvider = switchResult.initialFailedProvider
+                    attemptContext = switchResult.nextContext
+                    beginReceiving()
+                }
+            }
+        }
+        return requests.relay(
+            retryable,
+            state.requestContext.asContextElement(initialContext)
+        ) { handedOff }
+    }
+
+    /** Non-streaming counterpart to [relayWithProviderAutoSwitch]. */
+    suspend fun <T> relayCallWithProviderAutoSwitch(
+        phase: String,
+        requestedMaxOutput: Int?,
+        call: suspend () -> T,
+        piece: (T) -> ReplyPiece
+    ): T = relayWithProviderAutoSwitch(
+        phase = phase,
+        requestedMaxOutput = requestedMaxOutput,
+        source = { kotlinx.coroutines.flow.flow { emit(call()) } },
+        piece = piece
+    ).single()
+
+    private data class AutoSwitchAttempt(
+        val initialFailedProvider: String,
+        val nextContext: GenerationRequestContext?
+    )
+
+    private suspend fun tryAutoSwitchProvider(
+        error: Throwable,
+        phase: String,
+        requestedMaxOutput: Int?,
+        currentContext: GenerationRequestContext?,
+        triedFallbackProviders: MutableSet<String>,
+        initialFailedProvider: String?
+    ): AutoSwitchAttempt? {
+        if (error is CancellationException || userStopped || retired || ended || fence.isStale()) return null
+        if (text.isNotEmpty() || toolCalls.assembled().isNotEmpty() || documentExchangeStarted) return null
+        if (!org.teslasoft.assistant.providers.ChatProviderAutoSwitch.isProviderUnavailableError(error)) return null
+
+        return withContext(Dispatchers.Main) {
+            if (userStopped || retired || ended || fence.isStale()) return@withContext null
+            if (text.isNotEmpty() || toolCalls.assembled().isNotEmpty() || documentExchangeStarted) return@withContext null
+            val endpoint = state.endpoint ?: return@withContext null
+            val chatPrefs = state.chatPreferences ?: return@withContext null
+            val endpointId = endpoint.id
+            val usedModel = host.model.ifBlank { chatPrefs.getModel().orEmpty() }
+            if (!endpoint.isOpenRouterRouting() || endpointId.isBlank() || usedModel.isBlank()) {
+                return@withContext null
+            }
+            val fav = org.teslasoft.assistant.preferences.FavoriteModelsPreferences.getPreferences(
+                app, org.teslasoft.assistant.preferences.ModelPickerScope.CHAT
+            ).getFavorite(usedModel, endpointId)
+            val effective = org.teslasoft.assistant.preferences.ChatModelRouting.effective(
+                app, chatPrefs, endpointId, usedModel
+            )
+            val switchPlan = org.teslasoft.assistant.providers.ChatProviderAutoSwitch.resolveSwitch(
+                fav, effective, triedFallbackProviders
+            ) ?: return@withContext null
+
+            finalizeLifecycleTerminal(
+                ResponseLifecycle.Outcome.INCOMPLETE, "missing", true,
+                ResponseLifecycle.Termination.PROVIDER_ERROR, error.message
+            )
+            val firstFailed = initialFailedProvider ?: switchPlan.failedProvider
+            triedFallbackProviders.add(switchPlan.failedProvider.lowercase())
+            triedFallbackProviders.add(switchPlan.nextProvider.lowercase())
+
+            // Apply strictly as a chat-scoped override so the favorite's primary
+            // provider is never mutated and a new chat resets to the primary.
+            org.teslasoft.assistant.preferences.ChatModelRouting.use(chatPrefs, switchPlan.nextRouting)
+            org.teslasoft.assistant.providers.ChatProviderAutoSwitch.saveNotice(
+                chatPrefs,
+                org.teslasoft.assistant.providers.ChatProviderAutoSwitch.FallbackNotice(
+                    failedProvider = firstFailed,
+                    activeProvider = switchPlan.nextProvider,
+                    modelId = usedModel,
+                    endpointId = endpointId
+                )
+            )
+            startLifecycle(phase, requestedMaxOutput, document = false, allowDetached = true)
+            dispatched = true
+            val nextContext = currentContext?.copy(
+                usageAttempt = state.currentUsageAttempt,
+                lifecycle = state.currentLifecycle,
+                pricingCatalog = pricingCatalog,
+                pricingCatalogEndpointFingerprint = pricingCatalogEndpointFingerprint
+            )
+            host.providerAutoSwitched(switchPlan.failedProvider, switchPlan.nextProvider)
+            screenObserver?.providerAutoSwitched(switchPlan.failedProvider, switchPlan.nextProvider)
+            AutoSwitchAttempt(firstFailed, nextContext)
+        }
+    }
+
     private fun requireScreenRequestOwner() {
         if (handedOff || ended || retired || fence.isStale())
             throw CancellationException("This reply no longer accepts requests from its original screen")
@@ -649,17 +787,25 @@ internal class ReplyRun(
     /** Begin recording one generation request when Response Lifecycle logging is
      *  on. A still-pending recorder (e.g. the §8 first attempt that is about to
      *  be retried) is closed first so its record is never dropped. */
-    internal suspend fun startLifecycle(phase: String, requestedMaxOutput: Int?, document: Boolean = false) {
+    internal suspend fun startLifecycle(
+        phase: String,
+        requestedMaxOutput: Int?,
+        document: Boolean = false,
+        allowDetached: Boolean = false
+    ) {
         // A reply retired by a message deletion never starts another request
         // phase, even if a setup step swallowed its cancellation.
         if (fence.isStale()) throw CancellationException("Retired by message deletion")
-        if (!document) {
+        if (!document && !allowDetached) {
             requireScreenRequestOwner()
             dispatched = false
         }
         org.teslasoft.assistant.preferences.ChatHistoryWriteOrder.shared.awaitSaved(state.chatId)
-        if (!document) requireScreenRequestOwner()
-        else if (!documentActive()) throw CancellationException("Document reply ended")
+        if (!document && !allowDetached) requireScreenRequestOwner()
+        else if (document && !documentActive()) throw CancellationException("Document reply ended")
+        else if (allowDetached && (retired || userStopped || ended || fence.isStale())) {
+            throw CancellationException("Reply ended")
+        }
         if (fence.isStale()) throw CancellationException("Retired by message deletion")
         state.currentLifecycle?.let {
             if (!it.finalized) finalizeLifecycleTerminal(
