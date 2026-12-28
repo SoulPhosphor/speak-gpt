@@ -55,7 +55,10 @@ class ChatListIndexWiringContractTest {
 
     @Test fun conversationChangesCreationAndDeletionUpdateTheDetails() {
         val chats = source("preferences/ChatPreferences.kt")
-        assertTrue(body(chats, "fun saveChatHistory(").contains("ChatListIndex.contentChanged(context, chatId)"))
+        assertTrue(chats.substringAfter("fun saveChatHistory(").substringBefore("internal fun repairHistory(")
+            .contains("persistHistory(context, chatId, messages"))
+        assertTrue(body(chats, "private fun persistHistory(").contains("writeHistory(context, chatId, messages"))
+        assertTrue(body(chats, "private fun writeHistory(").contains("ChatListIndex.contentChanged(context, chatId)"))
         assertTrue(body(chats, "fun commitPendingConversation(").contains("ChatListIndex.chatCreated(context, chatId)"))
         assertTrue(body(chats, "internal fun cleanupDeletedChatData(").contains("ChatListIndex.chatDeleted(context, chatId)"))
         val usage = source("usage/UsageLog.kt")

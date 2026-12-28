@@ -16,14 +16,23 @@ class PendingConversationCommitTest {
     fun firstCommitJournalsThenWritesPayloadModeAndVisibleRow() {
         val body = source.substringAfter("fun commitPendingConversation(")
             .substringBefore("fun checkDuplicate(")
+        val storage = java.io.File("src/main/java/org/teslasoft/assistant/preferences/chatstore/ChatListStorage.kt")
+        val list = (if (storage.isFile) storage else File("app", storage.path)).readText()
+        assertOrdered(list, "changes[\"data\"] = Gson().toJson(it)", "editor.putString(key, value)", "return editor.commit()")
+        assertOrdered(body, "journal.edit().putString(chatId, journalPayload).commit()",
+            "HistoryStorage.save(context, chatId, messages", "SEARCH_REVISION_KEY to searchRevision",
+            "pending = true", "if (!historyCommitted)", "ConversationMode.MODE_KEY", "if (!settingsCommitted)",
+            "HistoryStorage.publish(context, row, listResult.chats.size)", "if (!listCommitted)",
+            "journal.edit().remove(chatId).commit()")
         assertOrdered(
             body,
             "pending_conversation_journal",
             "putString(\"chat\", Gson().toJson(messages))",
             "ChatSearchIndexManager.SEARCH_REVISION_KEY",
             "ConversationMode.MODE_KEY",
-            "updated.add(row)",
-            "putString(\"data\", Gson().toJson(updated)).commit()",
+            "if (!settingsCommitted)",
+            "ChatListStorage.get(context).edit().rows(listResult.chats + listOf(row)).commit()",
+            "if (!listCommitted)",
             "journal.edit().remove(chatId).commit()"
         )
     }
