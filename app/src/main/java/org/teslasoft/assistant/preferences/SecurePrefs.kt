@@ -151,10 +151,10 @@ object SecurePrefs {
     @Synchronized
     internal fun migrationValues(context: Context, name: String): Map<String, *>? {
         require('/' !in name && '\\' !in name)
-        if (isLockedName(name)) return null
         val file = encryptedFile(context, name)
         check(!File(file.path + ".bak").exists())
         check(context.getSharedPreferences(name, Context.MODE_PRIVATE).all.keys.none { it != MIGRATED_MARKER })
+        if (isLockedName(name)) return null
         if (file.isFile && file.length() == 0L) throw DamagedEncryptedFile()
         cache[name]?.let { return it.all }
         if (!file.exists()) return emptyMap<String, Any>()

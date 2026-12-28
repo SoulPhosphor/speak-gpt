@@ -680,6 +680,22 @@ class ChatStorageFoundationsInstrumentedTest {
             pending.writeBytes(original)
             assertTrue(runCatching { ChatMigrationStage(context).prepare(key) }.isFailure)
             assertTrue(original.contentEquals(pending.readBytes()))
+            @Suppress("UNCHECKED_CAST")
+            val locked = SecurePrefs::class.java.getDeclaredField("lockedThisProcess").apply { isAccessible = true }
+                .get(SecurePrefs) as MutableSet<String>
+            val plain = context.getSharedPreferences(name, Context.MODE_PRIVATE)
+            check(synchronized(SecurePrefs) { locked.add(name) })
+            try {
+                assertTrue(runCatching { ChatMigrationStage(context).prepare(key) }.isFailure)
+                assertTrue(pending.delete())
+                xml.writeBytes(original)
+                assertEquals(1, ChatMigrationStage(context).prepare(key).unreadable)
+                check(plain.edit().putBoolean("pending_plain_fixture", true).commit())
+                assertTrue(runCatching { ChatMigrationStage(context).prepare(key) }.isFailure)
+            } finally {
+                synchronized(SecurePrefs) { locked.remove(name) }
+                check(plain.edit().remove("pending_plain_fixture").commit())
+            }
         } finally {
             xml.writeBytes(original)
             pending.delete()
