@@ -645,9 +645,11 @@ class ChatPreferences private constructor() {
                     val previousType = object : TypeToken<List<HashMap<String, Any>>>() {}.type
                     val previous: List<HashMap<String, Any>> = if (prefs != null)
                         Gson().fromJson<List<HashMap<String, Any>>>(prefs.getString("chat", "[]"), previousType) ?: emptyList()
+                    else if (repair && ChatSources.withInstalled(context) { it.getChat(chatId)?.readable == false })
+                        emptyList() // values() already verified a corrupt or missing original
                     else {
                         val saved = HistoryStorage.read(context, chatId, DamagedChatOperation.OPENING_A_CHAT)
-                        check(ChatStorageHealth.isAuthoritative(saved.state) || (repair && saved.state == ChatStorageHealth.ReadState.CORRUPT))
+                        check(ChatStorageHealth.isAuthoritative(saved.state))
                         saved.messages
                     }
                     org.teslasoft.assistant.conversation.responsegroups.ResponseGroupHistory.validateSavedTransition(previous, messages)

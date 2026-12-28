@@ -129,6 +129,26 @@ internal class ChatDatabaseRecoveryChecks(private val context: Context) {
     }
 
     private class Interrupted : Error()
+    fun missingOriginal() = disposable {
+        check(ChatDatabaseRestore.install(context, artifact("original"), replace).ok)
+        check(!SecurePrefs.encryptedFile(context, "chat_$other").exists())
+        read { store ->
+            val metadata = checkNotNull(org.teslasoft.assistant.preferences.chatstore.TypedValueCodec
+                .encodeMap(mapOf("retained" to 19L)))
+            store.putChat(ChatStore.StoredChat(other, 1, JSONObject().put("id", other)
+                .put("name", "Missing").toString(), metadata, false, 0))
+        }
+        val chats = ChatPreferences.getChatPreferences()
+        val operation = DamagedChatOperation.OPENING_A_CHAT
+        val replacement = listOf(hashMapOf<String, Any>("message" to "restored", "isBot" to false))
+        assertEquals(ChatStorageHealth.ReadState.FAILED, chats.getChatByIdResult(context, other, operation).state)
+        assertEquals(ChatStorageHealth.WriteOutcome.FAILED, chats.saveChatHistory(context, other, replacement))
+        assertTrue(DamagedChatRepair.replaceFromBackup(context, mapOf(other to replacement)).repaired.contains(other))
+        assertEquals("restored", chats.getChatByIdResult(context, other, operation).messages.single()["message"])
+        assertEquals(19L, HistoryStorage.values(context, other)["retained"])
+        assertFalse(SecurePrefs.encryptedFile(context, "chat_$other").exists())
+    }
+
     fun combinedRepair() = disposable {
         check(ChatDatabaseRestore.install(context, artifact("original"), replace).ok)
         val original = SecurePrefs.get(context, "chat_$other")

@@ -269,6 +269,11 @@ class LargeChatBackupInstrumentedTest {
     }
 
     @Test
+    fun databaseReplacementRecoversMissingOriginalAndMetadata() {
+        ChatDatabaseRecoveryChecks(context).missingOriginal()
+    }
+
+    @Test
     fun databaseRepairMergesOriginalAndEarlierSnapshotsOnce() {
         ChatDatabaseRecoveryChecks(context).combinedRepair()
     }

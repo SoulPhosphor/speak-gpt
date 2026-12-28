@@ -155,8 +155,10 @@ internal object HistoryStorage {
         val row = checkNotNull(store.getChat(id))
         if (!row.readable && repair) {
             val snapshot = LegacyChatSource(context, isolatedReads = true).snapshot(id)
-            check(snapshot.state == ReadState.CORRUPT)
-            snapshot.values
+            // Only explicit repair can replace an absent original. The row
+            // may retain typed values captured before that file disappeared.
+            check(snapshot.state == ReadState.CORRUPT || snapshot.state == ReadState.MISSING)
+            checkNotNull(TypedValueCodec.decodeMap(row.prefsJson)) + snapshot.values
         } else {
             check(row.readable)
             checkNotNull(TypedValueCodec.decodeMap(row.prefsJson))
