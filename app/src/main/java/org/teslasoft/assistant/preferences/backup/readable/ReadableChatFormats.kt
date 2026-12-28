@@ -117,7 +117,7 @@ object ReadableChatFormats {
         ChatAdapter.KEY_MESSAGE_REASONING,
         ChatAdapter.KEY_MESSAGE_REASONING_FORMAT,
         ChatAdapter.KEY_MESSAGE_REASONING_SUMMARY,
-        "reasoning", "reasoning_content", "reasoning_details"
+        "thinking", "reasoning", "reasoning_content", "reasoning_details"
     )
 
     private fun isCompanion(message: Map<String, Any?>): Boolean =
@@ -143,8 +143,10 @@ object ReadableChatFormats {
             null
         }
 
-    private fun timestamp(message: Map<String, Any?>): Long? =
-        message[ChatAdapter.KEY_MESSAGE_TIME]?.toString()?.toLongOrNull()
+    internal fun timestamp(message: Map<String, Any?>): Long? =
+        message[ChatAdapter.KEY_MESSAGE_TIME]?.toString()?.let {
+            it.toLongOrNull() ?: runCatching { it.toBigDecimal().longValueExact() }.getOrNull()
+        }
 
     private fun model(message: Map<String, Any?>): String? =
         if (isCompanion(message)) {
@@ -171,34 +173,39 @@ object ReadableChatFormats {
     ): String {
         val sb = StringBuilder()
         sb.append(title).append('\n')
-        val options = ChatExportOptions(format = ChatExportFormat.TEXT, includeThinking = includeThinking)
-        for (message in messages) {
-            sb.append('\n')
-            val header = ChatExportMessage(
-                isCompanion = isCompanion(message),
-                name = speakerName(message, names),
-                content = "",
-                timestampMillis = timestamp(message),
-                model = model(message),
-                thinking = thinking(message),
-                bookmarked = MessageBookmarks.isBookmarked(message)
-            )
-            sb.append(ChatExportFormatter.formatHeader(header, options, locale, timeZone)).append('\n')
-            ChatExportFormatter.exportedThinking(header, options)?.let {
-                sb.append(ChatExportFormatter.THINKING_LABEL).append('\n')
-                sb.append(it).append("\n\n")
-                sb.append(ChatExportFormatter.RESPONSE_LABEL).append('\n')
-            }
-            val text = message["message"]?.toString().orEmpty()
-            if (text.isNotEmpty()) {
-                sb.append(text).append('\n')
-            } else if (message.containsKey("image")) {
-                sb.append("[Image]").append('\n')
-            } else {
-                sb.append('\n')
-            }
-        }
+        messages.forEach { writeTextMessage(sb, it, names, includeThinking, locale, timeZone) }
         return sb.toString()
+    }
+
+    internal fun writeTextMessage(
+        sb: Appendable, message: Map<String, Any?>, names: SpeakerNames,
+        includeThinking: Boolean, locale: Locale, timeZone: TimeZone
+    ) {
+        val options = ChatExportOptions(format = ChatExportFormat.TEXT, includeThinking = includeThinking)
+        sb.append('\n')
+        val header = ChatExportMessage(
+            isCompanion = isCompanion(message),
+            name = speakerName(message, names),
+            content = "",
+            timestampMillis = timestamp(message),
+            model = model(message),
+            thinking = thinking(message),
+            bookmarked = MessageBookmarks.isBookmarked(message)
+        )
+        sb.append(ChatExportFormatter.formatHeader(header, options, locale, timeZone)).append('\n')
+        ChatExportFormatter.exportedThinking(header, options)?.let {
+            sb.append(ChatExportFormatter.THINKING_LABEL).append('\n')
+            sb.append(it).append("\n\n")
+            sb.append(ChatExportFormatter.RESPONSE_LABEL).append('\n')
+        }
+        val text = message["message"]?.toString().orEmpty()
+        if (text.isNotEmpty()) {
+            sb.append(text).append('\n')
+        } else if (message.containsKey("image")) {
+            sb.append("[Image]").append('\n')
+        } else {
+            sb.append('\n')
+        }
     }
 
     /**
@@ -216,7 +223,14 @@ object ReadableChatFormats {
         locale: Locale = Locale.getDefault(),
         timeZone: TimeZone = TimeZone.getDefault()
     ): List<Map<String, Any?>> = messages.map { message ->
-        @Suppress("UNCHECKED_CAST")
+        jsonRecord(message, names, includeThinking, locale, timeZone)
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    internal fun jsonRecord(
+        message: Map<String, Any?>, names: SpeakerNames, includeThinking: Boolean,
+        locale: Locale, timeZone: TimeZone
+    ): MutableMap<String, Any?> {
         val removed = if (includeThinking) TOKEN_KEYS else TOKEN_KEYS + THINKING_KEYS
         val record = LinkedHashMap(strip(message, removed) as Map<String, Any?>)
         // A chat's own username replaces every user name, so the stored one
@@ -231,7 +245,7 @@ object ReadableChatFormats {
         }
         model(message)?.let { record["model"] = it }
         if (includeThinking) thinking(message)?.let { record["thinking"] = it }
-        record
+        return record
     }
 
     private fun strip(value: Any?, removed: Set<String>): Any? = when (value) {
@@ -289,7 +303,7 @@ object ReadableChatFormats {
     /** [text] parsed, sanitized and written back as JSON; text that does not
      *  parse is left out rather than exported unsanitized. */
     private fun stripJsonText(text: String, removed: Set<String>): String? = try {
-        val gson = com.google.gson.Gson()
+        val gson = com.google.gson.GsonBuilder().setObjectToNumberStrategy(com.google.gson.ToNumberPolicy.LAZILY_PARSED_NUMBER).create()
         gson.toJson(strip(gson.fromJson(text, Any::class.java), removed))
     } catch (_: Exception) {
         null
@@ -397,7 +411,7 @@ object ReadableChatFormats {
     ).joinToString("\u0000")
 
     /** Bumped whenever the rendered export layout changes. */
-    private const val RENDER_VERSION = "render-2"
+    private const val RENDER_VERSION = "render-3-json-1"
 
     /**
      * The incremental selection: chat ids whose fingerprint is new or changed

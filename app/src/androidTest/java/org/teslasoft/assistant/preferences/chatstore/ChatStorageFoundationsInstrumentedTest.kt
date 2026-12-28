@@ -17,6 +17,11 @@
 package org.teslasoft.assistant.preferences.chatstore
 
 import android.content.Context
+import org.teslasoft.assistant.preferences.backup.readable.ReadableBackupCategory
+import org.teslasoft.assistant.preferences.backup.readable.ReadableBackupState
+import org.teslasoft.assistant.preferences.backup.readable.ReadableChatBackup
+import org.teslasoft.assistant.preferences.backup.readable.ReadableDataBackup
+import org.teslasoft.assistant.preferences.memory.MemoryExporter
 import android.content.SharedPreferences
 import org.teslasoft.assistant.preferences.backup.ChatMigration
 import org.teslasoft.assistant.preferences.backup.BackupType
@@ -869,5 +874,130 @@ class ChatStorageFoundationsInstrumentedTest {
             pending.delete()
         }
         assertEquals(0, ChatMigrationStage(context).prepare(key).unreadable)
+    }
+
+    private fun readable(file: java.io.File, all: Boolean, thinking: Boolean = false) =
+        ReadableDataBackup.build(context, file, all, ReadableChatBackup.Format.BOTH,
+            setOf(ReadableBackupCategory.CHATS), true, thinking)
+
+    @Test
+    fun readableAndMemoryExportsUseTheSameAuthorityAndVerifiedBaseline() = disposableMigration {
+        val file = java.io.File(context.cacheDir, "c5.zip")
+        val previous = ReadableBackupState.getFileBaseline(context)
+        val prefs = SecurePrefs.get(context, "settings.fa1")
+        val username = "chat_username_override"
+        val oldName = prefs.getString(username, null)
+        val rows = """[
+            {"message_id":"m1","isBot":false,"message":"🌙","messageTime":1700000000123,"includes":"[{\"id\":\"doc\",\"full\":\"book\"}]"},
+            {"message":"echo","isBot":true,"reasoningText":"private","variants":"[{\"message\":\"other\"}]","responseGroup":"{\"slots\":[],\"version\":3}"},
+            {"message":"echo","isBot":true}
+        ]"""
+        check(SecurePrefs.get(context, "chat_list").edit().putString("data",
+            """[{"id":"fa1","name":"Same"},{"id":"fa2","name":"Same"},{"id":"fa3","name":"Empty"}]""").commit())
+        check(SecurePrefs.get(context, "chat_fa1").edit().putString("chat", rows).commit())
+        check(SecurePrefs.get(context, "chat_fa2").edit().putString("chat", rows).commit())
+        try {
+            var prior = ""
+            for (database in listOf(false, true)) {
+                if (database) {
+                    ChatMigration(context).run()
+                    // A stale original must never supply the export.
+                    check(SecurePrefs.get(context, "chat_fa1").edit().putString("chat", "[]").commit())
+                }
+                check(prefs.edit().putString(username, "Reader").commit())
+                val result = readable(file, !database) as ReadableDataBackup.Result.Ok
+                java.util.zip.ZipFile(file).use { zip ->
+                    fun entry(name: String) = zip.getInputStream(zip.getEntry("chats/$name")).bufferedReader().use { it.readText() }
+                    assertEquals(6, zip.size())
+                    val chat = org.json.JSONObject(entry("Same.json"))
+                    assertEquals("phosphor-readable-chat", chat.getString("format"))
+                    assertEquals(1, chat.getInt("format_version"))
+                    assertEquals("fa1", chat.getString("chat_id"))
+                    assertEquals("fa2", org.json.JSONObject(entry("Same-2.json")).getString("chat_id"))
+                    assertEquals("Empty\n", entry("Empty.txt"))
+                    assertTrue(entry("Same.txt").contains("Reader"))
+                    assertFalse(entry("Same.txt").contains("private"))
+                    val messages = chat.getJSONArray("messages")
+                    assertEquals(3, messages.length())
+                    val first = messages.getJSONObject(0)
+                    assertEquals("m1", first.getString("message_id"))
+                    assertEquals("🌙", first.getString("text"))
+                    assertEquals(1700000000123L, first.getLong("timestamp"))
+                    assertTrue(first.getString("includes").contains("book"))
+                    val second = messages.getJSONObject(1)
+                    assertFalse(second.has("timestamp"))
+                    assertEquals("assistant", second.getString("role"))
+                    assertEquals(1, second.getInt("index"))
+                    assertTrue(second.getString("variants").contains("other"))
+                    assertTrue(second.getString("responseGroup").contains("slots"))
+                    assertFalse(second.toString().contains("private"))
+                    val derived = second.getString("message_id")
+                    assertNotEquals(derived, messages.getJSONObject(2).getString("message_id"))
+                    if (database) assertEquals(prior, derived)
+                    prior = derived
+                }
+                val out = java.io.ByteArrayOutputStream()
+                MemoryExporter.writeHistory(context, out, org.json.JSONObject("""{"schema_version":1,"links":[{"chat_id":"fa1"}]}"""))
+                val memory = org.json.JSONObject(out.toString("UTF-8"))
+                val exported = memory.getJSONArray("app_chats").getJSONObject(0)
+                assertEquals(memory.getJSONArray("links").getJSONObject(0).getString("chat_id"), exported.getString("chat_id"))
+                assertEquals("private", exported.getJSONArray("messages").getJSONObject(1).getString("reasoningText"))
+                ReadableBackupState.setFileBaseline(context, result.fingerprints)
+                assertEquals(ReadableDataBackup.Result.NothingNew, readable(file, false))
+                assertFalse(file.exists())
+                check(prefs.edit().putString(username, "Edited").commit())
+                assertTrue(readable(file, false) is ReadableDataBackup.Result.Ok)
+                java.util.zip.ZipFile(file).use { assertEquals(2, it.size()) }
+                assertTrue(readable(file, false, true) is ReadableDataBackup.Result.Ok)
+                java.util.zip.ZipFile(file).use { assertEquals(6, it.size()) }
+                assertEquals(result.fingerprints, ReadableBackupState.getFileBaseline(context))
+            }
+        } finally {
+            file.delete()
+            prefs.edit().putString(username, oldName).commit()
+            ReadableBackupState.setFileBaseline(context, previous)
+        }
+    }
+
+    @Test
+    fun readableRefusesDamageUnavailableAuthorityAndFailedWrites() {
+        writeLegacy()
+        val file = java.io.File(context.cacheDir, "failed-c5.zip")
+        val baseline = ReadableBackupState.getFileBaseline(context)
+        try {
+            check(SecurePrefs.get(context, "chat_fa2").edit().putString("chat", "[{").commit())
+            assertEquals(ReadableDataBackup.Result.ChatsUnreadable, readable(file, true))
+            assertFalse(file.exists())
+            assertFalse(java.io.File(file.path + ".parts").exists())
+            check(file.mkdir())
+            assertEquals(ReadableDataBackup.Result.Failed, readable(file, true))
+            check(ChatStorageAuthority.setForTest(context, ChatStorageAuthority.Authority.DATABASE))
+            assertEquals(ReadableDataBackup.Result.ChatsUnreadable, readable(file, true))
+            assertFalse(file.exists())
+            assertEquals(baseline, ReadableBackupState.getFileBaseline(context))
+        } finally { file.delete() }
+    }
+
+    @Test
+    fun readableStreamsLargeRepeatedHistories() {
+        val file = java.io.File(context.cacheDir, "large-c5.zip")
+        val ids = (1..24).map { "c5large$it" }
+        val history = """[{"message":"${"x".repeat(1024 * 1024)}","isBot":false}]"""
+        try {
+            val rows = ids.joinToString(",", "[", "]") { """{"id":"$it","name":"Story"}""" }
+            check(SecurePrefs.get(context, "chat_list").edit().putString("data", rows).commit())
+            for (id in ids) {
+                check(SecurePrefs.get(context, "chat_$id").edit().putString("chat", history).commit())
+            }
+            assertTrue(readable(file, true) is ReadableDataBackup.Result.Ok)
+            java.util.zip.ZipFile(file).use { zip ->
+                assertEquals(48, zip.size())
+                assertTrue(zip.getEntry("chats/Story-24.txt").size > 1024 * 1024)
+                assertTrue(zip.getEntry("chats/Story-24.json").size > 2 * 1024 * 1024)
+            }
+        } finally {
+            file.delete()
+            ids.forEach { SecurePrefs.get(context, "chat_$it").edit().clear().commit() }
+        }
     }
 }

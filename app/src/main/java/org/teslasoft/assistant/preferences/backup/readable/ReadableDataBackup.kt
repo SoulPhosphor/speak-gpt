@@ -55,19 +55,6 @@ object ReadableDataBackup {
         val sources = ArrayList<Pair<String, File>>()
         var complete = false
         try {
-            if (ReadableBackupCategory.CHATS in categories) {
-                val chatZip = File(staging, "chats.zip")
-                when (val result = ReadableChatBackup.build(context, chatZip, true, chatFormat, includeFolders, includeThinking)) {
-                    is ReadableChatBackup.BuildResult.Ok -> {
-                        collectZip(chatZip, "chats/", sources)
-                    }
-                    ReadableChatBackup.BuildResult.NothingNew -> Unit
-                    ReadableChatBackup.BuildResult.NothingToBackUp -> Unit
-                    ReadableChatBackup.BuildResult.ChatsUnreadable -> return Result.ChatsUnreadable
-                    ReadableChatBackup.BuildResult.Failed -> return Result.Failed
-                }
-            }
-
             ReadableIdentityBackup.collect(context, staging, categories, sources)
 
             if (ReadableBackupCategory.GENERATED_IMAGES in categories) {
@@ -141,11 +128,18 @@ object ReadableDataBackup {
                 sources.add("lorebooks.json" to file)
             }
 
-            if (sources.isEmpty()) return Result.NothingToBackUp
-            val plan = ReadableFileBackupPlan.prepare(sources, staging, ReadableBackupState.getFileBaseline(context), allFiles)
-            if (plan.files.isEmpty()) return Result.NothingNew
             val expected = LinkedHashSet<String>()
+            val baseline = ReadableBackupState.getFileBaseline(context)
+            val next = baseline.toMutableMap()
             ZipOutputStream(destination.outputStream().buffered()).use { zip ->
+                val hasChats = ReadableBackupCategory.CHATS in categories && ReadableChatBackup.write(
+                    context, zip, staging, expected, baseline, next, sources, allFiles, chatFormat,
+                    includeFolders, includeThinking
+                )
+                if (!hasChats && sources.isEmpty()) return Result.NothingToBackUp
+                val plan = ReadableFileBackupPlan.prepare(sources, staging, next, allFiles)
+                next.putAll(plan.fingerprints)
+                if (plan.files.isEmpty() && expected.isEmpty()) return Result.NothingNew
                 for ((name, source) in plan.files) {
                     if (!expected.add(name) || !source.isFile) return Result.Failed
                     zip.putNextEntry(ZipEntry(name))
@@ -154,11 +148,16 @@ object ReadableDataBackup {
                 }
             }
             if (!verify(destination, expected)) return Result.Failed
-            val exported = plan.files.mapTo(LinkedHashSet()) { (name, _) ->
+            val exported = expected.mapTo(LinkedHashSet()) { name ->
                 checkNotNull(ReadableBackupCategory.forEntry(name))
             }
             complete = true
-            return Result.Ok(plan.fingerprints, exported)
+            return Result.Ok(next, exported)
+        } catch (_: ReadableChatBackup.Unreadable) {
+            ReadableChatBackup.logUnreadable(context, "chat storage or metadata could not be read")
+            return Result.ChatsUnreadable
+        } catch (_: OutOfMemoryError) {
+            return Result.Failed
         } catch (_: Exception) {
             return Result.Failed
         } finally {
@@ -167,28 +166,18 @@ object ReadableDataBackup {
         }
     }
 
-    private fun collectZip(zipFile: File, prefix: String, out: MutableList<Pair<String, File>>) {
-        ZipInputStream(FileInputStream(zipFile).buffered()).use { zip ->
-            while (true) {
-                val entry = zip.nextEntry ?: break
-                if (!entry.isDirectory) {
-                    val target = File(zipFile.parentFile, "part_${out.size}")
-                    target.outputStream().use { zip.copyTo(it, 64 * 1024) }
-                    out.add(prefix + entry.name to target)
-                }
-                zip.closeEntry()
-            }
-        }
-    }
-
     private fun verify(file: File, expected: Set<String>): Boolean = try {
+        // A sequential reader alone accepts a ZIP missing its central directory.
+        java.util.zip.ZipFile(file).use { archive ->
+            check(archive.size() == expected.size && expected.all { archive.getEntry(it) != null })
+        }
         val seen = HashSet<String>()
         ZipInputStream(FileInputStream(file).buffered()).use { zip ->
             val buffer = ByteArray(64 * 1024)
             while (true) {
                 val entry = zip.nextEntry ?: break
                 if (entry.isDirectory || !seen.add(entry.name)) return false
-                while (zip.read(buffer) >= 0) Unit
+                while (zip.read(buffer) >= 0) check(!Thread.currentThread().isInterrupted)
                 zip.closeEntry()
             }
         }

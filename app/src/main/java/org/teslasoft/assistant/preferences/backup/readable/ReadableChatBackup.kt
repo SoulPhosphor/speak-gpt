@@ -18,7 +18,6 @@ package org.teslasoft.assistant.preferences.backup.readable
 
 import org.teslasoft.assistant.preferences.damaged.DamagedChatOperation
 import android.content.Context
-import com.google.gson.Gson
 import org.teslasoft.assistant.R
 import org.teslasoft.assistant.preferences.ChatPreferences
 import org.teslasoft.assistant.preferences.ChatStorageHealth
@@ -27,255 +26,200 @@ import org.teslasoft.assistant.preferences.PersonaPreferences
 import org.teslasoft.assistant.preferences.Preferences
 import org.teslasoft.assistant.preferences.SecurePrefs
 import org.teslasoft.assistant.preferences.memory.MemoryLog
-import org.teslasoft.assistant.util.Hash
 import java.io.File
-import java.io.FileInputStream
 import org.teslasoft.assistant.imagegen.GeneratedImageMetadata
 import org.teslasoft.assistant.preferences.generatedimages.GeneratedImageAssetResolver
 import java.util.zip.ZipEntry
-import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
+import com.google.gson.GsonBuilder
+import com.google.gson.ToNumberPolicy
+import com.google.gson.stream.JsonWriter
+import com.google.gson.JsonParser
+import org.teslasoft.assistant.preferences.chatstore.ChatSource
+import org.teslasoft.assistant.preferences.chatstore.ChatSources
+import org.teslasoft.assistant.preferences.chatstore.LegacyChatSource
+import org.teslasoft.assistant.preferences.chatnavigation.ChatNavigationRepository
+import org.teslasoft.assistant.preferences.chatnavigation.ChatNavigationResult
+import org.teslasoft.assistant.ui.chat.ChatExportFolders
+import java.io.OutputStreamWriter
+import java.util.Locale
+import java.util.TimeZone
+import java.util.UUID
 
-/**
- * Builds the Human-Readable Chat Backup ZIP into private staging (owner
- * directive, July 22 2026). Save As is launched by the UI only AFTER this
- * build has succeeded and the staged ZIP has been verified — the same
- * build-before-Save-As architecture as the recovery package.
- *
- * Rules enforced here:
- *  - ONE unreadable chat fails the whole build, visibly — a "complete"
- *    readable backup must never silently omit a chat (owner rule). LOCKED,
- *    CORRUPT and FAILED read states are unreadable; EMPTY and MISSING are
- *    honest data (a chat with no messages exports as an empty conversation).
- *  - Chat identity follows the app's stored ID, using the legacy name hash
- *    only when the ID is absent — a list entry with a missing or blank name
- *    is serialized faithfully, never dropped and never a failure (the app
- *    itself displays such a chat; the backup mirrors the app).
- *  - Only chat titles and messages travel. Per-chat settings — and with them
- *    any credential-shaped value — are not part of a readable chat export;
- *    the chat's selected companion is read only to name older companion
- *    messages. Token counts never travel; thinking travels only when the
- *    user leaves Include Thinking on.
- *  - Folder locations travel only when the user turns on Include Chat Folder
- *    Location: chats are then placed in ZIP folders named after their chat
- *    folders, and the JSON records the folder name.
- *  - The whole read runs inside CHAT_LIST_LOCK so the list and histories
- *    form one consistent set; runs on a background thread only.
- *  - Failure logging carries chat IDS (already hashes) and counts — never a
- *    title or message content.
- */
+/** Writes directly to the private, unverified outer archive. Only the caller publishes it. */
 object ReadableChatBackup {
-
     enum class Format { TEXT, JSON, BOTH }
 
-    sealed class BuildResult {
-        /** Staged and verified; [fingerprints] covers ALL current chats (the
-         *  baseline candidate), [chatCount] the chats inside the ZIP. */
-        data class Ok(
-            val chatCount: Int,
-            val fingerprints: Map<String, String>
-        ) : BuildResult()
+    private val gson = GsonBuilder().setObjectToNumberStrategy(ToNumberPolicy.LAZILY_PARSED_NUMBER)
+        .disableHtmlEscaping().create()
 
-        /** Incremental run with no new or changed chats: no ZIP is created
-         *  (never an empty ZIP — owner directive). */
-        object NothingNew : BuildResult()
+    internal class Unreadable : Exception()
 
-        /** No chats exist at all (complete mode). */
-        object NothingToBackUp : BuildResult()
-
-        /** The chat list or one chat could not be read: typed, visible
-         *  failure — no partial output exists. */
-        object ChatsUnreadable : BuildResult()
-
-        /** The staged ZIP could not be written or failed verification. */
-        object Failed : BuildResult()
-    }
-
-    private data class ChatData(
-        val title: String,
-        val messages: List<Map<String, Any?>>,
-        val folderName: String?,
-        val names: ReadableChatFormats.SpeakerNames
-    )
-
-    /**
-     * Build the ZIP into [staged]. On every result other than Ok, [staged]
-     * is deleted before returning.
-     */
-    fun build(
-        context: Context,
-        staged: File,
-        allChats: Boolean,
-        format: Format,
-        includeFolders: Boolean,
-        includeThinking: Boolean
-    ): BuildResult {
-        try {
-            val gson = Gson()
-            val chatPreferences = ChatPreferences.getChatPreferences()
-
-            val collected = ArrayList<ChatData>()
-            val fingerprints = LinkedHashMap<String, String>()
-
-            synchronized(ChatPreferences.CHAT_LIST_LOCK) {
-                val listResult = chatPreferences.getChatListResult(context, includeFirstMessage = false)
-                if (!ChatStorageHealth.isAuthoritative(listResult.state)) {
-                    logUnreadable(context, "the chat list could not be read (state ${listResult.state})")
-                    return fail(staged, BuildResult.ChatsUnreadable)
-                }
-                // All formats share one incremental baseline, so collect the same
-                // folder metadata whether or not folder locations are included.
-                val navigation = org.teslasoft.assistant.preferences.chatnavigation.ChatNavigationRepository.get(context).snapshot()
-                val snapshot = (navigation as? org.teslasoft.assistant.preferences.chatnavigation.ChatNavigationResult.Success)?.value
-                val folderNames = org.teslasoft.assistant.ui.chat.ChatExportFolders.names(snapshot)
-                if (folderNames == null) {
-                    logUnreadable(context, "chat folder metadata could not be read")
-                    return fail(staged, BuildResult.ChatsUnreadable)
-                }
-                for (chat in listResult.chats) {
-                    // Read the stored ID, with the same missing-ID compatibility
-                    // fallback as the chat list. A title change is not a new chat.
-                    val name = chat["name"].toString()
-                    val chatId = ChatPreferences.storedChatId(chat)
-                    val history = chatPreferences.getChatByIdResult(context, chatId, DamagedChatOperation.READABLE_BACKUP)
-                    if (!ChatStorageHealth.isAuthoritative(history.state)) {
-                        logUnreadable(context, "chat $chatId could not be read (state ${history.state})")
-                        return fail(staged, BuildResult.ChatsUnreadable)
-                    }
-                    // The chat's own username and selected companion name its
-                    // messages; a locked settings store reads as unset, so it
-                    // is unreadable here rather than silently exported without them.
-                    SecurePrefs.get(context, "settings.$chatId")
-                    if (SecurePrefs.isLockedName("settings.$chatId")) {
-                        return fail(staged, BuildResult.ChatsUnreadable)
-                    }
-                    val messagesJson = gson.toJson(history.messages)
-                    val folderName = folderNames[chatId]
-                    val companionName = currentCompanionName(context, chatId)
-                    val ownUsername = chatUsername(context, chatId)
-                    if (companionName == null || ownUsername == null) {
-                        return fail(staged, BuildResult.ChatsUnreadable)
-                    }
-                    val names = ReadableChatFormats.SpeakerNames(
-                        currentCompanion = companionName,
-                        userFallback = context.getString(R.string.chat_role_user),
-                        companionFallback = context.getString(R.string.chat_role_assistant),
-                        chatUsername = ownUsername
-                    )
-                    fingerprints[chatId] = ReadableChatFormats.fingerprint(
-                        name, messagesJson, folderName,
-                        ReadableChatFormats.renderFingerprint(names, includeThinking, includeFolders, format.name)
-                    )
-                    collected.add(ChatData(name, history.messages, folderName, names))
-                }
+    internal fun write(
+        context: Context, zip: ZipOutputStream, staging: File, expected: MutableSet<String>,
+        baseline: Map<String, String>, next: MutableMap<String, String>,
+        images: MutableList<Pair<String, File>>, all: Boolean, format: Format,
+        includeFolders: Boolean, includeThinking: Boolean
+    ): Boolean {
+        val locale = Locale.getDefault()
+        val zone = TimeZone.getDefault()
+        val exportedAt = System.currentTimeMillis()
+        val assets = linkedMapOf<String, File>()
+        val labels = mutableMapOf<String, ReadableChatFormats.SpeakerNames>()
+        val hasChats = ChatSources.export(context) { source ->
+            val navigation = ChatNavigationRepository.get(context).snapshot()
+            val folders = ChatExportFolders.names((navigation as? ChatNavigationResult.Success)?.value)
+                ?: throw Unreadable()
+            val list = source.readList()
+            if (!ChatStorageHealth.isAuthoritative(list.state)) throw Unreadable()
+            val titles = list.chats.map {
+                JsonParser.parseString(it.listRowJson).asJsonObject.get("name")
+                    ?.takeUnless { value -> value.isJsonNull }?.asString.orEmpty()
             }
-
-            val selectedIndices: List<Int> = if (allChats) {
-                collected.indices.toList()
-            } else {
-                val baseline = ReadableBackupState.getBaseline(context)
-                val changedIds = ReadableChatFormats
-                    .selectChanged(fingerprints, baseline).toHashSet()
-                // fingerprints and collected share iteration order; map ids
-                // back to indices through the same order.
-                val ids = fingerprints.keys.toList()
-                collected.indices.filter { ids[it] in changedIds }
-            }
-
-            if (selectedIndices.isEmpty()) {
-                return fail(staged, if (allChats) BuildResult.NothingToBackUp else BuildResult.NothingNew)
-            }
-
-            val baseNames = ReadableChatFormats.assignEntryPaths(
-                selectedIndices.map { ReadableChatFormats.sanitizeTitle(collected[it].title) },
-                selectedIndices.map { collected[it].folderName },
-                includeFolders
+            val paths = ReadableChatFormats.assignEntryPaths(
+                titles.map(ReadableChatFormats::sanitizeTitle), list.chats.map { folders[it.chatId] }, includeFolders
             )
-
-            // The Chats category includes the generated pictures used by those chats,
-            // while the Generated Images category independently exports the whole gallery.
-            val images = LinkedHashMap<String, File>()
-            for (index in selectedIndices) {
-                for (message in collected[index].messages) {
-                    val metadata = GeneratedImageMetadata.fromJson(message[GeneratedImageMetadata.KEY]?.toString())
-                    val text = message["message"]?.toString().orEmpty()
-                    val legacyHash = text.takeIf { it.startsWith("~file:") }?.removePrefix("~file:")
-                    if (metadata == null && legacyHash == null) continue
-                    if (metadata != null && metadata.status != GeneratedImageMetadata.STATUS_COMPLETE) continue
-                    when (val asset = GeneratedImageAssetResolver.resolve(context, metadata, legacyHash)) {
-                        is GeneratedImageAssetResolver.Result.Available -> images[asset.file.name] = asset.file
-                        is GeneratedImageAssetResolver.Result.Missing -> {
-                            if (!asset.explicitlyDeleted) return fail(staged, BuildResult.Failed)
+            next.keys.removeAll { it.startsWith("chat:") }
+            list.chats.forEachIndexed { i, entry ->
+                check(!Thread.currentThread().isInterrupted)
+                val id = entry.chatId
+                val names = speakers(context, id).also { labels[id] = it }
+                val folder = folders[id]
+                val render = ReadableChatFormats.renderFingerprint(
+                    names, includeThinking, includeFolders, format.name, locale, zone
+                )
+                val key = "chat:" + ReadableChatFormats.fingerprint(id, paths[i])
+                fun select(token: String, visit: ((ChatSource.Message) -> Boolean) -> Unit) {
+                    val hash = ReadableChatFormats.fingerprint(titles[i], token, folder, render)
+                    // Pictures can change independently. Recheck their files even on a token hit.
+                    val changed = all || baseline[key]?.substringBefore(':') != hash
+                    if (!changed && baseline[key] == hash) {
+                        next[key] = hash
+                        return
+                    }
+                    val pictures = writeChat(
+                        context, zip, staging, expected, assets, if (changed) format else null,
+                        "chats/" + paths[i], id, titles[i], folder.takeIf { includeFolders },
+                        names, includeThinking, locale, zone, exportedAt, visit
+                    )
+                    next[key] = if (pictures) "$hash:images" else hash
+                }
+                if (source is LegacyChatSource) {
+                    if (!source.withExportHistory(id, ::select)) throw Unreadable()
+                } else {
+                    val token = source.changeToken(id) ?: throw Unreadable()
+                    select(token) { action ->
+                        val state = source.readHistory(id, DamagedChatOperation.READABLE_BACKUP, action)
+                        if (!ChatStorageHealth.isAuthoritative(state) || source.changeToken(id) != token) {
+                            throw Unreadable()
                         }
-                        is GeneratedImageAssetResolver.Result.CatalogUnavailable -> return fail(staged, BuildResult.Failed)
                     }
                 }
             }
-            val expectedEntries = LinkedHashSet<String>()
-            ZipOutputStream(staged.outputStream().buffered()).use { zip ->
-                for ((slot, index) in selectedIndices.withIndex()) {
-                    val chat = collected[index]
-                    val base = baseNames[slot]
-                    if (format == Format.TEXT || format == Format.BOTH) {
-                        val entryName = "$base.txt"
-                        zip.putNextEntry(ZipEntry(entryName))
-                        zip.write(ReadableChatFormats.formatText(chat.title, chat.messages, chat.names, includeThinking).toByteArray(Charsets.UTF_8))
-                        zip.closeEntry()
-                        expectedEntries.add(entryName)
-                    }
-                    if (format == Format.JSON || format == Format.BOTH) {
-                        val entryName = "$base.json"
-                        zip.putNextEntry(ZipEntry(entryName))
-                        val records = gson.toJson(ReadableChatFormats.jsonRecords(chat.messages, chat.names, includeThinking))
-                        val folder = if (includeFolders) chat.folderName else null
-                        zip.write(ReadableChatFormats.formatJson(chat.title, records, folder).toByteArray(Charsets.UTF_8))
-                        zip.closeEntry()
-                        expectedEntries.add(entryName)
-                    }
-                }
-                for ((name, image) in images) {
-                    val entryName = "images/$name"
-                    zip.putNextEntry(ZipEntry(entryName))
-                    image.inputStream().use { it.copyTo(zip) }
-                    zip.closeEntry()
-                    expectedEntries.add(entryName)
-                }
-            }
-
-            if (!verifyStagedZip(staged, expectedEntries)) {
-                MemoryLog.log(context, "ReadableChatBackup", "error",
-                    "Staged readable chat backup failed verification; nothing was saved.")
-                return fail(staged, BuildResult.Failed)
-            }
-
-            return BuildResult.Ok(chatCount = selectedIndices.size, fingerprints = fingerprints)
-        } catch (e: Exception) {
-            MemoryLog.log(context, "ReadableChatBackup", "error",
-                "Readable chat backup build failed (${e.javaClass.simpleName}).")
-            return fail(staged, BuildResult.Failed)
-        }
+            if (labels.any { (id, names) -> speakers(context, id) != names }) throw Unreadable()
+            list.chats.isNotEmpty()
+        } ?: throw Unreadable()
+        assets.forEach { (name, file) -> images.add("chats/images/$name" to file) }
+        return hasChats
     }
 
-    /** Reopen the staged ZIP and read EVERY entry to the end — ZipInputStream
-     *  verifies each entry's CRC as it closes, so a torn or corrupt ZIP fails
-     *  here instead of being offered to Save As. The entry set must match
-     *  exactly what was written. */
-    private fun verifyStagedZip(staged: File, expectedEntries: Set<String>): Boolean {
-        return try {
-            val seen = HashSet<String>()
-            ZipInputStream(FileInputStream(staged).buffered()).use { zip ->
-                val buf = ByteArray(64 * 1024)
-                while (true) {
-                    val entry = zip.nextEntry ?: break
-                    if (!seen.add(entry.name)) return false
-                    while (zip.read(buf) >= 0) { /* drain; CRC checked at entry end */ }
-                    zip.closeEntry()
-                }
-            }
-            seen == expectedEntries
-        } catch (_: Exception) {
-            false
+    private fun speakers(context: Context, id: String): ReadableChatFormats.SpeakerNames {
+        SecurePrefs.get(context, "settings.$id")
+        if (SecurePrefs.isLockedName("settings.$id")) throw Unreadable()
+        return ReadableChatFormats.SpeakerNames(
+            currentCompanionName(context, id) ?: throw Unreadable(),
+            context.getString(R.string.chat_role_user), context.getString(R.string.chat_role_assistant),
+            chatUsername(context, id) ?: throw Unreadable()
+        )
+    }
+
+    /** ZIP entries cannot interleave. For BOTH spool just this chat's text while writing JSON. */
+    private fun writeChat(
+        context: Context, zip: ZipOutputStream, staging: File, expected: MutableSet<String>,
+        assets: MutableMap<String, File>, format: Format?, path: String, id: String, title: String,
+        folder: String?, names: ReadableChatFormats.SpeakerNames, thinking: Boolean,
+        locale: Locale, zone: TimeZone, exportedAt: Long, visit: ((ChatSource.Message) -> Boolean) -> Unit
+    ): Boolean {
+        fun open(name: String) {
+            check(expected.add(name))
+            zip.putNextEntry(ZipEntry(name))
         }
+        val spool = File(staging, "current.txt")
+        val json = if (format == Format.JSON || format == Format.BOTH) {
+            open("$path.json")
+            JsonWriter(OutputStreamWriter(zip, Charsets.UTF_8.newEncoder()).buffered()).apply {
+                setIndent("  ")
+                beginObject()
+                name("format").value("phosphor-readable-chat")
+                name("format_version").value(1L)
+                name("app").value("Phosphor Shines")
+                name("chat_id").value(id)
+                name("name").value(title)
+                if (folder != null) name("folder_name").value(folder)
+                name("exported_at").value(exportedAt)
+                name("messages").beginArray()
+            }
+        } else null
+        val text = when (format) {
+            Format.TEXT -> {
+                open("$path.txt")
+                OutputStreamWriter(zip, Charsets.UTF_8.newEncoder()).buffered()
+            }
+            Format.BOTH -> OutputStreamWriter(spool.outputStream(), Charsets.UTF_8.newEncoder()).buffered()
+            else -> null
+        }
+        var index = 0
+        var pictures = false
+        try {
+            text?.append(title)?.append('\n')
+            visit { item ->
+                check(!Thread.currentThread().isInterrupted)
+                @Suppress("UNCHECKED_CAST")
+                val row = gson.fromJson(item.payloadJson, Map::class.java) as? Map<String, Any?>
+                if (row != null) {
+                    if (collectImage(context, row, assets)) pictures = true
+                    if (text != null) ReadableChatFormats.writeTextMessage(text, row, names, thinking, locale, zone)
+                    if (json != null) {
+                        val record = ReadableChatFormats.jsonRecord(row, names, thinking, locale, zone)
+                        val body = row["message"]?.toString().orEmpty()
+                        record["message_id"] = item.messageId?.takeIf { it.isNotBlank() }
+                            ?: UUID.nameUUIDFromBytes("$id\u0000$index\u0000${item.isBot}\u0000$body".toByteArray()).toString()
+                        record["index"] = index
+                        record["role"] = if (item.isBot) "assistant" else "user"
+                        record["text"] = body
+                        ReadableChatFormats.timestamp(row)?.let { record["timestamp"] = it }
+                        gson.toJson(record, record.javaClass, json)
+                    }
+                } else json?.nullValue()
+                index++
+                true
+            }
+            json?.endArray()?.endObject()?.flush()
+            text?.flush()
+        } finally {
+            if (format == Format.BOTH) text?.close()
+        }
+        if (format != null) zip.closeEntry()
+        if (format == Format.BOTH) {
+            open("$path.txt")
+            spool.inputStream().use { it.copyTo(zip, 65536) }
+            zip.closeEntry()
+            check(spool.delete())
+        }
+        return pictures
+    }
+
+    private fun collectImage(context: Context, row: Map<String, Any?>, assets: MutableMap<String, File>): Boolean {
+        val metadata = GeneratedImageMetadata.fromJson(row[GeneratedImageMetadata.KEY]?.toString())
+        val hash = row["message"]?.toString()?.takeIf { it.startsWith("~file:") }?.removePrefix("~file:")
+        if (metadata == null && hash == null) return false
+        if (metadata != null && metadata.status != GeneratedImageMetadata.STATUS_COMPLETE) return false
+        when (val asset = GeneratedImageAssetResolver.resolve(context, metadata, hash)) {
+            is GeneratedImageAssetResolver.Result.Available -> assets[asset.file.name] = asset.file
+            is GeneratedImageAssetResolver.Result.Missing -> check(asset.explicitlyDeleted)
+            is GeneratedImageAssetResolver.Result.CatalogUnavailable -> error("Image catalog unavailable")
+        }
+        return true
     }
 
     /** The chat's selected companion name, for companion messages stored
@@ -296,13 +240,8 @@ object ReadableChatBackup {
         null
     }
 
-    private fun fail(staged: File, result: BuildResult): BuildResult {
-        runCatching { if (staged.exists()) staged.delete() }
-        return result
-    }
-
     /** Ids and states only — never a chat title or message (owner rule). */
-    private fun logUnreadable(context: Context, detail: String) {
+    internal fun logUnreadable(context: Context, detail: String) {
         val msg = "Readable chat backup failed: $detail. No backup was created; nothing was modified."
         MemoryLog.log(context, "ReadableChatBackup", "error", msg)
         Logger.log(context, ChatPreferences.CORRUPT_DATA_LOG_TYPE, "ReadableChatBackup", "error", msg)

@@ -17,6 +17,8 @@
 package org.teslasoft.assistant.preferences.chatstore
 
 import android.content.Context
+import org.teslasoft.assistant.preferences.ChatHistoryWriteOrder
+import org.teslasoft.assistant.preferences.ChatSetSourceGeneration
 import org.teslasoft.assistant.preferences.backup.RecoveryBackupReceipt
 
 import org.teslasoft.assistant.preferences.ChatPreferences
@@ -48,6 +50,21 @@ object ChatSources {
                     store.close()
                 }
             } finally { key.fill(0) }
+        }
+
+    /** A queued deletion already supersedes disk. Refuse a stale export even if it
+     * arrives during the visit (its save waits on CHAT_LIST_LOCK). */
+    internal fun <T> export(context: Context, read: (ChatSource) -> T): T? =
+        authoritative(context) { capture ->
+            val writes = ChatHistoryWriteOrder.shared
+            val generation = ChatSetSourceGeneration.current(context)
+            val authority = ChatStorageAuthority.current(context)
+            check(!writes.hasBackgroundWork())
+            val result = read(capture.source)
+            check(!writes.hasBackgroundWork() && !Thread.currentThread().isInterrupted)
+            check(ChatSetSourceGeneration.current(context) == generation)
+            check(ChatStorageAuthority.current(context) == authority)
+            result
         }
 
     /** Capture the receipt inside the same critical section as the payload.
