@@ -17,6 +17,7 @@
 package org.teslasoft.assistant.preferences
 
 import android.content.Context
+import org.teslasoft.assistant.preferences.chatstore.*
 import org.teslasoft.assistant.preferences.documents.LocalDocuments
 import android.content.SharedPreferences
 import android.os.Handler
@@ -179,14 +180,14 @@ class ChatPreferences private constructor() {
         val historyName = "chat_$chatId"
         val settingsName = "settings.$chatId"
         return try {
-            val history = SecurePrefs.get(context, historyName)
+            val history = if (ChatStorageAuthority.legacy(context)) SecurePrefs.get(context, historyName) else null
             val settings = SecurePrefs.get(context, settingsName)
-            if (SecurePrefs.isLockedName(historyName) || SecurePrefs.isLockedName(settingsName)) {
+            if ((history != null && SecurePrefs.isLockedName(historyName)) || SecurePrefs.isLockedName(settingsName)) {
                 return false
             }
             org.teslasoft.assistant.util.summarizer.SummarizerControllerRegistry.cancel(chatId)
             val documentsCleared = LocalDocuments.cleanup(context, chatId)
-            val historyCleared = history.edit().clear().commit()
+            val historyCleared = history?.edit()?.clear()?.commit() ?: true
             val settingsCleared = settings.edit().clear().commit()
             val includesCleared = org.teslasoft.assistant.preferences.includes.ImageImporter
                 .deleteChatImagesForDeletion(context, chatId)
@@ -214,6 +215,7 @@ class ChatPreferences private constructor() {
      * views of what exists (ChatStorageHealth.isAuthoritative).
      */
     fun getChatListResult(context: Context, includeFirstMessage: Boolean = true): ChatListResult {
+        if (!ChatStorageAuthority.legacy(context)) return HistoryStorage.list(context, includeFirstMessage)
         val settings: SharedPreferences = SecurePrefs.get(context, "chat_list")
         if (SecurePrefs.isLockedName("chat_list")) {
             return ChatListResult(ChatStorageHealth.ReadState.LOCKED, arrayListOf())
@@ -317,10 +319,7 @@ class ChatPreferences private constructor() {
                 }
             }
 
-            val json: String = Gson().toJson(list)
-
-            val settings: SharedPreferences = SecurePrefs.get(context, "chat_list")
-            settings.edit { putString("data", json) }
+            ChatListStorage.get(context).edit().rows(list).commit(async = true)
         }
     }
 
@@ -332,7 +331,7 @@ class ChatPreferences private constructor() {
             val row = list.firstOrNull { storedChatId(it) == chatId } ?: return
             if (row["created_at"]?.toLongOrNull()?.let { it > 0 } == true) return
             row["created_at"] = startedAt.toString()
-            SecurePrefs.get(context, "chat_list").edit { putString("data", Gson().toJson(list)) }
+            ChatListStorage.get(context).edit().rows(list).commit(async = true)
         }
     }
 
@@ -348,8 +347,7 @@ class ChatPreferences private constructor() {
             val result = getChatListResult(context, includeFirstMessage = false)
             if (!ChatStorageHealth.isAuthoritative(result.state)) return false
             val fill = applyStartDates(result.chats, startedAt)
-            if (fill.changed && !SecurePrefs.get(context, "chat_list").edit()
-                    .putString("data", Gson().toJson(result.chats)).commit()
+            if (fill.changed && !ChatListStorage.get(context).edit().rows(result.chats).commit()
             ) return false
             return !fill.waiting
         }
@@ -423,9 +421,7 @@ class ChatPreferences private constructor() {
             if (!create || chatWriteBlocked(context, "chat_list", "save a document")) return@synchronized null
             val owner = java.util.UUID.randomUUID().toString()
             row[key] = owner
-            val prefs = SecurePrefs.get(context, "chat_list")
-            val editor = prefs.edit().putString("data", Gson().toJson(result.chats))
-            owner.takeIf { PreferenceCommitRollback.commit(prefs, editor, setOf("data")) }
+            owner.takeIf { ChatListStorage.get(context).edit().rows(result.chats).commit(rollback = true) }
         }
 
     private fun putMetadataToChatById(context: Context, chatId: String, key: String, value: String) {
@@ -440,10 +436,7 @@ class ChatPreferences private constructor() {
                 }
             }
 
-            val json: String = Gson().toJson(list)
-
-            val settings: SharedPreferences = SecurePrefs.get(context, "chat_list")
-            settings.edit { putString("data", json) }
+            ChatListStorage.get(context).edit().rows(list).commit(async = true)
         }
     }
 
@@ -477,6 +470,7 @@ class ChatPreferences private constructor() {
             )
         }
         val name = "chat_$chatId"
+        if (!ChatStorageAuthority.legacy(context)) return HistoryStorage.read(context, chatId, detectedDuring)
         val chat: SharedPreferences = SecurePrefs.get(context, name)
         if (SecurePrefs.isLockedName(name)) {
             return ChatHistoryResult(ChatStorageHealth.ReadState.LOCKED, arrayListOf())
@@ -574,6 +568,8 @@ class ChatPreferences private constructor() {
      * has its journal entry.
      */
     private fun chatWriteBlocked(context: Context, prefsName: String, operation: String): Boolean {
+        if (prefsName.startsWith("chat_") && !ChatStorageAuthority.legacy(context))
+            return ChatStorageAuthority.current(context) != ChatStorageAuthority.Authority.DATABASE
         SecurePrefs.get(context, prefsName) // classify on first touch
         val locked = SecurePrefs.isLockedName(prefsName)
         val readFailed = prefsName in ChatStorageHealth.readFailureNames(context)
@@ -601,38 +597,63 @@ class ChatPreferences private constructor() {
         synchronous: Boolean = false,
         bookmarkChanged: Boolean = false,
         responseGroupChanged: Boolean = false
+    ): ChatStorageHealth.WriteOutcome = persistHistory(context, chatId, messages, synchronous,
+        bookmarkChanged, responseGroupChanged, repair = false)
+
+    internal fun repairHistory(context: Context, chatId: String, messages: List<HashMap<String, Any>>) =
+        persistHistory(context, chatId, messages, true, false, false, repair = true)
+
+    private fun persistHistory(
+        context: Context, chatId: String, messages: List<HashMap<String, Any>>,
+        synchronous: Boolean, bookmarkChanged: Boolean, responseGroupChanged: Boolean, repair: Boolean
+    ): ChatStorageHealth.WriteOutcome {
+        if (!ChatStorageAuthority.legacy(context)) return try {
+            ChatSources.withInstalled(context) {
+                writeHistory(context, chatId, messages, synchronous, bookmarkChanged, responseGroupChanged, repair)
+            }
+        } catch (_: Exception) { ChatStorageHealth.WriteOutcome.FAILED }
+        return writeHistory(context, chatId, messages, synchronous, bookmarkChanged, responseGroupChanged, repair)
+    }
+
+    private fun writeHistory(
+        context: Context, chatId: String, messages: List<HashMap<String, Any>>,
+        synchronous: Boolean, bookmarkChanged: Boolean, responseGroupChanged: Boolean, repair: Boolean
     ): ChatStorageHealth.WriteOutcome {
         synchronized(CHAT_LIST_LOCK) {
             if (PortableRestoreProcessGate.blocksCurrentProcess(context)) {
                 return ChatStorageHealth.WriteOutcome.FAILED
             }
             val name = "chat_$chatId"
-            SecurePrefs.get(context, name)
-            if (SecurePrefs.isLockedName(name)) {
+            val prefs = if (ChatStorageAuthority.legacy(context)) SecurePrefs.get(context, name) else null
+            if (prefs != null && SecurePrefs.isLockedName(name)) {
                 chatWriteBlocked(context, name, "save chat history")
                 return ChatStorageHealth.WriteOutcome.LOCKED
             }
-            if (name in ChatStorageHealth.readFailureNames(context)) {
+            if (prefs != null && name in ChatStorageHealth.readFailureNames(context)) {
                 chatWriteBlocked(context, name, "save chat history")
                 return ChatStorageHealth.WriteOutcome.BLOCKED_CORRUPT
             }
             var rollbackJournal: (() -> Unit)? = null
             return try {
-                val prefs = SecurePrefs.get(context, name)
+                val values = if (prefs == null) HistoryStorage.values(context, chatId, repair).toMutableMap() else null
+                fun previousString(key: String) = prefs?.getString(key, null) ?: values?.get(key) as String?
                 assignMessageNumbers(context, chatId, messages)
                 val groupFingerprint = org.teslasoft.assistant.conversation.responsegroups.ResponseGroupHistory.fingerprint(messages)
-                val previousGroupFingerprint = prefs.getString("response_group_fingerprint", null)
+                val previousGroupFingerprint = previousString("response_group_fingerprint")
                 val groupChanged = responseGroupChanged || groupFingerprint != previousGroupFingerprint
                 if (groupChanged) {
                     val previousType = object : TypeToken<List<HashMap<String, Any>>>() {}.type
-                    val previous: List<HashMap<String, Any>> = Gson().fromJson(prefs.getString("chat", "[]"), previousType)
-                        ?: emptyList()
+                    val previous: List<HashMap<String, Any>> = if (prefs != null)
+                        Gson().fromJson<List<HashMap<String, Any>>>(prefs.getString("chat", "[]"), previousType) ?: emptyList()
+                    else {
+                        val saved = HistoryStorage.read(context, chatId, DamagedChatOperation.OPENING_A_CHAT)
+                        check(ChatStorageHealth.isAuthoritative(saved.state) || (repair && saved.state == ChatStorageHealth.ReadState.CORRUPT))
+                        saved.messages
+                    }
                     org.teslasoft.assistant.conversation.responsegroups.ResponseGroupHistory.validateSavedTransition(previous, messages)
                 }
                 val fingerprint = SearchableMessageProjection.projectionFingerprint(messages)
-                val previousFingerprint = prefs.getString(
-                    ChatSearchIndexManager.SEARCH_PROJECTION_FINGERPRINT_KEY, null
-                )
+                val previousFingerprint = previousString(ChatSearchIndexManager.SEARCH_PROJECTION_FINGERPRINT_KEY)
                 val searchableChanged = fingerprint != previousFingerprint
                 val revision = if (searchableChanged) ChatSearchIndexManager.newRevision() else null
                 val journal = revision?.let { ChatSearchIndexJournal.get(context) }
@@ -648,25 +669,41 @@ class ChatPreferences private constructor() {
                     return ChatStorageHealth.WriteOutcome.FAILED
                 }
                 val now = System.currentTimeMillis()
-                val modifiedAt = if (groupChanged) maxOf(now, Math.addExact(prefs.getLong(CHAT_CONTENT_MODIFIED_AT_KEY, 0L), 1L)) else now
-                val editor = prefs.edit().putString("chat", Gson().toJson(messages))
-                if (groupChanged) {
-                    if (groupFingerprint == null) editor.remove("response_group_fingerprint")
-                    else editor.putString("response_group_fingerprint", groupFingerprint)
-                }
-                if (revision != null) editor
-                    .putString(ChatSearchIndexManager.SEARCH_REVISION_KEY, revision)
-                    .putString(ChatSearchIndexManager.SEARCH_PROJECTION_FINGERPRINT_KEY, fingerprint)
-                    .putLong(CHAT_CONTENT_MODIFIED_AT_KEY, modifiedAt)
-                if (bookmarkChanged || groupChanged) editor.putLong(CHAT_CONTENT_MODIFIED_AT_KEY, modifiedAt)
-                val committed = if (bookmarkChanged || groupChanged) PreferenceCommitRollback.commit(
-                    prefs, editor, setOf(
-                        "chat", "response_group_fingerprint", ChatSearchIndexManager.SEARCH_REVISION_KEY,
-                        ChatSearchIndexManager.SEARCH_PROJECTION_FINGERPRINT_KEY, CHAT_CONTENT_MODIFIED_AT_KEY
-                    )
-                ) else if (synchronous || searchableChanged) editor.commit() else {
-                    editor.apply()
-                    true
+                val modifiedAt = if (groupChanged) maxOf(now, Math.addExact(
+                    prefs?.getLong(CHAT_CONTENT_MODIFIED_AT_KEY, 0L) ?: values?.get(CHAT_CONTENT_MODIFIED_AT_KEY) as Long? ?: 0L, 1L)) else now
+                val committed = if (prefs == null) {
+                    checkNotNull(values)
+                    if (groupChanged) {
+                        if (groupFingerprint == null) values.remove("response_group_fingerprint")
+                        else values["response_group_fingerprint"] = groupFingerprint
+                    }
+                    if (revision != null) {
+                        values[ChatSearchIndexManager.SEARCH_REVISION_KEY] = revision
+                        values[ChatSearchIndexManager.SEARCH_PROJECTION_FINGERPRINT_KEY] = fingerprint
+                    }
+                    if (revision != null || bookmarkChanged || groupChanged)
+                        values[CHAT_CONTENT_MODIFIED_AT_KEY] = modifiedAt
+                    HistoryStorage.save(context, chatId, messages, values, repair = repair)
+                } else {
+                    val editor = prefs.edit().putString("chat", Gson().toJson(messages))
+                    if (groupChanged) {
+                        if (groupFingerprint == null) editor.remove("response_group_fingerprint")
+                        else editor.putString("response_group_fingerprint", groupFingerprint)
+                    }
+                    if (revision != null) editor
+                        .putString(ChatSearchIndexManager.SEARCH_REVISION_KEY, revision)
+                        .putString(ChatSearchIndexManager.SEARCH_PROJECTION_FINGERPRINT_KEY, fingerprint)
+                        .putLong(CHAT_CONTENT_MODIFIED_AT_KEY, modifiedAt)
+                    if (bookmarkChanged || groupChanged) editor.putLong(CHAT_CONTENT_MODIFIED_AT_KEY, modifiedAt)
+                    if (bookmarkChanged || groupChanged) PreferenceCommitRollback.commit(
+                        prefs, editor, setOf(
+                            "chat", "response_group_fingerprint", ChatSearchIndexManager.SEARCH_REVISION_KEY,
+                            ChatSearchIndexManager.SEARCH_PROJECTION_FINGERPRINT_KEY, CHAT_CONTENT_MODIFIED_AT_KEY
+                        )
+                    ) else if (synchronous || searchableChanged) editor.commit() else {
+                        editor.apply()
+                        true
+                    }
                 }
                 if (!committed) {
                     rollbackJournal.invoke()
@@ -946,7 +983,7 @@ class ChatPreferences private constructor() {
                 // with an empty array or create an empty first-turn journal.
                 if (draftOwner != documentOwnerToSave || messages.isNotEmpty() ||
                     !settings.getBoolean(ConversationMode.PENDING_KEY, false) ||
-                    SecurePrefs.get(context, historyName).getString("chat", null) != "[]" ||
+                    !HistoryStorage.emptyPending(context, chatId) ||
                     SecurePrefs.get(context, "pending_conversation_journal").contains(chatId)
                 ) return PendingConversationCommitResult.CommitFailed
                 val title = generateSequence(1) { it + 1 }
@@ -961,9 +998,10 @@ class ChatPreferences private constructor() {
                     ConversationMode.MODE_VERSION_KEY to ConversationMode.SCHEMA_VERSION.toString(),
                     LocalDocuments.OWNER to documentOwnerToSave
                 )
-                val prefs = SecurePrefs.get(context, "chat_list")
-                if (!PreferenceCommitRollback.commit(prefs, prefs.edit()
-                        .putString("data", Gson().toJson(listResult.chats + listOf(row))), setOf("data")))
+                val published = if (ChatStorageAuthority.legacy(context))
+                    ChatListStorage.get(context).edit().rows(listResult.chats + listOf(row)).commit(rollback = true)
+                else HistoryStorage.publish(context, row, listResult.chats.size)
+                if (!published)
                     return PendingConversationCommitResult.CommitFailed
                 settings.edit().putBoolean(ConversationMode.PENDING_KEY, false)
                     .remove(ConversationMode.PENDING_NAME_KEY).remove(draftKey).commit()
@@ -993,7 +1031,14 @@ class ChatPreferences private constructor() {
             if (!ChatSearchIndexJournal.get(context).record(chatId, searchRevision)) {
                 return PendingConversationCommitResult.CommitFailed
             }
-            val historyCommitted = SecurePrefs.get(context, historyName).edit()
+            val legacy = ChatStorageAuthority.legacy(context)
+            val historyCommitted = if (!legacy) try {
+                HistoryStorage.save(context, chatId, messages, HistoryStorage.values(context, chatId) + mapOf(
+                    ChatSearchIndexManager.SEARCH_REVISION_KEY to searchRevision,
+                    ChatSearchIndexManager.SEARCH_PROJECTION_FINGERPRINT_KEY to
+                        SearchableMessageProjection.projectionFingerprint(messages)
+                ), pending = true)
+            } catch (_: Exception) { false } else SecurePrefs.get(context, historyName).edit()
                 .putString("chat", Gson().toJson(messages))
                 .putString(ChatSearchIndexManager.SEARCH_REVISION_KEY, searchRevision)
                 .putString(
@@ -1023,10 +1068,9 @@ class ChatPreferences private constructor() {
                 ConversationMode.MODE_VERSION_KEY to ConversationMode.SCHEMA_VERSION.toString()
             )
             if (draftOwner != null) row[LocalDocuments.OWNER] = draftOwner
-            val updated = ArrayList(listResult.chats)
-            updated.add(row)
-            val listCommitted = SecurePrefs.get(context, "chat_list").edit()
-                .putString("data", Gson().toJson(updated)).commit()
+            val listCommitted = if (legacy)
+                ChatListStorage.get(context).edit().rows(listResult.chats + listOf(row)).commit()
+            else HistoryStorage.publish(context, row, listResult.chats.size)
             if (!listCommitted) {
                 // Keep the payload/settings for a safe retry, but make the
                 // provisional state explicit again because no visible row exists.
@@ -1087,6 +1131,7 @@ class ChatPreferences private constructor() {
             val entry = list.firstOrNull { storedChatId(it) == oldId } ?: return false
             if (entry["name"] != previousName) return false
             if (!entry.containsKey("id")) newId = Hash.hash(chatName)
+            if (oldId != newId && list.any { it !== entry && storedChatId(it) == newId }) return false
 
             // Preserve unique titles, independently of the existing IDs.
             // Auto-naming may retry with another title.
@@ -1104,13 +1149,14 @@ class ChatPreferences private constructor() {
             entry["name"] = chatName
             entry["search_title_revision"] = revision
             entry[CHAT_CONTENT_MODIFIED_AT_KEY] = System.currentTimeMillis().toString()
-            val newListJson: String = Gson().toJson(list)
 
             // Only the retained legacy ID-move path needs a recovery journal.
             if (oldId != newId) RenameJournal.record(context, oldId, newId)
 
             outcome = try {
-                ChatRenameTransaction.rename(securePrefsFileAccess(context), oldId, newId, newListJson)
+                if (ChatStorageAuthority.legacy(context))
+                    ChatRenameTransaction.rename(securePrefsFileAccess(context), oldId, newId, Gson().toJson(list))
+                else HistoryStorage.rename(context, oldId, newId, entry, securePrefsFileAccess(context))
             } catch (e: Exception) {
                 ChatRenameTransaction.Outcome(false, "unexpected error: ${e.message}")
             }

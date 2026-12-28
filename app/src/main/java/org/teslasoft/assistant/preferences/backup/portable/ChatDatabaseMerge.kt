@@ -162,6 +162,7 @@ internal object ChatDatabaseMerge {
                     val row = source.row.copy(chatId = id, listOrder = order.toLong(),
                         listRowJson = JSONObject(fields).toString())
                     output.putChat(row)
+                    output.setMeta("failedReplies.$id", source.store.getMeta("failedReplies.${source.id}") ?: "0")
                     source.store.forEachMessageRef(source.id) { ref ->
                         val seq = output.appendMessage(id, ChatStore.MessageRow(ref.messageId, ref.isBot, ref.payloadJson()))
                         for (part in source.store.includeTextIds(source.id, ref.seq)) {

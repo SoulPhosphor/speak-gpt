@@ -10,6 +10,7 @@ import android.content.Context
 import com.google.gson.JsonParser
 import org.teslasoft.assistant.preferences.ApiEndpointPreferences
 import org.teslasoft.assistant.preferences.ChatPreferences
+import org.teslasoft.assistant.preferences.chatstore.HistoryStorage
 import org.teslasoft.assistant.preferences.ChatStorageHealth
 import org.teslasoft.assistant.preferences.Preferences
 import org.teslasoft.assistant.preferences.documents.LocalDocuments
@@ -141,8 +142,7 @@ class NewConversationCoordinator(private val context: Context) {
             check(initialized) { "Unable to initialize pending conversation settings" }
             indexPendingConversation(chatId, request.name)
             check(
-                SecurePrefs.get(app, "chat_$chatId").edit()
-                    .putString("chat", "[]").commit()
+                HistoryStorage.initialize(app, chatId)
             ) { "Unable to initialize pending conversation history" }
             return PendingConversationState(chatId, request.name, ConversationMode.CHAT)
         }
@@ -457,7 +457,8 @@ class NewConversationCoordinator(private val context: Context) {
         }
         return synchronized(ChatPreferences.CHAT_LIST_LOCK) {
             if (!isPending(chatId) || hasDraft(chatId)) return@synchronized false
-            val history = SecurePrefs.get(app, "chat_$chatId").edit().clear().commit()
+            val history = HistoryStorage.abandon(app, chatId)
+            if (!history) return@synchronized false
             val settings = SecurePrefs.get(app, "$SETTINGS_PREFIX$chatId").edit().clear().commit()
             val abandoned = history && settings
             if (abandoned) {

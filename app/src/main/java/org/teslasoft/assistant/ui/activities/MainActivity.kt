@@ -98,9 +98,8 @@ class MainActivity : FragmentActivity() {
                         val stored = ChatPreferences.getChatPreferences()
                             .getChatListResult(this, includeFirstMessage = false)
                         if (ChatStorageHealth.isAuthoritative(stored.state) && stored.chats.isEmpty()) {
-                            SecurePrefs.get(this, "chat_list").edit {
-                                putString("data", "[]")
-                            }
+                            org.teslasoft.assistant.preferences.chatstore.ChatListStorage.get(this)
+                                .edit().rows(emptyList()).commit(async = true)
                         }
                     }
                     return StartupDestination.Welcome

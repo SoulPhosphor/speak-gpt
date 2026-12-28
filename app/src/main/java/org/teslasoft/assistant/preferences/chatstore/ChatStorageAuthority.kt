@@ -43,6 +43,8 @@ object ChatStorageAuthority {
 
     @Volatile private var cached: Authority? = null
 
+    internal fun legacy(context: Context) = current(context) == Authority.LEGACY
+
     fun current(context: Context): Authority =
         cached ?: synchronized(this) {
             cached ?: read(context).also { cached = it }

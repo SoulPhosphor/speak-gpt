@@ -298,7 +298,7 @@ class LegacyChatSource(context: Context, private val isolatedReads: Boolean = fa
         val bot = fields[IS_BOT_KEY]?.let {
             if (it.isBoolean) it.asBoolean else it.isString && it.asString == "true"
         } ?: false
-        return StreamedMessage(element, id, bot)
+        return StreamedMessage(element, id, bot, fields["state"]?.asString)
     }
 
     /**
@@ -308,8 +308,8 @@ class LegacyChatSource(context: Context, private val isolatedReads: Boolean = fa
     private class StreamedMessage(
         private val element: StreamingJson.Element,
         messageId: String?,
-        isBot: Boolean
-    ) : ChatSource.Message(messageId, isBot) {
+        isBot: Boolean, completion: String?
+    ) : ChatSource.Message(messageId, isBot, completion) {
         override val payloadJson: String get() = element.asString()
         override fun copyPayloadTo(out: Appendable) = element.copyTo(out)
     }
@@ -319,7 +319,7 @@ class LegacyChatSource(context: Context, private val isolatedReads: Boolean = fa
         const val LIST_KEY = "data"
         const val HISTORY_KEY = "chat"
         private const val IS_BOT_KEY = "isBot"
-        private val LOOKUP_FIELDS = setOf(SearchableMessageProjection.MESSAGE_ID_KEY, IS_BOT_KEY)
+        private val LOOKUP_FIELDS = setOf(SearchableMessageProjection.MESSAGE_ID_KEY, IS_BOT_KEY, "state")
         private const val TOKEN_PREFIX = "legacy:"
 
         fun historyFile(chatId: String): String = "chat_$chatId"

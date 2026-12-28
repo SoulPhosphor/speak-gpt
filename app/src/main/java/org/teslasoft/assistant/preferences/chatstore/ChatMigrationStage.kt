@@ -66,17 +66,20 @@ internal class ChatMigrationStage(
             if (!row.readable) unreadable++
             val marker = "verified.${row.chatId}"
             val token = token(row, snapshot)
-            if (store.getMeta(marker) != token || !matches(store, row, snapshot)) {
+            if (store.getMeta(marker) != token || !legacy.matches(store, row, snapshot)) {
                 store.inTransaction {
                     store.forgetStagedChat(row.chatId)
                     store.putChat(row)
+                    val replies = ReplyStatus()
                     var position = 0L
                     if (snapshot.state == ReadState.OK) legacy.visit(checkNotNull(snapshot.json)) { message ->
+                        replies.add(message.isBot, message.completion)
                         store.insertStreamed(row.chatId, position++, message)
                         boundary(Boundary.MESSAGE, index)
                         true
                     }
-                    check(matches(store, row, snapshot))
+                    replies.save(store, row.chatId)
+                    check(legacy.matches(store, row, snapshot))
                     store.setMeta(marker, token)
                     boundary(Boundary.VERIFIED, index)
                 }
@@ -105,7 +108,7 @@ internal class ChatMigrationStage(
             val snapshot = legacy.snapshot(entry.chatId)
             val expected = row(entry, index, snapshot)
             check(store.getMeta("verified.${entry.chatId}") == token(expected, snapshot))
-            check(matches(store, expected, snapshot))
+            check(legacy.matches(store, expected, snapshot))
         }
         boundary(Boundary.RECHECKED, current.list.chats.size)
         requireLegacy()
@@ -115,21 +118,6 @@ internal class ChatMigrationStage(
         ChatStore.StoredChat(entry.chatId, index.toLong(), entry.listRowJson,
             checkNotNull(TypedValueCodec.encodeMap(snapshot.values)), ChatStorageHealth.isAuthoritative(snapshot.state),
             0L, snapshot.state != ReadState.MISSING)
-
-    private fun matches(store: ChatStore, expected: ChatStore.StoredChat, snapshot: Snapshot): Boolean {
-        val actual = store.getChat(expected.chatId) ?: return false
-        if (actual.copy(revision = 0L) != expected || TypedValueCodec.decodeMap(actual.prefsJson) != snapshot.values) return false
-        var position = 0L
-        try {
-            if (snapshot.state == ReadState.OK) legacy.visit(checkNotNull(snapshot.json)) { message ->
-                store.compareStreamed(expected.chatId, position++, message)
-                true
-            }
-        } catch (_: IllegalStateException) {
-            return false
-        }
-        return position == store.messageCount(expected.chatId).toLong()
-    }
 
     private fun token(row: ChatStore.StoredChat, snapshot: Snapshot) =
         legacy.fingerprint(snapshot.state.name, snapshot.json.orEmpty(), row.listRowJson, row.prefsJson)
@@ -142,4 +130,19 @@ internal class ChatMigrationStage(
         }
         return legacy.fingerprint(*fields.toTypedArray())
     }
+}
+
+internal fun LegacyChatSource.matches(store: ChatStore, expected: ChatStore.StoredChat, snapshot: Snapshot): Boolean {
+    val actual = store.getChat(expected.chatId) ?: return false
+    if (actual.copy(revision = 0L) != expected || TypedValueCodec.decodeMap(actual.prefsJson) != snapshot.values) return false
+    var position = 0L
+    try {
+        if (snapshot.state == ReadState.OK) visit(checkNotNull(snapshot.json)) { message ->
+            store.compareStreamed(expected.chatId, position++, message)
+            true
+        }
+    } catch (_: IllegalStateException) {
+        return false
+    }
+    return position == store.messageCount(expected.chatId).toLong()
 }

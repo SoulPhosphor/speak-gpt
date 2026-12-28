@@ -264,6 +264,16 @@ class LargeChatBackupInstrumentedTest {
     }
 
     @Test
+    fun databaseChatLifecyclePreservesIdentityAndAttachments() {
+        ChatDatabaseRecoveryChecks(context).lifecycle()
+    }
+
+    @Test
+    fun databaseImportsRecoveredOriginalOnce() {
+        ChatDatabaseRecoveryChecks(context).recoveredOriginal()
+    }
+
+    @Test
     fun chatAttachmentsKeepOriginalBytes() {
         ChatDatabaseRecoveryChecks(context).immutableAttachment()
     }

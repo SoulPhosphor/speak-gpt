@@ -28,16 +28,25 @@ import org.teslasoft.assistant.preferences.memory.DatabaseKeys
 object ChatSources {
     class Authoritative(val source: ChatSource, val receiptSource: RecoveryBackupReceipt.Source)
 
+    // Protected by CHAT_LIST_LOCK. Nested reads (for example, an editable
+    // document during backup) borrow the same handle until the outer call exits.
+    private var borrowed: ChatStore? = null
+
     internal fun <T> withInstalled(context: Context, operation: (ChatStore) -> T): T =
         synchronized(ChatPreferences.CHAT_LIST_LOCK) {
             check(ChatStorageAuthority.current(context) == ChatStorageAuthority.Authority.DATABASE)
+            borrowed?.let { return@synchronized operation(it) }
             check(!DirectDatabaseRestoreCoordinator.hasPending(context))
             val file = context.getDatabasePath(ChatStore.DATABASE_NAME)
             check(file.isFile && file.length() > 0)
             val key = checkNotNull(DatabaseKeys.readExisting(context, DatabaseKeys.KEY_CHATS))
             try {
                 val store = ChatStore.open(context, key, ChatStore.CloseOnCorruption)
-                try { operation(store) } finally { store.close() }
+                borrowed = store
+                try { operation(store) } finally {
+                    borrowed = null
+                    store.close()
+                }
             } finally { key.fill(0) }
         }
 
@@ -54,6 +63,10 @@ object ChatSources {
                     var reading = false
                     try {
                         withInstalled(context) { store ->
+                            for (row in store.unreadableRows()) {
+                                val state = HistoryStorage.importRecovered(context, store, row)
+                                check(org.teslasoft.assistant.preferences.ChatStorageHealth.isAuthoritative(state))
+                            }
                             val receipt = RecoveryBackupReceipt.Source(
                                 RecoveryBackupReceipt.STORAGE_DATABASE,
                                 checkNotNull(store.storeId()).also { check(it.isNotBlank()) },

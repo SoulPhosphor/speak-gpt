@@ -193,13 +193,14 @@ class ChatStore private constructor(
             values.put("revision", nextRevision(db))
             values.put("history_saved", if (chat.historySaved) 1 else 0)
             db.insertOrThrow("chats", null, values)
-            putMeta(db, META_LIST_SAVED, "1")
         } else {
             db.execSQL(
                 "UPDATE chats SET revision = ? WHERE chat_id = ?",
                 arrayOf<Any>(nextRevision(db), chat.chatId)
             )
         }
+        if (chat.listOrder >= 0 && (updated == 0 || !listSaved())) putMeta(db, META_LIST_SAVED, "1")
+        Unit
     }
 
     /**
@@ -229,10 +230,15 @@ class ChatStore private constructor(
             "SELECT $CHAT_COLUMNS FROM chats WHERE chat_id = ?", arrayOf(chatId)
         ).use { if (it.moveToFirst()) it.toChat() else null }
 
-    /** Every chat in list order. Holds list metadata only, never messages. */
+    /** A provisional conversation uses order -1 until its first commit.
+     * It can be recovered by ID but cannot appear in navigation or backups. */
+    internal fun unreadableRows(): List<StoredChat> = readableDatabase.rawQuery(
+        "SELECT $CHAT_COLUMNS FROM chats WHERE readable = 0 AND list_order != -1", null
+    ).use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.toChat()) } }
+
     fun listChats(): List<StoredChat> =
         readableDatabase.rawQuery(
-            "SELECT $CHAT_COLUMNS FROM chats ORDER BY list_order, chat_id", null
+            "SELECT $CHAT_COLUMNS FROM chats WHERE list_order != -1 ORDER BY list_order, chat_id", null
         ).use { c ->
             val out = ArrayList<StoredChat>(c.count)
             while (c.moveToNext()) out.add(c.toChat())
@@ -250,6 +256,8 @@ class ChatStore private constructor(
         require(chatIdOf(listRowJson) == newId) { "list row does not name the new ID" }
         if (oldId == newId) return@inTransaction rowIdExists(db, oldId)
         if (!rowIdExists(db, oldId) || rowIdExists(db, newId)) return@inTransaction false
+        putMeta(db, "failedReplies.$newId", getMeta("failedReplies.$oldId") ?: "0")
+        db.delete("meta", "key IN (?,?)", arrayOf("failedReplies.$oldId", "verified.$oldId"))
         db.execSQL(
             "UPDATE chats SET chat_id = ?, list_row_json = ?, revision = ? WHERE chat_id = ?",
             arrayOf<Any>(newId, listRowJson, nextRevision(db), oldId)
@@ -269,7 +277,10 @@ class ChatStore private constructor(
 
     fun deleteChat(chatId: String): Boolean = inTransaction { db ->
         val deleted = db.delete("chats", "chat_id = ?", arrayOf(chatId)) > 0
-        if (deleted) nextRevision(db)
+        if (deleted) {
+            db.delete("meta", "key IN (?,?)", arrayOf("failedReplies.$chatId", "verified.$chatId"))
+            nextRevision(db)
+        }
         deleted
     }.also { deleted -> if (deleted) ContextAssistance.chatDeleted(chatId) }
 
@@ -285,6 +296,11 @@ class ChatStore private constructor(
             arrayOf(key, valueJson)
         )
         nextRevision(db)
+        Unit
+    }
+
+    internal fun removeListState(key: String) = inTransaction { db ->
+        if (db.delete("list_state", "key = ?", arrayOf(key)) > 0) nextRevision(db)
         Unit
     }
 
@@ -716,7 +732,7 @@ class ChatStore private constructor(
         // A stored chat proves the list was saved, so the marker must be set.
         val listSaved = getMeta(META_LIST_SAVED)
         if (listSaved != null && listSaved != "1") return false
-        val anyChat = db.rawQuery("SELECT 1 FROM chats LIMIT 1", null).use { it.moveToFirst() }
+        val anyChat = db.rawQuery("SELECT 1 FROM chats WHERE list_order != -1 LIMIT 1", null).use { it.moveToFirst() }
         if (anyChat && listSaved == null) return false
         // Foreign keys cannot see a missing child row, so check that every
         // message is stored exactly one way and every split value is whole.

@@ -124,6 +124,9 @@ class SavedChatIndexSource(context: Context) : IndexChatSource {
     }
 
     override fun chatVersion(chatId: String): String {
+        if (!org.teslasoft.assistant.preferences.chatstore.ChatStorageAuthority.legacy(app))
+            return try { org.teslasoft.assistant.preferences.chatstore.HistoryStorage.token(app, chatId) }
+                catch (_: Exception) { "unavailable" }
         val file = SecurePrefs.encryptedFile(app, "chat_$chatId")
         val generation = try { ChatSetSourceGeneration.current(app) } catch (_: Exception) { -1L }
         return listOf(

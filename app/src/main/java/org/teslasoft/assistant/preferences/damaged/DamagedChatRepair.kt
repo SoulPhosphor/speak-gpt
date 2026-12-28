@@ -8,6 +8,8 @@
 package org.teslasoft.assistant.preferences.damaged
 
 import android.content.Context
+import org.teslasoft.assistant.preferences.chatstore.ChatStorageAuthority
+import org.teslasoft.assistant.preferences.chatstore.LegacyChatSource
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import org.teslasoft.assistant.preferences.ChatPreferences
@@ -90,7 +92,13 @@ object DamagedChatRepair {
             val current = chats.getChatByIdResult(context, chatId, operation)
             when (current.state) {
                 ChatStorageHealth.ReadState.LOCKED -> return Outcome.NOT_ATTEMPTED
-                ChatStorageHealth.ReadState.CORRUPT -> return Outcome.FAILED
+                ChatStorageHealth.ReadState.CORRUPT -> {
+                    if (ChatStorageAuthority.legacy(context)) return Outcome.FAILED
+                    // C2 preserved the original in place rather than resetting it.
+                    val recovered = salvageOriginal(context, chatId)
+                    if (recovered.isEmpty()) return Outcome.FAILED
+                    return writeVerified(context, chatId, operation, ArrayList(recovered), null, preserved)
+                }
                 else -> if (!ChatStorageHealth.isAuthoritative(current.state)) return Outcome.FAILED
             }
             // Reads correctly now. A chat reset after a parse failure still
@@ -130,6 +138,10 @@ object DamagedChatRepair {
         }
     }
 
+    private fun salvageOriginal(context: Context, id: String) = try {
+        DamagedChatSalvage.salvage(LegacyChatSource(context, isolatedReads = true).snapshot(id).json)
+    } catch (_: Exception) { emptyList<HashMap<String, Any>>() }
+
     private fun replaceOne(context: Context, chatId: String, backupMessages: List<HashMap<String, Any>>): Outcome {
         return synchronized(ChatPreferences.CHAT_LIST_LOCK) {
             val preserved = prepare(context, chatId) ?: return Outcome.NOT_ATTEMPTED
@@ -145,7 +157,13 @@ object DamagedChatRepair {
             val savedCopies = SnapshotRegistry.entries(context)
                 .filter { it.chatId == chatId && it.origin == SnapshotRegistry.ORIGIN_CORRUPT_JSON && it.id !in consumed }
                 .sortedBy { it.createdAt }
-            var merged = DamagedChatSalvage.merge(backupMessages, if (readable) current.messages else emptyList())
+            val original = when {
+                readable -> current.messages
+                !ChatStorageAuthority.legacy(context) && current.state == ChatStorageHealth.ReadState.CORRUPT ->
+                    salvageOriginal(context, chatId)
+                else -> emptyList()
+            }
+            var merged = DamagedChatSalvage.merge(backupMessages, original)
             for (copy in savedCopies) {
                 val prefs = SecurePrefs.get(context, copy.snapshotName)
                 if (SecurePrefs.isLockedName(copy.snapshotName)) return Outcome.NOT_ATTEMPTED
@@ -185,6 +203,10 @@ object DamagedChatRepair {
         preserved: Preserved
     ): Outcome {
         if (saveAndVerify(context, chatId, operation, messages)) return Outcome.REPAIRED
+        // A database repair compares every message and typed value before commit.
+        // The original preference file is evidence, never a rollback destination.
+        if (!ChatStorageAuthority.legacy(context))
+            return Outcome.NOT_ATTEMPTED
         val undone = rollbackTo != null && saveAndVerify(context, chatId, operation, rollbackTo)
         if (!undone) {
             // Writes stay blocked whether or not the copy went back; when it
@@ -202,7 +224,7 @@ object DamagedChatRepair {
         messages: ArrayList<HashMap<String, Any>>
     ): Boolean {
         val chats = ChatPreferences.getChatPreferences()
-        if (chats.saveChatHistory(context, chatId, messages, synchronous = true) != ChatStorageHealth.WriteOutcome.OK) {
+        if (chats.repairHistory(context, chatId, messages) != ChatStorageHealth.WriteOutcome.OK) {
             return false
         }
         val back = chats.getChatByIdResult(context, chatId, operation)

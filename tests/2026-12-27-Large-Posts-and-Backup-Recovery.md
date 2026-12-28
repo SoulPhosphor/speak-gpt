@@ -63,3 +63,7 @@ The [final C2 pull request run](https://github.com/SoulPhosphor/speak-gpt/action
 ### C3 Compatibility
 
 Rechecked the inventory at e6a2df0 including summary refinement. Outlines and tags still belong to encrypted per-chat settings. Migration checks their original bytes and the associated chat and message identifiers. The database backup case keeps different legacy content on disk, compares the receipt to the installed store and restores the package after replacing the database. The shared portable writer serves both automatic and manual capture. Unified restore refuses database preflight until its separate transaction participant is routed in C3c.
+
+[C3a Android Checks](https://github.com/SoulPhosphor/speak-gpt/actions/runs/52229754674) passed all 368 recovery tests, unit and Beta build checks and the Android 16 notification job. Staging and comparison took 50,923 ms for the same fixture and sampled 41,262,208 Java bytes. Codex cleared the revised restore guard.
+
+C3b keeps provisional conversations outside the visible list using order -1. First save retains the pending journal until publication. Folder deletion and document cleanup tokens share the list transaction. The database lifecycle case exercises abandonment, publication, identical first messages with distinct IDs, saving and reopening split attachment text, variants and unknown fields, bookmarks, preview, stable rename, folders, pins, deletion and refusal of stale writes. The recovered history case checks import of typed metadata and messages and independence from later legacy changes.

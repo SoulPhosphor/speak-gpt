@@ -7,9 +7,9 @@
 package org.teslasoft.assistant.preferences.chatnavigation
 
 import android.content.Context
+import org.teslasoft.assistant.preferences.chatstore.*
 import org.teslasoft.assistant.preferences.documents.LocalDocuments
 import android.content.SharedPreferences
-import com.google.gson.Gson
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
@@ -17,7 +17,6 @@ import java.util.Locale
 import java.util.UUID
 import org.teslasoft.assistant.preferences.ChatPreferences
 import org.teslasoft.assistant.preferences.ChatStorageHealth
-import org.teslasoft.assistant.preferences.PreferenceCommitRollback
 import org.teslasoft.assistant.preferences.Logger
 import org.teslasoft.assistant.preferences.SecurePrefs
 import org.teslasoft.assistant.preferences.SnapshotRegistry
@@ -30,13 +29,14 @@ import org.teslasoft.assistant.preferences.SnapshotRegistry
  * SharedPreferences commit while [ChatPreferences.CHAT_LIST_LOCK] is held.
  */
 class ChatNavigationRepository internal constructor(
-    private val chatListPreferences: SharedPreferences,
+    chatListPreferences: SharedPreferences?,
     private val presentationPreferences: SharedPreferences,
     private val readChatList: () -> ChatPreferences.ChatListResult,
     private val preserveCorruptFolders: (String) -> Unit,
     private val idFactory: () -> String = { UUID.randomUUID().toString() },
     /** What each chat row shows beyond its title, from the chat-list details database. */
-    private val listDetails: (String) -> ChatListIndex.Entry? = { null }
+    private val listDetails: (String) -> ChatListIndex.Entry? = { null },
+    private val storage: ChatListStorage = ChatListStorage(checkNotNull(chatListPreferences))
 ) {
     companion object {
         const val SCHEMA_VERSION = 1
@@ -52,7 +52,8 @@ class ChatNavigationRepository internal constructor(
             val app = context.applicationContext
             val chatPreferences = ChatPreferences.getChatPreferences()
             return ChatNavigationRepository(
-                chatListPreferences = SecurePrefs.get(app, "chat_list"),
+                chatListPreferences = null,
+                storage = ChatListStorage.get(app),
                 presentationPreferences = app.getSharedPreferences("settings", Context.MODE_PRIVATE),
                 readChatList = {
                     chatPreferences.getChatListResult(app, includeFirstMessage = false)
@@ -96,12 +97,12 @@ class ChatNavigationRepository internal constructor(
 
     fun migrateSchema(): ChatNavigationResult<Unit> = synchronized(ChatPreferences.CHAT_LIST_LOCK) {
         readAuthoritativeChats() ?: return@synchronized unavailable()
-        val marker = try { chatListPreferences.getInt(SCHEMA_VERSION_KEY, 0) } catch (_: Exception) {
+        val marker = try { storage.getInt(SCHEMA_VERSION_KEY, 0) } catch (_: Exception) {
             return@synchronized unavailable()
         }
         if (marker > SCHEMA_VERSION) return@synchronized failure(ChatNavigationFailure.UNSUPPORTED_SCHEMA)
 
-        val rawPresent = try { chatListPreferences.contains(FOLDERS_KEY) } catch (_: Exception) {
+        val rawPresent = try { storage.contains(FOLDERS_KEY) } catch (_: Exception) {
             return@synchronized unavailable()
         }
         if (rawPresent) {
@@ -116,12 +117,10 @@ class ChatNavigationRepository internal constructor(
                     // payload with nothing in it is recoverable whatever the
                     // marker says, and requiring a match is what turned this
                     // into a permanent dead end.
-                    val editor = chatListPreferences.edit()
+                    val editor = storage.edit()
                         .putString(FOLDERS_KEY, encodeFolders(emptyList()))
                         .putInt(SCHEMA_VERSION_KEY, SCHEMA_VERSION)
-                    val repaired = PreferenceCommitRollback.commit(
-                        chatListPreferences, editor, setOf(FOLDERS_KEY, SCHEMA_VERSION_KEY)
-                    )
+                    val repaired = editor.commit(rollback = true)
                     return@synchronized if (repaired) success(Unit)
                     else failure(ChatNavigationFailure.COMMIT_FAILED)
                 }
@@ -133,10 +132,10 @@ class ChatNavigationRepository internal constructor(
         }
         if (marker == SCHEMA_VERSION && rawPresent) return@synchronized success(Unit)
 
-        val editor = chatListPreferences.edit()
+        val editor = storage.edit()
         if (!rawPresent) editor.putString(FOLDERS_KEY, encodeFolders(emptyList()))
         editor.putInt(SCHEMA_VERSION_KEY, SCHEMA_VERSION)
-        if (PreferenceCommitRollback.commit(chatListPreferences, editor, setOf(FOLDERS_KEY, SCHEMA_VERSION_KEY)))
+        if (editor.commit(rollback = true))
             success(Unit) else failure(ChatNavigationFailure.COMMIT_FAILED)
     }
 
@@ -270,7 +269,7 @@ class ChatNavigationRepository internal constructor(
                 FolderRead.Unsupported -> return@synchronized failure(ChatNavigationFailure.UNSUPPORTED_SCHEMA)
                 FolderRead.Unavailable -> return@synchronized unavailable()
             }
-            val committed = chatListPreferences.edit()
+            val committed = storage.edit()
                 .putString(FOLDERS_KEY, encodeFolders(emptyList()))
                 .putInt(SCHEMA_VERSION_KEY, SCHEMA_VERSION)
                 .commit()
@@ -321,21 +320,18 @@ class ChatNavigationRepository internal constructor(
             ChatPreferences.storedChatId(it) in chatIds
         }
         val remainingFolders = if (folderId == null) folders else folders.filterNot { it.id == folderId }
-        val editor = chatListPreferences.edit()
-            .putString("data", Gson().toJson(remainingChats))
+        val editor = storage.edit()
+            .rows(remainingChats, chatIds)
         if (folderId != null) editor.putString(FOLDERS_KEY, encodeFolders(remainingFolders))
-        val keys = mutableSetOf("data")
-        if (folderId != null) keys.add(FOLDERS_KEY)
         for (row in chats) {
             val owner = row[LocalDocuments.OWNER] ?: continue
             val id = ChatPreferences.storedChatId(row)
             if (id !in chatIds) continue
             val key = LocalDocuments.pendingKey(id)
-            if (chatListPreferences.contains(key)) return@synchronized unavailable()
+            if (storage.contains(key)) return@synchronized unavailable()
             editor.putString(key, owner)
-            keys.add(key)
         }
-        if (!PreferenceCommitRollback.commit(chatListPreferences, editor, keys)) {
+        if (!editor.commit(rollback = true)) {
             return@synchronized failure(ChatNavigationFailure.COMMIT_FAILED)
         }
 
@@ -390,8 +386,8 @@ class ChatNavigationRepository internal constructor(
             is MutationDecision.Fail -> failure(decision.reason)
             is MutationDecision.Write -> {
                 if (!decision.writeChats && !decision.writeFolders) return@synchronized success(decision.value)
-                val editor = chatListPreferences.edit()
-                if (decision.writeChats) editor.putString("data", Gson().toJson(decision.chats))
+                val editor = storage.edit()
+                if (decision.writeChats) editor.rows(decision.chats)
                 if (decision.writeFolders) editor.putString(FOLDERS_KEY, encodeFolders(decision.folders))
                 if (editor.commit()) success(decision.value)
                 else failure(ChatNavigationFailure.COMMIT_FAILED)
@@ -437,10 +433,10 @@ class ChatNavigationRepository internal constructor(
      * carries folder entries is treated as corruption worth protecting.
      */
     private fun readFolders(): FolderRead {
-        if (try { !chatListPreferences.contains(FOLDERS_KEY) } catch (_: Exception) { return FolderRead.Unavailable }) {
+        if (try { !storage.contains(FOLDERS_KEY) } catch (_: Exception) { return FolderRead.Unavailable }) {
             return FolderRead.Missing
         }
-        val raw = try { chatListPreferences.getString(FOLDERS_KEY, null) } catch (_: Exception) {
+        val raw = try { storage.getString(FOLDERS_KEY, null) } catch (_: Exception) {
             return FolderRead.Unavailable
         } ?: return recoverableFolders("null")
 
