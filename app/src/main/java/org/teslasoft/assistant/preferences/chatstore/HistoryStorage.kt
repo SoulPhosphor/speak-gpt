@@ -23,6 +23,10 @@ internal object HistoryStorage {
         }
     }
 
+    fun resumeBlank(context: Context, id: String): Boolean = ChatSources.withInstalled(context) { store ->
+        if (store.getChat(id) == null) initialize(context, id) else emptyPending(context, id)
+    }
+
     fun emptyPending(context: Context, id: String): Boolean {
         if (ChatStorageAuthority.legacy(context))
             return SecurePrefs.get(context, "chat_$id").getString("chat", null) == "[]"

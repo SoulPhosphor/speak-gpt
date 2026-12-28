@@ -90,17 +90,10 @@ object DamagedChatRepair {
             val chats = ChatPreferences.getChatPreferences()
             val operation = DamagedChatLog.operationFor(context, chatId) ?: DamagedChatOperation.OPENING_A_CHAT
             val current = chats.getChatByIdResult(context, chatId, operation)
-            when (current.state) {
-                ChatStorageHealth.ReadState.LOCKED -> return Outcome.NOT_ATTEMPTED
-                ChatStorageHealth.ReadState.CORRUPT -> {
-                    if (ChatStorageAuthority.legacy(context)) return Outcome.FAILED
-                    // C2 preserved the original in place rather than resetting it.
-                    val recovered = salvageOriginal(context, chatId)
-                    if (recovered.isEmpty()) return Outcome.FAILED
-                    return writeVerified(context, chatId, operation, ArrayList(recovered), null, preserved)
-                }
-                else -> if (!ChatStorageHealth.isAuthoritative(current.state)) return Outcome.FAILED
-            }
+            val damagedOriginal = current.state == ChatStorageHealth.ReadState.CORRUPT &&
+                !ChatStorageAuthority.legacy(context)
+            if (current.state == ChatStorageHealth.ReadState.LOCKED) return Outcome.NOT_ATTEMPTED
+            if (!damagedOriginal && !ChatStorageHealth.isAuthoritative(current.state)) return Outcome.FAILED
             // Reads correctly now. A chat reset after a parse failure still
             // has its saved-aside contents to recover.
             // Saved copies an earlier successful repair already merged are
@@ -110,9 +103,9 @@ object DamagedChatRepair {
             val savedCopies = SnapshotRegistry.entries(context)
                 .filter { it.chatId == chatId && it.origin == SnapshotRegistry.ORIGIN_CORRUPT_JSON && it.id !in consumed }
                 .sortedBy { it.createdAt }
-            if (savedCopies.isEmpty()) return Outcome.REPAIRED
-            var merged: List<HashMap<String, Any>> = current.messages
-            var recoveredAny = false
+            if (savedCopies.isEmpty() && !damagedOriginal) return Outcome.REPAIRED
+            var merged = if (damagedOriginal) salvageOriginal(context, chatId) else current.messages
+            var recoveredAny = damagedOriginal && merged.isNotEmpty()
             for (copy in savedCopies) {
                 val prefs = SecurePrefs.get(context, copy.snapshotName)
                 if (SecurePrefs.isLockedName(copy.snapshotName)) return Outcome.NOT_ATTEMPTED
@@ -123,10 +116,10 @@ object DamagedChatRepair {
                 merged = DamagedChatSalvage.merge(recovered, merged)
             }
             if (!recoveredAny) return Outcome.FAILED
-            val outcome = if (merged.size == current.messages.size) {
+            val outcome = if (!damagedOriginal && merged.size == current.messages.size) {
                 Outcome.REPAIRED // everything recovered is already in the chat
             } else {
-                writeVerified(context, chatId, operation, ArrayList(merged), rollbackTo = current.messages, preserved)
+                writeVerified(context, chatId, operation, ArrayList(merged), rollbackTo = if (damagedOriginal) null else current.messages, preserved)
             }
             // The chat leaves the log only once its saved copies are durably
             // recorded as used; otherwise it stays to be tried again.
@@ -227,6 +220,10 @@ object DamagedChatRepair {
         if (chats.repairHistory(context, chatId, messages) != ChatStorageHealth.WriteOutcome.OK) {
             return false
         }
+        // Database writes already verified exact serialized payloads and typed
+        // values inside the transaction. Parsing the result again would coerce
+        // integral message numbers to Double and produce a false mismatch.
+        if (!ChatStorageAuthority.legacy(context)) return true
         val back = chats.getChatByIdResult(context, chatId, operation)
         return ChatStorageHealth.isAuthoritative(back.state) &&
             Gson().toJson(back.messages) == Gson().toJson(messages)

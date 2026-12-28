@@ -1,6 +1,8 @@
 package org.teslasoft.assistant.preferences.backup
 
 import android.content.Context
+import org.teslasoft.assistant.preferences.SnapshotRegistry
+import org.teslasoft.assistant.preferences.damaged.DamagedChatRepair
 import org.teslasoft.assistant.preferences.ChatPreferences
 import org.teslasoft.assistant.preferences.ChatStorageHealth
 import org.teslasoft.assistant.preferences.chatstore.HistoryStorage
@@ -127,6 +129,38 @@ internal class ChatDatabaseRecoveryChecks(private val context: Context) {
     }
 
     private class Interrupted : Error()
+    fun combinedRepair() = disposable {
+        check(ChatDatabaseRestore.install(context, artifact("original"), replace).ok)
+        val original = SecurePrefs.get(context, "chat_$other")
+        val name = "chat_${other}_corrupt_${SnapshotRegistry.uniqueSuffix()}"
+        val saved = SecurePrefs.get(context, name)
+        try {
+            read { store ->
+                store.putChat(ChatStore.StoredChat(other, 1, JSONObject().put("id", other)
+                    .put("name", "Damaged").toString(), "{}", false, 0))
+            }
+            val partial = "[${message("second")},"
+            check(original.edit().putString("chat", partial).putInt("typed", 97).commit())
+            check(saved.edit().putString("chat", "[${message("first")},").commit())
+            SnapshotRegistry.record(context, name, "chat_$other", SnapshotRegistry.ORIGIN_CORRUPT_JSON, "test", other)
+            val chats = ChatPreferences.getChatPreferences()
+            val operation = DamagedChatOperation.OPENING_A_CHAT
+            assertEquals(ChatStorageHealth.ReadState.CORRUPT, chats.getChatByIdResult(context, other, operation).state)
+            assertTrue(DamagedChatRepair.repairChats(context, listOf(other)).repaired.contains(other))
+            val result = chats.getChatByIdResult(context, other, operation)
+            assertEquals(listOf("first", "second"), result.messages.map { it["message"] })
+            assertEquals(97, HistoryStorage.values(context, other)["typed"])
+            assertEquals(partial, original.getString("chat", null))
+            assertEquals(ChatStorageHealth.WriteOutcome.OK,
+                chats.saveChatHistory(context, other, result.messages.drop(1), synchronous = true))
+            assertTrue(DamagedChatRepair.repairChats(context, listOf(other)).repaired.contains(other))
+            assertEquals("second", chats.getChatByIdResult(context, other, operation).messages.single()["message"])
+        } finally {
+            original.edit().clear().commit()
+            saved.edit().clear().commit()
+        }
+    }
+
     fun lifecycle() = disposable {
         check(ChatDatabaseRestore.install(context, artifact("original"), replace).ok)
         val chats = ChatPreferences.getChatPreferences()
@@ -139,7 +173,10 @@ internal class ChatDatabaseRecoveryChecks(private val context: Context) {
         assertTrue(coordinator.abandonPendingConversation(blank.id))
         read { assertNull(it.getChat(blank.id)) }
 
-        val pending = coordinator.createPendingConversation(NewConversationCoordinator.StartRequest("Twin"))
+        val interrupted = coordinator.createOrRestoreStartupPendingConversation()
+        check(HistoryStorage.abandon(context, interrupted.id))
+        val pending = coordinator.createOrRestoreStartupPendingConversation()
+        assertEquals(interrupted.id, pending.id)
         val settings = SecurePrefs.get(context, "settings.${pending.id}")
         val legacy = SecurePrefs.get(context, "chat_${pending.id}")
         try {
@@ -163,7 +200,7 @@ internal class ChatDatabaseRecoveryChecks(private val context: Context) {
             assertEquals("round trip", saved.last()["unknown"])
             assertEquals(rows.last()["variants"], saved.last()["variants"])
             assertEquals("[]", legacy.getString("chat", null))
-            assertTrue(chats.editChat(context, "Renamed", "Twin", pending.id))
+            assertTrue(chats.editChat(context, "Renamed", pending.name, pending.id))
             assertEquals("[1]", settings.getString("chat_outlines", null))
             assertEquals("tag", settings.getString("chat_outline_tags", null))
             val folder = (navigation.createFolder("Examples") as ChatNavigationResult.Success).value
