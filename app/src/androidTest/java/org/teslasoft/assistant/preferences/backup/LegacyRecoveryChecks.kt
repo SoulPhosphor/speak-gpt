@@ -14,6 +14,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.teslasoft.assistant.preferences.SecurePrefs
+import org.teslasoft.assistant.preferences.chatstore.ChatMigrationStage
+import org.teslasoft.assistant.preferences.chatstore.StagedChatDatabase
 import org.teslasoft.assistant.preferences.backup.portable.*
 import org.teslasoft.assistant.preferences.backup.portable.SelectedCategoryRestoreTransaction as Transaction
 
@@ -122,6 +124,40 @@ internal class LegacyRecoveryChecks(private val context: Context, private val ro
         releaseFixtureHandles(ids)
         assertEquals(before, originals())
         val runtime = Runtime.getRuntime()
+        runtime.gc()
+        val migrationKey = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }
+        val started = System.nanoTime()
+        var sampled = 0L
+        try {
+            val outcome = ChatMigrationStage(context).prepare(migrationKey) { _, _ ->
+                sampled = maxOf(sampled, runtime.totalMemory() - runtime.freeMemory())
+            }
+            assertEquals(ids.size + 1, outcome.copied)
+            assertEquals(0, outcome.unreadable)
+            val stage = StagedChatDatabase.resumeMigration(context, migrationKey)
+            try {
+                assertEquals(ids + extra, stage.store.listChats().map { it.chatId })
+                for (id in ids) {
+                    val original = published("chat_$id", "chat")
+                    assertEquals(original != null, stage.store.getChat(id)!!.historySaved)
+                    val history = JSONArray(original ?: "[]")
+                    var index = 0
+                    stage.store.forEachMessageRef(id) { message ->
+                        assertEquals(history.getJSONObject(index++).toString(), message.payloadJson())
+                        true
+                    }
+                    assertEquals(history.length(), index)
+                }
+            } finally { stage.close() }
+            assertEquals(before, originals())
+            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().sendStatus(0,
+                android.os.Bundle().apply {
+                    putString("migration_metrics", "artifact=${source.length()} sampledJava=$sampled " +
+                        "maxJava=${runtime.maxMemory()} elapsedMs=${(System.nanoTime() - started) / 1_000_000}")
+                })
+        } finally {
+            assertTrue(StagedChatDatabase.discardLeftover(context, StagedChatDatabase.MIGRATION_NAME))
+        }
         runtime.gc()
         val baseline = runtime.totalMemory() - runtime.freeMemory()
         val running = AtomicBoolean(true)

@@ -62,8 +62,12 @@ class LegacyChatSource(context: Context, private val isolatedReads: Boolean = fa
         val raw = readRaw(LIST_FILE, LIST_KEY)
         if (raw is Raw.Locked) return ChatSource.ListRead(ReadState.LOCKED, emptyList())
         if (raw !is Raw.Value) return deferList()
+        return parseList(raw, ::deferList)
+    }
+
+    private fun parseList(raw: Raw.Value, invalid: () -> ChatSource.ListRead): ChatSource.ListRead {
         val count = StreamingJson.countObjectList(StringReader(raw.json))
-        if (count == StreamingJson.INVALID) return deferList()
+        if (count == StreamingJson.INVALID) return invalid()
         if (count == 0) return ChatSource.ListRead(emptyState(raw.keyPresent), emptyList())
 
         val entries = ArrayList<ChatSource.ChatEntry>(count)
@@ -95,11 +99,52 @@ class LegacyChatSource(context: Context, private val isolatedReads: Boolean = fa
         val count = StreamingJson.countObjectList(StringReader(raw.json))
         if (count == StreamingJson.INVALID) return deferHistory(chatId, detectedDuring)
         if (count == 0) return emptyState(raw.keyPresent)
-        val fields = StreamingJson.fieldsOneAtATime(StringReader(raw.json), LOOKUP_FIELDS)
-        StreamingJson.forEachElementStreamed(StringReader(raw.json)) { element ->
+        visit(raw.json, action)
+        return ReadState.OK
+    }
+
+    internal fun visit(json: String, action: (ChatSource.Message) -> Boolean) {
+        val fields = StreamingJson.fieldsOneAtATime(StringReader(json), LOOKUP_FIELDS)
+        StreamingJson.forEachElementStreamed(StringReader(json)) { element ->
             action(messageOf(element, fields.next()))
         }
-        return ReadState.OK
+    }
+
+    internal data class Inventory(val list: ChatSource.ListRead, val values: Map<String, Any>)
+    internal data class Snapshot(val state: ReadState, val json: String?, val values: Map<String, Any>)
+
+    private fun extras(all: Map<String, *>, key: String): Map<String, Any> =
+        all.filterKeys { it != key }.mapValues { checkNotNull(it.value) }
+
+    internal fun inventory(): Inventory {
+        val all = checkNotNull(SecurePrefs.migrationValues(app, LIST_FILE))
+        val raw = Raw.Value(if (LIST_KEY in all) all[LIST_KEY] as String else "[]", LIST_KEY in all)
+        val list = parseList(raw) { error("Unreadable chat list") }
+        check(ChatStorageHealth.isAuthoritative(list.state))
+        check(list.chats.map { it.chatId }.toSet().size == list.chats.size)
+        return Inventory(list, extras(all, LIST_KEY))
+    }
+
+    internal fun snapshot(id: String): Snapshot {
+        require(id.isNotBlank() && id != "list")
+        val all = try {
+            SecurePrefs.migrationValues(app, historyFile(id))
+        } catch (_: SecurePrefs.DamagedEncryptedFile) {
+            return Snapshot(ReadState.CORRUPT, null, emptyMap())
+        } catch (_: java.security.GeneralSecurityException) {
+            return Snapshot(ReadState.LOCKED, null, emptyMap())
+        } catch (_: SecurityException) {
+            return Snapshot(ReadState.CORRUPT, null, emptyMap())
+        } ?: return Snapshot(ReadState.LOCKED, null, emptyMap())
+        val values = extras(all, HISTORY_KEY)
+        if (HISTORY_KEY !in all) return Snapshot(ReadState.MISSING, null, values)
+        val json = all[HISTORY_KEY] as? String ?: return Snapshot(ReadState.CORRUPT, null, values)
+        val state = when (StreamingJson.countObjectList(StringReader(json))) {
+            StreamingJson.INVALID -> ReadState.CORRUPT
+            0 -> ReadState.EMPTY
+            else -> ReadState.OK
+        }
+        return Snapshot(state, json, values)
     }
 
     override fun readChatValues(chatId: String): ChatSource.ValuesRead =
@@ -147,20 +192,27 @@ class LegacyChatSource(context: Context, private val isolatedReads: Boolean = fa
         // Missing and explicitly saved [] are different storage states. Stream
         // UTF-8 through the encoder so hashing never allocates a second history.
         if (!raw.keyPresent) return TOKEN_PREFIX + "missing"
+        return TOKEN_PREFIX + fingerprint(raw.json)
+    }
+
+    internal fun fingerprint(vararg fields: String): String {
         val digest = MessageDigest.getInstance("SHA-256")
         val sink = object : OutputStream() {
             override fun write(b: Int) = Unit
             override fun write(bytes: ByteArray, off: Int, len: Int) = Unit
         }
         DigestOutputStream(sink, digest).writer(Charsets.UTF_8).use { writer ->
-            var start = 0
-            while (start < raw.json.length) {
-                val size = minOf(8192, raw.json.length - start)
-                writer.write(raw.json, start, size)
-                start += size
+            for (field in fields) {
+                if (fields.size > 1) writer.write("${field.length}:")
+                var start = 0
+                while (start < field.length) {
+                    val size = minOf(8192, field.length - start)
+                    writer.write(field, start, size)
+                    start += size
+                }
             }
         }
-        return TOKEN_PREFIX + digest.digest().joinToString("") { "%02x".format(it) }
+        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
     /**

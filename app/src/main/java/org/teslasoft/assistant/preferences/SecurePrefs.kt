@@ -143,6 +143,25 @@ object SecurePrefs {
         return read(restoredCopy(context, name))
     }
 
+    internal class DamagedEncryptedFile : IllegalStateException()
+
+    /** Migration cannot invoke the ordinary repair or provisioning path.
+     * A missing history stays missing. Ambiguous backup files and pending
+     * plaintext conversion block the attempt, even on a warm handle. */
+    @Synchronized
+    internal fun migrationValues(context: Context, name: String): Map<String, *>? {
+        require('/' !in name && '\\' !in name)
+        val file = encryptedFile(context, name)
+        check(!File(file.path + ".bak").exists())
+        check(context.getSharedPreferences(name, Context.MODE_PRIVATE).all.keys.none { it != MIGRATED_MARKER })
+        if (isLockedName(name)) return null
+        if (file.isFile && file.length() == 0L) throw DamagedEncryptedFile()
+        cache[name]?.let { return it.all }
+        if (!file.exists()) return emptyMap<String, Any>()
+        check(file.isFile)
+        return restoredCopy(context, name).all
+    }
+
     /** AndroidX authenticates against the final filename. Redirect just the
      * backing XML, then evict that temporary name before returning the loaded
      * map. The caller can neither modify live files nor retain a cached copy. */
@@ -163,7 +182,9 @@ object SecurePrefs {
             val prefs = createEncrypted(isolated, ENC_PREFIX + logical)
             // AndroidX creates new keysets for missing/corrupt XML. A changed
             // copy of an existing file must never be taken for an empty chat.
-            if (exists) check(copy.length() == file.length() && sameBytes(copy, file))
+            if (exists && (copy.length() != file.length() || !sameBytes(copy, file))) {
+                throw DamagedEncryptedFile()
+            }
             return object : SharedPreferences by prefs {
                 override fun edit(): SharedPreferences.Editor = error("read-only recovery snapshot")
             }

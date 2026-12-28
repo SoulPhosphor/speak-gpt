@@ -190,7 +190,7 @@ internal object StreamingJson {
             check(!consumed) { "element already read" }
             consumed = true
             val writer = JsonWriter(AppendableWriter(out)).apply { strictness = Strictness.LENIENT }
-            copyValue(reader, writer)
+            copyValue(reader, writer, out as? MessagePieces)
             writer.flush()
         }
 
@@ -202,7 +202,7 @@ internal object StreamingJson {
         }
     }
 
-    private fun copyValue(reader: JsonReader, writer: JsonWriter) {
+    private fun copyValue(reader: JsonReader, writer: JsonWriter, pieces: MessagePieces?) {
         var depth = 0
         do {
             when (reader.peek()) {
@@ -210,7 +210,18 @@ internal object StreamingJson {
                 JsonToken.END_ARRAY -> { reader.endArray(); writer.endArray(); depth-- }
                 JsonToken.BEGIN_OBJECT -> { reader.beginObject(); writer.beginObject(); depth++ }
                 JsonToken.END_OBJECT -> { reader.endObject(); writer.endObject(); depth-- }
-                JsonToken.NAME -> writer.name(reader.nextName())
+                JsonToken.NAME -> {
+                    val name = reader.nextName()
+                    writer.name(name)
+                    if (pieces != null && depth == 1 && name == "includes" && reader.peek() == JsonToken.STRING) {
+                        // Complete the outer name/colon first. The encoded string
+                        // occupies its own parts, restored at exactly this point.
+                        writer.jsonValue("")
+                        pieces.attachment {
+                            JsonWriter(AppendableWriter(pieces)).value(reader.nextString()).flush()
+                        }
+                    }
+                }
                 JsonToken.STRING -> writer.value(reader.nextString())
                 // The number's own text, as JsonElement.toString() keeps it.
                 JsonToken.NUMBER -> writer.jsonValue(reader.nextString())

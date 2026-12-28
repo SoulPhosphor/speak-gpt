@@ -434,16 +434,98 @@ class ChatStore private constructor(
                 out.append(readInline(db, rowId))
                 return
             }
-            var index = 0
-            while (true) {
-                val part = db.rawQuery(
-                    "SELECT part_text FROM message_parts WHERE message_row = ? AND part_index = ?",
-                    arrayOf(rowId.toString(), index.toString())
-                ).use { if (it.moveToFirst()) it.getString(0) else null } ?: return
-                out.append(part)
-                index++
+            for (piece in pieces(db, rowId)) out.append(piece)
+        }
+    }
+
+    // Each iterator step closes its cursor before yielding, including early exits.
+    private fun pieces(db: SQLiteDatabase, rowId: Long): Iterator<String> = iterator {
+        var index = 0
+        val id = rowId.toString()
+        while (true) {
+            val text = db.rawQuery(
+                "SELECT part_index, part_text FROM message_parts WHERE message_row = ? AND part_index >= ? " +
+                    "ORDER BY part_index LIMIT 1", arrayOf(id, index.toString())
+            ).use {
+                if (!it.moveToFirst()) null else {
+                    check(it.getInt(0) == index)
+                    it.getString(1)
+                }
+            } ?: break
+            index++
+            if (!text.startsWith(INCLUDE_WIRE)) {
+                yield(text)
+                continue
+            }
+            val count = text.removePrefix(INCLUDE_WIRE).toInt()
+            check(count > 0)
+            for (i in 0 until count) {
+                val value = db.rawQuery(
+                    "SELECT part_text FROM include_text_parts WHERE message_row = ? AND include_id = ? AND part_index = ?",
+                    arrayOf(id, INCLUDE_WIRE, i.toString())
+                ).use { check(it.moveToFirst()); it.getString(0) }
+                yield(value)
             }
         }
+        check(index > 0)
+    }
+
+    /** The caller owns the chat transaction. The position is the primary
+     * lookup within the chat, so verification never walks earlier messages. */
+    internal fun insertStreamed(chatId: String, position: Long, message: ChatSource.Message) {
+        val db = writableDatabase
+        check(db.inTransaction())
+        val id = db.insertOrThrow("messages", null, ContentValues().apply {
+            put("chat_id", chatId)
+            put("seq", position)
+            put("message_id", message.messageId)
+            put("is_bot", if (message.isBot) 1 else 0)
+        })
+        fun save(index: Int, text: String, include: Boolean) {
+            db.insertOrThrow(if (include) "include_text_parts" else "message_parts", null, ContentValues().apply {
+                put("message_row", id)
+                put("part_index", index)
+                put("part_text", text)
+                if (include) put("include_id", INCLUDE_WIRE)
+            })
+        }
+        val sink = MessagePieces({ n, text -> save(n, text, false) }, { n, text -> save(n, text, true) })
+        message.copyPayloadTo(sink)
+        sink.finish()?.let { db.execSQL("UPDATE messages SET payload_json = ? WHERE row_id = ?", arrayOf<Any>(it, id)) }
+        bumpRevision(db, chatId)
+    }
+
+    internal fun compareStreamed(chatId: String, position: Long, message: ChatSource.Message) {
+        val db = readableDatabase
+        val payload = db.rawQuery(
+            "SELECT row_id, message_id, is_bot, payload_json FROM messages WHERE chat_id = ? AND seq = ?",
+            arrayOf(chatId, position.toString())
+        ).use { c ->
+            check(c.moveToFirst())
+            val id = if (c.isNull(1)) null else c.getString(1)
+            check(id == message.messageId && (c.getInt(2) != 0) == message.isBot)
+            if (c.isNull(3)) pieces(db, c.getLong(0)) else listOf(c.getString(3)).iterator()
+        }
+        val comparison = PayloadComparison(payload)
+        message.copyPayloadTo(comparison)
+        comparison.finish()
+    }
+
+    /** Only for isolated staging. No live deletion events or cache changes. */
+    internal fun forgetStagedChat(id: String) {
+        val db = writableDatabase
+        check(db.inTransaction())
+        if (db.delete("chats", "chat_id = ?", arrayOf(id)) > 0) nextRevision(db)
+        db.delete("meta", "key = ?", arrayOf("verified.$id"))
+    }
+
+    internal fun replaceStagedList(saved: Boolean, values: Map<String, Any>) = inTransaction { db ->
+        db.delete("list_state", null, null)
+        if (saved) putMeta(db, META_LIST_SAVED, "1")
+        else db.delete("meta", "key = ?", arrayOf(META_LIST_SAVED))
+        for ((key, value) in values) putListState(key, checkNotNull(TypedValueCodec.encodeValue(value)))
+        nextRevision(db)
+        Unit
     }
 
     /**
@@ -496,6 +578,7 @@ class ChatStore private constructor(
         require(StreamingJson.isListElement(StringReader(row.payloadJson))) { "malformed message payload" }
         val rowId = rowIdOf(db, chatId, seq) ?: return@inTransaction false
         db.delete("message_parts", "message_row = ?", arrayOf(rowId.toString()))
+        db.delete("include_text_parts", "message_row = ? AND include_id = ?", arrayOf(rowId.toString(), INCLUDE_WIRE))
         val stored = splitPayload(row.payloadJson)
         db.update("messages", ContentValues().apply {
             put("message_id", row.messageId)
@@ -549,6 +632,7 @@ class ChatStore private constructor(
      */
     fun putIncludeText(chatId: String, seq: Long, includeId: String, text: String): Boolean =
         inTransaction { db ->
+            require(includeId != INCLUDE_WIRE)
             val rowId = rowIdOf(db, chatId, seq) ?: return@inTransaction false
             db.delete(
                 "include_text_parts", "message_row = ? AND include_id = ?",
@@ -590,8 +674,8 @@ class ChatStore private constructor(
         val db = readableDatabase
         val rowId = rowIdOf(db, chatId, seq) ?: return emptyList()
         return db.rawQuery(
-            "SELECT DISTINCT include_id FROM include_text_parts WHERE message_row = ? ORDER BY include_id",
-            arrayOf(rowId.toString())
+            "SELECT DISTINCT include_id FROM include_text_parts WHERE message_row = ? AND include_id != ? ORDER BY include_id",
+            arrayOf(rowId.toString(), INCLUDE_WIRE)
         ).use { c ->
             val out = ArrayList<String>(c.count)
             while (c.moveToNext()) out.add(c.getString(0))
@@ -681,8 +765,8 @@ class ChatStore private constructor(
             }
             if (page.isEmpty()) return true
             for ((rowId, split) in page) {
-                val payload = if (split) readParts(db, rowId) else readInline(db, rowId)
-                if (!StreamingJson.isListElement(StringReader(payload))) return false
+                val reader = if (split) PieceReader(pieces(db, rowId)) else StringReader(readInline(db, rowId))
+                if (!StreamingJson.isListElement(reader)) return false
             }
             afterRowId = page.last().first
         }
@@ -816,14 +900,8 @@ class ChatStore private constructor(
                 c.getString(0)
             }
 
-    private fun readParts(db: SQLiteDatabase, rowId: Long): String {
-        val builder = StringBuilder()
-        db.rawQuery(
-            "SELECT part_text FROM message_parts WHERE message_row = ? ORDER BY part_index",
-            arrayOf(rowId.toString())
-        ).use { c -> while (c.moveToNext()) builder.append(c.getString(0)) }
-        return builder.toString()
-    }
+    private fun readParts(db: SQLiteDatabase, rowId: Long): String =
+        buildString { for (piece in pieces(db, rowId)) append(piece) }
 
     private fun Cursor.toChat(): StoredChat = StoredChat(
         chatId = getString(0),

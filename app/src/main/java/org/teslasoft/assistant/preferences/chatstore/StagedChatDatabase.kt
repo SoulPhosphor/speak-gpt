@@ -86,6 +86,16 @@ class StagedChatDatabase private constructor(
             return StagedChatDatabase(app, name, store)
         }
 
+        // Separate from the restore scratch patterns reclaimed by startup.
+        internal const val MIGRATION_NAME = "chats-stage-migration.db"
+
+        internal fun resumeMigration(context: Context, password: ByteArray): StagedChatDatabase {
+            require(password.isNotEmpty())
+            val app = context.applicationContext
+            val store = ChatStore.open(app, password.copyOf(), ChatStore.CloseOnCorruption, MIGRATION_NAME)
+            return StagedChatDatabase(app, MIGRATION_NAME, store)
+        }
+
         /** Names of staged databases left on disk (for example after an interruption). */
         fun leftovers(context: Context): List<String> {
             val dir = context.applicationContext.getDatabasePath(ChatStore.DATABASE_NAME).parentFile
