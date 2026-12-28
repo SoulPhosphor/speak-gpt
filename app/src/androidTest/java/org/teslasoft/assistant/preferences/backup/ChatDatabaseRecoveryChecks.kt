@@ -202,6 +202,7 @@ internal class ChatDatabaseRecoveryChecks(private val context: Context) {
             // Keep contradictory legacy data on disk during the database capture.
             check(ChatStorageAuthority.setForTest(context, ChatStorageAuthority.Authority.DATABASE))
             val captured = File(root, "database.sgbak")
+            assertTrue(runCatching { LegacyRestorePlans.capture(context, root, null) }.isFailure)
             val saved = PortableRecoveryWriter.createPackage(context, captured, secret, blob, "database-test")
             assertTrue(saved.toString(), saved is PortableRecoveryWriter.Result.Ok)
             read { store ->

@@ -9,6 +9,7 @@ import java.security.DigestOutputStream
 import java.security.MessageDigest
 import java.security.SecureRandom
 import org.teslasoft.assistant.preferences.chatstore.ChatSources
+import org.teslasoft.assistant.preferences.chatstore.ChatStorageAuthority
 
 /** The preflight owns scratch databases until it hands them to the transaction.
  * Only encrypted preference archives are needed after stage(), including on restart. */
@@ -39,6 +40,8 @@ internal class LegacyRestorePlans(private val context: Context) : Closeable {
         /** Verification passes need only the exact v3 byte digest, not another
          * SQLCipher stage or a string containing all documents and settings. */
         fun capture(context: Context, root: File, owner: LegacyRestorePlans?): Pair<PortableChatRestorePlan.Plan?, String> {
+            // The unified participant still installs and rolls back preference archives.
+            check(ChatStorageAuthority.current(context) == ChatStorageAuthority.Authority.LEGACY)
             fun write(target: OutputStream): String {
                 val digest = MessageDigest.getInstance("SHA-256")
                 DigestOutputStream(target, digest).bufferedWriter().use { writer ->
