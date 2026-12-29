@@ -181,6 +181,26 @@ class ChatOpeningInstrumentedTest {
                     }
                 }
             }
+            // Compare the page-prefetch reader against the streaming reader
+            // with short, long and split payloads before touching storage.
+            select(Authority.DATABASE)
+            val sample = cases.first()
+            val mixed = read(sample)
+            mixed.add(hashMapOf<String, Any>("message" to "🌙".repeat(3000),
+                "isBot" to false, MessageIdentity.KEY to UUID.randomUUID().toString()))
+            mixed.add(hashMapOf<String, Any>("message" to "a".repeat(140000),
+                "isBot" to false, MessageIdentity.KEY to UUID.randomUUID().toString()))
+            save(sample, mixed)
+            ChatSources.withInstalled(app) { store ->
+                fun payloads(prefetch: Boolean) = buildList {
+                    store.forEachMessageRef(sample.id, prefetchShortPayloads = prefetch) {
+                        add(it.payloadJson())
+                        true
+                    }
+                }
+                assertEquals(payloads(false), payloads(true))
+            }
+            save(sample, mixed.dropLast(2))
             // Time storage separately, after the matched UI measurements. Exercise the
             // persistence part of sending and editing, without contacting a provider.
             for (store in both) {

@@ -113,7 +113,7 @@ internal object HistoryStorage {
                     ChatStorageHealth.clearReadFailure(context, "chat_$id")
                 }
                 val messages = arrayListOf<HashMap<String, Any>>()
-                val state = DatabaseChatSource(store, LegacyChatSource(context)).readHistory(id, operation) {
+                val state = DatabaseChatSource(store, LegacyChatSource(context), prefetchShortPayloads = true).readHistory(id, operation) {
                     @Suppress("UNCHECKED_CAST")
                     val message = gson.fromJson(it.payloadJson, HashMap::class.java) as HashMap<String, Any>?
                     if (message != null) messages.add(message)
