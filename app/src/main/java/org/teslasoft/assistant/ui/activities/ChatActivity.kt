@@ -2770,9 +2770,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         // Parallel Responses already sent keep running and saving; a continuing
         // conversation keeps receiving them in its rows.
         parallelChat.close(keepsWriting = continuing)
-        org.teslasoft.assistant.util.ResourceDiagnostics.chatScreenDestroyed(
-            this, this, isFinishing, isChangingConfigurations
-        )
+
         backgroundActivity?.release()
         org.teslasoft.assistant.util.summarizer.ChatOutlineRunner.unregister(chatOutlineStarter)
         bookmarkNavigation?.dispose()
@@ -2886,6 +2884,9 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         fillOpenChatId?.let { DefaultUsernameFill.markClosed(it) }
         fillOpenChatId = null
         if (!continuing) session.close()
+        org.teslasoft.assistant.util.ResourceDiagnostics.chatScreenDestroyed(
+            this, this, isFinishing, isChangingConfigurations
+        )
     }
 
     /**

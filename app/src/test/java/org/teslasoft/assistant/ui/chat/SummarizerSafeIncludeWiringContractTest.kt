@@ -30,7 +30,14 @@ class SummarizerSafeIncludeWiringContractTest {
     fun typedMeasurementAndTransmissionShareOneFrozenProviderRequest() {
         assertTrue(activity.contains("val conversationProjection = freezeConversationProjection("))
         assertTrue(activity.contains("conversationProjection = conversationProjection"))
-        assertTrue(activity.contains("RequestCapacity.measure(frozen.payload)"))
+        // Follow the same frozen payload through the shared diagnostic and binary guard.
+        val diagnostics = source("src/main/java/org/teslasoft/assistant/util/ResourceDiagnostics.kt")
+            .substringAfter("fun requestFitsHeap(").substringBefore("fun requestHeapWarning(")
+        val capacity = source("src/main/java/org/teslasoft/assistant/util/RequestCapacity.kt")
+            .substringAfter("fun assessHeap(").substringBefore("fun approximateInputTokens(")
+        assertTrue(activity.contains("""ResourceDiagnostics.requestFitsHeap(this@ChatSession, "prepare", frozen.payload)"""))
+        assertTrue(diagnostics.contains("RequestCapacity.assessHeap(payload)"))
+        assertTrue(capacity.contains("estimatedAdditionalMemory(measure(payload))"))
         assertTrue(activity.contains("request = frozen.request"))
         assertTrue(activity.contains("payload = frozen.payload"))
         assertTrue(activity.contains("preparedTurn.request"))

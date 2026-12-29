@@ -44,17 +44,26 @@ object ResourceDiagnostics {
         systemLog(context, "ChatScreen", "info", "chat screen opened: rebuiltByAndroid=$rebuilt | ${state(context)}")
     }
 
-    /** Records a chat screen being destroyed, BEFORE its teardown, so the
-     *  line shows what was running at that moment. finishing=false with
-     *  changingConfig=false means Android destroyed it, not the user. */
+    /** After screen teardown. The callback still holds the activity, and a
+     * continuing session can outlive its screen. This is not a post-GC sample. */
     fun chatScreenDestroyed(context: Context, screen: Any, finishing: Boolean, changingConfig: Boolean) {
-        chatScreens.destroyed(screen)
+        val snapshot = chatScreens.afterTeardown(screen) { state(context) }
         systemLog(
             context, "ChatScreen", if (finishing || changingConfig) "info" else "warning",
             "chat screen destroyed: finishing=$finishing changingConfig=$changingConfig " +
                 "closedBy=${if (finishing) "app-or-user" else if (changingConfig) "configuration-change" else "android"} | " +
-                state(context)
+                snapshot
         )
+    }
+
+    internal fun requestFitsHeap(context: Context?, stage: String, payload: FrozenChatPayload): Boolean {
+        val assessment = RequestCapacity.assessHeap(payload)
+        if (assessment.tight && context != null) requestHeapWarning(context, stage, assessment)
+        return !assessment.blocked
+    }
+
+    internal fun requestHeapWarning(context: Context, stage: String, assessment: RequestCapacity.HeapAssessment) {
+        systemLog(context, "RequestCapacity", "warning", "stage=$stage ${assessment.diagnostic()}")
     }
 
     /** Records a running hands-free conversation ending and why. */
@@ -116,9 +125,8 @@ object ResourceDiagnostics {
 /**
  * Counts screens that are open and screens that were destroyed but have not
  * been freed yet. Screens are held weakly: a freed screen simply drops out.
- * A destroyed screen stays counted only until the next garbage collection,
- * so a count that stays above zero, or grows session after session, is the
- * sign of a leak.
+ * A closed count includes the activity executing onDestroy. It does not
+ * distinguish a retained activity from one waiting for collection.
  */
 internal class ScreenLifetimeTracker {
     // value: true once the screen was destroyed
@@ -128,6 +136,11 @@ internal class ScreenLifetimeTracker {
 
     fun destroyed(screen: Any) = synchronized(screens) {
         if (screens.containsKey(screen)) screens[screen] = true
+    }
+
+    fun afterTeardown(screen: Any, capture: () -> String): String {
+        destroyed(screen)
+        return "timing=afterTeardown " + capture()
     }
 
     /** (open, destroyed but still in memory) */

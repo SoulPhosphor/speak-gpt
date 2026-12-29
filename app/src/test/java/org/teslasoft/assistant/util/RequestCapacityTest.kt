@@ -111,29 +111,70 @@ class RequestCapacityTest {
     }
 
     @Test
-    fun `request heap rule includes both character copies bytes overhead and reserve`() {
-        val measurement = SerializedRequestMeasurement(
-            requestCharacters = 2L * 1024L * 1024L,
-            serializedUtf8Bytes = 2L * 1024L * 1024L
+    fun `request fits up to remaining heap including copies bytes and overhead`() {
+        val mib = 1024L * 1024L
+        val measurement = SerializedRequestMeasurement(2 * mib, 2 * mib)
+        assertEquals(11 * mib, RequestCapacity.estimatedAdditionalMemory(measurement))
+        val exact = RequestHeapState(heapLimit = 64 * mib, heapUsed = 53 * mib)
+        assertTrue(RequestCapacity.canAssemble(measurement, exact))
+        assertFalse(RequestCapacity.canAssemble(measurement, exact.copy(heapUsed = exact.heapUsed + 1)))
+    }
+
+    @Test
+    fun `small document requests fit above the former percentage cutoff`() {
+        val mib = 1024L * 1024L
+        val measurement = RequestCapacity.measure(
+            payload("First 📄\n\nSecond 🦊").copy(maximumResponseTokens = 150_000)
         )
-        assertTrue(
-            RequestCapacity.canAssemble(
-                measurement,
-                RequestHeapState(
-                    heapLimit = 128L * 1024L * 1024L,
-                    heapUsed = 20L * 1024L * 1024L
-                )
-            )
+        for (used in listOf(176L, 192L, 195L, 212L)) {
+            assertTrue(RequestCapacity.canAssemble(measurement, RequestHeapState(256 * mib, used * mib)))
+        }
+    }
+
+    @Test
+    fun `text and tool results only warn even when the estimate exceeds remaining heap`() {
+        val full = RequestHeapState(256L * 1024 * 1024, 256L * 1024 * 1024)
+        val inputs = listOf(
+            payload("private text"),
+            payload(message = FrozenPayloadMessage("tool", "private text")),
+            payload(message = FrozenPayloadMessage("user", "", listOf(
+                FrozenTextPayloadPart("data:image/png;base64,YWJj"),
+                FrozenImagePayloadPart("https://example.org/image.png"),
+                FrozenImagePayloadPart("data:image/png;base64,")
+            ))).copy(nativeDocuments = listOf(FrozenNativeDocumentPayload(0, 0)))
         )
-        assertFalse(
-            RequestCapacity.canAssemble(
-                measurement,
-                RequestHeapState(
-                    heapLimit = 64L * 1024L * 1024L,
-                    heapUsed = 28L * 1024L * 1024L
-                )
-            )
+        for (input in inputs) {
+            val check = RequestCapacity.assessHeap(input, full)
+            assertTrue(check.tight)
+            assertFalse(check.hasBinary)
+            assertFalse(check.blocked)
+            assertTrue(check.diagnostic().contains("action=warn"))
+            assertFalse(check.diagnostic().contains("private text"))
+        }
+    }
+
+    @Test
+    fun `only inline bytes still sent with a tool result enforce the binary guard without a reserve`() {
+        val mib = 1024L * 1024L
+        val result = FrozenPayloadMessage("tool", "document passage")
+        val image = FrozenPayloadMessage("user", "", listOf(
+            FrozenImagePayloadPart("data:image/png;base64,YWJj")
+        ))
+        val mixed = listOf(
+            payload().copy(messages = listOf(image, result)),
+            payload(message = result).copy(nativeDocuments = listOf(FrozenNativeDocumentPayload(4096, 1500)))
         )
+        for (input in mixed) {
+            val high = RequestHeapState(256 * mib, 212 * mib)
+            val check = RequestCapacity.assessHeap(input, high)
+            assertTrue(check.hasBinary)
+            assertFalse(check.blocked)
+            val exact = high.copy(heapUsed = high.heapLimit - check.estimatedBytes)
+            assertFalse(RequestCapacity.assessHeap(input, exact).blocked)
+            val short = RequestCapacity.assessHeap(input, exact.copy(heapUsed = exact.heapUsed + 1))
+            assertTrue(short.blocked)
+            assertTrue(short.diagnostic().contains("action=block"))
+        }
     }
 
     @Test

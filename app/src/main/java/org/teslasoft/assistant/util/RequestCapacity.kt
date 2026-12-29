@@ -245,12 +245,39 @@ object RequestCapacity {
         measurement: SerializedRequestMeasurement,
         heap: RequestHeapState
     ): Boolean {
-        val safetyReserve = maxOf(32L * 1024L * 1024L, heap.heapLimit / 4L)
-        val required = saturatedAdd(
-            saturatedAdd(heap.heapUsed, estimatedAdditionalMemory(measurement)),
-            safetyReserve
-        )
-        return required <= heap.heapLimit
+        // The estimate already includes copies, encoded bytes and request overhead.
+        // Compare that cost with remaining heap, without withholding a fixed share.
+        return estimatedAdditionalMemory(measurement) <= heap.heapLimit - heap.heapUsed
+    }
+
+    internal data class HeapAssessment(
+        val heap: RequestHeapState,
+        val estimatedBytes: Long,
+        val hasBinary: Boolean
+    ) {
+        val tight: Boolean get() = estimatedBytes > heap.heapLimit - heap.heapUsed
+        val blocked: Boolean get() = hasBinary && tight
+
+        fun diagnostic(): String =
+            "cause=heap action=${if (blocked) "block" else "warn"} binary=$hasBinary " +
+                "usedKiB=${heap.heapUsed / 1024} limitKiB=${heap.heapLimit / 1024} " +
+                "remainingKiB=${(heap.heapLimit - heap.heapUsed) / 1024} estimatedExtraKiB=${estimatedBytes / 1024}"
+    }
+
+    // Only bytes carried by this request count. Text references, remote URLs and
+    // attachments omitted from the projection do not make a request binary.
+    internal fun assessHeap(
+        payload: FrozenChatPayload,
+        heap: RequestHeapState = RequestHeapState.current()
+    ): HeapAssessment {
+        val hasBinary = payload.frozenNativeDocuments.any { it.base64Characters > 0 } ||
+            payload.frozenMessages.any { message ->
+                message.frozenParts?.any { part ->
+                    part is FrozenImagePayloadPart && part.url.startsWith("data:", ignoreCase = true) &&
+                        part.url.indexOf(',') in 5 until part.url.lastIndex
+                } == true
+            }
+        return HeapAssessment(heap, estimatedAdditionalMemory(measure(payload)), hasBinary)
     }
 
     /**
