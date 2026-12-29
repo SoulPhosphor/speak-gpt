@@ -34,6 +34,13 @@ class ColorThemeTest {
             assertEquals(choice, Palettes.resolve(choice.key))
             val ctx = preset.preview(base, light)
             fun color(role: Int) = MaterialColors.getColor(ctx, role, "Palette")
+            val icon = color(R.attr.appDisabledIconColor)
+            assertTrue(choice.key, ColorUtils.calculateContrast(icon, color(R.attr.appDisabledBackgroundColor)) >= 3.0)
+            for (res in listOf(R.drawable.ic_pin_action, R.drawable.ic_pin_action_active,
+                R.drawable.ic_unpin_action, R.drawable.ic_unpin_action_active,
+                R.drawable.ic_delete_action, R.drawable.ic_delete_action_active)) {
+                assertNotNull(ctx.getDrawable(res))
+            }
             assertEquals(3, ctx.resources.getIntArray(preset.dots).size)
             for ((text, fill) in listOf(
                 R.attr.appSelectedTextColor to R.attr.appSelectedBackgroundColor,

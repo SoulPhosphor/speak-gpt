@@ -153,6 +153,7 @@
                 android:layout_height="48dp"
                 android:background="@drawable/btn_accent_icon_large_100"
                 android:contentDescription="@string/profile_image_select_all_shown"
+                android:tint="?attr/colorPrimary"
                 android:src="@drawable/ic_more_vert"
                 android:visibility="gone"
                 app:srcCompat="@drawable/ic_more_vert" />

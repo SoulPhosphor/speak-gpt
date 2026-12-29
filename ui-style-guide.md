@@ -197,6 +197,10 @@ Open **Appearance and Behaviors → Color Theme** below **App Appearance**. The 
 2. Keep the ID stable across renames. To add a preset, give its resources unique names, inherit `Palette.Vivid` or `Palette.Calm` for both modes and register one `Preset` in `theme/Palettes.kt`. Catalog order sets tile order within each group. The grid accepts an odd final row.
 3. Edit `palette_roles.xml` to change shared mappings or strengths. `Palette` inherits the base, then maps Material and app roles to the preset. Keep normal text contrast at least 4.5 to 1. Check light and dark previews and the actual chat. Status and warning colors stay independent.
 
+#### Icon Colors
+
+Built-in chat list glyphs use the palette accent on the page color and switch to the on-accent color on a selected icon. Chat photos retain their own colors. Pins use the main text color. Pin and unpin swipes use the accent pair when active, while delete uses the error pair. Disabled tile icons use the quiet text color on the tile surface. A disabled control is temporarily unavailable, such as a save action before any changes. This state is independent of the light or dark version chosen in Color Theme.
+
 #### Borders and Glow
 
 `PaletteEdge` paints over the existing opaque message and composer backgrounds. The page background, bubble fill, outside halo and foreground text remain separate. Calm has one solid edge. Vivid blends three colors diagonally and fades outward. Strength is peak opacity in percent. Zero removes that halo. No user sliders or background media are included.

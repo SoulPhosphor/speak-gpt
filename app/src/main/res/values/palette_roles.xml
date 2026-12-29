@@ -2,6 +2,7 @@
     <attr name="paletteEdgeStart" format="color" />
     <attr name="paletteEdgeMiddle" format="color" />
     <attr name="paletteEdgeEnd" format="color" />
+    <fraction name="chat_list_selected_accent">12%</fraction>
     <attr name="paletteVivid" format="boolean" />
     <dimen name="palette_edge_width">1.5dp</dimen>
     <dimen name="palette_bubble_halo">7dp</dimen>
@@ -26,6 +27,7 @@
         <item name="appInputBackgroundColor">?attr/colorSurfaceContainerHigh</item>
         <item name="appDropdownBackgroundColor">?attr/colorSurfaceContainerHigh</item>
         <item name="appFilterChipBackgroundColor">?attr/colorSurfaceContainerHigh</item>
+        <item name="appDisabledIconColor">?attr/colorOnSurfaceVariant</item>
         <item name="appDisabledBackgroundColor">?attr/colorSurfaceContainerHigh</item>
         <item name="appTextColor">?attr/colorOnSurface</item>
         <item name="appRowTitleColor">?attr/colorOnSurface</item>

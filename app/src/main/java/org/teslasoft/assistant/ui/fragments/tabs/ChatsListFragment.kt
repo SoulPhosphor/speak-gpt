@@ -23,6 +23,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Canvas
+import com.google.android.material.color.MaterialColors
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
@@ -345,21 +346,23 @@ class ChatsListFragment : Fragment(), ChatListAdapter.OnInteractionListener {
 
             val position = viewHolder.bindingAdapterPosition
 
+            val extent = maxX(dX.toInt() / 5)
+            val alpha = abs(extent) * 255 / dpToPx(16).coerceAtLeast(1)
             val iconDLeft = if(chats[position]["pinned"] == "false") {
-                if (maxX(dX.toInt() / 5) == dpToPx(16)) {
+                if (extent == dpToPx(16)) {
                     ResourcesCompat.getDrawable(mContext?.resources ?: return, R.drawable.ic_pin_action_active, mContext?.theme)!!
                 } else {
                     ResourcesCompat.getDrawable(mContext?.resources ?: return, R.drawable.ic_pin_action, mContext?.theme)!!
                 }
             } else {
-                if (maxX(dX.toInt() / 5) == dpToPx(16)) {
+                if (extent == dpToPx(16)) {
                     ResourcesCompat.getDrawable(mContext?.resources ?: return, R.drawable.ic_unpin_action_active, mContext?.theme)!!
                 } else {
                     ResourcesCompat.getDrawable(mContext?.resources ?: return, R.drawable.ic_unpin_action, mContext?.theme)!!
                 }
             }
 
-            val iconDRight = if (maxX(dX.toInt() / 5) == dpToPx(-16)) {
+            val iconDRight = if (extent == dpToPx(-16)) {
                 ResourcesCompat.getDrawable(mContext?.resources ?: return, R.drawable.ic_delete_action_active, mContext?.theme)!!
             } else {
                 ResourcesCompat.getDrawable(mContext?.resources ?: return, R.drawable.ic_delete_action, mContext?.theme)!!
@@ -379,15 +382,13 @@ class ChatsListFragment : Fragment(), ChatListAdapter.OnInteractionListener {
                 val iconLeft = itemView.left + iconMargin + dpToPx(16)
                 val iconRight = iconLeft + iconDLeft.intrinsicWidth
                 iconDLeft.setBounds(iconLeft, iconTop, iconRight, iconBottom)
-                iconDLeft.alpha = maxAlpha(abs(dX.toInt()))
-                background.setColor(ResourcesCompat.getColor(mContext?.resources?: return, R.color.pin_tint, mContext?.theme))
-                background.alpha = maxAlpha(abs(dX.toInt()))
+                iconDLeft.alpha = alpha
+                val active = extent == dpToPx(16)
+                background.setColor(MaterialColors.getColor(itemView,
+                    if (active) androidx.appcompat.R.attr.colorPrimary else R.attr.appPageBackgroundColor))
+                background.alpha = alpha
 
-                if (maxX(dX.toInt() / 5) == dpToPx(16)) {
-                    background.setColor(ResourcesCompat.getColor(mContext?.resources?: return, R.color.pin_tint_active, mContext?.theme))
-                }
-
-                background.setBounds(iconLeft - maxX(dX.toInt() / 5), iconTop - maxX(dX.toInt() / 5), iconRight + maxX(dX.toInt() / 5), iconBottom + maxX(dX.toInt() / 5))
+                background.setBounds(iconLeft - extent, iconTop - extent, iconRight + extent, iconBottom + extent)
                 background.draw(c)
                 iconDLeft.draw(c)
             } else if (dX < 0) {
@@ -398,15 +399,13 @@ class ChatsListFragment : Fragment(), ChatListAdapter.OnInteractionListener {
                 val iconLeft = itemView.right - iconMargin - iconDRight.intrinsicWidth - dpToPx(16)
                 val iconRight = itemView.right - iconMargin - dpToPx(16)
                 iconDRight.setBounds(iconLeft, iconTop, iconRight, iconBottom)
-                iconDRight.alpha = maxAlpha(abs(dX.toInt()))
-                background.setColor(ResourcesCompat.getColor(mContext?.resources?: return, R.color.delete_tint, mContext?.theme))
-                background.alpha = maxAlpha(abs(dX.toInt()))
+                iconDRight.alpha = alpha
+                val active = extent == dpToPx(-16)
+                background.setColor(MaterialColors.getColor(itemView,
+                    if (active) androidx.appcompat.R.attr.colorError else R.attr.appPageBackgroundColor))
+                background.alpha = alpha
 
-                if (maxX(dX.toInt() / 5) == dpToPx(-16)) {
-                    background.setColor(ResourcesCompat.getColor(mContext?.resources?: return, R.color.delete_tint_active, mContext?.theme))
-                }
-
-                background.setBounds(iconLeft + maxX(dX.toInt() / 5), iconTop + maxX(dX.toInt() / 5), iconRight - maxX(dX.toInt() / 5), iconBottom - maxX(dX.toInt() / 5))
+                background.setBounds(iconLeft + extent, iconTop + extent, iconRight - extent, iconBottom - extent)
                 background.draw(c)
                 iconDRight.draw(c)
             }
@@ -423,12 +422,6 @@ class ChatsListFragment : Fragment(), ChatListAdapter.OnInteractionListener {
         if (x < dpToPx(-16)) return dpToPx(-16)
         else if (x < dpToPx(16)) return x
         return dpToPx(16)
-    }
-
-    private fun maxAlpha(x: Int) : Int {
-        if (x < 0) return 0
-        else if (x < 255) return x
-        return 255
     }
 
     @SuppressLint("NotifyDataSetChanged")
