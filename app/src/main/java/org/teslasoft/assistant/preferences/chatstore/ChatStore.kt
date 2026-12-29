@@ -57,8 +57,7 @@ class ChatStore private constructor(
     context: Context,
     password: ByteArray,
     databaseName: String,
-    errorHandler: DatabaseErrorHandler,
-    writeAheadLogging: Boolean
+    errorHandler: DatabaseErrorHandler
 ) : SQLiteOpenHelper(
     context.applicationContext,
     databaseName,
@@ -68,7 +67,7 @@ class ChatStore private constructor(
     0,
     errorHandler,
     null,
-    writeAheadLogging
+    true
 ) {
 
     data class StoredChat(
@@ -1049,11 +1048,10 @@ class ChatStore private constructor(
             context: Context,
             password: ByteArray,
             errorHandler: DatabaseErrorHandler,
-            databaseName: String = DATABASE_NAME,
-            writeAheadLogging: Boolean = true
+            databaseName: String = DATABASE_NAME
         ): ChatStore {
             loadLibrary()
-            return ChatStore(context.applicationContext, password, databaseName, errorHandler, writeAheadLogging)
+            return ChatStore(context.applicationContext, password, databaseName, errorHandler)
         }
     }
 

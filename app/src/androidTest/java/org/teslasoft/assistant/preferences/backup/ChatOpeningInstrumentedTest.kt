@@ -9,7 +9,6 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.View
 import android.view.FrameMetrics
-import org.teslasoft.assistant.preferences.chatstore.ChatStore
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.TextView
@@ -113,11 +112,10 @@ class ChatOpeningInstrumentedTest {
     private fun read(sample: Sample) = storage.getChatByIdResult(app, sample.id,
         DamagedChatOperation.OPENING_A_CHAT).also { assertEquals(ChatStorageHealth.ReadState.OK, it.state) }.messages
 
-    private fun visit(sample: Sample, authority: Authority, round: Int, control: Boolean = false) {
-        val label = "${authority.name}_${if (control) "old" else sample.label}_$round"
+    private fun visit(sample: Sample, authority: Authority, round: Int, skipEmpty: Boolean = false) {
+        val label = "${authority.name}_${if (skipEmpty) "probe" else sample.label}_$round"
         val intent = Intent(app, ChatActivity::class.java)
             .putExtra("chatId", sample.id).putExtra("name", sample.label)
-        intent.putExtra("benchmarkControl", control)
         val ready = CountDownLatch(1)
         var start = 0L
         var latest = -1L
@@ -127,11 +125,23 @@ class ChatOpeningInstrumentedTest {
         var responsive = -1L
         val inputDone = CountDownLatch(1)
         val peakDelay = AtomicLong()
+        var skipped = 0
+        var emptyFrames = 0
         val frames = mutableListOf<String>()
         val observer = ActivityLifecycleCallback { activity, stage ->
             if (stage == Stage.CREATED && activity is ChatActivity &&
                 activity.intent.getStringExtra("chatId") == sample.id) {
                 created = SystemClock.elapsedRealtime() - start
+                val decor = activity.window.decorView
+                if (skipEmpty) decor.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
+                    override fun onPreDraw(): Boolean {
+                        decor.viewTreeObserver.removeOnPreDrawListener(this)
+                        val content = decor.findViewById<android.view.ViewGroup>(android.R.id.content)
+                        if (content?.childCount != 0) return true
+                        skipped++
+                        return false
+                    }
+                })
                 activity.window.addOnFrameMetricsAvailableListener({ _, frame, _ ->
                     if (frames.size < 6) {
                         frames.add(listOf(FrameMetrics.TOTAL_DURATION, FrameMetrics.LAYOUT_MEASURE_DURATION,
@@ -143,6 +153,7 @@ class ChatOpeningInstrumentedTest {
                     if (ready.count == 0L) return@addOnDrawListener
                     val now = SystemClock.elapsedRealtime() - start
                     val input = activity.findViewById<EditText>(R.id.message_input)
+                    if (input == null) emptyFrames++
                     val canEdit = input != null && input.isEnabled && input.isFocusable && input.keyListener != null &&
                         input.isShown && input.getLocalVisibleRect(Rect())
                     if (canEdit && editable < 0) editable = now
@@ -214,10 +225,10 @@ class ChatOpeningInstrumentedTest {
                             composer.text.delete(length, length + 1)
                             assertEquals(sample.count + 1, activity.messages.size)
                         StorageRehearsal.report("phases_$label " + activity.openingTimes.entries.joinToString(" ") { "${it.key}=${it.value - start}" })
-                            assertEquals(control, activity.supportFragmentManager.findFragmentByTag("embedded-playground-${sample.id}") != null)
+                            assertNull(activity.supportFragmentManager.findFragmentByTag("embedded-playground-${sample.id}"))
                         }
                         StorageRehearsal.report("open_$label latest=$latest editable=$editable edited=$edited " +
-                            "created=$created committed=$committed responsive=$responsive queue=${peakDelay.get()} blockingGc=$blocked")
+                            "skipped=$skipped emptyFrames=$emptyFrames created=$created committed=$committed responsive=$responsive queue=${peakDelay.get()} blockingGc=$blocked")
                         val settleStart = SystemClock.elapsedRealtime()
                         val cpu = android.os.Process.getElapsedCpuTime()
                         SystemClock.sleep(250)
@@ -320,6 +331,41 @@ class ChatOpeningInstrumentedTest {
         } finally { check(settings.edit().remove(ConversationMode.MODE_KEY).commit()) }
     }
 
+    /** An export can delay a save, but the export must never mix versions. */
+    private fun verifyExportDuringWrite(sample: Sample) {
+        ChatSearchIndexManager.get(app).awaitIdleForTest()
+        val before = read(sample)
+        val after = before.map { HashMap(it) }
+        after.first()["message"] = "Changed first"
+        after.last()["message"] = "Changed last"
+        val writing = CountDownLatch(1)
+        val saveTask = java.util.concurrent.FutureTask<Unit> {
+            writing.countDown()
+            save(sample, after)
+        }
+        val captured = StorageRehearsal.measure("exportWithWriter") {
+            ChatSources.export(app) { source ->
+                val payloads = arrayListOf<String>()
+                val state = source.readHistory(sample.id, DamagedChatOperation.OPENING_A_CHAT) { row ->
+                    payloads.add(row.payloadJson)
+                    if (payloads.size == 1) {
+                        Thread(saveTask, "synthetic-save").start()
+                        check(writing.await(5, TimeUnit.SECONDS))
+                    }
+                    true
+                }
+                check(state == ChatStorageHealth.ReadState.OK)
+                payloads
+            }
+        }
+        saveTask.get(30, TimeUnit.SECONDS)
+        val parser = Gson()
+        assertEquals(before, checkNotNull(captured).map { parser.fromJson(it, HashMap::class.java) })
+        assertEquals(after, read(sample))
+        save(sample, before)
+        assertEquals(before, read(sample))
+    }
+
     private fun verifyReopen(sample: Sample) {
         val expected = read(sample)
         val key = checkNotNull(DatabaseKeys.readExisting(app, DatabaseKeys.KEY_CHATS))
@@ -392,7 +438,7 @@ class ChatOpeningInstrumentedTest {
             ChatSources.withInstalled(app) { store ->
                 store.readableDatabase.rawQuery("PRAGMA journal_mode", null).use {
                     assertTrue(it.moveToFirst())
-                    assertNotEquals("wal", it.getString(0).lowercase())
+                    assertEquals("wal", it.getString(0).lowercase())
                 }
             }
             repeat(12) { round ->
@@ -405,11 +451,11 @@ class ChatOpeningInstrumentedTest {
                     val pair = if ((round + cases.indexOf(sample)) % 2 == 0) both else both.reversed()
                     for (store in pair) {
                         select(store)
-                        val paired = round >= 6
-                        val first = (round + store.ordinal) % 2 == 0
-                        if (paired && first) visit(sample, store, round, control = true)
+                        val paired = sample === cases[1]
+                        val first = (round / 2 + store.ordinal) % 2 == 0
+                        if (paired && first) visit(sample, store, round, true)
                         visit(sample, store, round)
-                        if (paired && !first) visit(sample, store, round, control = true)
+                        if (paired && !first) visit(sample, store, round, true)
                         if (store == Authority.DATABASE) {
                             assertSame("Repeated opening replaced the keyed helper",
                                 installed, ChatSources.withInstalled(app) { it })
@@ -488,33 +534,6 @@ class ChatOpeningInstrumentedTest {
                     }
                 }
             }
-            select(Authority.DATABASE)
-            repeat(6) { round ->
-                for (primary in if (round % 2 == 0) listOf(true,false) else listOf(false,true)) {
-                    StorageRehearsal.measure("doc_${primary}_mixed_$round") {
-                        check(LocalDocuments.withChat(app, mixedCase.id) { db, key ->
-                            if (primary) db.atomic { db.list(key) } else db.list(key)
-                        }?.size == 1)
-                    }
-                }
-            }
-            ChatSearchIndexManager.get(app).awaitIdleForTest()
-            ChatSources.invalidateInstalled()
-            synchronized(ChatPreferences.CHAT_LIST_LOCK) {
-                repeat(4) { round ->
-                    for (wal in if (round % 2 == 0) listOf(true,false) else listOf(false,true)) {
-                        val key = checkNotNull(DatabaseKeys.readExisting(app, DatabaseKeys.KEY_CHATS))
-                        try {
-                            ChatStore.open(app, key, ChatStore.CloseOnCorruption, writeAheadLogging = wal).use { db ->
-                                StorageRehearsal.measure("key_${wal}_400x200_$round") { check(db.writableDatabase.isOpen) }
-                                StorageRehearsal.measure("initial_${wal}_400x200_$round") { checkNotNull(db.storeId()) }
-                                StorageRehearsal.measure("next_${wal}_400x200_$round") { checkNotNull(db.storeId()) }
-                            }
-                        } finally { key.fill(0) }
-                    }
-                }
-            }
-            verifyReopen(cases.first())
             repeat(4) { round ->
                 for (store in if (round % 2 == 0) both else both.reversed()) {
                     select(store)
@@ -524,6 +543,7 @@ class ChatOpeningInstrumentedTest {
             select(Authority.LEGACY)
             verifyPlayground(warmup)
             select(Authority.DATABASE)
+            verifyExportDuringWrite(cases.first())
             verifyReopen(cases.first())
             assets.forEach { (file, bytes) -> assertArrayEquals(bytes, file.readBytes()) }
         } finally {
