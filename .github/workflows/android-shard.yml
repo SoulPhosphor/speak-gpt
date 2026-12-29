@@ -1,0 +1,278 @@
+name: Android Emulator Shard
+on:
+  workflow_call:
+    inputs:
+      suite:
+        type: string
+        required: true
+      stress:
+        type: boolean
+        default: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      SUITE: ${{ inputs.suite }}
+      STRESS: ${{ inputs.stress && github.event_name == 'workflow_dispatch' }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android 15 emulator
+        run: |
+          set -euo pipefail
+          packages=(
+            "platform-tools"
+            "emulator"
+            "system-images;android-35;google_apis;x86_64"
+          )
+          # A broken download (for example a truncated emulator zip) fails
+          # this step before any test runs. Retry only the download, clearing
+          # partial files first. Test steps below are never retried.
+          attempts=3
+          for attempt in $(seq 1 "$attempts"); do
+            if sdkmanager --install "${packages[@]}"; then
+              break
+            fi
+            if [ "$attempt" -eq "$attempts" ]; then
+              echo "SDK package download failed after $attempts attempts." >&2
+              exit 1
+            fi
+            echo "SDK package download failed (attempt $attempt of $attempts); clearing partial files and retrying." >&2
+            rm -rf \
+              "$ANDROID_HOME/.temp" \
+              "$ANDROID_HOME/.downloadIntermediates" \
+              "$ANDROID_HOME/emulator" \
+              "$ANDROID_HOME/system-images/android-35/google_apis/x86_64"
+            sleep $((attempt * 15))
+          done
+
+      - name: Start disposable x86_64 emulator
+        run: .github/scripts/emulator-suite.sh start
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: x86-test-apks
+          path: app/build/outputs/apk
+
+      - name: Install recovery test APKs
+        run: |
+          set -euo pipefail
+          test "$(apkanalyzer manifest debuggable app/build/outputs/apk/debug/app-debug.apk)" = "true"
+          adb install -t app/build/outputs/apk/debug/app-debug.apk
+          adb install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+
+      - name: Reuse pinned Gemma files
+        if: inputs.suite == 'recall' || inputs.suite == 'index'
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/step2-model
+          key: gemma-q4-5090578d9565bb06545b4552f76e6bc2c93e4a66
+
+      - name: Prepare q4 Android validation
+        if: inputs.suite == 'recall' || inputs.suite == 'index'
+        run: |
+          set -euo pipefail
+          model_dir="$RUNNER_TEMP/step2-model"
+          mkdir -p "$model_dir"
+          base=https://huggingface.co/onnx-community/embeddinggemma-300m-ONNX/resolve/5090578d9565bb06545b4552f76e6bc2c93e4a66
+          test -s "$model_dir/model.onnx" || curl --fail --location --retry 3 "$base/onnx/model_q4.onnx" -o "$model_dir/model.onnx"
+          test -s "$model_dir/model_q4.onnx_data" || curl --fail --location --retry 3 "$base/onnx/model_q4.onnx_data" -o "$model_dir/model_q4.onnx_data"
+          test -s "$model_dir/tokenizer.json" || curl --fail --location --retry 3 "$base/tokenizer.json" -o "$model_dir/tokenizer.json"
+          (cd "$model_dir" && sha256sum --check <<'HASHES'
+          ad1dfee81a70f7944b9b9d1cc6e48075b832881cf33fab2f2b248be78f3f0043  model.onnx
+          599962c3143b040de2dd05e5975be3e9091dd067cacc6a8f7186e3203bab9e02  model_q4.onnx_data
+          4dda02faaf32bc91031dc8c88457ac272b00c1016cc679757d1c441b248b9c47  tokenizer.json
+          HASHES
+          )
+          # Shared external storage can present empty/unreadable files across
+          # shell and app UIDs. Stream into app-private storage as the app UID.
+          package=com.soulphosphor.phosphorshines
+          adb shell run-as "$package" mkdir -p files/step2-model
+          for name in model.onnx model_q4.onnx_data tokenizer.json; do
+            adb shell -T "run-as $package sh -c 'cat > files/step2-model/$name'" < "$model_dir/$name"
+          done
+          adb shell "run-as $package sh -c 'cd files/step2-model && sha256sum model.onnx model_q4.onnx_data tokenizer.json'" \
+            | tr -d '\r' > "$model_dir/device-hashes.txt"
+          (cd "$model_dir" && sha256sum model.onnx model_q4.onnx_data tokenizer.json) \
+            > "$model_dir/host-hashes.txt"
+          diff -u "$model_dir/host-hashes.txt" "$model_dir/device-hashes.txt"
+
+      - name: Reuse pinned Whisper files
+        if: inputs.suite == 'voice'
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/whisper-validation
+          key: whisper-tiny-en-921e4cf8-jfk-59dfb9a4
+
+      - name: Prepare Whisper working-memory validation
+        if: inputs.suite == 'voice'
+        # The real tiny.en model and a recorded clip from the pinned
+        # whisper.cpp source, for LocalWhisperWorkingMemoryInstrumentedTest.
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/whisper-validation"
+          mkdir -p "$dir"
+          test -s "$dir/ggml-tiny.en.bin" || curl --fail --location --retry 3 \
+            https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-tiny.en.bin \
+            -o "$dir/ggml-tiny.en.bin"
+          test -s "$dir/jfk.wav" || curl --fail --location --retry 3 \
+            https://raw.githubusercontent.com/ggerganov/whisper.cpp/8a9ad7844d6e2a10cddf4b92de4089d7ac2b14a9/samples/jfk.wav \
+            -o "$dir/jfk.wav"
+          (cd "$dir" && sha256sum --check <<'HASHES'
+          921e4cf8686fdd993dcd081a5da5b6c365bfde1162e72b08d75ac75289920b1f  ggml-tiny.en.bin
+          59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e  jfk.wav
+          HASHES
+          )
+          package=com.soulphosphor.phosphorshines
+          adb shell run-as "$package" mkdir -p files/whisper-validation
+          for name in ggml-tiny.en.bin jfk.wav; do
+            adb shell -T "run-as $package sh -c 'cat > files/whisper-validation/$name'" < "$dir/$name"
+          done
+          adb shell "run-as $package sh -c 'cd files/whisper-validation && sha256sum ggml-tiny.en.bin jfk.wav'" \
+            | tr -d '\r' > "$dir/device-hashes.txt"
+          (cd "$dir" && sha256sum ggml-tiny.en.bin jfk.wav) > "$dir/host-hashes.txt"
+          diff -u "$dir/host-hashes.txt" "$dir/device-hashes.txt"
+
+      - name: Run assigned instrumentation
+        run: |
+          set -euo pipefail
+          case "$SUITE" in
+            storage)
+              set -- org.teslasoft.assistant.preferences.documents.EditableDocumentStoreTest \
+                org.teslasoft.assistant.preferences.logstore.EncryptedLogStorageInstrumentedTest \
+                org.teslasoft.assistant.preferences.backup.PortableRecoveryMatrixInstrumentedTest \
+                org.teslasoft.assistant.preferences.backup.DirectDatabaseRestoreInstrumentedTest \
+                org.teslasoft.assistant.preferences.memory.MemorySharedRestoreInstrumentedTest \
+                org.teslasoft.assistant.preferences.backup.companion.CompanionBackupExporterImageValidationInstrumentedTest \
+                org.teslasoft.assistant.preferences.generatedimages.GeneratedImageCatalogRecoveryInstrumentedTest \
+                org.teslasoft.assistant.preferences.includes.PdfAttachmentStoreInstrumentedTest \
+                org.teslasoft.assistant.conversation.responsegroups.ResponseGroupStorageInstrumentedTest \
+                org.teslasoft.assistant.preferences.chatstore.ChatStoreInstrumentedTest \
+                org.teslasoft.assistant.preferences.chatstore.ChatStorageFoundationsInstrumentedTest \
+                org.teslasoft.assistant.preferences.backup.LargeChatBackupInstrumentedTest
+              if [[ "$STRESS" == true ]]; then
+                set -- "$@" org.teslasoft.assistant.preferences.backup.ChatOpeningInstrumentedTest \
+                  org.teslasoft.assistant.preferences.backup.StorageCycleInstrumentedTest
+              fi
+              ;;
+            recall)
+              set -- org.teslasoft.assistant.preferences.memory.Step2RecallInstrumentedTest
+              ;;
+            index)
+              set -- org.teslasoft.assistant.preferences.memory.MemoryLengthInstrumentedTest \
+                org.teslasoft.assistant.ui.widgets.MemoryTokenMeterTest \
+                org.teslasoft.assistant.preferences.memory.RuleBooksTest \
+                org.teslasoft.assistant.preferences.memory.MemoryStoreInstrumentedTest#cleanupRemovesOnlyUnavailableTargetsAndKeepsMultiModelRule \
+                org.teslasoft.assistant.preferences.memory.MemoryStoreInstrumentedTest#cleanupPreservesRuleWithoutRevivingObsoleteFuzzyTarget \
+                org.teslasoft.assistant.preferences.memory.ScannerComparisonCacheInstrumentedTest \
+                org.teslasoft.assistant.preferences.memory.ScanFilingInstrumentedTest \
+                org.teslasoft.assistant.preferences.memory.PendingPairReviewInstrumentedTest \
+                org.teslasoft.assistant.preferences.memory.PendingReviewInstrumentedTest \
+                org.teslasoft.assistant.ui.activities.memory.PendingReviewUiInstrumentedTest \
+                org.teslasoft.assistant.ui.activities.Step4MemoryJourneyInstrumentedTest \
+                org.teslasoft.assistant.preferences.memory.MemoryVectorRepairWriteInstrumentedTest \
+                org.teslasoft.assistant.preferences.memory.ScannerReviewEvaluationInstrumentedTest \
+                org.teslasoft.assistant.conversation.index.ConversationIndexStoreInstrumentedTest \
+                org.teslasoft.assistant.conversation.index.PassageEmbeddingInstrumentedTest \
+                org.teslasoft.assistant.conversation.index.ConversationIndexUpkeepInstrumentedTest \
+                org.teslasoft.assistant.conversation.index.ConversationIndexSettingsInstrumentedTest \
+                org.teslasoft.assistant.conversation.index.ConversationIndexProgressInstrumentedTest \
+                org.teslasoft.assistant.conversation.recall.StoreRecallIndexInstrumentedTest \
+                org.teslasoft.assistant.conversation.recall.RecallEvaluationInstrumentedTest \
+                org.teslasoft.assistant.ui.activities.LiveConversationRecallInstrumentedTest \
+                org.teslasoft.assistant.ui.conversationindex.ConversationIndexingIconInstrumentedTest \
+                org.teslasoft.assistant.service.ConversationIndexingServiceInstrumentedTest
+              ;;
+            ui)
+              set -- org.teslasoft.assistant.conversation.reply.ReplyHandOffInstrumentedTest \
+                org.teslasoft.assistant.ui.activities.ChatSessionContinuityInstrumentedTest \
+                org.teslasoft.assistant.ui.activities.QueuedTurnProcessTest#prepareQueuedTurn \
+                org.teslasoft.assistant.ui.activities.QueuedTurnProcessTest#recoverQueuedTurn \
+                org.teslasoft.assistant.ui.activities.StreamingReplySaveInstrumentedTest \
+                org.teslasoft.assistant.ui.activities.ChatMessageDeleteInstrumentedTest \
+                org.teslasoft.assistant.ui.activities.LargePostDisplayInstrumentedTest \
+                org.teslasoft.assistant.ui.util.PromptLibrarySearchInstrumentedTest \
+                org.teslasoft.assistant.service.DataSyncTimeoutInstrumentedTest \
+                org.teslasoft.assistant.service.RestoreServiceStartInstrumentedTest \
+                org.teslasoft.assistant.util.summarizer.SummarizerResultTrackingInstrumentedTest \
+                org.teslasoft.assistant.preferences.includes.PdfFallbackExtractorInstrumentedTest \
+                org.teslasoft.assistant.conversation.parallel.ParallelUsageScreenInstrumentedTest \
+                org.teslasoft.assistant.ui.chat.parallel.ParallelResponseUiInstrumentedTest \
+                org.teslasoft.assistant.ui.chat.parallel.ParallelPreparationInstrumentedTest \
+                org.teslasoft.assistant.ui.chat.parallel.ParallelControllerInstrumentedTest \
+                org.teslasoft.assistant.util.AllocationFootprintInstrumentedTest
+              ;;
+            voice)
+              set -- org.teslasoft.assistant.stt.LocalWhisperWorkingMemoryInstrumentedTest
+              ;;
+            *) exit 1 ;;
+          esac
+          .github/scripts/emulator-suite.sh run-suite "$@"
+
+      - name: Collect end-of-job emulator diagnostics
+        if: always()
+        run: .github/scripts/emulator-suite.sh diagnostics job-end || true
+
+      - name: Record recovery proof metadata
+        if: always()
+        run: |
+          {
+            echo "## Android instrumentation ($SUITE)"
+            echo "- Candidate commit: $GITHUB_SHA"
+            echo "- Emulator ABI: $(adb shell getprop ro.product.cpu.abi 2>/dev/null | tr -d '\r')"
+            echo "- Android: $(adb shell getprop ro.build.version.release 2>/dev/null | tr -d '\r')"
+            echo "- JVM results: archived by the test job"
+            echo "- Instrumentation output: archived by this job"
+            echo "- Recovery assertions: logical content, reference closure, integrity, journal cleanup"
+          } >> "$GITHUB_STEP_SUMMARY"
+          # Conversation recall's Step 14 evaluation report, printed so it can be
+          # recorded in conversation_recall_baseline.md. Measurement only.
+          recall_report="$RUNNER_TEMP/recovery-results/recall-step14-report.json"
+          if [ -s "$recall_report" ]; then
+            echo "RECALL_STEP14_REPORT_BEGIN"
+            cat "$recall_report"
+            echo
+            echo "RECALL_STEP14_REPORT_END"
+          fi
+          # Live recall through the real chat session: what reached the fake AI
+          # server, and recall's time and memory use. Measurement only.
+          live_report="$RUNNER_TEMP/recovery-results/live-recall-report.json"
+          if [ -s "$live_report" ]; then
+            echo "LIVE_RECALL_REPORT_BEGIN"
+            cat "$live_report"
+            echo
+            echo "LIVE_RECALL_REPORT_END"
+          fi
+          # Measured similarities for the carry-over evaluation set, printed
+          # so they can be recorded as a fixture. Measurement only.
+          for folder in recall_carryover_set recall_carryover_holdout; do
+            similarities="$RUNNER_TEMP/recovery-results/step2-$folder-similarities.json"
+            if [ -s "$similarities" ]; then
+              echo "ANDROID_SIMILARITIES_BEGIN $folder"
+              cat "$similarities"
+              echo
+              echo "ANDROID_SIMILARITIES_END $folder"
+            fi
+          done
+
+      - name: Archive instrumentation and fault evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: recovery-instrumentation-results-${{ inputs.suite }}
+          path: |
+            ${{ runner.temp }}/recovery-results
+            ${{ runner.temp }}/recovery-emulator.log
+          if-no-files-found: error

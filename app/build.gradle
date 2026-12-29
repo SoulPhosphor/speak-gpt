@@ -21,6 +21,7 @@ try {
     gitSha = "unknown"
 }
 def buildDate = new java.text.SimpleDateFormat("yyyy-MM-dd").format(new Date())
+def fastDebug = providers.gradleProperty("ciFastDebug").orNull == "true"
 def instrumentationAbi = providers.gradleProperty("recoveryInstrumentationAbi").orNull
 if (instrumentationAbi != null && instrumentationAbi !in ["arm64-v8a", "x86_64"]) {
     throw new GradleException("Unsupported recovery instrumentation ABI: ${instrumentationAbi}")
@@ -141,9 +142,9 @@ android {
             // The disposable x86_64 test APK shares its classloader with the
             // separately built instrumentation APK. R8 cannot see those test-
             // only calls and would remove runner APIs such as Trace.beginSection.
-            // Normal arm64 debug artifacts remain minified exactly as before.
-            minifyEnabled instrumentationAbi == null
-            shrinkResources instrumentationAbi == null
+            // PR compilation can omit R8 without enabling instrumentation providers.
+            minifyEnabled (instrumentationAbi == null && !fastDebug)
+            shrinkResources (instrumentationAbi == null && !fastDebug)
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             multiDexEnabled true
             signingConfig signingConfigs.debug
@@ -151,6 +152,9 @@ android {
 
         beta {
             initWith debug
+            // Never inherit the PR debug shortcut for a Beta build.
+            minifyEnabled true
+            shrinkResources true
             applicationIdSuffix ".beta"
             versionNameSuffix "-beta"
             matchingFallbacks = ['debug']

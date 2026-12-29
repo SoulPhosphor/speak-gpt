@@ -11,6 +11,11 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      storage_readiness:
+        description: Include the full backup ceiling, chat opening benchmark and storage cycle
+        type: boolean
+        default: false
 
 # A newer commit on the same pull request cancels the older, now obsolete run.
 # Runs on main (and manual runs) are never cancelled.
@@ -19,6 +24,19 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      core: ${{ steps.paths.outputs.core }}
+      hands_free: ${{ steps.paths.outputs.hands_free }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - run: python3 .github/scripts/test-android-checks.py
+      - id: paths
+        run: python3 .github/scripts/android-checks.py paths >> "$GITHUB_OUTPUT"
+
   test:
     runs-on: ubuntu-latest
 
@@ -64,13 +82,19 @@ jobs:
       - name: Ensure Gradle wrapper is executable
         run: chmod +x ./gradlew
 
+      - name: Reuse pinned tokenizer
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/tokenizer.json
+          key: gemma-tokenizer-4dda02faaf32bc91031dc8c88457ac272b00c1016cc679757d1c441b248b9c47
+
       - name: Download pinned EmbeddingGemma tokenizer for JVM tests
         # Real-tokenizer unit tests (PassageSearchTextGemmaTest,
         # ScannerQueryWindowsGemmaTest) read it through GEMMA_TOKENIZER_JSON.
         run: |
           set -euo pipefail
           base=https://huggingface.co/onnx-community/embeddinggemma-300m-ONNX/resolve/5090578d9565bb06545b4552f76e6bc2c93e4a66
-          curl --fail --location --retry 3 "$base/tokenizer.json" -o "$RUNNER_TEMP/tokenizer.json"
+          test -s "$RUNNER_TEMP/tokenizer.json" || curl --fail --location --retry 3 "$base/tokenizer.json" -o "$RUNNER_TEMP/tokenizer.json"
           echo "4dda02faaf32bc91031dc8c88457ac272b00c1016cc679757d1c441b248b9c47  $RUNNER_TEMP/tokenizer.json" | sha256sum --check
           echo "GEMMA_TOKENIZER_JSON=$RUNNER_TEMP/tokenizer.json" >> "$GITHUB_ENV"
 
@@ -87,6 +111,12 @@ jobs:
           "$RUNNER_TEMP/native-tests/loaded_whisper_model_test" | tee "$RUNNER_TEMP/native-tests.log"
           grep -Eq '^[1-9][0-9]* tests, [1-9][0-9]* checks, 0 failed tests$' "$RUNNER_TEMP/native-tests.log"
 
+      - name: Reuse pinned Whisper model
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/ggml-tiny.en.bin
+          key: whisper-tiny-en-921e4cf8686fdd993dcd081a5da5b6c365bfde1162e72b08d75ac75289920b1f
+
       - name: Compare Whisper's working state per transcription with a kept one
         # Builds the real, pinned and patched whisper.cpp on the host and runs
         # the same recorded clip (the pinned source's samples/jfk.wav) through
@@ -96,7 +126,7 @@ jobs:
         run: |
           set -euo pipefail
           model="$RUNNER_TEMP/ggml-tiny.en.bin"
-          curl --fail --location --retry 3 \
+          test -s "$model" || curl --fail --location --retry 3 \
             https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-tiny.en.bin \
             -o "$model"
           echo "921e4cf8686fdd993dcd081a5da5b6c365bfde1162e72b08d75ac75289920b1f  $model" | sha256sum --check
@@ -105,18 +135,17 @@ jobs:
           "$RUNNER_TEMP/real-whisper/whisper_continuity_equivalence_test" "$model" \
             "$RUNNER_TEMP/real-whisper/_deps/whisper-src/samples/jfk.wav"
 
-      - name: Run unit tests
-        # All unit tests use the shared test sources; Beta adds branding only
-        # and Release has no separate sources. Run this suite once. The Beta
-        # APK is still built and its actual manifest/label verified below.
-        run: bash .github/scripts/gradle-download-retry.sh --no-daemon --max-workers=1 testDebugUnitTest
-
-      - name: Build debug APK
-        run: bash .github/scripts/gradle-download-retry.sh --no-daemon assembleDebug
+      - name: Run unit tests and compile both debug APKs
+        run: |
+          flags=()
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then flags+=(-PciFastDebug=true); fi
+          bash .github/scripts/gradle-download-retry.sh --max-workers=2 "${flags[@]}" \
+            testDebugUnitTest assembleDebug assembleDebugAndroidTest
 
       - name: Build and verify side-by-side Beta identity
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
-          bash .github/scripts/gradle-download-retry.sh --no-daemon assembleBeta
+          bash .github/scripts/gradle-download-retry.sh assembleBeta
           APK=app/build/outputs/apk/beta/app-beta.apk
           AAPT="$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -type f -name aapt -print | sort -V | tail -n 1)"
           test -x "$AAPT"
@@ -124,16 +153,8 @@ jobs:
           test "$(apkanalyzer manifest debuggable "$APK")" = "false"
           "$AAPT" dump badging "$APK" | grep -F "application-label:'Phosphor Shines Beta'"
 
-      - name: Compile instrumentation tests
-        # Compiles app/src/androidTest (the SQLCipher MemoryStore migration and
-        # deletion suite) so build breakage in the tests is caught in CI. The
-        # tests themselves require an arm64 device/emulator to RUN
-        # (connectedAndroidTest), which the app's arm64-only native code makes
-        # impractical on a standard x86_64 CI emulator; compiling them here still
-        # guards the suite against bit-rot.
-        run: bash .github/scripts/gradle-download-retry.sh --no-daemon assembleDebugAndroidTest
-
       - name: Upload debug APK artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: app-debug-apk
@@ -141,6 +162,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload side-by-side Beta APK artifact
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
           name: app-beta-apk
@@ -165,7 +187,7 @@ jobs:
           if [ "$after" -gt "${LIBRARIES_BEFORE:-0}" ]; then echo "new=true" >> "$GITHUB_OUTPUT"; fi
 
       - name: Save downloaded libraries
-        if: always() && steps.downloaded.outputs.new == 'true'
+        if: always() && (steps.downloaded.outputs.new == 'true' || (success() && github.event_name == 'push'))
         uses: actions/cache/save@v4
         with:
           path: |
@@ -174,11 +196,10 @@ jobs:
             ~/.m2/repository/org/robolectric
           key: libraries-${{ runner.os }}-${{ github.job }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}-${{ github.run_id }}-${{ github.run_attempt }}
 
-  recovery-instrumentation:
-    name: Recovery instrumentation and fault matrix
+  build-x86:
+    needs: changes
+    if: needs.changes.outputs.core == 'true' || needs.changes.outputs.hands_free == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -211,232 +232,30 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Install emulator and build dependencies
+      - name: Install Android NDK r26d + CMake 3.22
         run: |
-          set -euo pipefail
-          packages=(
-            "platform-tools"
-            "emulator"
-            "system-images;android-35;google_apis;x86_64"
-            "ndk;26.3.11579264"
-            "cmake;3.22.1"
-          )
-          # A broken download (for example a truncated emulator zip) fails
-          # this step before any test runs. Retry only the download, clearing
-          # partial files first. Test steps below are never retried.
-          attempts=3
-          for attempt in $(seq 1 "$attempts"); do
-            if sdkmanager --install "${packages[@]}"; then
-              break
-            fi
-            if [ "$attempt" -eq "$attempts" ]; then
-              echo "SDK package download failed after $attempts attempts." >&2
-              exit 1
-            fi
-            echo "SDK package download failed (attempt $attempt of $attempts); clearing partial files and retrying." >&2
-            rm -rf \
-              "$ANDROID_HOME/.temp" \
-              "$ANDROID_HOME/.downloadIntermediates" \
-              "$ANDROID_HOME/emulator" \
-              "$ANDROID_HOME/system-images/android-35/google_apis/x86_64"
-            sleep $((attempt * 15))
-          done
+          set -e
+          sdkmanager --install "ndk;26.3.11579264" "cmake;3.22.1"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/26.3.11579264" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/26.3.11579264" >> "$GITHUB_ENV"
-          chmod +x ./gradlew
 
-      - name: Start disposable x86_64 emulator
-        run: .github/scripts/emulator-suite.sh start
+      - name: Ensure Gradle wrapper is executable
+        run: chmod +x ./gradlew
 
       - name: Build x86_64 recovery test APKs
         run: >-
-          bash .github/scripts/gradle-download-retry.sh --no-daemon
+          bash .github/scripts/gradle-download-retry.sh --max-workers=2
           -PrecoveryInstrumentationAbi=x86_64
           assembleDebug assembleDebugAndroidTest
-
-      - name: Install recovery test APKs
-        run: |
-          set -euo pipefail
-          test "$(apkanalyzer manifest debuggable app/build/outputs/apk/debug/app-debug.apk)" = "true"
-          adb install -t app/build/outputs/apk/debug/app-debug.apk
-          adb install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-
-      - name: Prepare q4 Android validation
-        run: |
-          set -euo pipefail
-          model_dir="$RUNNER_TEMP/step2-model"
-          mkdir -p "$model_dir"
-          base=https://huggingface.co/onnx-community/embeddinggemma-300m-ONNX/resolve/5090578d9565bb06545b4552f76e6bc2c93e4a66
-          curl --fail --location --retry 3 "$base/onnx/model_q4.onnx" -o "$model_dir/model.onnx"
-          curl --fail --location --retry 3 "$base/onnx/model_q4.onnx_data" -o "$model_dir/model_q4.onnx_data"
-          curl --fail --location --retry 3 "$base/tokenizer.json" -o "$model_dir/tokenizer.json"
-          (cd "$model_dir" && sha256sum --check <<'HASHES'
-          ad1dfee81a70f7944b9b9d1cc6e48075b832881cf33fab2f2b248be78f3f0043  model.onnx
-          599962c3143b040de2dd05e5975be3e9091dd067cacc6a8f7186e3203bab9e02  model_q4.onnx_data
-          4dda02faaf32bc91031dc8c88457ac272b00c1016cc679757d1c441b248b9c47  tokenizer.json
-          HASHES
-          )
-          # Shared external storage can present empty/unreadable files across
-          # shell and app UIDs. Stream into app-private storage as the app UID.
-          package=com.soulphosphor.phosphorshines
-          adb shell run-as "$package" mkdir -p files/step2-model
-          for name in model.onnx model_q4.onnx_data tokenizer.json; do
-            adb shell -T "run-as $package sh -c 'cat > files/step2-model/$name'" < "$model_dir/$name"
-          done
-          adb shell "run-as $package sh -c 'cd files/step2-model && sha256sum model.onnx model_q4.onnx_data tokenizer.json'" \
-            | tr -d '\r' > "$model_dir/device-hashes.txt"
-          (cd "$model_dir" && sha256sum model.onnx model_q4.onnx_data tokenizer.json) \
-            > "$model_dir/host-hashes.txt"
-          diff -u "$model_dir/host-hashes.txt" "$model_dir/device-hashes.txt"
-
-      - name: Prepare Whisper working-memory validation
-        # The real tiny.en model and a recorded clip from the pinned
-        # whisper.cpp source, for LocalWhisperWorkingMemoryInstrumentedTest.
-        run: |
-          set -euo pipefail
-          dir="$RUNNER_TEMP/whisper-validation"
-          mkdir -p "$dir"
-          curl --fail --location --retry 3 \
-            https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-tiny.en.bin \
-            -o "$dir/ggml-tiny.en.bin"
-          curl --fail --location --retry 3 \
-            https://raw.githubusercontent.com/ggerganov/whisper.cpp/8a9ad7844d6e2a10cddf4b92de4089d7ac2b14a9/samples/jfk.wav \
-            -o "$dir/jfk.wav"
-          (cd "$dir" && sha256sum --check <<'HASHES'
-          921e4cf8686fdd993dcd081a5da5b6c365bfde1162e72b08d75ac75289920b1f  ggml-tiny.en.bin
-          59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e  jfk.wav
-          HASHES
-          )
-          package=com.soulphosphor.phosphorshines
-          adb shell run-as "$package" mkdir -p files/whisper-validation
-          for name in ggml-tiny.en.bin jfk.wav; do
-            adb shell -T "run-as $package sh -c 'cat > files/whisper-validation/$name'" < "$dir/$name"
-          done
-          adb shell "run-as $package sh -c 'cd files/whisper-validation && sha256sum ggml-tiny.en.bin jfk.wav'" \
-            | tr -d '\r' > "$dir/device-hashes.txt"
-          (cd "$dir" && sha256sum ggml-tiny.en.bin jfk.wav) > "$dir/host-hashes.txt"
-          diff -u "$dir/host-hashes.txt" "$dir/device-hashes.txt"
-
-      - name: Run recovery instrumentation and fault suite
-        # Each class runs in its own instrumentation call. The script records
-        # every attempt in recovery-results/suite-summary.tsv and the job
-        # summary, collects diagnostics on any failure, and recovers a lost
-        # emulator at most a bounded number of times (see the script header).
-        # Test failures, app crashes and timeouts are never retried.
-        run: |
-          .github/scripts/emulator-suite.sh run-suite \
-            org.teslasoft.assistant.conversation.reply.ReplyHandOffInstrumentedTest \
-            org.teslasoft.assistant.ui.activities.ChatSessionContinuityInstrumentedTest \
-            org.teslasoft.assistant.ui.activities.QueuedTurnProcessTest#prepareQueuedTurn \
-            org.teslasoft.assistant.ui.activities.QueuedTurnProcessTest#recoverQueuedTurn \
-            org.teslasoft.assistant.preferences.documents.EditableDocumentStoreTest \
-            org.teslasoft.assistant.preferences.logstore.EncryptedLogStorageInstrumentedTest \
-            org.teslasoft.assistant.ui.activities.StreamingReplySaveInstrumentedTest \
-            org.teslasoft.assistant.ui.activities.ChatMessageDeleteInstrumentedTest \
-            org.teslasoft.assistant.ui.activities.LargePostDisplayInstrumentedTest \
-            org.teslasoft.assistant.preferences.memory.Step2RecallInstrumentedTest \
-            org.teslasoft.assistant.preferences.memory.MemoryLengthInstrumentedTest \
-            org.teslasoft.assistant.ui.widgets.MemoryTokenMeterTest \
-            org.teslasoft.assistant.ui.util.PromptLibrarySearchInstrumentedTest \
-            org.teslasoft.assistant.preferences.backup.PortableRecoveryMatrixInstrumentedTest \
-            org.teslasoft.assistant.preferences.backup.DirectDatabaseRestoreInstrumentedTest \
-            org.teslasoft.assistant.preferences.memory.RuleBooksTest \
-            org.teslasoft.assistant.preferences.memory.MemoryStoreInstrumentedTest#cleanupRemovesOnlyUnavailableTargetsAndKeepsMultiModelRule \
-            org.teslasoft.assistant.preferences.memory.MemoryStoreInstrumentedTest#cleanupPreservesRuleWithoutRevivingObsoleteFuzzyTarget \
-            org.teslasoft.assistant.preferences.memory.MemorySharedRestoreInstrumentedTest \
-            org.teslasoft.assistant.preferences.memory.ScannerComparisonCacheInstrumentedTest \
-            org.teslasoft.assistant.preferences.memory.ScanFilingInstrumentedTest \
-            org.teslasoft.assistant.preferences.memory.PendingPairReviewInstrumentedTest \
-            org.teslasoft.assistant.preferences.memory.PendingReviewInstrumentedTest \
-            org.teslasoft.assistant.ui.activities.memory.PendingReviewUiInstrumentedTest \
-            org.teslasoft.assistant.ui.activities.Step4MemoryJourneyInstrumentedTest \
-            org.teslasoft.assistant.preferences.memory.MemoryVectorRepairWriteInstrumentedTest \
-            org.teslasoft.assistant.preferences.memory.ScannerReviewEvaluationInstrumentedTest \
-            org.teslasoft.assistant.conversation.index.ConversationIndexStoreInstrumentedTest \
-            org.teslasoft.assistant.conversation.index.PassageEmbeddingInstrumentedTest \
-            org.teslasoft.assistant.conversation.index.ConversationIndexUpkeepInstrumentedTest \
-            org.teslasoft.assistant.conversation.index.ConversationIndexSettingsInstrumentedTest \
-            org.teslasoft.assistant.conversation.index.ConversationIndexProgressInstrumentedTest \
-            org.teslasoft.assistant.conversation.recall.StoreRecallIndexInstrumentedTest \
-            org.teslasoft.assistant.conversation.recall.RecallEvaluationInstrumentedTest \
-            org.teslasoft.assistant.ui.activities.LiveConversationRecallInstrumentedTest \
-            org.teslasoft.assistant.ui.conversationindex.ConversationIndexingIconInstrumentedTest \
-            org.teslasoft.assistant.service.ConversationIndexingServiceInstrumentedTest \
-            org.teslasoft.assistant.service.DataSyncTimeoutInstrumentedTest \
-            org.teslasoft.assistant.service.RestoreServiceStartInstrumentedTest \
-            org.teslasoft.assistant.util.summarizer.SummarizerResultTrackingInstrumentedTest \
-            org.teslasoft.assistant.preferences.backup.companion.CompanionBackupExporterImageValidationInstrumentedTest \
-            org.teslasoft.assistant.preferences.generatedimages.GeneratedImageCatalogRecoveryInstrumentedTest \
-            org.teslasoft.assistant.preferences.includes.PdfAttachmentStoreInstrumentedTest \
-            org.teslasoft.assistant.preferences.includes.PdfFallbackExtractorInstrumentedTest \
-            org.teslasoft.assistant.conversation.responsegroups.ResponseGroupStorageInstrumentedTest \
-            org.teslasoft.assistant.conversation.parallel.ParallelUsageScreenInstrumentedTest \
-            org.teslasoft.assistant.ui.chat.parallel.ParallelResponseUiInstrumentedTest \
-            org.teslasoft.assistant.ui.chat.parallel.ParallelPreparationInstrumentedTest \
-            org.teslasoft.assistant.ui.chat.parallel.ParallelControllerInstrumentedTest \
-            org.teslasoft.assistant.preferences.chatstore.ChatStoreInstrumentedTest \
-            org.teslasoft.assistant.preferences.chatstore.ChatStorageFoundationsInstrumentedTest \
-            org.teslasoft.assistant.preferences.backup.LargeChatBackupInstrumentedTest \
-            org.teslasoft.assistant.stt.LocalWhisperWorkingMemoryInstrumentedTest \
-            org.teslasoft.assistant.util.AllocationFootprintInstrumentedTest \
-            org.teslasoft.assistant.preferences.backup.ChatOpeningInstrumentedTest \
-            org.teslasoft.assistant.preferences.backup.StorageCycleInstrumentedTest
-
-      - name: Collect end-of-job emulator diagnostics
-        if: always()
-        run: .github/scripts/emulator-suite.sh diagnostics job-end || true
-
-      - name: Record recovery proof metadata
-        if: always()
-        run: |
-          {
-            echo "## Phase 12.9 automated recovery matrix"
-            echo "- Candidate commit: $GITHUB_SHA"
-            echo "- Emulator ABI: $(adb shell getprop ro.product.cpu.abi 2>/dev/null | tr -d '\r')"
-            echo "- Android: $(adb shell getprop ro.build.version.release 2>/dev/null | tr -d '\r')"
-            echo "- JVM results: archived by the test job"
-            echo "- Instrumentation output: archived by this job"
-            echo "- Recovery assertions: logical content, reference closure, integrity, journal cleanup"
-          } >> "$GITHUB_STEP_SUMMARY"
-          # Conversation recall's Step 14 evaluation report, printed so it can be
-          # recorded in conversation_recall_baseline.md. Measurement only.
-          recall_report="$RUNNER_TEMP/recovery-results/recall-step14-report.json"
-          if [ -s "$recall_report" ]; then
-            echo "RECALL_STEP14_REPORT_BEGIN"
-            cat "$recall_report"
-            echo
-            echo "RECALL_STEP14_REPORT_END"
-          fi
-          # Live recall through the real chat session: what reached the fake AI
-          # server, and recall's time and memory use. Measurement only.
-          live_report="$RUNNER_TEMP/recovery-results/live-recall-report.json"
-          if [ -s "$live_report" ]; then
-            echo "LIVE_RECALL_REPORT_BEGIN"
-            cat "$live_report"
-            echo
-            echo "LIVE_RECALL_REPORT_END"
-          fi
-          # Measured similarities for the carry-over evaluation set, printed
-          # so they can be recorded as a fixture. Measurement only.
-          for folder in recall_carryover_set recall_carryover_holdout; do
-            similarities="$RUNNER_TEMP/recovery-results/step2-$folder-similarities.json"
-            if [ -s "$similarities" ]; then
-              echo "ANDROID_SIMILARITIES_BEGIN $folder"
-              cat "$similarities"
-              echo
-              echo "ANDROID_SIMILARITIES_END $folder"
-            fi
-          done
-
-      - name: Archive instrumentation and fault evidence
-        if: always()
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: recovery-instrumentation-results
+          name: x86-test-apks
           path: |
-            ${{ runner.temp }}/recovery-results
-            ${{ runner.temp }}/recovery-emulator.log
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           if-no-files-found: error
+          retention-days: 7
+
 
       # Saved only when this run downloaded something new, so unchanged
       # libraries are not stored again on every run.
@@ -448,7 +267,7 @@ jobs:
           if [ "$after" -gt "${LIBRARIES_BEFORE:-0}" ]; then echo "new=true" >> "$GITHUB_OUTPUT"; fi
 
       - name: Save downloaded libraries
-        if: always() && steps.downloaded.outputs.new == 'true'
+        if: always() && (steps.downloaded.outputs.new == 'true' || (success() && github.event_name == 'push'))
         uses: actions/cache/save@v4
         with:
           path: |
@@ -457,10 +276,45 @@ jobs:
             ~/.m2/repository/org/robolectric
           key: libraries-${{ runner.os }}-${{ github.job }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}-${{ github.run_id }}-${{ github.run_attempt }}
 
+  storage:
+    needs: [changes, build-x86]
+    if: needs.changes.outputs.core == 'true'
+    uses: ./.github/workflows/android-shard.yml
+    with:
+      suite: storage
+      stress: ${{ github.event_name == 'workflow_dispatch' && inputs.storage_readiness }}
+
+  recall:
+    needs: [changes, build-x86]
+    if: needs.changes.outputs.core == 'true'
+    uses: ./.github/workflows/android-shard.yml
+    with:
+      suite: recall
+
+  index:
+    needs: [changes, build-x86]
+    if: needs.changes.outputs.core == 'true'
+    uses: ./.github/workflows/android-shard.yml
+    with:
+      suite: index
+
+  ui:
+    needs: [changes, build-x86]
+    if: needs.changes.outputs.core == 'true'
+    uses: ./.github/workflows/android-shard.yml
+    with:
+      suite: ui
+
+  voice:
+    needs: [changes, build-x86]
+    if: needs.changes.outputs.core == 'true'
+    uses: ./.github/workflows/android-shard.yml
+    with:
+      suite: voice
+
   hands-free-notification:
-    # Android 16 (QPR1) keeps a promoted ongoing call notification open in
-    # the shade; Android 15 has no such notification, so this check needs
-    # its own emulator image.
+    needs: [changes, build-x86]
+    if: needs.changes.outputs.hands_free == 'true'
     name: Hands-free notification on Android 16
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -476,38 +330,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-
-      # Downloaded build and test libraries (Gradle's and Robolectric's) are
-      # restored here and saved again at the end of the job even when a check
-      # fails. A failed run then no longer makes the next run download
-      # everything again, which Maven Central refuses (HTTP 429).
-      - name: Restore downloaded libraries
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-            ~/.m2/repository/org/robolectric
-          key: libraries-${{ runner.os }}-${{ github.job }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}-${{ github.run_id }}
-          restore-keys: |
-            libraries-${{ runner.os }}-${{ github.job }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}-
-            libraries-${{ runner.os }}-${{ github.job }}-
-
-      - name: Count restored libraries
-        run: echo "LIBRARIES_BEFORE=$(find ~/.gradle/caches/modules-2/files-2.1 ~/.m2/repository/org/robolectric -type f 2>/dev/null | wc -l)" >> "$GITHUB_ENV"
-
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Install emulator and build dependencies
+      - name: Install Android 16 emulator
         run: |
           set -euo pipefail
           packages=(
             "platform-tools"
             "emulator"
             "$SYSTEM_IMAGE"
-            "ndk;26.3.11579264"
-            "cmake;3.22.1"
           )
           attempts=3
           for attempt in $(seq 1 "$attempts"); do
@@ -526,18 +358,14 @@ jobs:
               "$ANDROID_HOME/system-images/android-36.1/google_apis/x86_64"
             sleep $((attempt * 15))
           done
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/26.3.11579264" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/26.3.11579264" >> "$GITHUB_ENV"
-          chmod +x ./gradlew
 
       - name: Start disposable x86_64 emulator
         run: .github/scripts/emulator-suite.sh start
 
-      - name: Build x86_64 test APKs
-        run: >-
-          bash .github/scripts/gradle-download-retry.sh --no-daemon
-          -PrecoveryInstrumentationAbi=x86_64
-          assembleDebug assembleDebugAndroidTest
+      - uses: actions/download-artifact@v4
+        with:
+          name: x86-test-apks
+          path: app/build/outputs/apk
 
       - name: Install test APKs
         run: |
@@ -564,24 +392,18 @@ jobs:
             ${{ runner.temp }}/recovery-emulator.log
           if-no-files-found: error
 
-      # Saved only when this run downloaded something new, so unchanged
-      # libraries are not stored again on every run.
-      - name: Check for newly downloaded libraries
-        id: downloaded
-        if: always()
-        run: |
-          after=$(find ~/.gradle/caches/modules-2/files-2.1 ~/.m2/repository/org/robolectric -type f 2>/dev/null | wc -l)
-          if [ "$after" -gt "${LIBRARIES_BEFORE:-0}" ]; then echo "new=true" >> "$GITHUB_OUTPUT"; fi
-
-      - name: Save downloaded libraries
-        if: always() && steps.downloaded.outputs.new == 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-            ~/.m2/repository/org/robolectric
-          key: libraries-${{ runner.os }}-${{ github.job }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}-${{ github.run_id }}-${{ github.run_attempt }}
+  recovery-instrumentation:
+    # Keep the existing required status name even when all device jobs are filtered.
+    name: Recovery instrumentation and fault matrix
+    if: always()
+    needs: [changes, test, build-x86, storage, recall, index, ui, voice, hands-free-notification]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify all required results
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: python3 .github/scripts/android-checks.py gate
 
   publish-beta:
     name: Publish Verified Beta

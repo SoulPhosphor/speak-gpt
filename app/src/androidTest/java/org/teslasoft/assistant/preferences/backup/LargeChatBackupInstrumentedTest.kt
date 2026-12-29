@@ -60,6 +60,10 @@ import org.teslasoft.assistant.preferences.generatedimages.GeneratedImageCatalog
 import org.teslasoft.assistant.preferences.memory.MemoryStore
 import org.teslasoft.assistant.preferences.profileimages.ProfileImageDb
 
+@Target(AnnotationTarget.FUNCTION)
+@Retention(AnnotationRetention.RUNTIME)
+annotation class StorageCeiling
+
 /**
  * A Recovery Backup of a chat set larger than the old 64 MiB ceiling is
  * created and verified from today's chat storage (chat-storage-and-backup-plan.md
@@ -156,18 +160,30 @@ class LargeChatBackupInstrumentedTest {
     }
 
     @Test
+    @StorageCeiling
     fun chatSetOverTheOldCeilingBacksUpAndVerifies() {
-        val text = "A long companion conversation paragraph. ".repeat(2_500) // ~100 KB
+        verifyChatSet(FULL_CHATS, paragraphRepeats = 2_500, firstMessageCopies = 36, minimumBytes = 64L * 1024 * 1024)
+    }
+
+    @Test
+    fun compactChatSetRoundTripsThroughBothStores() {
+        // Two populated chats plus empty and never-saved histories. The format
+        // test below separately exercises split messages for all three versions.
+        verifyChatSet(2, paragraphRepeats = 25, firstMessageCopies = 4, minimumBytes = 40_000L)
+    }
+
+    private fun verifyChatSet(populated: Int, paragraphRepeats: Int, firstMessageCopies: Int, minimumBytes: Long) {
+        val text = "A long companion conversation paragraph. ".repeat(paragraphRepeats)
         val rows = JSONArray()
         var expectedMessages = 0L
-        repeat(FULL_CHATS) { index ->
+        repeat(populated) { index ->
             val id = UUID.randomUUID().toString().also(chatIds::add)
             rows.put(JSONObject().put("name", "Chat $index").put("id", id))
             val history = JSONArray()
             repeat(MESSAGES_PER_CHAT) { position ->
                 history.put(
                     JSONObject()
-                        .put("message", if (index == 0 && position == 0) text.repeat(36) else "$position $text")
+                        .put("message", if (index == 0 && position == 0) text.repeat(firstMessageCopies) else "$position $text")
                         .put("isBot", position % 2 == 1)
                         .put("message_id", UUID.randomUUID().toString())
                 )
@@ -188,7 +204,7 @@ class LargeChatBackupInstrumentedTest {
         }
         assertTrue("writer result: $written; $changes", written is PortableRecoveryWriter.Result.Ok)
         written as PortableRecoveryWriter.Result.Ok
-        assertEquals(FULL_CHATS + 2, written.chatCount)
+        assertEquals(populated + 2, written.chatCount)
         assertEquals(RecoveryBackupReceipt.STORAGE_LEGACY, written.chatSource?.storage)
 
         val decodeRoot = tempDirectory("large-decode")
@@ -200,16 +216,16 @@ class LargeChatBackupInstrumentedTest {
         val chats = validated.artifacts.single { it.type == PortablePackage.TYPE_CHATS_JSON }.stagedFile
         assertTrue(
             "chats artifact is ${chats.length()} bytes",
-            chats.length() > 64L * 1024 * 1024
+            chats.length() > minimumBytes
         )
 
         val summary = (chats.bufferedReader().use { ChatsArtifactScanner.scan(it) }
             as ChatsArtifactScanner.Result.Ok).summary
         assertEquals(ChatLogicalSerializer.FORMAT_V3, summary.format)
-        assertEquals(FULL_CHATS + 2, summary.chatCount)
+        assertEquals(populated + 2, summary.chatCount)
         assertEquals(expectedMessages, summary.messageCount)
         assertEquals(1, occurrences(chats, "\"history_saved\":false"))
-        assertEquals(FULL_CHATS + 1, occurrences(chats, "\"history_saved\":true"))
+        assertEquals(populated + 1, occurrences(chats, "\"history_saved\":true"))
 
         val full = PortableRecoverySemanticValidator.validate(
             context, validated.artifacts, validated.declaredCategories,
