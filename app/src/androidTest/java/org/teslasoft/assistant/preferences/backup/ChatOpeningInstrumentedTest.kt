@@ -90,7 +90,8 @@ class ChatOpeningInstrumentedTest {
         val image = ByteArrayOutputStream()
         check(bitmap.compress(Bitmap.CompressFormat.JPEG, 88, image))
         val pdf = ByteArrayOutputStream()
-        PdfDocument().use { doc ->
+        val doc = PdfDocument()
+        try {
             val paint = android.graphics.Paint().apply { textSize = 11f }
             repeat(12) { pageNo ->
                 val page = doc.startPage(PdfDocument.PageInfo.Builder(612,792,pageNo+1).create())
@@ -102,7 +103,7 @@ class ChatOpeningInstrumentedTest {
                 doc.finishPage(page)
             }
             doc.writeTo(pdf)
-        }
+        } finally { doc.close() }
         bitmap.recycle()
         return image.toByteArray() to pdf.toByteArray()
     }
