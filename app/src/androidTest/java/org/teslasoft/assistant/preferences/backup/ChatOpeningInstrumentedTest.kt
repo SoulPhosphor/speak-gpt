@@ -157,6 +157,16 @@ class ChatOpeningInstrumentedTest {
                 select(store)
                 visit(warmup, store, -1)
             }
+            // Warm database and preferences in the same process. The database
+            // helper must survive independent calls and consecutive visits.
+            val installed = ChatSources.withInstalled(app) { it }
+            assertSame(installed, ChatSources.withInstalled(app) { it })
+            ChatSources.withInstalled(app) { store ->
+                store.readableDatabase.rawQuery("PRAGMA journal_mode", null).use {
+                    assertTrue(it.moveToFirst())
+                    assertNotEquals("wal", it.getString(0).lowercase())
+                }
+            }
             repeat(4) { round ->
                 val order = if (round % 2 == 0) cases else cases.reversed()
                 order.forEachIndexed { index, sample ->
@@ -164,6 +174,10 @@ class ChatOpeningInstrumentedTest {
                     for (store in pair) {
                         select(store)
                         visit(sample, store, round)
+                        if (store == Authority.DATABASE) {
+                            assertSame("Repeated opening replaced the keyed helper",
+                                installed, ChatSources.withInstalled(app) { it })
+                        }
                     }
                 }
             }
@@ -195,6 +209,9 @@ class ChatOpeningInstrumentedTest {
                     assertEquals("Edited", read(sample).last()["message"])
                 }
             }
-        } finally { ChatStorageAuthority.clearForTest(app) }
+        } finally {
+            ChatSources.invalidateInstalled()
+            ChatStorageAuthority.clearForTest(app)
+        }
     }
 }
