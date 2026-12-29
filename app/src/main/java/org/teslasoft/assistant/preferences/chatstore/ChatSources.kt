@@ -48,16 +48,8 @@ object ChatSources {
         try { old.store.close() } finally { old.key.fill(0); old.fingerprint.fill(0) }
     }
 
-    /** Synthetic benchmark only. No conversation content or key material. */
-    @androidx.annotation.VisibleForTesting
-    @Volatile internal var visitTiming: ((waitNanos: Long, heldNanos: Long, opened: Boolean) -> Unit)? = null
-
-    internal fun <T> withInstalled(context: Context, operation: (ChatStore) -> T): T {
-        val timing = visitTiming
-        val start = if (timing != null) System.nanoTime() else 0L
-        return synchronized(ChatPreferences.CHAT_LIST_LOCK) {
-            val acquired = if (timing != null) System.nanoTime() else 0L
-            var opened = false
+    internal fun <T> withInstalled(context: Context, operation: (ChatStore) -> T): T =
+        synchronized(ChatPreferences.CHAT_LIST_LOCK) {
             check(ChatStorageAuthority.current(context) == ChatStorageAuthority.Authority.DATABASE)
             borrowed?.let { return@synchronized operation(it) }
             check(!DirectDatabaseRestoreCoordinator.hasPending(context))
@@ -77,7 +69,6 @@ object ChatSources {
                     val handle = installed ?: run {
                         val ownedKey = key.copyOf()
                         try {
-                            opened = true
                             val store = ChatStore.open(context, ownedKey, ChatStore.CloseOnCorruption,
                                 writeAheadLogging = false)
                             Installed(file.absolutePath, stat.st_dev, stat.st_ino, ownedKey, fingerprint, store)
@@ -97,11 +88,8 @@ object ChatSources {
             } catch (failure: Throwable) {
                 invalidateInstalled()
                 throw failure
-            } finally {
-                timing?.invoke(acquired - start, System.nanoTime() - acquired, opened)
             }
         }
-    }
 
     /** A queued deletion already supersedes disk. Refuse a stale export even if it
      * arrives during the visit (its save waits on CHAT_LIST_LOCK). */
