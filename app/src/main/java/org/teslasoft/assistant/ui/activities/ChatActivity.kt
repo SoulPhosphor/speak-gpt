@@ -343,6 +343,7 @@ import org.teslasoft.assistant.conversation.ExperimentalMode
 import org.teslasoft.assistant.ui.chat.ChatExportBuilder
 import org.teslasoft.assistant.ui.drawer.ChatDrawerController
 import org.teslasoft.assistant.ui.fragments.dialogs.EditApiEndpointDialogFragment
+import org.teslasoft.assistant.ui.fragments.dialogs.AdvancedModelSelectorDialogFragment
 import org.teslasoft.assistant.ui.fragments.dialogs.QuickSettingsBottomSheetDialogFragment
 import org.teslasoft.assistant.ui.fragments.tabs.PlaygroundFragment
 import org.teslasoft.assistant.ui.onboarding.WelcomeActivity
@@ -825,6 +826,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
     // provider/model/routing, resolved during initSettings and acted on once the
     // chat UI exists (a dialog + Summoning Circle, or the API Endpoints screen).
     private var providerRestoreOutcome: NewChatProviderRestore.Outcome? = null
+    private var modelRequiredDialog: AlertDialog? = null
     private val autoScrollGate = org.teslasoft.assistant.ui.chat.ChatAutoScrollGate()
     internal var disableAutoScroll: Boolean
         get() = autoScrollGate.disabled
@@ -2347,6 +2349,16 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         window.sharedElementExitTransition = transition2
 
         super.onCreate(savedInstanceState)
+        supportFragmentManager.setFragmentResultListener(
+            AdvancedModelSelectorDialogFragment.DIRECT_CHAT_SELECTION_RESULT,
+            this
+        ) { _, result ->
+            val selectedModel = result.getString(AdvancedModelSelectorDialogFragment.SELECTED_MODEL).orEmpty()
+            val endpointId = result.getString(AdvancedModelSelectorDialogFragment.SELECTED_ENDPOINT).orEmpty()
+            if (selectedModel.isNotBlank() && endpointId.isNotBlank()) {
+                applyDirectModelPickerSelection(selectedModel, endpointId)
+            }
+        }
         quickSettingsComposerState = intent.getStringExtra(EXTRA_QUICK_SETTINGS_COMPOSER_TOKEN)
             ?.let(quickSettingsComposerHandoffs::remove)
         intent.removeExtra(EXTRA_QUICK_SETTINGS_COMPOSER_TOKEN)
@@ -6253,15 +6265,106 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
 
     /** Act on a brand-new chat's restore outcome now that the chat UI exists:
      *  a missing local setup gets the configuration dialog then the Summoning
-     *  Circle; nothing ever recorded goes to the API Endpoints screen. */
+     *  Circle; nothing ever recorded goes to the model-required prompt when an
+     *  endpoint profile already exists, or to API Endpoints when none does. */
     private fun handleProviderRestoreOutcome() {
-        val outcome = providerRestoreOutcome ?: return
+        val outcome = providerRestoreOutcome
         providerRestoreOutcome = null
+        val isParallel = preferences?.readExperimentalSetup()?.mode ==
+            org.teslasoft.assistant.conversation.setup.ExperimentalSetup.Mode.PARALLEL
         when (outcome) {
             NewChatProviderRestore.Outcome.MISSING_CONFIG -> showConfigMissingDialog()
-            NewChatProviderRestore.Outcome.NO_CONFIG -> openApiEndpointsScreen()
+            NewChatProviderRestore.Outcome.NO_CONFIG -> {
+                if (hasConfiguredApiEndpoint()) {
+                    if (!isParallel && model.isBlank()) showModelRequiredDialog()
+                } else {
+                    openApiEndpointsScreen()
+                }
+            }
             NewChatProviderRestore.Outcome.RESTORE -> { /* applied already */ }
+            null -> {
+                if (!isParallel && model.isBlank()) {
+                    if (hasConfiguredApiEndpoint()) showModelRequiredDialog()
+                    else openApiEndpointsScreen()
+                }
+            }
         }
+    }
+
+    private fun hasConfiguredApiEndpoint(): Boolean {
+        val prefs = apiEndpointPreferences ?: ApiEndpointPreferences.getApiEndpointPreferences(this)
+        return prefs.getApiEndpointsList(this).any { it.host.isNotBlank() }
+    }
+
+    internal fun showModelRequiredDialog() {
+        if (isFinishing || isDestroyed) return
+        if (modelRequiredDialog?.isShowing == true) return
+        if (!hasConfiguredApiEndpoint()) {
+            openApiEndpointsScreen()
+            return
+        }
+        val actionsView = layoutInflater.inflate(R.layout.dialog_two_actions_cancel_first, null)
+        val dialog = MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
+            .setTitle(R.string.chat_model_required_title)
+            .setMessage(R.string.chat_model_required_message)
+            .setView(actionsView)
+            .create()
+        actionsView.findViewById<MaterialButton>(R.id.btn_dialog_destructive_action).apply {
+            setText(R.string.btn_cancel)
+            setOnClickListener { dialog.dismiss() }
+        }
+        actionsView.findViewById<MaterialButton>(R.id.btn_dialog_primary_action).apply {
+            setText(R.string.chat_model_required_action)
+            setOnClickListener {
+                dialog.dismiss()
+                openDirectModelSelector()
+            }
+        }
+        dialog.setOnDismissListener {
+            if (modelRequiredDialog === dialog) modelRequiredDialog = null
+        }
+        modelRequiredDialog = dialog
+        dialog.show()
+        trackHeldDialog(dialog)
+    }
+
+    private fun openDirectModelSelector() {
+        if (isFinishing || isDestroyed || supportFragmentManager.isStateSaved) return
+        val existing = supportFragmentManager.findFragmentByTag("DirectChatModelSelector")
+        if (existing != null) return
+        AdvancedModelSelectorDialogFragment.newDirectChatModelPickerInstance(
+            preferences?.getModel().orEmpty(),
+            chatId
+        ).show(supportFragmentManager, "DirectChatModelSelector")
+    }
+
+    private fun applyDirectModelPickerSelection(selectedModel: String, endpointId: String) {
+        val prefs = preferences ?: return
+        val endpointPrefs = apiEndpointPreferences ?: ApiEndpointPreferences.getApiEndpointPreferences(this).also {
+            apiEndpointPreferences = it
+        }
+        val previousEndpoint = prefs.getApiEndpointId()
+        val previousModel = prefs.getModel()
+        val changed = selectedModel != previousModel || endpointId != previousEndpoint
+        if (endpointId != previousEndpoint) {
+            val endpoint = endpointPrefs.getApiEndpoint(this, endpointId)
+            if (endpoint.host.isBlank()) return
+            prefs.setApiEndpointId(endpointId)
+            apiEndpointObject = endpoint
+            key = endpoint.apiKey
+            openAIKey = endpoint.apiKey
+            initAI(refreshOnly = true)
+            Toast.makeText(this, R.string.msg_api_compatibility_change, Toast.LENGTH_SHORT).show()
+        }
+        prefs.setModel(selectedModel)
+        org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(prefs)
+        if (changed) {
+            org.teslasoft.assistant.preferences.FavoriteModelParameters
+                .applyToChat(this, prefs, selectedModel, endpointId)
+        }
+        loadModel()
+        experimentalModeHint?.refresh()
+        refreshProviderFallbackWarning()
     }
 
     /** Missing local configuration (provider profile deleted, or Only/Preferred

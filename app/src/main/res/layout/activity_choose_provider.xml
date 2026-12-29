@@ -161,6 +161,25 @@
                 android:layout_marginEnd="24dp"
                 android:text="@string/choose_provider_view_all_models" />
 
+            <!-- Service Tier section (Google AI Studio / OpenAI). Shown in place
+                 of OpenRouter's multi-provider routing controls and table. -->
+            <LinearLayout
+                android:id="@+id/section_service_tier"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="24dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginEnd="24dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/Widget.App.Section.Title"
+                    android:text="@string/service_tier_section_title" />
+
+                <include layout="@layout/view_service_tier_selector" />
+            </LinearLayout>
+
             <!-- Preferred mode only: whether the API may fall back to other
                  providers when the preferred ones fail. Default on. -->
             <LinearLayout

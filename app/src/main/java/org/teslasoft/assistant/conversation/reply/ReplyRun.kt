@@ -1045,8 +1045,9 @@ internal class ReplyRun(
         pricingCatalogEndpointFingerprint = hooks.promptCachingEndpointFingerprint(pricingEndpoint)
         val pricingCompletedAtElapsedMs = AtomicLong(-1L)
         pricingCatalogCompletedAtElapsedMs = pricingCompletedAtElapsedMs
+        val pricingServiceTier = hooks.effectiveServiceTier(usedModel)
         pricingCatalog = scope.async(Dispatchers.IO) {
-            TokenPricingCatalogClient.load(pricingEndpoint, usedModel).also {
+            TokenPricingCatalogClient.load(pricingEndpoint, usedModel, pricingServiceTier).also {
                 pricingCompletedAtElapsedMs.set(android.os.SystemClock.elapsedRealtime())
             }
         }
@@ -1460,8 +1461,9 @@ internal class ReplyRun(
         if (catalog == null) pricingDeferred?.cancel()
         val promptCachingCatalog = catalog
         if (catalog != null && !catalog.model.equals(snapshot.model, ignoreCase = true)) {
+            val fallbackTier = hooks.effectiveServiceTier(catalog.model.ifBlank { snapshot.model })
             catalog = kotlinx.coroutines.withTimeoutOrNull(2000L) {
-                TokenPricingCatalogClient.load(pricingEndpoint, snapshot.model)
+                TokenPricingCatalogClient.load(pricingEndpoint, snapshot.model, fallbackTier)
             }
         }
         val completedAtElapsedMs = pricingCompletedAtElapsedMs?.get()?.takeIf { it >= 0L }

@@ -63,8 +63,12 @@ import org.teslasoft.assistant.providers.ProviderDiscoveryResolver
 import org.teslasoft.assistant.providers.ProviderEndpointsParser
 import org.teslasoft.assistant.providers.ProviderFilterState
 import org.teslasoft.assistant.providers.RecentOnlyProvidersStore
+import androidx.lifecycle.lifecycleScope
+import org.teslasoft.assistant.providers.ServiceTier
+import org.teslasoft.assistant.providers.ServiceTierProvider
 import org.teslasoft.assistant.theme.ThemeManager
 import org.teslasoft.assistant.ui.fragments.dialogs.AdvancedModelSelectorDialogFragment
+import org.teslasoft.assistant.ui.util.ServiceTierSelectorController
 import org.teslasoft.assistant.ui.widgets.AppDropdown
 import org.teslasoft.core.api.network.RequestNetwork
 
@@ -108,6 +112,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
         const val EXTRA_PROVIDER_ORDER = "providerOrder"
         const val EXTRA_IGNORED_PROVIDERS = "ignoredProviders"
         const val EXTRA_ROUTE_TOOL_CAPABILITY = "routeToolCapability"
+        const val EXTRA_SERVICE_TIER = "serviceTier"
 
         /** When true the screen writes the chosen routing straight to the
          *  favorites store on Save (used when opened from the Favorite AI
@@ -197,6 +202,9 @@ class ChooseProviderActivity : SettingsPageActivity() {
     private var fieldRoutingType: TextView? = null
     private var fieldChooseModel: TextView? = null
     private var btnViewAllModels: MaterialButton? = null
+    private var activityTitle: TextView? = null
+    private var sectionServiceTier: View? = null
+    private var serviceTierController: ServiceTierSelectorController? = null
     private var rowAllowFallbacks: View? = null
     private var switchAllowFallbacks: MaterialSwitch? = null
     private var sectionPreferredOrder: View? = null
@@ -215,6 +223,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
     private val originalEndpoint get() = intent.getStringExtra(EXTRA_ENDPOINT_ID).orEmpty()
     private val savingOtherProfile get() = editorLabel != null && endpointId != originalEndpoint
     private var supportsRouting = true
+    private var supportsServiceTier = false
     private var savedPickerEndpoint: String? = null
     private var sourceFavoriteEndpoint: String? = null
     private var savedPickerModel: String? = null
@@ -232,6 +241,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
     private var discoveryPath: String = ApiEndpointObject.DEFAULT_PROVIDER_DISCOVERY_PATH
     private var selectedModel: String = ""
     private var selectedRoutingType: String = FavoriteModelObject.ROUTING_AUTOMATIC
+    private var selectedServiceTier: ServiceTier = ServiceTier.STANDARD
 
     /** Only mode: the single chosen provider slug ("" = none yet). */
     private var selectedProvider: String = ""
@@ -296,6 +306,14 @@ class ChooseProviderActivity : SettingsPageActivity() {
         val startProfile = draft?.endpointId ?: endpointId
         if (editorLabel == null || startProfile != originalEndpoint) {
             useProfile(ApiEndpointPreferences.getApiEndpointPreferences(this).getApiEndpoint(this, startProfile))
+        } else {
+            val savedOriginal = originalEndpoint.takeIf { it.isNotBlank() }
+                ?.let { ApiEndpointPreferences.getApiEndpointPreferences(this).getApiEndpoint(this, it) }
+            val sameHostAsSaved = savedOriginal != null &&
+                savedOriginal.host.trimEnd('/') == host.trimEnd('/')
+            supportsRouting = ApiEndpointObject.isRecognizedOpenRouterUrl(host) ||
+                (sameHostAsSaved && savedOriginal.isOpenRouterRouting())
+            supportsServiceTier = !supportsRouting && ServiceTierProvider.forUrl(host) != null
         }
         sourceFavoriteEndpoint = if (draft != null) savedInstanceState?.getString("sourceFavoriteEndpoint")
             else endpointId.takeIf { (persistDirectly || editorLabel != null) &&
@@ -317,6 +335,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
         } else {
             initialRouting
         }
+        selectedServiceTier = ServiceTier.fromSerialized(intent.getStringExtra(EXTRA_SERVICE_TIER))
 
         // Filters always start from the default view for a fresh screen.
         ProviderFilterState.reset()
@@ -335,6 +354,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
         if (draft != null && draft.endpointId == endpointId) {
             selectedRoutingType = draft.routingType
             selectedProvider = draft.selectedProvider
+            selectedServiceTier = ServiceTier.fromSerialized(draft.serviceTier)
             orderList.clear()
             orderList.addAll(draft.providerOrder)
             ignored.clear()
@@ -342,6 +362,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
             favoriteProviders = draft.favoriteProviders
             switchAllowFallbacks?.isChecked = draft.allowFallbacks
             fieldRoutingType?.text = routingLabel(selectedRoutingType)
+            serviceTierController?.select(selectedServiceTier)
             updateModeViews()
             updateOrderBox()
         }
@@ -364,15 +385,23 @@ class ChooseProviderActivity : SettingsPageActivity() {
         // OpenRouter's inventory and per-provider capabilities can change at
         // any time. Refresh on the first visit and every return to this page.
         if (selectedModel.isNotBlank() && supportsRouting) startProviderFetch()
+        if (supportsServiceTier) refreshServiceTierPricing()
     }
 
     private fun bindViews() {
         actionBar = findViewById(R.id.action_bar)
+        activityTitle = findViewById(R.id.activity_title)
         btnBack = findViewById(R.id.btn_back)
         btnSave = findViewById(R.id.btn_save)
         fieldRoutingType = findViewById(R.id.field_routing_type)
         fieldChooseModel = findViewById(R.id.field_choose_model)
         btnViewAllModels = findViewById(R.id.btn_view_all_models)
+        sectionServiceTier = findViewById(R.id.section_service_tier)
+        serviceTierController = sectionServiceTier?.let { section ->
+            ServiceTierSelectorController(section) { tier ->
+                selectedServiceTier = tier
+            }
+        }
         rowAllowFallbacks = findViewById(R.id.row_allow_fallbacks)
         switchAllowFallbacks = findViewById(R.id.switch_allow_fallbacks)
         sectionPreferredOrder = findViewById(R.id.section_preferred_order)
@@ -463,11 +492,31 @@ class ChooseProviderActivity : SettingsPageActivity() {
 
     private fun useProfile(profile: ApiEndpointObject) {
         supportsRouting = profile.isOpenRouterRouting()
+        supportsServiceTier = ServiceTierProvider.supportsServiceTier(profile)
         endpointId = profile.id
         host = profile.host
         apiKey = profile.apiKey
         authType = profile.authType
         discoveryPath = profile.providerDiscoveryPath.ifBlank { ApiEndpointObject.DEFAULT_PROVIDER_DISCOVERY_PATH }
+    }
+
+    private fun currentEndpointForPricing(): ApiEndpointObject =
+        ApiEndpointObject(
+            label = editorLabel.orEmpty(),
+            host = host,
+            apiKey = apiKey,
+            authType = authType,
+            id = endpointId,
+            identity = if (supportsRouting) ApiEndpointObject.IDENTITY_OPENROUTER else ApiEndpointObject.IDENTITY_GENERIC
+        )
+
+    private fun refreshServiceTierPricing() {
+        if (!supportsServiceTier) {
+            serviceTierController?.cancelPricing()
+            return
+        }
+        serviceTierController?.select(selectedServiceTier)
+        serviceTierController?.loadPricing(lifecycleScope, currentEndpointForPricing(), selectedModel)
     }
 
     private fun setupEndpointMenu() {
@@ -479,7 +528,13 @@ class ChooseProviderActivity : SettingsPageActivity() {
             val label = editorLabel ?: return saved
             return listOf(originalEndpoint to label) + saved.filterNot { it.first == originalEndpoint }
         }
-        field.text = options().firstOrNull { it.first == endpointId }?.second
+        val initialOptions = options()
+        if (initialOptions.size <= 1) {
+            row.visibility = View.GONE
+            return
+        }
+        row.visibility = View.VISIBLE
+        field.text = initialOptions.firstOrNull { it.first == endpointId }?.second
             ?: getString(R.string.dropdown_select)
         if (lockIdentity) {
             field.isEnabled = false
@@ -497,8 +552,14 @@ class ChooseProviderActivity : SettingsPageActivity() {
                 if (id == endpointId) return@show
                 if (editorLabel != null && id == originalEndpoint) {
                     endpointId = id
-                    supportsRouting = true
                     readIntentConnection()
+                    val savedOriginal = originalEndpoint.takeIf { it.isNotBlank() }
+                        ?.let { profiles.getApiEndpoint(this, it) }
+                    val sameHostAsSaved = savedOriginal != null &&
+                        savedOriginal.host.trimEnd('/') == host.trimEnd('/')
+                    supportsRouting = ApiEndpointObject.isRecognizedOpenRouterUrl(host) ||
+                        (sameHostAsSaved && savedOriginal.isOpenRouterRouting())
+                    supportsServiceTier = !supportsRouting && ServiceTierProvider.forUrl(host) != null
                 } else {
                     val profile = profiles.getApiEndpoint(this, id)
                     if (profile.host.isBlank()) return@show
@@ -517,7 +578,8 @@ class ChooseProviderActivity : SettingsPageActivity() {
                 if (sourceFavoriteEndpoint == null && !cleanupEdit && persistDirectly) seedProviderStateFromFavorite(true)
                 updateOrderBox()
                 updateModeViews()
-                startProviderFetch()
+                if (supportsRouting) startProviderFetch()
+                if (supportsServiceTier) refreshServiceTierPricing()
             }
         }
     }
@@ -590,9 +652,10 @@ class ChooseProviderActivity : SettingsPageActivity() {
             textProviderWarning?.visibility = View.GONE
             textProviderStatus?.visibility = View.GONE
             chartScroll?.visibility = View.GONE
-        } else {
+        } else if (supportsRouting) {
             startProviderFetch()
         }
+        if (supportsServiceTier) refreshServiceTierPricing()
     }
 
     private fun updateModelBox() {
@@ -606,6 +669,8 @@ class ChooseProviderActivity : SettingsPageActivity() {
             showProviderMenu = selectedModel.isNotBlank()
             favoriteProviders = intent.getStringArrayListExtra(EXTRA_DRAFT_FAVORITE_PROVIDERS)?.toList().orEmpty()
             selectedProvider = intent.getStringExtra(EXTRA_DRAFT_SELECTED_PROVIDER).orEmpty()
+            selectedServiceTier = ServiceTier.fromSerialized(intent.getStringExtra(EXTRA_SERVICE_TIER))
+            serviceTierController?.select(selectedServiceTier)
             orderList.clear()
             orderList.addAll(intent.getStringArrayListExtra(EXTRA_DRAFT_PROVIDER_ORDER).orEmpty())
             ignored.clear()
@@ -627,6 +692,10 @@ class ChooseProviderActivity : SettingsPageActivity() {
             else routingForEditing(selectedModel)
 
         selectedProvider = favorite?.selectedProvider ?: ""
+        selectedServiceTier = ServiceTier.fromSerialized(
+            favorite?.serviceTier ?: intent.getStringExtra(EXTRA_SERVICE_TIER)
+        )
+        serviceTierController?.select(selectedServiceTier)
         orderList.clear()
         orderList.addAll(favorite?.providerOrder ?: emptyList())
         ignored.clear()
@@ -653,14 +722,36 @@ class ChooseProviderActivity : SettingsPageActivity() {
     /* ------------------------------ mode views ------------------------------ */
 
     private fun updateModeViews() {
-        val visibility = if (supportsRouting) View.VISIBLE else View.GONE
-        for (id in intArrayOf(R.id.provider_route_intro, R.id.provider_route_title, R.id.provider_route_hint,
-                R.id.field_routing_type)) findViewById<View>(id).visibility = visibility
+        activityTitle?.setText(
+            if (supportsServiceTier) R.string.service_tier_title
+            else R.string.endpoint_choose_provider_title
+        )
+        val introView = findViewById<TextView>(R.id.provider_route_intro)
+        when {
+            supportsServiceTier -> {
+                introView.setText(R.string.service_tier_intro)
+                introView.visibility = View.VISIBLE
+            }
+            supportsRouting -> {
+                introView.setText(R.string.choose_provider_intro)
+                introView.visibility = View.VISIBLE
+            }
+            else -> introView.visibility = View.GONE
+        }
+        val routingVisibility = if (supportsRouting) View.VISIBLE else View.GONE
+        for (id in intArrayOf(R.id.provider_route_title, R.id.provider_route_hint,
+                R.id.field_routing_type)) findViewById<View>(id).visibility = routingVisibility
         if (!supportsRouting) {
             btnProviderFilters?.visibility = View.GONE
             textProviderStatus?.visibility = View.GONE
             textProviderWarning?.visibility = View.GONE
             chartScroll?.visibility = View.GONE
+        }
+        sectionServiceTier?.visibility = if (supportsServiceTier) View.VISIBLE else View.GONE
+        if (supportsServiceTier) {
+            serviceTierController?.select(selectedServiceTier)
+        } else {
+            serviceTierController?.cancelPricing()
         }
         val preferred = supportsRouting && selectedRoutingType == FavoriteModelObject.ROUTING_PREFERRED
         rowAllowFallbacks?.visibility = if (preferred) View.VISIBLE else View.GONE
@@ -1318,7 +1409,13 @@ class ChooseProviderActivity : SettingsPageActivity() {
         // routing gear the choices are handed back to the caller instead.
         if ((persistDirectly || savingOtherProfile) && !addToProfile) {
             if (selectedModel.isNotBlank()) {
-                val routing = if (supportsRouting) providerDraft() else FavoriteModelObject(selectedModel, endpointId)
+                val routing = if (supportsRouting) {
+                    providerDraft()
+                } else {
+                    FavoriteModelObject(selectedModel, endpointId).apply {
+                        if (supportsServiceTier) serviceTier = selectedServiceTier.serialized
+                    }
+                }
                 if (scope == ModelPickerScope.CHAT && supportsRouting &&
                     selectedRoutingType != FavoriteModelObject.ROUTING_AUTOMATIC
                 ) {
@@ -1356,7 +1453,13 @@ class ChooseProviderActivity : SettingsPageActivity() {
                 savedPickerModel = selectedModel.takeIf { it.isNotBlank() }
                 return
             }
-            setResult(RESULT_OK, Intent().putExtra(EXTRA_MODEL, selectedModel).putExtra(EXTRA_ENDPOINT_ID, endpointId))
+            setResult(
+                RESULT_OK,
+                Intent()
+                    .putExtra(EXTRA_MODEL, selectedModel)
+                    .putExtra(EXTRA_ENDPOINT_ID, endpointId)
+                    .putExtra(EXTRA_SERVICE_TIER, selectedServiceTier.serialized)
+            )
             finish()
             return
         }
@@ -1385,6 +1488,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
         data.putStringArrayListExtra(EXTRA_ADDED_PROVIDERS, addedProviders)
         data.putStringArrayListExtra(EXTRA_FAVORITE_PROVIDERS, ArrayList(favoriteProviders))
         data.putExtra(EXTRA_ROUTE_TOOL_CAPABILITY, selectedRouteToolCapability().key)
+        data.putExtra(EXTRA_SERVICE_TIER, if (supportsServiceTier) selectedServiceTier.serialized else FavoriteModelObject.SERVICE_TIER_STANDARD)
         setResult(RESULT_OK, data)
         btnSave?.let { SaveIconFlash.flash(it) }
         finish()
@@ -1397,6 +1501,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
         providerOrder = ArrayList(orderList)
         ignoredProviders = ArrayList(ignored)
         favoriteProviders = this@ChooseProviderActivity.favoriteProviders.toList()
+        serviceTier = selectedServiceTier.serialized
     }
 
     private fun finishCleanupEdit() {

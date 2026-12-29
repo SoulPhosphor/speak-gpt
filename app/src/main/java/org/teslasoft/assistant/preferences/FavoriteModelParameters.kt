@@ -69,7 +69,24 @@ object FavoriteModelParameters {
             topP = profile.topP
             frequencyPenalty = profile.frequencyPenalty
             presencePenalty = profile.presencePenalty
+            maxTokens = profile.maxTokens
         }
+    }
+
+    /** Effective maximum response tokens for a chat model: uses the model's
+     *  saved override when Model Settings is enabled, else the API endpoint's value. */
+    fun effectiveMaxTokens(
+        context: Context,
+        modelId: String,
+        endpointId: String,
+        endpointPrefs: ApiEndpointPreferences = ApiEndpointPreferences.getApiEndpointPreferences(context)
+    ): Int {
+        if (modelId.isNotBlank() && endpointId.isNotBlank() && isEnabled(context)) {
+            val savedMax = saved(context, modelId, endpointId, ModelPickerScope.CHAT)
+                ?.maxTokens?.takeIf { it > 0 }
+            if (savedMax != null) return savedMax
+        }
+        return endpointPrefs.getMaxTokens(endpointId)
     }
 
     /** The defaults a model without saved parameters uses in [scope]. */
@@ -182,13 +199,18 @@ object FavoriteModelParameters {
         val favorites = FavoriteModelsPreferences.getPreferences(context, scope)
         val favorite = favorites.getFavorite(modelId, endpointId)
         if (favorite != null) {
+            val preservedMaxTokens = values.maxTokens ?: favorite.maxTokens
             values.copySamplingTo(favorite)
+            favorite.maxTokens = preservedMaxTokens
             favorites.addFavoriteModel(favorite)
             return true
         }
         val recents = RecentModelsPreferences(context, scope)
         val target = ModelIdentity(endpointId, modelId)
-        recents.setSavedParameters(target, values)
+        val toSave = if (values.maxTokens != null) values else values.copy().apply {
+            maxTokens = recents.savedParameters(target)?.maxTokens
+        }
+        recents.setSavedParameters(target, toSave)
         return recents.savedParameters(target) != null
     }
 

@@ -111,12 +111,16 @@ object ChatModelRouting {
             !favorite.isFavoriteProvider(routing.selectedProvider)
 
     /** True when the two hold the same routing choices. */
+    @Suppress("SENSELESS_COMPARISON", "USELESS_CAST")
     fun sameRouting(a: FavoriteModelObject, b: FavoriteModelObject): Boolean =
-        a.routingType == b.routingType &&
-            a.selectedProvider.equals(b.selectedProvider, ignoreCase = true) &&
+        ((a.routingType as String?)?.takeIf { it.isNotBlank() } ?: FavoriteModelObject.ROUTING_AUTOMATIC) ==
+            ((b.routingType as String?)?.takeIf { it.isNotBlank() } ?: FavoriteModelObject.ROUTING_AUTOMATIC) &&
+            ((a.selectedProvider as String?) ?: "").equals((b.selectedProvider as String?) ?: "", ignoreCase = true) &&
             a.allowFallbacks == b.allowFallbacks &&
-            a.providerOrder == b.providerOrder &&
-            a.ignoredProviders == b.ignoredProviders
+            ((a.providerOrder as List<String>?).orEmpty()) == ((b.providerOrder as List<String>?).orEmpty()) &&
+            ((a.ignoredProviders as List<String>?).orEmpty()) == ((b.ignoredProviders as List<String>?).orEmpty()) &&
+            ((a.serviceTier as String?)?.takeIf { it.isNotBlank() } ?: FavoriteModelObject.SERVICE_TIER_STANDARD)
+                .equals((b.serviceTier as String?)?.takeIf { it.isNotBlank() } ?: FavoriteModelObject.SERVICE_TIER_STANDARD, ignoreCase = true)
 
     /**
      * Saves a routing choice for [routing]'s model. In a chat, a favorite
@@ -179,6 +183,9 @@ object ChatModelRouting {
             if ((it.ignoredProviders as List<String>?) == null) it.ignoredProviders = emptyList()
             if ((it.favoriteProviders as List<String>?) == null) it.favoriteProviders = emptyList()
             if ((it.reasoningEffort as String?) == null) it.reasoningEffort = FavoriteModelObject.REASONING_AUTO
+            if ((it.serviceTier as String?) == null || it.serviceTier.isBlank()) {
+                it.serviceTier = FavoriteModelObject.SERVICE_TIER_STANDARD
+            }
         }
     } catch (_: Exception) {
         null

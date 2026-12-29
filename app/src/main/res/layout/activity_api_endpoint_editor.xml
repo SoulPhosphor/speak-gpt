@@ -165,10 +165,12 @@
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
 
                     <TextView
+                        android:id="@+id/row_choose_provider_title"
                         style="@style/Widget.App.Row.Title"
                         android:text="@string/endpoint_choose_provider_title" />
 
                     <TextView
+                        android:id="@+id/row_choose_provider_subtitle"
                         style="@style/Widget.App.Row.Subtitle"
                         android:text="@string/endpoint_choose_provider_subtitle" />
                 </LinearLayout>

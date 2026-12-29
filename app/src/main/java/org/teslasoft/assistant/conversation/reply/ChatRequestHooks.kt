@@ -291,6 +291,11 @@ internal class ChatRequestHooks(context: Context, val state: ChatRequestState) {
                             // Any other issue is non-fatal: send unmodified.
                         }
                         try {
+                            augmentRequestWithServiceTier(request)
+                        } catch (_: Exception) {
+                            // Non-fatal: send unmodified.
+                        }
+                        try {
                             // Reasoning rides the same just-before-send body
                             // mutation; independent of routing and fully
                             // fail-safe, so it never blocks or breaks a send.
@@ -439,6 +444,31 @@ internal class ChatRequestHooks(context: Context, val state: ChatRequestState) {
         } catch (_: Exception) {
             // Injection is best-effort; report honestly that it was not confirmed.
             state.lastRoutingAttachment = "attachment requested (mutation failed)"
+        }
+    }
+
+    internal fun effectiveServiceTier(model: String): org.teslasoft.assistant.providers.ServiceTier {
+        if (!org.teslasoft.assistant.providers.ServiceTierProvider.supportsServiceTier(state.endpoint)) {
+            return org.teslasoft.assistant.providers.ServiceTier.STANDARD
+        }
+        return org.teslasoft.assistant.providers.ServiceTier.fromSerialized(favorite(model)?.serviceTier)
+    }
+
+    internal fun augmentRequestWithServiceTier(request: HttpRequestBuilder) {
+        if (!org.teslasoft.assistant.providers.ServiceTierProvider.supportsServiceTier(state.endpoint)) return
+        val content = request.body as? TextContent ?: return
+        if (content.contentType?.match(ContentType.Application.Json) != true) return
+        val text = content.text
+        val model = try {
+            val root = com.google.gson.JsonParser.parseString(text).asJsonObject
+            if (root.has("messages")) root.get("model")?.takeIf { !it.isJsonNull }?.asString else null
+        } catch (_: Exception) {
+            null
+        } ?: return
+        val tier = effectiveServiceTier(model)
+        val augmented = org.teslasoft.assistant.providers.ServiceTierRequestSerializer.augmentChatBody(text, tier)
+        if (augmented != text) {
+            request.setBody(TextContent(augmented, content.contentType ?: ContentType.Application.Json))
         }
     }
 
