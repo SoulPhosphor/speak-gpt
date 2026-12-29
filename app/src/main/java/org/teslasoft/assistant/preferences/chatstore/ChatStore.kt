@@ -436,12 +436,10 @@ class ChatStore private constructor(
         val messageId: String?,
         val isBot: Boolean,
         private val rowId: Long,
-        private val split: Boolean,
-        private val inline: String? = null
+        private val split: Boolean
     ) {
         /** The whole payload as one string. */
         fun payloadJson(): String {
-            inline?.let { return it }
             val db = readableDatabase
             return if (split) readParts(db, rowId) else readInline(db, rowId)
         }
@@ -450,7 +448,7 @@ class ChatStore private constructor(
         fun copyPayloadTo(out: Appendable) {
             val db = readableDatabase
             if (!split) {
-                out.append(inline ?: readInline(db, rowId))
+                out.append(readInline(db, rowId))
                 return
             }
             for (piece in pieces(db, rowId)) out.append(piece)
@@ -552,18 +550,11 @@ class ChatStore private constructor(
      * reading any payload until the caller asks, so memory stays bounded by
      * one part however large a single message is.
      */
-    fun forEachMessageRef(chatId: String, pageSize: Int = DEFAULT_PAGE,
-                          prefetchShortPayloads: Boolean = false, action: (MessageRef) -> Boolean) {
-        // The screen consumes every message. Bring small inline values back
-        // in the same cursor rather than querying each row again. Keep the
-        // streaming path unchanged for backup, including large messages.
-        val inlineColumn = if (prefetchShortPayloads)
-            ", CASE WHEN length(CAST(payload_json AS BLOB)) <= 4096 THEN payload_json ELSE NULL END"
-        else ", NULL"
+    fun forEachMessageRef(chatId: String, pageSize: Int = DEFAULT_PAGE, action: (MessageRef) -> Boolean) {
         var afterSeq = Long.MIN_VALUE
         while (true) {
             val page = readableDatabase.rawQuery(
-                "SELECT row_id, seq, message_id, is_bot, payload_json IS NULL$inlineColumn FROM messages " +
+                "SELECT row_id, seq, message_id, is_bot, payload_json IS NULL FROM messages " +
                     "WHERE chat_id = ? AND seq > ? ORDER BY seq LIMIT ?",
                 arrayOf(chatId, afterSeq.toString(), pageSize.toString())
             ).use { c ->
@@ -574,8 +565,7 @@ class ChatStore private constructor(
                         messageId = if (c.isNull(2)) null else c.getString(2),
                         isBot = c.getInt(3) != 0,
                         rowId = c.getLong(0),
-                        split = c.getInt(4) != 0,
-                        inline = if (c.isNull(5)) null else c.getString(5)
+                        split = c.getInt(4) != 0
                     ))
                 }
                 out
@@ -586,6 +576,23 @@ class ChatStore private constructor(
             }
             afterSeq = page.last().seq
         }
+    }
+
+    /** The chat screen consumes every payload in order. Keep only SQLite's
+     * bounded cursor window and one reconstructed split message, with no
+     * per-message query for inline payloads and no whole-history JSON array. */
+    internal fun visitPayloads(chatId: String, action: (String) -> Unit): Boolean {
+        val db = readableDatabase
+        var any = false
+        db.rawQuery("SELECT row_id, payload_json FROM messages WHERE chat_id = ? ORDER BY seq",
+            arrayOf(chatId)).use { cursor ->
+            while (cursor.moveToNext()) {
+                any = true
+                action(if (cursor.isNull(1)) readParts(db, cursor.getLong(0))
+                    else cursor.getString(1))
+            }
+        }
+        return any
     }
 
     /* ------------------------------ messages: writes ------------------------------ */

@@ -211,7 +211,7 @@ class ChatOpeningInstrumentedTest {
                     }
                 }
             }
-            // Compare the page-prefetch reader against the streaming reader
+            // Compare the direct screen cursor against the streaming reader
             // with short, long and split payloads before touching storage.
             select(Authority.DATABASE)
             val sample = cases.first()
@@ -222,13 +222,11 @@ class ChatOpeningInstrumentedTest {
                 "isBot" to false, MessageIdentity.KEY to UUID.randomUUID().toString()))
             save(sample, mixed)
             ChatSources.withInstalled(app) { store ->
-                fun payloads(prefetch: Boolean) = buildList {
-                    store.forEachMessageRef(sample.id, prefetchShortPayloads = prefetch) {
-                        add(it.payloadJson())
-                        true
-                    }
+                val streamed = buildList {
+                    store.forEachMessageRef(sample.id) { add(it.payloadJson()); true }
                 }
-                assertEquals(payloads(false), payloads(true))
+                val direct = buildList { store.visitPayloads(sample.id) { add(it) } }
+                assertEquals(streamed, direct)
             }
             save(sample, mixed.dropLast(2))
             // Time storage separately, after the matched UI measurements. Exercise the

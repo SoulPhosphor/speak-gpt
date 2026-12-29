@@ -33,8 +33,7 @@ import org.teslasoft.assistant.preferences.damaged.DamagedChatOperation
  */
 class DatabaseChatSource(
     private val store: ChatStore,
-    private val unmovedChats: ChatSource,
-    private val prefetchShortPayloads: Boolean = false
+    private val unmovedChats: ChatSource
 ) : ChatSource {
 
     override fun readList(): ChatSource.ListRead = try {
@@ -62,7 +61,7 @@ class DatabaseChatSource(
         if (!chat.readable) return unmovedChats.readHistory(chatId, detectedDuring, action)
         return try {
             var any = false
-            store.forEachMessageRef(chatId, prefetchShortPayloads = prefetchShortPayloads) { ref ->
+            store.forEachMessageRef(chatId) { ref ->
                 any = true
                 action(RefMessage(ref))
             }
