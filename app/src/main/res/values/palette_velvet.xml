@@ -1,0 +1,48 @@
+<resources>
+    <string name="palette_velvet" translatable="false">Velvet Bloom</string>
+    <integer-array name="palette_velvet_dots">
+        <item>0xFF93478E</item>
+        <item>0xFFD86387</item>
+        <item>0xFFFFBEA4</item>
+    </integer-array>
+
+    <style name="Palette.Velvet.Light" parent="Palette.Vivid">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="colorSurface">#FBF9FA</item>
+        <item name="colorSurfaceContainerHigh">#FFFFFF</item>
+        <item name="appSurfaceLevel4OverlayColor">#F6F0F4</item>
+        <item name="appUserMessageBackgroundColor">#81335F</item>
+        <item name="appUserMessageTextColor">#FFFFFF</item>
+        <item name="appAssistantMessageBackgroundColor">#F6EEF3</item>
+        <item name="appAssistantMessageTextColor">#301726</item>
+        <item name="colorPrimary">#8C355D</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnBackground">#251722</item>
+        <item name="colorOnSurfaceVariant">#62515C</item>
+        <item name="colorOutlineVariant">#E8D9E3</item>
+        <item name="paletteEdgeStart">#B973C9</item>
+        <item name="paletteEdgeMiddle">#E27C9D</item>
+        <item name="paletteEdgeEnd">#F7BB9C</item>
+    </style>
+
+    <style name="Palette.Velvet.Dark" parent="Palette.Vivid">
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="colorSurface">#181019</item>
+        <item name="colorSurfaceContainerHigh">#241824</item>
+        <item name="appSurfaceLevel4OverlayColor">#201522</item>
+        <item name="appUserMessageBackgroundColor">#7C365B</item>
+        <item name="appUserMessageTextColor">#FFFFFF</item>
+        <item name="appAssistantMessageBackgroundColor">#322237</item>
+        <item name="appAssistantMessageTextColor">#FAEFF7</item>
+        <item name="colorPrimary">#F6A8C4</item>
+        <item name="colorOnPrimary">#331222</item>
+        <item name="colorOnBackground">#F8F2F8</item>
+        <item name="colorOnSurfaceVariant">#BAA7B6</item>
+        <item name="colorOutlineVariant">#493449</item>
+        <item name="paletteEdgeStart">#B973C9</item>
+        <item name="paletteEdgeMiddle">#E27C9D</item>
+        <item name="paletteEdgeEnd">#F7BB9C</item>
+    </style>
+</resources>

@@ -1,0 +1,8 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/Widget.App.Palette.Row">
+    <View style="@style/Widget.App.Palette.Swatch" android:id="@+id/palette_swatch" />
+    <LinearLayout style="@style/Widget.App.Palette.Labels">
+        <TextView style="@style/Widget.App.Palette.Name" android:id="@+id/palette_name" />
+        <TextView style="@style/Widget.App.Palette.Detail" android:id="@+id/palette_detail" />
+    </LinearLayout>
+    <TextView style="@style/Widget.App.Palette.Detail" android:id="@+id/palette_hex" />
+</LinearLayout>

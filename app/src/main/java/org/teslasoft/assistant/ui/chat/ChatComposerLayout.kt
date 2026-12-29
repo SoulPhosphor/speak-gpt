@@ -78,6 +78,7 @@ class ChatComposerLayout @JvmOverloads constructor(
 
     override fun onFinishInflate() {
         super.onFinishInflate()
+        background?.let { background = org.teslasoft.assistant.theme.PaletteEdge.decorate(context, it, input = true) }
         composerContent = findViewById(R.id.composer_content)
         composerControls = findViewById(R.id.composer_controls)
         messageInput = findViewById(R.id.message_input)

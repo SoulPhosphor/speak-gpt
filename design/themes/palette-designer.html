@@ -312,46 +312,46 @@ button.sw{padding:0}
 /* ---------- the palette's colors (app = the app setting it stands for today) ---------- */
 const GROUPS = [
   ["Backgrounds", [
-    ["page", "Page background", "Behind the chat and the settings screens", "appPageBackgroundColor (follows colorSurface)", "#141218"],
-    ["header", "Header bars", "Chat header, settings header and their round buttons", "header tone: colorSurface with colorPrimary over it (appSurfaceLevel4OverlayColor; SurfaceColors.SURFACE_4)", "#2a2932"],
-    ["drawer", "Drawer background", "The chat drawer", "Widget.App.DrawerSurface (colorSurface)", "#141218"],
-    ["raised", "Cards", "Model cards and other elevated surfaces", "colorSurfaceContainerHigh", "#2b2930"],
-    ["popup", "Pop-up Background", "The panel inside a pop-up", "colorSurfaceContainerHigh today; independent dialog surface if separated", "#2b2930"],
+    ["page", "Page background", "Behind the chat and the settings screens", "appPageBackgroundColor (follows colorSurface)", "#181117"],
+    ["header", "Header bars", "Chat header, settings header and their round buttons", "appSurfaceLevel4OverlayColor", "#211820"],
+    ["drawer", "Drawer background", "The chat drawer", "Widget.App.DrawerSurface (colorSurface)", "#181117"],
+    ["raised", "Cards", "Model cards and other elevated surfaces", "colorSurfaceContainerHigh", "#241B23"],
+    ["popup", "Pop-up Background", "The panel inside a pop-up", "colorSurfaceContainerHigh today; independent dialog surface if separated", "#241B23"],
     ["scrim", "Pop-up Backdrop", "The dim layer behind a pop-up", "Preview-only proposal: separate dialog scrim color and opacity", "#00000099"]]],
   ["Chat", [
-    ["userBubble", "Your message bubble", "Messages you send", "appUserMessageBackgroundColor (follows colorPrimary)", "#d7d0f2"],
-    ["userText", "Your message text", "Text inside your bubbles", "appUserMessageTextColor (follows colorSurface)", "#141218"],
-    ["aiBubble", "AI message bubble", "The AI's messages", "appAssistantMessageBackgroundColor (follows colorSurfaceContainerHigh)", "#2b2930"],
-    ["aiText", "AI message text", "Text inside the AI's bubbles", "appAssistantMessageTextColor (follows colorPrimary)", "#d7d0f2"],
-    ["input", "Message box", "Where you type", "appInputBackgroundColor (follows colorSurfaceContainerHigh)", "#2b2930"],
-    ["hint", "Hint text", "Faint text in empty boxes", "appSubtleTextColor (hint)", "#ffffff99"]]],
+    ["userBubble", "Your message bubble", "Messages you send", "appUserMessageBackgroundColor", "#683049"],
+    ["userText", "Your message text", "Text inside your bubbles", "appUserMessageTextColor", "#FFFFFF"],
+    ["aiBubble", "AI message bubble", "The AI's messages", "appAssistantMessageBackgroundColor", "#30252E"],
+    ["aiText", "AI message text", "Text inside the AI's bubbles", "appAssistantMessageTextColor", "#FCF0F4"],
+    ["input", "Message box", "Where you type", "appInputBackgroundColor (follows colorSurfaceContainerHigh)", "#241B23"],
+    ["hint", "Hint text", "Faint text in empty boxes", "appSubtleTextColor (hint)", "#C8B3BE"]]],
   ["Accent", [
-    ["accent", "Accent", "Icons, highlighted words, section titles, switches that are on", "colorPrimary", "#d7d0f2"],
-    ["onAccent", "Dot in a switch that is on", "The round dot inside a switch that is on", "colorOnPrimary", "#1b1b1e"]]],
+    ["accent", "Accent", "Icons, highlighted words, section titles, switches that are on", "colorPrimary", "#EDA7C3"],
+    ["onAccent", "Dot in a switch that is on", "The round dot inside a switch that is on", "colorOnPrimary", "#3A1424"]]],
   ["Buttons", [
-    ["btnFill", "Main buttons", "Okay, Save, Delete and other main choices", "AppButton.Primary fill (colorPrimary)", "#d7d0f2"],
-    ["btnText", "Main button words", "Words on main buttons", "AppButton.Primary words (colorOnPrimary)", "#1b1b1e"],
-    ["btn2Fill", "Cancel and Back buttons", "Buttons that back out", "AppButton.Secondary fill (no color of its own yet; colorPrimary today)", "#d7d0f2"],
-    ["btn2Text", "Cancel and Back button words", "Words on Cancel and Back buttons", "AppButton.Secondary words (no color of its own yet; colorOnPrimary today)", "#1b1b1e"]]],
+    ["btnFill", "Main buttons", "Okay, Save, Delete and other main choices", "AppButton.Primary fill (colorPrimary)", "#EDA7C3"],
+    ["btnText", "Main button words", "Words on main buttons", "AppButton.Primary words (colorOnPrimary)", "#3A1424"],
+    ["btn2Fill", "Cancel and Back buttons", "Buttons that back out", "AppButton.Secondary fill (no color of its own yet; colorPrimary today)", "#EDA7C3"],
+    ["btn2Text", "Cancel and Back button words", "Words on Cancel and Back buttons", "AppButton.Secondary words (no color of its own yet; colorOnPrimary today)", "#3A1424"]]],
   ["Text", [
-    ["title", "Titles", "Screen titles and the drawer heading", "appTitleTextColor", "#ffffff"],
-    ["rowTitle", "Row titles", "Names of settings and models", "appRowTitleColor", "#ffffffee"],
-    ["text", "Plain text", "Drawer buttons and tab words", "appTextColor", "#ffffffee"],
-    ["subtle", "Quiet text", "Explanations under rows, dates, arrows", "appRowSubtitleColor", "#ffffff99"],
-    ["listText", "Drawer names and pop-up titles", "Chat and folder names", "colorOnSurface", "#e6e0e9"],
-    ["listMuted", "Muted text", "Folder arrows and pop-up messages", "colorOnSurfaceVariant", "#cac4d0"]]],
+    ["title", "Titles", "Screen titles and the drawer heading", "appTitleTextColor", "#FAF2F6"],
+    ["rowTitle", "Row titles", "Names of settings and models", "appRowTitleColor", "#FAF2F6"],
+    ["text", "Plain text", "Drawer buttons and tab words", "appTextColor", "#FAF2F6"],
+    ["subtle", "Quiet text", "Explanations under rows, dates, arrows", "appRowSubtitleColor", "#C8B3BE"],
+    ["listText", "Drawer names and pop-up titles", "Chat and folder names", "colorOnSurface", "#FAF2F6"],
+    ["listMuted", "Muted text", "Folder arrows and pop-up messages", "colorOnSurfaceVariant", "#C8B3BE"]]],
   ["Choices and lines", [
-    ["selFill", "Chosen tab", "The tab you're on", "colorPrimaryContainer", "#4f378b"],
-    ["selText", "Chosen tab words", "Words on the chosen tab", "colorOnPrimaryContainer", "#eaddff"],
-    ["tabFill", "Other tabs", "Tabs you're not on", "appDropdownBackgroundColor", "#1b1b1e"],
-    ["line", "Thin borders", "Around tabs and search boxes", "appDropdownBorderColor", "#ffffff26"],
-    ["selOutline", "Chosen model outline", "Dashed line around the chosen model", "colorOutlineVariant", "#49454f"],
-    ["switchOff", "Switch when off", "The track of a switch that is off", "colorSurfaceContainerHighest", "#36343b"],
-    ["switchOffDot", "Switch dot when off", "The dot and rim of a switch that is off", "colorOutline", "#938f99"]]]];
+    ["selFill", "Chosen tab", "The tab you're on", "colorPrimaryContainer", "#EDA7C3"],
+    ["selText", "Chosen tab words", "Words on the chosen tab", "colorOnPrimaryContainer", "#3A1424"],
+    ["tabFill", "Other tabs", "Tabs you're not on", "appDropdownBackgroundColor", "#241B23"],
+    ["line", "Thin borders", "Around tabs and search boxes", "appDropdownBorderColor", "#493842"],
+    ["selOutline", "Chosen model outline", "Dashed line around the chosen model", "colorOutlineVariant", "#493842"],
+    ["switchOff", "Switch when off", "The track of a switch that is off", "colorSurfaceContainerHighest", "#241B23"],
+    ["switchOffDot", "Switch dot when off", "The dot and rim of a switch that is off", "colorOutline", "#C8B3BE"]]]];
 const COLORS = {}; const ORDER = [];
 for (const [g, list] of GROUPS) for (const [k, name, where, app, def] of list) { COLORS[k] = {name, where, app, def, group: g}; ORDER.push(k); }
 // Areas that are one color in the app: changing one changes the rest, unless it has been unlinked.
-const LINKS = [["page", "drawer", "userText"], ["raised", "aiBubble", "input", "popup"], ["accent", "userBubble", "aiText", "btnFill", "btn2Fill"], ["onAccent", "tabFill", "btnText", "btn2Text"], ["rowTitle", "text"], ["subtle", "hint"]];
+const LINKS = [["page", "drawer"], ["raised", "popup", "input", "tabFill", "switchOff"], ["accent", "btnFill", "btn2Fill", "selFill"], ["onAccent", "btnText", "btn2Text", "selText"], ["title", "rowTitle", "text", "listText"], ["subtle", "hint", "listMuted", "switchOffDot"], ["line", "selOutline"]];
 const GROUP_OF = {}; for (const g of LINKS) for (const k of g) GROUP_OF[k] = g;
 // The header's color is made from the page background with a little accent over it, as the app does.
 const headerFrom = c => { const a = parse(c.accent), pg = parse(c.page); return a && pg ? fmt(over({...a, a: 0.119}, pg)) : c.header; };
@@ -375,7 +375,7 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const $ = id => document.getElementById(id);
 
 /* ---------- palettes ---------- */
-const CURRENT = {id: "current", name: "The app today", kind: "current", from: "app", note: "", colors: Object.fromEntries(ORDER.map(k => [k, COLORS[k].def])), flags: {}, glow: null, outline: null, unlinked: {}};
+const CURRENT = {id: "current", name: "Rhubarb Dark", kind: "current", from: "app", note: "", colors: Object.fromEntries(ORDER.map(k => [k, COLORS[k].def])), flags: {}, glow: null, outline: null, unlinked: {header: true}};
 // Default: a plain grey reset for this tool only. It is not an app palette.
 const DEFAULT = {id: "default", name: "Default", kind: "calm", from: "tool", note: "", flags: {}, glow: null, outline: null, unlinked: {}, colors: {
   page: "#0e0f12", drawer: "#0e0f12", userText: "#0e0f12", raised: "#1b1d21", aiBubble: "#1b1d21", input: "#1b1d21",

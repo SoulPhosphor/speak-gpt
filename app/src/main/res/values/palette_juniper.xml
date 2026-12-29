@@ -1,0 +1,44 @@
+<resources>
+    <string name="palette_juniper" translatable="false">Juniper</string>
+    <integer-array name="palette_juniper_dots">
+        <item>0xFF147E70</item>
+        <item>0xFF79C5AE</item>
+        <item>0xFF476D66</item>
+    </integer-array>
+
+    <style name="Palette.Juniper.Light" parent="Palette.Calm">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="colorSurface">#F8FAF9</item>
+        <item name="colorSurfaceContainerHigh">#FFFFFF</item>
+        <item name="appSurfaceLevel4OverlayColor">#EFF5F2</item>
+        <item name="appUserMessageBackgroundColor">#D5EAE2</item>
+        <item name="appUserMessageTextColor">#18362F</item>
+        <item name="appAssistantMessageBackgroundColor">#EDF3F0</item>
+        <item name="appAssistantMessageTextColor">#1F302A</item>
+        <item name="colorPrimary">#126F61</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnBackground">#1C3029</item>
+        <item name="colorOnSurfaceVariant">#52675E</item>
+        <item name="colorOutlineVariant">#D9E5DF</item>
+        <item name="paletteEdgeStart">#72A998</item>
+    </style>
+
+    <style name="Palette.Juniper.Dark" parent="Palette.Calm">
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="colorSurface">#101918</item>
+        <item name="colorSurfaceContainerHigh">#182421</item>
+        <item name="appSurfaceLevel4OverlayColor">#15201E</item>
+        <item name="appUserMessageBackgroundColor">#27594D</item>
+        <item name="appUserMessageTextColor">#FFFFFF</item>
+        <item name="appAssistantMessageBackgroundColor">#24322D</item>
+        <item name="appAssistantMessageTextColor">#F0F8F3</item>
+        <item name="colorPrimary">#8CDBBD</item>
+        <item name="colorOnPrimary">#0E2B22</item>
+        <item name="colorOnBackground">#F1F8F4</item>
+        <item name="colorOnSurfaceVariant">#ACC4B7</item>
+        <item name="colorOutlineVariant">#384940</item>
+        <item name="paletteEdgeStart">#66B79B</item>
+    </style>
+</resources>

@@ -18,7 +18,15 @@ abstract class SettingsPageActivity : FragmentActivity() {
     protected val usesSettingsPageMotion: Boolean
         get() = this is SettingsActivity || intent.getBooleanExtra(EXTRA_SETTINGS_PAGE_MOTION, false)
 
+    private lateinit var openingPalette: org.teslasoft.assistant.theme.PaletteChoice
+
+    override fun onRestart() {
+        super.onRestart()
+        if (openingPalette != org.teslasoft.assistant.theme.Palettes.current(this)) recreate()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        openingPalette = org.teslasoft.assistant.theme.Palettes.current(this)
         super.onCreate(savedInstanceState)
         if (!usesSettingsPageMotion) return
         if (Build.VERSION.SDK_INT >= 34) {

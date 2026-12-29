@@ -1,0 +1,247 @@
+<resources>
+    <string name="color_theme_title">Color Theme</string>
+    <string name="color_theme_vivid">Vivid</string>
+    <string name="color_theme_calm">Calm</string>
+    <string name="color_theme_custom">Custom</string>
+    <string name="color_theme_soon">Coming Soon</string>
+    <string name="color_theme_both">View Light &amp; Dark Versions</string>
+    <string name="color_theme_light">Light</string>
+    <string name="color_theme_dark">Dark</string>
+    <string name="color_theme_light_mode">Light Mode</string>
+    <string name="color_theme_dark_mode">Dark Mode</string>
+    <string name="color_theme_apply">Apply</string>
+    <string name="color_theme_applied">Applied</string>
+    <string name="color_theme_chat">●  Chat</string>
+    <string name="color_theme_reply">Hey! Want to pick a new look?</string>
+    <string name="color_theme_mine">Yes, show me.</string>
+    <string name="color_theme_typing">Typing…</string>
+    <string name="color_theme_chosen">Chosen</string>
+    <string name="color_theme_other">Other</string>
+    <string name="color_theme_switch">Switch on</string>
+    <string name="color_theme_save">Save</string>
+    <string name="color_theme_message">Message…</string>
+    <string name="color_theme_active">%1$s ✓</string>
+    <string-array name="color_theme_names">
+        <item>Background</item>
+        <item>Surfaces</item>
+        <item>Your Bubble</item>
+        <item>AI Bubble</item>
+        <item>Accent</item>
+        <item>Words on Accent</item>
+        <item>Main Text</item>
+        <item>Quiet Text</item>
+        <item>Lines</item>
+    </string-array>
+    <string-array name="color_theme_details">
+        <item>Page, drawer, header base</item>
+        <item>Cards and message box</item>
+        <item>Messages you send</item>
+        <item>Messages from the AI</item>
+        <item>Buttons, icons, switches</item>
+        <item>Text on buttons</item>
+        <item>Titles and body</item>
+        <item>Hints and timestamps</item>
+        <item>Thin borders</item>
+    </string-array>
+    <dimen name="palette_gap">8dp</dimen>
+    <dimen name="palette_dot">16dp</dimen>
+    <dimen name="palette_large_dot">24dp</dimen>
+    <dimen name="palette_round">16dp</dimen>
+    <dimen name="palette_line">1dp</dimen>
+
+    <style name="Widget.App.Palette.Body" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:padding">16dp</item>
+        <item name="android:clipChildren">false</item>
+    </style>
+
+    <style name="Widget.App.Palette.Center" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">?attr/appTextColor</item>
+        <item name="android:textSize">18sp</item>
+    </style>
+
+    <style name="Widget.App.Palette.Row" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:layout_marginTop">@dimen/palette_gap</item>
+        <item name="android:baselineAligned">false</item>
+    </style>
+
+    <style name="Widget.App.Palette.Tile" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginHorizontal">2dp</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:padding">@dimen/palette_gap</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:drawablePadding">5dp</item>
+        <item name="android:focusable">true</item>
+        <item name="android:foreground">?attr/selectableItemBackground</item>
+    </style>
+
+    <style name="Widget.App.Palette.Heading" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">?attr/appTextColor</item>
+        <item name="android:drawablePadding">@dimen/palette_gap</item>
+    </style>
+
+    <style name="Widget.App.Palette.Both" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">?attr/appTextColor</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Widget.App.Palette.Card" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:padding">14dp</item>
+        <item name="android:layout_marginTop">14dp</item>
+        <item name="android:clipChildren">false</item>
+    </style>
+
+    <style name="Widget.App.Palette.Apply" parent="AppButton.Primary">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
+
+    <style name="Widget.App.Palette.Demo" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:layout_marginTop">@dimen/palette_gap</item>
+        <item name="android:paddingBottom">14dp</item>
+        <item name="android:clipChildren">false</item>
+    </style>
+
+    <style name="Widget.App.Palette.Bar" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">?attr/appTextColor</item>
+        <item name="android:background">?attr/appSurfaceLevel4OverlayColor</item>
+    </style>
+
+    <style name="Widget.App.Palette.Part" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">10dp</item>
+        <item name="android:layout_marginHorizontal">12dp</item>
+        <item name="android:paddingHorizontal">12dp</item>
+        <item name="android:paddingVertical">9dp</item>
+        <item name="android:textColor">?attr/appTextColor</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="Widget.App.Palette.Reply" parent="Widget.App.Palette.Part">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginEnd">42dp</item>
+        <item name="android:textColor">?attr/appAssistantMessageTextColor</item>
+        <item name="android:background">@drawable/bubble_in</item>
+    </style>
+
+    <style name="Widget.App.Palette.Mine" parent="Widget.App.Palette.Part">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_gravity">end</item>
+        <item name="android:layout_marginStart">42dp</item>
+        <item name="android:textColor">?attr/appUserMessageTextColor</item>
+        <item name="android:background">@drawable/bubble_out</item>
+    </style>
+
+    <style name="Widget.App.Palette.Message" parent="Widget.App.Palette.Part">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">?attr/appSubtleTextColor</item>
+        <item name="android:background">@drawable/bg_input_surface</item>
+    </style>
+
+    <style name="Widget.App.Palette.Hint" parent="Widget.App.Palette.Part">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">?attr/appSubtleTextColor</item>
+        <item name="android:padding">0dp</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <style name="Widget.App.Palette.SampleRow" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:layout_marginHorizontal">12dp</item>
+        <item name="android:layout_marginTop">@dimen/palette_gap</item>
+    </style>
+
+    <style name="Widget.App.Palette.Sample" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingHorizontal">12dp</item>
+        <item name="android:paddingVertical">6dp</item>
+        <item name="android:layout_marginEnd">@dimen/palette_gap</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">?attr/appTextColor</item>
+    </style>
+
+    <style name="Widget.App.Palette.ExampleSwitch" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:checked">true</item>
+        <item name="android:clickable">false</item>
+        <item name="android:focusable">false</item>
+        <item name="android:layout_marginStart">12dp</item>
+        <item name="android:layout_marginTop">@dimen/palette_gap</item>
+        <item name="android:layoutDirection">locale</item>
+        <item name="android:textColor">?attr/appTextColor</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="Widget.App.Palette.Labels" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginHorizontal">@dimen/palette_gap</item>
+    </style>
+
+    <style name="Widget.App.Palette.Name" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">?attr/appTextColor</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="Widget.App.Palette.Detail" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">?attr/appSubtleTextColor</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <style name="Widget.App.Palette.Swatch" parent="">
+        <item name="android:layout_width">26dp</item>
+        <item name="android:layout_height">26dp</item>
+    </style>
+</resources>

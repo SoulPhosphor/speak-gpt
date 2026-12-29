@@ -1,0 +1,48 @@
+<resources>
+    <string name="palette_prism" translatable="false">Prism Garden</string>
+    <integer-array name="palette_prism_dots">
+        <item>0xFF138D86</item>
+        <item>0xFFA97DE2</item>
+        <item>0xFFD2D85D</item>
+    </integer-array>
+
+    <style name="Palette.Prism.Light" parent="Palette.Vivid">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="colorSurface">#F8FAFA</item>
+        <item name="colorSurfaceContainerHigh">#FFFFFF</item>
+        <item name="appSurfaceLevel4OverlayColor">#F0F5F4</item>
+        <item name="appUserMessageBackgroundColor">#096F6B</item>
+        <item name="appUserMessageTextColor">#FFFFFF</item>
+        <item name="appAssistantMessageBackgroundColor">#EDF4F3</item>
+        <item name="appAssistantMessageTextColor">#122826</item>
+        <item name="colorPrimary">#126C69</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnBackground">#142523</item>
+        <item name="colorOnSurfaceVariant">#526562</item>
+        <item name="colorOutlineVariant">#D7E4E1</item>
+        <item name="paletteEdgeStart">#39C8BB</item>
+        <item name="paletteEdgeMiddle">#AD8DE4</item>
+        <item name="paletteEdgeEnd">#C7D75E</item>
+    </style>
+
+    <style name="Palette.Prism.Dark" parent="Palette.Vivid">
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="colorSurface">#0C1517</item>
+        <item name="colorSurfaceContainerHigh">#142225</item>
+        <item name="appSurfaceLevel4OverlayColor">#112023</item>
+        <item name="appUserMessageBackgroundColor">#12675F</item>
+        <item name="appUserMessageTextColor">#FFFFFF</item>
+        <item name="appAssistantMessageBackgroundColor">#1C3033</item>
+        <item name="appAssistantMessageTextColor">#ECFAF7</item>
+        <item name="colorPrimary">#79DDD0</item>
+        <item name="colorOnPrimary">#092925</item>
+        <item name="colorOnBackground">#F1FAF8</item>
+        <item name="colorOnSurfaceVariant">#A5BCB8</item>
+        <item name="colorOutlineVariant">#304449</item>
+        <item name="paletteEdgeStart">#39C8BB</item>
+        <item name="paletteEdgeMiddle">#AD8DE4</item>
+        <item name="paletteEdgeEnd">#C7D75E</item>
+    </style>
+</resources>

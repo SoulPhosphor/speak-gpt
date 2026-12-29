@@ -1,0 +1,1 @@
+<com.google.android.material.materialswitch.MaterialSwitch xmlns:android="http://schemas.android.com/apk/res/android" style="@style/Widget.App.Palette.Both" android:text="@string/color_theme_both" />

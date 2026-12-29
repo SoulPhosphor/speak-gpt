@@ -51,6 +51,9 @@ class AppearanceActivity : SettingsPageActivity() {
         findViewById<View>(R.id.row_app_appearance)?.setOnClickListener {
             startActivity(Intent(this, AppAppearanceActivity::class.java))
         }
+        findViewById<View>(R.id.row_color_theme).setOnClickListener {
+            startActivity(Intent(this, ColorThemeActivity::class.java))
+        }
         findViewById<View>(R.id.row_name_style)?.setOnClickListener {
             startActivity(Intent(this, NameStyleActivity::class.java))
         }

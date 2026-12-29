@@ -103,9 +103,9 @@ Do not make an entire screen or behavior shared merely because it is new. Share 
 
 ## Theme and palette contract
 
-The palette contract consists of independently named visual zones; `ui-redesign-plan.md` Section 4.5 records the existing zone names. A palette is one complete appearance, without mandatory light/dark variants. A palette — whether a compiled preset overlay or a future user-saved custom theme — defines values for those zones. A future saved custom palette may apply at startup and require a restart; shared styles must keep that route open.
+The palette contract consists of independently named visual zones; `ui-redesign-plan.md` Section 4.5 records the existing zone names. A palette is one complete appearance, with independently chosen light and dark variants for the built-in presets. A palette — whether a compiled preset overlay or a future user-saved custom theme — defines values for those zones. A future saved custom palette may apply at startup and require a restart; shared styles must keep that route open.
 
-Shared styles resolve repeated colors through theme attributes (zone attributes or mapped Material roles), never through palette-specific `@color/` values that a palette cannot override. New custom-drawn backgrounds — including the future outline-gradient and glow treatments — must read theme attributes, and exceptional visuals (bubbles, button state lists, icon tints, dialogs) get their colors from shared drawables or one shared code path, never from color-handling code copied into individual screens.
+Shared styles resolve repeated colors through theme attributes (zone attributes or mapped Material roles), never through palette-specific `@color/` values that a palette cannot override. New custom-drawn backgrounds — including the outline and glow treatments — must read theme attributes, and exceptional visuals (bubbles, button state lists, icon tints, dialogs) get their colors from shared drawables or one shared code path, never from color-handling code copied into individual screens.
 
 The shared typography scale and semantic component size aliases live in
 `dimens.xml`. `appFontFamily` selects the UI font. Typography-only
@@ -187,36 +187,56 @@ Every slot is defined in `Base.Theme.App` and `ThemeOverlay.Phosphor.Base`; the 
 
 **Fixed on purpose (not theme slots):** the summarizer error badge (owner ruling: white circle, red ring and red number in every theme); prompt-category colors; colors drawn into files rather than on screen (exported chat PDF, generated default avatar images, the PDF-reading page, the image-crop cutout); a ripple's invisible mask shape; transparent; and the AMOLED, message box, keyboard and voice-notification code, which is left as it is.
 
+### Color Theme
+
+Open **Appearance and Behaviors → Color Theme** below **App Appearance**. The palette icon opens the picker and the Google Cards Stack icon opens app appearance. The screen follows design study 4. Applying a preset saves its permanent ID and explicit light or dark mode in the global `ui_palette` preference. Missing, retired and invalid choices use Rhubarb Dark. The picker redraws on Apply and parent settings pages refresh on return. An existing chat retains its colors until reopened so changing a palette cannot interrupt a voice session.
+
+#### Editing a Palette
+
+1. Open `app/src/main/res/values/palette_rhubarb.xml` or the file for the desired ID. Edit the display name, three signature dots, or either mode independently. Each mode has its own page, card, header, two bubble fills and their text, accent and its text, body, quiet text, line and border colors.
+2. Keep the ID stable across renames. To add a preset, give its resources unique names, inherit `Palette.Vivid` or `Palette.Calm` for both modes and register one `Preset` in `theme/Palettes.kt`. Catalog order sets tile order within each group. The grid accepts an odd final row.
+3. Edit `palette_roles.xml` to change shared mappings or strengths. `Palette` inherits the base, then maps Material and app roles to the preset. Keep normal text contrast at least 4.5 to 1. Check light and dark previews and the actual chat. Status and warning colors stay independent.
+
+#### Icon Colors
+
+Built-in chat list glyphs use the palette accent on the page color and switch to the on-accent color on a selected icon. Chat photos retain their own colors. Pins use the main text color. Pin and unpin swipes use the accent pair when active, while delete uses the error pair. Disabled tile icons use the quiet text color on the tile surface. A disabled control is temporarily unavailable, such as a save action before any changes. This state is independent of the light or dark version chosen in Color Theme.
+
+#### Borders and Glow
+
+`PaletteEdge` paints over the existing opaque message and composer backgrounds. The page background, bubble fill, outside halo and foreground text remain separate. Calm has one solid edge. Vivid blends three colors diagonally and fades outward. Strength is peak opacity in percent. Zero removes that halo. No user sliders or background media are included.
+
+| Surface | Strength resource | Spread resource | Starting values |
+| --- | --- | --- | --- |
+| Messages | `palette_bubble_strength` | `palette_bubble_halo` | 45%, 7dp |
+| Typing box | `palette_input_strength` | `palette_input_halo` | 25%, 5dp |
+| Active saved model | `palette_model_strength` | `palette_model_halo` | 95%, 10dp |
+
+The saved model adapter keeps the shared card fill, text, ripple and activation dashes. Only the active identity receives the Vivid halo. Rebinding clears an old halo. The model card inset allows the glow to extend beyond the card. Headers, ordinary settings rows and dialogs have no glow.
+
+#### Picker Styles
+
+All names below use the `Widget.App.Palette.` prefix in `palette_widgets.xml`.
+
+| Styles | Purpose |
+| --- | --- |
+| Body, Center | Screen spacing and centered Custom placeholder |
+| Row, Tile, Heading | Equal grid columns, overlapping dots, selection and name |
+| Both, Card, Apply | Comparison switch, full width preview panels and applied state |
+| Demo, Bar, Part, Reply, Mine, Message, Hint | Chat sample with the candidate theme and real solid bubble drawables |
+| SampleRow, Sample, ExampleSwitch | Preview controls with no settings side effects |
+| Swatch, Labels, Name, Detail | Color square, title, explanation and hexadecimal value |
+
+Both category and mode controls use `Widget.App.SegmentedPill` and its Option style. Browsing changes the preview only. The dual view shows Light Mode followed by Dark Mode, each with its own action. The single view moves the action beside the name.
+
 ### Applying a palette from the Palette Designer
 
-`palette-designer.html` (repository root) is the owner's design tool for palettes. It is not app code and nothing in it ships. The owner's palettes reach Claude as "Copy for Claude" text, which ends with a `DATA` line that loads back into the tool; while the owner's private copy of the tool is online, Claude can also read its saved palettes directly.
+The standalone [Palette Designer](design/themes/palette-designer.html) starts with Rhubarb Dark colors. The designer retains additional experimental controls. Its exported DATA line belongs to the web tool. Transfer the labeled values into the preset XML. For translucent colors convert the web alpha suffix to Android’s leading alpha byte.
 
-Each color line in that text names, in brackets, the app setting the color stands for. Apply a palette by changing the named colors in `colors.xml` behind those settings, or with a palette overlay that points the slots at new named colors (see Theme color slots above). Never by editing screens.
-
-**Colors that change together.** In the tool, colors that are one named color in the app are linked and change together, as they would in the app:
-
-| Named color in the app | Theme slots | Colors in the tool |
-|---|---|---|
-| `accent_900` | `colorPrimary`, `colorSecondary`, `colorAccent`; also `appSelectedBackgroundColor`, and `button` (`appButtonBackgroundColor`, `appFieldAccentColor`) | Accent, Your message bubble, AI message text, Main buttons, Cancel and Back buttons |
-| `theme_surface` | `colorSurface` (and `appPageBackgroundColor`, the drawer, user message text, which follow it) | Page background, Drawer background, Your message text |
-| `theme_surface_container_high` | `colorSurfaceContainerHigh` (and the assistant bubble and message box, which follow it) | Cards and pop-ups, AI message bubble, Message box |
-| `window_background` | `colorOnPrimary`, `colorOnSecondary`, `appDropdownBackgroundColor`; also the window, status bar and navigation bar | Dot in a switch that is on, Other tabs, Main button words, Cancel and Back button words |
-| `text` | `appRowTitleColor`, `appTextColor`, `appDropdownTextColor` (and `appInputTextColor`, which follows `appTextColor`) | Row titles, Plain text |
-| `text_subtitle` | `appRowSubtitleColor`, `appSubtleTextColor`, `appDropdownDisabledTextColor` | Quiet text, Hint text |
-
-Every other tool color is its own setting, named in its line. A named color that feeds more slots than the tool shows (for example `window_background`) changes all of them; check the theme before repainting it.
-
-**"Set separately".** A tool color marked this way must differ from its partners, so it needs a slot of its own. Where a zone attribute already exists (for example `appUserMessageBackgroundColor` or `appInputBackgroundColor`), point it at a new named color. Where none exists (for example the drawer, row titles versus plain text, or Cancel and Back buttons, which have no colors of their own yet), add a theme attribute, define it in every theme that defines the others, and have the shared style read it.
-
-**Header bars.** The tool works out the header color from the page background with the accent over it, as the app does: the chat header uses `colorSurface` with `appSurfaceLevel4OverlayColor` over it, and screen headers use `SurfaceColors.SURFACE_4` in `ScreenChrome`. A header set separately needs one header slot that both read. The tool's starting header value for today's colors is calculated, so it may differ slightly from the phone.
-
-**Opacity.** The text gives colors as `#RRGGBB` and an opacity percentage. Android writes the same color as `#AARRGGBB`.
-
-**Outline and glowing border.** Calm palettes may have a one-color outline (color, thickness, which areas); Vibrant palettes may have a glowing border of up to three blended colors with a blend direction, a glow color, a glow amount, a thickness and which areas. The app has neither yet. Building them means new shared drawables that read theme attributes, as the palette contract above requires. Calm and Vibrant are labels for the kind of palette; neither changes any color by itself.
+Page and drawer share `colorSurface`. Cards, message box and dropdowns use `colorSurfaceContainerHigh`. Buttons and selected controls use `colorPrimary` and `colorOnPrimary`. Main and quiet text use `colorOnSurface` and `colorOnSurfaceVariant`. Bubble fills and text are independent. The chat and settings headers use the preset’s opaque `appSurfaceLevel4OverlayColor`. The web designer’s optional linked header calculation is a design aid.
 
 **Not in the tool.** Error, warning and success colors are not part of palettes and stay as they are (owner ruling). The tool's "Default" palette is a plain grey reset for the tool only; it never goes into the app.
 
-**Keeping the tool accurate.** When a theme slot or named color changes in the app, update the tool's color list (each color's `app` text and starting value) and its list of linked colors in `palette-designer.html` in the same change.
+**Keeping the tool accurate.** When a theme slot or named color changes in the app, update the tool's color list (each color's `app` text and starting value) and its list of linked colors in `design/themes/palette-designer.html` in the same change.
 
 ### Remove later
 

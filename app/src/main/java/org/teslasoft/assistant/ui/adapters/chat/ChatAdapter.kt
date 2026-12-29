@@ -823,6 +823,7 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
         private val iconInitialScaleType = icon.scaleType
         private val message: PortraitAwareMessageTextView = itemView.findViewById(R.id.message)
         private val username: TextView = itemView.findViewById(R.id.username)
+        private var paintedBubble = 0
         private val bubbleBg: ConstraintLayout = itemView.findViewById(R.id.bubble_bg)
         private val imageFrame: View = itemView.findViewById(R.id.image_frame)
         private val generatedImage: ImageView = itemView.findViewById(R.id.generated_image)
@@ -2408,6 +2409,7 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
 
         private fun updateBubbleDecoration(isBot: Boolean, showBubble: Boolean) {
             if (!showBubble) {
+                paintedBubble = 0
                 bubbleBg.background = null
                 val foreground = resolveThemeColor(R.attr.appTextColor)
                 message.setTextColor(foreground)
@@ -2425,7 +2427,14 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
                 amoled -> R.drawable.bubble_in_dark
                 else -> R.drawable.bubble_out
             }
-            bubbleBg.setBackgroundResource(background)
+            if (amoled) {
+                paintedBubble = 0
+                bubbleBg.setBackgroundResource(background)
+            } else if (paintedBubble != background) {
+                paintedBubble = background
+                val fill = requireNotNull(bubbleBg.context.getDrawable(background))
+                bubbleBg.background = org.teslasoft.assistant.theme.PaletteEdge.decorate(bubbleBg.context, fill)
+            }
             val foreground = if (amoled) {
                 ResourcesCompat.getColor(context.resources, R.color.white, null)
             } else {

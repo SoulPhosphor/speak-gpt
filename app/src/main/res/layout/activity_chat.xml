@@ -65,6 +65,7 @@
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/keyboard_frame"
+                android:clipChildren="false"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 
@@ -240,6 +241,7 @@
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:contentDescription="@null"
+                    android:tint="?attr/appSuccessIconColor"
                     android:src="@drawable/ic_check_circle"
                     android:visibility="gone" />
 
