@@ -185,16 +185,29 @@ internal object HistoryStorage {
             if (pending) check(row.listOrder == PENDING)
             store.inTransaction {
                 store.putChat(row.copy(prefsJson = checkNotNull(TypedValueCodec.encodeMap(values)), readable = true))
-                store.replaceAllMessages(id, emptySequence())
-                messages.forEachIndexed { index, map ->
-                    val message = object : ChatSource.Message(
+                fun messageAt(index: Int): ChatSource.Message {
+                    val map = messages[index]
+                    return object : ChatSource.Message(
                         map[SearchableMessageProjection.MESSAGE_ID_KEY] as? String, map["isBot"].toString() == "true"
                     ) {
                         override val payloadJson get() = gson.toJson(map)
                         override fun copyPayloadTo(out: Appendable) = StreamingJson.writeMap(gson, map, out)
                     }
-                    store.insertStreamed(id, index.toLong(), message)
-                    if (repair) store.compareStreamed(id, index.toLong(), message)
+                }
+                if (repair) {
+                    store.replaceAllMessages(id, emptySequence())
+                    for (index in messages.indices) {
+                        val message = messageAt(index)
+                        store.insertStreamed(id, index.toLong(), message)
+                        store.compareStreamed(id, index.toLong(), message)
+                    }
+                } else {
+                    store.syncHistory(id, messages.size, { index, savedId, bot, reader ->
+                        val map = messages[index]
+                        savedId == (map[SearchableMessageProjection.MESSAGE_ID_KEY] as? String) &&
+                            bot == (map["isBot"].toString() == "true") &&
+                            map == gson.fromJson(reader, HashMap::class.java)
+                    }, ::messageAt)
                 }
                 store.setMeta("failedReplies.$id", if (MessageCompletionState.chatShowsErrorAvatar(messages)) "1" else "0")
                 if (repair) {

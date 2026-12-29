@@ -2316,7 +2316,12 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
     private var revealedFromDrawer = false
     private var heldWindowBackground: android.graphics.drawable.Drawable? = null
 
+    // Temporary benchmark-only phase timestamps, read by disposable instrumentation.
+    internal val openingTimes = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private fun stamp(name: String) { openingTimes[name] = android.os.SystemClock.elapsedRealtime() }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        stamp("create")
         // A hands-free conversation still running on this chat is shown
         // again as it is; otherwise the chat is read from storage.
         val running = ChatSessionRegistry.continuing(intent?.getStringExtra("chatId"))
@@ -2368,7 +2373,9 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             // Round 4 ordering is load-bearing: resolve the storage lock before
             // touching an encrypted API key or chat history. All Keystore-backed
             // work stays on this worker; only the final UI branch runs on main.
+            stamp("worker")
             val startupAttempt = runCatching { prepareChatStartup() }
+            stamp("dispatch")
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 val startupResult = startupAttempt.getOrElse { throw it }
@@ -2399,6 +2406,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             return
         }
 
+        stamp("ui")
         initializeChatUi(startupResult.preparedChat!!, savedInstanceState)
     }
 
@@ -2447,9 +2455,11 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         fillOpenChatId = preparedChatId
         val replyReadStamp = org.teslasoft.assistant.conversation.reply.ReplyRunRegistry.capture(preparedChatId)
         val replyRunAtRead = replyReadStamp.run
+        stamp("history")
         val historyResult = chatPreferences.getChatByIdResult(this, preparedChatId, DamagedChatOperation.OPENING_A_CHAT)
         // Saving the start date reads the whole chat list; once every chat's date
         // has been filled in, there is nothing left to save.
+        stamp("checks")
         if (!org.teslasoft.assistant.preferences.chatnavigation.ChatListIndex.startDatesFilled(this)) {
             chatPreferences.rememberChatStartDate(
                 this, preparedChatId,
@@ -2506,6 +2516,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             UsageLogStore.seedOnce(preparedPreferences, historyResult.messages)
         }
 
+        stamp("documents")
         return ChatStartupResult(
             storageLocked = false,
             preparedChat = PreparedChatStartup(
@@ -2612,8 +2623,10 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             })
         }
 
+        stamp("inflate")
         setContentView(R.layout.activity_chat)
         if (openedAtLaunch()) window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(com.google.android.material.color.MaterialColors.getColor(this, R.attr.appLaunchScrimColor, "appLaunchScrimColor")))
+        stamp("drawer")
         drawerController = ChatDrawerController.install(
             this,
             findViewById(R.id.expandable_window_root)
@@ -2648,11 +2661,13 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         val chatActivityTitle: TextView = findViewById(R.id.chat_activity_title)
         val keyboardInput: LinearLayout = findViewById(R.id.keyboard_input)
 
+        stamp("settings")
         initSettings(prepared.historyResult, prepared.replyRunAtRead, prepared.replyReadStamp)
 
         // The Activity window may already be attached because startup storage
         // now loads on a worker. Apply insets explicitly once the chat views
         // exist; onAttachedToWindow may have run before setContentView.
+        stamp("padding")
         adjustPaddings()
 
         if (savedInstanceState != null && !session.resumedWithoutReload) {
@@ -2684,6 +2699,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         // onResume may have run before this chat's preferences were installed;
         // load the active user identity now so the first message is stamped
         // with the Roleplay or Glamour name in effect.
+        stamp("done")
         refreshUserIdentity()
         if (!PortableRestoreRecoveryFlow.showIfPending(this)) {
             if (!PortableRestoreOutcomeFlow.showIfPending(this)) {
@@ -3001,6 +3017,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             // (a hard process kill runs no code on the way out). Reconcile it
             // to "interrupted" once so it can't masquerade as a finished reply,
             // and persist. Idempotent; the partial text is untouched.
+            stamp("projection")
             var reconciledStreaming = false
             if (!live) {
                 // A reply still being received (with no screen) keeps its row as is.
@@ -3064,6 +3081,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                 }
             }
 
+            stamp("selection")
             selectionMode.rebuild(messages)
 
 
@@ -3081,6 +3099,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                 override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) = refreshNewChatButton()
             })
 
+            stamp("controls")
             initUI()
             // After initUI binds the header buttons.
             refreshNewChatButton()
@@ -3090,7 +3109,9 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             if (!live) {
                 initSpeechListener()
             }
+            stamp("logic")
             initLogic()
+            stamp("provider")
             if (!live) initAI()
 
             // The chat UI now exists, so a missing/absent configuration can be

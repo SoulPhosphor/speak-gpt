@@ -578,6 +578,38 @@ class ChatStore private constructor(
         }
     }
 
+    /**
+     * Reconcile a complete snapshot under the caller's transaction. Compare by
+     * position AND content, never just by ID or text. Keep the original row
+     * and all its parts when unchanged. Close the cursor before any mutation.
+     * The caller has already updated the chat metadata and its revision.
+     */
+    internal fun syncHistory(chatId: String, size: Int,
+                             matches: (Int, String?, Boolean, java.io.Reader) -> Boolean,
+                             message: (Int) -> ChatSource.Message) {
+        val db = writableDatabase
+        check(db.inTransaction())
+        val unchanged = BooleanArray(size)
+        db.rawQuery("SELECT $MESSAGE_COLUMNS FROM messages WHERE chat_id = ? AND seq >= 0 AND seq < ? ORDER BY seq",
+            arrayOf(chatId, size.toString())).use { cursor ->
+            while (cursor.moveToNext()) {
+                val position = cursor.getInt(1)
+                val reader = if (cursor.isNull(4)) PieceReader(pieces(db, cursor.getLong(0)))
+                    else StringReader(cursor.getString(4))
+                unchanged[position] = matches(position, cursor.getString(2), cursor.getInt(3) != 0, reader)
+            }
+        }
+        db.delete("messages", "chat_id = ? AND seq >= ?", arrayOf(chatId, size.toString()))
+        db.delete("messages", "chat_id = ? AND seq < 0", arrayOf(chatId))
+        for (index in unchanged.indices) {
+            if (unchanged[index]) continue
+            db.delete("messages", "chat_id = ? AND seq = ?", arrayOf(chatId, index.toString()))
+            insertStreamed(chatId, index.toLong(), message(index))
+        }
+        // An explicitly saved empty history must still supersede MISSING.
+        db.execSQL("UPDATE chats SET history_saved = 1 WHERE chat_id = ? AND history_saved = 0", arrayOf<Any>(chatId))
+    }
+
     /** The chat screen consumes every payload in order. Keep only SQLite's
      * bounded cursor window and one reconstructed split message, with no
      * per-message query for inline payloads and no whole-history JSON array. */

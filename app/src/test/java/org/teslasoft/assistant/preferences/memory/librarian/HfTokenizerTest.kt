@@ -76,6 +76,42 @@ class HfTokenizerTest {
     private val mergesAsArrays = """[["▁", "h"], ["▁h", "i"]]"""
 
     @Test
+    fun overlappingMergesMatchTheOriginalLeftmostScan() {
+        // Newly formed pairs can outrank queued pairs on either side.
+        val rules = listOf("aa b", "b aa", "a a", "b b", "a b", "b a", "aa aa", "ab ab")
+        val tokens = listOf("a", "b") + rules.map { it.replace(" ", "") }
+        val vocab = tokens.mapIndexed { id, token -> "\"$token\":$id" }.joinToString()
+        val merges = rules.joinToString { "\"$it\"" }
+        val tokenizer = HfTokenizer.fromJson(
+            """{"model":{"type":"BPE","vocab":{$vocab},"merges":[$merges]}}"""
+        )
+
+        fun reference(text: String): LongArray {
+            val parts = text.map { it.toString() }.toMutableList()
+            while (parts.size > 1) {
+                var best = -1
+                var priority = Int.MAX_VALUE
+                for (i in 0 until parts.lastIndex) {
+                    val rank = rules.indexOf(parts[i] + " " + parts[i + 1])
+                    if (rank in 0 until priority) {
+                        priority = rank
+                        best = i
+                    }
+                }
+                if (best < 0) break
+                parts[best] = parts[best] + parts.removeAt(best + 1)
+            }
+            return parts.map { tokens.indexOf(it).toLong() }.toLongArray()
+        }
+
+        // All binary strings up to ten symbols, including repeated ties like "aaaaa".
+        for (n in 1 until (1 shl 11)) {
+            val text = n.toString(2).drop(1).replace('0', 'a').replace('1', 'b')
+            assertArrayEquals(text, reference(text), tokenizer.encode(text, 64))
+        }
+    }
+
+    @Test
     fun bpeMergesInRankOrderWithBosTemplate() {
         val tok = HfTokenizer.fromJson(bpeJson(mergesAsStrings))
         // "hi hi" -> "▁hi▁hi" -> ▁h+i twice -> ▁hi ▁hi, plus <bos> from the template.
