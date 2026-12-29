@@ -6,7 +6,7 @@
 
 - **Backup interference.** Compare the same disposable chat operations with and without capture. Separate time waiting for storage from heap pressure and a disappearing screen. Preserve encrypted snapshots, consistent writes and recovery. See [Outstanding Backup Interference](../completed/voice-memory-plan-2026-12-14.md#outstanding-backup-interference--december-16-2026).
 - **Voice and search together.** Include model loading, release failure, fallback and search recovery when testing transcription while speaking. Reuse the [earlier measurements](../legacy/whisper-memory-and-voice-handoff-2026-11-28.md). Report physical phone limits separately.
-- **Storage and restore.** The current backup writer creates and verifies packages. B3 replaces the whole-collection reader and its 64 MiB refusal. See [the storage checkpoint](../chat-storage-and-backup-plan.md) and [duplicate prevention](../duplicated-chats.md). Keep existing originals and activation gates intact. Readable export is only partly complete.
+- **Storage and restore.** The current backup writer creates and verifies packages. B3 replaces the whole-collection reader and its 64 MiB refusal. See [the storage checkpoint](../chat-storage-and-backup-plan.md) and [duplicate prevention](../duplicated-chats.md). Keep existing originals and activation gates intact. Readable export passed C5 verification.
 
 ### Very Large Posts and Chat Storage
 
@@ -18,8 +18,8 @@ As of December 26, 2026, A has emulator results in [PR #368](https://github.com/
 | B1 · Database Restore Foundations | [#373](https://github.com/SoulPhosphor/speak-gpt/pull/373) · [Android Checks Passed](https://github.com/SoulPhosphor/speak-gpt/actions/runs/52036497012) | Build an isolated encrypted database from v1, v2 and v3 chats. Compare full histories and preserve settings, folders, documents and unsaved histories. Give old conversations repeatable IDs across conversions. Prevent repeat imports without cleaning up existing copies. |
 | B2 · Database Restoration and Repair | [Merged #374](https://github.com/SoulPhosphor/speak-gpt/pull/374) · [Android Checks Passed](https://github.com/SoulPhosphor/speak-gpt/actions/runs/52044509446) | Test replace, merge, repair, interruption, insufficient space, locked keys, wrong passwords and corrupted backups against disposable databases. Keep live storage unchanged. |
 | B3 · Existing Storage Recovery | [#375](https://github.com/SoulPhosphor/speak-gpt/pull/375) · [Large Restore Passed](https://github.com/SoulPhosphor/speak-gpt/actions/runs/52080614499) | Staged replace and merge restored 77,453,590 decoded bytes to encrypted preferences. Full history hashes and original file hashes matched after simulated interruption and rollback. The package gate now uses the shared archive bounds. Keep migration and activation off. |
-| C · Storage Integration | In Progress | Recheck Stage 2 foundations before use. Complete resumable migration and integration with all readers and writers, including outstanding readable export work from Stage 7. Verify exact copies, resume and rollback with activation off. |
-| D · Verification and Activation | Deferred | Rehearse migration, backup, restore and rollback end to end. Keep originals and activation off until the readiness checks, phone recovery backup and separate activation approval are complete. |
+| C · Storage Integration | Implemented | C1 through C5 merged with activation disabled. |
+| D · Verification and Activation | Verification Complete | [Readiness report](#d-verification-and-activation-readiness). Activation held. |
 
 **Original Plain Text Results.** [Run 1](https://github.com/SoulPhosphor/speak-gpt/actions/runs/51906141874/job/160480588005) and [run 2](https://github.com/SoulPhosphor/speak-gpt/actions/runs/51910795976/job/160495372697) preserved 198,581 characters, roles, order and IDs. One user post reopened in about 3.5 seconds, 199 rows with the same text in 1.2 to 2.4 seconds and one assistant reply in 2.5 to 3.3 seconds. The single user row used roughly 8 to 10 MiB more sampled peak Java heap than the 199 rows. Cold startup and jumps across the entire list skewed the original comparison.
 
@@ -103,3 +103,51 @@ The large case writes 24 histories of 1 MiB each in both formats and checks the 
 [PR #389](https://github.com/SoulPhosphor/speak-gpt/pull/389) merged as `84b76323e4d1f6c7941c1d5f597ee8f3f5c770bf`. The [first run](https://github.com/SoulPhosphor/speak-gpt/actions/runs/52338210831) rejected the synthetic unversioned folder list. The corrected fixture uses a versioned catalog and checks the exported folder. Two document follow-up cases in EndpointMaxTokensAndCapabilitiesTest also failed, then passed without changes to those tests or their request path. The cause remains unconfirmed.
 
 Codex cleared both revisions. The [corrected PR run](https://github.com/SoulPhosphor/speak-gpt/actions/runs/52346520220) at `ac64d6c` and [merged run](https://github.com/SoulPhosphor/speak-gpt/actions/runs/52354119884) each passed 383 recovery tests, unit checks, Beta identity and Android 16. Verified Beta publication succeeded. These are disposable emulator results. Peak export heap and physical phone opening latency were not measured. Activation remains disabled.
+
+### D Verification and Activation Readiness
+
+December 28, 2026 · [PR #392](https://github.com/SoulPhosphor/speak-gpt/pull/392) · **Keep activation disabled.** The recovery rehearsal passed. Everyday opening regressed even on short histories. Investigate that delay before recommending activation. Encrypted preferences remain authoritative in shipped builds.
+
+[PR checks](https://github.com/SoulPhosphor/speak-gpt/actions/runs/52407559464) and [main checks](https://github.com/SoulPhosphor/speak-gpt/actions/runs/52420029339) passed all 385 recovery tests, unit tests, Beta identity and Android 16 checks. Codex cleared the final code revision `8679c74`. The [publication job](https://github.com/SoulPhosphor/speak-gpt/actions/runs/52420029339/job/162177114014) published the side-by-side Beta and the live beta-latest tag matched `f41e406` at verification. The PR recovery job approached its 90-minute timeout. Allow for runner variation.
+
+#### Recovery Evidence
+
+- StorageCycleInstrumentedTest used 37 synthetic chats on an unlocked disposable x86_64 emulator. It backed up encrypted preferences, ran the real migration, reloaded authority, checked SQLCipher integrity, verified the database backup and checked both receipts including database identity and generation. Both decoded chat artifacts were 71,906,842 bytes. The main database package compressed to 781,353 bytes. This exercises the old decoded 64 MiB boundary. Large incompressible archives remain a separate risk.
+- Restored the earlier backup after migration, the database backup into a clean chat database with its key and generated assets removed, and into deliberately changed existing preferences. The clean target retained original preference files so their hashes could be checked. It simulates a clean database, not a full device reinstall. AndroidX can create keysets on first read of an unsaved conversation. The test checks that it contains no app values and freezes that file alongside the existing originals before migration.
+- Compared ordered IDs, saved versus unsaved histories, complete message payloads and roles, same-title chats, metadata, folders, settings, document versions, response groups, PNG/PDF bytes and memory source relationships against the fixture. Document ownership survives migration and is remapped on restore. Checked earlier logical formats V1–V3 and interrupted capture with unchanged receipt. Reused the preceding B and C tests for older packages, legitimate duplicates, incremental operations, interruption and resume, damaged or locked data, space failures, concurrent changes and rollback. Those fault cases run separately from the large cycle.
+
+#### Cycle Timing and Memory
+
+Times in milliseconds. Java columns give sampled peak / remaining heap in MiB under a verified 256 MiB limit. Native allocations are separate. Sampling every 20 ms can miss brief peaks. These measurements describe the emulator, not guaranteed free phone memory.
+
+| Phase | PR ms | Main ms | PR Java | Main Java | Main Native MiB |
+|---|---:|---:|---:|---:|---:|
+| seed | 18835 | 9254 | 71.9 / 184.1 | 74.7 / 181.3 | 8.9 |
+| legacy backup | 74771 | 38801 | 54.5 / 201.5 | 57.9 / 198.1 | 10.2 |
+| migration | 31924 | 18594 | 60.2 / 195.8 | 60.0 / 196.0 | 13.4 |
+| migration compare | 35785 | 17609 | 26.6 / 229.4 | 27.4 / 228.6 | 12.7 |
+| interruption | 555 | 354 | 13.1 / 242.9 | 18.9 / 237.1 | 8.3 |
+| database backup | 60803 | 31724 | 20.5 / 235.5 | 18.9 / 237.1 | 12.7 |
+| older packages | 16145 | 10627 | 9.6 / 246.4 | 9.8 / 246.2 | 8.6 |
+| pre migration restore | 122901 | 62089 | 26.6 / 229.4 | 27.9 / 228.1 | 13.3 |
+| clean database restore | 121789 | 59890 | 26.7 / 229.3 | 36.0 / 220.0 | 13.3 |
+| existing preferences restore | 228501 | 120311 | 64.3 / 191.7 | 67.8 / 188.2 | 18.1 |
+
+The separate 77,453,590-byte legacy recovery case used a 192 MiB heap. Peak Java usage was 139.2 MiB on the PR and 158.9 MiB on main, leaving about 33.1 MiB on main. Keep this tighter margin in view.
+
+#### Everyday Chat Opening
+
+ChatOpeningInstrumentedTest launched ChatActivity in a warm process with matched synthetic conversations, one extra final marker, a warm-up excluded and four rounds varying order. Each pair below is **preferences / database**, in milliseconds. Opening medians measure launch to the first draw with the last message visible. The visible, enabled, editable composer appeared on that same draw in every measured visit. Edit confirmation includes scheduling a programmatic insertion and undoing it after the timestamp. Keyboard startup, app cold start and network time are outside this measurement. The last three columns are single storage operations on main.
+
+| Messages × Characters | PR Open | Main Open | Main Edit Confirmed | Read | Append | Edit History |
+|---|---:|---:|---:|---:|---:|---:|
+| 40x200 | 1103.5 / 1860.5 | 763 / 1609 | 1245.5 / 2200.5 | 1 / 322 | 532 / 336 | 41 / 332 |
+| 400x200 | 1228 / 4045.5 | 636.5 / 2662 | 1220.5 / 3269 | 2 / 331 | 19 / 386 | 19 / 367 |
+| 400x2000 | 1222 / 3828 | 811.5 / 2775.5 | 1372.5 / 3598 | 9 / 347 | 38 / 404 | 60 / 419 |
+| 4000x200 | 1050 / 4368.5 | 763.5 / 2755.5 | 1261.5 / 3265.5 | 25 / 402 | 157 / 658 | 186 / 1447 |
+
+Database opening was slower in all 16 matched pairs on each run. The seven database visits immediately following another database visit took 3,527–4,450 ms on main and 5,647–6,698 ms on the PR. The other nine took 1,248–1,797 ms and 1,777–2,196 ms respectively. This order effect skews individual medians. With the database already open, the 400 × 200 read took 8 ms on main versus 331 ms normally. Profile repeated opens and activity teardown before changing architecture. The experiment does not isolate a single cause.
+
+**Conversation limits.** No defensible hard cutoff emerged. At roughly 800,000 text characters, 400 long and 4,000 short messages opened similarly, while the latter cost more to read and edit. Even 40 short messages showed a delay. The earlier 20,000-message staging test establishes no interactive speed guarantee. Measure longer real-world shapes on representative hardware before setting a policy. No limit introduced.
+
+**Activation hold.** Keep Section 5 checks green on the candidate, review the opening regression, obtain owner confirmation of a successful new recovery backup on current phone data before installation, and require an explicit owner decision and separate reviewed activation PR. Confirm on device after installation. Original-file retirement requires separate work and a verified post-activation backup.
