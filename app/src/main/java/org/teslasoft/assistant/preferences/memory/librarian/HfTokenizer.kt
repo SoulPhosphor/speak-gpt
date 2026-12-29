@@ -24,6 +24,7 @@ import com.google.gson.stream.JsonToken
 import java.io.File
 import java.io.Reader
 import java.io.StringReader
+import java.util.PriorityQueue
 
 /**
  * Pure-Kotlin encoder for Hugging Face `tokenizer.json` files — the librarian
@@ -134,17 +135,7 @@ class HfTokenizer private constructor(
             val symbols = toCodepointStrings(piece)
             if (symbols.isEmpty()) return
 
-            while (symbols.size > 1) {
-                var bestRank = Int.MAX_VALUE
-                var bestIdx = -1
-                for (i in 0 until symbols.size - 1) {
-                    val rank = ranks[symbols[i] + " " + symbols[i + 1]] ?: continue
-                    if (rank < bestRank) { bestRank = rank; bestIdx = i }
-                }
-                if (bestIdx < 0) break
-                symbols[bestIdx] = symbols[bestIdx] + symbols[bestIdx + 1]
-                symbols.removeAt(bestIdx + 1)
-            }
+            if (symbols.size > 1 && ranks.isNotEmpty()) mergeSymbols(symbols)
 
             var lastWasUnk = false
             for (sym in symbols) {
@@ -165,6 +156,53 @@ class HfTokenizer private constructor(
                 if (!(fuseUnk && lastWasUnk)) out.add(unk.toLong())
                 lastWasUnk = true
             }
+        }
+
+        // A pair covers [left, right) and [right, end) in original codepoint positions.
+        private class Merge(val rank: Int, val left: Int, val right: Int, val end: Int) : Comparable<Merge> {
+            override fun compareTo(other: Merge): Int =
+                if (rank == other.rank) left.compareTo(other.left) else rank.compareTo(other.rank)
+        }
+
+        private fun mergeSymbols(symbols: MutableList<String>) {
+            val size = symbols.size
+            val prev = IntArray(size) { it - 1 }
+            val next = IntArray(size) { it + 1 }
+            val pending = PriorityQueue<Merge>()
+
+            fun offer(left: Int) {
+                if (left < 0) return
+                val right = next[left]
+                if (right == size) return
+                val rank = ranks[symbols[left] + " " + symbols[right]] ?: return
+                pending.add(Merge(rank, left, right, next[right]))
+            }
+
+            for (i in 0 until size - 1) offer(i)
+            while (pending.isNotEmpty()) {
+                val pair = pending.remove()
+                val left = pair.left
+                val right = pair.right
+                // A consumed slot is marked -1. A surviving slot can only grow to
+                // the right, so checking both boundaries rejects every stale pair.
+                if (next[left] != right || next[right] != pair.end) continue
+
+                symbols[left] = symbols[left] + symbols[right]
+                next[right] = -1
+                next[left] = pair.end
+                if (pair.end < size) prev[pair.end] = left
+                offer(prev[left])
+                offer(left)
+            }
+
+            // Compact once instead of shifting the tail on every merge.
+            var write = 0
+            var read = 0
+            while (read < size) {
+                symbols[write++] = symbols[read]
+                read = next[read]
+            }
+            symbols.subList(write, size).clear()
         }
     }
 
