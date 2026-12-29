@@ -377,6 +377,9 @@ run_class_attempt() {
   fi
 
   local -a extra=()
+  if [[ "$result_name" = LargeChatBackupInstrumentedTest && "${STRESS:-false}" != true ]]; then
+    extra=(-e notAnnotation org.teslasoft.assistant.preferences.backup.StorageCeiling)
+  fi
   if [[ "$result_name" = ChatOpeningInstrumentedTest || "$result_name" = StorageCycleInstrumentedTest ]]; then
     if ! prepare_storage_rehearsal; then
       printf '%s\t%s\tsetup-failure\t%s\t-\tstorage rehearsal setup failed\n' "$class_name" "$attempt" "$((SECONDS - start))" >> "$SUMMARY_TSV"
@@ -395,8 +398,6 @@ run_class_attempt() {
   cat "$output"
 
   if [ "$result_name" = "$STEP2_CLASS" ]; then finish_step2; fi
-  adb_t 120 logcat -d -v threadtime > "$RESULTS_DIR/$result_name$suffix-logcat.txt" 2>&1 \
-    || event "$result_name: could not save its logcat"
   if [ "$result_name" = "$STEP2_CLASS" ]; then pull_step2_evidence; fi
   if [ "$result_name" = "$RECALL_EVAL_CLASS" ]; then pull_recall_report; fi
   if [ "$result_name" = "$LIVE_RECALL_CLASS" ]; then pull_live_recall_report; fi
@@ -405,6 +406,22 @@ run_class_attempt() {
   local outcome
   classify "$output" "$exit_code" > "$RESULTS_DIR/.outcome"
   outcome="$(cat "$RESULTS_DIR/.outcome")"
+  if [ "$outcome" != passed ] || [[ "${STRESS:-false}" == true ]]; then
+    adb_t 120 logcat -d -v threadtime > "$RESULTS_DIR/$result_name$suffix-logcat.txt" 2>&1 \
+      || event "$result_name: could not save its logcat"
+  fi
+  # AndroidJUnitRunner reports selected method names even when the suite
+  # completes cleanly. Catch a missing compact pass or a broken stress filter.
+  if [[ "$outcome" == passed && "$result_name" == LargeChatBackupInstrumentedTest ]]; then
+    local methods ceiling=false
+    methods="$(tr -d '\r' < "$output" | sed -n 's/^INSTRUMENTATION_STATUS: test=//p')"
+    if grep -Fxq chatSetOverTheOldCeilingBacksUpAndVerifies <<< "$methods"; then ceiling=true; fi
+    if ! grep -Fxq compactChatSetRoundTripsThroughBothStores <<< "$methods" ||
+       [[ "$ceiling" != "${STRESS:-false}" ]]; then
+      outcome=incomplete
+      COMPLETION_NOTE="backup test selection did not match requested scale"
+    fi
+  fi
   local last; last="$(last_test_line "$output")"
   local note="last test: ${last:-none}"
   [ -n "$COMPLETION_NOTE" ] && note="$note; not complete: $COMPLETION_NOTE"
