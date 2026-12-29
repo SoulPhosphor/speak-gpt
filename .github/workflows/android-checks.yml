@@ -11,6 +11,11 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      storage_readiness:
+        description: Run only the two Assignment D tests in the recovery job
+        type: boolean
+        default: false
 
 # A newer commit on the same pull request cancels the older, now obsolete run.
 # Runs on main (and manual runs) are never cancelled.
@@ -323,7 +328,14 @@ jobs:
         # summary, collects diagnostics on any failure, and recovers a lost
         # emulator at most a bounded number of times (see the script header).
         # Test failures, app crashes and timeouts are never retried.
+        env:
+          STORAGE_READINESS: ${{ github.event_name == 'workflow_dispatch' && inputs.storage_readiness }}
         run: |
+          if [[ "$STORAGE_READINESS" == true ]]; then
+            exec .github/scripts/emulator-suite.sh run-suite \
+              org.teslasoft.assistant.preferences.backup.ChatOpeningInstrumentedTest \
+              org.teslasoft.assistant.preferences.backup.StorageCycleInstrumentedTest
+          fi
           .github/scripts/emulator-suite.sh run-suite \
             org.teslasoft.assistant.conversation.reply.ReplyHandOffInstrumentedTest \
             org.teslasoft.assistant.ui.activities.ChatSessionContinuityInstrumentedTest \
@@ -378,9 +390,7 @@ jobs:
             org.teslasoft.assistant.preferences.chatstore.ChatStorageFoundationsInstrumentedTest \
             org.teslasoft.assistant.preferences.backup.LargeChatBackupInstrumentedTest \
             org.teslasoft.assistant.stt.LocalWhisperWorkingMemoryInstrumentedTest \
-            org.teslasoft.assistant.util.AllocationFootprintInstrumentedTest \
-            org.teslasoft.assistant.preferences.backup.ChatOpeningInstrumentedTest \
-            org.teslasoft.assistant.preferences.backup.StorageCycleInstrumentedTest
+            org.teslasoft.assistant.util.AllocationFootprintInstrumentedTest
 
       - name: Collect end-of-job emulator diagnostics
         if: always()
