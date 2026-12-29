@@ -15,6 +15,7 @@ import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 import org.json.JSONArray
@@ -79,6 +80,7 @@ class ChatOpeningInstrumentedTest {
         val reopened = AtomicLong()
         val waited = AtomicLong()
         val held = AtomicLong()
+        val sites = ConcurrentHashMap<String, AtomicLong>()
         var latest = -1L
         var editable = -1L
         val observer = ActivityLifecycleCallback { activity, stage ->
@@ -112,6 +114,12 @@ class ChatOpeningInstrumentedTest {
                     calls.incrementAndGet()
                     waited.addAndGet(wait)
                     held.addAndGet(elapsed)
+                    val site = Thread.currentThread().stackTrace.asSequence()
+                        .filter { it.className.startsWith("org.teslasoft.assistant.") &&
+                            !it.className.contains("ChatOpeningInstrumentedTest") &&
+                            !it.className.contains("ChatSources") }
+                        .take(4).joinToString(">") { it.className.substringAfterLast('.') + "." + it.methodName }
+                    sites.computeIfAbsent(site) { AtomicLong() }.addAndGet(elapsed)
                     if (opened) reopened.incrementAndGet()
                 }
                 start = SystemClock.elapsedRealtime()
@@ -120,6 +128,9 @@ class ChatOpeningInstrumentedTest {
                     ChatSources.visitTiming = null
                     StorageRehearsal.report("opening_trace_$label created=$created calls=${calls.get()} " +
                         "opens=${reopened.get()} waitedMs=${waited.get() / 1000000} heldMs=${held.get() / 1000000}")
+                    for ((site, elapsed) in sites.entries.sortedByDescending { it.value.get() }.take(5)) {
+                        StorageRehearsal.report("opening_site_$label ms=${elapsed.get() / 1000000} $site")
+                    }
                     var edited = 0L
                     scene.onActivity { activity ->
                         val composer = activity.findViewById<EditText>(R.id.message_input)
