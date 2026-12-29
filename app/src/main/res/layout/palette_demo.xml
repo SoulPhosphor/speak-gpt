@@ -1,0 +1,16 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/Widget.App.Palette.Demo">
+    <TextView style="@style/Widget.App.Palette.Bar" android:id="@+id/palette_bar" android:text="@string/color_theme_chat" />
+    <TextView style="@style/Widget.App.Palette.Reply" android:id="@+id/palette_reply" android:text="@string/color_theme_reply" />
+    <TextView style="@style/Widget.App.Palette.Mine" android:id="@+id/palette_mine" android:text="@string/color_theme_mine" />
+    <TextView style="@style/Widget.App.Palette.Hint" android:text="@string/color_theme_typing" />
+    <LinearLayout style="@style/Widget.App.Palette.SampleRow">
+        <TextView style="@style/Widget.App.Palette.Sample" android:id="@+id/palette_chosen" android:text="@string/color_theme_chosen" />
+        <TextView style="@style/Widget.App.Palette.Sample" android:id="@+id/palette_other" android:text="@string/color_theme_other" />
+    </LinearLayout>
+    <com.google.android.material.materialswitch.MaterialSwitch style="@style/Widget.App.Palette.ExampleSwitch" android:id="@+id/palette_switch" android:text="@string/color_theme_switch" />
+    <LinearLayout style="@style/Widget.App.Palette.SampleRow">
+        <TextView style="@style/Widget.App.Palette.Sample" android:id="@+id/palette_save" android:text="@string/color_theme_save" />
+        <TextView android:id="@+id/palette_cancel" style="@style/Widget.App.Palette.Sample" android:text="@string/cancel" />
+    </LinearLayout>
+    <TextView style="@style/Widget.App.Palette.Message" android:id="@+id/palette_message" android:text="@string/color_theme_message" />
+</LinearLayout>

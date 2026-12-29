@@ -299,7 +299,7 @@ Use the [work tracker](project-plan.md#work-order) for the next assignment. Use 
 | All memory work: saved memories, Memory Browser, Memory Assistant, context assistance, conversation indexing and recall | `conversation_recall_plan.md`, the single authoritative memory development plan: read Part M (dependencies, status, decisions), G.19, the **assigned** work order, its referenced design sections, and the current source files. Only explicitly approved choices are binding; do not build withdrawn or later-stage proposals. |
 | Background design for saved-memory search and later saved-memory features | `Memory System/dynamic_memory_plan.md`: reference only (design and D-decisions); Part M of the memory development plan records dependencies and status |
 | UI and theme-ready styles | `ui-style-guide.md` and `ui-style-adoption.md` |
-| Palettes and the Palette Designer | `palette-designer.html` and `ui-style-guide.md`, "Applying a palette from the Palette Designer" |
+| Palettes and the Palette Designer | `design/themes/palette-designer.html` and `ui-style-guide.md`, "Applying a palette from the Palette Designer" |
 | UI redesign | `ui-redesign-plan.md` |
 | Document attachments | `document-includes-plan.md` |
 | Completed voice work | [Voice plan](completed/voice-memory-plan-2026-12-14.md). Earlier [measurements](legacy/whisper-memory-and-voice-handoff-2026-11-28.md) are historical. |

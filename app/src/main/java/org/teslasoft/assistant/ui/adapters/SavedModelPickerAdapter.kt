@@ -85,7 +85,14 @@ internal class SavedModelPickerAdapter(
     override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
         val view = convertView ?: LayoutInflater.from(context)
             .inflate(R.layout.view_saved_model, parent, false)
-            .also { it.tag = Holder(it) }
+            .also {
+                it.tag = Holder(it)
+                if (org.teslasoft.assistant.theme.PaletteEdge.vivid(context) &&
+                    context.resources.getInteger(R.integer.palette_model_strength) > 0) {
+                    val gap = context.resources.getDimensionPixelSize(R.dimen.palette_model_halo)
+                    it.setPadding(it.paddingLeft, gap, it.paddingRight, gap)
+                }
+            }
         val holder = view.tag as Holder
         val row = getItem(position)
         val source = this.source
@@ -97,6 +104,7 @@ internal class SavedModelPickerAdapter(
             settings.ignoredProviders.isNotEmpty()
 
         holder.card.isActivated = isSelected?.invoke(target) ?: (target == selected)
+        org.teslasoft.assistant.theme.PaletteEdge.markModel(holder.card, target == selected && holder.card.isActivated)
         holder.card.isSelected = isSelected != null && holder.card.isActivated
         holder.card.setOnClickListener { onSelect(row, source) }
         holder.name.text = target.modelId

@@ -1,0 +1,78 @@
+<resources>
+    <attr name="paletteEdgeStart" format="color" />
+    <attr name="paletteEdgeMiddle" format="color" />
+    <attr name="paletteEdgeEnd" format="color" />
+    <attr name="paletteVivid" format="boolean" />
+    <dimen name="palette_edge_width">1.5dp</dimen>
+    <dimen name="palette_bubble_halo">7dp</dimen>
+    <dimen name="palette_input_halo">5dp</dimen>
+    <dimen name="palette_model_halo">10dp</dimen>
+    <!-- Peak opacity at the outer edge. Zero turns a halo off. -->
+    <integer name="palette_bubble_strength">45</integer>
+    <integer name="palette_input_strength">25</integer>
+    <integer name="palette_model_strength">95</integer>
+
+    <style name="Palette" parent="ThemeOverlay.Phosphor.Base">
+        <item name="appPageBackgroundColor">?attr/colorSurface</item>
+        <item name="android:colorBackground">?attr/colorSurface</item>
+        <item name="android:navigationBarColor">?attr/colorSurface</item>
+        <item name="colorSurfaceContainer">?attr/colorSurfaceContainerHigh</item>
+        <item name="colorSurfaceContainerHighest">?attr/colorSurfaceContainerHigh</item>
+        <item name="colorSurfaceContainerLow">?attr/colorSurfaceContainerHigh</item>
+        <item name="colorSurfaceContainerLowest">?attr/colorSurfaceContainerHigh</item>
+        <item name="colorSurfaceVariant">?attr/colorSurfaceContainerHigh</item>
+        <item name="colorSurfaceDim">?attr/colorSurfaceContainerHigh</item>
+        <item name="colorSurfaceBright">?attr/colorSurfaceContainerHigh</item>
+        <item name="appInputBackgroundColor">?attr/colorSurfaceContainerHigh</item>
+        <item name="appDropdownBackgroundColor">?attr/colorSurfaceContainerHigh</item>
+        <item name="appFilterChipBackgroundColor">?attr/colorSurfaceContainerHigh</item>
+        <item name="appDisabledBackgroundColor">?attr/colorSurfaceContainerHigh</item>
+        <item name="appTextColor">?attr/colorOnSurface</item>
+        <item name="appRowTitleColor">?attr/colorOnSurface</item>
+        <item name="appInputTextColor">?attr/colorOnSurface</item>
+        <item name="appTitleTextColor">?attr/colorOnSurface</item>
+        <item name="appDropdownTextColor">?attr/colorOnSurface</item>
+        <item name="appSearchFieldTextColor">?attr/colorOnSurface</item>
+        <item name="colorOnBackground">?attr/colorOnSurface</item>
+        <item name="android:textColorPrimary">?attr/colorOnSurface</item>
+        <item name="colorControlNormal">?attr/colorOnSurface</item>
+        <item name="android:colorControlNormal">?attr/colorOnSurface</item>
+        <item name="appRowSubtitleColor">?attr/colorOnSurfaceVariant</item>
+        <item name="appSubtleTextColor">?attr/colorOnSurfaceVariant</item>
+        <item name="appHintTextColor">?attr/colorOnSurfaceVariant</item>
+        <item name="appSoftHintTextColor">?attr/colorOnSurfaceVariant</item>
+        <item name="appDropdownDisabledTextColor">?attr/colorOnSurfaceVariant</item>
+        <item name="android:textColorSecondary">?attr/colorOnSurfaceVariant</item>
+        <item name="colorOutline">?attr/colorOnSurfaceVariant</item>
+        <item name="colorSecondary">?attr/colorPrimary</item>
+        <item name="colorTertiary">?attr/colorPrimary</item>
+        <item name="colorAccent">?attr/colorPrimary</item>
+        <item name="android:colorAccent">?attr/colorPrimary</item>
+        <item name="colorControlActivated">?attr/colorPrimary</item>
+        <item name="appFieldAccentColor">?attr/colorPrimary</item>
+        <item name="appButtonBackgroundColor">?attr/colorPrimary</item>
+        <item name="appSelectedBackgroundColor">?attr/colorPrimary</item>
+        <item name="colorPrimaryContainer">?attr/colorPrimary</item>
+        <item name="colorSecondaryContainer">?attr/colorPrimary</item>
+        <item name="colorTertiaryContainer">?attr/colorPrimary</item>
+        <item name="appDropdownLabelColor">?attr/colorPrimary</item>
+        <item name="colorOnSecondary">?attr/colorOnPrimary</item>
+        <item name="colorOnTertiary">?attr/colorOnPrimary</item>
+        <item name="colorOnPrimaryContainer">?attr/colorOnPrimary</item>
+        <item name="colorOnSecondaryContainer">?attr/colorOnPrimary</item>
+        <item name="colorOnTertiaryContainer">?attr/colorOnPrimary</item>
+        <item name="appDropdownBorderColor">?attr/colorOutlineVariant</item>
+        <item name="appDropdownDisabledBorderColor">?attr/colorOutlineVariant</item>
+        <item name="android:statusBarColor">?attr/appSurfaceLevel4OverlayColor</item>
+        <item name="appSurfaceLevel1OverlayColor">?attr/appSurfaceLevel4OverlayColor</item>
+        <item name="appSurfaceLevel5OverlayColor">?attr/appSurfaceLevel4OverlayColor</item>
+    </style>
+    <style name="Palette.Vivid" parent="Palette">
+        <item name="paletteVivid">true</item>
+    </style>
+    <style name="Palette.Calm" parent="Palette">
+        <item name="paletteVivid">false</item>
+        <item name="paletteEdgeMiddle">?attr/paletteEdgeStart</item>
+        <item name="paletteEdgeEnd">?attr/paletteEdgeStart</item>
+    </style>
+</resources>

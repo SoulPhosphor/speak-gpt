@@ -22,7 +22,7 @@ import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.DrawableCompat
 import org.teslasoft.assistant.R
-import org.teslasoft.assistant.preferences.GlobalPreferences
+
 
 class ThemeManager {
     companion object {
@@ -42,12 +42,15 @@ class ThemeManager {
      * from the base theme and the palette silently doesn't apply.
      */
     fun applyPalette(activity: Activity) {
-        val overlay = when (GlobalPreferences.getPreferences(activity.applicationContext).getUiPalette()) {
-            // Unknown and retired keys fall back to the base so a stale/renamed preference
-            // value can never crash or blank-theme the app.
-            else -> R.style.ThemeOverlay_Phosphor_Base
+        val choice = Palettes.current(activity)
+        activity.theme.applyStyle(choice.style, true)
+        // Never force decor creation before a screen requests its window features.
+        activity.window.peekDecorView()?.let { decor ->
+            androidx.core.view.WindowCompat.getInsetsController(activity.window, decor).apply {
+                isAppearanceLightStatusBars = choice.light
+                isAppearanceLightNavigationBars = choice.light
+            }
         }
-        activity.theme.applyStyle(overlay, true)
     }
 
     fun applyTheme(context: Context, isAmoled: Boolean) {

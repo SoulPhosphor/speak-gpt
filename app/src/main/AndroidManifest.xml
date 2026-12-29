@@ -396,6 +396,11 @@
         </activity>
 
         <activity
+            android:name=".ui.activities.ColorThemeActivity"
+            android:exported="false"
+            android:label="@string/color_theme_title" />
+
+        <activity
             android:name=".ui.activities.AppAppearanceActivity"
             android:exported="false"
             android:label="@string/app_appearance_title" />

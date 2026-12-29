@@ -71,7 +71,7 @@ Read [`ui-theme-readiness-audit.md`](../../ui-theme-readiness-audit.md) and [`Th
 Key facts on `origin/main`:
 - The app currently locks to a single static dark base (`ThemeOverlay.Phosphor.Base`) and ignores system night mode. Supporting Light themes requires updating the base theme / overlay pipeline while keeping system night-mode decoupled.
 - Per `ui-theme-readiness-audit.md`, ~206 layouts still contain fixed-color or dimension candidates, so converted screens will recolor immediately while unconverted screens will follow as they are migrated.
-- `palette-designer.html` at the repo root documents the full 31-slot semantic color map (collapsing to ~16 independent color roles via linked groups).
+- `palette-designer.html` in this folder documents the full 31-slot semantic color map (collapsing to ~16 independent color roles via linked groups).
 
 Suggested implementation stages:
 1. **Theme engine**: Data model for `(themeId, mode)` pairs, persistence in `GlobalPreferences`, overlay/attribute wiring in `ThemeManager.applyPalette()`, and unit tests covering fallback behavior and WCAG AA contrast for all 20 built-in palettes.

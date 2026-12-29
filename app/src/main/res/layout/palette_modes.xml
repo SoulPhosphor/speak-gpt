@@ -1,0 +1,4 @@
+<org.teslasoft.assistant.ui.widgets.SegmentedPill xmlns:android="http://schemas.android.com/apk/res/android" style="@style/Widget.App.SegmentedPill">
+    <TextView style="@style/Widget.App.SegmentedPill.Option" android:text="@string/color_theme_light" />
+    <TextView style="@style/Widget.App.SegmentedPill.Option" android:text="@string/color_theme_dark" />
+</org.teslasoft.assistant.ui.widgets.SegmentedPill>

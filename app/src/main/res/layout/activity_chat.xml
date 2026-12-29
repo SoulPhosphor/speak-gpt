@@ -65,6 +65,7 @@
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/keyboard_frame"
+                android:clipChildren="false"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 

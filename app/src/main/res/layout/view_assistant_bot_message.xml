@@ -28,6 +28,7 @@
 
     <LinearLayout
         android:id="@+id/linearLayout3"
+        android:clipChildren="false"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/chat_message_speaker_inset"

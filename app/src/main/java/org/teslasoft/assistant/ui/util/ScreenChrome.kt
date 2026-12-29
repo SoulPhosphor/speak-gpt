@@ -16,7 +16,7 @@ import androidx.core.graphics.drawable.toDrawable
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
-import com.google.android.material.elevation.SurfaceColors
+import com.google.android.material.color.MaterialColors
 import org.teslasoft.assistant.R
 
 /**
@@ -37,7 +37,7 @@ object ScreenChrome {
         val windowColor = com.google.android.material.color.MaterialColors.getColor(
             activity, R.attr.appPageBackgroundColor, "ScreenChrome"
         )
-        val headerColor = SurfaceColors.SURFACE_4.getColor(activity)
+        val headerColor = MaterialColors.getColor(activity, R.attr.appSurfaceLevel4OverlayColor, "ScreenChrome")
         activity.window.setBackgroundDrawable(windowColor.toDrawable())
         if (Build.VERSION.SDK_INT <= 34) {
             @Suppress("DEPRECATION")
@@ -52,7 +52,7 @@ object ScreenChrome {
      *  screen's window (Chat Bookmarks over the chat), whose window colors
      *  belong to that screen. */
     fun applyHeader(context: Context, actionBar: View?, backButton: View?, vararg headerButtons: View?) {
-        val headerColor = SurfaceColors.SURFACE_4.getColor(context)
+        val headerColor = MaterialColors.getColor(context, R.attr.appSurfaceLevel4OverlayColor, "ScreenChrome")
         actionBar?.setBackgroundColor(headerColor)
         backButton?.backgroundTintList = ColorStateList.valueOf(headerColor)
         headerButtons.forEach { button ->
@@ -65,7 +65,7 @@ object ScreenChrome {
     /** Gives a panel that extends the header (Widget.App.ActionBar.SearchPanel)
      *  the header's own color, so the two read as one surface. */
     fun applyHeaderPanel(activity: Activity, panel: View?) {
-        panel?.setBackgroundColor(SurfaceColors.SURFACE_4.getColor(activity))
+        panel?.setBackgroundColor(MaterialColors.getColor(activity, R.attr.appSurfaceLevel4OverlayColor, "ScreenChrome"))
     }
 
     /**

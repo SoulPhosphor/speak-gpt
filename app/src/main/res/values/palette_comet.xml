@@ -1,0 +1,48 @@
+<resources>
+    <string name="palette_comet" translatable="false">Blue Comet</string>
+    <integer-array name="palette_comet_dots">
+        <item>0xFF2874CB</item>
+        <item>0xFF64C8E6</item>
+        <item>0xFFB68CEB</item>
+    </integer-array>
+
+    <style name="Palette.Comet.Light" parent="Palette.Vivid">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="colorSurface">#F8FAFD</item>
+        <item name="colorSurfaceContainerHigh">#FFFFFF</item>
+        <item name="appSurfaceLevel4OverlayColor">#EFF4FA</item>
+        <item name="appUserMessageBackgroundColor">#21589B</item>
+        <item name="appUserMessageTextColor">#FFFFFF</item>
+        <item name="appAssistantMessageBackgroundColor">#ECF3F9</item>
+        <item name="appAssistantMessageTextColor">#162A42</item>
+        <item name="colorPrimary">#205BA2</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnSurface">#182638</item>
+        <item name="colorOnSurfaceVariant">#526376</item>
+        <item name="colorOutlineVariant">#D8E3EF</item>
+        <item name="paletteEdgeStart">#438FE0</item>
+        <item name="paletteEdgeMiddle">#68CDE8</item>
+        <item name="paletteEdgeEnd">#B897E9</item>
+    </style>
+
+    <style name="Palette.Comet.Dark" parent="Palette.Vivid">
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="colorSurface">#0C1420</item>
+        <item name="colorSurfaceContainerHigh">#152333</item>
+        <item name="appSurfaceLevel4OverlayColor">#121E2D</item>
+        <item name="appUserMessageBackgroundColor">#24598C</item>
+        <item name="appUserMessageTextColor">#FFFFFF</item>
+        <item name="appAssistantMessageBackgroundColor">#1C3144</item>
+        <item name="appAssistantMessageTextColor">#EDF6FF</item>
+        <item name="colorPrimary">#9CD8FC</item>
+        <item name="colorOnPrimary">#0C2A40</item>
+        <item name="colorOnSurface">#F3F8FE</item>
+        <item name="colorOnSurfaceVariant">#ABC1D4</item>
+        <item name="colorOutlineVariant">#344A5C</item>
+        <item name="paletteEdgeStart">#438FE0</item>
+        <item name="paletteEdgeMiddle">#68CDE8</item>
+        <item name="paletteEdgeEnd">#B897E9</item>
+    </style>
+</resources>

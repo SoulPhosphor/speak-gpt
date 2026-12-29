@@ -117,7 +117,7 @@
         <item name="android:statusBarColor">@color/window_background</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:navigationBarColor">@color/window_background</item>
-        <item name="android:windowBackground">@color/window_background</item>
+        <item name="android:windowBackground">?attr/colorSurface</item>
         <item name="android:typeface">sans</item>
         <item name="android:fontFamily">?attr/appFontFamily</item>
         <item name="bottomSheetDialogTheme">@style/ThemeOverlay.App.BottomSheetDialog</item>
@@ -4631,6 +4631,8 @@
         <item name="android:textAlignment">center</item>
     </style>
     <style name="Widget.App.ModelPicker.CardInset" parent="">
+        <item name="android:clipChildren">false</item>
+        <item name="android:clipToPadding">false</item>
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:paddingHorizontal">@dimen/model_picker_gutter</item>

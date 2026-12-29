@@ -1,0 +1,48 @@
+<resources>
+    <string name="palette_lantern" translatable="false">Lantern Parade</string>
+    <integer-array name="palette_lantern_dots">
+        <item>0xFF943D9A</item>
+        <item>0xFFF17878</item>
+        <item>0xFFF7BD63</item>
+    </integer-array>
+
+    <style name="Palette.Lantern.Light" parent="Palette.Vivid">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="colorSurface">#FAF9FC</item>
+        <item name="colorSurfaceContainerHigh">#FFFFFF</item>
+        <item name="appSurfaceLevel4OverlayColor">#F3F0F7</item>
+        <item name="appUserMessageBackgroundColor">#693178</item>
+        <item name="appUserMessageTextColor">#FFFFFF</item>
+        <item name="appAssistantMessageBackgroundColor">#F1EDF5</item>
+        <item name="appAssistantMessageTextColor">#201827</item>
+        <item name="colorPrimary">#71317D</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorOnSurface">#1D1824</item>
+        <item name="colorOnSurfaceVariant">#5C5365</item>
+        <item name="colorOutlineVariant">#DCD6E3</item>
+        <item name="paletteEdgeStart">#AD62C2</item>
+        <item name="paletteEdgeMiddle">#F07483</item>
+        <item name="paletteEdgeEnd">#F5BC69</item>
+    </style>
+
+    <style name="Palette.Lantern.Dark" parent="Palette.Vivid">
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="colorSurface">#10101B</item>
+        <item name="colorSurfaceContainerHigh">#191827</item>
+        <item name="appSurfaceLevel4OverlayColor">#171523</item>
+        <item name="appUserMessageBackgroundColor">#713880</item>
+        <item name="appUserMessageTextColor">#FFFFFF</item>
+        <item name="appAssistantMessageBackgroundColor">#252136</item>
+        <item name="appAssistantMessageTextColor">#F5F0FC</item>
+        <item name="colorPrimary">#E3ADEB</item>
+        <item name="colorOnPrimary">#26102A</item>
+        <item name="colorOnSurface">#F8F5FC</item>
+        <item name="colorOnSurfaceVariant">#ADA7BE</item>
+        <item name="colorOutlineVariant">#373148</item>
+        <item name="paletteEdgeStart">#AD62C2</item>
+        <item name="paletteEdgeMiddle">#F07483</item>
+        <item name="paletteEdgeEnd">#F5BC69</item>
+    </style>
+</resources>

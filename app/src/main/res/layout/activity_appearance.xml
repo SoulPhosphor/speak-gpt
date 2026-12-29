@@ -53,13 +53,24 @@
 
             <LinearLayout android:id="@+id/row_app_appearance" style="@style/Widget.App.Row.TitleOnly">
                 <ImageView style="@style/Widget.App.Row.Icon"
-                    android:contentDescription="@null" android:src="@drawable/ic_palette"
+                    android:contentDescription="@null" android:src="@drawable/ic_cards_stack"
                     android:tint="?attr/colorPrimary" />
                 <LinearLayout style="@style/Widget.App.Row.TextColumn">
                     <TextView style="@style/Widget.App.Row.Title" android:text="@string/app_appearance_title" />
                 </LinearLayout>
                 <ImageView style="@style/Widget.App.Row.Chevron"
                     android:contentDescription="@string/app_appearance_title" />
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/row_color_theme" style="@style/Widget.App.Row.TitleOnly">
+                <ImageView style="@style/Widget.App.Row.Icon"
+                    android:contentDescription="@null" android:src="@drawable/ic_palette"
+                    android:tint="?attr/colorPrimary" />
+                <LinearLayout style="@style/Widget.App.Row.TextColumn">
+                    <TextView style="@style/Widget.App.Row.Title" android:text="@string/color_theme_title" />
+                </LinearLayout>
+                <ImageView style="@style/Widget.App.Row.Chevron"
+                    android:contentDescription="@string/color_theme_title" />
             </LinearLayout>
 
             <LinearLayout
