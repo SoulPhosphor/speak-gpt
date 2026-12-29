@@ -307,6 +307,41 @@ class ChatOpeningInstrumentedTest {
         } finally { check(settings.edit().remove(ConversationMode.MODE_KEY).commit()) }
     }
 
+    /** An export can delay a save, but the export must never mix versions. */
+    private fun verifyExportDuringWrite(sample: Sample) {
+        ChatSearchIndexManager.get(app).awaitIdleForTest()
+        val before = read(sample)
+        val after = before.map { HashMap(it) }
+        after.first()["message"] = "Changed first"
+        after.last()["message"] = "Changed last"
+        val writing = CountDownLatch(1)
+        val saveTask = java.util.concurrent.FutureTask<Unit> {
+            writing.countDown()
+            save(sample, after)
+        }
+        val captured = StorageRehearsal.measure("exportWithWriter") {
+            ChatSources.export(app) { source ->
+                val payloads = arrayListOf<String>()
+                val state = source.readHistory(sample.id, DamagedChatOperation.OPENING_A_CHAT) { row ->
+                    payloads.add(row.payloadJson)
+                    if (payloads.size == 1) {
+                        Thread(saveTask, "synthetic-save").start()
+                        check(writing.await(5, TimeUnit.SECONDS))
+                    }
+                    true
+                }
+                check(state == ChatStorageHealth.ReadState.OK)
+                payloads
+            }
+        }
+        saveTask.get(30, TimeUnit.SECONDS)
+        val parser = Gson()
+        assertEquals(before, checkNotNull(captured).map { parser.fromJson(it, HashMap::class.java) })
+        assertEquals(after, read(sample))
+        save(sample, before)
+        assertEquals(before, read(sample))
+    }
+
     private fun verifyReopen(sample: Sample) {
         val expected = read(sample)
         val key = checkNotNull(DatabaseKeys.readExisting(app, DatabaseKeys.KEY_CHATS))
@@ -379,7 +414,7 @@ class ChatOpeningInstrumentedTest {
             ChatSources.withInstalled(app) { store ->
                 store.readableDatabase.rawQuery("PRAGMA journal_mode", null).use {
                     assertTrue(it.moveToFirst())
-                    assertNotEquals("wal", it.getString(0).lowercase())
+                    assertEquals("wal", it.getString(0).lowercase())
                 }
             }
             repeat(12) { round ->
@@ -480,6 +515,7 @@ class ChatOpeningInstrumentedTest {
             select(Authority.LEGACY)
             verifyPlayground(warmup)
             select(Authority.DATABASE)
+            verifyExportDuringWrite(cases.first())
             verifyReopen(cases.first())
             assets.forEach { (file, bytes) -> assertArrayEquals(bytes, file.readBytes()) }
         } finally {

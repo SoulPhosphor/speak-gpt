@@ -71,8 +71,7 @@ object ChatSources {
                         invalidateInstalled()
                         // SQLiteOpenHelper retains the supplied array. Transfer
                         // ownership until close, also for nested borrowing.
-                        val store = ChatStore.open(context, key, ChatStore.CloseOnCorruption,
-                            writeAheadLogging = false)
+                        val store = ChatStore.open(context, key, ChatStore.CloseOnCorruption)
                         Installed(file.absolutePath, stat.st_dev, stat.st_ino, key, store)
                             .also { installed = it }
                     }
