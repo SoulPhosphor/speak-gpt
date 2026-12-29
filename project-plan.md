@@ -88,7 +88,7 @@ The long recording comparison remains unverified on a phone. Punctuation work me
 
 ### Very Large Posts and Chat Storage
 
-**C · Storage Integration** is implemented. **D · Verification and Activation** passed the original recovery checks. Activation remains on hold pending [opening performance](tests/2026-12-27-Large-Posts-and-Backup-Recovery.md#candidate-with-original-wal-settings). Keep encrypted preferences authoritative. The first client recovery issue remains separate.
+**C · Storage Integration** is implemented. **D · Activation remains disabled.** Encrypted preferences stay authoritative until a separate approved migration. Keep original files. The first client recovery issue remains separate.
 
 | Step | Work | Implementation | Verification and Remaining Work |
 | --- | --- | --- | --- |
@@ -104,11 +104,24 @@ The long recording comparison remains unverified on a phone. Punctuation work me
 | C3c | Restore Compatibility | **[Implemented](https://github.com/SoulPhosphor/speak-gpt/pull/385)** | Route restore transactions and verify replacement and rollback on both stores. |
 | C4 | Migration and Recovery | **[Implemented](https://github.com/SoulPhosphor/speak-gpt/pull/387)** | Startup, writer gating, publication and rollback verified with activation off. [Results](tests/2026-12-27-Large-Posts-and-Backup-Recovery.md#c4-migration-and-recovery--december-28-2026) |
 | C5 | Readable Export | **[Implemented](https://github.com/SoulPhosphor/speak-gpt/pull/389)** | [Viewer format](docs/readable-chat-format.md) · [Results](tests/2026-12-27-Large-Posts-and-Backup-Recovery.md#c5-readable-export--december-28-2026) |
-| D | Verification and Activation | **Verification Complete** | [Readiness report](tests/2026-12-27-Large-Posts-and-Backup-Recovery.md#d-verification-and-activation-readiness). Verify the opening target and recovery on the candidate, confirm a current phone recovery backup and obtain separate owner approval and an activation PR. |
+| D | Verification and Activation | **Original Checks Passed** | Verify the retained chat connection against the [activation checklist](#chat-storage-activation-checklist). [Original recovery results](tests/2026-12-27-Large-Posts-and-Backup-Recovery.md#d-verification-and-activation-readiness) apply to the earlier implementation. |
 | E | Open and Send Without Loading the Entire Chat | **Screen Changes Deferred** | Keep continuous scrolling and complete histories. Revisit the existing paging tools only if representative chats show a serious need. |
 | F | Limit History Reads in Search, Lists and Summaries | **Partially Implemented** | Search revision tracking is implemented. Replace remaining full history reads with smaller batches. Verify matching results. |
 | G | Load Document Text Only When Needed | **Partially Implemented** | Separate document text storage is implemented. Connect the screen and request builder so opening a chat skips unused document text. Verify included text reaches the request. |
 | H | Retire Original Storage Files | **Pending** | Require a verified recovery backup from the active database and a matching receipt before removal. Preserve damaged files and verify interrupted cleanup resumes safely. |
+
+#### Database Design Decisions
+
+Future features should reuse an existing appropriate encrypted database by default. A new database requires a documented architectural justification, a managed connection lifecycle and measured startup performance. Existing databases should remain separate unless consolidation offers a demonstrated benefit.
+
+Keep SQLCipher and WAL. Defer raw-key conversion and preserve key interpretation. Keep complete histories and continuous scrolling. Defer selective loading and new limits. Next, investigate [editable document header startup](tests/2026-12-27-Large-Posts-and-Backup-Recovery.md#100-message-comparison-with-attachments-and-editable-documents) in a separate PR after the chat connection change merges. This is independent of E and G.
+
+#### Chat Storage Activation Checklist
+
+- Compare matched cold starts, warm reopens and drawer switches against preferences. Measure latest visible text and actual typing separately. Require no repeatable material regression in representative use. The 640 ms emulator goal is advisory. Confirm responsiveness on physical hardware.
+- Verify ordinary and mixed chats, images, PDFs, artifacts and editable drafts. Keep continuous scrolling, bookmarks, search, folders, pins, sends, edits, deletions, regeneration, variants and background replies intact. Check unfinished edits, keyboard input, returning to the app and process restart.
+- Pass current Android Checks and manual storage readiness on the candidate. Verify both stores, older backups, recovery over 64 MiB, interrupted migration, locked or damaged data, low space, replacement and rollback. Compare ordered messages, IDs, numbering, relationships, settings, attachments and exports.
+- Keep database authority confined to disposable emulator tests until separately authorized. Require owner confirmation of a fresh successful recovery backup on current phone data, explicit activation approval and a separate reviewed, green activation PR. Verify postmerge checks, side-by-side Beta publication and on-device behavior. Keep original-file removal separate under H.
 
 <a name="after-activation"></a>
 
