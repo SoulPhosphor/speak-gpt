@@ -33,7 +33,9 @@
         <item name="appTitleTextColor">?attr/colorOnSurface</item>
         <item name="appDropdownTextColor">?attr/colorOnSurface</item>
         <item name="appSearchFieldTextColor">?attr/colorOnSurface</item>
-        <item name="colorOnBackground">?attr/colorOnSurface</item>
+        <!-- Material's Snackbar redirects colorOnSurface to colorOnBackground.
+             Keep the latter a concrete preset value so both resolve in that overlay. -->
+        <item name="colorOnSurface">?attr/colorOnBackground</item>
         <item name="android:textColorPrimary">?attr/colorOnSurface</item>
         <item name="colorControlNormal">?attr/colorOnSurface</item>
         <item name="android:colorControlNormal">?attr/colorOnSurface</item>
@@ -56,6 +58,9 @@
         <item name="colorSecondaryContainer">?attr/colorPrimary</item>
         <item name="colorTertiaryContainer">?attr/colorPrimary</item>
         <item name="appDropdownLabelColor">?attr/colorPrimary</item>
+        <item name="appSelectedTextColor">?attr/colorOnPrimary</item>
+        <item name="appInverseTitleTextColor">?attr/colorOnPrimary</item>
+        <item name="appInverseSubtitleTextColor">?attr/colorOnPrimary</item>
         <item name="colorOnSecondary">?attr/colorOnPrimary</item>
         <item name="colorOnTertiary">?attr/colorOnPrimary</item>
         <item name="colorOnPrimaryContainer">?attr/colorOnPrimary</item>

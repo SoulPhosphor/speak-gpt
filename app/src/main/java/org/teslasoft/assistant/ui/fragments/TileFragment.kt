@@ -124,7 +124,7 @@ class TileFragment : Fragment() {
                     if (isDarkThemeEnabled() && preferences?.getAmoledPitchBlack() == true){
                         tileIcon?.imageTintList = ContextCompat.getColorStateList(requireActivity(), R.color.accent_600)
                     } else {
-                        tileIcon?.imageTintList = ContextCompat.getColorStateList(requireActivity(), R.color.accent_900)
+                        tileIcon?.imageTintList = inactiveIconTint()
                     }
                     tileTitle?.setTextColor(com.google.android.material.color.MaterialColors.getColor(requireActivity(), R.attr.appTitleTextColor, "appTitleTextColor"))
                     tileSubtitle?.setTextColor(com.google.android.material.color.MaterialColors.getColor(requireActivity(), R.attr.appSubtleTextColor, "appSubtleTextColor"))
@@ -176,7 +176,7 @@ class TileFragment : Fragment() {
                         ContextCompat.getColorStateList(requireActivity(), R.color.accent_600)
                 } else {
                     tileIcon?.imageTintList =
-                        ContextCompat.getColorStateList(requireActivity(), R.color.accent_900)
+                        inactiveIconTint()
                 }
                 tileTitle?.setTextColor(com.google.android.material.color.MaterialColors.getColor(requireActivity(), R.attr.appTitleTextColor, "appTitleTextColor"))
                 tileSubtitle?.setTextColor(com.google.android.material.color.MaterialColors.getColor(requireActivity(), R.attr.appSubtleTextColor, "appSubtleTextColor"))
@@ -273,7 +273,7 @@ class TileFragment : Fragment() {
             if (isDarkThemeEnabled() && preferences?.getAmoledPitchBlack() == true){
                 tileIcon?.imageTintList = ContextCompat.getColorStateList(requireActivity(), R.color.accent_600)
             } else {
-                tileIcon?.imageTintList = ContextCompat.getColorStateList(requireActivity(), R.color.accent_900)
+                tileIcon?.imageTintList = inactiveIconTint()
             }
             tileTitle?.setTextColor(com.google.android.material.color.MaterialColors.getColor(requireActivity(), R.attr.appTitleTextColor, "appTitleTextColor"))
             tileSubtitle?.setTextColor(com.google.android.material.color.MaterialColors.getColor(requireActivity(), R.attr.appSubtleTextColor, "appSubtleTextColor"))
@@ -305,7 +305,7 @@ class TileFragment : Fragment() {
                         if (isDarkThemeEnabled() && preferences?.getAmoledPitchBlack() == true){
                             tileIcon?.imageTintList = ContextCompat.getColorStateList(requireActivity(), R.color.accent_600)
                         } else {
-                            tileIcon?.imageTintList = ContextCompat.getColorStateList(requireActivity(), R.color.accent_900)
+                            tileIcon?.imageTintList = inactiveIconTint()
                         }
                         tileTitle?.setTextColor(com.google.android.material.color.MaterialColors.getColor(requireActivity(), R.attr.appTitleTextColor, "appTitleTextColor"))
                         tileSubtitle?.setTextColor(com.google.android.material.color.MaterialColors.getColor(requireActivity(), R.attr.appSubtleTextColor, "appSubtleTextColor"))
@@ -371,6 +371,12 @@ class TileFragment : Fragment() {
     /** The normal look comes from tile_settings_active's XML. */
     private fun getEnabledDrawable(drawable: Drawable) : Drawable =
         legacyAmoledTint(drawable, R.color.accent_600)
+
+    private fun inactiveIconTint() = android.content.res.ColorStateList.valueOf(
+        com.google.android.material.color.MaterialColors.getColor(
+            requireActivity(), androidx.appcompat.R.attr.colorPrimary, "Quick settings icon"
+        )
+    )
 
     /** tile_disabled's XML already carries its color. */
     private fun getDisDrawable(drawable: Drawable) : Drawable = drawable

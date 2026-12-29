@@ -13,12 +13,14 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.ConscryptMode
 import org.teslasoft.assistant.R
 import org.teslasoft.assistant.theme.PaletteChoice
 import org.teslasoft.assistant.theme.PaletteEdge
 import org.teslasoft.assistant.theme.Palettes
 
 @RunWith(RobolectricTestRunner::class)
+@ConscryptMode(ConscryptMode.Mode.OFF)
 @Config(manifest = Config.NONE, application = Application::class, sdk = [35])
 class ColorThemeTest {
     private val base get() = ContextThemeWrapper(RuntimeEnvironment.getApplication(), R.style.UI_Material)
@@ -34,6 +36,9 @@ class ColorThemeTest {
             fun color(role: Int) = MaterialColors.getColor(ctx, role, "Palette")
             assertEquals(3, ctx.resources.getIntArray(preset.dots).size)
             for ((text, fill) in listOf(
+                R.attr.appSelectedTextColor to R.attr.appSelectedBackgroundColor,
+                R.attr.appInverseTitleTextColor to R.attr.appSelectedBackgroundColor,
+                R.attr.appInverseSubtitleTextColor to R.attr.appSelectedBackgroundColor,
                 R.attr.appTextColor to R.attr.appPageBackgroundColor,
                 R.attr.appSubtleTextColor to R.attr.appInputBackgroundColor,
                 R.attr.appAssistantMessageTextColor to R.attr.appAssistantMessageBackgroundColor,

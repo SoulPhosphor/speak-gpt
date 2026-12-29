@@ -18,7 +18,7 @@
         <item name="appAssistantMessageTextColor">#122826</item>
         <item name="colorPrimary">#126C69</item>
         <item name="colorOnPrimary">#FFFFFF</item>
-        <item name="colorOnSurface">#142523</item>
+        <item name="colorOnBackground">#142523</item>
         <item name="colorOnSurfaceVariant">#526562</item>
         <item name="colorOutlineVariant">#D7E4E1</item>
         <item name="paletteEdgeStart">#39C8BB</item>
@@ -38,7 +38,7 @@
         <item name="appAssistantMessageTextColor">#ECFAF7</item>
         <item name="colorPrimary">#79DDD0</item>
         <item name="colorOnPrimary">#092925</item>
-        <item name="colorOnSurface">#F1FAF8</item>
+        <item name="colorOnBackground">#F1FAF8</item>
         <item name="colorOnSurfaceVariant">#A5BCB8</item>
         <item name="colorOutlineVariant">#304449</item>
         <item name="paletteEdgeStart">#39C8BB</item>
