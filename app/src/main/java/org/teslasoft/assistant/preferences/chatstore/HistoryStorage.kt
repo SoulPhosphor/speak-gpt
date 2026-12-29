@@ -107,16 +107,16 @@ internal object HistoryStorage {
         fun empty(state: ReadState) = ChatPreferences.ChatHistoryResult(state, arrayListOf())
         return try {
             ChatSources.withInstalled(context) { store ->
-                var row = store.getChat(id) ?: return@withInstalled empty(ReadState.MISSING)
+                var row = store.historyState(id) ?: return@withInstalled empty(ReadState.MISSING)
                 if (!row.readable) {
-                    val state = importRecovered(context, store, row)
+                    val state = importRecovered(context, store, checkNotNull(store.getChat(id)))
                     if (!ChatStorageHealth.isAuthoritative(state)) {
                         if (state == ReadState.CORRUPT)
                             DamagedChatLog.record(context, id, operation, DamagedChatCause.CONTENTS_DAMAGED)
                         return@withInstalled empty(state)
                     }
                     ChatStorageHealth.clearReadFailure(context, "chat_$id")
-                    row = checkNotNull(store.getChat(id))
+                    row = checkNotNull(store.historyState(id))
                     check(row.readable)
                 }
                 val messages = arrayListOf<HashMap<String, Any>>()

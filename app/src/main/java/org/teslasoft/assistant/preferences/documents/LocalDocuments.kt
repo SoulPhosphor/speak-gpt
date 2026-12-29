@@ -1,7 +1,11 @@
 package org.teslasoft.assistant.preferences.documents
 
 import android.content.Context
-import org.teslasoft.assistant.preferences.chatstore.*
+import android.system.Os
+import java.security.MessageDigest
+import org.teslasoft.assistant.preferences.chatstore.ChatListStorage
+import org.teslasoft.assistant.preferences.chatstore.ChatStorageAuthority
+import org.teslasoft.assistant.preferences.chatstore.HistoryStorage
 import org.teslasoft.assistant.conversation.ConversationMode
 import org.teslasoft.assistant.conversation.NewConversationCoordinator
 import org.teslasoft.assistant.conversation.PendingConversationState
@@ -46,6 +50,65 @@ internal object LocalDocuments {
             context, DatabaseKeys.KEY_DOCUMENTS, context.getDatabasePath(FILE).exists()
         ))
         return EditableDocumentStore(context, key, FILE)
+    }
+
+    // Only the inactive database path retains a header connection. The editor,
+    // backups and deletion continue to own and close their own handles. Never
+    // cache the summaries, permissions or owner across calls.
+    private class HeaderConnection(
+        val path: String, val device: Long, val inode: Long,
+        val key: ByteArray, val store: EditableDocumentStore
+    )
+    private var header: HeaderConnection? = null
+
+    @Synchronized
+    internal fun closeHeader() {
+        val old = header ?: return
+        header = null
+        try { old.store.close() } finally { old.key.fill(0) }
+    }
+
+    @Synchronized
+    fun headerForChat(context: Context, chatId: String): List<DocumentSummary> {
+        if (ChatStorageAuthority.current(context) != ChatStorageAuthority.Authority.DATABASE) {
+            closeHeader()
+            return withChat(context, chatId) { db, owner -> db.list(owner) }.orEmpty()
+        }
+        try {
+            val chats = ChatPreferences.getChatPreferences()
+            val owner = chats.documentOwner(context, chatId, false) ?: return emptyList()
+            val file = context.getDatabasePath(FILE)
+            if (!file.isFile || file.length() == 0L) {
+                // First creation and staging still use the normal key/restore path.
+                closeHeader()
+                return open(context).use { db ->
+                    hydrate(context, db, owner)
+                    val items = db.list(owner)
+                    if (chats.documentOwner(context, chatId, false) == owner) items else emptyList()
+                }
+            }
+            val stat = Os.stat(file.path)
+            val key = checkNotNull(DatabaseKeys.readExisting(context, DatabaseKeys.KEY_DOCUMENTS))
+            val db = try {
+                check(key.isNotEmpty())
+                val old = header
+                if (old != null && old.path == file.absolutePath && old.device == stat.st_dev &&
+                    old.inode == stat.st_ino && MessageDigest.isEqual(old.key, key)) {
+                    old.store
+                } else {
+                    closeHeader()
+                    EditableDocumentStore(context, key, FILE).also {
+                        header = HeaderConnection(file.absolutePath, stat.st_dev, stat.st_ino, key, it)
+                    }
+                }
+            } finally { if (header?.key !== key) key.fill(0) }
+            hydrate(context, db, owner)
+            val items = db.list(owner)
+            return if (chats.documentOwner(context, chatId, false) == owner) items else emptyList()
+        } catch (failure: Throwable) {
+            closeHeader()
+            throw failure
+        }
     }
 
     @Synchronized

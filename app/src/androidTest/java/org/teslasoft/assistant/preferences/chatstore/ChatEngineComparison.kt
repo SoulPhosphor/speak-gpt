@@ -16,8 +16,9 @@ import org.teslasoft.assistant.preferences.chatsearch.SearchableMessageProjectio
 /** Offline, synthetic files only. No authority, migration, real chat IDs or app keys. */
 internal class ChatEngineComparison(private val app: Context) {
     private val gson = Gson()
+    private val adapter = gson.getAdapter(HashMap::class.java)
     private val type = TypeToken.getParameterized(ArrayList::class.java, HashMap::class.java).type
-    private val key = UUID.randomUUID().toString().toByteArray()
+    private val key = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }
     private val prefix = "bench-${UUID.randomUUID()}"
     private val engines = listOf("prefs", "android", "plain", "cipher")
     private val select = "SELECT row_id,payload_json FROM messages WHERE chat_id='fixture' ORDER BY seq"
@@ -128,7 +129,28 @@ internal class ChatEngineComparison(private val app: Context) {
                 for (round in -1..7) {
                     val tag = "$label $round"
                     measure("$tag common encode") { gson.toJson(base) }.also { check(it == initial) }
-                    measure("$tag common fingerprint") { SearchableMessageProjection.projectionFingerprint(base) }
+                    // The fixture has unique valid IDs, no hidden rows and alternating roles.
+                    // Reproduce the previous projection on those inputs, including both UUID passes.
+                    fun previous(): String {
+                        val ids = base.mapNotNull { row -> row.getValue("message_id").toString().takeIf {
+                            UUID.fromString(it).toString().equals(it, ignoreCase = true)
+                        } }.groupingBy { it }.eachCount()
+                        val projected = base.mapIndexed { i, row ->
+                            val role = if (row["isBot"] == true) "assistant" else "user"
+                            val id = row.getValue("message_id").toString().takeIf {
+                                UUID.fromString(it).toString().equals(it, ignoreCase = true) && ids[it] == 1
+                            }
+                            val text = row.getValue("message").toString()
+                            SearchableMessageProjection.Projected(i, role, text, id, null,
+                                SearchableMessageProjection.fingerprint("$role\u001f$text"))
+                        }
+                        return SearchableMessageProjection.fingerprint(projected.joinToString("\u001e") {
+                            "${it.ordinal}\u001f${it.role}\u001f${it.messageId.orEmpty()}\u001f${it.fingerprint}"
+                        })
+                    }
+                    fun old() = measure("$tag common previous") { previous() }
+                    fun current() = measure("$tag common fingerprint") { SearchableMessageProjection.projectionFingerprint(base) }
+                    check(if (round % 2 == 0) old() == current() else current() == old())
                     for (slot in engines.indices) {
                         val engine = engines[(slot + round + 4) % 4]
                         val trial = "$tag $engine"
@@ -159,7 +181,20 @@ internal class ChatEngineComparison(private val app: Context) {
                                 db.query(select).use { c -> buildList { while (c.moveToNext()) add(c.getString(1)) } }
                             }
                             check(raw == payloads.subList(0, count))
-                            check(measure("$trial warm") { read() } == base)
+                            fun adapted() = db.query(select).use { c ->
+                                buildList {
+                                    while (c.moveToNext()) {
+                                        val reader = gson.newJsonReader(c.getString(1).reader())
+                                        reader.strictness = com.google.gson.Strictness.LENIENT
+                                        add(checkNotNull(adapter.read(reader)))
+                                        reader.strictness = com.google.gson.Strictness.LEGACY_STRICT
+                                        check(reader.peek() == com.google.gson.stream.JsonToken.END_DOCUMENT)
+                                    }
+                                }
+                            }
+                            fun baseline() = check(measure("$trial warm") { read() } == base)
+                            fun candidate() = check(measure("$trial adapter") { adapted() } == base)
+                            if (round % 2 == 0) { baseline(); candidate() } else { candidate(); baseline() }
                             measure("$trial append") { db.transaction { db.execute(insert, values(count)) } }
                             check(read() == rows)
                             val update = "UPDATE messages SET payload_json=? WHERE chat_id='fixture' AND seq=?"

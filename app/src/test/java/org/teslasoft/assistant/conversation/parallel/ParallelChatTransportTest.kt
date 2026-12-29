@@ -99,6 +99,9 @@ class ParallelChatTransportTest {
         val row = ResponseGroupEdits.install(mapOf("message_id" to group.assistantMessageId, "isBot" to true), group)
         assertEquals(listOf(ref), ResponseGroupAttachments.of(row))
         assertEquals(setOf(hash), ResponseGroupAttachments.retainedHashes(listOf(row), "pdf"))
+        assertEquals(emptySet<String>() to setOf(hash), ResponseGroupAttachments.retainedMedia(listOf(row)))
+        val damaged = mapOf<String, Any>(org.teslasoft.assistant.conversation.responsegroups.ResponseGroupCodec.KEY to "{")
+        assertEquals(null, ResponseGroupAttachments.retainedMedia(listOf(row, damaged)))
         try { ParallelChatSnapshot.body(request.copy(attachmentBytes = mapOf(part.partId to "changed".toByteArray()))); fail("Changed PDF must be refused") }
         catch (_: IllegalArgumentException) { }
     }

@@ -5,15 +5,34 @@ object ResponseGroupAttachments {
     /** Null means unknown ownership: cleanup must preserve the existing files. */
     fun retainedHashes(messages: List<Map<String, Any>>, store: String): Set<String>? {
         val result = LinkedHashSet<String>()
-        messages.forEach { row ->
-            when (val read = ResponseGroupCodec.read(row)) {
-                ResponseGroupRead.Absent -> Unit
-                is ResponseGroupRead.Valid -> read.group.input.parts.mapNotNull { it.attachment }
-                    .filter { it.store == store }.forEach { result.add(it.fileName.substringBeforeLast('.')) }
-                else -> return null
+        return if (visitRetained(messages) { kind, hash -> if (kind == store) result.add(hash) }) result else null
+    }
+
+    /** Discard both sets on an unreadable envelope, even if earlier rows were valid. */
+    fun retainedMedia(messages: List<Map<String, Any>>): Pair<Set<String>, Set<String>>? {
+        val images = HashSet<String>()
+        val pdfs = HashSet<String>()
+        val valid = visitRetained(messages) { kind, hash ->
+            when (kind) {
+                "image" -> images.add(hash)
+                "pdf" -> pdfs.add(hash)
             }
         }
-        return result
+        return if (valid) images to pdfs else null
+    }
+
+    private inline fun visitRetained(messages: List<Map<String, Any>>, add: (String, String) -> Unit): Boolean {
+        for (row in messages) {
+            when (val read = ResponseGroupCodec.read(row)) {
+                ResponseGroupRead.Absent -> Unit
+                is ResponseGroupRead.Valid -> for (part in read.group.input.parts) {
+                    val file = part.attachment ?: continue
+                    add(file.store, file.fileName.substringBeforeLast('.'))
+                }
+                else -> return false
+            }
+        }
+        return true
     }
 
     fun of(message: Map<String, Any>): List<ResponseAttachment> =
