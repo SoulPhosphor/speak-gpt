@@ -151,3 +151,20 @@ Database opening was slower in all 16 matched pairs on each run. The seven datab
 **Conversation limits.** No defensible hard cutoff emerged. At roughly 800,000 text characters, 400 long and 4,000 short messages opened similarly, while the latter cost more to read and edit. Even 40 short messages showed a delay. The earlier 20,000-message staging test establishes no interactive speed guarantee. Measure longer real-world shapes on representative hardware before setting a policy. No limit introduced.
 
 **Activation hold.** Keep Section 5 checks green on the candidate, review the opening regression, obtain owner confirmation of a successful new recovery backup on current phone data before installation, and require an explicit owner decision and separate reviewed activation PR. Confirm on device after installation. Original-file retirement requires separate work and a verified post-activation backup.
+
+#### Chat Opening Follow-Up · December 29, 2026
+
+**Performance gate missed.** [Targeted run 52504540797](https://github.com/SoulPhosphor/speak-gpt/actions/runs/52504540797) tested 042e4d5 on the disposable emulator. [Candidate f51fc1c](https://github.com/SoulPhosphor/speak-gpt/commit/f51fc1ce9f78fab85a49b461c98e9df5c3da223a) carries the same changed Kotlin files on d1f9eb3 without workflow changes. The candidate remains unmerged and needs review and recovery validation. Earlier recovery results apply to #392 only.
+
+Six warm visits per cell, alternating order, plus a final marker message. Times are medians in seconds to draw the latest message and an enabled editable composer together. Edit confirmation was programmatic. These timings exclude keyboard startup. Isolated reads were measured separately after the screen visits.
+
+| Messages × Characters | Current Storage | Database Candidate | Isolated Read ms, Current / Database |
+|---|---:|---:|---:|
+| 40 × 200 | 0.765 | 0.532 | 1 / 1 |
+| 400 × 200 | 0.794 | 0.8685 | 3 / 6 |
+| 400 × 2,000 | 0.8515 | 0.8365 | 13 / 27 |
+| 4,000 × 200 | 0.814 | 0.9445 | 37 / 54 |
+
+The candidate reuses the keyed helper under the chat lock, disables pooled WAL reads for this installed helper and closes it for physical replacement. A single ordered cursor reads inline payloads and reconstructs split messages on demand. The test checked helper identity, journal mode and exact agreement with the streaming reader. [Diagnostic run](https://github.com/SoulPhosphor/speak-gpt/actions/runs/52478865897) observed zero new helper creations across 24 measured database visits. The final comparison removed profiling overhead. Helper counts do not directly measure native key operations.
+
+The 400-short-message database visits ranged from 0.613 to 1.183 seconds. The median must beat current storage and stay below 0.640 seconds. No activation recommendation. Profile shared screen preparation, layout and first draw on matched hardware before expanding scope. SQLCipher 4.17.0 and the existing password encoding remain unchanged. Changing key interpretation could make existing encrypted stores unreadable.
