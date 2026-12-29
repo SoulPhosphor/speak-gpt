@@ -3,20 +3,14 @@ package org.teslasoft.assistant.preferences.backup
 import android.content.Context
 import android.content.Intent
 import android.graphics.Rect
-import android.os.SystemClock
 import android.os.Debug
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.view.View
+import android.view.FrameMetrics
+import org.teslasoft.assistant.preferences.chatstore.ChatStore
 import android.view.inputmethod.EditorInfo
-import com.google.gson.Gson
-import java.io.File
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicLong
-import kotlin.concurrent.thread
-import org.teslasoft.assistant.preferences.documents.LocalDocuments
-import org.teslasoft.assistant.preferences.backup.portable.ResponseGroupAttachmentBackup
-import org.teslasoft.assistant.preferences.includes.ImageImporter
-import org.teslasoft.assistant.preferences.includes.PdfAttachmentStore
 import android.widget.EditText
 import android.widget.TextView
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -26,27 +20,41 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.runner.lifecycle.ActivityLifecycleCallback
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import com.google.gson.Gson
+import java.io.File
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
+import kotlin.concurrent.thread
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.teslasoft.assistant.R
+import org.teslasoft.assistant.conversation.ConversationMode
 import org.teslasoft.assistant.preferences.ApiEndpointPreferences
 import org.teslasoft.assistant.preferences.ChatPreferences
 import org.teslasoft.assistant.preferences.ChatStorageHealth
 import org.teslasoft.assistant.preferences.MessageIdentity
 import org.teslasoft.assistant.preferences.Preferences
 import org.teslasoft.assistant.preferences.SecurePrefs
+import org.teslasoft.assistant.preferences.backup.portable.ResponseGroupAttachmentBackup
 import org.teslasoft.assistant.preferences.chatsearch.ChatSearchIndexManager
 import org.teslasoft.assistant.preferences.chatstore.ChatSources
 import org.teslasoft.assistant.preferences.chatstore.ChatStorageAuthority
 import org.teslasoft.assistant.preferences.chatstore.ChatStorageAuthority.Authority
 import org.teslasoft.assistant.preferences.damaged.DamagedChatOperation
+import org.teslasoft.assistant.preferences.documents.LocalDocuments
 import org.teslasoft.assistant.preferences.dto.ApiEndpointObject
+import org.teslasoft.assistant.preferences.includes.ImageImporter
+import org.teslasoft.assistant.preferences.includes.PdfAttachmentStore
+import org.teslasoft.assistant.preferences.memory.DatabaseKeys
 import org.teslasoft.assistant.ui.activities.ChatActivity
 
 /** Matched offline reopenings. Time the first qualifying draw even if launch() returns later. */
@@ -105,10 +113,11 @@ class ChatOpeningInstrumentedTest {
     private fun read(sample: Sample) = storage.getChatByIdResult(app, sample.id,
         DamagedChatOperation.OPENING_A_CHAT).also { assertEquals(ChatStorageHealth.ReadState.OK, it.state) }.messages
 
-    private fun visit(sample: Sample, authority: Authority, round: Int) {
-        val label = "${authority.name}_${sample.label}_$round"
+    private fun visit(sample: Sample, authority: Authority, round: Int, control: Boolean = false) {
+        val label = "${authority.name}_${if (control) "old" else sample.label}_$round"
         val intent = Intent(app, ChatActivity::class.java)
             .putExtra("chatId", sample.id).putExtra("name", sample.label)
+        intent.putExtra("benchmarkControl", control)
         val ready = CountDownLatch(1)
         var start = 0L
         var latest = -1L
@@ -118,10 +127,18 @@ class ChatOpeningInstrumentedTest {
         var responsive = -1L
         val inputDone = CountDownLatch(1)
         val peakDelay = AtomicLong()
+        val frames = mutableListOf<String>()
         val observer = ActivityLifecycleCallback { activity, stage ->
             if (stage == Stage.CREATED && activity is ChatActivity &&
                 activity.intent.getStringExtra("chatId") == sample.id) {
                 created = SystemClock.elapsedRealtime() - start
+                activity.window.addOnFrameMetricsAvailableListener({ _, frame, _ ->
+                    if (frames.size < 6) {
+                        frames.add(listOf(FrameMetrics.TOTAL_DURATION, FrameMetrics.LAYOUT_MEASURE_DURATION,
+                            FrameMetrics.DRAW_DURATION, FrameMetrics.SYNC_DURATION, FrameMetrics.COMMAND_ISSUE_DURATION,
+                            FrameMetrics.SWAP_BUFFERS_DURATION).joinToString(",") { (frame.getMetric(it)/1000000).toString() })
+                    }
+                }, Handler(Looper.getMainLooper()))
                 activity.window.decorView.viewTreeObserver.addOnDrawListener {
                     if (ready.count == 0L) return@addOnDrawListener
                     val now = SystemClock.elapsedRealtime() - start
@@ -180,44 +197,46 @@ class ChatOpeningInstrumentedTest {
                     }
                 }
                 try {
-                start = SystemClock.elapsedRealtime()
-                ActivityScenario.launch<ChatActivity>(intent).use { scene ->
-                    assertTrue("$label latest=$latest editable=$editable", ready.await(45, TimeUnit.SECONDS))
-                    assertTrue(label, inputDone.await(45, TimeUnit.SECONDS))
-                    running.set(false)
-                    val blocked = (Debug.getRuntimeStat("art.gc.blocking-gc-time")?.toLongOrNull() ?: gc) - gc
-                    var edited = 0L
-                    scene.onActivity { activity ->
-                        val composer = activity.findViewById<EditText>(R.id.message_input)
-                        val length = composer.length()
-                        composer.text.append("x")
-                        check(composer.length() == length + 1)
-                        edited = SystemClock.elapsedRealtime() - start
-                        composer.text.delete(length, length + 1)
-                        assertEquals(sample.count + 1, activity.messages.size)
+                    start = SystemClock.elapsedRealtime()
+                    ActivityScenario.launch<ChatActivity>(intent).use { scene ->
+                        assertTrue("$label latest=$latest editable=$editable", ready.await(45, TimeUnit.SECONDS))
+                        assertTrue(label, inputDone.await(45, TimeUnit.SECONDS))
+                        running.set(false)
+                        val blocked = (Debug.getRuntimeStat("art.gc.blocking-gc-time")?.toLongOrNull() ?: gc) - gc
+                        var edited = 0L
+                        scene.onActivity { activity ->
+                            StorageRehearsal.report("frames_$label " + frames.joinToString(" "))
+                            val composer = activity.findViewById<EditText>(R.id.message_input)
+                            val length = composer.length()
+                            composer.text.append("x")
+                            check(composer.length() == length + 1)
+                            edited = SystemClock.elapsedRealtime() - start
+                            composer.text.delete(length, length + 1)
+                            assertEquals(sample.count + 1, activity.messages.size)
                         StorageRehearsal.report("phases_$label " + activity.openingTimes.entries.joinToString(" ") { "${it.key}=${it.value - start}" })
-                    }
-                    StorageRehearsal.report("open_$label latest=$latest editable=$editable edited=$edited " +
-                        "created=$created committed=$committed responsive=$responsive queue=${peakDelay.get()} blockingGc=$blocked")
-                    val settleStart = SystemClock.elapsedRealtime()
-                    val cpu = android.os.Process.getElapsedCpuTime()
-                    SystemClock.sleep(250)
-                    runner.waitForIdleSync()
-                    StorageRehearsal.report("settle_$label ms=${SystemClock.elapsedRealtime() - settleStart} cpu=${android.os.Process.getElapsedCpuTime() - cpu}")
-                    if (round in 0..2) {
-                        val jump = SystemClock.elapsedRealtime()
-                        scene.onActivity {
-                            val list = it.findViewById<RecyclerView>(R.id.messages)
-                            (list.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(0, 0)
+                            assertEquals(control, activity.supportFragmentManager.findFragmentByTag("embedded-playground-${sample.id}") != null)
                         }
+                        StorageRehearsal.report("open_$label latest=$latest editable=$editable edited=$edited " +
+                            "created=$created committed=$committed responsive=$responsive queue=${peakDelay.get()} blockingGc=$blocked")
+                        val settleStart = SystemClock.elapsedRealtime()
+                        val cpu = android.os.Process.getElapsedCpuTime()
+                        SystemClock.sleep(250)
                         runner.waitForIdleSync()
-                        scene.onActivity {
-                            val list = it.findViewById<RecyclerView>(R.id.messages)
-                            assertTrue(list.findViewHolderForAdapterPosition(0)?.itemView?.getLocalVisibleRect(Rect()) == true)
+                        StorageRehearsal.report("settle_$label ms=${SystemClock.elapsedRealtime() - settleStart} cpu=${android.os.Process.getElapsedCpuTime() - cpu}")
+                        if (round in 0..2) {
+                            val jump = SystemClock.elapsedRealtime()
+                            scene.onActivity {
+                                val list = it.findViewById<RecyclerView>(R.id.messages)
+                                (list.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(0, 0)
+                            }
+                            runner.waitForIdleSync()
+                            scene.onActivity {
+                                val list = it.findViewById<RecyclerView>(R.id.messages)
+                                assertTrue(list.findViewHolderForAdapterPosition(0)?.itemView?.getLocalVisibleRect(Rect()) == true)
+                            }
+                            StorageRehearsal.report("jump_$label ms=${SystemClock.elapsedRealtime() - jump}")
                         }
-                        StorageRehearsal.report("jump_$label ms=${SystemClock.elapsedRealtime() - jump}")
                     }
-                }
                 } finally {
                     running.set(false)
                     sampler.join()
@@ -226,6 +245,101 @@ class ChatOpeningInstrumentedTest {
         } finally {
             runner.runOnMainSync { lifecycle.removeLifecycleCallback(observer) }
         }
+    }
+
+    private fun switchFromDrawer(from: Sample, to: Sample, authority: Authority, round: Int) {
+        val device = UiDevice.getInstance(runner)
+        val intent = Intent(app, ChatActivity::class.java)
+            .putExtra("chatId", from.id).putExtra("name", from.label)
+        ActivityScenario.launch<ChatActivity>(intent).use { scene ->
+            val deadline = SystemClock.elapsedRealtime() + 30_000
+            var shown = false
+            while (!shown && SystemClock.elapsedRealtime() < deadline) {
+                scene.onActivity {
+                    val list = it.findViewById<RecyclerView>(R.id.messages)
+                    shown = list?.adapter?.itemCount == from.count + 1 && list.childCount > 0
+                }
+                if (!shown) Thread.sleep(25)
+            }
+            check(shown)
+            lateinit var source: ChatActivity
+            scene.onActivity {
+                source = it
+                check(it.findViewById<View>(R.id.btn_back).performClick())
+            }
+            val target = checkNotNull(device.wait(Until.findObject(By.text(to.label)), 30_000))
+            val monitor = runner.addMonitor(ChatActivity::class.java.name, null, false)
+            try {
+                val started = SystemClock.elapsedRealtime()
+                target.click()
+                val next = checkNotNull(runner.waitForMonitorWithTimeout(monitor, 30_000)) as ChatActivity
+                try {
+                    var committed = -1L
+                    while (committed < 0 && SystemClock.elapsedRealtime() - started < 30_000) {
+                        runner.runOnMainSync {
+                            if (!source.isDestroyed || !next.hasWindowFocus() || next.isChatDrawerVisible()) return@runOnMainSync
+                            val list = next.findViewById<RecyclerView>(R.id.messages) ?: return@runOnMainSync
+                            val body = list.findViewHolderForAdapterPosition(to.count)?.itemView
+                                ?.findViewById<TextView>(R.id.message) ?: return@runOnMainSync
+                            if (!body.isShown || !body.getLocalVisibleRect(Rect()) || !body.text.contains(to.last)) return@runOnMainSync
+                            check(next.chatId == to.id)
+                            val editor = next.findViewById<EditText>(R.id.message_input)
+                            check(editor.isEnabled && editor.isShown && editor.text.isEmpty())
+                            val connection = checkNotNull(editor.onCreateInputConnection(EditorInfo()))
+                            check(connection.commitText("x", 1) && editor.text.toString() == "x")
+                            committed = SystemClock.elapsedRealtime() - started
+                            editor.text.clear()
+                            connection.closeConnection()
+                        }
+                        if (committed < 0) Thread.sleep(16)
+                    }
+                    check(committed >= 0)
+                    StorageRehearsal.report("switch_${authority.name}_${to.label}_$round ms=$committed")
+                } finally {
+                    runner.runOnMainSync { next.finish() }
+                    runner.waitForIdleSync()
+                }
+            } finally { runner.removeMonitor(monitor) }
+        }
+    }
+
+    private fun verifyPlayground(sample: Sample) {
+        val settings = SecurePrefs.get(app, "settings.${sample.id}")
+        check(settings.edit().putString(ConversationMode.MODE_KEY, ConversationMode.PLAYGROUND.storedValue).commit())
+        try {
+            val intent = Intent(app, ChatActivity::class.java)
+                .putExtra("chatId", sample.id).putExtra("name", sample.label)
+            ActivityScenario.launch<ChatActivity>(intent).use { scene ->
+                val device = UiDevice.getInstance(runner)
+                check(device.wait(Until.hasObject(By.res(app.packageName, "editTextIn")), 30_000))
+                scene.onActivity {
+                    check(it.findViewById<View>(R.id.playground_panel).isShown)
+                    check(!it.findViewById<View>(R.id.messages).isShown)
+                }
+            }
+        } finally { check(settings.edit().remove(ConversationMode.MODE_KEY).commit()) }
+    }
+
+    private fun verifyReopen(sample: Sample) {
+        val expected = read(sample)
+        val key = checkNotNull(DatabaseKeys.readExisting(app, DatabaseKeys.KEY_CHATS))
+        try {
+            for (missing in listOf(true, false)) {
+                val retained = ChatSources.withInstalled(app) { it.readableDatabase }
+                try {
+                    if (missing) check(DatabaseKeys.clearExisting(app, DatabaseKeys.KEY_CHATS))
+                    else check(DatabaseKeys.replaceExisting(app, DatabaseKeys.KEY_CHATS,
+                        key.copyOf().also { it[0] = (it[0].toInt() xor 1).toByte() }))
+                    val result = storage.getChatByIdResult(app, sample.id, DamagedChatOperation.OPENING_A_CHAT)
+                    check(result.state == ChatStorageHealth.ReadState.FAILED && result.messages.isEmpty())
+                    check(!retained.isOpen)
+                } finally { check(DatabaseKeys.replaceExisting(app, DatabaseKeys.KEY_CHATS, key)) }
+                assertEquals(expected, read(sample))
+            }
+        } finally { key.fill(0) }
+        ChatSources.invalidateInstalled()
+        ChatStorageAuthority.forgetCachedForTest()
+        assertEquals(expected, read(sample))
     }
 
     private fun select(authority: Authority) {
@@ -281,13 +395,21 @@ class ChatOpeningInstrumentedTest {
                     assertNotEquals("wal", it.getString(0).lowercase())
                 }
             }
-            repeat(6) { round ->
-                val order = if (round % 2 == 0) cases else cases.reversed()
+            repeat(12) { round ->
+                val order = when {
+                    round >= 6 -> listOf(cases[1])
+                    round % 2 == 0 -> cases
+                    else -> cases.reversed()
+                }
                 order.forEach { sample ->
                     val pair = if ((round + cases.indexOf(sample)) % 2 == 0) both else both.reversed()
                     for (store in pair) {
                         select(store)
+                        val paired = round >= 6
+                        val first = (round + store.ordinal) % 2 == 0
+                        if (paired && first) visit(sample, store, round, control = true)
                         visit(sample, store, round)
+                        if (paired && !first) visit(sample, store, round, control = true)
                         if (store == Authority.DATABASE) {
                             assertSame("Repeated opening replaced the keyed helper",
                                 installed, ChatSources.withInstalled(app) { it })
@@ -316,48 +438,94 @@ class ChatOpeningInstrumentedTest {
             save(sample, mixed.dropLast(2))
             // Time storage separately, after the matched UI measurements. Exercise the
             // persistence part of sending and editing, without contacting a provider.
-            for (store in both) {
-                select(store)
-                for (sample in cases) {
-                    val label = "${store.name}_${sample.label}"
-                    ChatSearchIndexManager.get(app).awaitIdleForTest()
-                    val history = StorageRehearsal.measure("read_$label") { read(sample) }
-                    // Isolate opening SQLCipher from reconstructing rows. Borrow the
-                    // existing handle only inside this synchronous diagnostic read.
-                    if (store == Authority.DATABASE) {
-                        ChatSources.withInstalled(app) { db ->
-                            checkNotNull(db.storeId())
-                            val opened = StorageRehearsal.measure("already_open_$label") { read(sample) }
-                            check(history == opened)
-                            val newest = StorageRehearsal.measure("newest32_$label") { db.readBefore(sample.id, null, 32) }
-                            val older = StorageRehearsal.measure("older32_$label") { db.readBefore(sample.id, newest.first().seq, 32) }
-                            assertEquals(history.takeLast(64), (older + newest).map { Gson().fromJson(it.payloadJson, HashMap::class.java) })
-                            var rowsRead = 0
-                            StorageRehearsal.measure("cursor_$label") { db.visitPayloads(sample.id) { rowsRead++ } }
-                            check(rowsRead == history.size)
+            repeat(4) { round ->
+                for (sample in if (round % 2 == 0) cases else cases.reversed()) {
+                    for (store in if ((round + cases.indexOf(sample)) % 2 == 0) both else both.reversed()) {
+                        select(store)
+                        val label = "${store.name}_${sample.label}_$round"
+                        val history = StorageRehearsal.measure("read_$label") { read(sample) }
+                        // Isolate opening SQLCipher from reconstructing rows. Borrow the
+                        // existing handle only inside this synchronous diagnostic read.
+                        if (store == Authority.DATABASE) {
+                            ChatSources.withInstalled(app) { db ->
+                                checkNotNull(db.storeId())
+                                val opened = StorageRehearsal.measure("already_open_$label") { read(sample) }
+                                check(history == opened)
+                                val newest = StorageRehearsal.measure("newest32_$label") { db.readBefore(sample.id, null, 32) }
+                                val older = StorageRehearsal.measure("older32_$label") { db.readBefore(sample.id, newest.first().seq, 32) }
+                                val parser = Gson()
+                                assertEquals(history.takeLast(64), (older + newest).map { parser.fromJson(it.payloadJson, HashMap::class.java) })
+                                var rowsRead = 0
+                                StorageRehearsal.measure("cursor_$label") { db.visitPayloads(sample.id) { rowsRead++ } }
+                                check(rowsRead == history.size)
+                            }
                         }
+                        assertEquals(sample.count + 1, history.size)
+                        assertEquals(sample.last, history.last()["message"])
+                        fun firstRow() = ChatSources.withInstalled(app) { db ->
+                            db.readableDatabase.rawQuery("SELECT row_id FROM messages WHERE chat_id = ? ORDER BY seq LIMIT 1",
+                                arrayOf(sample.id)).use { check(it.moveToFirst()); it.getLong(0) }
+                        }
+                        val original = if (store == Authority.DATABASE) firstRow() else null
+                        val before = history.toList()
+                        history.add(hashMapOf<String, Any>("message" to "Offline", "isBot" to false,
+                            MessageIdentity.KEY to UUID.randomUUID().toString()))
+                        ChatSearchIndexManager.get(app).awaitIdleForTest()
+                        StorageRehearsal.measure("append_$label") { save(sample, history) }
+                        assertEquals("Offline", read(sample).last()["message"])
+                        history.last()["message"] = "Edited"
+                        ChatSearchIndexManager.get(app).awaitIdleForTest()
+                        StorageRehearsal.measure("edit_$label") { save(sample, history) }
+                        assertEquals("Edited", read(sample).last()["message"])
+                        if (original != null) check(original == firstRow()) { "Unchanged message was rewritten: $label" }
+                        val changed = read(sample)
+                        changed[changed.size / 2]["message"] = "Edited middle"
+                        ChatSearchIndexManager.get(app).awaitIdleForTest()
+                        StorageRehearsal.measure("middle_$label") { save(sample, changed) }
+                        assertEquals(changed, read(sample))
+                        save(sample, before)
+                        assertEquals(before, read(sample))
                     }
-                    assertEquals(sample.count + 1, history.size)
-                    assertEquals(sample.last, history.last()["message"])
-                    fun firstRow() = ChatSources.withInstalled(app) { db ->
-                        db.readableDatabase.rawQuery("SELECT row_id FROM messages WHERE chat_id = ? ORDER BY seq LIMIT 1",
-                            arrayOf(sample.id)).use { check(it.moveToFirst()); it.getLong(0) }
-                    }
-                    val original = if (store == Authority.DATABASE) firstRow() else null
-                    history.add(hashMapOf<String, Any>("message" to "Offline", "isBot" to false,
-                        MessageIdentity.KEY to UUID.randomUUID().toString()))
-                    StorageRehearsal.measure("append_$label") { save(sample, history) }
-                    assertEquals("Offline", read(sample).last()["message"])
-                    history.last()["message"] = "Edited"
-                    StorageRehearsal.measure("edit_$label") { save(sample, history) }
-                    assertEquals("Edited", read(sample).last()["message"])
-                    if (original != null) check(original == firstRow()) { "Unchanged message was rewritten: $label" }
-                    val changed = read(sample)
-                    changed[changed.size / 2]["message"] = "Edited middle"
-                    StorageRehearsal.measure("middle_$label") { save(sample, changed) }
-                    assertEquals(changed, read(sample))
                 }
             }
+            select(Authority.DATABASE)
+            repeat(6) { round ->
+                for (primary in if (round % 2 == 0) listOf(true,false) else listOf(false,true)) {
+                    StorageRehearsal.measure("doc_${primary}_mixed_$round") {
+                        check(LocalDocuments.withChat(app, mixedCase.id) { db, key ->
+                            if (primary) db.atomic { db.list(key) } else db.list(key)
+                        }?.size == 1)
+                    }
+                }
+            }
+            ChatSearchIndexManager.get(app).awaitIdleForTest()
+            ChatSources.invalidateInstalled()
+            synchronized(ChatPreferences.CHAT_LIST_LOCK) {
+                repeat(4) { round ->
+                    for (wal in if (round % 2 == 0) listOf(true,false) else listOf(false,true)) {
+                        val key = checkNotNull(DatabaseKeys.readExisting(app, DatabaseKeys.KEY_CHATS))
+                        try {
+                            ChatStore.open(app, key, ChatStore.CloseOnCorruption, writeAheadLogging = wal).use { db ->
+                                StorageRehearsal.measure("key_${wal}_400x200_$round") { check(db.writableDatabase.isOpen) }
+                                StorageRehearsal.measure("initial_${wal}_400x200_$round") { checkNotNull(db.storeId()) }
+                                StorageRehearsal.measure("next_${wal}_400x200_$round") { checkNotNull(db.storeId()) }
+                            }
+                        } finally { key.fill(0) }
+                    }
+                }
+            }
+            verifyReopen(cases.first())
+            repeat(4) { round ->
+                for (store in if (round % 2 == 0) both else both.reversed()) {
+                    select(store)
+                    switchFromDrawer(cases[0], cases[1], store, round)
+                }
+            }
+            select(Authority.LEGACY)
+            verifyPlayground(warmup)
+            select(Authority.DATABASE)
+            verifyReopen(cases.first())
+            assets.forEach { (file, bytes) -> assertArrayEquals(bytes, file.readBytes()) }
         } finally {
             ChatSources.invalidateInstalled()
             ChatStorageAuthority.clearForTest(app)

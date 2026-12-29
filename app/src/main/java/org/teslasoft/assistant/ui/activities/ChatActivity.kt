@@ -3331,8 +3331,10 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             healthBannerDismissed = true
             healthBanner?.visibility = View.GONE
         }
+        stamp("modeStart")
         initializeConversationModeUi()
 
+        stamp("modeEnd")
         val radius = resources.getDimension(R.dimen.chat_action_menu_blur_radius)
         val decorView = window.decorView
         val rootView = decorView.findViewById<ViewGroup>(android.R.id.content)
@@ -6552,7 +6554,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         playgroundPanel = findViewById(R.id.playground_panel)
 
         val tag = "embedded-playground-$chatId"
-        if (supportFragmentManager.findFragmentByTag(tag) == null) {
+        if ((intent.getBooleanExtra("benchmarkControl", false) || conversationMode == ConversationMode.PLAYGROUND) && supportFragmentManager.findFragmentByTag(tag) == null) {
             supportFragmentManager.beginTransaction()
                 .add(
                     R.id.playground_panel,

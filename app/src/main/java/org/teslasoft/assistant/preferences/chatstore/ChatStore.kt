@@ -237,6 +237,15 @@ class ChatStore private constructor(
         "SELECT $CHAT_COLUMNS FROM chats WHERE readable = 0 AND list_order != -1", null
     ).use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.toChat()) } }
 
+    /** Navigation and document ownership need only the list, never chat settings. */
+    internal fun visitListRows(action: (String, String) -> Unit) {
+        readableDatabase.rawQuery(
+            "SELECT chat_id, list_row_json FROM chats WHERE list_order != -1 ORDER BY list_order, chat_id", null
+        ).use { c ->
+            while (c.moveToNext()) action(c.getString(0), c.getString(1))
+        }
+    }
+
     fun listChats(): List<StoredChat> =
         readableDatabase.rawQuery(
             "SELECT $CHAT_COLUMNS FROM chats WHERE list_order != -1 ORDER BY list_order, chat_id", null
@@ -590,6 +599,9 @@ class ChatStore private constructor(
         val db = writableDatabase
         check(db.inTransaction())
         val unchanged = BooleanArray(size)
+        db.rawQuery("SELECT seq FROM messages WHERE chat_id = ? ORDER BY seq LIMIT 1", arrayOf(chatId)).use {
+            check(!it.moveToFirst() || it.getLong(0) >= 0)
+        }
         db.rawQuery("SELECT $MESSAGE_COLUMNS FROM messages WHERE chat_id = ? AND seq >= 0 AND seq < ? ORDER BY seq",
             arrayOf(chatId, size.toString())).use { cursor ->
             while (cursor.moveToNext()) {
@@ -600,7 +612,6 @@ class ChatStore private constructor(
             }
         }
         db.delete("messages", "chat_id = ? AND seq >= ?", arrayOf(chatId, size.toString()))
-        db.delete("messages", "chat_id = ? AND seq < 0", arrayOf(chatId))
         for (index in unchanged.indices) {
             if (unchanged[index]) continue
             db.delete("messages", "chat_id = ? AND seq = ?", arrayOf(chatId, index.toString()))

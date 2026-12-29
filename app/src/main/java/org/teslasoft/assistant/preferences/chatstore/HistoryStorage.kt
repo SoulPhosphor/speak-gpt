@@ -56,18 +56,23 @@ internal object HistoryStorage {
     @Suppress("UNCHECKED_CAST")
     fun list(context: Context, preview: Boolean): ChatPreferences.ChatListResult = try {
         ChatSources.withInstalled(context) { store ->
-            val rows = store.listChats().mapTo(arrayListOf<HashMap<String, String>>()) { row ->
-                val map = gson.fromJson(row.listRowJson, HashMap::class.java) as HashMap<String, String>
-                check(ChatPreferences.storedChatId(map) == row.chatId)
-                if (preview) {
+            val rows = arrayListOf<HashMap<String, String>>()
+            fun decode(id: String, json: String): HashMap<String, String> {
+                val map = gson.fromJson(json, HashMap::class.java) as HashMap<String, String>
+                check(ChatPreferences.storedChatId(map) == id)
+                rows.add(map)
+                return map
+            }
+            if (preview) {
+                for (row in store.listChats()) {
+                    val map = decode(row.chatId, row.listRowJson)
                     if (!row.readable) importRecovered(context, store, row)
                     val first = store.messageAt(row.chatId, 0)
                     map["first_message"] = if (first == null) "No messages yet."
                         else gson.fromJson(first.payloadJson, HashMap::class.java)?.get("message").toString()
                     map["no_good_reply"] = (store.getMeta("failedReplies.${row.chatId}") == "1").toString()
                 }
-                map
-            }
+            } else store.visitListRows { id, json -> decode(id, json) }
             ChatPreferences.ChatListResult(ChatStorageHealth.readStateFor(false, false, false,
                 rows.isNotEmpty() || store.listSaved(), rows.isNotEmpty()), rows)
         }

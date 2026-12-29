@@ -34,7 +34,7 @@ object ChatSources {
     class Authoritative(val source: ChatSource, val receiptSource: RecoveryBackupReceipt.Source)
 
     private class Installed(val path: String, val device: Long, val inode: Long,
-                            val key: ByteArray, val fingerprint: ByteArray, val store: ChatStore)
+                            val key: ByteArray, val store: ChatStore)
 
     // All access is protected by CHAT_LIST_LOCK. Nested reads share the
     // operation's handle; recovery visits never leave a retained handle.
@@ -45,46 +45,45 @@ object ChatSources {
         check(borrowed == null)
         val old = installed ?: return@synchronized
         installed = null
-        try { old.store.close() } finally { old.key.fill(0); old.fingerprint.fill(0) }
+        try { old.store.close() } finally { old.key.fill(0) }
     }
 
     internal fun <T> withInstalled(context: Context, operation: (ChatStore) -> T): T =
         synchronized(ChatPreferences.CHAT_LIST_LOCK) {
             check(ChatStorageAuthority.current(context) == ChatStorageAuthority.Authority.DATABASE)
             borrowed?.let { return@synchronized operation(it) }
-            check(!DirectDatabaseRestoreCoordinator.hasPending(context))
-            val file = context.getDatabasePath(ChatStore.DATABASE_NAME)
-            val retain = !DirectDatabaseRestoreCoordinator.allowsRecoveryOpen(BackupType.CHATS)
             try {
+                check(!DirectDatabaseRestoreCoordinator.hasPending(context))
+                check(!DirectDatabaseRestoreCoordinator.blocksStore(context, BackupType.CHATS))
+                val file = context.getDatabasePath(ChatStore.DATABASE_NAME)
                 check(file.isFile && file.length() > 0)
                 val stat = Os.stat(file.path)
+                val retain = !DirectDatabaseRestoreCoordinator.allowsRecoveryOpen(BackupType.CHATS)
                 val key = checkNotNull(DatabaseKeys.readExisting(context, DatabaseKeys.KEY_CHATS))
-                try {
-                    val fingerprint = MessageDigest.getInstance("SHA-256").digest(key)
+                val handle = try {
+                    check(key.isNotEmpty())
                     val old = installed
-                    if (!retain || old == null || old.path != file.absolutePath || old.device != stat.st_dev ||
-                        old.inode != stat.st_ino || !old.fingerprint.contentEquals(fingerprint)) {
+                    if (retain && old != null && old.path == file.absolutePath &&
+                        old.device == stat.st_dev && old.inode == stat.st_ino &&
+                        MessageDigest.isEqual(old.key, key)) {
+                        old
+                    } else {
                         invalidateInstalled()
+                        // SQLiteOpenHelper retains the supplied array. Transfer
+                        // ownership until close, also for nested borrowing.
+                        val store = ChatStore.open(context, key, ChatStore.CloseOnCorruption,
+                            writeAheadLogging = false)
+                        Installed(file.absolutePath, stat.st_dev, stat.st_ino, key, store)
+                            .also { installed = it }
                     }
-                    val handle = installed ?: run {
-                        val ownedKey = key.copyOf()
-                        try {
-                            val store = ChatStore.open(context, ownedKey, ChatStore.CloseOnCorruption,
-                                writeAheadLogging = false)
-                            Installed(file.absolutePath, stat.st_dev, stat.st_ino, ownedKey, fingerprint, store)
-                                .also { installed = it }
-                        } catch (failure: Throwable) {
-                            ownedKey.fill(0)
-                            throw failure
-                        }
-                    }
-                    if (handle.fingerprint !== fingerprint) fingerprint.fill(0)
-                    borrowed = handle.store
-                    try { operation(handle.store) } finally {
-                        borrowed = null
-                        if (!retain) invalidateInstalled()
-                    }
-                } finally { key.fill(0) }
+                } finally {
+                    if (installed?.key !== key) key.fill(0)
+                }
+                borrowed = handle.store
+                try { operation(handle.store) } finally {
+                    borrowed = null
+                    if (!retain) invalidateInstalled()
+                }
             } catch (failure: Throwable) {
                 invalidateInstalled()
                 throw failure

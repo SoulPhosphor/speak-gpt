@@ -211,7 +211,7 @@ internal class ChatDocuments(private val screen: ChatActivity) {
     // Read only the header metadata on the chat startup worker, before the first frame.
     fun loadHeader(chat: String): List<DocumentSummary> {
         if (chat.isBlank()) return emptyList()
-        return try { LocalDocuments.withChat(screen, chat) { db, owner -> db.list(owner) }.orEmpty() }
+        return try { LocalDocuments.withChat(screen, chat) { db, owner -> db.atomic { db.list(owner) } }.orEmpty() }
         catch (error: Exception) {
             logDocumentFailure(screen, "load header", error)
             emptyList()
