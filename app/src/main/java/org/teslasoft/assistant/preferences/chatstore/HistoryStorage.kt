@@ -102,7 +102,7 @@ internal object HistoryStorage {
         fun empty(state: ReadState) = ChatPreferences.ChatHistoryResult(state, arrayListOf())
         return try {
             ChatSources.withInstalled(context) { store ->
-                val row = store.getChat(id) ?: return@withInstalled empty(ReadState.MISSING)
+                var row = store.getChat(id) ?: return@withInstalled empty(ReadState.MISSING)
                 if (!row.readable) {
                     val state = importRecovered(context, store, row)
                     if (!ChatStorageHealth.isAuthoritative(state)) {
@@ -111,16 +111,22 @@ internal object HistoryStorage {
                         return@withInstalled empty(state)
                     }
                     ChatStorageHealth.clearReadFailure(context, "chat_$id")
+                    row = checkNotNull(store.getChat(id))
+                    check(row.readable)
                 }
                 val messages = arrayListOf<HashMap<String, Any>>()
-                val state = DatabaseChatSource(store, LegacyChatSource(context)).readHistory(id, operation) {
+                val any = store.visitPayloads(id) { payload ->
                     @Suppress("UNCHECKED_CAST")
-                    val message = gson.fromJson(it.payloadJson, HashMap::class.java) as HashMap<String, Any>?
+                    val message = gson.fromJson(payload, HashMap::class.java) as HashMap<String, Any>?
                     if (message != null) messages.add(message)
-                    true
                 }
-                if (ChatStorageHealth.isAuthoritative(state)) ChatPreferences.ChatHistoryResult(state, messages)
-                else empty(state)
+                if (store.revision(id) != row.revision) return@withInstalled empty(ReadState.FAILED)
+                val state = when {
+                    any -> ReadState.OK
+                    row.historySaved -> ReadState.EMPTY
+                    else -> ReadState.MISSING
+                }
+                ChatPreferences.ChatHistoryResult(state, messages)
             }
         } catch (_: Exception) { empty(ReadState.FAILED) }
     }

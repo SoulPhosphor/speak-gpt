@@ -10,9 +10,14 @@ import org.teslasoft.assistant.preferences.memory.DatabaseKeys
 
 /** Run with the direct-restore gate held. Never open a missing file as a new store. */
 internal object ChatDatabasePublication {
-    fun healthy(context: Context): Boolean = try {
-        withInstalled(context) { store, _ -> store.integrityOk() }
-    } catch (_: Exception) { false }
+    fun healthy(context: Context): Boolean = synchronized(
+        org.teslasoft.assistant.preferences.ChatPreferences.CHAT_LIST_LOCK
+    ) {
+        try {
+            org.teslasoft.assistant.preferences.chatstore.ChatSources.invalidateInstalled()
+            withInstalled(context) { store, _ -> store.integrityOk() }
+        } catch (_: Exception) { false }
+    }
 
     private fun <T> withInstalled(context: Context, read: (ChatStore, ByteArray) -> T): T {
         check(ChatStorageAuthority.current(context) == ChatStorageAuthority.Authority.DATABASE)

@@ -93,7 +93,7 @@ object DatabaseRepairManager {
                 ProfileImageStore.invalidateInstance()
                 ProfileImageDb.invalidateInstance()
             }
-            BackupType.CHATS -> Unit // Scoped handles are closed by the database restore target.
+            BackupType.CHATS -> org.teslasoft.assistant.preferences.chatstore.ChatSources.invalidateInstalled()
         }
     }
 

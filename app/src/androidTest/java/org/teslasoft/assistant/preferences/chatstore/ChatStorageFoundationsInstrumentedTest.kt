@@ -97,6 +97,7 @@ class ChatStorageFoundationsInstrumentedTest {
         } finally {
             ChatMigrationStartup.finish()
             DirectDatabaseRestoreJournal.root(context, BackupType.CHATS).deleteRecursively()
+            ChatSources.invalidateInstalled()
             context.deleteDatabase(ChatStore.DATABASE_NAME)
             DatabaseKeys.clearExisting(context, DatabaseKeys.KEY_CHATS)
             ChatStorageAuthority.clearForTest(context)

@@ -80,6 +80,7 @@ internal class UnifiedChatDatabase(private val app: Context, private val root: F
                 desired = ChatDatabaseMerge.materialize(app, target.plan, key,
                     store.takeIf { target.mode == PortableRestoreMode.MERGE }, captured = current)
             }
+            ChatSources.invalidateInstalled()
             // Every handle is closed. Refuse an incomplete snapshot if SQLite
             // still has uncheckpointed pages outside the main file.
             check(PortableBackupMutationTokens.databaseContentFiles(live).none { it != live && it.length() > 0 })

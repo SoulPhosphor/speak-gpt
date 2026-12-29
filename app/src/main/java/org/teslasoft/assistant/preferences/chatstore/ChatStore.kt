@@ -56,7 +56,8 @@ class ChatStore private constructor(
     context: Context,
     password: ByteArray,
     databaseName: String,
-    errorHandler: DatabaseErrorHandler
+    errorHandler: DatabaseErrorHandler,
+    writeAheadLogging: Boolean
 ) : SQLiteOpenHelper(
     context.applicationContext,
     databaseName,
@@ -66,7 +67,7 @@ class ChatStore private constructor(
     0,
     errorHandler,
     null,
-    true
+    writeAheadLogging
 ) {
 
     data class StoredChat(
@@ -577,6 +578,23 @@ class ChatStore private constructor(
         }
     }
 
+    /** The chat screen consumes every payload in order. Keep only SQLite's
+     * bounded cursor window and one reconstructed split message, with no
+     * per-message query for inline payloads and no whole-history JSON array. */
+    internal fun visitPayloads(chatId: String, action: (String) -> Unit): Boolean {
+        val db = readableDatabase
+        var any = false
+        db.rawQuery("SELECT row_id, payload_json FROM messages WHERE chat_id = ? ORDER BY seq",
+            arrayOf(chatId)).use { cursor ->
+            while (cursor.moveToNext()) {
+                any = true
+                action(if (cursor.isNull(1)) readParts(db, cursor.getLong(0))
+                    else cursor.getString(1))
+            }
+        }
+        return any
+    }
+
     /* ------------------------------ messages: writes ------------------------------ */
 
     /** Append one message after the chat's current last message. Returns its seq. */
@@ -982,10 +1000,11 @@ class ChatStore private constructor(
             context: Context,
             password: ByteArray,
             errorHandler: DatabaseErrorHandler,
-            databaseName: String = DATABASE_NAME
+            databaseName: String = DATABASE_NAME,
+            writeAheadLogging: Boolean = true
         ): ChatStore {
             loadLibrary()
-            return ChatStore(context.applicationContext, password, databaseName, errorHandler)
+            return ChatStore(context.applicationContext, password, databaseName, errorHandler, writeAheadLogging)
         }
     }
 

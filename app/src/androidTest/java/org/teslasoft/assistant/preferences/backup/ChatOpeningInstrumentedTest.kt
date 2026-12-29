@@ -128,7 +128,9 @@ class ChatOpeningInstrumentedTest {
                     }
                 }
             }
-        } finally { runner.runOnMainSync { lifecycle.removeLifecycleCallback(observer) } }
+        } finally {
+            runner.runOnMainSync { lifecycle.removeLifecycleCallback(observer) }
+        }
     }
 
     private fun select(authority: Authority) {
@@ -157,16 +159,48 @@ class ChatOpeningInstrumentedTest {
                 select(store)
                 visit(warmup, store, -1)
             }
-            repeat(4) { round ->
+            // Warm database and preferences in the same process. The database
+            // helper must survive independent calls and consecutive visits.
+            val installed = ChatSources.withInstalled(app) { it }
+            assertSame(installed, ChatSources.withInstalled(app) { it })
+            ChatSources.withInstalled(app) { store ->
+                store.readableDatabase.rawQuery("PRAGMA journal_mode", null).use {
+                    assertTrue(it.moveToFirst())
+                    assertNotEquals("wal", it.getString(0).lowercase())
+                }
+            }
+            repeat(6) { round ->
                 val order = if (round % 2 == 0) cases else cases.reversed()
                 order.forEachIndexed { index, sample ->
                     val pair = if ((round / 2 + index) % 2 == 0) both else both.reversed()
                     for (store in pair) {
                         select(store)
                         visit(sample, store, round)
+                        if (store == Authority.DATABASE) {
+                            assertSame("Repeated opening replaced the keyed helper",
+                                installed, ChatSources.withInstalled(app) { it })
+                        }
                     }
                 }
             }
+            // Compare the direct screen cursor against the streaming reader
+            // with short, long and split payloads before touching storage.
+            select(Authority.DATABASE)
+            val sample = cases.first()
+            val mixed = read(sample)
+            mixed.add(hashMapOf<String, Any>("message" to "🌙".repeat(3000),
+                "isBot" to false, MessageIdentity.KEY to UUID.randomUUID().toString()))
+            mixed.add(hashMapOf<String, Any>("message" to "a".repeat(140000),
+                "isBot" to false, MessageIdentity.KEY to UUID.randomUUID().toString()))
+            save(sample, mixed)
+            ChatSources.withInstalled(app) { store ->
+                val streamed = buildList {
+                    store.forEachMessageRef(sample.id) { add(it.payloadJson()); true }
+                }
+                val direct = buildList { store.visitPayloads(sample.id) { add(it) } }
+                assertEquals(streamed, direct)
+            }
+            save(sample, mixed.dropLast(2))
             // Time storage separately, after the matched UI measurements. Exercise the
             // persistence part of sending and editing, without contacting a provider.
             for (store in both) {
@@ -195,6 +229,9 @@ class ChatOpeningInstrumentedTest {
                     assertEquals("Edited", read(sample).last()["message"])
                 }
             }
-        } finally { ChatStorageAuthority.clearForTest(app) }
+        } finally {
+            ChatSources.invalidateInstalled()
+            ChatStorageAuthority.clearForTest(app)
+        }
     }
 }
