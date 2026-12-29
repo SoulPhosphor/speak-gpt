@@ -31,6 +31,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class ChatStoreInstrumentedTest {
+    @Test fun compareSyntheticEngines() = ChatEngineComparison(context).run()
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()
     private val key = "chat-store-test-key".toByteArray()
