@@ -6531,7 +6531,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         playgroundPanel = findViewById(R.id.playground_panel)
 
         val tag = "embedded-playground-$chatId"
-        if (supportFragmentManager.findFragmentByTag(tag) == null) {
+        if (conversationMode == ConversationMode.PLAYGROUND && supportFragmentManager.findFragmentByTag(tag) == null) {
             supportFragmentManager.beginTransaction()
                 .add(
                     R.id.playground_panel,

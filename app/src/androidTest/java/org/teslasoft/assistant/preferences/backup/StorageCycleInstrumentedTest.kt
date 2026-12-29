@@ -420,6 +420,7 @@ class StorageCycleInstrumentedTest {
 
             // Only the disposable database and its generated assets are reset.
             // Retain the original encrypted histories and check their bytes again.
+            ChatSources.invalidateInstalled()
             check(app.deleteDatabase(ChatStore.DATABASE_NAME))
             check(DatabaseKeys.clearExisting(app, DatabaseKeys.KEY_CHATS))
             check(SecurePrefs.get(app, "settings.${ids.first()}").edit().clear().commit())
@@ -429,6 +430,7 @@ class StorageCycleInstrumentedTest {
             assertEquals(initial, originals())
             StorageRehearsal.measure("existing_preferences_restore") { restorePreferences(after) }
         } finally {
+            ChatSources.invalidateInstalled()
             ChatStorageAuthority.clearForTest(app)
             root.deleteRecursively()
         }

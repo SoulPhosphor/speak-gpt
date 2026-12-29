@@ -82,6 +82,7 @@ internal object ChatDatabaseRestore {
             check(ChatSetReplacementCoordinator.settleOrRefuse(context) == null)
             synchronized(ChatPreferences.CHAT_LIST_LOCK) {
                 requireDatabase(context)
+                org.teslasoft.assistant.preferences.chatstore.ChatSources.invalidateInstalled()
                 val desired = if (choices.mode == PortableRestoreMode.MERGE) {
                     check(live.isFile && live.length() > 0)
                     val store = ChatStore.open(context, password.copyOf(), ChatStore.CloseOnCorruption)

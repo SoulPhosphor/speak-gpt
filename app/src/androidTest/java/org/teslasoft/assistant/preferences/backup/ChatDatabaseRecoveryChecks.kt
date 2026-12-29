@@ -50,6 +50,7 @@ internal class ChatDatabaseRecoveryChecks(private val context: Context) {
             run()
         } finally {
             DirectDatabaseRestoreJournal.root(context, BackupType.CHATS).deleteRecursively()
+            ChatSources.invalidateInstalled()
             context.deleteDatabase(ChatStore.DATABASE_NAME)
             DatabaseKeys.clearExisting(context, DatabaseKeys.KEY_CHATS)
             ChatStorageAuthority.clearForTest(context)
@@ -61,6 +62,7 @@ internal class ChatDatabaseRecoveryChecks(private val context: Context) {
     }
 
     private fun read(block: (ChatStore) -> Unit) {
+        ChatSources.invalidateInstalled()
         val key = checkNotNull(DatabaseKeys.readExisting(context, DatabaseKeys.KEY_CHATS))
         val store = ChatStore.open(context, key, ChatStore.CloseOnCorruption)
         try {
@@ -232,6 +234,7 @@ internal class ChatDatabaseRecoveryChecks(private val context: Context) {
         check(DatabaseKeys.replaceExisting(context, DatabaseKeys.KEY_CHATS, key))
         key.fill(0)
         val damaged = "broken database".toByteArray()
+        ChatSources.invalidateInstalled()
         active.writeBytes(damaged)
         refuses()
         assertArrayEquals(damaged, active.readBytes())
@@ -501,6 +504,7 @@ internal class ChatDatabaseRecoveryChecks(private val context: Context) {
         assertFalse(DatabaseRepairManager.repairChatDatabase(context, truncated, password).ok)
         exact("original")
         val damaged = ByteArray(4096) { 7 }
+        ChatSources.invalidateInstalled()
         active.writeBytes(damaged)
         assertEquals(DatabaseHealthChecker.Status.DAMAGED, DatabaseHealthChecker.checkChats(context).status)
         val repaired = DatabaseRepairManager.repairChatDatabase(context, backup, password)

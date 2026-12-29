@@ -168,3 +168,72 @@ Six warm visits per cell, alternating order, plus a final marker message. Times 
 The candidate reuses the keyed helper under the chat lock, disables pooled WAL reads for this installed helper and closes it for physical replacement. A single ordered cursor reads inline payloads and reconstructs split messages on demand. The test checked helper identity, journal mode and exact agreement with the streaming reader. [Diagnostic run](https://github.com/SoulPhosphor/speak-gpt/actions/runs/52478865897) observed zero new helper creations across 24 measured database visits. The final comparison removed profiling overhead. Helper counts do not directly measure native key operations.
 
 The 400-short-message database visits ranged from 0.613 to 1.183 seconds. The median must beat current storage and stay below 0.640 seconds. No activation recommendation. Profile shared screen preparation, layout and first draw on matched hardware before expanding scope. SQLCipher 4.17.0 and the existing password encoding remain unchanged. Changing key interpretation could make existing encrypted stores unreadable.
+
+#### Matched Opening Investigation · December 29, 2026
+
+**Activation stays off.** This investigation starts from eafa9cb and incorporates the Kotlin changes in f51fc1c. The existing perf/chats-db-open branch runs just ChatOpeningInstrumentedTest. Its workflow stays on that branch. The manual storage_readiness input on main adds the cycle and ceiling cases to the ordinary suites, so it is unsuitable for iteration.
+
+##### Opening Path
+
+| Stage | Work and dependency | What can affect the first interaction |
+| --- | --- | --- |
+| Saved chat selection | ChatDrawerController checks unfinished document edits, records drawer position and starts a new activity over the old one. The old activity retires during the drawer reveal. | Selection includes the reveal and old screen teardown. A direct launch bypasses both. |
+| Main thread creation | ChatSessionRegistry reattaches a continuing session or creates a session. ResourceDiagnostics, window, theme and lifecycle run before worker dispatch. | Session ownership and current theme are needed. A continuing voice or reply session must retain its live state. |
+| Startup worker | Portable restore and locked storage gates, settings, endpoint, bias, reply stamp, pending writes and history. Legacy decrypts an entire preference value and Gson parses the array. Database reads validate authority, file, key, readability and revision, then decode each ordered payload. | Gating prevents false empty chats. A changed reply stamp forces a fresh read. Database callbacks hold CHAT_LIST_LOCK, including decoding. A backup can block an open on that lock. |
+| Worker after read | Date backfill if needed, pending first commit, reasoning repair, IDs, permanent numbers, username fill, interrupted regeneration, usage seed and document header. | Repairs can cause real saves. The normal numbered path still scans the list. LocalDocuments checks ownership across list metadata and independently opens editable_documents.db when an owner exists. Header lookup precedes display. |
+| Main thread setup | Recheck reply, inflate activity and drawer, register controls and audio, reconcile unfinished rows and response groups, build model messages, collect attachment references, build selection maps, bind controls, initialize clients and model. | The main thread cannot accept input during this work. The legacy and database paths share it. Ordinary chats also built an invisible Playground fragment, its input/output state, worker threads and another client. |
+| First layout and interaction | Position the transcript at the newest row or resolved search target before layout. RecyclerView inflates visible holders and binds variants, controls, Markdown, spans and portraits. Text measurement, layout, rendering and main queue work follow. | The [earlier study](2026-12-27-Chat-Screen-Performance.md) separates speech, dense markup, text layout and avatar fixes. A draw callback alone does not prove typing or physical display. |
+| Concurrent work and close | Drawer list preparation, folder expansion, companion images, identity, search refresh on writes, index upkeep, recall warmup when enabled and image/PDF cleanup can overlap. On destroy, continuing sessions detach, others cancel work and release screen resources. | Database list reads compete for the same lock. Session teardown and queued work can affect the next visit. Neither automatic memory scans nor full summary generation are prerequisites for a normal saved chat. |
+
+##### Storage Decisions
+
+- Retain one installed helper under the existing lock. Recheck key availability and file identity on each outer operation. A nested operation borrows the active handle. Close and clear key bytes for replacement, recovery and failure. Keep stage and verification helpers scoped. Production authority and original files are unchanged.
+- [Android guidance](https://developer.android.com/topic/performance/sqlite-performance-best-practices) favors narrow projections and WAL. [SQLite](https://sqlite.org/wal.html) documents its concurrent reader benefits and sidecar requirements. Ordinary chat access is already serialized. The [4.17.0 pool](https://github.com/sqlcipher/sqlcipher-android/blob/v4.17.0/sqlcipher/src/main/java/net/zetetic/database/sqlcipher/SQLiteConnectionPool.java) permits additional handles under WAL. The candidate uses rollback journaling only for the retained helper. This gives up potential simultaneous reads and writes. Retest with backup and competing writers before shipping. The earlier combined change did not isolate the effect of WAL alone.
+- [SQLCipher guidance](https://www.zetetic.net/sqlcipher/performance/) supports reuse. The [Android connection](https://github.com/sqlcipher/sqlcipher-android/blob/v4.17.0/sqlcipher/src/main/java/net/zetetic/database/sqlcipher/SQLiteConnection.java) keys each native connection and queries the schema. The random 32 bytes go through the passphrase API, distinct from [raw key syntax](https://www.zetetic.net/sqlcipher/sqlcipher-api/). Keep derivation, key interpretation and version unchanged. No controlled evidence establishes a dependency regression.
+- Keep the unique chat and sequence index. Inline rows need one ordered cursor. Split payloads still use indexed piece lookups. Metadata-only list calls can skip typed preferences, previews and history. The preview path still fetches first messages and error flags separately.
+- A normal full save previously removed and reinserted every row, including all parts, advancing the revision for each insert. Compare a complete snapshot against stored positions, IDs, roles and decoded payloads in the existing transaction. Close the scan before modifying rows. Retain equal rows and use the existing streaming writer for changes. Explicit repair still replaces and verifies everything. The metadata write advances revision even for empty saves. Comparison, numbering and fingerprinting are still linear. Reordering or deleting near the beginning can change many positions.
+
+##### Selective Loading Decision
+
+The storage primitives already exist. Use readBefore(chat, null, count) and then the oldest loaded sequence as an exclusive boundary. The 32-row probe below tests the mechanism only. A display window needs a measured viewport buffer, an anchor for prepends, stable identities, and a store ID and revision fence across waits. A second window around findByMessageId or a validated legacy target can support jumps. Retry after a changed revision or replacement.
+
+**Keep a page out of full-history APIs.** ChatSession.messages is a mutable, authoritative list today. Replacing it with the last page would let saveSettings delete earlier rows and attachment cleanup remove their files. Do not use a flag on that same list. Separate the display window type from a complete snapshot or a transaction-scoped ordered reader before changing behavior.
+
+| Consumers | Required protection before a windowed screen |
+| --- | --- |
+| Send, history, context selection, memory scan and recall | Preserve canonical versus displayed variants, hidden slots, active memory references, attachments and original model input. Compare actual complete outbound requests against the full-history path. |
+| Summary, outlines, compaction, usage | Preserve permanent numbers, coverage IDs, fold boundaries, usage seed and complete totals. Keep separate settings storage. |
+| Edit, delete, regeneration, parallel groups, interrupted and background replies | Mutate by chat, identity and revision. Retain group ownership, immutable snapshots, retry state and pending writer precedence across navigation or process death. |
+| Bookmarks, search, highlights, selection, speech and read-aloud | Resolve targets globally. Translate global positions to loaded rows and preserve scroll offsets, ranges and playback identity through prepends. |
+| Documents, images and PDFs | Verify full reference closure including pending and historical group attachments before cleanup. Preserve editor ownership and exact include bytes. |
+| Pending, missing, empty, duplicate and restored chats | Keep provisional order, publication journal, duplicate multiplicity, independent owners, IDs and read states. Never infer absence from a window. |
+| Backup, readable export, indexing and restore | Keep ordered authoritative readers, capture tokens, receipts and rollback independent of the UI. Prove equality for edits outside the visible window and replacement during a read. |
+
+This requires a separate screen and session change. Keep full histories through this investigation. Avoid a second cache or deferring an unbounded reload until Send.
+
+##### Matched Measurement Protocol
+
+Offline API 35 x86_64, 256 MiB ART heap, disposable instrumentation only. All numbers below are milliseconds unless stated otherwise. P means encrypted preferences. D means the database. Use adjacent P and D visits on the same runner with the order alternating. Medians are per column. Differences of medians can differ from medians of paired differences. Separate hosts are evidence of variability, never a paired effect. No failed visit is counted as a fast one.
+
+- The four original histories use 200 or 2,000 characters per message plus one final marker. Stress uses 10,000 short messages. Mixed uses 400 rows plus the marker, formatting, a parallel response group, a real synthetic PNG and PDF, and a restored editable document. Assets and group are early in history. Jumping to the first row exercises their display. There is no provider call.
+- Direct launch starts just before ActivityScenario.launch. Find the actual last holder and its text at draw. Require visible enabled input and a closed drawer. Post an InputConnection commit from that draw, check the resulting text, remove the character and record the next animation callback. This measures editor acceptance and another main-loop opportunity. It excludes software keyboard launch, display scan-out and hardware touch latency. An additional edit after ActivityScenario returns includes framework idle waits. Older draw-only benchmarks and these measures are not interchangeable.
+- Probe the main queue every 20 ms with at most one outstanding callback. Record ART blocking GC deltas, process CPU over a subsequent 250 ms plus idle wait, and a jump to the oldest message on the first three passes. Visit memory is the sampled peak through close including transient garbage, the jump when applicable and both seeded stores. Native heap is separate. The sampler can miss short peaks. Neither peak measures retained size or device-wide free memory.
+- Use the same seed for migration, document hydration and both storage paths. Exclude one small warmup per store. The first helper open after invalidation includes key retrieval, initialization and store identification. The instrumentation process already seeded the data. This cannot measure a killed process, launcher startup or first-ever Keystore access. Those need a separate process driver.
+- Measure full reads, raw cursor traversal, two adjacent pages of 32, and synchronous offline whole-snapshot saves separately. Wait for search activity before each timed write. Verify persisted edits and undo changes. The closer to zero a page time, the greater the effect of millisecond clock resolution. Page times exclude UI and context construction.
+
+##### First Instrumented Candidate
+
+[Run 52520795665](https://github.com/SoulPhosphor/speak-gpt/actions/runs/52520795665) passed. Six visits per cell. Values are P / D. Synchronous writes and isolated reads here are single observations. Keep them separate from the repeated series.
+
+| History | Latest | Editor commit | Next callback | Peak ART MiB | Isolated read | Append | Last edit |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 40 short | 421.5 / 504.5 | 641 / 725 | 675 / 736.5 | 29.8 / 28.7 | 1 / 2 | 5 / 6 | 5 / 5 |
+| 400 short | 482 / 517.5 | 650.5 / 937.5 | 659 / 941 | 32.8 / 31.4 | 2 / 4 | 19 / 16 | 32 / 24 |
+| 400 long | 528 / 586 | 946.5 / 929 | 953 / 953 | 46.2 / 36.4 | 10 / 20 | 39 / 27 | 56 / 43 |
+| 4,000 short | 642.5 / 700 | 824 / 917 | 830.5 / 927.5 | 51.9 / 45.9 | 21 / 33 | 143 / 127 | 168 / 153 |
+| Mixed | 1124.5 / 882.5 | 1448.5 / 960.5 | 1454.5 / 972 | 37.9 / 38.9 | 3 / 5 | 28 / 26 | 23 / 29 |
+| 10,000 short | 668.5 / 750 | 962.5 / 964 | 971 / 967.5 | 81.1 / 63.7 | 50 / 99 | 364 / 302 | 420 / 342 |
+
+Migration took 5,237 and the first keyed connection took 344. EXPLAIN QUERY PLAN selected sqlite_autoindex_messages_1 for both chat_id equality and the older-page sequence bound. The ordered read needed no temporary sort. The earlier [candidate](https://github.com/SoulPhosphor/speak-gpt/actions/runs/52504540797) took 552 / 615 for database append / edit at 4,000 rows versus 215 / 282 on preferences. The newer comparison avoided replacing every unchanged row. It still reads and decodes each old row, and may conservatively rewrite rows whose live value types differ from Gson's decoded values.
+
+At 400 short, the database won 2 of 6 editor pairs. Median paired penalty 103. Worker history time under launch load was 20.5 / 19, dispatch to UI 74 / 181, activity inflation 63.5 / 71 and peak main queue lag 252 / 473. Median blocking GC was zero on both paths. Mixed document preparation alone took 641 / 627.5 versus 1 / 1 without a document. The original query regression is insufficient to explain these results.

@@ -23,6 +23,7 @@ import com.google.gson.Gson
 import net.zetetic.database.DatabaseErrorHandler
 import net.zetetic.database.sqlcipher.SQLiteDatabase
 import net.zetetic.database.sqlcipher.SQLiteOpenHelper
+import java.io.Reader
 import java.io.StringReader
 import java.util.UUID
 import org.teslasoft.assistant.preferences.memory.context.ContextAssistance
@@ -56,7 +57,8 @@ class ChatStore private constructor(
     context: Context,
     password: ByteArray,
     databaseName: String,
-    errorHandler: DatabaseErrorHandler
+    errorHandler: DatabaseErrorHandler,
+    writeAheadLogging: Boolean
 ) : SQLiteOpenHelper(
     context.applicationContext,
     databaseName,
@@ -66,7 +68,7 @@ class ChatStore private constructor(
     0,
     errorHandler,
     null,
-    true
+    writeAheadLogging
 ) {
 
     data class StoredChat(
@@ -235,6 +237,15 @@ class ChatStore private constructor(
     internal fun unreadableRows(): List<StoredChat> = readableDatabase.rawQuery(
         "SELECT $CHAT_COLUMNS FROM chats WHERE readable = 0 AND list_order != -1", null
     ).use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.toChat()) } }
+
+    /** Navigation and document ownership need only the list, never chat settings. */
+    internal fun visitListRows(action: (String, String) -> Unit) {
+        readableDatabase.rawQuery(
+            "SELECT chat_id, list_row_json FROM chats WHERE list_order != -1 ORDER BY list_order, chat_id", null
+        ).use { c ->
+            while (c.moveToNext()) action(c.getString(0), c.getString(1))
+        }
+    }
 
     fun listChats(): List<StoredChat> =
         readableDatabase.rawQuery(
@@ -490,6 +501,11 @@ class ChatStore private constructor(
      * lookup within the chat, so verification never walks earlier messages. */
     internal fun insertStreamed(chatId: String, position: Long, message: ChatSource.Message) {
         val db = writableDatabase
+        insertPayload(db, chatId, position, message)
+        bumpRevision(db, chatId)
+    }
+
+    private fun insertPayload(db: SQLiteDatabase, chatId: String, position: Long, message: ChatSource.Message) {
         check(db.inTransaction())
         val id = db.insertOrThrow("messages", null, ContentValues().apply {
             put("chat_id", chatId)
@@ -508,7 +524,6 @@ class ChatStore private constructor(
         val sink = MessagePieces({ n, text -> save(n, text, false) }, { n, text -> save(n, text, true) })
         message.copyPayloadTo(sink)
         sink.finish()?.let { db.execSQL("UPDATE messages SET payload_json = ? WHERE row_id = ?", arrayOf<Any>(it, id)) }
-        bumpRevision(db, chatId)
     }
 
     internal fun compareStreamed(chatId: String, position: Long, message: ChatSource.Message) {
@@ -575,6 +590,58 @@ class ChatStore private constructor(
             }
             afterSeq = page.last().seq
         }
+    }
+
+    /**
+     * Reconcile a complete snapshot under the caller's transaction. Compare by
+     * position AND content, never just by ID or text. Keep the original row
+     * and all its parts when unchanged. Close the cursor before any mutation.
+     * The caller has already updated the chat metadata and its revision.
+     */
+    internal fun syncHistory(chatId: String, size: Int,
+                             matches: (Int, String?, Boolean, Reader) -> Boolean,
+                             message: (Int) -> ChatSource.Message) {
+        val db = writableDatabase
+        check(db.inTransaction())
+        val unchanged = BooleanArray(size)
+        db.rawQuery("SELECT seq FROM messages WHERE chat_id = ? ORDER BY seq LIMIT 1", arrayOf(chatId)).use {
+            check(!it.moveToFirst() || it.getLong(0) >= 0)
+        }
+        db.rawQuery("SELECT $MESSAGE_COLUMNS FROM messages WHERE chat_id = ? AND seq >= 0 AND seq < ? ORDER BY seq",
+            arrayOf(chatId, size.toString())).use { cursor ->
+            while (cursor.moveToNext()) {
+                val position = cursor.getInt(1)
+                val reader = payloadReader(db, cursor, 4)
+                unchanged[position] = matches(position, cursor.getString(2), cursor.getInt(3) != 0, reader)
+            }
+        }
+        db.delete("messages", "chat_id = ? AND seq >= ?", arrayOf(chatId, size.toString()))
+        for (index in unchanged.indices) {
+            if (unchanged[index]) continue
+            db.delete("messages", "chat_id = ? AND seq = ?", arrayOf(chatId, index.toString()))
+            insertPayload(db, chatId, index.toLong(), message(index))
+        }
+        // An explicitly saved empty history must still supersede MISSING.
+        db.execSQL("UPDATE chats SET history_saved = 1 WHERE chat_id = ? AND history_saved = 0", arrayOf<Any>(chatId))
+    }
+
+    private fun payloadReader(db: SQLiteDatabase, cursor: Cursor, column: Int): Reader =
+        if (cursor.isNull(column)) PieceReader(pieces(db, cursor.getLong(0)))
+        else StringReader(cursor.getString(column))
+
+    /** Consume each payload inside the callback. Inline messages need no
+     * further query. Decode split messages directly from the ordered parts. */
+    internal fun visitPayloads(chatId: String, action: (Reader) -> Unit): Boolean {
+        val db = readableDatabase
+        var any = false
+        db.rawQuery("SELECT row_id, payload_json FROM messages WHERE chat_id = ? ORDER BY seq",
+            arrayOf(chatId)).use { cursor ->
+            while (cursor.moveToNext()) {
+                any = true
+                action(payloadReader(db, cursor, 1))
+            }
+        }
+        return any
     }
 
     /* ------------------------------ messages: writes ------------------------------ */
@@ -982,10 +1049,11 @@ class ChatStore private constructor(
             context: Context,
             password: ByteArray,
             errorHandler: DatabaseErrorHandler,
-            databaseName: String = DATABASE_NAME
+            databaseName: String = DATABASE_NAME,
+            writeAheadLogging: Boolean = true
         ): ChatStore {
             loadLibrary()
-            return ChatStore(context.applicationContext, password, databaseName, errorHandler)
+            return ChatStore(context.applicationContext, password, databaseName, errorHandler, writeAheadLogging)
         }
     }
 

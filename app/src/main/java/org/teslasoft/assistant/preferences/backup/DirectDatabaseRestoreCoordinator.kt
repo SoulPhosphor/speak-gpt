@@ -133,6 +133,7 @@ internal object DirectDatabaseRestoreCoordinator {
         StagedChatDatabase.discardRestoreLeftovers(app)
         for (type in DirectDatabaseRestoreJournal.databaseTypes()) {
             if (type == BackupType.CHATS && DirectDatabaseRestoreJournal.root(app, type).exists()) {
+                DatabaseRepairManager.invalidateStore(app, type)
                 val record = DirectDatabaseRestoreJournal.read(app, type)
                 if (record?.migration == true) {
                     if (!ChatMigration.recover(app, record)) return@runExclusive false
@@ -250,6 +251,7 @@ internal object DirectDatabaseRestoreCoordinator {
                 settingsHash = settingsHash
             )
             beforeJournal()
+            if (type == BackupType.CHATS) DatabaseRepairManager.invalidateStore(context, type)
             if (!DirectDatabaseRestoreJournal.write(context, record)) {
                 DirectDatabaseRestoreJournal.delete(context, type)
                 return DatabaseRepairManager.Outcome(false, quarantine.takeIf { active.exists() }?.path, "restore journal could not be stored")
