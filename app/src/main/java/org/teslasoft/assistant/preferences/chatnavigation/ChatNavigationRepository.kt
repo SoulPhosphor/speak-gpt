@@ -102,38 +102,51 @@ class ChatNavigationRepository internal constructor(
         }
         if (marker > SCHEMA_VERSION) return@synchronized failure(ChatNavigationFailure.UNSUPPORTED_SCHEMA)
 
-        migrateFolders(marker, readFolders())
-    }
-
-    /** Caller holds CHAT_LIST_LOCK and has already verified the chat list. */
-    private fun migrateFolders(marker: Int, read: FolderRead): ChatNavigationResult<Unit> {
-        if (marker > SCHEMA_VERSION) return failure(ChatNavigationFailure.UNSUPPORTED_SCHEMA)
-        when (read) {
-            FolderRead.Corrupt -> return failure(ChatNavigationFailure.CORRUPT_FOLDERS)
-            FolderRead.Unsupported -> return failure(ChatNavigationFailure.UNSUPPORTED_SCHEMA)
-            FolderRead.Unavailable -> return unavailable()
-            is FolderRead.Ok -> if (marker == SCHEMA_VERSION) return success(Unit)
-            FolderRead.Missing, is FolderRead.Recoverable -> Unit
+        val rawPresent = try { storage.contains(FOLDERS_KEY) } catch (_: Exception) {
+            return@synchronized unavailable()
         }
-        // readFolders already preserved any recoverable payload. Only a
-        // catalog with no folder identities may be replaced with an empty one.
+        if (rawPresent) {
+            when (readFolders()) {
+                is FolderRead.Ok -> Unit
+                is FolderRead.Recoverable -> {
+                    // Nothing in this payload can be lost: it carries no folder
+                    // identities. readFolders already preserved a copy, so
+                    // replace it with a valid empty catalog rather than leaving
+                    // the drawer and every folder action blocked forever. The
+                    // schema marker is deliberately not a precondition — a
+                    // payload with nothing in it is recoverable whatever the
+                    // marker says, and requiring a match is what turned this
+                    // into a permanent dead end.
+                    val editor = storage.edit()
+                        .putString(FOLDERS_KEY, encodeFolders(emptyList()))
+                        .putInt(SCHEMA_VERSION_KEY, SCHEMA_VERSION)
+                    val repaired = editor.commit(rollback = true)
+                    return@synchronized if (repaired) success(Unit)
+                    else failure(ChatNavigationFailure.COMMIT_FAILED)
+                }
+                FolderRead.Corrupt -> return@synchronized failure(ChatNavigationFailure.CORRUPT_FOLDERS)
+                FolderRead.Unsupported -> return@synchronized failure(ChatNavigationFailure.UNSUPPORTED_SCHEMA)
+                FolderRead.Unavailable -> return@synchronized unavailable()
+                FolderRead.Missing -> Unit
+            }
+        }
+        if (marker == SCHEMA_VERSION && rawPresent) return@synchronized success(Unit)
+
         val editor = storage.edit()
-        if (read !is FolderRead.Ok) editor.putString(FOLDERS_KEY, encodeFolders(emptyList()))
+        if (!rawPresent) editor.putString(FOLDERS_KEY, encodeFolders(emptyList()))
         editor.putInt(SCHEMA_VERSION_KEY, SCHEMA_VERSION)
-        return if (editor.commit(rollback = true)) success(Unit) else failure(ChatNavigationFailure.COMMIT_FAILED)
+        if (editor.commit(rollback = true))
+            success(Unit) else failure(ChatNavigationFailure.COMMIT_FAILED)
     }
 
     fun snapshot(locale: Locale = Locale.getDefault()): ChatNavigationResult<ChatNavigationSnapshot> =
         synchronized(ChatPreferences.CHAT_LIST_LOCK) {
             // A folder-metadata problem must never withhold the chat list.
             // Only the chat store itself being unreadable can fail this read.
+            val migration = migrateSchema()
             val result = readChatList()
             if (!ChatStorageHealth.isAuthoritative(result.state)) return@synchronized unavailable()
-            val marker = try { storage.getInt(SCHEMA_VERSION_KEY, 0) } catch (_: Exception) { null }
             val read = readFolders()
-            // Migration can only create an empty catalog or update the
-            // marker, so this same snapshot remains valid under the lock.
-            val migration = if (marker == null) unavailable() else migrateFolders(marker, read)
             val folders = when (read) {
                 is FolderRead.Ok -> read.folders
                 // Absent, or unusable and carrying nothing: no folders exist.
@@ -420,12 +433,12 @@ class ChatNavigationRepository internal constructor(
      * carries folder entries is treated as corruption worth protecting.
      */
     private fun readFolders(): FolderRead {
-        val raw = try {
-            storage.getString(FOLDERS_KEY, null) ?: return if (storage.contains(FOLDERS_KEY))
-                recoverableFolders("null") else FolderRead.Missing
-        } catch (_: Exception) {
-            return FolderRead.Unavailable
+        if (try { !storage.contains(FOLDERS_KEY) } catch (_: Exception) { return FolderRead.Unavailable }) {
+            return FolderRead.Missing
         }
+        val raw = try { storage.getString(FOLDERS_KEY, null) } catch (_: Exception) {
+            return FolderRead.Unavailable
+        } ?: return recoverableFolders("null")
 
         val root = try { JsonParser.parseString(raw).asJsonObject } catch (_: Exception) { null }
             // Not an object at all. Its shape is unknown, so it is never

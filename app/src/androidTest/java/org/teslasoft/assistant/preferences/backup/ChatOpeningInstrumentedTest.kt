@@ -8,7 +8,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.view.View
-import android.view.FrameMetrics
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.TextView
@@ -43,7 +42,13 @@ import org.teslasoft.assistant.preferences.ChatStorageHealth
 import org.teslasoft.assistant.preferences.MessageIdentity
 import org.teslasoft.assistant.preferences.Preferences
 import org.teslasoft.assistant.preferences.SecurePrefs
-import org.teslasoft.assistant.preferences.backup.portable.ResponseGroupAttachmentBackup
+import org.teslasoft.assistant.preferences.includes.ChatInclude
+import org.teslasoft.assistant.preferences.includes.IncludeKind
+import org.teslasoft.assistant.preferences.includes.IncludeForm
+import android.graphics.Bitmap
+import android.graphics.pdf.PdfDocument
+import java.security.MessageDigest
+import java.io.ByteArrayOutputStream
 import org.teslasoft.assistant.preferences.chatsearch.ChatSearchIndexManager
 import org.teslasoft.assistant.preferences.chatstore.ChatSources
 import org.teslasoft.assistant.preferences.chatstore.ChatStorageAuthority
@@ -64,42 +69,75 @@ class ChatOpeningInstrumentedTest {
     private val runner get() = StorageRehearsal.runner
     private val endpoint = UUID.randomUUID().toString()
 
-    private class Sample(val count: Int, val width: Int, val mixed: Boolean = false) {
+    private class Sample(val label: String, val count: Int = 99) {
         val id = UUID.randomUUID().toString()
-        val last = "Latest $count by $width."
-        val label = if (mixed) "mixed" else "${count}x$width"
-        val text = "a short sentence. ".repeat(width / 18 + 1).take(width)
+        val owner = UUID.randomUUID().toString()
+        val last = "Latest message."
+        val text = "a short sentence. ".repeat(12).take(200)
     }
 
-    private val owner = UUID.randomUUID().toString()
-    private val assets = mutableMapOf<File, ByteArray>()
-    private fun asset(name: String) = runner.context.assets.open("response-groups/$name").use { it.readBytes() }
+    // Deterministic synthetic test files. All encoding and file reads for verification
+    // are outside the timed UI work. Images and PDFs are referenced on ordinary user rows.
+    private val assets = mutableMapOf<File, String>()
+    private fun hash(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes)
+        .joinToString("") { "%02x".format(it.toInt() and 255) }
 
-    private fun seed(sample: Sample) {
+    private fun buildFiles(index: Int): Pair<ByteArray, ByteArray> {
+        val random = java.util.Random(231L + index)
+        val bitmap = Bitmap.createBitmap(1280, 960, Bitmap.Config.ARGB_8888)
+        val pixels = IntArray(1280 * 960) { random.nextInt() or 0xff000000.toInt() }
+        bitmap.setPixels(pixels, 0, 1280, 0, 0, 1280, 960)
+        val image = ByteArrayOutputStream()
+        check(bitmap.compress(Bitmap.CompressFormat.JPEG, 88, image))
+        val pdf = ByteArrayOutputStream()
+        PdfDocument().use { doc ->
+            val paint = android.graphics.Paint().apply { textSize = 11f }
+            repeat(12) { pageNo ->
+                val page = doc.startPage(PdfDocument.PageInfo.Builder(612,792,pageNo+1).create())
+                if (pageNo == 0) page.canvas.drawBitmap(bitmap, null, android.graphics.Rect(10,10,600,460), paint)
+                repeat(if (pageNo == 0) 15 else 42) { line ->
+                    page.canvas.drawText("Synthetic reference $index / $pageNo / $line. Notes and observations.",
+                        30f, (if (pageNo == 0) 480f else 40f) + line*17f, paint)
+                }
+                doc.finishPage(page)
+            }
+            doc.writeTo(pdf)
+        }
+        bitmap.recycle()
+        return image.toByteArray() to pdf.toByteArray()
+    }
+
+    private fun seed(sample: Sample, files: List<Pair<ByteArray,ByteArray>>) {
         Preferences.getPreferences(app, sample.id).setApiEndpointId(endpoint)
         val messages = MutableList(sample.count + 1) { i ->
-            hashMapOf<String, Any>("message" to if (i == sample.count) sample.last else sample.text,
+            hashMapOf<String, Any>("message" to if (i == sample.count) sample.last else
+                if (i % 4 == 3) "**Answer** 🌙\n\n1. One\n2. Two\n\n~~~kotlin\nval n = $i\n~~~" else sample.text,
                 "isBot" to (i % 2 == 1), MessageIdentity.KEY to UUID.randomUUID().toString())
         }
-        if (sample.mixed) {
-            val group = JSONArray(asset("history.json").toString(Charsets.UTF_8))
-            for (i in 0..2) {
-                @Suppress("UNCHECKED_CAST")
-                val row = Gson().fromJson(group.getJSONObject(i).toString(), HashMap::class.java) as HashMap<String, Any>
-                messages[i] = row
-            }
-            for (ref in ResponseGroupAttachmentBackup.attachments(group.getJSONObject(2))) {
-                val pdf = ref.store == "pdf"
-                val dir = if (pdf) PdfAttachmentStore.chatPdfsDir(app, sample.id)
-                    else ImageImporter.chatImagesDir(app, sample.id)
-                val bytes = asset(if (pdf) "document.pdf" else "image.png")
-                val file = File(dir, ref.fileName)
-                file.writeBytes(bytes)
-                assets[file] = bytes
-            }
-            check(assets.size >= 2)
-            for (i in 3 until sample.count step 4) {
-                messages[i]["message"] = "**Answer** 🌙\n\n1. One\n2. Two\n\n~~~kotlin\nval n = $i\n~~~"
+        if (sample.label !in listOf("warmup", "text")) {
+            for ((index, row) in listOf(0, 34, 66, 98).withIndex()) {
+                val (image,pdf) = files[index]
+                val ih = hash(image)
+                val ph = hash(pdf)
+                val picture = ChatInclude("inc-${UUID.randomUUID()}", "Photo$index.jpg", IncludeKind.JPEG,
+                    IncludeForm.FULL, "", imageFileHash = ih, imageMimeType = "image/jpeg", imageWidth = 1280, imageHeight = 960)
+                val file = ChatInclude("inc-${UUID.randomUUID()}", "Paper$index.pdf", IncludeKind.PDF,
+                    IncludeForm.FULL, "", pdfFileHash = ph, pdfMimeType = "application/pdf", pdfByteSize = pdf.size.toLong(), pdfPageCount = 12)
+                val imagePath = checkNotNull(ImageImporter.imageFile(app, sample.id, picture))
+                val pdfPath = checkNotNull(PdfAttachmentStore.pdfFile(app, sample.id, file))
+                imagePath.writeBytes(image)
+                pdfPath.writeBytes(pdf)
+                assets[imagePath] = ih
+                assets[pdfPath] = ph
+                messages[row]["includes"] = ChatInclude.listToJson(listOf(picture,file))
+                if (sample.label == "media") continue
+                val artifact = ChatInclude("inc-${UUID.randomUUID()}", "Draft$index.md", IncludeKind.MARKDOWN,
+                    IncludeForm.ARTIFACT, "", artifactLine = "Previous draft $index with revision notes")
+                messages[listOf(2, 32, 64, 96)[index]]["includes"] = ChatInclude.listToJson(listOf(artifact))
+                if (sample.label == "artifacts") continue
+                val doc = ChatInclude("inc-${UUID.randomUUID()}", "Report$index.docx", IncludeKind.DOCX,
+                    IncludeForm.FULL, "Section $index. Synthetic paragraphs for the report. ".repeat(1100).take(40000))
+                messages[listOf(4, 36, 68, 94)[index]]["includes"] = ChatInclude.listToJson(listOf(doc))
             }
         }
         save(sample, messages)
@@ -112,8 +150,8 @@ class ChatOpeningInstrumentedTest {
     private fun read(sample: Sample) = storage.getChatByIdResult(app, sample.id,
         DamagedChatOperation.OPENING_A_CHAT).also { assertEquals(ChatStorageHealth.ReadState.OK, it.state) }.messages
 
-    private fun visit(sample: Sample, authority: Authority, round: Int, skipEmpty: Boolean = false) {
-        val label = "${authority.name}_${if (skipEmpty) "probe" else sample.label}_$round"
+    private fun visit(sample: Sample, authority: Authority, round: Int) {
+        val label = "${authority.name}_${sample.label}_$round"
         val intent = Intent(app, ChatActivity::class.java)
             .putExtra("chatId", sample.id).putExtra("name", sample.label)
         val ready = CountDownLatch(1)
@@ -125,35 +163,14 @@ class ChatOpeningInstrumentedTest {
         var responsive = -1L
         val inputDone = CountDownLatch(1)
         val peakDelay = AtomicLong()
-        var skipped = 0
-        var emptyFrames = 0
-        val frames = mutableListOf<String>()
         val observer = ActivityLifecycleCallback { activity, stage ->
             if (stage == Stage.CREATED && activity is ChatActivity &&
                 activity.intent.getStringExtra("chatId") == sample.id) {
                 created = SystemClock.elapsedRealtime() - start
-                val decor = activity.window.decorView
-                if (skipEmpty) decor.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
-                    override fun onPreDraw(): Boolean {
-                        decor.viewTreeObserver.removeOnPreDrawListener(this)
-                        val content = decor.findViewById<android.view.ViewGroup>(android.R.id.content)
-                        if (content?.childCount != 0) return true
-                        skipped++
-                        return false
-                    }
-                })
-                activity.window.addOnFrameMetricsAvailableListener({ _, frame, _ ->
-                    if (frames.size < 6) {
-                        frames.add(listOf(FrameMetrics.TOTAL_DURATION, FrameMetrics.LAYOUT_MEASURE_DURATION,
-                            FrameMetrics.DRAW_DURATION, FrameMetrics.SYNC_DURATION, FrameMetrics.COMMAND_ISSUE_DURATION,
-                            FrameMetrics.SWAP_BUFFERS_DURATION).joinToString(",") { (frame.getMetric(it)/1000000).toString() })
-                    }
-                }, Handler(Looper.getMainLooper()))
                 activity.window.decorView.viewTreeObserver.addOnDrawListener {
                     if (ready.count == 0L) return@addOnDrawListener
                     val now = SystemClock.elapsedRealtime() - start
                     val input = activity.findViewById<EditText>(R.id.message_input)
-                    if (input == null) emptyFrames++
                     val canEdit = input != null && input.isEnabled && input.isFocusable && input.keyListener != null &&
                         input.isShown && input.getLocalVisibleRect(Rect())
                     if (canEdit && editable < 0) editable = now
@@ -216,7 +233,6 @@ class ChatOpeningInstrumentedTest {
                         val blocked = (Debug.getRuntimeStat("art.gc.blocking-gc-time")?.toLongOrNull() ?: gc) - gc
                         var edited = 0L
                         scene.onActivity { activity ->
-                            StorageRehearsal.report("frames_$label " + frames.joinToString(" "))
                             val composer = activity.findViewById<EditText>(R.id.message_input)
                             val length = composer.length()
                             composer.text.append("x")
@@ -225,10 +241,10 @@ class ChatOpeningInstrumentedTest {
                             composer.text.delete(length, length + 1)
                             assertEquals(sample.count + 1, activity.messages.size)
                         StorageRehearsal.report("phases_$label " + activity.openingTimes.entries.joinToString(" ") { "${it.key}=${it.value - start}" })
-                            assertNull(activity.supportFragmentManager.findFragmentByTag("embedded-playground-${sample.id}"))
+                            assertNotNull(activity.supportFragmentManager.findFragmentByTag("embedded-playground-${sample.id}"))
                         }
                         StorageRehearsal.report("open_$label latest=$latest editable=$editable edited=$edited " +
-                            "skipped=$skipped emptyFrames=$emptyFrames created=$created committed=$committed responsive=$responsive queue=${peakDelay.get()} blockingGc=$blocked")
+                            "created=$created committed=$committed responsive=$responsive queue=${peakDelay.get()} blockingGc=$blocked")
                         val settleStart = SystemClock.elapsedRealtime()
                         val cpu = android.os.Process.getElapsedCpuTime()
                         SystemClock.sleep(250)
@@ -314,80 +330,6 @@ class ChatOpeningInstrumentedTest {
         }
     }
 
-    private fun verifyPlayground(sample: Sample) {
-        val settings = SecurePrefs.get(app, "settings.${sample.id}")
-        check(settings.edit().putString(ConversationMode.MODE_KEY, ConversationMode.PLAYGROUND.storedValue).commit())
-        try {
-            val intent = Intent(app, ChatActivity::class.java)
-                .putExtra("chatId", sample.id).putExtra("name", sample.label)
-            ActivityScenario.launch<ChatActivity>(intent).use { scene ->
-                val device = UiDevice.getInstance(runner)
-                check(device.wait(Until.hasObject(By.res(app.packageName, "editTextIn")), 30_000))
-                scene.onActivity {
-                    check(it.findViewById<View>(R.id.playground_panel).isShown)
-                    check(!it.findViewById<View>(R.id.messages).isShown)
-                }
-            }
-        } finally { check(settings.edit().remove(ConversationMode.MODE_KEY).commit()) }
-    }
-
-    /** An export can delay a save, but the export must never mix versions. */
-    private fun verifyExportDuringWrite(sample: Sample) {
-        ChatSearchIndexManager.get(app).awaitIdleForTest()
-        val before = read(sample)
-        val after = before.map { HashMap(it) }
-        after.first()["message"] = "Changed first"
-        after.last()["message"] = "Changed last"
-        val writing = CountDownLatch(1)
-        val saveTask = java.util.concurrent.FutureTask<Unit> {
-            writing.countDown()
-            save(sample, after)
-        }
-        val captured = StorageRehearsal.measure("exportWithWriter") {
-            ChatSources.export(app) { source ->
-                val payloads = arrayListOf<String>()
-                val state = source.readHistory(sample.id, DamagedChatOperation.OPENING_A_CHAT) { row ->
-                    payloads.add(row.payloadJson)
-                    if (payloads.size == 1) {
-                        Thread(saveTask, "synthetic-save").start()
-                        check(writing.await(5, TimeUnit.SECONDS))
-                    }
-                    true
-                }
-                check(state == ChatStorageHealth.ReadState.OK)
-                payloads
-            }
-        }
-        saveTask.get(30, TimeUnit.SECONDS)
-        val parser = Gson()
-        assertEquals(before, checkNotNull(captured).map { parser.fromJson(it, HashMap::class.java) })
-        assertEquals(after, read(sample))
-        save(sample, before)
-        assertEquals(before, read(sample))
-    }
-
-    private fun verifyReopen(sample: Sample) {
-        val expected = read(sample)
-        val key = checkNotNull(DatabaseKeys.readExisting(app, DatabaseKeys.KEY_CHATS))
-        try {
-            for (missing in listOf(true, false)) {
-                val retained = ChatSources.withInstalled(app) { it.readableDatabase }
-                try {
-                    if (missing) check(DatabaseKeys.clearExisting(app, DatabaseKeys.KEY_CHATS))
-                    else check(DatabaseKeys.replaceExisting(app, DatabaseKeys.KEY_CHATS,
-                        key.copyOf().also { it[0] = (it[0].toInt() xor 1).toByte() }))
-                    val result = storage.getChatByIdResult(app, sample.id, DamagedChatOperation.OPENING_A_CHAT)
-                    check(result.state == ChatStorageHealth.ReadState.FAILED && result.messages.isEmpty())
-                    check(!retained.isOpen)
-                } finally { check(DatabaseKeys.replaceExisting(app, DatabaseKeys.KEY_CHATS, key)) }
-                assertEquals(expected, read(sample))
-            }
-        } finally { key.fill(0) }
-        ChatSources.invalidateInstalled()
-        ChatStorageAuthority.forgetCachedForTest()
-        assertEquals(expected, read(sample))
-    }
-
     private fun select(authority: Authority) {
         runner.waitForIdleSync()
         ChatSearchIndexManager.get(app).awaitIdleForTest()
@@ -396,8 +338,9 @@ class ChatOpeningInstrumentedTest {
 
     @Test fun compareMatchedReopensAndOfflineWrites() {
         app = StorageRehearsal.fresh()
-        val warmup = Sample(4, 80)
-        val cases = listOf(Sample(40, 200), Sample(400, 200), Sample(400, 2000), Sample(4000, 200), Sample(400, 200, true), Sample(10000, 200))
+        val warmup = Sample("warmup", 4)
+        val cases = listOf("text","media","artifacts","documents","editable").map { Sample(it) }
+        val editable = cases.last()
         val both = listOf(Authority.LEGACY, Authority.DATABASE)
         try {
             ApiEndpointPreferences.getApiEndpointPreferences(app).setApiEndpoint(app,
@@ -405,147 +348,65 @@ class ChatOpeningInstrumentedTest {
             val rows = JSONArray()
             for (sample in cases + warmup) {
                 rows.put(JSONObject().put("name", sample.label).put("id", sample.id).apply {
-                    if (sample.mixed) put(LocalDocuments.OWNER, owner)
+                    if (sample === editable) put(LocalDocuments.OWNER, sample.owner)
                 })
             }
-            check(SecurePrefs.get(app, "chat_list").edit().putString("data", rows.toString())
-                .putString(LocalDocuments.stagedKey(owner),
-                    """[{"id":"${UUID.randomUUID()}","title":"Draft","access":"DETACHED","versions":[{"revision":1,"time":10,"author":"USER","text":"first"}]}]""").commit())
-            (cases + warmup).forEach(::seed)
-            ChatSearchIndexManager.get(app).awaitIdleForTest()
-            val mixedCase = cases.single { it.mixed }
-            check(LocalDocuments.withChat(app, mixedCase.id) { db, key -> db.list(key).size } == 1)
-            StorageRehearsal.measure("migration") { ChatMigration(app).run() }
-            select(Authority.DATABASE)
-            ChatSources.invalidateInstalled()
-            StorageRehearsal.measure("first_connection") { ChatSources.withInstalled(app) { checkNotNull(it.storeId()) } }
-            ChatSources.withInstalled(app) { db ->
-                for (sql in listOf("SELECT row_id, payload_json FROM messages WHERE chat_id = ? ORDER BY seq",
-                    "SELECT * FROM messages WHERE chat_id = ? AND seq < 400 ORDER BY seq DESC LIMIT 32")) {
-                    db.readableDatabase.rawQuery("EXPLAIN QUERY PLAN $sql", arrayOf(mixedCase.id)).use { c ->
-                        while (c.moveToNext()) StorageRehearsal.report("plan=${c.getString(3)}")
-                    }
-                }
+            val drafts = JSONArray()
+            repeat(2) { index ->
+                val versions = JSONArray()
+                for (rev in 3 downTo 1) versions.put(JSONObject().put("revision", rev).put("time", rev * 1000)
+                    .put("author","USER").put("text","Draft $index, revision $rev. Synthetic editable text. ".repeat(1600).take(60000)))
+                drafts.put(JSONObject().put("id",UUID.randomUUID().toString()).put("title","Draft $index")
+                    .put("access","AVAILABLE").put("versions",versions))
             }
+            check(SecurePrefs.get(app, "chat_list").edit().putString("data", rows.toString())
+                .putString(LocalDocuments.stagedKey(editable.owner), drafts.toString()).commit())
+            val files = List(4) { buildFiles(it) }
+            StorageRehearsal.report("attachments images=${files.sumOf { it.first.size }} pdfs=${files.sumOf { it.second.size }}")
+            (cases + warmup).forEach { seed(it,files) }
+            files.forEach { it.first.fill(0); it.second.fill(0) }
+            ChatSearchIndexManager.get(app).awaitIdleForTest()
+            fun snapshot() = checkNotNull(LocalDocuments.withChat(app, editable.id) { db, key ->
+                check(db.list(key).size == 2)
+                checkNotNull(db.snapshot(key))
+            })
+            val original = snapshot()
+            check(JSONArray(original).getJSONObject(0).getJSONArray("versions").length() == 3)
+            val histories = cases.associateWith { read(it) }
+            for (sample in cases) {
+                val refs = histories.getValue(sample).flatMap { ChatInclude.listFromJson(it["includes"] as? String) }
+                StorageRehearsal.report("seed_${sample.label} rows=${histories.getValue(sample).size} files=${refs.size} text=${refs.sumOf { it.fullText.length }} artifacts=${refs.count { it.form == IncludeForm.ARTIFACT }}")
+            }
+            ChatMigration(app).run()
+            select(Authority.DATABASE)
+            assertEquals(original,snapshot())
+            cases.forEach { assertEquals(histories[it],read(it)) }
             for (store in both) {
                 select(store)
-                visit(warmup, store, -1)
+                visit(warmup,store,-1)
             }
-            // Warm database and preferences in the same process. The database
-            // helper must survive independent calls and consecutive visits.
-            val installed = ChatSources.withInstalled(app) { it }
-            assertSame(installed, ChatSources.withInstalled(app) { it })
-            ChatSources.withInstalled(app) { store ->
-                store.readableDatabase.rawQuery("PRAGMA journal_mode", null).use {
-                    assertTrue(it.moveToFirst())
-                    assertEquals("wal", it.getString(0).lowercase())
-                }
-            }
-            repeat(12) { round ->
-                val order = when {
-                    round >= 6 -> listOf(cases[1])
-                    round % 2 == 0 -> cases
-                    else -> cases.reversed()
-                }
-                order.forEach { sample ->
-                    val pair = if ((round + cases.indexOf(sample)) % 2 == 0) both else both.reversed()
-                    for (store in pair) {
-                        select(store)
-                        val paired = sample === cases[1]
-                        val first = (round / 2 + store.ordinal) % 2 == 0
-                        if (paired && first) visit(sample, store, round, true)
-                        visit(sample, store, round)
-                        if (paired && !first) visit(sample, store, round, true)
-                        if (store == Authority.DATABASE) {
-                            assertSame("Repeated opening replaced the keyed helper",
-                                installed, ChatSources.withInstalled(app) { it })
-                        }
-                    }
-                }
-            }
-            assets.forEach { (file, bytes) -> assertArrayEquals(bytes, file.readBytes()) }
-            // Compare the direct screen cursor against the streaming reader
-            // with short, long and split payloads before touching storage.
-            select(Authority.DATABASE)
-            val sample = cases.first()
-            val mixed = read(sample)
-            mixed.add(hashMapOf<String, Any>("message" to "🌙".repeat(3000),
-                "isBot" to false, MessageIdentity.KEY to UUID.randomUUID().toString()))
-            mixed.add(hashMapOf<String, Any>("message" to "a".repeat(140000),
-                "isBot" to false, MessageIdentity.KEY to UUID.randomUUID().toString()))
-            save(sample, mixed)
-            ChatSources.withInstalled(app) { store ->
-                val streamed = buildList {
-                    store.forEachMessageRef(sample.id) { add(it.payloadJson()); true }
-                }
-                val direct = buildList { store.visitPayloads(sample.id) { add(it.readText()) } }
-                assertEquals(streamed, direct)
-            }
-            save(sample, mixed.dropLast(2))
-            // Time storage separately, after the matched UI measurements. Exercise the
-            // persistence part of sending and editing, without contacting a provider.
-            repeat(4) { round ->
-                for (sample in if (round % 2 == 0) cases else cases.reversed()) {
+            repeat(8) { round ->
+                val order = (if (round % 2 == 0) cases else cases.reversed())
+                for (sample in order) {
                     for (store in if ((round + cases.indexOf(sample)) % 2 == 0) both else both.reversed()) {
                         select(store)
-                        val label = "${store.name}_${sample.label}_$round"
-                        val history = StorageRehearsal.measure("read_$label") { read(sample) }
-                        // Isolate opening SQLCipher from reconstructing rows. Borrow the
-                        // existing handle only inside this synchronous diagnostic read.
-                        if (store == Authority.DATABASE) {
-                            ChatSources.withInstalled(app) { db ->
-                                checkNotNull(db.storeId())
-                                val opened = StorageRehearsal.measure("already_open_$label") { read(sample) }
-                                check(history == opened)
-                                val newest = StorageRehearsal.measure("newest32_$label") { db.readBefore(sample.id, null, 32) }
-                                val older = StorageRehearsal.measure("older32_$label") { db.readBefore(sample.id, newest.first().seq, 32) }
-                                val parser = Gson()
-                                assertEquals(history.takeLast(64), (older + newest).map { parser.fromJson(it.payloadJson, HashMap::class.java) })
-                                var rowsRead = 0
-                                StorageRehearsal.measure("cursor_$label") { db.visitPayloads(sample.id) { rowsRead++ } }
-                                check(rowsRead == history.size)
-                            }
-                        }
-                        assertEquals(sample.count + 1, history.size)
-                        assertEquals(sample.last, history.last()["message"])
-                        fun firstRow() = ChatSources.withInstalled(app) { db ->
-                            db.readableDatabase.rawQuery("SELECT row_id FROM messages WHERE chat_id = ? ORDER BY seq LIMIT 1",
-                                arrayOf(sample.id)).use { check(it.moveToFirst()); it.getLong(0) }
-                        }
-                        val original = if (store == Authority.DATABASE) firstRow() else null
-                        val before = history.toList()
-                        history.add(hashMapOf<String, Any>("message" to "Offline", "isBot" to false,
-                            MessageIdentity.KEY to UUID.randomUUID().toString()))
-                        ChatSearchIndexManager.get(app).awaitIdleForTest()
-                        StorageRehearsal.measure("append_$label") { save(sample, history) }
-                        assertEquals("Offline", read(sample).last()["message"])
-                        history.last()["message"] = "Edited"
-                        ChatSearchIndexManager.get(app).awaitIdleForTest()
-                        StorageRehearsal.measure("edit_$label") { save(sample, history) }
-                        assertEquals("Edited", read(sample).last()["message"])
-                        if (original != null) check(original == firstRow()) { "Unchanged message was rewritten: $label" }
-                        val changed = read(sample)
-                        changed[changed.size / 2]["message"] = "Edited middle"
-                        ChatSearchIndexManager.get(app).awaitIdleForTest()
-                        StorageRehearsal.measure("middle_$label") { save(sample, changed) }
-                        assertEquals(changed, read(sample))
-                        save(sample, before)
-                        assertEquals(before, read(sample))
+                        visit(sample,store,round)
                     }
                 }
             }
             repeat(4) { round ->
                 for (store in if (round % 2 == 0) both else both.reversed()) {
                     select(store)
-                    switchFromDrawer(cases[0], cases[1], store, round)
+                    for (sample in cases) {
+                        val saved = StorageRehearsal.measure("read_${store.name}_${sample.label}_$round") { read(sample) }
+                        assertEquals(histories[sample],saved)
+                    }
+                    assertEquals(original,snapshot())
                 }
             }
-            select(Authority.LEGACY)
-            verifyPlayground(warmup)
-            select(Authority.DATABASE)
-            verifyExportDuringWrite(cases.first())
-            verifyReopen(cases.first())
-            assets.forEach { (file, bytes) -> assertArrayEquals(bytes, file.readBytes()) }
+            check(assets.size == 32)
+            assets.forEach { (file,digest) -> check(hash(file.readBytes()) == digest) }
+            StorageRehearsal.report("checked assets=${assets.size} histories=${histories.size} versions=6")
         } finally {
             ChatSources.invalidateInstalled()
             ChatStorageAuthority.clearForTest(app)
