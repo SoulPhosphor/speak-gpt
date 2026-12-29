@@ -430,6 +430,7 @@ class StorageCycleInstrumentedTest {
             assertEquals(initial, originals())
             StorageRehearsal.measure("existing_preferences_restore") { restorePreferences(after) }
         } finally {
+            ChatSources.invalidateInstalled()
             ChatStorageAuthority.clearForTest(app)
             root.deleteRecursively()
         }

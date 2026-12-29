@@ -16,6 +16,7 @@ import androidx.test.runner.lifecycle.Stage
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -73,11 +74,17 @@ class ChatOpeningInstrumentedTest {
             .putExtra("chatId", sample.id).putExtra("name", sample.label)
         val ready = CountDownLatch(1)
         var start = 0L
+        var created = -1L
+        val calls = AtomicLong()
+        val reopened = AtomicLong()
+        val waited = AtomicLong()
+        val held = AtomicLong()
         var latest = -1L
         var editable = -1L
         val observer = ActivityLifecycleCallback { activity, stage ->
             if (stage == Stage.CREATED && activity is ChatActivity &&
                 activity.intent.getStringExtra("chatId") == sample.id) {
+                created = SystemClock.elapsedRealtime() - start
                 activity.window.decorView.viewTreeObserver.addOnDrawListener {
                     if (ready.count == 0L) return@addOnDrawListener
                     val now = SystemClock.elapsedRealtime() - start
@@ -101,9 +108,18 @@ class ChatOpeningInstrumentedTest {
         try {
             Runtime.getRuntime().gc()
             StorageRehearsal.measure("visit_$label") {
+                ChatSources.visitTiming = { wait, elapsed, opened ->
+                    calls.incrementAndGet()
+                    waited.addAndGet(wait)
+                    held.addAndGet(elapsed)
+                    if (opened) reopened.incrementAndGet()
+                }
                 start = SystemClock.elapsedRealtime()
                 ActivityScenario.launch<ChatActivity>(intent).use { scene ->
                     assertTrue("$label latest=$latest editable=$editable", ready.await(45, TimeUnit.SECONDS))
+                    ChatSources.visitTiming = null
+                    StorageRehearsal.report("opening_trace_$label created=$created calls=${calls.get()} " +
+                        "opens=${reopened.get()} waitedMs=${waited.get() / 1000000} heldMs=${held.get() / 1000000}")
                     var edited = 0L
                     scene.onActivity { activity ->
                         val composer = activity.findViewById<EditText>(R.id.message_input)
@@ -128,7 +144,10 @@ class ChatOpeningInstrumentedTest {
                     }
                 }
             }
-        } finally { runner.runOnMainSync { lifecycle.removeLifecycleCallback(observer) } }
+        } finally {
+            ChatSources.visitTiming = null
+            runner.runOnMainSync { lifecycle.removeLifecycleCallback(observer) }
+        }
     }
 
     private fun select(authority: Authority) {
@@ -167,7 +186,7 @@ class ChatOpeningInstrumentedTest {
                     assertNotEquals("wal", it.getString(0).lowercase())
                 }
             }
-            repeat(4) { round ->
+            repeat(6) { round ->
                 val order = if (round % 2 == 0) cases else cases.reversed()
                 order.forEachIndexed { index, sample ->
                     val pair = if ((round / 2 + index) % 2 == 0) both else both.reversed()
