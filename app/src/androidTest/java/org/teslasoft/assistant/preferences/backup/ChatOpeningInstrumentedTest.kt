@@ -432,7 +432,7 @@ class ChatOpeningInstrumentedTest {
                 val streamed = buildList {
                     store.forEachMessageRef(sample.id) { add(it.payloadJson()); true }
                 }
-                val direct = buildList { store.visitPayloads(sample.id) { add(it) } }
+                val direct = buildList { store.visitPayloads(sample.id) { add(it.readText()) } }
                 assertEquals(streamed, direct)
             }
             save(sample, mixed.dropLast(2))

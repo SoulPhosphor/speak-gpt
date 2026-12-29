@@ -23,6 +23,7 @@ import com.google.gson.Gson
 import net.zetetic.database.DatabaseErrorHandler
 import net.zetetic.database.sqlcipher.SQLiteDatabase
 import net.zetetic.database.sqlcipher.SQLiteOpenHelper
+import java.io.Reader
 import java.io.StringReader
 import java.util.UUID
 import org.teslasoft.assistant.preferences.memory.context.ContextAssistance
@@ -500,6 +501,11 @@ class ChatStore private constructor(
      * lookup within the chat, so verification never walks earlier messages. */
     internal fun insertStreamed(chatId: String, position: Long, message: ChatSource.Message) {
         val db = writableDatabase
+        insertPayload(db, chatId, position, message)
+        bumpRevision(db, chatId)
+    }
+
+    private fun insertPayload(db: SQLiteDatabase, chatId: String, position: Long, message: ChatSource.Message) {
         check(db.inTransaction())
         val id = db.insertOrThrow("messages", null, ContentValues().apply {
             put("chat_id", chatId)
@@ -518,7 +524,6 @@ class ChatStore private constructor(
         val sink = MessagePieces({ n, text -> save(n, text, false) }, { n, text -> save(n, text, true) })
         message.copyPayloadTo(sink)
         sink.finish()?.let { db.execSQL("UPDATE messages SET payload_json = ? WHERE row_id = ?", arrayOf<Any>(it, id)) }
-        bumpRevision(db, chatId)
     }
 
     internal fun compareStreamed(chatId: String, position: Long, message: ChatSource.Message) {
@@ -594,7 +599,7 @@ class ChatStore private constructor(
      * The caller has already updated the chat metadata and its revision.
      */
     internal fun syncHistory(chatId: String, size: Int,
-                             matches: (Int, String?, Boolean, java.io.Reader) -> Boolean,
+                             matches: (Int, String?, Boolean, Reader) -> Boolean,
                              message: (Int) -> ChatSource.Message) {
         val db = writableDatabase
         check(db.inTransaction())
@@ -606,8 +611,7 @@ class ChatStore private constructor(
             arrayOf(chatId, size.toString())).use { cursor ->
             while (cursor.moveToNext()) {
                 val position = cursor.getInt(1)
-                val reader = if (cursor.isNull(4)) PieceReader(pieces(db, cursor.getLong(0)))
-                    else StringReader(cursor.getString(4))
+                val reader = payloadReader(db, cursor, 4)
                 unchanged[position] = matches(position, cursor.getString(2), cursor.getInt(3) != 0, reader)
             }
         }
@@ -615,24 +619,26 @@ class ChatStore private constructor(
         for (index in unchanged.indices) {
             if (unchanged[index]) continue
             db.delete("messages", "chat_id = ? AND seq = ?", arrayOf(chatId, index.toString()))
-            insertStreamed(chatId, index.toLong(), message(index))
+            insertPayload(db, chatId, index.toLong(), message(index))
         }
         // An explicitly saved empty history must still supersede MISSING.
         db.execSQL("UPDATE chats SET history_saved = 1 WHERE chat_id = ? AND history_saved = 0", arrayOf<Any>(chatId))
     }
 
-    /** The chat screen consumes every payload in order. Keep only SQLite's
-     * bounded cursor window and one reconstructed split message, with no
-     * per-message query for inline payloads and no whole-history JSON array. */
-    internal fun visitPayloads(chatId: String, action: (String) -> Unit): Boolean {
+    private fun payloadReader(db: SQLiteDatabase, cursor: Cursor, column: Int): Reader =
+        if (cursor.isNull(column)) PieceReader(pieces(db, cursor.getLong(0)))
+        else StringReader(cursor.getString(column))
+
+    /** Consume each payload inside the callback. Inline messages need no
+     * further query. Decode split messages directly from the ordered parts. */
+    internal fun visitPayloads(chatId: String, action: (Reader) -> Unit): Boolean {
         val db = readableDatabase
         var any = false
         db.rawQuery("SELECT row_id, payload_json FROM messages WHERE chat_id = ? ORDER BY seq",
             arrayOf(chatId)).use { cursor ->
             while (cursor.moveToNext()) {
                 any = true
-                action(if (cursor.isNull(1)) readParts(db, cursor.getLong(0))
-                    else cursor.getString(1))
+                action(payloadReader(db, cursor, 1))
             }
         }
         return any

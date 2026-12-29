@@ -123,7 +123,7 @@ internal object HistoryStorage {
                 val any = store.visitPayloads(id) { payload ->
                     @Suppress("UNCHECKED_CAST")
                     val message = gson.fromJson(payload, HashMap::class.java) as HashMap<String, Any>?
-                    if (message != null) messages.add(message)
+                    messages.add(checkNotNull(message))
                 }
                 if (store.revision(id) != row.revision) return@withInstalled empty(ReadState.FAILED)
                 val state = when {
