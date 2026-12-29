@@ -121,6 +121,10 @@ internal object GeminiPdfWire {
             config.put("thinkingConfig", thinking)
         }
         if (config.length() > 0) native.put("generationConfig", config)
+        org.teslasoft.assistant.providers.ServiceTier
+            .fromSerialized(root.optString("service_tier"))
+            .requestValue()
+            ?.let { native.put("serviceTier", it) }
         root.optJSONArray("tools")?.takeIf { it.length() > 0 }?.let { tools ->
             val declarations = JSONArray()
             for (i in 0 until tools.length()) {

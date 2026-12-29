@@ -1279,6 +1279,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
             onCatalogReceived = ::refreshChatCatalogCapabilities,
             rawCatalog = rawModelCatalog,
             imageModels = imageMode,
+            persistCatalogCapabilities = !endpointEditorPicker,
             onManualModelSubmitted = { endpoint, typedModel ->
                 handleModelSelection(typedModel, endpoint.id, RoutingChoice.Saved)
             }

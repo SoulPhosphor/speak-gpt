@@ -184,10 +184,14 @@ internal class ReplyRun(
     var pricingCatalog: Deferred<TokenPricingCatalog>? = null
     var pricingCatalogEndpointFingerprint: String? = null
     var pricingCatalogCompletedAtElapsedMs: AtomicLong? = null
+    var pricingCatalogServiceTier: org.teslasoft.assistant.providers.ServiceTier =
+        org.teslasoft.assistant.providers.ServiceTier.STANDARD
     var pendingUsageSnapshot: ProviderUsageSnapshot? = null
     var pendingPricingCatalog: Deferred<TokenPricingCatalog>? = null
     var pendingPricingCatalogEndpointFingerprint: String? = null
     var pendingPricingCatalogCompletedAtElapsedMs: AtomicLong? = null
+    var pendingPricingCatalogServiceTier: org.teslasoft.assistant.providers.ServiceTier =
+        org.teslasoft.assistant.providers.ServiceTier.STANDARD
 
     /** True once the request reached the provider (the pre-dispatch boundary). */
     @Volatile var dispatched: Boolean = false
@@ -546,7 +550,8 @@ internal class ReplyRun(
                 documentPdfs, pricingCatalogEndpointFingerprint, messageId = replyRowId,
                 reasoningAccumulator = turnReasoning, reasoningObserved = nextObserved,
                 canDeliver = fence.deliveryGuard(), reasoningSink = ::deliverReasoning,
-                continuationReasoningDetails = phaseReasoningDetails.toList()
+                continuationReasoningDetails = phaseReasoningDetails.toList(),
+                serviceTier = pricingCatalogServiceTier
             )
             // Only the current phase belongs in the next tool request.
             // Keep all visible phases in the same assistant row, even on failure.
@@ -994,7 +999,9 @@ internal class ReplyRun(
         val completed: ProviderUsageSnapshot? = null,
         val completedFingerprint: String? = null,
         val completedAtElapsedMs: AtomicLong? = null,
-        val completedRows: List<Map<String, Any>>? = null
+        val completedRows: List<Map<String, Any>>? = null,
+        val completedServiceTier: org.teslasoft.assistant.providers.ServiceTier =
+            org.teslasoft.assistant.providers.ServiceTier.STANDARD
     )
 
     /** Begin recording one generation request when Response Lifecycle logging is
@@ -1046,6 +1053,7 @@ internal class ReplyRun(
         val pricingCompletedAtElapsedMs = AtomicLong(-1L)
         pricingCatalogCompletedAtElapsedMs = pricingCompletedAtElapsedMs
         val pricingServiceTier = hooks.effectiveServiceTier(usedModel)
+        pricingCatalogServiceTier = pricingServiceTier
         pricingCatalog = scope.async(Dispatchers.IO) {
             TokenPricingCatalogClient.load(pricingEndpoint, usedModel, pricingServiceTier).also {
                 pricingCompletedAtElapsedMs.set(android.os.SystemClock.elapsedRealtime())
@@ -1117,11 +1125,13 @@ internal class ReplyRun(
                 pricingCatalogEndpointFingerprint
             pendingPricingCatalogCompletedAtElapsedMs =
                 pricingCatalogCompletedAtElapsedMs
+            pendingPricingCatalogServiceTier = pricingCatalogServiceTier
         }
         state.currentUsageAttempt = null
         pricingCatalog = null
         pricingCatalogEndpointFingerprint = null
         pricingCatalogCompletedAtElapsedMs = null
+        pricingCatalogServiceTier = org.teslasoft.assistant.providers.ServiceTier.STANDARD
         val r = state.currentLifecycle ?: return providerDiagnostics
         if (r.finalized) return providerDiagnostics
         val n = if (r.nonStreamingResponse) {
@@ -1166,16 +1176,19 @@ internal class ReplyRun(
             completed = completed,
             completedFingerprint = if (completed != null) pendingPricingCatalogEndpointFingerprint else null,
             completedAtElapsedMs = if (completed != null) pendingPricingCatalogCompletedAtElapsedMs else null,
-            completedRows = if (completed != null && !completed.counts.hasAnyValue()) host.conversationSnapshot().map { HashMap(it) } else null
+            completedRows = if (completed != null && !completed.counts.hasAnyValue()) host.conversationSnapshot().map { HashMap(it) } else null,
+            completedServiceTier = if (completed != null) pendingPricingCatalogServiceTier else org.teslasoft.assistant.providers.ServiceTier.STANDARD
         )
         state.currentUsageAttempt = null
         pricingCatalog = null
         pricingCatalogEndpointFingerprint = null
         pricingCatalogCompletedAtElapsedMs = null
+        pricingCatalogServiceTier = org.teslasoft.assistant.providers.ServiceTier.STANDARD
         pendingUsageSnapshot = null
         pendingPricingCatalog = null
         pendingPricingCatalogEndpointFingerprint = null
         pendingPricingCatalogCompletedAtElapsedMs = null
+        pendingPricingCatalogServiceTier = org.teslasoft.assistant.providers.ServiceTier.STANDARD
         state.currentLifecycle = null
         return claimed
     }
@@ -1197,7 +1210,9 @@ internal class ReplyRun(
             val completedRecord = claimed.completed?.let {
                 completeUsageRecordFrom(
                     it, claimed.pendingPricing, claimed.completedFingerprint,
-                    claimed.completedAtElapsedMs, claimed.completedRows, updateCachingEvidence = false
+                    claimed.completedAtElapsedMs, claimed.completedRows,
+                    updateCachingEvidence = false,
+                    pricingServiceTier = claimed.completedServiceTier
                 )
             }
             listOfNotNull(completedRecord, completeTerminalUsageRecord(claimed.attempt, claimed.pricing))
@@ -1428,9 +1443,12 @@ internal class ReplyRun(
         pendingPricingCatalogEndpointFingerprint = null
         val pricingCompletedAtElapsedMs = pendingPricingCatalogCompletedAtElapsedMs
         pendingPricingCatalogCompletedAtElapsedMs = null
+        val pricingServiceTier = pendingPricingCatalogServiceTier
+        pendingPricingCatalogServiceTier = org.teslasoft.assistant.providers.ServiceTier.STANDARD
         val messageSnapshot = if (snapshot.counts.hasAnyValue()) null else host.conversationSnapshot().map { HashMap(it) }
         return completeUsageRecordFrom(
-            snapshot, pricingDeferred, pricingEndpointFingerprint, pricingCompletedAtElapsedMs, messageSnapshot
+            snapshot, pricingDeferred, pricingEndpointFingerprint, pricingCompletedAtElapsedMs, messageSnapshot,
+            pricingServiceTier = pricingServiceTier
         )
     }
 
@@ -1442,7 +1460,9 @@ internal class ReplyRun(
         pricingEndpointFingerprint: String?,
         pricingCompletedAtElapsedMs: AtomicLong?,
         messageSnapshot: List<Map<String, Any>>?,
-        updateCachingEvidence: Boolean = true
+        updateCachingEvidence: Boolean = true,
+        pricingServiceTier: org.teslasoft.assistant.providers.ServiceTier =
+            org.teslasoft.assistant.providers.ServiceTier.STANDARD
     ): TurnUsageRecord {
         val pricingEndpoint = org.teslasoft.assistant.ui.chat.ReplyUsageCompletion.pricingEndpoint(
             state.endpoint?.takeIf {
@@ -1461,9 +1481,8 @@ internal class ReplyRun(
         if (catalog == null) pricingDeferred?.cancel()
         val promptCachingCatalog = catalog
         if (catalog != null && !catalog.model.equals(snapshot.model, ignoreCase = true)) {
-            val fallbackTier = hooks.effectiveServiceTier(catalog.model.ifBlank { snapshot.model })
             catalog = kotlinx.coroutines.withTimeoutOrNull(2000L) {
-                TokenPricingCatalogClient.load(pricingEndpoint, snapshot.model, fallbackTier)
+                TokenPricingCatalogClient.load(pricingEndpoint, snapshot.model, pricingServiceTier)
             }
         }
         val completedAtElapsedMs = pricingCompletedAtElapsedMs?.get()?.takeIf { it >= 0L }

@@ -152,4 +152,34 @@ class ServiceTierAndPricingTest {
         assertTrue(org.teslasoft.assistant.preferences.ChatModelRouting.sameRouting(legacy, standard))
         assertFalse(org.teslasoft.assistant.preferences.ChatModelRouting.sameRouting(legacy, flex))
     }
+
+    @Test
+    fun `GeminiPdfWire preserves flex and priority service_tier as native serviceTier`() {
+        val url = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+        fun bodyWithTier(tierField: String?): String {
+            val tierPart = tierField?.let { """"service_tier":"$it",""" }.orEmpty()
+            return """{
+                $tierPart
+                "model":"gemini-2.5-pro",
+                "messages":[
+                    {"role":"user","content":[
+                        {"type":"text","text":"Summarize"},
+                        {"type":"file","file":{"file_data":"data:application/pdf;base64,JVBERi0xLjQ="}}
+                    ]}
+                ]
+            }""".trimIndent()
+        }
+
+        val flexReq = org.teslasoft.assistant.providers.gemini.GeminiPdfWire.prepare(url, bodyWithTier("flex"))
+        assertEquals("flex", JsonParser.parseString(flexReq!!.body).asJsonObject.get("serviceTier").asString)
+
+        val priorityReq = org.teslasoft.assistant.providers.gemini.GeminiPdfWire.prepare(url, bodyWithTier("priority"))
+        assertEquals("priority", JsonParser.parseString(priorityReq!!.body).asJsonObject.get("serviceTier").asString)
+
+        val standardReq = org.teslasoft.assistant.providers.gemini.GeminiPdfWire.prepare(url, bodyWithTier("standard"))
+        assertFalse(JsonParser.parseString(standardReq!!.body).asJsonObject.has("serviceTier"))
+
+        val omittedReq = org.teslasoft.assistant.providers.gemini.GeminiPdfWire.prepare(url, bodyWithTier(null))
+        assertFalse(JsonParser.parseString(omittedReq!!.body).asJsonObject.has("serviceTier"))
+    }
 }

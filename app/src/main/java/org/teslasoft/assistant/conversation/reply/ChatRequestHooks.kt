@@ -120,7 +120,9 @@ internal data class GenerationRequestContext(
     /** Receives the reasoning captured for [messageId]. */
     val reasoningSink: (ReasoningObservationContext, org.teslasoft.assistant.reasoning.ReasoningCapability?) -> Unit = { _, _ -> },
     /** Per-assistant-tool-call `reasoning_details` for multi-round continuations. */
-    val continuationReasoningDetails: List<com.google.gson.JsonArray?>? = null
+    val continuationReasoningDetails: List<com.google.gson.JsonArray?>? = null,
+    /** Dispatched service tier for first-party endpoints, captured alongside pricing. */
+    val serviceTier: org.teslasoft.assistant.providers.ServiceTier? = null
 )
 
 /**
@@ -465,7 +467,7 @@ internal class ChatRequestHooks(context: Context, val state: ChatRequestState) {
         } catch (_: Exception) {
             null
         } ?: return
-        val tier = effectiveServiceTier(model)
+        val tier = state.requestContext.get()?.serviceTier ?: effectiveServiceTier(model)
         val augmented = org.teslasoft.assistant.providers.ServiceTierRequestSerializer.augmentChatBody(text, tier)
         if (augmented != text) {
             request.setBody(TextContent(augmented, content.contentType ?: ContentType.Application.Json))

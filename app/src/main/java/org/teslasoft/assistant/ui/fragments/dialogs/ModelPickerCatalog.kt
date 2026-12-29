@@ -38,6 +38,7 @@ internal class ModelPickerCatalog(
     private val onCatalogReceived: (ApiEndpointObject, ApiEndpointPreferences.CatalogResult) -> Unit,
     private val rawCatalog: Boolean = false,
     private val imageModels: Boolean = false,
+    private val persistCatalogCapabilities: Boolean = true,
     private val onManualModelSubmitted: ((ApiEndpointObject, String) -> Unit)? = null
 ) {
     private enum class Filter { ALL, NEW, FREE }
@@ -322,7 +323,8 @@ internal class ModelPickerCatalog(
         val newestFirst = sort == Sort.NEWEST || filter == Filter.NEW
         pageLoading = true
         pageJob = scope.launch {
-            val request = if (page == 1 && transport.supportsProviderDirectory && selected.id.isNotBlank())
+            val request = if (page == 1 && transport.supportsProviderDirectory &&
+                persistCatalogCapabilities && selected.id.isNotBlank())
                 preferences.beginCatalog(selected) else null
             try {
                 if (debounce) delay(SEARCH_DELAY_MS)

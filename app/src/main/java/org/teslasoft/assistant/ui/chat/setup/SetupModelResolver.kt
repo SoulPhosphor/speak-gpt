@@ -32,6 +32,7 @@ internal object SetupModelResolver {
         settings.topP = parameters.topP ?: defaults.topP
         settings.frequencyPenalty = parameters.frequencyPenalty ?: defaults.frequencyPenalty
         settings.presencePenalty = parameters.presencePenalty ?: defaults.presencePenalty
+        settings.maxTokens = parameters.maxTokens ?: defaults.maxTokens
         return SetupModel(UUID.randomUUID().toString(), chosen.endpointId, chosen.modelId,
             endpoint.host, endpoint.chatEndpoint, endpoint.authType, endpoint.identity, Gson().toJson(settings), endpoint.label.ifBlank { endpoint.host })
             .also { it.validate() }

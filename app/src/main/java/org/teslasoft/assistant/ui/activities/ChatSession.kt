@@ -6107,7 +6107,8 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             reasoningAccumulator = currentTurnReasoning,
             reasoningObserved = currentTurnReasoningObserved,
             canDeliver = turnFence.deliveryGuard(),
-            reasoningSink = replyRun.let { run -> { observation, capability -> run.deliverReasoning(observation, capability) } }
+            reasoningSink = replyRun.let { run -> { observation, capability -> run.deliverReasoning(observation, capability) } },
+            serviceTier = replyRun.pricingCatalogServiceTier
         )
         return try {
             kotlinx.coroutines.withContext(generationRequestContext.asContextElement(context)) {
@@ -7392,7 +7393,11 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         val pricing = lifecycleScope.async(Dispatchers.IO) {
             TokenPricingCatalogClient.load(endpoint, requestModel, tier)
         }
-        val context = GenerationRequestContext(attempt, null, pricing, nativePdfs, auxiliaryUsage = true)
+        val context = GenerationRequestContext(
+            attempt, null, pricing, nativePdfs,
+            auxiliaryUsage = true,
+            serviceTier = tier
+        )
         var succeeded = false
         try {
             val result = kotlinx.coroutines.withContext(
@@ -7402,7 +7407,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             return result
         } finally {
             withContext(kotlinx.coroutines.NonCancellable) {
-                val record = auxiliaryUsageRecord(attempt, pricing, succeeded)
+                val record = auxiliaryUsageRecord(attempt, pricing, succeeded, tier)
                 if (record != null) {
                     appendUsageLog(category, messageId, listOf(record), function)
                 }
@@ -7412,12 +7417,12 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     internal suspend fun auxiliaryUsageRecord(
         attempt: ProviderUsageAttempt,
         pricingDeferred: Deferred<TokenPricingCatalog>,
-        succeeded: Boolean
+        succeeded: Boolean,
+        serviceTier: org.teslasoft.assistant.providers.ServiceTier = org.teslasoft.assistant.providers.ServiceTier.STANDARD
     ): TurnUsageRecord? = org.teslasoft.assistant.usage.AuxiliaryUsage.record(
         attempt, pricingDeferred, succeeded
     ) { reportedModel ->
-        val tier = requestHooks.effectiveServiceTier(attempt.requestedModel.ifBlank { reportedModel })
-        TokenPricingCatalogClient.load(apiEndpointObject, reportedModel, tier)
+        TokenPricingCatalogClient.load(apiEndpointObject, reportedModel, serviceTier)
     }
     /** The permanent id of the message an attachment was sent with, if sent. */
     internal fun includeOwnerMessageId(includeId: String): String? =
