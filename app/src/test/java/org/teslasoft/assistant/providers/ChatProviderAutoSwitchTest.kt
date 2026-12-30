@@ -77,6 +77,7 @@ class ChatProviderAutoSwitchTest {
         assertEquals(FavoriteModelObject.ROUTING_ONLY, plan.nextRouting.routingType)
         assertEquals("together", plan.nextRouting.selectedProvider)
         assertFalse(plan.nextRouting.allowFallbacks)
+        assertEquals(true, plan.nextRouting.autoSwitchProvider)
         // Stored favorite primary stays intact so a new chat resets to primary.
         assertEquals("anthropic", fav.selectedProvider)
     }

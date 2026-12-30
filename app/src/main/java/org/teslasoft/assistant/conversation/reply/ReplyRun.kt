@@ -193,6 +193,7 @@ internal class ReplyRun(
     var pendingPricingCatalogServiceTier: org.teslasoft.assistant.providers.ServiceTier =
         org.teslasoft.assistant.providers.ServiceTier.STANDARD
     @Volatile var lastCompletedObservedProvider: String? = null
+    @Volatile private var dispatchedConfiguredRoutingSignature: String? = null
 
     /** True once the request reached the provider (the pre-dispatch boundary). */
     @Volatile var dispatched: Boolean = false
@@ -674,6 +675,7 @@ internal class ReplyRun(
         beginReceiving()
         val initialContext = state.requestContext.get()
         val initialRoutingSnapshot = currentRoutingSnapshot()
+        dispatchedConfiguredRoutingSignature = initialRoutingSnapshot?.configuredSignature
         val initialStickyJson = state.chatPreferences?.getPreferredStickyProvider().orEmpty()
         val retryable = kotlinx.coroutines.flow.flow {
             val triedFallbackProviders = HashSet<String>()
@@ -760,7 +762,8 @@ internal class ReplyRun(
         val modelId: String,
         val effectiveRouting: FavoriteModelObject?,
         val storedOverride: String,
-        val activeSlug: String
+        val activeSlug: String,
+        val configuredSignature: String
     )
 
     private data class AutoSwitchAttempt(
@@ -769,6 +772,23 @@ internal class ReplyRun(
         val nextRequest: ChatCompletionRequest?,
         val nextRoutingSnapshot: RoutingRevisionSnapshot?
     )
+
+    private fun configuredRoutingSignature(
+        endpointId: String,
+        modelId: String,
+        configured: FavoriteModelObject?,
+        storedOverride: String
+    ): String = buildString {
+        append(endpointId).append('|').append(modelId).append('|')
+        append(storedOverride).append('|')
+        append(configured?.routingType.orEmpty()).append('|')
+        append(configured?.selectedProvider.orEmpty()).append('|')
+        append(configured?.allowFallbacks).append('|')
+        append(configured?.providerOrder.orEmpty().joinToString(",")).append('|')
+        append(configured?.ignoredProviders.orEmpty().joinToString(",")).append('|')
+        append(configured?.autoSwitchProvider).append('|')
+        append(configured?.retryPreferredEachTurn)
+    }
 
     private fun currentRoutingSnapshot(): RoutingRevisionSnapshot? {
         val endpoint = state.endpoint ?: return null
@@ -781,12 +801,16 @@ internal class ReplyRun(
         val fav = org.teslasoft.assistant.preferences.FavoriteModelsPreferences.getPreferences(
             app, org.teslasoft.assistant.preferences.ModelPickerScope.CHAT
         ).getFavorite(usedModel, endpointId)
+        val configured = org.teslasoft.assistant.preferences.ChatModelRouting.configured(
+            app, chatPrefs, endpointId, usedModel
+        )
         val effective = org.teslasoft.assistant.preferences.ChatModelRouting.effective(
             app, chatPrefs, endpointId, usedModel
         )
         val storedOverride = org.teslasoft.assistant.preferences.ChatModelRouting.storedOverride(chatPrefs)
         val activeSlug = org.teslasoft.assistant.providers.ChatProviderAutoSwitch.activeProviderSlug(effective, fav)
-        return RoutingRevisionSnapshot(endpointId, usedModel, effective, storedOverride, activeSlug)
+        val signature = configuredRoutingSignature(endpointId, usedModel, configured, storedOverride)
+        return RoutingRevisionSnapshot(endpointId, usedModel, effective, storedOverride, activeSlug, signature)
     }
 
     @OptIn(com.aallam.openai.api.BetaOpenAI::class)
@@ -946,6 +970,7 @@ internal class ReplyRun(
                 return now.endpointId == attemptDispatched.endpointId &&
                     now.modelId == attemptDispatched.modelId &&
                     now.storedOverride == attemptDispatched.storedOverride &&
+                    now.configuredSignature == attemptDispatched.configuredSignature &&
                     now.activeSlug.equals(attemptDispatched.activeSlug, ignoreCase = true)
             }
             if (!routingStillMatchesDispatched()) return@withContext null
@@ -1035,6 +1060,14 @@ internal class ReplyRun(
             val configured = org.teslasoft.assistant.preferences.ChatModelRouting.configured(
                 app, chatPrefs, endpoint.id, usedModel
             )
+            val currentSignature = configuredRoutingSignature(
+                endpoint.id, usedModel, configured, initialSnapshot.storedOverride
+            )
+            if (currentSignature != initialSnapshot.configuredSignature) {
+                // User edited this model's routing while the turn was in flight; do not overwrite it with stale sticky state.
+                org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(chatPrefs)
+                return@withContext
+            }
             val retryEachTurn = configured?.retryPreferredEachTurn == true
             if (completed) {
                 if (retryEachTurn) {
@@ -1116,6 +1149,9 @@ internal class ReplyRun(
         state.lastReasoningAttachment = null
         state.lastReasoningInbound = null
         lastCompletedObservedProvider = null
+        if (!allowDetached) {
+            dispatchedConfiguredRoutingSignature = currentRoutingSnapshot()?.configuredSignature
+        }
         // Reset the dispatch boundary for THIS attempt regardless of whether
         // lifecycle logging is on, because the Provider Failure Log gate also
         // depends on it.
@@ -2236,6 +2272,16 @@ internal class ReplyRun(
         val configured = org.teslasoft.assistant.preferences.ChatModelRouting.configured(
             app, chatPrefs, endpoint.id, usedModel
         ) ?: return
+        val expectedSignature = dispatchedConfiguredRoutingSignature
+        if (expectedSignature != null) {
+            val currentSignature = configuredRoutingSignature(
+                endpoint.id,
+                usedModel,
+                configured,
+                org.teslasoft.assistant.preferences.ChatModelRouting.storedOverride(chatPrefs)
+            )
+            if (currentSignature != expectedSignature) return
+        }
         val names = org.teslasoft.assistant.providers.RecentOnlyProvidersStore.get(app).exportNames()
         org.teslasoft.assistant.providers.PreferredStickyProvider.recordWorkingProvider(
             chatPreferences = chatPrefs,

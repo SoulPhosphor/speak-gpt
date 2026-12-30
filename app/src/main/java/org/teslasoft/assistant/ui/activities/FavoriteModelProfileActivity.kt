@@ -1508,7 +1508,14 @@ class FavoriteModelProfileActivity : FragmentActivity() {
             savedToFavorite = favPrefs.saveChatProfile(updated)
         }
         if (!savedToFavorite) {
-            FavoriteModelParameters.save(this, modelId, endpointId, updated, ModelPickerScope.CHAT)
+            FavoriteModelParameters.save(
+                this,
+                modelId,
+                endpointId,
+                updated,
+                ModelPickerScope.CHAT,
+                preserveExistingMaxTokensWhenNull = false
+            )
             if (supportsMultipleProviders) {
                 ChatModelRouting.setFavoriteProviders(this, endpointId, modelId, finalFavoriteProviders)
             }

@@ -153,7 +153,9 @@ object ChatProviderAutoSwitch {
                 selectedProvider = "",
                 allowFallbacks = true,
                 providerOrder = emptyList(),
-                ignoredProviders = favorite.ignoredProviders.toList()
+                ignoredProviders = favorite.ignoredProviders.toList(),
+                autoSwitchProvider = favorite.autoSwitchProvider,
+                retryPreferredEachTurn = favorite.retryPreferredEachTurn
             )
             return SwitchPlan(failedSlug, FavoriteModelObject.ROUTING_AUTOMATIC, automaticRouting)
         }
@@ -181,7 +183,9 @@ object ChatProviderAutoSwitch {
             selectedProvider = nextSlug,
             allowFallbacks = false,
             providerOrder = emptyList(),
-            ignoredProviders = favorite.ignoredProviders.toList()
+            ignoredProviders = favorite.ignoredProviders.toList(),
+            autoSwitchProvider = favorite.autoSwitchProvider,
+            retryPreferredEachTurn = favorite.retryPreferredEachTurn
         )
         return SwitchPlan(failedSlug, nextSlug, nextRouting)
     }
