@@ -234,3 +234,18 @@ Each comparison uses eight rounds on the database. Savings are the median of A m
 | 4000x200 | Input | serial | 738.5 | overlap | 787 | -19 | 4/8 |
 | 4000x200 | Visible to input | serial | 151.5 | overlap | 201 | -70.5 | 2/8 |
 | 4000x200 | Main CPU | serial | 102.539 | overlap | 103.728 | 0.748 | 5/8 |
+
+## Corrected Export Verification
+
+[Android Checks #4228](https://github.com/SoulPhosphor/speak-gpt/actions/runs/52658259905) passed at [c347326](https://github.com/SoulPhosphor/speak-gpt/commit/c347326ac5ea3411f8b981e3a15263cf748ef224). [Codex reviewed that revision](https://github.com/SoulPhosphor/speak-gpt/pull/400) without further findings. The changes since #4227 are confined to Android tests and evidence. The production code measured in #4227 is unchanged. The manual suite itself ran on 9637242. Its original concurrent save result remains excluded.
+
+The [regular storage job](https://github.com/SoulPhosphor/speak-gpt/actions/runs/52658259905/job/162961818465) ran exportKeepsOneVersionWhileARealSaveWaits inside the 32 passing foundation tests. Both cases observed the real save blocked during the export. Each export matched the complete earlier history. The next read showed both edits, and restoring the earlier history also passed.
+
+| Messages | Export With Writer (ms) | Full Save (ms) | Observed Overlap (ms) |
+| ---: | ---: | ---: | ---: |
+| 41 | 3 | 16.869 | 0.280 |
+| 4,001 | 31 | 179.144 | 25.527 |
+
+Each row is a single correctness check with short synthetic messages, not a latency distribution. The overlap ends when the export finishes visiting the history. The save time includes its own processing. Neither field gives the exact time spent waiting for the lock.
+
+The unresolved input slowdown has two distinct patterns. For 4,000 short messages plus the final marker, paired round 1 showed text 69 ms earlier but accepted input 338 ms later on the database. In round 4 the text itself appeared 253 ms later and input followed 283 ms later relative to preferences. In two of six rounds the database accepted input sooner. Separate startup, frame submission and editor scheduling when investigating these cases. No activation decision follows from passing recovery checks.
