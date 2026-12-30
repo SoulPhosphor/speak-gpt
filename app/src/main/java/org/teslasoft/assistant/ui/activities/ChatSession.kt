@@ -175,7 +175,6 @@ import org.teslasoft.assistant.conversation.parallel.ParallelChatTitles
 import org.teslasoft.assistant.conversation.responsegroups.*
 import org.teslasoft.assistant.conversation.setup.ExperimentalSetup
 import org.teslasoft.assistant.R
-import org.teslasoft.assistant.conversation.ConversationMode
 import org.teslasoft.assistant.conversation.CompanionSelectionPolicy
 import org.teslasoft.assistant.conversation.NewConversationCoordinator
 import org.teslasoft.assistant.conversation.PendingConversationState
@@ -348,7 +347,6 @@ import org.teslasoft.assistant.ui.chat.ChatExportBuilder
 import org.teslasoft.assistant.ui.drawer.ChatDrawerController
 import org.teslasoft.assistant.ui.fragments.dialogs.EditApiEndpointDialogFragment
 import org.teslasoft.assistant.ui.fragments.dialogs.QuickSettingsBottomSheetDialogFragment
-import org.teslasoft.assistant.ui.fragments.tabs.PlaygroundFragment
 import org.teslasoft.assistant.ui.onboarding.WelcomeActivity
 import org.teslasoft.assistant.ui.permission.CameraPermissionActivity
 import org.teslasoft.assistant.ui.permission.MicrophonePermissionActivity
@@ -4363,7 +4361,6 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         ).show()
         screen?.refreshProviderFallbackWarning()
     }
-    internal var conversationMode: ConversationMode = ConversationMode.CHAT
     internal var pendingConversation = false
     /** A Memory Context Helper failure waiting for its reply to end. */
     @Volatile internal var pendingContextHelperFailure:
@@ -5342,7 +5339,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 }
                 val committedHistory = ArrayList(messages).apply { add(first) }
                 val result = NewConversationCoordinator(this).commitPendingConversation(
-                    PendingConversationState(chatId, chatName, ConversationMode.CHAT),
+                    PendingConversationState(chatId, chatName),
                     committedHistory
                 )
                 if (!result.succeeded) {
@@ -5353,7 +5350,6 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 adapter?.notifyItemInserted(messages.size - 1)
                 selectionMode?.rebuild(messages)
                 scroll(true)
-                conversationMode = ConversationMode.CHAT
                 finishPendingCommit()
                 firstTurnCommitted = true
             }
@@ -7090,7 +7086,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     internal fun commitPendingConversationIfNeeded() {
         if (!pendingConversation || chatId.isBlank() || messages.isEmpty()) return
         val committed = NewConversationCoordinator(this).commitPendingConversation(
-            PendingConversationState(chatId, chatName, conversationMode),
+            PendingConversationState(chatId, chatName),
             ArrayList(messages)
         ).succeeded
         if (committed) finishPendingCommit()

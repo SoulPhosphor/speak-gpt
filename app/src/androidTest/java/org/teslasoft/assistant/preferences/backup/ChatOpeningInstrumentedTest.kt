@@ -39,7 +39,6 @@ import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.teslasoft.assistant.R
-import org.teslasoft.assistant.conversation.ConversationMode
 import org.teslasoft.assistant.preferences.ApiEndpointPreferences
 import org.teslasoft.assistant.preferences.ChatPreferences
 import org.teslasoft.assistant.preferences.ChatStorageHealth
@@ -271,7 +270,9 @@ class ChatOpeningInstrumentedTest {
                         if (sample.drafts || sample.mixed) {
                             check(activity.findViewById<View>(R.id.btn_documents).isShown)
                         }
-                        assertNull(activity.supportFragmentManager.findFragmentByTag("embedded-playground-${sample.id}"))
+                        assertEquals(sample.id, activity.chatId)
+                        assertTrue(activity.findViewById<RecyclerView>(R.id.messages).isShown)
+                        assertTrue(composer.isShown && composer.isEnabled)
                     }
                     StorageRehearsal.report("open_$label latest=$latest editable=$editable edited=$edited " +
                         "created=$created committed=$committed responsive=$responsive mainUs=$mainCpu")
@@ -352,22 +353,6 @@ class ChatOpeningInstrumentedTest {
         }
     }
 
-    private fun verifyPlayground(sample: Sample) {
-        val settings = SecurePrefs.get(app, "settings.${sample.id}")
-        check(settings.edit().putString(ConversationMode.MODE_KEY, ConversationMode.PLAYGROUND.storedValue).commit())
-        try {
-            val intent = Intent(app, ChatActivity::class.java)
-                .putExtra("chatId", sample.id).putExtra("name", sample.label)
-            ActivityScenario.launch<ChatActivity>(intent).use { scene ->
-                val device = UiDevice.getInstance(runner)
-                check(device.wait(Until.hasObject(By.res(app.packageName, "editTextIn")), 30_000))
-                scene.onActivity {
-                    check(it.findViewById<View>(R.id.playground_panel).isShown)
-                    check(!it.findViewById<View>(R.id.messages).isShown)
-                }
-            }
-        } finally { check(settings.edit().remove(ConversationMode.MODE_KEY).commit()) }
-    }
 
     private fun verifyReopen(sample: Sample) {
         val expected = read(sample)
@@ -635,8 +620,6 @@ class ChatOpeningInstrumentedTest {
                     switchFromDrawer(cases[0], cases[1], store, round)
                 }
             }
-            select(Authority.LEGACY)
-            verifyPlayground(warmup)
             select(Authority.DATABASE)
             verifyExportDuringWrite(app, cases.first().id, cases.first().label)
             verifyExportDuringWrite(app, exportSample.id, exportSample.label)

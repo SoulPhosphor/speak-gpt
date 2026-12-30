@@ -1,6 +1,4 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="conversation_mode_chat">Chat</string>
-    <string name="conversation_mode_playground">Playground</string>
     <string name="new_conversation_create_failed">The new conversation could not be saved. Your draft was not sent.</string>
     <string name="app_name" translatable="false">Phosphor Shines</string>
     <string name="app_name_lite" translatable="false">Phosphor Shines Lite</string>
@@ -113,7 +111,6 @@
     <string name="cat_entertainment">Entertainment</string>
     <string name="safety_warning">Follow OpenAI safety principles. Do not post any inappropriate or sensitive information. All prompts are being moderated. Inappropriate prompts will be removed without further notice.</string>
     <string name="btn_post_your_prompt">Post your prompt</string>
-    <string name="title_prompts_store">Prompts library</string>
     <string name="hint_search">Search</string>
     <string name="title_select_language">Select Language</string>
     <string name="btn_copy">Copy</string>
@@ -362,7 +359,6 @@
     <string name="ds_require_collection">Required data we collect</string>
     <string name="ds_name">• Name</string>
     <string name="ds_user_generated_content">• User-generated content**</string>
-    <string name="dsnote_required_1">This data is required for function \"Prompts store\". We do not collect this data unless you published a prompt. You can still delete this data by reporting a prompt or contacting us via admin@teslasoft.org. This data is stored permanently unless you request your data to be deleted. This data can be accessed by other users.</string>
     <string name="ds_footnote_1">* When you install this app an installation ID will be created. This id is a random UUID string and it does not belong to Android id or any of hardware IDs. You can either reset or delete installation ID. In this case we will stop to collect data associated with installation ID.</string>
     <string name="ds_footnote_2">** User-generated content is all content created and published by users using this app. We may review public content for violations and remove inappropriate content. We don\'t have access to private content (like chats list, conversations, etc)</string>
     <string name="data_safety">Data safety</string>
@@ -1023,15 +1019,7 @@
 
 
     <string name="prompt_rejected">Your prompt contains inappropriate content and  be processed. We strive to make AI safe and relevant for everyone.</string>
-    <string name="prompt_offline">You are currently offline. Please check your connection and try again.</string>
-    <string name="prompt_key_invalid"><![CDATA[Your API key is incorrect. Change it in Settings > Change OpenAI key. If you think this is an error please check if your API key has not been rotated. If you accidentally published your key it might be automatically revoked.]]></string>
     <string name="prompt_error_unknown">An error occurred while generating response. It may be due to a weak connection or high demand. Try again later.</string>
-    <string name="prompt_quota_reached">You exceeded your current quota. If you had free trial usage please add payment info. Also please check your usage limits. You can change your limits in Account settings.</string>
-    <string name="prompt_model_not_available">Looks like this model (%s) is not available to you right now. It can be because of high demand or this model is currently in limited beta. If you are using a fine-tuned model, please make sure you entered correct model name.</string>
-    <string name="prompt_timed_out">Could not connect to the server. It may happen when your Internet speed is slow or too many users are using this model at the same time. Try to switch to another model.</string>
-    <string name="prompt_max_tokens_error">Too many tokens. It is an internal error, please report it. Also try to truncate your input. Sometimes it may help.</string>
-    <string name="prompt_no_model">No valid model is set in settings. Please change the model and try again.</string>
-    <string name="prompt_show_error">An error has been occurred during generation. See the error details below:</string>
 
     <!-- Assistant-reply completion markers (Round 3). Small persistent inline
          status shown on a reply that did not finish streaming; the partial
@@ -1237,7 +1225,6 @@
     <string name="usage_function_removal">Removal</string>
     <string name="usage_function_outlining">Chat Outline</string>
     <string name="token_pricing_group_title" translatable="false">%1$s · %2$s</string>
-    <string name="prompt_no_model_provided" translatable="false">No model has been provided.</string>
 
     <string name="cat_all_new">All categories</string>
     <string name="search_chats">search chats</string>

@@ -87,14 +87,14 @@ SpeakGPT does not support Google API keys directly, but you cen still use Google
 - [x] AMOLED dark mode
 - [x] Custom API provider support
 - [x] Customize models params like temperature, topP, frequencyPenalty, presencePenalty and logit_bias
-- [x] Playground
+- [x] Experimental Mode
 - [x] Access to the latest flagship models like o1, o3, o4, gpt-4.1, gpt-4.5 and gpt-image-1 (Some of these models may require you to verify your identity with OpenAI)
 
 ## ❌ Planned to add (Share your ideas in Issues)
 
 - [ ] Device routines (like set alarm or open app)
 - [ ] Sync chat history
-- [ ] Add models exchange portal like prompts store
+- [ ] Add a model exchange portal
 - [ ] Official browsing capabilities (make GPT AI models access the internet)
 
 ## API key safety:

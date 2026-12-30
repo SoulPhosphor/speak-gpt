@@ -6,7 +6,6 @@ import java.security.MessageDigest
 import org.teslasoft.assistant.preferences.chatstore.ChatListStorage
 import org.teslasoft.assistant.preferences.chatstore.ChatStorageAuthority
 import org.teslasoft.assistant.preferences.chatstore.HistoryStorage
-import org.teslasoft.assistant.conversation.ConversationMode
 import org.teslasoft.assistant.conversation.NewConversationCoordinator
 import org.teslasoft.assistant.conversation.PendingConversationState
 import org.teslasoft.assistant.preferences.ChatPreferences
@@ -192,7 +191,7 @@ internal object LocalDocuments {
         val title = expected.items.firstOrNull { prefs.getBoolean("imported.${it.id}", false) }
             ?.title ?: context.getString(org.teslasoft.assistant.R.string.doc_empty_chat)
         if (save) return coordinator.commitPendingConversation(
-            PendingConversationState(chat, title, ConversationMode.CHAT), arrayListOf(), expected.owner
+            PendingConversationState(chat, title), arrayListOf(), expected.owner
         ).succeeded
         // Open before taking the list lock. A concurrent first send promotes
         // this same owner, so recheck under the lock before deleting anything.

@@ -31,7 +31,6 @@ class SharedDrawableTintContractTest {
     fun normalModeNoLongerComputesSurfaceTints() {
         listOf(
             "ui/fragments/TileFragment.kt",
-            "ui/fragments/tabs/PlaygroundFragment.kt",
             "ui/fragments/tabs/ChatsListFragment.kt",
             "theme/ThemeManager.kt"
         ).forEach { path ->

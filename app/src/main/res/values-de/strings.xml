@@ -102,7 +102,6 @@
     <string name="cat_entertainment">Unterhaltung</string>
     <string name="safety_warning">Befolge die Sicherheitsprinzipien von OpenAI. Veröffentliche keine unangemessenen oder sensiblen Informationen. Alle Prompts werden moderiert. Unangemessene Prompts werden ohne weitere Ankündigung entfernt.</string>
     <string name="btn_post_your_prompt">Deinen Prompt veröffentlichen</string>
-    <string name="title_prompts_store">Prompts Store</string>
     <string name="hint_search">Suche</string>
     <string name="title_select_language">Sprache auswählen</string>
     <string name="btn_copy">Kopieren</string>
@@ -182,7 +181,6 @@
     <string name="ds_require_collection">Erforderliche Daten, die wir sammeln</string>
     <string name="ds_name">• Name</string>
     <string name="ds_user_generated_content">• Von Benutzern erstellte Inhalte**</string>
-    <string name="dsnote_required_1">Diese Daten sind erforderlich für die Funktion "Prompts Store". Wir sammeln diese Daten nicht, es sei denn, Sie haben einen Prompt veröffentlicht. Sie können diese Daten dennoch löschen, indem Sie einen Prompt melden oder uns über admin@teslasoft.org kontaktieren. Diese Daten werden dauerhaft gespeichert, es sei denn, Sie fordern die Löschung Ihrer Daten an. Diese Daten können von anderen Benutzern eingesehen werden.</string>
     <string name="ds_footnote_1">* Bei der Installation dieser App wird eine Installations-ID erstellt. Diese ID ist eine zufällige UUID-Zeichenfolge und gehört nicht zur Android-ID oder einer Hardware-ID. Sie können die Installations-ID zurücksetzen oder löschen. In diesem Fall werden wir die Erfassung von Daten, die mit der Installations-ID verknüpft sind, einstellen.</string>
     <string name="ds_footnote_2">** Von Benutzern erstellte Inhalte sind alle Inhalte, die von Benutzern mit dieser App erstellt und veröffentlicht wurden. Wir können öffentliche Inhalte auf Verstöße überprüfen und unangemessene Inhalte entfernen. Wir haben keinen Zugang zu privaten Inhalten (wie Chatlisten, Konversationen usw.)</string>
     <string name="data_safety">Datensicherheit</string>
@@ -332,15 +330,7 @@
     <string name="msg_audio_error">Fehler bei der Initialisierung des Mikrofons</string>
     <string name="label_record_error">Fehler bei der Audioaufnahme</string>
     <string name="prompt_rejected">Ihr Eingabetext enthält unangemessene Inhalte und kann nicht verarbeitet werden. Wir bemühen uns, KI sicher und relevant für alle zu machen.</string>
-    <string name="prompt_offline">Sie sind derzeit offline. Bitte überprüfen Sie Ihre Verbindung und versuchen Sie es erneut.</string>
-    <string name="prompt_key_invalid"><![CDATA[Ihr API-Schlüssel ist falsch. Ändern Sie ihn in Einstellungen > OpenAI-Schlüssel ändern. Wenn Sie denken, dass dies ein Fehler ist, überprüfen Sie bitte, ob Ihr API-Schlüssel nicht geändert wurde. Wenn Sie Ihren Schlüssel versehentlich veröffentlicht haben, könnte er automatisch widerrufen worden sein.]]></string>
     <string name="prompt_error_unknown">Beim Generieren der Antwort ist ein Fehler aufgetreten. Dies kann auf eine schwache Verbindung oder hohe Nachfrage zurückzuführen sein. Versuchen Sie es später erneut.</string>
-    <string name="prompt_quota_reached">Sie haben Ihr aktuelles Kontingent überschritten. Wenn Sie eine kostenlose Testnutzung hatten, fügen Sie bitte Ihre Zahlungsinformationen hinzu. Überprüfen Sie auch Ihre Nutzungslimits. Sie können Ihre Limits in den Kontoeinstellungen ändern.</string>
-    <string name="prompt_model_not_available">Es scheint, als sei dieses Modell (%s) derzeit nicht für Sie verfügbar. Dies kann an hoher Nachfrage liegen oder das Modell befindet sich in einer limitierten Beta. Wenn Sie ein feinabgestimmtes Modell verwenden, stellen Sie bitte sicher, dass Sie den korrekten Modellnamen eingegeben haben.</string>
-    <string name="prompt_timed_out">Konnte keine Verbindung zum Server herstellen. Das kann passieren, wenn Ihre Internetgeschwindigkeit langsam ist oder zu viele Benutzer dieses Modell gleichzeitig verwenden. Versuchen Sie, zu einem anderen Modell zu wechseln.</string>
-    <string name="prompt_max_tokens_error">Zu viele Tokens. Es handelt sich um einen internen Fehler, bitte melden Sie ihn. Versuchen Sie auch, Ihre Eingabe zu kürzen. Manchmal kann das helfen.</string>
-    <string name="prompt_no_model">Es ist kein gültiges Modell in den Einstellungen festgelegt. Bitte ändern Sie das Modell und versuchen Sie es erneut.</string>
-    <string name="prompt_show_error">Während der Generierung ist ein Fehler aufgetreten. Sehen Sie sich die Fehlerdetails unten an:</string>
     <string name="label_debug">Debuggen</string>
     <string name="label_permission_denied">Berechtigung verweigert</string>
     <string name="label_use_camera">Kamera verwenden</string>

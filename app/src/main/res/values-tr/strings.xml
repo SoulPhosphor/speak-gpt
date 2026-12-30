@@ -103,7 +103,6 @@
     <string name="cat_entertainment">Eğlence</string>
     <string name="safety_warning">OpenAI güvenlik ilkelerini takip edin. Herhangi bir uygunsuz veya hassas bilgi yayınlamayın. Tüm istemler denetlenmektedir. Uygunsuz istemler önceden haber verilmeksizin kaldırılacaktır.</string>
     <string name="btn_post_your_prompt">İsteminizi yayınlayın</string>
-    <string name="title_prompts_store">İstemler kütüphanesi</string>
     <string name="hint_search">Ara</string>
     <string name="title_select_language">Dil seçin</string>
     <string name="btn_copy">Kopyala</string>
@@ -183,7 +182,6 @@
     <string name="ds_require_collection">Topladığımız zorunlu veriler</string>
     <string name="ds_name">• Ad</string>
     <string name="ds_user_generated_content">• Kullanıcı tarafından oluşturulan içerik**</string>
-    <string name="dsnote_required_1">Bu veriler \"İstemler mağazası\" işlevi için gereklidir. Bir istem yayınlamadığınız sürece bu verileri toplamayız. Yine de bir istemi bildirerek veya admin@teslasoft.org adresinden bizimle iletişime geçerek bu verileri silebilirsiniz. Bu veriler, siz verilerinizin silinmesini talep etmediğiniz sürece kalıcı olarak saklanır. Bu verilere diğer kullanıcılar erişebilir.</string>
     <string name="ds_footnote_1">* Bu uygulamayı yüklediğinizde bir kurulum kimliği oluşturulur. Bu kimlik rastgele bir UUID dizesidir ve Android kimliğine veya herhangi bir donanım kimliğine ait değildir. Kurulum kimliğini sıfırlayabilir veya silebilirsiniz. Bu durumda, kurulum kimliğiyle ilişkili verileri toplamayı durduracağız.</string>
     <string name="ds_footnote_2">** Kullanıcı tarafından oluşturulan içerik, kullanıcılar tarafından bu uygulamayı kullanarak oluşturulan ve yayınlanan tüm içeriktir. Genel içeriği ihlaller açısından inceleyebilir ve uygunsuz içeriği kaldırabiliriz. Özel içeriğe (sohbet listesi, konuşmalar vb.) erişimimiz yoktur.</string>
     <string name="data_safety">Veri güvenliği</string>
@@ -333,15 +331,7 @@
     <string name="msg_audio_error">Mikrofon başlatılamadı</string>
     <string name="label_record_error">Ses kaydedilemedi</string>
     <string name="prompt_rejected">İsteminiz uygunsuz içerik içeriyor ve işlenemiyor. Herkes için güvenli ve alakalı bir AI oluşturmaya çalışıyoruz.</string>
-    <string name="prompt_offline">Şu anda çevrimdışısınız. Lütfen bağlantınızı kontrol edin ve tekrar deneyin.</string>
-    <string name="prompt_key_invalid"><![CDATA[API anahtarınız yanlış. Ayarlar > OpenAI anahtarını değiştir\'den değiştirin. Bunun bir hata olduğunu düşünüyorsanız, API anahtarınızın döndürülmediğini kontrol edin. Yanlışlıkla anahtarınızı yayınladıysanız, otomatik olarak iptal edilmiş olabilir.]]></string>
     <string name="prompt_error_unknown">Yanıt oluşturulurken bir hata oluştu. Zayıf bir bağlantı veya yüksek talep nedeniyle olabilir. Daha sonra tekrar deneyin.</string>
-    <string name="prompt_quota_reached">Mevcut kotanızı aştınız. Ücretsiz deneme kullanımınız varsa, lütfen ödeme bilgilerinizi ekleyin. Ayrıca kullanım limitlerinizi kontrol edin. Limitlerinizi Hesap ayarlarından değiştirebilirsiniz.</string>
-    <string name="prompt_model_not_available">Görünüşe göre bu model (%s) şu anda size kullanılamıyor. Yüksek talep veya modelin sınırlı beta aşamasında olması nedeniyle olabilir. İnce ayarlı bir model kullanıyorsanız, lütfen doğru model adını girdiğinizden emin olun.</string>
-    <string name="prompt_timed_out">Sunucuya bağlanılamadı. İnternet hızınız yavaş olduğunda veya çok fazla kullanıcı bu modeli aynı anda kullandığında olabilir. Başka bir modele geçmeyi deneyin.</string>
-    <string name="prompt_max_tokens_error">Çok fazla token. Bu bir dahili hata, lütfen bildirin. Ayrıca girdinizi kesmeyi deneyin. Bazen yardımcı olabilir.</string>
-    <string name="prompt_no_model">Ayarlarda geçerli bir model ayarlanmadı. Lütfen modeli değiştirin ve tekrar deneyin.</string>
-    <string name="prompt_show_error">Oluşturma sırasında bir hata oluştu. Hata ayrıntılarını aşağıda görün:</string>
     <string name="label_debug">Hata ayıklama</string>
     <string name="label_permission_denied">İzin reddedildi</string>
     <string name="label_use_camera">Kamerayı kullan</string>
