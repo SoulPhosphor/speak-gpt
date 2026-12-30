@@ -224,62 +224,76 @@ class IndependentRecoveryTest {
         check(org.teslasoft.assistant.util.summarizer.ChatOutlines.fromJson(outline).single().text == "North 🌙")
     }
 
-    @Test fun source() {
+
+    @Test fun automatic() {
         start()
         seed()
         checkProfile()
         val secret = ByteArray(RecoveryCode.SECRET_BYTES).also { java.security.SecureRandom().nextBytes(it) }
-        val file = File(app.filesDir, "saved.sgbak")
+        val uri = android.provider.DocumentsContract.buildTreeDocumentUri(
+            RecoveryTestDocumentsProvider.AUTHORITY, RecoveryTestDocumentsProvider.ROOT_ID)
+        val dir = File(app.filesDir, RecoveryTestDocumentsProvider.DIRECTORY)
+        fun refused() {
+            val rejected = AutomaticPortableBackupWriter.create(app, uri, true)
+            check(rejected == AutomaticPortableBackupWriter.Result.Failed(BackupFailureCategory.SOURCE))
+            check(dir.listFiles().isNullOrEmpty())
+        }
+        check(RecoveryBackupState.getLastRecoveryProtected(app))
+        refused()
+        check(RecoveryKeyStore.setSecret(app, secret))
+        refused()
+        check(RecoveryKeyStore.markConfirmed(app))
         File(app.filesDir, "saved.code").writeText(RecoveryCode.encode(secret))
-        fun capture(tag: String, target: File) {
-            val result = StorageRehearsal.measure("full_$tag") {
-                PortableRecoveryWriter.createPackage(app, target, secret, null, "loss-test")
-            }
-            check(result is PortableRecoveryWriter.Result.Ok && result.chatCount == ids.size) { result.toString() }
-            StorageRehearsal.report("bytes_$tag size=${target.length()}")
-        }
-        capture("preferences", File(root, "prefs.sgbak"))
-        check(ChatMigration(app).run().unreadable == 0)
-        compare(database = true, migrated = true)
-        capture("database", file)
-        val originalHash = PdfAttachmentPortableBackup.sha256(file)
-        // Save one later turn. A recovery from the frozen package must exclude it.
-        val id = ids[1]
-        val extra = JSONObject().put("message", "After backup " + "x".repeat(512)).put("isBot", false)
-            .put("message_id", UUID(20, 21).toString()).toString()
-        ChatSources.withInstalled(app) {
-            it.appendMessage(id, ChatStore.MessageRow(UUID(20, 21).toString(), false, extra))
-            check(it.messageCount(id) == 17)
-        }
-        repeat(3) { trial ->
-            // Payload sizing only. No new backup reader, format or scheduling policy.
-            for ((kind, data) in listOf("row" to extra, "chat" to history(1)!!.put(JSONObject(extra)).toString())) {
-                val bytes = data.toByteArray()
-                val output = java.io.ByteArrayOutputStream()
-                val start = SystemClock.elapsedRealtimeNanos()
-                java.util.zip.GZIPOutputStream(output).use { it.write(bytes) }
-                val us = (SystemClock.elapsedRealtimeNanos() - start) / 1000
-                StorageRehearsal.report("payload_${kind}_$trial raw=${bytes.size} gzip=${output.size()} us=$us")
-            }
-            capture("later_$trial", File(root, "later$trial.sgbak"))
-        }
-        val retained = ChatSources.withInstalled(app) { it.readableDatabase }
-        check(DatabaseKeys.clearExisting(app, DatabaseKeys.KEY_CHATS))
-        val storage = org.teslasoft.assistant.preferences.ChatPreferences.getChatPreferences()
-        val read = storage.getChatByIdResult(app, id, org.teslasoft.assistant.preferences.damaged.DamagedChatOperation.OPENING_A_CHAT)
-        check(read.state == org.teslasoft.assistant.preferences.ChatStorageHealth.ReadState.FAILED)
-        check(!retained.isOpen)
-        val db = app.getDatabasePath(ChatStore.DATABASE_NAME)
-        check(db.isFile)
-        val fingerprint = PdfAttachmentPortableBackup.sha256(db)
-        check(DatabaseKeys.getOrCreate(app, DatabaseKeys.KEY_CHATS, true) == null)
-        val result = runCatching { PortableRecoveryWriter.createPackage(app, File(root, "lost.sgbak"), secret, null, "loss-test") }
-        check(result.getOrNull() !is PortableRecoveryWriter.Result.Ok)
-        check(DatabaseKeys.readState(app, DatabaseKeys.KEY_CHATS) === DatabaseKeys.StoredKeyState.Absent)
-        check(fingerprint == PdfAttachmentPortableBackup.sha256(db))
-        check(originalHash == PdfAttachmentPortableBackup.sha256(file))
         secret.fill(0)
-        StorageRehearsal.report("permanent_loss failedRead=true closed=true unchanged=true backupRefused=true absent=true")
+        val state = AutoBackupStatusPresenter.present(true, true, true, false, 1L, 1L, null)
+        check(AutoBackupScheduler.isDue(1L, System.currentTimeMillis(), BackupFrequency.DAILY))
+        StorageRehearsal.report("automatic missingAndUnconfirmedRefused=true overdueKind=${state.kind}")
+        val result = StorageRehearsal.measure("real_automatic") {
+            AutomaticPortableBackupWriter.create(app, uri, true)
+        }
+        check(result is AutomaticPortableBackupWriter.Result.Success) { result.toString() }
+        val out = checkNotNull(dir.listFiles()).single()
+        check(out.name.contains("Automatic-Recovery-Protected") && out.name.endsWith(".zip"))
+        check(out.length() == result.sizeBytes)
+        check(RecoveryBackupReceipt.latest(app)?.source?.storage == RecoveryBackupReceipt.STORAGE_LEGACY)
+        out.copyTo(File(app.filesDir,"saved.sgbak"))
+        StorageRehearsal.report("saved_auto bytes=${result.sizeBytes}")
+    }
+
+    private fun guardedApp(): Context {
+        check(InstrumentationRegistry.getArguments().getString("disposableStorage") == "true")
+        check(android.os.Build.SUPPORTED_ABIS.first() == "x86_64")
+        val ctx = StorageRehearsal.runner.targetContext.applicationContext
+        check(ctx.packageName == "com.soulphosphor.phosphorshines")
+        check(File(ctx.filesDir,"saved.sgbak").isFile)
+        return ctx
+    }
+
+    @Test fun removeMaster() {
+        app = guardedApp()
+        checkProfile()
+        check(RecoveryKeyStore.getSetupState(app) == RecoveryKeyStore.SetupState.CONFIRMED)
+        val keyStore = java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        val alias = androidx.security.crypto.MasterKey.DEFAULT_MASTER_KEY_ALIAS
+        check(keyStore.containsAlias(alias))
+        val list = SecurePrefs.encryptedFile(app, "chat_list")
+        check(list.isFile)
+        File(app.filesDir,"before.hash").writeText(PdfAttachmentPortableBackup.sha256(list))
+        keyStore.deleteEntry(alias)
+        check(!keyStore.containsAlias(alias))
+        StorageRehearsal.report("master_removed true")
+    }
+
+    @Test fun locked() {
+        app = guardedApp()
+        val list = SecurePrefs.encryptedFile(app, "chat_list")
+        val locked = SecurePrefs.isChatStorageLocked(app)
+        val credentials = RecoveryKeyStore.getSetupState(app)
+        val keyState = DatabaseKeys.readState(app, DatabaseKeys.KEY_MEMORY)
+        val preserved = File(app.filesDir,"before.hash").readText() == PdfAttachmentPortableBackup.sha256(list)
+        StorageRehearsal.report("locked_without_original locked=$locked credentials=$credentials memoryUnavailable=${keyState === DatabaseKeys.StoredKeyState.Unavailable} unchanged=$preserved")
+        check(locked && credentials == RecoveryKeyStore.SetupState.UNAVAILABLE && preserved)
+        check(keyState === DatabaseKeys.StoredKeyState.Unavailable)
     }
 
     @Test fun clean() {
@@ -297,6 +311,6 @@ class IndependentRecoveryTest {
         decoded.secret.fill(0)
         checkProfile()
         check(DatabaseKeys.readState(app, DatabaseKeys.KEY_CHATS) === DatabaseKeys.StoredKeyState.Absent)
-        StorageRehearsal.report("clean_install wrongRejected=true chats=${ids.size} files=${assets().size} docs=2 outline=1 memory=1 companion=1 links=true laterExcluded=true")
+        StorageRehearsal.report("clean_install wrongRejected=true chats=${ids.size} files=${assets().size} docs=2 outline=1 memory=1 companion=1 links=true restoredFromAuto=true")
     }
 }

@@ -2384,13 +2384,10 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             // Round 4 ordering is load-bearing: resolve the storage lock before
             // touching an encrypted API key or chat history. All Keystore-backed
             // work stays on this worker; only the final UI branch runs on main.
-            org.teslasoft.assistant.preferences.chatstore.Lab.mark("worker")
             val startupAttempt = runCatching { prepareChatStartup() }
-            org.teslasoft.assistant.preferences.chatstore.Lab.mark("worked")
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
-                org.teslasoft.assistant.preferences.chatstore.Lab.mark("mainResume")
-            val startupResult = startupAttempt.getOrElse { throw it }
+                val startupResult = startupAttempt.getOrElse { throw it }
 
                 completeChatStartup(startupResult, savedInstanceState)
             }
@@ -2440,11 +2437,9 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                 if (!measureSerialLayout && !isFinishing && !isDestroyed && startupLayout == null &&
                     !chatStartupComplete && supportFragmentManager.fragments.isEmpty()) {
                     startupConfig = Configuration(resources.configuration)
-                    org.teslasoft.assistant.preferences.chatstore.Lab.mark("inflate")
-            startupLayout = layoutInflater.inflate(
+                    startupLayout = layoutInflater.inflate(
                         R.layout.activity_chat, findViewById<ViewGroup>(android.R.id.content), false
                     )
-                    org.teslasoft.assistant.preferences.chatstore.Lab.mark("inflated")
                 }
             }
         }
@@ -2481,10 +2476,8 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         fillOpenChatId = preparedChatId
         val replyReadStamp = org.teslasoft.assistant.conversation.reply.ReplyRunRegistry.capture(preparedChatId)
         val replyRunAtRead = replyReadStamp.run
-        org.teslasoft.assistant.preferences.chatstore.Lab.mark("history")
-            val historyResult = chatPreferences.getChatByIdResult(this, preparedChatId, DamagedChatOperation.OPENING_A_CHAT)
-        org.teslasoft.assistant.preferences.chatstore.Lab.mark("process")
-            // Saving the start date reads the whole chat list; once every chat's date
+        val historyResult = chatPreferences.getChatByIdResult(this, preparedChatId, DamagedChatOperation.OPENING_A_CHAT)
+        // Saving the start date reads the whole chat list; once every chat's date
         // has been filled in, there is nothing left to save.
         if (!org.teslasoft.assistant.preferences.chatnavigation.ChatListIndex.startDatesFilled(this)) {
             chatPreferences.rememberChatStartDate(
@@ -2541,8 +2534,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             UsageLogStore.seedOnce(preparedPreferences, historyResult.messages)
         }
 
-        org.teslasoft.assistant.preferences.chatstore.Lab.mark("header")
-            return ChatStartupResult(
+        return ChatStartupResult(
             storageLocked = false,
             preparedChat = PreparedChatStartup(
                 preparedChatId,
@@ -2646,8 +2638,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             })
         }
 
-        org.teslasoft.assistant.preferences.chatstore.Lab.mark("attach")
-            val layout = startupLayout
+        val layout = startupLayout
         if (layout != null && startupConfig == resources.configuration) {
             measuredOverlap = true
             setContentView(layout, layout.layoutParams)
@@ -2689,8 +2680,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         val chatActivityTitle: TextView = findViewById(R.id.chat_activity_title)
         val keyboardInput: LinearLayout = findViewById(R.id.keyboard_input)
 
-        org.teslasoft.assistant.preferences.chatstore.Lab.mark("settings")
-            initSettings(prepared.historyResult, prepared.replyRunAtRead, prepared.replyReadStamp)
+        initSettings(prepared.historyResult, prepared.replyRunAtRead, prepared.replyReadStamp)
 
         // The Activity window may already be attached because startup storage
         // now loads on a worker. Apply insets explicitly once the chat views
@@ -2713,8 +2703,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             restoreImageGenerationJobState()
         }
 
-        org.teslasoft.assistant.preferences.chatstore.Lab.mark("bound")
-            chatStartupComplete = true
+        chatStartupComplete = true
         documentActions.bindHeader(prepared.chatId, prepared.documents)
         if (prepared.replyRunAtRead != null || session.resumedWithoutReload) documentActions.refresh()
         org.teslasoft.assistant.conversation.recall.LiveConversationRecall.warmUp(applicationContext, chatId)
@@ -3018,7 +3007,6 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             if (!live) autoLangDetect = preferences!!.getAutoLangDetect()
             // A conversation that kept running without its screen keeps its
             // own messages: its reply and turns are written there as they go.
-            org.teslasoft.assistant.preferences.chatstore.Lab.mark("reconcile")
             if (!live) messages = historyResult.messages
 
             // A LOCKED/CORRUPT/FAILED history must never render as an empty
@@ -3079,8 +3067,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                 }
                 if (reconciledStreaming) saveSettings()
 
-                org.teslasoft.assistant.preferences.chatstore.Lab.mark("project")
-            for (message: HashMap<String, Any> in messages) {
+                for (message: HashMap<String, Any> in messages) {
                     if (MessageVisibility.isHidden(message)) continue
                     if (message["isBot"] == true) {
                         chatMessages.add(
@@ -3101,19 +3088,16 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             }
 
             if (!live) {
-                org.teslasoft.assistant.preferences.chatstore.Lab.mark("media")
-            loadPendingIncludes()
+                loadPendingIncludes()
                 // A kept snapshot can omit files still needed by the last disk history.
                 if (!org.teslasoft.assistant.preferences.ChatHistoryWriteOrder.shared.hasPending(chatId)) {
                     reconcileChatMedia()
                 }
             }
 
-            org.teslasoft.assistant.preferences.chatstore.Lab.mark("selection")
             selectionMode.rebuild(messages)
 
 
-            org.teslasoft.assistant.preferences.chatstore.Lab.mark("adapter")
             adapter = ChatAdapter(messages, selectionMode.entries, this, preferences!!, chatId)
             adapter?.setChatUsername(preferences?.getChatUsername().orEmpty())
             adapter?.setManualCompactionBoundary(
@@ -3128,7 +3112,6 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                 override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) = refreshNewChatButton()
             })
 
-            org.teslasoft.assistant.preferences.chatstore.Lab.mark("ui")
             initUI()
             // After initUI binds the header buttons.
             refreshNewChatButton()
@@ -3138,7 +3121,6 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             if (!live) {
                 initSpeechListener()
             }
-            org.teslasoft.assistant.preferences.chatstore.Lab.mark("logic")
             initLogic()
             if (!live) initAI()
 

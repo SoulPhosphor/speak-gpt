@@ -33,6 +33,14 @@ class RecoveryTestDocumentsProvider : DocumentsProvider() {
         root().listFiles()?.sortedBy { it.name }?.forEach { addDocumentRow(it.name) }
     }
 
+    override fun createDocument(parentDocumentId: String, mimeType: String, displayName: String): String {
+        check(parentDocumentId == ROOT_ID && document(displayName).createNewFile())
+        return displayName
+    }
+
+    override fun isChildDocument(parentDocumentId: String, documentId: String): Boolean =
+        parentDocumentId == ROOT_ID && documentId != ROOT_ID && document(documentId).isFile
+
     override fun openDocument(
         documentId: String,
         mode: String,
