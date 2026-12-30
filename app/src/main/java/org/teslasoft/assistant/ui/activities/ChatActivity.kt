@@ -2339,7 +2339,11 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         window.sharedElementEnterTransition = transition
         window.sharedElementExitTransition = transition2
 
-        super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) {
+            super.onCreate(null)
+        } else {
+            supportFragmentManager.restoreChatScreen { super.onCreate(savedInstanceState) }
+        }
         quickSettingsComposerState = intent.getStringExtra(EXTRA_QUICK_SETTINGS_COMPOSER_TOKEN)
             ?.let(quickSettingsComposerHandoffs::remove)
         intent.removeExtra(EXTRA_QUICK_SETTINGS_COMPOSER_TOKEN)
