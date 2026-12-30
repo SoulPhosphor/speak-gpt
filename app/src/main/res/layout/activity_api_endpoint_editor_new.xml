@@ -23,8 +23,7 @@
   api_endpoint_host_full string. ApiEndpointEditorActivity picks this layout
   when adding a new endpoint and the edit layout when opening an existing one
   (owner ruling). A new profile leads with the connection details (Base URL,
-  Chat Completions Endpoint, API Key, Auth Mode) before Model, since choosing
-  a model before the endpoint does not make sense. Keep the two layouts in
+  Chat Completions Endpoint, API Key, Auth Mode). Keep the two layouts in
   step when a field is added or changed.
 -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -267,72 +266,6 @@
                     android:hint="@string/api_endpoint_auth_mode"
                     android:singleLine="true"
                     android:textColorHint="?attr/appSubtleTextColor" />
-            </LinearLayout>
-
-            <!-- Model. Tap to open the model selector (focusable=false so a tap
-                 is a click, not the keyboard). Empty on a new endpoint (no gpt-4o
-                 pre-load); a model must be chosen before saving. Placed after the
-                 endpoint details on purpose — a model is chosen for a known
-                 endpoint. The guidance line stays visible whether or not the top
-                 title is showing. -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="18dp"
-                android:layout_marginEnd="24dp"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/label_model"
-                    style="@style/Widget.App.Field.Label"
-                    android:text="@string/api_endpoint_model"
-                    android:visibility="gone" />
-
-                <TextView
-                    style="@style/Widget.App.Field.Hint"
-                    android:text="@string/api_endpoint_model_help" />
-
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/field_model"
-                    style="@style/Widget.App.Field.Box"
-                    android:clickable="true"
-                    android:cursorVisible="false"
-                    android:focusable="false"
-                    android:focusableInTouchMode="false"
-                    android:hint="@string/api_endpoint_model"
-                    android:singleLine="true"
-                    android:textColorHint="?attr/appSubtleTextColor" />
-            </LinearLayout>
-
-            <!-- Choose Provider (OpenRouter only). Opens ChooseProviderActivity
-                 (routing type, model, provider chart). Shown only while the Base
-                 URL is an OpenRouter endpoint — ApiEndpointEditorActivity
-                 toggles it live from the host field. -->
-            <LinearLayout
-                android:id="@+id/row_choose_provider"
-                style="@style/Widget.App.Row.WithSubtitle"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="18dp"
-                android:layout_marginEnd="24dp"
-                android:visibility="gone">
-
-                <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
-                    <TextView
-                        android:id="@+id/row_choose_provider_title"
-                        style="@style/Widget.App.Row.Title"
-                        android:text="@string/endpoint_choose_provider_title" />
-
-                    <TextView
-                        android:id="@+id/row_choose_provider_subtitle"
-                        style="@style/Widget.App.Row.Subtitle"
-                        android:text="@string/endpoint_choose_provider_subtitle" />
-                </LinearLayout>
-
-                <ImageView
-                    style="@style/Widget.App.Row.Chevron"
-                    android:contentDescription="@string/endpoint_choose_provider_title" />
             </LinearLayout>
 
             <!-- Connection timeout in seconds. Consumed by ChatActivity.initAI()

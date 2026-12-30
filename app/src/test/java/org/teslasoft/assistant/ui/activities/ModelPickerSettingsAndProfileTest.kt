@@ -62,6 +62,44 @@ class ModelPickerSettingsAndProfileTest {
     }
 
     @Test
+    fun endpointEditorSavesDefaultsWithoutSelectingAModelOrChangingFavorites() {
+        val context = RuntimeEnvironment.getApplication()
+        val endpoints = ApiEndpointPreferences.getApiEndpointPreferences(context)
+        val owner = Robolectric.buildActivity(ApiEndpointEditorActivity::class.java).setup()
+        try {
+            val editor = owner.get()
+            editor.findViewById<EditText>(R.id.field_label).setText("Studio")
+            editor.findViewById<EditText>(R.id.field_host).setText("https://generativelanguage.googleapis.com/v1beta/openai/")
+            editor.findViewById<EditText>(R.id.field_max_tokens).setText("2048")
+            editor.findViewById<View>(R.id.btn_save).performClick()
+            val saved = endpoints.getApiEndpointsList(context).single { it.label == "Studio" }
+            assertTrue(saved.model.isBlank())
+            assertEquals(2048, saved.maxTokens)
+        } finally {
+            owner.destroy()
+        }
+
+        val endpoint = ApiEndpointObject("Router", "https://openrouter.ai/api/v1/", "", model = "google/gemini-test", id = "router")
+        endpoints.setApiEndpointDefinition(endpoint)
+        val favorites = FavoriteModelsPreferences.getPreferences(context, ModelPickerScope.CHAT)
+        favorites.addFavoriteModel(FavoriteModelObject(endpoint.model, endpoint.id,
+            routingType = FavoriteModelObject.ROUTING_ONLY, selectedProvider = "deepinfra"))
+        val intent = android.content.Intent(context, ApiEndpointEditorActivity::class.java)
+            .putExtra("position", 0).putExtra("id", endpoint.id)
+        val edit = Robolectric.buildActivity(ApiEndpointEditorActivity::class.java, intent).setup()
+        try {
+            edit.get().findViewById<EditText>(R.id.field_max_tokens).setText("4096")
+            edit.get().findViewById<View>(R.id.btn_save).performClick()
+            val saved = endpoints.getApiEndpoint(context, endpoint.id)
+            assertEquals(4096, saved.maxTokens)
+            assertEquals(endpoint.model, saved.model)
+            assertEquals("deepinfra", favorites.getFavorite(endpoint.model, endpoint.id)?.selectedProvider)
+        } finally {
+            edit.destroy()
+        }
+    }
+
+    @Test
     fun modelPickerSettingsDefaultsAndPersistenceWork() {
         val owner = Robolectric.buildActivity(ModelPickerSettingsActivity::class.java).setup()
         try {

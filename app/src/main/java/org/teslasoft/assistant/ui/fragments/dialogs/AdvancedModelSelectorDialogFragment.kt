@@ -136,6 +136,14 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
                 requireArguments().putBoolean(ARG_CHAT_MODEL_PICKER, true)
             }
 
+        /** Stage an endpoint change until the user picks a model. */
+        fun newChatEndpointPicker(chatId: String, endpointId: String) =
+            newChatModelPickerInstance("", chatId).apply {
+                requireArguments().putString("endpointId", endpointId)
+                requireArguments().putBoolean("chatEndpointPicker", true)
+                requireArguments().putBoolean(ARG_OPEN_VIEW_ALL_IF_NO_FAVORITES, true)
+            }
+
         /** Opened directly from ChatActivity's "AI Model Required to Chat" prompt.
          *  Uses its own result key so it never collides with Quick Settings, and
          *  lands on View All automatically when the user has no favorites yet. */
@@ -285,6 +293,10 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
         get() = requireArguments().getBoolean(ARG_MODEL_RULE_PICKER)
     private val chatPicker: Boolean
         get() = requireArguments().getBoolean(ARG_CHAT_MODEL_PICKER)
+
+    private val chatEndpointPicker: Boolean
+        get() = requireArguments().getBoolean("chatEndpointPicker", false)
+
     /** Opened from the provider screen: one endpoint, model choice only. */
     private val providerScreenPicker: Boolean
         get() = requireArguments().getBoolean(ARG_PROVIDER_SCREEN_PICKER)
@@ -1034,7 +1046,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
         refreshReasoningCapabilityIndex()
         favoriteModelsPreferences = FavoriteModelsPreferences.getPreferences(ctx, scope)
         checkOnlyProviderOnSelection = !parallelPicker && !endpointEditorPicker && (dedicatedPicker ||
-            (chatId.isNotBlank() && endpointIdOverride.isBlank() && !imageMode && !startsWithAllModels && !rawModelCatalog))
+            (chatId.isNotBlank() && (endpointIdOverride.isBlank() || chatEndpointPicker) && !imageMode && !startsWithAllModels && !rawModelCatalog))
 
         if (!chatPicker) reloadFavorites()
 
@@ -1178,7 +1190,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
         savedModelAdapter = SavedModelPickerAdapter(
             context,
             chatId,
-            ModelIdentity(resolvedEndpointId, selectedModel),
+            ModelIdentity(if (chatEndpointPicker) preferences?.getApiEndpointId().orEmpty() else resolvedEndpointId, selectedModel),
             if (imageMode) emptySet() else ModelCleanupReportStore.get(context).load().unavailable,
             onSelect = { row, source ->
                 val target = row.identity
@@ -1264,7 +1276,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
             listOfNotNull(apiEndpointObject)
         } else {
             apiEndpointPreferences?.getApiEndpointsList(context).orEmpty()
-                .filter { !providerScreenPicker || it.id == resolvedEndpointId }
+                .filter { !(providerScreenPicker || chatEndpointPicker) || it.id == resolvedEndpointId }
         }
         catalog = ModelPickerCatalog(
             LayoutInflater.from(context).inflate(R.layout.view_model_browser_controls, list, false),
@@ -1469,7 +1481,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
         }
 
         fun row(settings: FavoriteModelObject): SavedModelPickerAdapter.Row? {
-            if (providerScreenPicker && settings.endpointId != resolvedEndpointId) return null
+            if ((providerScreenPicker || chatEndpointPicker) && settings.endpointId != resolvedEndpointId) return null
             if (endpointEditorPicker && (resolvedEndpointId.isBlank() || settings.endpointId != resolvedEndpointId)) return null
             val endpoint = endpoints[settings.endpointId] ?: return null
             val entry = saved[ModelIdentity(settings.endpointId, settings.modelId)]
