@@ -1110,10 +1110,10 @@ internal class ReplyRun(
                                 knownDisplayNames = names
                             )
                         } else {
-                            // Keep Automatic fallback active for this chat when no specific serving provider was reported.
-                            org.teslasoft.assistant.preferences.ChatModelRouting.restoreOverride(
-                                chatPrefs, attemptSnapshot.storedOverride
-                            )
+                            // With no provider identity to reuse, keep the restored Preferred
+                            // order. Neither Automatic nor the previous failed provider should stick.
+                            org.teslasoft.assistant.providers.PreferredStickyProvider.clear(chatPrefs)
+                            org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(chatPrefs)
                         }
                     } else {
                         val names = org.teslasoft.assistant.providers.RecentOnlyProvidersStore.get(app).exportNames()

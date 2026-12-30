@@ -1897,6 +1897,15 @@ class ModelPickerSettingsAndProfileTest {
 
     @Test
     fun automaticFallbackRecordsObservedServingProviderAsSameDayStickyWhenRetryEachTurnOff() {
+        checkAutomaticFallback("novita")
+    }
+
+    @Test
+    fun unnamedAutomaticFallbackReturnsToPreferredInsteadOfSavingAutomatic() {
+        checkAutomaticFallback(null)
+    }
+
+    private fun checkAutomaticFallback(reported: String?) {
         val context = RuntimeEnvironment.getApplication()
         val endpoint = ApiEndpointObject(
             label = "My OpenRouter",
@@ -1971,8 +1980,8 @@ class ModelPickerSettingsAndProfileTest {
                         throw IllegalStateException("HTTP 503 Service Unavailable: provider is currently unavailable")
                     }
                     // Simulate OpenRouter reporting the serving provider on the Automatic attempt before finalizeLifecycleSuccess runs.
-                    state.currentUsageAttempt?.noteProvider("novita")
-                    emit("Reply from novita")
+                    reported?.let { state.currentUsageAttempt?.noteProvider(it) }
+                    emit("Reply")
                 }
             },
             piece = { text: String ->
@@ -1999,14 +2008,15 @@ class ModelPickerSettingsAndProfileTest {
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
 
         assertTrue(done.isCompleted)
-        // Base routing stays Preferred (no permanent Automatic override), while sticky records "novita" for today.
+        assertEquals(2, attempts.get())
+        assertEquals("Reply", kotlinx.coroutines.runBlocking { done.await() })
         assertEquals("", org.teslasoft.assistant.preferences.ChatModelRouting.storedOverride(chatPrefs))
-        assertEquals("novita", org.teslasoft.assistant.providers.PreferredStickyProvider.read(chatPrefs)?.providerSlug)
+        assertEquals(reported, org.teslasoft.assistant.providers.PreferredStickyProvider.read(chatPrefs)?.providerSlug)
         val sameDay = org.teslasoft.assistant.preferences.ChatModelRouting.effective(
             context, chatPrefs, "or-ep", "claude-sonnet"
         )!!
         assertEquals(FavoriteModelObject.ROUTING_PREFERRED, sameDay.routingType)
-        assertEquals(listOf("novita", "anthropic"), sameDay.providerOrder)
+        assertEquals(listOfNotNull(reported, "anthropic"), sameDay.providerOrder)
     }
 
     @Test
