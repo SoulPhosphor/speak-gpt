@@ -101,3 +101,136 @@ Common work before the candidate changes, in ms and KiB.
 | 400x2000 | 12.445 | 11.431 | 6276.0 |
 | 4000x200 | 39.633 | 75.640 | 19452.0 |
 | 10000x200 | 96.937 | 190.210 | 47938.0 |
+
+## Matched Results and Verification
+
+[Automatic checks #4226](https://github.com/SoulPhosphor/speak-gpt/actions/runs/52638189027) and [manual readiness #4227](https://github.com/SoulPhosphor/speak-gpt/actions/runs/52641023961) passed at 9637242. The manual [storage job](https://github.com/SoulPhosphor/speak-gpt/actions/runs/52641023961/job/162904466710) includes 1,080 engine samples, 1,012 further status records and 12 engine configuration lines. The full history was loaded for every visit. Emulator results vary considerably. Keep activation on hold.
+
+* **Opening.** Across 12 matched pairs of 400 short messages plus a final visible message, the candidate took 660.5 ms versus 823.5 ms to verified input. It won nine pairs and missed the advisory 640 ms target. For 4,000 plus the final message it took 1,124.5 ms versus 815.5 ms, losing four of six pairs. The 40-message case also had a slower median. The 10,000-message result was close. Four drawer switches to the 400 case took 1,273 ms versus 1,417.5 ms by median.
+* **Where the delay appears.** At 4,000, median isolated read time increased 13.5 ms. The median interval from visible text to committed input increased 283.5 ms. The largest early frame per visit had a median duration of 602 ms versus 326 ms. These independent medians do not add up to a timing trace. Investigate rendering and input scheduling before attributing the screen delay to SQLCipher. Overlapping layout work saved a paired median of 70.5 ms at 400 and cost 19 ms at 4,000. The latter was split evenly.
+* **Documents.** Reusing the verified connection reduced the median isolated header read from 743.5 to 9.5 ms. The same 100-message chat reached input in 594 versus 793 ms with and without reuse. Six of eight input pairs improved. The first open still pays initialization costs.
+* **Saves.** At 10,000, computing the search fingerprint took 63.18 ms versus 202.424 ms for the previous fixture control. The entire last-message edit still took 200.5 ms versus 201 ms on preferences. These controls measure different work. Do not translate component savings into a whole-save speedup.
+* **Exports.** Across six alternating pairs, collecting 4,001 inline payloads took 10 ms with one ordered query versus 39.5 ms with repeated lookups. Median CPU times were 9.272 and 36.797 ms. These are collection costs, excluding archive creation. The separate concurrent save experiment is excluded below.
+* **Recovery.** The 77,453,590-byte migration fixture took 28,708 ms with 40,365,600 sampled Java bytes. Legacy recovery peaked at 113,757,792 of 201,326,592 bytes. The 256 MiB storage cycle decoded exactly 71,906,842 bytes on each path. Backup took 38,510 ms on preferences and 29,947 ms on the database. Recovery to a clean database took 60,209 ms. The raw records also contain interrupted capture, historical packages and replacement of existing preferences.
+* **Review correction.** [The review of 9637242](https://github.com/SoulPhosphor/speak-gpt/pull/400#discussion_r5092485063) found that a separate lock probe serialized the writer before the actual save. Discard both exportWait and exportWithWriter measurements from #4227 as evidence of save contention. The raw lines remain for provenance. The corrected test starts the real synchronous save inside the first export callback, observes it blocked inside the save path and checks both versions and restoration. The new saveUs includes the complete save. observedOverlapUs measures only the observed blocked interval through the end of the history visit. Regular storage checks now exercise the same assertion on 41 and 4,001 synthetic messages.
+
+### Android Checks #4227
+
+[Engine samples](2026-12-29-Engine-Samples-4227.csv) include the excluded warmups. Retained 960 operation measurements. Medians in ms.
+
+* `android 3.44.3 journal_mode=wal synchronous=1 page_size=4096 foreign_keys=1 cache_size=-2000 SEARCH messages USING INDEX sqlite_autoindex_messages_1 (chat_id=?)`
+* `plain 3.53.3 journal_mode=wal synchronous=1 page_size=4096 foreign_keys=1 cache_size=-2000 SEARCH messages USING INDEX sqlite_autoindex_messages_1 (chat_id=?)`
+* `cipher 3.53.3 journal_mode=wal synchronous=1 page_size=4096 foreign_keys=1 cache_size=-2000 SEARCH messages USING INDEX sqlite_autoindex_messages_1 (chat_id=?)`
+
+| Rows × Filler | Engine | Open | First Read | Raw | Warm Read | Append | Edit |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 400x200 | prefs | 7.125 | 2.207 | 0.751 | 1.988 | 3.066 | 2.92 |
+| 400x200 | android | 1.105 | 2.76 | 0.879 | 3.093 | 0.764 | 0.091 |
+| 400x200 | plain | 0.67 | 2.317 | 0.495 | 2.136 | 0.718 | 0.097 |
+| 400x200 | cipher | 323.911 | 3.78 | 0.528 | 2.218 | 1.002 | 0.16 |
+| 400x2000 | prefs | 6.107 | 9.835 | 6.229 | 9.759 | 15.588 | 12.66 |
+| 400x2000 | android | 1.224 | 9.456 | 2.21 | 7.944 | 1.381 | 0.212 |
+| 400x2000 | plain | 0.78 | 8.405 | 3.215 | 7.735 | 1.025 | 0.228 |
+| 400x2000 | cipher | 325.514 | 19.689 | 1.664 | 8.213 | 4.144 | 0.243 |
+| 4000x200 | prefs | 6.57 | 25.051 | 6.344 | 24.58 | 18.498 | 22.651 |
+| 4000x200 | android | 1.259 | 22.016 | 4.873 | 25.315 | 1.012 | 0.303 |
+| 4000x200 | plain | 0.832 | 22.908 | 4.186 | 29.279 | 1.06 | 0.317 |
+| 4000x200 | cipher | 323.894 | 34.576 | 4.248 | 21.794 | 1.384 | 0.447 |
+| 10000x200 | prefs | 5.595 | 53.725 | 13.954 | 54.77 | 47.281 | 46.763 |
+| 10000x200 | android | 1.156 | 64.532 | 12.342 | 64.39 | 1.005 | 0.248 |
+| 10000x200 | plain | 0.774 | 66.273 | 12.944 | 64.765 | 1.042 | 0.265 |
+| 10000x200 | cipher | 323.245 | 96.846 | 43.209 | 96.03 | 1.35 | 0.399 |
+
+Paired cipher minus unkeyed, ms. Counts in parentheses show how often the keyed library was slower. The control holds the SQL driver constant.
+
+| Case | Open | First Read | Raw | Warm Read | Append | Edit |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 400x200 | 323.23 (8/8) | 1.484 (8/8) | 0.026 (5/8) | 0.045 (5/8) | 0.389 (6/8) | 0.048 (5/8) |
+| 400x2000 | 324.734 (8/8) | 11.284 (8/8) | -1.466 (2/8) | 0.352 (6/8) | 3.072 (8/8) | -0.009 (4/8) |
+| 4000x200 | 323.012 (8/8) | 11.853 (8/8) | -0.037 (4/8) | -5.222 (3/8) | 0.283 (5/8) | 0.159 (5/8) |
+| 10000x200 | 322.464 (8/8) | 30.886 (8/8) | 30.273 (8/8) | 30.975 (8/8) | 0.285 (8/8) | 0.144 (8/8) |
+
+Calling thread CPU in ms. Allocation and net native changes in KiB. Negative changes indicate memory released during the operation.
+
+| Case | Engine | Open CPU | First CPU | Raw CPU | Warm CPU | Append CPU | Edit CPU | Native Open Δ | ART Warm | Native Warm Δ | ART Edit |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 400x200 | prefs | 4.166 | 2.18 | 0.745 | 1.986 | 2.415 | 2.198 | 9.469 | 2112 | 5 | 1516.031 |
+| 400x200 | android | 1.107 | 2.674 | 0.777 | 2.569 | 0.307 | 0.092 | 209.75 | 1696 | 0 | 0 |
+| 400x200 | plain | 0.671 | 2.242 | 0.496 | 2.111 | 0.238 | 0.098 | 101.391 | 1712 | 0 | 0 |
+| 400x200 | cipher | 322.638 | 3.641 | 0.53 | 2.178 | 0.516 | 0.162 | 101.391 | 1696 | 0 | 0 |
+| 400x2000 | prefs | 3.873 | 9.777 | 4.774 | 9.676 | 12.46 | 11.709 | 9.625 | 16916 | 5 | 9504.031 |
+| 400x2000 | android | 1.195 | 9.342 | 2.194 | 7.904 | 0.557 | 0.214 | 209.75 | 10392 | 1.945 | 0 |
+| 400x2000 | plain | 0.772 | 8.352 | 2.469 | 7.725 | 0.428 | 0.23 | 101.391 | 10408 | 0 | 0 |
+| 400x2000 | cipher | 323.516 | 19.578 | 1.666 | 8.163 | 1.43 | 0.244 | 97.352 | 10392 | 4.047 | 0 |
+| 4000x200 | prefs | 4.078 | 20.723 | 6.29 | 19.63 | 17.835 | 18.093 | 9.656 | 0 | 4.211 | 13964.031 |
+| 4000x200 | android | 1.262 | 21.819 | 4.813 | 23.058 | 0.462 | 0.307 | 209.75 | 17104 | 1.141 | 0 |
+| 4000x200 | plain | 0.831 | 22.666 | 4.185 | 23.438 | 0.478 | 0.293 | 101.391 | 8560 | 1.086 | 0 |
+| 4000x200 | cipher | 322.25 | 34.314 | 4.237 | 21.76 | 0.702 | 0.451 | 101.391 | 17128 | 0 | 0 |
+| 10000x200 | prefs | 3.397 | 47.264 | 13.891 | 47.958 | 43.118 | 43.312 | 9.656 | 48940 | -6.797 | 34752.031 |
+| 10000x200 | android | 1.155 | 57.787 | 12.183 | 57.423 | 0.473 | 0.25 | 209.75 | 432 | 3.797 | 0 |
+| 10000x200 | plain | 0.776 | 59.612 | 12.896 | 58.445 | 0.485 | 0.267 | 101.391 | 0 | 3.797 | 0 |
+| 10000x200 | cipher | 322.908 | 89.48 | 43.024 | 88.809 | 0.779 | 0.402 | 101.391 | 0 | 3.773 | 0 |
+
+Common work in ms and KiB. The previous projection control reproduces the two UUID checks, intermediate list and digest creation on the known-valid fixture. It omits unrelated filtering. The adapter control uses the same Gson map parser and explicitly checks the end of each row.
+
+| Case | Array Encode | Fingerprint | Previous Control | Fingerprint ART | Previous ART | Cipher Warm | Cached Adapter |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 400x200 | 3.922 | 2.447 | 8.514 | 872 | 1864 | 2.218 | 2.03 |
+| 400x2000 | 11.78 | 5.691 | 12.293 | 5324 | 6294 | 8.213 | 7.53 |
+| 4000x200 | 38.477 | 27.901 | 79.338 | 9188 | 19416 | 21.794 | 20.739 |
+| 10000x200 | 104.721 | 63.18 | 202.424 | 22100 | 47824 | 96.03 | 90.38 |
+
+### Screen and Storage Details
+
+P means encrypted preferences and D means the candidate database. Values are medians in milliseconds unless labeled otherwise. D minus P uses the within-pair difference. Input means a character committed through the editor and checked in the field. The frame table uses each visit’s largest reported duration for each measure among the first six available frames. Frame counts vary. Heap means the sampled peak during the visit. The case label omits the final marker message.
+
+[Opening and recovery samples](2026-12-29-Opening-and-Recovery-4227.txt)
+
+| Case | Pairs | Latest P / D | Input P / D | D minus P (D slower) | Visible to Input P / D | Main CPU P / D | Heap MiB P / D |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 40x200 | 6 | 468 / 449 | 728 / 800.5 | 42 (3/6) | 196 / 242 | 94.852 / 91.833 | 28.87 / 30.683 |
+| 400x200 | 12 | 553 / 489.5 | 823.5 / 660.5 | -155 (3/12) | 226.5 / 172.5 | 96.42 / 95.128 | 31.441 / 30.404 |
+| 400x2000 | 6 | 580 / 525.5 | 902 / 660 | -188.5 (3/6) | 290 / 171 | 84.381 / 81.522 | 46.314 / 38.807 |
+| 4000x200 | 6 | 641 / 696.5 | 815.5 / 1124.5 | 310.5 (4/6) | 142 / 425.5 | 111.709 / 108.244 | 51.453 / 46.637 |
+| mixed | 6 | 880 / 872 | 1089 / 930 | -155.5 (2/6) | 195.5 / 72 | 64.466 / 75.633 | 35.259 / 38.546 |
+| 10000x200 | 6 | 834 / 785.5 | 1007.5 / 994.5 | -52.5 (2/6) | 100.5 / 181 | 115.629 / 118.368 | 78.601 / 69.362 |
+| drafts | 6 | 834.5 / 912 | 1036 / 984.5 | -96 (3/6) | 110 / 42 | 72.347 / 79.106 | 40.13 / 35.37 |
+
+| Case | Read P / D | Append P / D | Edit P / D | Middle P / D | Jump P / D | Read CPU P / D | Edit CPU P / D |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 40x200 | 1 / 1 | 4 / 3 | 3 / 2.5 | 3 / 2.5 | 148 / 170 | 0.731 / 0.736 | 2.591 / 2.178 |
+| 400x200 | 2.5 / 4 | 11.5 / 8 | 10.5 / 8.5 | 10 / 8.5 | 150 / 146 | 2.288 / 3.666 | 9.482 / 8.087 |
+| 400x2000 | 9 / 20 | 32 / 20 | 29 / 20 | 29 / 24.5 | 136 / 142 | 8.946 / 19.297 | 27.431 / 19.452 |
+| 4000x200 | 22.5 / 36 | 82.5 / 71.5 | 86 / 82 | 85 / 81.5 | 135 / 141 | 19.133 / 33.397 | 77.62 / 75.762 |
+| mixed | 3 / 4.5 | 21 / 16.5 | 12 / 10.5 | 12.5 / 11 | 594 / 567 | 2.784 / 4.622 | 11.604 / 10.117 |
+| 10000x200 | 52.5 / 95 | 213 / 181.5 | 201 / 200.5 | 205 / 201 | 147 / 197 | 47.868 / 89.578 | 191.991 / 188.919 |
+| drafts | 2 / 4.5 | 10.5 / 7 | 13 / 7 | 9.5 / 6 | 252 / 271 | 2.538 / 4.151 | 7.636 / 5.995 |
+
+| Case | Total Frame P / D | Layout P / D | Draw P / D | Issue P / D | Swap P / D |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 40x200 | 343 / 389 | 82.5 / 103.5 | 1.5 / 3 | 57 / 128.5 | 81.5 / 88.5 |
+| 400x200 | 462.5 / 324 | 108 / 85.5 | 1 / 1 | 113 / 74 | 84.5 / 85.5 |
+| 400x2000 | 426.5 / 297 | 136.5 / 89.5 | 2.5 / 1 | 187 / 61 | 118.5 / 83.5 |
+| 4000x200 | 326 / 602 | 132 / 180.5 | 2 / 1.5 | 124 / 341 | 77.5 / 100.5 |
+| mixed | 333.5 / 242 | 106 / 46 | 1.5 / 1 | 136.5 / 27.5 | 90.5 / 67 |
+| 10000x200 | 385.5 / 317 | 72 / 81.5 | 1 / 1 | 87 / 104 | 85.5 / 94 |
+| drafts | 242.5 / 217 | 72.5 / 64.5 | 0.5 / 2.5 | 47 / 22 | 72 / 74 |
+
+### Paired Controls
+
+Each comparison uses eight rounds on the database. Savings are the median of A minus B. Positive means B was faster. CPU covers activity creation through input. All values are milliseconds.
+
+| Case | Measure | A | A Median | B | B Median | Paired Savings | B Faster |
+| --- | --- | --- | ---: | --- | ---: | ---: | ---: |
+| drafts | Latest text | rekeyed | 752 | retained | 388.5 | 344.5 | 8/8 |
+| drafts | Input | rekeyed | 793 | retained | 594 | 209.5 | 6/8 |
+| drafts | Visible to input | rekeyed | 43.5 | retained | 186.5 | -121.5 | 1/8 |
+| drafts | Main CPU | rekeyed | 74.761 | retained | 95.077 | -22.572 | 0/8 |
+| 400x200 | Latest text | serial | 525.5 | overlap | 501 | 31 | 4/8 |
+| 400x200 | Input | serial | 702 | overlap | 661 | 70.5 | 6/8 |
+| 400x200 | Visible to input | serial | 215.5 | overlap | 123 | 22.5 | 5/8 |
+| 400x200 | Main CPU | serial | 86.709 | overlap | 87.803 | -2.061 | 4/8 |
+| 4000x200 | Latest text | serial | 581 | overlap | 602.5 | 40.5 | 4/8 |
+| 4000x200 | Input | serial | 738.5 | overlap | 787 | -19 | 4/8 |
+| 4000x200 | Visible to input | serial | 151.5 | overlap | 201 | -70.5 | 2/8 |
+| 4000x200 | Main CPU | serial | 102.539 | overlap | 103.728 | 0.748 | 5/8 |

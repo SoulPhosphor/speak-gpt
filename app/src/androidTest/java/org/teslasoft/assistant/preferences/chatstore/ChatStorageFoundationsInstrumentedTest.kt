@@ -24,6 +24,7 @@ import org.teslasoft.assistant.preferences.backup.readable.ReadableDataBackup
 import org.teslasoft.assistant.preferences.memory.MemoryExporter
 import android.content.SharedPreferences
 import org.teslasoft.assistant.preferences.backup.ChatMigration
+import org.teslasoft.assistant.preferences.backup.verifyExportDuringWrite
 import org.teslasoft.assistant.preferences.backup.BackupType
 import org.teslasoft.assistant.preferences.backup.DirectDatabaseRestoreCoordinator
 import org.teslasoft.assistant.preferences.backup.DirectDatabaseRestoreJournal
@@ -183,6 +184,21 @@ class ChatStorageFoundationsInstrumentedTest {
         assertTrue(ChatStorageAuthority.legacy(context))
         assertEquals(42L, history.getLong("content_modified_at", 0L))
         assertEquals(1, ChatMigration(context).run().copied)
+    }
+
+    @Test
+    fun exportKeepsOneVersionWhileARealSaveWaits() = disposableMigration {
+        val cases = listOf("fa1" to 41, "fa2" to 4001)
+        for ((chat, count) in cases) {
+            val rows = (1..count).joinToString(prefix = "[", postfix = "]") { n ->
+                """{"message":"row $n 🌙","isBot":${n % 2 == 0},"message_id":"${java.util.UUID(count.toLong(), n.toLong())}","messageNumber":$n}"""
+            }
+            check(SecurePrefs.get(context, "chat_$chat").edit().putString("chat", rows).commit())
+        }
+        ChatMigration(context).run()
+        for ((chat, count) in cases) {
+            verifyExportDuringWrite(context, chat, "recovery_$count")
+        }
     }
 
     @Test

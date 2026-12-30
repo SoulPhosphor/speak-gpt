@@ -369,45 +369,6 @@ class ChatOpeningInstrumentedTest {
         } finally { check(settings.edit().remove(ConversationMode.MODE_KEY).commit()) }
     }
 
-    /** An export can delay a save, but the export must never mix versions. */
-    private fun verifyExportDuringWrite(sample: Sample) {
-        ChatSearchIndexManager.get(app).awaitIdleForTest()
-        val before = read(sample)
-        val after = before.map { HashMap(it) }
-        after.first()["message"] = "Changed first"
-        after.last()["message"] = "Changed last"
-        val writing = CountDownLatch(1)
-        val saveTask = java.util.concurrent.FutureTask<Long> {
-            val waiting = SystemClock.elapsedRealtimeNanos()
-            writing.countDown()
-            val acquired = synchronized(ChatPreferences.CHAT_LIST_LOCK) { SystemClock.elapsedRealtimeNanos() }
-            save(sample, after)
-            (acquired - waiting) / 1000
-        }
-        val captured = StorageRehearsal.measure("exportWithWriter_${sample.label}") {
-            ChatSources.export(app) { source ->
-                val payloads = arrayListOf<String>()
-                val state = source.readHistory(sample.id, DamagedChatOperation.OPENING_A_CHAT) { row ->
-                    payloads.add(row.payloadJson)
-                    if (payloads.size == 1) {
-                        Thread(saveTask, "synthetic-save").start()
-                        check(writing.await(5, TimeUnit.SECONDS))
-                    }
-                    true
-                }
-                check(state == ChatStorageHealth.ReadState.OK)
-                payloads
-            }
-        }
-        val waitUs = saveTask.get(60, TimeUnit.SECONDS)
-        StorageRehearsal.report("exportWait_${sample.label} us=$waitUs")
-        val parser = Gson()
-        assertEquals(before, checkNotNull(captured).map { parser.fromJson(it, HashMap::class.java) })
-        assertEquals(after, read(sample))
-        save(sample, before)
-        assertEquals(before, read(sample))
-    }
-
     private fun verifyReopen(sample: Sample) {
         val expected = read(sample)
         val key = checkNotNull(DatabaseKeys.readExisting(app, DatabaseKeys.KEY_CHATS))
@@ -677,8 +638,8 @@ class ChatOpeningInstrumentedTest {
             select(Authority.LEGACY)
             verifyPlayground(warmup)
             select(Authority.DATABASE)
-            verifyExportDuringWrite(cases.first())
-            verifyExportDuringWrite(cases.single { it.count == 4000 })
+            verifyExportDuringWrite(app, cases.first().id, cases.first().label)
+            verifyExportDuringWrite(app, exportSample.id, exportSample.label)
             verifyReopen(cases.first())
             check(originalDrafts == snapshot())
             check(draftAssets.size == 8)
@@ -690,4 +651,71 @@ class ChatOpeningInstrumentedTest {
             ChatStorageAuthority.clearForTest(app)
         }
     }
+}
+
+/** Shared by the regular recovery suite and the full opening benchmark. */
+internal fun verifyExportDuringWrite(app: Context, chatId: String, label: String) {
+    val storage = ChatPreferences.getChatPreferences()
+    fun read() = storage.getChatByIdResult(app, chatId, DamagedChatOperation.OPENING_A_CHAT)
+        .also { assertEquals(ChatStorageHealth.ReadState.OK, it.state) }.messages
+    fun save(rows: List<HashMap<String, Any>>) {
+        assertEquals(ChatStorageHealth.WriteOutcome.OK,
+            storage.saveChatHistory(app, chatId, rows, synchronous = true))
+    }
+
+    ChatSearchIndexManager.get(app).awaitIdleForTest()
+    val before = read()
+    check(before.size >= 2)
+    val after = before.map { HashMap(it) }
+    after.first()["message"] = "Changed first"
+    after.last()["message"] = "Changed last"
+    val task = java.util.concurrent.FutureTask<Long> {
+        val started = SystemClock.elapsedRealtimeNanos()
+        save(after)
+        (SystemClock.elapsedRealtimeNanos() - started) / 1000
+    }
+    val writer = Thread(task, "synthetic-save")
+    var blockedAt = 0L
+    var overlapUs = 0L
+    val captured = try {
+        StorageRehearsal.measure("exportWithWriter_$label") {
+            ChatSources.export(app) { source ->
+                val payloads = arrayListOf<String>()
+                val state = source.readHistory(chatId, DamagedChatOperation.OPENING_A_CHAT) { row ->
+                    payloads.add(row.payloadJson)
+                    if (payloads.size == 1) {
+                        // Only the real save acquires the monitor. A latch before
+                        // save() would not prove the writer actually reached it.
+                        check(Thread.holdsLock(ChatPreferences.CHAT_LIST_LOCK))
+                        writer.start()
+                        val deadline = SystemClock.elapsedRealtime() + 5000
+                        while (writer.state != Thread.State.BLOCKED ||
+                            writer.stackTrace.none { it.className == ChatPreferences::class.java.name }) {
+                            check(!task.isDone) { "Save finished inside export" }
+                            check(SystemClock.elapsedRealtime() < deadline) { "Save did not block during export" }
+                            Thread.sleep(1)
+                        }
+                        blockedAt = SystemClock.elapsedRealtimeNanos()
+                    }
+                    true
+                }
+                check(state == ChatStorageHealth.ReadState.OK && payloads.size == before.size)
+                check(writer.state == Thread.State.BLOCKED && !task.isDone)
+                overlapUs = (SystemClock.elapsedRealtimeNanos() - blockedAt) / 1000
+                payloads
+            }
+        }
+    } finally {
+        // Join only after the production export has released the lock, even on failure.
+        writer.join(60_000)
+        check(!writer.isAlive) { "Save failed to finish after export" }
+    }
+    val saveUs = task.get(1, TimeUnit.SECONDS)
+    StorageRehearsal.report("exportWriter_$label saveUs=$saveUs observedOverlapUs=$overlapUs")
+    val parser = Gson()
+    assertEquals(before, checkNotNull(captured).map { parser.fromJson(it, HashMap::class.java) })
+    assertEquals(after, read())
+    save(before)
+    assertEquals(before, read())
+    ChatSearchIndexManager.get(app).awaitIdleForTest()
 }
