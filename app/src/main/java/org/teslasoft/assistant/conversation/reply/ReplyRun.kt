@@ -724,8 +724,7 @@ internal class ReplyRun(
                 }
             } finally {
                 if (initialFailedProvider != null &&
-                    initialRoutingSnapshot?.effectiveRouting?.routingType == FavoriteModelObject.ROUTING_PREFERRED &&
-                    attemptRouting?.effectiveRouting?.routingType == FavoriteModelObject.ROUTING_PREFERRED
+                    initialRoutingSnapshot?.effectiveRouting?.routingType == FavoriteModelObject.ROUTING_PREFERRED
                 ) {
                     reconcilePreferredAutoSwitchOverride(
                         initialSnapshot = initialRoutingSnapshot,
@@ -1069,10 +1068,30 @@ internal class ReplyRun(
                 return@withContext
             }
             val retryEachTurn = configured?.retryPreferredEachTurn == true
+            val fellBackToAutomatic =
+                attemptSnapshot.effectiveRouting?.routingType == FavoriteModelObject.ROUTING_AUTOMATIC
             if (completed) {
                 if (retryEachTurn) {
                     org.teslasoft.assistant.providers.PreferredStickyProvider.clear(chatPrefs)
                     org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(chatPrefs)
+                } else if (fellBackToAutomatic) {
+                    val observed = lastCompletedObservedProvider
+                    if (!observed.isNullOrBlank()) {
+                        val names = org.teslasoft.assistant.providers.RecentOnlyProvidersStore.get(app).exportNames()
+                        org.teslasoft.assistant.providers.PreferredStickyProvider.recordWorkingProvider(
+                            chatPreferences = chatPrefs,
+                            endpointId = endpoint.id,
+                            modelId = usedModel,
+                            routing = configured,
+                            reportedProvider = observed,
+                            knownDisplayNames = names
+                        )
+                    } else {
+                        // Keep Automatic fallback active for this chat when no specific serving provider was reported.
+                        org.teslasoft.assistant.preferences.ChatModelRouting.restoreOverride(
+                            chatPrefs, attemptSnapshot.storedOverride
+                        )
+                    }
                 } else {
                     val names = org.teslasoft.assistant.providers.RecentOnlyProvidersStore.get(app).exportNames()
                     org.teslasoft.assistant.providers.PreferredStickyProvider.recordWorkingProvider(
@@ -1086,7 +1105,7 @@ internal class ReplyRun(
                 }
             } else {
                 chatPrefs.setPreferredStickyProvider(initialStickyJson)
-                if (retryEachTurn || initialStickyJson.isBlank()) {
+                if (retryEachTurn || fellBackToAutomatic || initialStickyJson.isBlank()) {
                     org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(chatPrefs)
                 }
             }

@@ -1533,7 +1533,7 @@ class FavoriteModelProfileActivity : FragmentActivity() {
             savedToFavorite = favPrefs.saveChatProfile(updated)
         }
         if (!savedToFavorite) {
-            FavoriteModelParameters.save(
+            val savedParams = FavoriteModelParameters.save(
                 this,
                 modelId,
                 endpointId,
@@ -1541,8 +1541,14 @@ class FavoriteModelProfileActivity : FragmentActivity() {
                 ModelPickerScope.CHAT,
                 preserveExistingMaxTokensWhenNull = false
             )
-            if (supportsMultipleProviders) {
+            val savedProviders = if (supportsMultipleProviders && finalFavoriteProviders.isNotEmpty()) {
                 ChatModelRouting.setFavoriteProviders(this, endpointId, modelId, finalFavoriteProviders)
+            } else {
+                true
+            }
+            if (!savedParams || !savedProviders) {
+                Toast.makeText(this, R.string.label_sorry_action_failed, Toast.LENGTH_LONG).show()
+                return
             }
             if ((supportsMultipleProviders || supportsServiceTier) && currentChatPreferencesIfActiveModel() == null) {
                 ChatModelRouting.recordRecent(this, updated)
