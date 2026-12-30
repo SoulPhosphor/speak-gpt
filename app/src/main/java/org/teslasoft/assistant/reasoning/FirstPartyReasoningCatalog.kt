@@ -279,6 +279,14 @@ object FirstPartyReasoningCatalog {
                     source = CapabilitySource.PROVIDER_METADATA
                 )
             }
+            // A generic reasoning flag says nothing about which controls exist.
+            // Keep the direct endpoint's known controls until a structured list arrives.
+            val adapter = DirectProviderReasoningKnowledge.fromModelId(modelId, providerPath)
+            if (adapter != null && (adapter.effortConfigurable || adapter.canDisableReasoning)) {
+                return adapter.copy(
+                    canReturnVisibleReasoning = adapter.canReturnVisibleReasoning || previouslyObservedVisible
+                )
+            }
             if (providerPath == ReasoningProviderPath.GEMINI_OPENAI_COMPATIBLE &&
                 native == NativeThinking.SUPPORTED
             ) {

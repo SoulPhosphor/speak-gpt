@@ -219,6 +219,27 @@ class FirstPartyReasoningCatalogTest {
     }
 
     @Test
+    fun coarseOpenAiMetadataKeepsAdapterControlsUntilExplicitEffortsArrive() {
+        val path = ReasoningProviderPath.OPENAI
+        val adapter = DirectProviderReasoningKnowledge.fromModelId("o3-mini", path)!!
+        assertTrue(adapter.effortConfigurable)
+        fun resolve(extra: String): ReasoningCapability {
+            val catalog = """{"data":[{"id":"openai/o3-mini","supported_parameters":["reasoning"]$extra}]}"""
+            return FirstPartyReasoningCatalog.resolveCapabilities(
+                modelIds = listOf("o3-mini"),
+                providerPath = path,
+                openRouterByBareId = FirstPartyReasoningCatalog.parseOpenRouterAuthorCapabilities(catalog, "openai")
+            ).getValue("o3-mini")
+        }
+        val coarse = resolve("")
+        assertTrue(coarse.effortConfigurable)
+        assertEquals(adapter.supportedEfforts, coarse.supportedEfforts)
+        val explicit = resolve(""","reasoning":{"mandatory":true,"supported_efforts":["low","high"]}""")
+        assertTrue(explicit.effortsAuthoritative)
+        assertEquals(listOf(ReasoningEffort.LOW, ReasoningEffort.HIGH), explicit.supportedEfforts)
+    }
+
+    @Test
     fun openAiDiscoversFutureModelsFromOpenRouterPublicCatalogWithoutHardcoding() {
         val openRouterCatalog = """
             {

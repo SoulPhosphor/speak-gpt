@@ -2011,6 +2011,15 @@ class ModelPickerSettingsAndProfileTest {
 
     @Test
     fun messageDeletionDuringPreferredRetryRestoresOriginalPreferredRouting() {
+        checkDeletedRetry(editProfile = false)
+    }
+
+    @Test
+    fun deletionDuringRetryRespectsNewOrderAndDoesNotReviveOldStickyProvider() {
+        checkDeletedRetry(editProfile = true)
+    }
+
+    private fun checkDeletedRetry(editProfile: Boolean) {
         val context = RuntimeEnvironment.getApplication()
         val endpoint = ApiEndpointObject(
             label = "My OpenRouter",
@@ -2030,7 +2039,7 @@ class ModelPickerSettingsAndProfileTest {
                 providerOrder = listOf("anthropic", "together"),
                 favoriteProviders = listOf("anthropic", "together"),
                 autoSwitchProvider = true,
-                retryPreferredEachTurn = true
+                retryPreferredEachTurn = !editProfile
             )
         )
 
@@ -2038,6 +2047,16 @@ class ModelPickerSettingsAndProfileTest {
         val chatPrefs = Preferences.getPreferences(context, chatId)
         chatPrefs.setApiEndpointId("or-ep")
         chatPrefs.setModel("claude-sonnet")
+
+        if (editProfile) {
+            org.teslasoft.assistant.providers.PreferredStickyProvider.recordWorkingProvider(
+                chatPrefs, endpoint.id, "claude-sonnet",
+                org.teslasoft.assistant.preferences.ChatModelRouting.configured(
+                    context, chatPrefs, endpoint.id, "claude-sonnet"
+                ), "together"
+            )
+            assertTrue(chatPrefs.getPreferredStickyProvider().isNotBlank())
+        }
 
         val state = org.teslasoft.assistant.conversation.reply.ChatRequestState().apply {
             this.chatId = chatId
@@ -2084,7 +2103,18 @@ class ModelPickerSettingsAndProfileTest {
                     if (attempts.incrementAndGet() == 1) {
                         throw IllegalStateException("HTTP 503 Service Unavailable: provider is currently unavailable")
                     }
-                    // Simulate ChatSession.retireRunningWorkForDeletion() retiring the fence and cancelling retry B.
+                    if (editProfile) {
+                        val order = listOf("anthropic", "novita", "together")
+                        chatFavs.saveChatProfile(
+                            FavoriteModelObject(
+                                modelId = "claude-sonnet", endpointId = endpoint.id,
+                                routingType = FavoriteModelObject.ROUTING_PREFERRED,
+                                providerOrder = order, favoriteProviders = order,
+                                autoSwitchProvider = true, retryPreferredEachTurn = false
+                            )
+                        )
+                        org.teslasoft.assistant.providers.PreferredStickyProvider.clear(chatPrefs)
+                    }
                     fence.retire()
                     throw kotlinx.coroutines.CancellationException("Message deleted")
                 }
@@ -2113,12 +2143,14 @@ class ModelPickerSettingsAndProfileTest {
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
 
         assertTrue(cancelled.isCompleted)
-        // Temporary Preferred ["together"] override must be restored so next turn starts back on ["anthropic", "together"].
+        assertEquals(2, attempts.get())
+        assertEquals("", chatPrefs.getPreferredStickyProvider())
         assertEquals("", org.teslasoft.assistant.preferences.ChatModelRouting.storedOverride(chatPrefs))
         val restored = org.teslasoft.assistant.preferences.ChatModelRouting.effective(
             context, chatPrefs, "or-ep", "claude-sonnet"
         )!!
         assertEquals(FavoriteModelObject.ROUTING_PREFERRED, restored.routingType)
-        assertEquals(listOf("anthropic", "together"), restored.providerOrder)
+        val expected = if (editProfile) listOf("anthropic", "novita", "together") else listOf("anthropic", "together")
+        assertEquals(expected, restored.providerOrder)
     }
 }

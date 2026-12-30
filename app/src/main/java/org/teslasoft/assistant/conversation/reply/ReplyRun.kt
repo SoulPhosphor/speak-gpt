@@ -1075,17 +1075,6 @@ internal class ReplyRun(
                     return@synchronized
                 }
 
-                // Message deletion retires the turn fence while keeping the chat alive:
-                // restore the pre-turn routing override cleanly and do not record sticky state.
-                if (fence.isStale()) {
-                    org.teslasoft.assistant.preferences.ChatModelRouting.restoreOverride(chatPrefs, initialSnapshot.storedOverride)
-                    chatPrefs.setPreferredStickyProvider(initialStickyJson)
-                    if (initialStickyJson.isBlank() || fellBackToAutomatic) {
-                        org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(chatPrefs)
-                    }
-                    return@synchronized
-                }
-
                 if (chatPrefs.getApiEndpointId() != endpoint.id || chatPrefs.getModel() != usedModel) {
                     return@synchronized
                 }
@@ -1103,7 +1092,9 @@ internal class ReplyRun(
                     return@synchronized
                 }
                 val retryEachTurn = configured?.retryPreferredEachTurn == true
-                if (completed) {
+                // Deleting a message retires the turn but keeps the chat. Treat it as
+                // cancellation only after validating the restored routing revision.
+                if (completed && !fence.isStale()) {
                     if (retryEachTurn) {
                         org.teslasoft.assistant.providers.PreferredStickyProvider.clear(chatPrefs)
                         org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(chatPrefs)
