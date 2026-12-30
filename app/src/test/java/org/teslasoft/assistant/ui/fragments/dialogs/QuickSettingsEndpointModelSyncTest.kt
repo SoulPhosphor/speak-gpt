@@ -9,22 +9,30 @@ import org.junit.Test
 /** Guards the endpoint editor result contract used by the active chat. */
 class QuickSettingsEndpointModelSyncTest {
     @Test
-    fun savedEndpointModelBecomesTheVisibleAndRequestedChatModel() {
+    fun endpointEditsPreserveTheModelAndOnlyConfirmedPickerSelectionsChangeIt() {
         val source = source(
             "src/main/java/org/teslasoft/assistant/ui/fragments/dialogs/" +
                 "QuickSettingsBottomSheetDialogFragment.kt"
         )
 
-        val resultHandler = source.substringAfter("apiEndpointEditorLauncher")
-            .substringBefore("personaActivityResultLauncher")
-        assertTrue(resultHandler.contains("applyApiEndpoint"))
+        val saved = source.substringAfter("val apiEndpointId = data?.getStringExtra")
+            .substringBefore("/** Return from the Choose Provider")
+        assertTrue(saved.contains("refreshEndpointControls()"))
+        assertTrue(!saved.contains("setModel("))
+        assertTrue(!saved.contains("applyFavoriteParametersForCurrentModel("))
 
-        val endpointApplier = source.substringAfter("private fun applyApiEndpoint")
-            .substringBefore("private fun openSelectedApiEndpointEditor")
-        assertTrue(endpointApplier.contains("preferences?.setApiEndpointId(endpoint.id)"))
-        assertTrue(endpointApplier.contains("preferences?.setModel(endpointModel)"))
-        assertTrue(endpointApplier.contains("textModel?.text = endpointModel"))
-        assertTrue(endpointApplier.contains("updateListener?.onUpdate()"))
+        val switch = source.substringAfter("private fun setupApiEndpointDropdown")
+            .substringBefore("private fun refreshEndpointControls")
+        assertTrue(switch.contains("newChatEndpointPicker(chatId, endpoint.id)"))
+        assertTrue(!switch.contains("setApiEndpointId("))
+        assertTrue(!switch.contains("setModel("))
+
+        val selection = source.substringAfter("private fun applyPickerSelection")
+            .substringBefore("private val providerModeOrder")
+        assertTrue(selection.contains("prefs.setApiEndpointId(endpointId)"))
+        assertTrue(selection.contains("prefs.setModel(model)"))
+        assertTrue(selection.contains("textModel?.text = model"))
+        assertTrue(selection.contains("updateListener?.onUpdate()"))
     }
 
     /** The chat screen's half of the same flow. Quick Settings writes the new

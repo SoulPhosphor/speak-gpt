@@ -1180,6 +1180,19 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
         modelList?.setSelection(0)
     }
 
+    private fun reportSavedAction(
+        target: ModelIdentity,
+        message: Int,
+        matches: (Map<String, String>?) -> Boolean
+    ) {
+        val ctx = context ?: return
+        reloadSavedModelRows()
+        render()
+        val text = if (matches(savedModels[target])) getString(message, target.modelId)
+            else getString(R.string.label_sorry_action_failed)
+        Toast.makeText(ctx, text, Toast.LENGTH_SHORT).show()
+    }
+
     private fun configureSavedModelAdapter(context: Context, chatId: String) {
         val selectedModel = when {
             imageMode -> preferences?.getImageGeneratorModel().orEmpty()
@@ -1204,14 +1217,17 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
             onPin = { settings, pinned ->
                 if (settings.endpointId.isBlank()) return@SavedModelPickerAdapter
                 favoriteModelsPreferences?.setPinned(settings, pinned)
-                reloadSavedModelRows()
-                render()
+                val target = ModelIdentity(settings.endpointId, settings.modelId)
+                reportSavedAction(target, if (pinned) R.string.model_picker_pinned else R.string.model_picker_unpinned) {
+                    it != null && (it["pinned"] == "true") == pinned
+                }
             },
             onFavorite = { settings ->
                 if (settings.endpointId.isBlank()) return@SavedModelPickerAdapter
                 favoriteModelsPreferences?.addFavoriteIfAbsent(settings)
-                reloadSavedModelRows()
-                render()
+                reportSavedAction(ModelIdentity(settings.endpointId, settings.modelId), R.string.model_picker_favorited) {
+                    it != null
+                }
             },
             onDelete = { target, source ->
                 if (source == SavedModelPickerAdapter.Source.RECENT) {
@@ -1221,8 +1237,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
                 } else {
                     FavoriteRoutingActions.confirmRemove(requireContext()) {
                         favoriteModelsPreferences?.removeFavoriteModel(target.modelId, target.endpointId)
-                        reloadSavedModelRows()
-                        render()
+                        reportSavedAction(target, R.string.model_picker_unfavorited) { it == null }
                     }
                 }
             },

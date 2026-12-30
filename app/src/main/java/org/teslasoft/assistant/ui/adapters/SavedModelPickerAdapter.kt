@@ -171,23 +171,19 @@ internal class SavedModelPickerAdapter(
 
         holder.menu.setOnClickListener { anchor ->
             val popup = CompactActionPopup(context, anchor)
-            if (source == Source.FAVORITES) {
-                popup.add(
-                    PIN, 0,
-                    context.getString(if (row.pinned) R.string.model_picker_unfavorite else R.string.model_picker_favorite)
-                )
-            } else {
-                popup.add(PIN, 0, context.getString(R.string.chat_menu_pin), enabled = !row.pinned)
-                popup.add(FAVORITE, 1, context.getString(R.string.model_picker_favorite), enabled = !row.saved)
-            }
+            popup.add(PIN, 0, context.getString(if (row.pinned) R.string.chat_menu_unpin else R.string.chat_menu_pin))
+            popup.add(FAVORITE, 1, context.getString(if (row.saved) R.string.model_picker_unfavorite else R.string.model_picker_favorite))
             if (!catalog && modelSettingsEnabled && scope != ModelPickerScope.IMAGE_GENERATION) {
                 popup.add(MODEL_SETTINGS, 2, context.getString(R.string.model_picker_model_settings))
             }
-            if (!catalog) popup.add(DELETE, 3, context.getString(R.string.btn_delete))
+            if (source == Source.RECENT) popup.add(DELETE, 3, context.getString(R.string.btn_delete))
             popup.onAction { action ->
                 when (action) {
                     PIN -> onPin(settings, !row.pinned)
-                    FAVORITE -> onFavorite(settings)
+                    FAVORITE -> if (row.saved) {
+                        // Unfavorite removes saved routing, never the Recent entry.
+                        onDelete(target, Source.FAVORITES)
+                    } else onFavorite(settings)
                     MODEL_SETTINGS -> if (onParameters != null) {
                         onParameters.invoke(target)
                     } else if (scope == ModelPickerScope.CHAT && source == Source.FAVORITES) {

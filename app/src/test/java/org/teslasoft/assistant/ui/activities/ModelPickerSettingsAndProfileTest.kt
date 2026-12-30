@@ -48,6 +48,10 @@ import org.teslasoft.assistant.preferences.dto.ApiEndpointObject
 import org.teslasoft.assistant.preferences.dto.FavoriteModelObject
 import org.teslasoft.assistant.providers.ProviderAvailabilityStore
 import org.teslasoft.assistant.reasoning.ReasoningCapability
+import org.teslasoft.assistant.reasoning.EndpointReasoningCapability
+import org.teslasoft.assistant.reasoning.ReasoningProviderPath
+import org.teslasoft.assistant.preferences.models.ModelIdentity
+import org.teslasoft.assistant.ui.adapters.SavedModelPickerAdapter
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [28])
@@ -62,9 +66,73 @@ class ModelPickerSettingsAndProfileTest {
     }
 
     @Test
+    fun modelMenuOffersBothDirectionsWithoutRemovingRecentWhenUnfavoriting() {
+        val owner = Robolectric.buildActivity(ModelPickerSettingsActivity::class.java).setup()
+        try {
+            val activity = owner.get()
+            val root = android.widget.FrameLayout(activity)
+            activity.setContentView(root)
+            val target = ModelIdentity("ep", "test-model")
+            val settings = FavoriteModelObject(target.modelId, target.endpointId)
+            val index = EndpointReasoningCapability.index(null, ReasoningProviderPath.OPENAI)
+            var action = ""
+            val adapter = SavedModelPickerAdapter(
+                activity, "", target, emptySet(),
+                onSelect = { _, _ -> action = "select" },
+                onProvider = { _, _, _ -> }, onRoute = {},
+                onPin = { _, pin -> action = if (pin) "pin" else "unpin" },
+                onFavorite = { action = "favorite" },
+                onDelete = { _, source -> action = "remove-$source" }
+            )
+            fun tap(source: SavedModelPickerAdapter.Source, saved: Boolean, pinned: Boolean, label: Int, expected: String) {
+                val row = SavedModelPickerAdapter.Row(settings, "Profile", "", false, index, saved, pinned)
+                adapter.submit(listOf(row), "", source)
+                root.removeAllViews()
+                val card = adapter.getView(0, null, root)
+                root.addView(card)
+                action = ""
+                card.findViewById<View>(R.id.model_picker_menu).performClick()
+                val popup = org.robolectric.shadows.ShadowPopupMenu.getLatestPopupMenu()
+                val menu = popup.menu
+                val item = (0 until menu.size()).map { menu.getItem(it) }
+                    .single { it.title.toString() == activity.getString(label) }
+                assertTrue(item.isEnabled)
+                menu.performIdentifierAction(item.itemId, 0)
+                assertEquals(expected, action)
+                popup.dismiss()
+            }
+            for (source in SavedModelPickerAdapter.Source.values()) {
+                if (source != SavedModelPickerAdapter.Source.FAVORITES) {
+                    tap(source, false, false, R.string.model_picker_favorite, "favorite")
+                }
+                tap(source, true, false, R.string.chat_menu_pin, "pin")
+                tap(source, true, true, R.string.chat_menu_unpin, "unpin")
+                tap(source, true, false, R.string.model_picker_unfavorite, "remove-FAVORITES")
+            }
+        } finally {
+            owner.destroy()
+        }
+    }
+
+    @Test
     fun endpointEditorSavesDefaultsWithoutSelectingAModelOrChangingFavorites() {
         val context = RuntimeEnvironment.getApplication()
         val endpoints = ApiEndpointPreferences.getApiEndpointPreferences(context)
+        // Keep the real endpoint and favorite stores, replacing only the device keystore.
+        val credentials = object : ApiEndpointPreferences.SecretStore {
+            private val keys = mutableMapOf<String, String>()
+            override fun get(key: String): String = keys[key].orEmpty()
+            override fun set(key: String, value: String) { keys[key] = value }
+        }
+        try {
+            org.robolectric.util.ReflectionHelpers.setField(endpoints, "secrets", credentials)
+            exerciseEndpointEditor(context, endpoints)
+        } finally {
+            ApiEndpointPreferences.resetForTest()
+        }
+    }
+
+    private fun exerciseEndpointEditor(context: Application, endpoints: ApiEndpointPreferences) {
         val owner = Robolectric.buildActivity(ApiEndpointEditorActivity::class.java).setup()
         try {
             val editor = owner.get()

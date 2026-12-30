@@ -4640,6 +4640,10 @@
     <string name="model_picker_recent">Recent</string>
     <string name="model_picker_favorite">Favorite</string>
     <string name="model_picker_unfavorite">Unfavorite</string>
+    <string name="model_picker_favorited">%1$s Favorited</string>
+    <string name="model_picker_unfavorited">%1$s Unfavorited</string>
+    <string name="model_picker_pinned">%1$s Pinned</string>
+    <string name="model_picker_unpinned">%1$s Unpinned</string>
     <string name="model_picker_actions">Model actions</string>
     <string name="model_picker_routing_subtitle">%1$s · %2$s</string>
     <string name="model_picker_profile_prefix">%1$s ·\u0020</string>
