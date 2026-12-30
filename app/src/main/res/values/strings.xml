@@ -2781,7 +2781,7 @@
          Honest about deferral (Android may delay background work) and about the
          two safety limits: nothing is ever deleted, and it only backs up —
          never restores. -->
-    <string name="backup_auto_hint">Automatic backups run in the background on the schedule you choose, saving a verified backup to your chosen folder. Android may delay a run to save battery, so the timing is not exact. Automatic backups can restore this app installation. To recover after reinstalling the app or moving to another device, create a Recovery Backup.</string>
+    <string name="backup_auto_hint">Automatic backups save a recovery backup to your chosen folder. Android may delay a scheduled backup. The protection you select for manual recovery backups also applies to future automatic backups. To restore a protected backup after reinstalling, keep a copy of your recovery code, key file or configured password outside the app.</string>
     <!-- Title Case labels (owner correction, July 23 2026 — were sentence
          case, inconsistent with every other "Label: value" status line on
          this screen). File size sits between last-backup and next-due, same
