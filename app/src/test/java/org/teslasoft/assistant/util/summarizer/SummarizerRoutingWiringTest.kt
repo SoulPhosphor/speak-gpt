@@ -73,7 +73,8 @@ class SummarizerRoutingWiringTest {
         assertRoute("requestSection", "SUMMARIZING")
         assertRoute("refineSummary", "COMPACTING")
         assertRoute("foldRequest", "COMPACTING")
-        assertEquals(1, calls("buildClient(endpoint, providerJson, evidence, attempt, onProgress)"))
+        assertTrue(controller.contains("ServiceTierRequestSerializer.augmentChatBody"))
+        assertEquals(1, calls("buildClient(endpoint, providerJson, evidence, attempt, onProgress, serviceTier)"))
     }
 
     @Test

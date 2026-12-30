@@ -915,6 +915,16 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         return true
     }
 
+    private fun modelMissingBlocksSend(): Boolean {
+        if (preferences?.readExperimentalSetup()?.mode == org.teslasoft.assistant.conversation.setup.ExperimentalSetup.Mode.PARALLEL) {
+            return false
+        }
+        val currentModel = model.ifBlank { preferences?.getModel().orEmpty() }
+        if (currentModel.isNotBlank()) return false
+        screen?.showModelRequiredDialog()
+        return true
+    }
+
     /** The composer's manually attached memories: the screen's, or their saved draft while no screen is open. */
     private fun manualMemoryDraftIds(): List<String> =
         screen?.memoryAttachments?.ids() ?: MemoryAttachmentController.savedDraftIds(this, chatId)
@@ -2992,6 +3002,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
      */
     private fun startHandsFree(recovered: RecoveredReadback?) {
         if (setupBlocksSend(preferences, handsFree = true)) return
+        if (modelMissingBlocksSend()) return
         if (chatStorageUnavailable) return
         if (isAiCurrentlyBusy()) {
             if (recovered == null) {
@@ -5270,6 +5281,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         if (closed || deletingChat) return
         if (shouldAdd && parallelChat?.send(message) == true) return
         if (setupBlocksSend(preferences)) return
+        if (modelMissingBlocksSend()) return
         // No sends into a chat whose stored history is locked or preserved-
         // corrupt (Round 4) — the blocking dialog owns this screen.
         if (chatStorageUnavailable) return
@@ -6091,7 +6103,8 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             reasoningAccumulator = currentTurnReasoning,
             reasoningObserved = currentTurnReasoningObserved,
             canDeliver = turnFence.deliveryGuard(),
-            reasoningSink = replyRun.let { run -> { observation, capability -> run.deliverReasoning(observation, capability) } }
+            reasoningSink = replyRun.let { run -> { observation, capability -> run.deliverReasoning(observation, capability) } },
+            serviceTier = replyRun.pricingCatalogServiceTier
         )
         return try {
             kotlinx.coroutines.withContext(generationRequestContext.asContextElement(context)) {
@@ -6156,6 +6169,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     internal fun prepareTypedTurn(rawMessage: String) {
         if (closed || deletingChat) return
         if (setupBlocksSend(preferences)) return
+        if (modelMissingBlocksSend()) return
         if (chatStorageUnavailable || rawMessage.isEmpty() ||
             requestPreparationInProgress
         ) {
@@ -6802,8 +6816,10 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         return ResolvedPdfCapabilityCheck(routing, capability)
     }
     internal fun activeEndpointMaxTokens(endpointId: String = preferences?.getApiEndpointId().orEmpty()): Int {
+        val currentModel = model.ifBlank { preferences?.getModel().orEmpty() }
         val prefs = apiEndpointPreferences ?: ApiEndpointPreferences.getApiEndpointPreferences(this)
-        return prefs.getMaxTokens(endpointId)
+        return org.teslasoft.assistant.preferences.FavoriteModelParameters
+            .effectiveMaxTokens(this, currentModel, endpointId, prefs)
     }
     internal fun isImageWarningSuppressed(check: ResolvedImageCapabilityCheck): Boolean =
         check.endpoint.id.isNotBlank() && ImageCapabilityWarningStore.isSuppressed(
@@ -7369,10 +7385,15 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             fallbackProvider = fallbackServingProvider(),
             apiEndpoint = endpoint?.host.orEmpty()
         )
+        val tier = requestHooks.effectiveServiceTier(requestModel)
         val pricing = lifecycleScope.async(Dispatchers.IO) {
-            TokenPricingCatalogClient.load(endpoint, requestModel)
+            TokenPricingCatalogClient.load(endpoint, requestModel, tier)
         }
-        val context = GenerationRequestContext(attempt, null, pricing, nativePdfs, auxiliaryUsage = true)
+        val context = GenerationRequestContext(
+            attempt, null, pricing, nativePdfs,
+            auxiliaryUsage = true,
+            serviceTier = tier
+        )
         var succeeded = false
         try {
             val result = kotlinx.coroutines.withContext(
@@ -7382,7 +7403,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             return result
         } finally {
             withContext(kotlinx.coroutines.NonCancellable) {
-                val record = auxiliaryUsageRecord(attempt, pricing, succeeded)
+                val record = auxiliaryUsageRecord(attempt, pricing, succeeded, tier)
                 if (record != null) {
                     appendUsageLog(category, messageId, listOf(record), function)
                 }
@@ -7392,10 +7413,13 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     internal suspend fun auxiliaryUsageRecord(
         attempt: ProviderUsageAttempt,
         pricingDeferred: Deferred<TokenPricingCatalog>,
-        succeeded: Boolean
+        succeeded: Boolean,
+        serviceTier: org.teslasoft.assistant.providers.ServiceTier = org.teslasoft.assistant.providers.ServiceTier.STANDARD
     ): TurnUsageRecord? = org.teslasoft.assistant.usage.AuxiliaryUsage.record(
         attempt, pricingDeferred, succeeded
-    ) { reportedModel -> TokenPricingCatalogClient.load(apiEndpointObject, reportedModel) }
+    ) { reportedModel ->
+        TokenPricingCatalogClient.load(apiEndpointObject, reportedModel, serviceTier)
+    }
     /** The permanent id of the message an attachment was sent with, if sent. */
     internal fun includeOwnerMessageId(includeId: String): String? =
         messages.firstOrNull { message -> includesOf(message).any { it.id == includeId } }

@@ -590,7 +590,8 @@ object Archivist {
             val prefs: Preferences,
             val endpoint: ApiEndpointObject,
             val model: String,
-            val providerRouting: com.google.gson.JsonObject?
+            val providerRouting: com.google.gson.JsonObject?,
+            val serviceTier: org.teslasoft.assistant.providers.ServiceTier = org.teslasoft.assistant.providers.ServiceTier.STANDARD
         ) : ScannerSetup
     }
 
@@ -608,11 +609,8 @@ object Archivist {
 
         // The Memory Scanner's own routing (its favorites, or its own routing
         // for the selected model), never the chat's.
-        val requestFavorite = if (endpoint.isOpenRouterRouting()) {
-            DedicatedModelRouting.MEMORY_SCANNER.effective(context, endpointId, model)
-        } else {
-            null
-        }
+        val effectiveRouting = DedicatedModelRouting.MEMORY_SCANNER.effective(context, endpointId, model)
+        val requestFavorite = if (endpoint.isOpenRouterRouting()) effectiveRouting else null
         if (requestFavorite != null &&
             DedicatedModelRoutingPolicy.needsSetup(requestFavorite.routingType, requestFavorite)
         ) return ScannerSetup.RoutingNotConfigured
@@ -620,7 +618,12 @@ object Archivist {
             endpoint.isOpenRouterRouting(), requestFavorite
         )
         if (routingResolution.block != RoutingBlock.NONE) return ScannerSetup.RoutingUnsatisfiable
-        return ScannerSetup.Ready(prefs, endpoint, model, routingResolution.providerJson)
+        val serviceTier = if (org.teslasoft.assistant.providers.ServiceTierProvider.supportsServiceTier(endpoint)) {
+            org.teslasoft.assistant.providers.ServiceTier.fromSerialized(effectiveRouting?.serviceTier)
+        } else {
+            org.teslasoft.assistant.providers.ServiceTier.STANDARD
+        }
+        return ScannerSetup.Ready(prefs, endpoint, model, routingResolution.providerJson, serviceTier)
     }
 
     private const val RUN_ANALYZE = "analyze"
@@ -824,7 +827,7 @@ object Archivist {
         val model = ready.model
         val markProcessed = runRow.runKind != RUN_RERUN
 
-        val ai = buildClient(endpoint, ready.providerRouting)
+        val ai = buildClient(endpoint, ready.providerRouting, ready.serviceTier)
         // The Memory Scanner's parameters (never an API profile's), less any
         // the service reports this model does not accept. A parameter a
         // provider explicitly refuses is left out of the retry and of the
@@ -2743,7 +2746,8 @@ object Archivist {
 
     private fun buildClient(
         endpoint: ApiEndpointObject,
-        providerRouting: com.google.gson.JsonObject?
+        providerRouting: com.google.gson.JsonObject?,
+        serviceTier: org.teslasoft.assistant.providers.ServiceTier = org.teslasoft.assistant.providers.ServiceTier.STANDARD
     ): OpenAI {
         // Same auth handling as the chat funnel: token only for bearer auth,
         // alternate header modes carry the key themselves (double auth 4xx's
@@ -2779,20 +2783,28 @@ object Archivist {
                             } catch (_: Exception) { /* best effort; never disturb the failure path */ }
                         }
                     }
-                    if (endpoint.isOpenRouterRouting() && providerRouting != null) {
+                    val attachRouting = endpoint.isOpenRouterRouting() && providerRouting != null
+                    val attachTier = org.teslasoft.assistant.providers.ServiceTierProvider.supportsServiceTier(endpoint) &&
+                        serviceTier.requestValue() != null
+                    if (attachRouting || attachTier) {
                         // Memory Assistant sends one or many chat-completion
                         // chunks through this client. Attach the same resolved
-                        // feature-specific provider object to every chunk.
+                        // feature-specific provider object or service tier to every chunk.
                         install(createClientPlugin("MemoryAssistantProviderRouting") {
                             on(Send) { request ->
                                 val content = request.body as? TextContent
                                 if (content?.contentType?.match(ContentType.Application.Json) == true) {
-                                    val augmented = ProviderRoutingSerializer.augmentBody(
-                                        content.text, providerRouting
-                                    )
+                                    var body = content.text
+                                    if (attachRouting) {
+                                        body = ProviderRoutingSerializer.augmentBody(body, providerRouting!!)
+                                    }
+                                    if (attachTier) {
+                                        body = org.teslasoft.assistant.providers.ServiceTierRequestSerializer
+                                            .augmentChatBody(body, serviceTier)
+                                    }
                                     request.setBody(
                                         TextContent(
-                                            augmented,
+                                            body,
                                             content.contentType ?: ContentType.Application.Json
                                         )
                                     )

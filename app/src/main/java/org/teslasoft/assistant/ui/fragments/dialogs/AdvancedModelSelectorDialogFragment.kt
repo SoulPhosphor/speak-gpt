@@ -114,17 +114,61 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
         private const val STATE_ROUTING_ENDPOINT = "routingEndpoint"
         const val IMAGE_SELECTION_RESULT = "imageModelPickerSelection"
         const val CHAT_SELECTION_RESULT = "chatModelPickerSelection"
+        const val DIRECT_CHAT_SELECTION_RESULT = "directChatModelPickerSelection"
+        const val ENDPOINT_EDITOR_SELECTION_RESULT = "endpointEditorModelSelection"
         const val SELECTED_MODEL = "modelId"
         const val SELECTED_ENDPOINT = "endpointId"
         /** Fragment result of a background job's picker after a model is
          *  chosen (already saved as that job's model). */
         const val DEDICATED_SELECTION_RESULT = "dedicatedModelPickerSelection"
         private const val ARG_START_TAB = "startTab"
+        private const val ARG_OPEN_VIEW_ALL_IF_NO_FAVORITES = "openViewAllIfNoFavorites"
+        private const val ARG_DIRECT_CHAT_PICKER = "directChatPicker"
+        private const val ARG_ENDPOINT_EDITOR_PICKER = "endpointEditorPicker"
+        private const val ARG_DRAFT_HOST = "draftHost"
+        private const val ARG_DRAFT_API_KEY = "draftApiKey"
+        private const val ARG_DRAFT_AUTH_TYPE = "draftAuthType"
+        private const val ARG_DRAFT_LABEL = "draftLabel"
+        private const val ARG_DRAFT_IDENTITY = "draftIdentity"
 
         fun newChatModelPickerInstance(name: String, chatId: String) =
             newInstance(name, chatId).apply {
                 requireArguments().putBoolean(ARG_CHAT_MODEL_PICKER, true)
             }
+
+        /** Opened directly from ChatActivity's "AI Model Required to Chat" prompt.
+         *  Uses its own result key so it never collides with Quick Settings, and
+         *  lands on View All automatically when the user has no favorites yet. */
+        fun newDirectChatModelPickerInstance(name: String, chatId: String) =
+            newChatModelPickerInstance(name, chatId).apply {
+                requireArguments().putBoolean(ARG_DIRECT_CHAT_PICKER, true)
+                requireArguments().putBoolean(ARG_OPEN_VIEW_ALL_IF_NO_FAVORITES, true)
+            }
+
+        /** Opened from the API Endpoint editor using the modern picker UI and
+         *  live unsaved connection details so models fetch even before Save. */
+        fun newEndpointEditorModelPicker(
+            currentModel: String,
+            endpointId: String,
+            host: String,
+            apiKey: String,
+            authType: String,
+            label: String,
+            identity: String
+        ) = newInstance(currentModel, "", endpointId).apply {
+            requireArguments().putBoolean(ARG_CHAT_MODEL_PICKER, true)
+            requireArguments().putBoolean(ARG_ENDPOINT_EDITOR_PICKER, true)
+            requireArguments().putString(ARG_DRAFT_HOST, host)
+            requireArguments().putString(ARG_DRAFT_API_KEY, apiKey)
+            requireArguments().putString(ARG_DRAFT_AUTH_TYPE, authType)
+            requireArguments().putString(ARG_DRAFT_LABEL, label)
+            requireArguments().putString(ARG_DRAFT_IDENTITY, identity)
+            if (endpointId.isBlank()) {
+                requireArguments().putString(ARG_START_TAB, PickerTab.VIEW_ALL.name)
+            } else {
+                requireArguments().putBoolean(ARG_OPEN_VIEW_ALL_IF_NO_FAVORITES, true)
+            }
+        }
 
         /** Image generation uses the shared tabs with its own saved lists. */
         fun newImageModelPickerInstance(currentModel: String, endpointId: String) =
@@ -244,16 +288,22 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
     /** Opened from the provider screen: one endpoint, model choice only. */
     private val providerScreenPicker: Boolean
         get() = requireArguments().getBoolean(ARG_PROVIDER_SCREEN_PICKER)
-    /** Model rules and the provider screen choose a model only; provider
-     *  choices on the rows would have no effect there. */
+    /** Opened from the API Endpoint editor: single live/draft endpoint, model choice only. */
+    private val endpointEditorPicker: Boolean
+        get() = requireArguments().getBoolean(ARG_ENDPOINT_EDITOR_PICKER)
+    /** Opened directly from ChatActivity (outside Quick Settings). */
+    private val directChatPicker: Boolean
+        get() = requireArguments().getBoolean(ARG_DIRECT_CHAT_PICKER)
+    /** Model rules, provider screen, and endpoint editor choose a model only;
+     *  provider choices on the rows would have no effect there. */
     private val showsProviderControls: Boolean
-        get() = !modelRulePicker && !providerScreenPicker && !imageMode
+        get() = !modelRulePicker && !providerScreenPicker && !endpointEditorPicker && !imageMode
     private val scope: ModelPickerScope
         get() = ModelPickerScope.from(requireArguments().getString(ARG_SCOPE))
     /** Select Summarizer / Memory Scanner Model (the Favorites / Recent /
      *  View All picker in a background job's scope). */
     private val dedicatedPicker: Boolean
-        get() = chatPicker && scope.isDedicated && !providerScreenPicker
+        get() = chatPicker && scope.isDedicated && !providerScreenPicker && !endpointEditorPicker
     private var pickerTab = PickerTab.FAVORITES
     private var savedModelAdapter: SavedModelPickerAdapter? = null
     private var catalog: ModelPickerCatalog? = null
@@ -513,6 +563,11 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
                 MODEL_RULE_SELECTION_RESULT,
                 bundleOf(SELECTED_MODEL to model, SELECTED_ENDPOINT to endpointId)
             )
+        } else if (endpointEditorPicker) {
+            parentFragmentManager.setFragmentResult(
+                ENDPOINT_EDITOR_SELECTION_RESULT,
+                bundleOf(SELECTED_MODEL to model, SELECTED_ENDPOINT to endpointId)
+            )
         } else if (providerScreenPicker) {
             parentFragmentManager.setFragmentResult(
                 PROVIDER_SCREEN_SELECTION_RESULT,
@@ -535,7 +590,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
         } else if (chatPicker) {
             applyChatRouting(model, endpointId, choice)
             parentFragmentManager.setFragmentResult(
-                CHAT_SELECTION_RESULT,
+                if (directChatPicker) DIRECT_CHAT_SELECTION_RESULT else CHAT_SELECTION_RESULT,
                 bundleOf(SELECTED_MODEL to model, SELECTED_ENDPOINT to endpointId)
             )
         } else {
@@ -972,11 +1027,13 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
         preferences = Preferences.getPreferences(ctx, chatId)
         apiEndpointPreferences = ApiEndpointPreferences.getApiEndpointPreferences(ctx)
         val endpointIdOverride = requireArguments().getString("endpointId").orEmpty()
-        resolvedEndpointId = endpointIdOverride.ifEmpty { preferences?.getApiEndpointId() ?: "" }
-        apiEndpointObject = apiEndpointPreferences?.getApiEndpoint(ctx, resolvedEndpointId)
+        resolvedEndpointId = if (endpointEditorPicker) endpointIdOverride
+            else endpointIdOverride.ifEmpty { preferences?.getApiEndpointId() ?: "" }
+        apiEndpointObject = if (endpointEditorPicker) buildDraftEndpointObject(ctx)
+            else apiEndpointPreferences?.getApiEndpoint(ctx, resolvedEndpointId)
         refreshReasoningCapabilityIndex()
         favoriteModelsPreferences = FavoriteModelsPreferences.getPreferences(ctx, scope)
-        checkOnlyProviderOnSelection = !parallelPicker && (dedicatedPicker ||
+        checkOnlyProviderOnSelection = !parallelPicker && !endpointEditorPicker && (dedicatedPicker ||
             (chatId.isNotBlank() && endpointIdOverride.isBlank() && !imageMode && !startsWithAllModels && !rawModelCatalog))
 
         if (!chatPicker) reloadFavorites()
@@ -1013,6 +1070,11 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
         if (chatPicker) {
             configureSavedModelAdapter(ctx, if (parallelPicker) "" else chatId)
             configureCatalog(savedInstanceState?.getString(STATE_CATALOG_PROFILE))
+            if (savedInstanceState == null && arguments?.getString(ARG_START_TAB) == null &&
+                arguments?.getBoolean(ARG_OPEN_VIEW_ALL_IF_NO_FAVORITES) == true && favoriteRows.isEmpty()
+            ) {
+                pickerTab = PickerTab.VIEW_ALL
+            }
         }
 
         fieldSearch?.addTextChangedListener(object : TextWatcher {
@@ -1109,7 +1171,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
     private fun configureSavedModelAdapter(context: Context, chatId: String) {
         val selectedModel = when {
             imageMode -> preferences?.getImageGeneratorModel().orEmpty()
-            providerScreenPicker -> requireArguments().getString("name").orEmpty()
+            providerScreenPicker || endpointEditorPicker -> requireArguments().getString("name").orEmpty()
             dedicatedPicker -> DedicatedModelRouting.of(scope).modelId(context)
             else -> preferences?.getModel().orEmpty()
         }
@@ -1128,11 +1190,13 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
             onProvider = ::pickProvider,
             onRoute = ::openRoutingSettings,
             onPin = { settings, pinned ->
+                if (settings.endpointId.isBlank()) return@SavedModelPickerAdapter
                 favoriteModelsPreferences?.setPinned(settings, pinned)
                 reloadSavedModelRows()
                 render()
             },
             onFavorite = { settings ->
+                if (settings.endpointId.isBlank()) return@SavedModelPickerAdapter
                 favoriteModelsPreferences?.addFavoriteIfAbsent(settings)
                 reloadSavedModelRows()
                 render()
@@ -1160,11 +1224,48 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
         reloadSavedModelRows()
     }
 
+    private fun buildDraftEndpointObject(context: Context): ApiEndpointObject {
+        val args = requireArguments()
+        val host = args.getString(ARG_DRAFT_HOST).orEmpty().trim()
+        val apiKey = args.getString(ARG_DRAFT_API_KEY).orEmpty()
+        val authType = args.getString(ARG_DRAFT_AUTH_TYPE).orEmpty().ifBlank { ApiEndpointObject.AUTH_BEARER }
+        val label = args.getString(ARG_DRAFT_LABEL).orEmpty().trim()
+        val identityArg = args.getString(ARG_DRAFT_IDENTITY).orEmpty()
+        val existing = if (resolvedEndpointId.isNotBlank()) {
+            apiEndpointPreferences?.getApiEndpoint(context, resolvedEndpointId)
+        } else null
+        val identity = if (identityArg == ApiEndpointObject.IDENTITY_OPENROUTER ||
+            existing?.identity == ApiEndpointObject.IDENTITY_OPENROUTER ||
+            ApiEndpointObject.isRecognizedOpenRouterUrl(host)
+        ) {
+            ApiEndpointObject.IDENTITY_OPENROUTER
+        } else {
+            ApiEndpointObject.IDENTITY_GENERIC
+        }
+        return ApiEndpointObject(
+            label = label.ifBlank { existing?.label.orEmpty() },
+            host = host,
+            apiKey = apiKey,
+            authType = authType,
+            model = args.getString("name").orEmpty(),
+            id = resolvedEndpointId,
+            identity = identity,
+            imageCapabilityByModel = existing?.imageCapabilityByModel.orEmpty(),
+            toolCapabilityByModel = existing?.toolCapabilityByModel.orEmpty(),
+            reasoningCapabilityByModel = existing?.reasoningCapabilityByModel.orEmpty(),
+            pdfCapabilityByModel = existing?.pdfCapabilityByModel.orEmpty()
+        )
+    }
+
     private fun configureCatalog(savedProfileId: String?) {
         val list = modelList ?: return
         val context = requireContext()
-        val profiles = apiEndpointPreferences?.getApiEndpointsList(context).orEmpty()
-            .filter { !providerScreenPicker || it.id == resolvedEndpointId }
+        val profiles = if (endpointEditorPicker) {
+            listOfNotNull(apiEndpointObject)
+        } else {
+            apiEndpointPreferences?.getApiEndpointsList(context).orEmpty()
+                .filter { !providerScreenPicker || it.id == resolvedEndpointId }
+        }
         catalog = ModelPickerCatalog(
             LayoutInflater.from(context).inflate(R.layout.view_model_browser_controls, list, false),
             profiles,
@@ -1177,7 +1278,11 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
             preferences = requireNotNull(apiEndpointPreferences),
             onCatalogReceived = ::refreshChatCatalogCapabilities,
             rawCatalog = rawModelCatalog,
-            imageModels = imageMode
+            imageModels = imageMode,
+            persistCatalogCapabilities = !endpointEditorPicker,
+            onManualModelSubmitted = { endpoint, typedModel ->
+                handleModelSelection(typedModel, endpoint.id, RoutingChoice.Saved)
+            }
         )
         list.setItemsCanFocus(true)
         list.setOnScrollListener(object : AbsListView.OnScrollListener {
@@ -1260,6 +1365,33 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
      *  the chat uses it. */
     private fun pickProvider(row: SavedModelPickerAdapter.Row, source: SavedModelPickerAdapter.Source, slug: String) {
         val target = row.identity
+        if (row.supportsServiceTier) {
+            val tier = org.teslasoft.assistant.providers.ServiceTier.fromSerialized(slug)
+            if (parallelPicker) {
+                val routing = row.settings.copy().apply { serviceTier = tier.serialized }
+                finishModelSelection(target.modelId, target.endpointId, RoutingChoice.Use(routing), updateParallelSelection = true)
+                return
+            }
+            if (modelRulePicker) {
+                finishModelSelection(target.modelId, target.endpointId)
+                return
+            }
+            if (source == SavedModelPickerAdapter.Source.FAVORITES) {
+                val favorites = favoriteModelsPreferences ?: return
+                val favorite = favorites.getFavorite(target.modelId, target.endpointId) ?: return
+                favorite.serviceTier = tier.serialized
+                favorites.addFavoriteModel(favorite, carryRecentRouting = false)
+                reloadSavedModelRows()
+                render()
+                handleModelSelection(target.modelId, target.endpointId, RoutingChoice.Saved)
+            } else {
+                val routing = row.settings.copy().apply { serviceTier = tier.serialized }
+                if (dedicatedPicker) DedicatedModelRouting.of(scope).recordRecent(requireContext(), routing)
+                else ChatModelRouting.recordRecent(requireContext(), routing)
+                handleModelSelection(target.modelId, target.endpointId, RoutingChoice.Use(routing))
+            }
+            return
+        }
         if (parallelPicker) {
             val routing = row.settings.copy().apply {
                 routingType = FavoriteModelObject.ROUTING_ONLY
@@ -1305,15 +1437,29 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
         val availabilityStore = org.teslasoft.assistant.providers.ProviderAvailabilityStore.get(context)
         val reasoningByEndpoint = mutableMapOf<String, EndpointReasoningCapabilityIndex>()
 
+        val tierOptions = org.teslasoft.assistant.providers.ServiceTier.ALL.map { it.serialized }
+        val tierNames = org.teslasoft.assistant.providers.ServiceTier.ALL.map {
+            org.teslasoft.assistant.ui.util.ServiceTierSelectorController.label(context, it)
+        }
+
         fun row(settings: FavoriteModelObject): SavedModelPickerAdapter.Row? {
             if (providerScreenPicker && settings.endpointId != resolvedEndpointId) return null
+            if (endpointEditorPicker && (resolvedEndpointId.isBlank() || settings.endpointId != resolvedEndpointId)) return null
             val endpoint = endpoints[settings.endpointId] ?: return null
             val entry = saved[ModelIdentity(settings.endpointId, settings.modelId)]
-            val route = when (settings.routingType) {
-                FavoriteModelObject.ROUTING_ONLY -> providerNames.displayName(settings.selectedProvider)
-                    .ifBlank { getString(R.string.choose_provider_routing_only) }
-                FavoriteModelObject.ROUTING_PREFERRED -> getString(R.string.choose_provider_routing_preferred)
-                else -> getString(R.string.provider_filter_quant_any)
+            val isServiceTier = org.teslasoft.assistant.providers.ServiceTierProvider.supportsServiceTier(endpoint)
+            val route = if (isServiceTier) {
+                org.teslasoft.assistant.ui.util.ServiceTierSelectorController.label(
+                    context,
+                    org.teslasoft.assistant.providers.ServiceTier.fromSerialized(settings.serviceTier)
+                )
+            } else {
+                when (settings.routingType) {
+                    FavoriteModelObject.ROUTING_ONLY -> providerNames.displayName(settings.selectedProvider)
+                        .ifBlank { getString(R.string.choose_provider_routing_only) }
+                    FavoriteModelObject.ROUTING_PREFERRED -> getString(R.string.choose_provider_routing_preferred)
+                    else -> getString(R.string.provider_filter_quant_any)
+                }
             }
             val reasoning = reasoningByEndpoint.getOrPut(endpoint.id) {
                 EndpointReasoningCapability.index(
@@ -1325,9 +1471,12 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
                 settings, endpoint.label.ifBlank { endpoint.host }, route, endpoint.isOpenRouterRouting(),
                 reasoning,
                 saved = entry != null, pinned = entry?.get("pinned") == "true",
-                defaultProviderUnavailable = org.teslasoft.assistant.providers.ProviderRoutingRecovery.unavailableDefault(
+                providerOptions = if (isServiceTier) tierOptions else emptyList(),
+                providerNames = if (isServiceTier) tierNames else emptyList(),
+                defaultProviderUnavailable = if (isServiceTier) false else org.teslasoft.assistant.providers.ProviderRoutingRecovery.unavailableDefault(
                     settings, availabilityStore.known(endpoint.id, settings.modelId, endpoint.host, endpoint.providerDiscoveryPath)
-                )
+                ),
+                supportsServiceTier = isServiceTier
             )
         }
 
@@ -1338,6 +1487,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
         }
 
         fun withProviders(row: SavedModelPickerAdapter.Row, options: List<String>): SavedModelPickerAdapter.Row {
+            if (row.supportsServiceTier) return row
             val visible = availableOptions(row, options)
             return if (!row.supportsRouting || visible.isEmpty()) row
             else row.copy(providerOptions = visible, providerNames = visible.map(providerNames::displayName))
@@ -1359,6 +1509,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
         recentRows = runCatching { RecentModelsPreferences(context, scope).models() }.getOrDefault(emptyList())
             .mapNotNull { recent ->
                 row(recent)?.let { row ->
+                    if (row.supportsServiceTier) return@let row
                     // Its favorite providers (starred), then the last five used;
                     // a single one that is already in use leaves nothing to pick.
                     // A model that is also a favorite keeps its favorite
@@ -1388,7 +1539,8 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
     /** The header Back returns to Favorites from the other tabs. */
     private fun handleBack() {
         if (chatPicker) {
-            if (pickerTab == PickerTab.FAVORITES) dismiss() else showPickerTab(PickerTab.FAVORITES)
+            if (pickerTab == PickerTab.FAVORITES || (endpointEditorPicker && resolvedEndpointId.isBlank())) dismiss()
+            else showPickerTab(PickerTab.FAVORITES)
         } else if (showingAll && !imageMode && !startsWithAllModels) {
             showingAll = false
             fieldSearch?.setText("")

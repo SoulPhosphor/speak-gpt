@@ -14,12 +14,13 @@ internal object ParallelPickerRouting {
         .putExtra(ChooseProviderActivity.EXTRA_RETURN_ON_BACK_AFTER_SAVE, false)
         .putExtra(ChooseProviderActivity.EXTRA_CHAT_ID, "")
         .putExtra(ChooseProviderActivity.EXTRA_ROUTING_TYPE, settings.routingType)
+        .putExtra(ChooseProviderActivity.EXTRA_SERVICE_TIER, settings.serviceTier)
         .putExtra(INITIAL, Gson().toJson(settings))
 
     fun initial(intent: Intent, endpointId: String, modelId: String): FavoriteModelObject? {
         if (intent.getBooleanExtra(ChooseProviderActivity.EXTRA_PERSIST_DIRECTLY, false)) return null
         return intent.getStringExtra(INITIAL)?.let { raw ->
-            runCatching { Gson().fromJson(raw, FavoriteModelObject::class.java) }.getOrNull()
+            runCatching { Gson().fromJson(raw, FavoriteModelObject::class.java)?.copy() }.getOrNull()
         }?.takeIf { it.endpointId == endpointId && it.modelId == modelId }
     }
 
@@ -31,5 +32,8 @@ internal object ParallelPickerRouting {
         allowFallbacks = data.getBooleanExtra(ChooseProviderActivity.EXTRA_ALLOW_FALLBACKS, true)
         providerOrder = data.getStringArrayListExtra(ChooseProviderActivity.EXTRA_PROVIDER_ORDER)?.toList().orEmpty()
         ignoredProviders = data.getStringArrayListExtra(ChooseProviderActivity.EXTRA_IGNORED_PROVIDERS)?.toList().orEmpty()
+        data.getStringExtra(ChooseProviderActivity.EXTRA_SERVICE_TIER)?.let { raw ->
+            serviceTier = org.teslasoft.assistant.providers.ServiceTier.fromSerialized(raw).serialized
+        }
     }
 }

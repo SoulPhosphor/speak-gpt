@@ -100,6 +100,7 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
 
     private var btnSelectModel: ConstraintLayout? = null
     private var providerModeTile: ConstraintLayout? = null
+    private var textProviderLabel: TextView? = null
     private var dropdownProviderMode: TextView? = null
     private var btnEditProviderRouting: ImageView? = null
     private var providerTile: ConstraintLayout? = null
@@ -871,34 +872,81 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
 
     private fun setupProviderModeDropdown() {
         val dropdown = dropdownProviderMode ?: return
-        val labels = providerModeOrder.map { providerModeLabel(it) }
         dropdown.setOnClickListener {
-            AppDropdown.show(dropdown, labels) { position ->
-                onProviderModePicked(providerModeOrder[position])
+            val endpointId = preferences?.getApiEndpointId() ?: return@setOnClickListener
+            val endpoint = if (endpointId.isBlank()) null
+                else apiEndpointPreferences?.getApiEndpoint(requireContext(), endpointId)
+            if (org.teslasoft.assistant.providers.ServiceTierProvider.supportsServiceTier(endpoint)) {
+                val tiers = org.teslasoft.assistant.providers.ServiceTier.ALL
+                val labels = tiers.map { org.teslasoft.assistant.ui.util.ServiceTierSelectorController.label(requireContext(), it) }
+                val model = preferences?.getModel().orEmpty()
+                val activeTier = org.teslasoft.assistant.providers.ServiceTier.fromSerialized(
+                    chatRouting(model, endpointId)?.serviceTier
+                )
+                val current = tiers.indexOf(activeTier).coerceAtLeast(0)
+                AppDropdown.show(dropdown, labels, current) { position ->
+                    applyServiceTier(tiers[position])
+                }
+            } else {
+                val labels = providerModeOrder.map { providerModeLabel(it) }
+                AppDropdown.show(dropdown, labels) { position ->
+                    onProviderModePicked(providerModeOrder[position])
+                }
             }
         }
     }
 
-    /** Show the Provider Mode tile only for an OpenRouter endpoint (host-based,
-     *  never the profile name), and sync the dropdown to the active model. */
+    private fun applyServiceTier(tier: org.teslasoft.assistant.providers.ServiceTier) {
+        val endpointId = preferences?.getApiEndpointId() ?: return
+        val model = preferences?.getModel() ?: return
+        if (model.isBlank()) return
+        val routing = chatRouting(model, endpointId)?.copy() ?: FavoriteModelObject(model, endpointId)
+        if (!routing.serviceTier.equals(tier.serialized, ignoreCase = true)) {
+            routing.serviceTier = tier.serialized
+            ChatModelRouting.save(requireContext(), preferences, routing)
+        }
+        updateListener?.onUpdate()
+        shouldForceUpdate = true
+        refreshProviderModeDisplay()
+    }
+
+    /** Show the Provider Mode tile for OpenRouter endpoints, or substitute the
+     *  Service Tier dropdown for Google AI Studio / OpenAI endpoints. */
     private fun refreshProviderModeTile() {
         val endpointId = preferences?.getApiEndpointId() ?: ""
         val endpoint = if (endpointId.isBlank()) null
             else apiEndpointPreferences?.getApiEndpoint(requireContext(), endpointId)
         val isOpenRouter = endpoint != null && endpoint.isOpenRouterRouting()
-        providerModeTile?.visibility = if (isOpenRouter) View.VISIBLE else View.GONE
+        val isServiceTier = org.teslasoft.assistant.providers.ServiceTierProvider.supportsServiceTier(endpoint)
+        providerModeTile?.visibility = if (isOpenRouter || isServiceTier) View.VISIBLE else View.GONE
         if (isOpenRouter) {
+            textProviderLabel?.setText(R.string.quick_provider_mode_title)
+            refreshProviderModeDisplay()
+        } else if (isServiceTier) {
+            textProviderLabel?.setText(R.string.service_tier_quick_title)
+            providerTile?.visibility = View.GONE
+            btnEditProviderRouting?.visibility = View.VISIBLE
             refreshProviderModeDisplay()
         } else {
             providerTile?.visibility = View.GONE
         }
     }
 
-    /** Set the dropdown to the active model's stored routing mode. setText with
-     *  filter = false does not fire the selection handler, so this never loops. */
+    /** Set the dropdown to the active model's stored routing mode or service tier. */
     private fun refreshProviderModeDisplay() {
         val endpointId = preferences?.getApiEndpointId() ?: return
         val model = preferences?.getModel() ?: return
+        val endpoint = if (endpointId.isBlank()) null
+            else apiEndpointPreferences?.getApiEndpoint(requireContext(), endpointId)
+        if (org.teslasoft.assistant.providers.ServiceTierProvider.supportsServiceTier(endpoint)) {
+            val tier = org.teslasoft.assistant.providers.ServiceTier.fromSerialized(
+                chatRouting(model, endpointId)?.serviceTier
+            )
+            dropdownProviderMode?.text = org.teslasoft.assistant.ui.util.ServiceTierSelectorController.label(requireContext(), tier)
+            providerTile?.visibility = View.GONE
+            btnEditProviderRouting?.visibility = View.VISIBLE
+            return
+        }
         val mode = chatRouting(model, endpointId)?.routingType
             ?: FavoriteModelObject.ROUTING_AUTOMATIC
         dropdownProviderMode?.text = providerModeLabel(mode)
@@ -1122,7 +1170,7 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
         view?.let { root -> preferences?.let { prefs ->
             org.teslasoft.assistant.ui.chat.setup.ExperimentalQuickSettings.bind(this, root, prefs, chatId) {
                 shouldForceUpdate = true
-                textModel?.text = prefs.getModel()
+                textModel?.text = prefs.getModel().ifBlank { getString(R.string.label_tap_to_set) }
                 apiEndpoint = apiEndpointPreferences?.getApiEndpoint(requireContext(), prefs.getApiEndpointId())
                 apiEndpoint?.let { endpoint -> textHost?.text = endpoint.label.ifBlank { endpoint.host } }
                 refreshSamplingControlsFromPreferences()
@@ -1154,6 +1202,7 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
 
         btnSelectModel = view.findViewById(R.id.btn_select_model)
         providerModeTile = view.findViewById(R.id.provider_mode_tile)
+        textProviderLabel = view.findViewById(R.id.text_provider_label)
         dropdownProviderMode = view.findViewById(R.id.dropdown_provider_mode)
         btnEditProviderRouting = view.findViewById(R.id.btn_edit_provider_routing)
         providerTile = view.findViewById(R.id.provider_tile)
@@ -1301,11 +1350,8 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
             preferences?.setStreaming(checked)
         }
 
-        val model = preferences?.getModel()
-
-        if (model != null) {
-            textModel?.text = model
-        }
+        val model = preferences?.getModel().orEmpty()
+        textModel?.text = model.ifBlank { getString(R.string.label_tap_to_set) }
 
         parentFragmentManager.setFragmentResultListener(
             AdvancedModelSelectorDialogFragment.CHAT_SELECTION_RESULT, viewLifecycleOwner

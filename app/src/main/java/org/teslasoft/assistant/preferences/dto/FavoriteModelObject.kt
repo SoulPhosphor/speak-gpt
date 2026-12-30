@@ -86,15 +86,33 @@ class FavoriteModelObject(
      *  Null means unset (treated as off at runtime; inherits the global Model
      *  Picker Settings default when configuring providers). Kept at the END of
      *  the constructor so existing positional callers stay valid. */
-    @SerializedName("autoSwitchProvider") var autoSwitchProvider: Boolean? = null
+    @SerializedName("autoSwitchProvider") var autoSwitchProvider: Boolean? = null,
+    /** Optional per-model maximum response tokens override (Model Profile screen).
+     *  Null means inherit from the model's API endpoint profile. Kept at the END
+     *  of the constructor so existing positional callers stay valid. */
+    @SerializedName("maxTokens") var maxTokens: Int? = null,
+    /** First-party inference service tier ("standard", "flex", "priority") for
+     *  endpoints such as Google AI Studio and OpenAI. Kept at the END of the
+     *  constructor so existing positional callers stay valid. */
+    @SerializedName("serviceTier") var serviceTier: String = SERVICE_TIER_STANDARD
 ) {
     /** An independent copy, so a caller can change routing for one use
      *  without touching the stored favorite. */
+    @Suppress("SENSELESS_COMPARISON", "USELESS_CAST")
     fun copy(): FavoriteModelObject = FavoriteModelObject(
-        modelId, endpointId, routingType, selectedProvider, allowFallbacks,
-        providerOrder.toList(), ignoredProviders.toList(), reasoningEffort, showReasoning,
-        streaming, temperature, topP, frequencyPenalty, presencePenalty, favoriteProviders.toList(),
-        autoSwitchProvider
+        modelId,
+        endpointId,
+        (routingType as String?)?.takeIf { it.isNotBlank() } ?: ROUTING_AUTOMATIC,
+        (selectedProvider as String?) ?: "",
+        allowFallbacks,
+        (providerOrder as List<String>?)?.toList().orEmpty(),
+        (ignoredProviders as List<String>?)?.toList().orEmpty(),
+        (reasoningEffort as String?)?.takeIf { it.isNotBlank() } ?: REASONING_AUTO,
+        showReasoning,
+        streaming, temperature, topP, frequencyPenalty, presencePenalty,
+        (favoriteProviders as List<String>?)?.toList().orEmpty(),
+        autoSwitchProvider, maxTokens,
+        (serviceTier as String?)?.takeIf { it.isNotBlank() } ?: SERVICE_TIER_STANDARD
     )
 
     /** True when [slug] is one of this model's favorite providers. */
@@ -102,28 +120,31 @@ class FavoriteModelObject(
         slug.isNotBlank() && favoriteProviders.any { it.equals(slug, ignoreCase = true) }
 
     /** Copies this object's routing choices onto [target]. */
+    @Suppress("SENSELESS_COMPARISON", "USELESS_CAST")
     fun copyRoutingTo(target: FavoriteModelObject) {
-        target.routingType = routingType
-        target.selectedProvider = selectedProvider
+        target.routingType = (routingType as String?)?.takeIf { it.isNotBlank() } ?: ROUTING_AUTOMATIC
+        target.selectedProvider = (selectedProvider as String?) ?: ""
         target.allowFallbacks = allowFallbacks
-        target.providerOrder = providerOrder.toList()
-        target.ignoredProviders = ignoredProviders.toList()
+        target.providerOrder = (providerOrder as List<String>?)?.toList().orEmpty()
+        target.ignoredProviders = (ignoredProviders as List<String>?)?.toList().orEmpty()
+        target.serviceTier = (serviceTier as String?)?.takeIf { it.isNotBlank() } ?: SERVICE_TIER_STANDARD
     }
 
-    /** Copies the five sampling parameters (null = none saved) onto [target]. */
+    /** Copies the sampling parameters (null = none saved) onto [target]. */
     fun copySamplingTo(target: FavoriteModelObject) {
         target.streaming = streaming
         target.temperature = temperature
         target.topP = topP
         target.frequencyPenalty = frequencyPenalty
         target.presencePenalty = presencePenalty
+        target.maxTokens = maxTokens
     }
 
     /** True when this favorite carries user-saved sampling parameters. A save
-     *  writes all five, so any one being present means the set is present. */
+     *  writes all of them, so any one being present means the set is present. */
     fun hasSamplingParameters(): Boolean =
         temperature != null || topP != null || frequencyPenalty != null ||
-            presencePenalty != null || streaming != null
+            presencePenalty != null || streaming != null || maxTokens != null
 
     companion object {
         /** Provider chooses each turn; no specific provider is remembered. The
@@ -135,6 +156,9 @@ class FavoriteModelObject(
 
         /** Only the chosen provider; no automatic fallback. */
         const val ROUTING_ONLY = "only"
+
+        /** Default service tier for first-party endpoints (Google AI Studio, OpenAI). */
+        const val SERVICE_TIER_STANDARD = "standard"
 
         /** Default saved reasoning effort: send no explicit effort and allow
          *  the provider/model default to apply (§7.9). Matches

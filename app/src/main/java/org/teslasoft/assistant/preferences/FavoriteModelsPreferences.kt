@@ -32,7 +32,7 @@ class FavoriteModelsPreferences private constructor(
     private val recentEntry: ((ModelIdentity) -> FavoriteModelObject?)? = null
 ) {
     companion object {
-        private val SAMPLING_KEYS = setOf("streaming", "temperature", "topP", "frequencyPenalty", "presencePenalty")
+        private val SAMPLING_KEYS = setOf("streaming", "temperature", "topP", "frequencyPenalty", "presencePenalty", "maxTokens")
         private var instance: FavoriteModelsPreferences? = null
         private val dedicatedInstances = HashMap<ModelPickerScope, FavoriteModelsPreferences>()
 
@@ -281,6 +281,7 @@ class FavoriteModelsPreferences private constructor(
             (model.topP?.toString() ?: existing?.get("topP"))?.let { entry["topP"] = it }
             (model.frequencyPenalty?.toString() ?: existing?.get("frequencyPenalty"))?.let { entry["frequencyPenalty"] = it }
             (model.presencePenalty?.toString() ?: existing?.get("presencePenalty"))?.let { entry["presencePenalty"] = it }
+            (model.maxTokens?.toString() ?: existing?.get("maxTokens"))?.let { entry["maxTokens"] = it }
             // Favorite providers change only through setFavoriteProviders, so a
             // routing or settings save never drops them. A brand-new favorite
             // takes whatever the caller carries (normally none).
@@ -289,6 +290,11 @@ class FavoriteModelsPreferences private constructor(
             providers?.let { entry["favoriteProviders"] = it }
             (model.autoSwitchProvider?.toString() ?: existing?.get("autoSwitchProvider"))
                 ?.let { entry["autoSwitchProvider"] = it }
+            val tier = org.teslasoft.assistant.providers.ServiceTier.fromSerialized(model.serviceTier).serialized
+            if (tier != FavoriteModelObject.SERVICE_TIER_STANDARD) entry["serviceTier"] = tier
+            else if (existing != null && model.serviceTier == FavoriteModelObject.SERVICE_TIER_STANDARD && carryRecentRouting) {
+                existing["serviceTier"]?.takeIf { it != FavoriteModelObject.SERVICE_TIER_STANDARD }?.let { entry["serviceTier"] = it }
+            }
             if (pin || existing?.get("pinned") == "true") entry["pinned"] = "true"
             if (existingIndex >= 0) {
                 models[existingIndex] = entry
@@ -366,12 +372,15 @@ class FavoriteModelsPreferences private constructor(
             frequencyPenalty = entry["frequencyPenalty"]?.toFloatOrNull(),
             presencePenalty = entry["presencePenalty"]?.toFloatOrNull(),
             favoriteProviders = parseStringList(entry["favoriteProviders"]),
-            autoSwitchProvider = entry["autoSwitchProvider"]?.toBooleanStrictOrNull()
+            autoSwitchProvider = entry["autoSwitchProvider"]?.toBooleanStrictOrNull(),
+            maxTokens = entry["maxTokens"]?.toIntOrNull()?.takeIf { it > 0 },
+            serviceTier = org.teslasoft.assistant.providers.ServiceTier.fromSerialized(entry["serviceTier"]).serialized
         )
 
     private fun isDefaultRouting(model: FavoriteModelObject): Boolean =
         model.routingType == FavoriteModelObject.ROUTING_AUTOMATIC && model.selectedProvider.isBlank() &&
-            model.allowFallbacks && model.providerOrder.isEmpty() && model.ignoredProviders.isEmpty()
+            model.allowFallbacks && model.providerOrder.isEmpty() && model.ignoredProviders.isEmpty() &&
+            model.serviceTier == FavoriteModelObject.SERVICE_TIER_STANDARD
 
     /** Replaces the favorite providers of an existing favorite. Does nothing
      *  when the model is not a favorite: nothing is ever favorited implicitly. */
@@ -408,6 +417,8 @@ class FavoriteModelsPreferences private constructor(
                         put("allowFallbacks", updated.allowFallbacks.toString())
                         put("providerOrder", Gson().toJson(updated.providerOrder))
                         put("ignoredProviders", Gson().toJson(updated.ignoredProviders))
+                        val tier = org.teslasoft.assistant.providers.ServiceTier.fromSerialized(updated.serviceTier).serialized
+                        if (tier != FavoriteModelObject.SERVICE_TIER_STANDARD) put("serviceTier", tier) else remove("serviceTier")
                         put("reasoningEffort", updated.reasoningEffort)
                         put("showReasoning", updated.showReasoning.toString())
                         if (cleanedProviders.isEmpty()) remove("favoriteProviders")
@@ -418,6 +429,8 @@ class FavoriteModelsPreferences private constructor(
                         updated.topP?.let { put("topP", it.toString()) }
                         updated.frequencyPenalty?.let { put("frequencyPenalty", it.toString()) }
                         updated.presencePenalty?.let { put("presencePenalty", it.toString()) }
+                        val maxTokens = updated.maxTokens?.takeIf { it > 0 }
+                        if (maxTokens != null) put("maxTokens", maxTokens.toString()) else remove("maxTokens")
                     }
                 } else entry
             }
