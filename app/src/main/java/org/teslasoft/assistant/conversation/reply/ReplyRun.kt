@@ -192,6 +192,7 @@ internal class ReplyRun(
     var pendingPricingCatalogCompletedAtElapsedMs: AtomicLong? = null
     var pendingPricingCatalogServiceTier: org.teslasoft.assistant.providers.ServiceTier =
         org.teslasoft.assistant.providers.ServiceTier.STANDARD
+    @Volatile var lastCompletedObservedProvider: String? = null
 
     /** True once the request reached the provider (the pre-dispatch boundary). */
     @Volatile var dispatched: Boolean = false
@@ -673,46 +674,63 @@ internal class ReplyRun(
         beginReceiving()
         val initialContext = state.requestContext.get()
         val initialRoutingSnapshot = currentRoutingSnapshot()
+        val initialStickyJson = state.chatPreferences?.getPreferredStickyProvider().orEmpty()
         val retryable = kotlinx.coroutines.flow.flow {
             val triedFallbackProviders = HashSet<String>()
             var initialFailedProvider: String? = null
             var attemptContext = initialContext
             var attemptRequest = initialRequest
             var attemptRouting = initialRoutingSnapshot
-            while (true) {
-                try {
-                    kotlinx.coroutines.flow.flow {
-                        state.generationRequestActive = true
-                        try {
-                            source(attemptRequest).collect { item ->
-                                accept(piece(item))
-                                emit(item)
-                            }
-                        } finally {
-                            if (handedOff && !retired && !fence.isStale()) {
-                                state.generationRequestActive = false
+            var completedTurnAttempt = false
+            try {
+                while (true) {
+                    try {
+                        kotlinx.coroutines.flow.flow {
+                            state.generationRequestActive = true
+                            try {
+                                source(attemptRequest).collect { item ->
+                                    accept(piece(item))
+                                    emit(item)
+                                }
+                            } finally {
+                                if (handedOff && !retired && !fence.isStale()) {
+                                    state.generationRequestActive = false
+                                }
                             }
                         }
+                            .flowOn(state.requestContext.asContextElement(attemptContext))
+                            .collect { item -> emit(item) }
+                        completedTurnAttempt = true
+                        break
+                    } catch (e: Throwable) {
+                        val switchResult = tryAutoSwitchProvider(
+                            e,
+                            phase,
+                            requestedMaxOutput,
+                            attemptContext,
+                            attemptRequest,
+                            attemptRouting,
+                            triedFallbackProviders,
+                            initialFailedProvider
+                        ) ?: throw e
+                        initialFailedProvider = switchResult.initialFailedProvider
+                        attemptContext = switchResult.nextContext
+                        attemptRequest = switchResult.nextRequest
+                        attemptRouting = switchResult.nextRoutingSnapshot
+                        beginReceiving()
                     }
-                        .flowOn(state.requestContext.asContextElement(attemptContext))
-                        .collect { item -> emit(item) }
-                    break
-                } catch (e: Throwable) {
-                    val switchResult = tryAutoSwitchProvider(
-                        e,
-                        phase,
-                        requestedMaxOutput,
-                        attemptContext,
-                        attemptRequest,
-                        attemptRouting,
-                        triedFallbackProviders,
-                        initialFailedProvider
-                    ) ?: throw e
-                    initialFailedProvider = switchResult.initialFailedProvider
-                    attemptContext = switchResult.nextContext
-                    attemptRequest = switchResult.nextRequest
-                    attemptRouting = switchResult.nextRoutingSnapshot
-                    beginReceiving()
+                }
+            } finally {
+                if (initialFailedProvider != null &&
+                    initialRoutingSnapshot?.effectiveRouting?.routingType == FavoriteModelObject.ROUTING_PREFERRED &&
+                    attemptRouting?.effectiveRouting?.routingType == FavoriteModelObject.ROUTING_PREFERRED
+                ) {
+                    reconcilePreferredAutoSwitchOverride(
+                        initialSnapshot = initialRoutingSnapshot,
+                        initialStickyJson = initialStickyJson,
+                        finalAttemptSnapshot = attemptRouting,
+                        completed = completedTurnAttempt
+                    )
                 }
             }
         }
@@ -935,8 +953,14 @@ internal class ReplyRun(
             val fav = org.teslasoft.assistant.preferences.FavoriteModelsPreferences.getPreferences(
                 app, org.teslasoft.assistant.preferences.ModelPickerScope.CHAT
             ).getFavorite(usedModel, endpointId)
+            val routingSource = fav ?: attemptDispatched.effectiveRouting?.copy()?.apply {
+                if (favoriteProviders.isEmpty()) {
+                    favoriteProviders = org.teslasoft.assistant.preferences.ChatModelRouting
+                        .favoriteProviders(app, endpointId, usedModel)
+                }
+            }
             val switchPlan = org.teslasoft.assistant.providers.ChatProviderAutoSwitch.resolveSwitch(
-                fav, attemptDispatched.effectiveRouting, triedFallbackProviders
+                routingSource, attemptDispatched.effectiveRouting, triedFallbackProviders
             ) ?: return@withContext null
 
             // Revalidate private request content (recall, saved memories, documents)
@@ -981,6 +1005,58 @@ internal class ReplyRun(
             host.providerAutoSwitched(switchPlan.failedProvider, switchPlan.nextProvider)
             screenObserver?.providerAutoSwitched(switchPlan.failedProvider, switchPlan.nextProvider)
             AutoSwitchAttempt(firstFailed, nextContext, nextRequest, nextRoutingSnapshot)
+        }
+    }
+
+    private suspend fun reconcilePreferredAutoSwitchOverride(
+        initialSnapshot: RoutingRevisionSnapshot,
+        initialStickyJson: String,
+        finalAttemptSnapshot: RoutingRevisionSnapshot?,
+        completed: Boolean
+    ) {
+        val attemptSnapshot = finalAttemptSnapshot ?: return
+        kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable + Dispatchers.Main) {
+            if (retired || fence.isStale()) return@withContext
+            val endpoint = state.endpoint?.takeIf { it.isOpenRouterRouting() } ?: return@withContext
+            val chatPrefs = state.chatPreferences ?: return@withContext
+            val usedModel = host.model.ifBlank { chatPrefs.getModel().orEmpty() }
+            if (endpoint.id != initialSnapshot.endpointId || usedModel != initialSnapshot.modelId) {
+                return@withContext
+            }
+            if (chatPrefs.getApiEndpointId() != endpoint.id || chatPrefs.getModel() != usedModel) {
+                return@withContext
+            }
+            // Do not overwrite a concurrent user edit to chat routing while the turn was running.
+            if (org.teslasoft.assistant.preferences.ChatModelRouting.storedOverride(chatPrefs) != attemptSnapshot.storedOverride) {
+                return@withContext
+            }
+
+            org.teslasoft.assistant.preferences.ChatModelRouting.restoreOverride(chatPrefs, initialSnapshot.storedOverride)
+            val configured = org.teslasoft.assistant.preferences.ChatModelRouting.configured(
+                app, chatPrefs, endpoint.id, usedModel
+            )
+            val retryEachTurn = configured?.retryPreferredEachTurn == true
+            if (completed) {
+                if (retryEachTurn) {
+                    org.teslasoft.assistant.providers.PreferredStickyProvider.clear(chatPrefs)
+                    org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(chatPrefs)
+                } else {
+                    val names = org.teslasoft.assistant.providers.RecentOnlyProvidersStore.get(app).exportNames()
+                    org.teslasoft.assistant.providers.PreferredStickyProvider.recordWorkingProvider(
+                        chatPreferences = chatPrefs,
+                        endpointId = endpoint.id,
+                        modelId = usedModel,
+                        routing = configured,
+                        reportedProvider = attemptSnapshot.activeSlug,
+                        knownDisplayNames = names
+                    )
+                }
+            } else {
+                chatPrefs.setPreferredStickyProvider(initialStickyJson)
+                if (retryEachTurn || initialStickyJson.isBlank()) {
+                    org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(chatPrefs)
+                }
+            }
         }
     }
 
@@ -1039,6 +1115,7 @@ internal class ReplyRun(
         state.lastRoutingAttachment = null
         state.lastReasoningAttachment = null
         state.lastReasoningInbound = null
+        lastCompletedObservedProvider = null
         // Reset the dispatch boundary for THIS attempt regardless of whether
         // lifecycle logging is on, because the Provider Failure Log gate also
         // depends on it.
@@ -1119,7 +1196,9 @@ internal class ReplyRun(
             }
         }
         usageAttempt?.let {
-            pendingUsageSnapshot = it.snapshot()
+            val snap = it.snapshot()
+            pendingUsageSnapshot = snap
+            lastCompletedObservedProvider = snap.observedResponseProvider
             pendingPricingCatalog = pricingCatalog
             pendingPricingCatalogEndpointFingerprint =
                 pricingCatalogEndpointFingerprint
@@ -1930,7 +2009,10 @@ internal class ReplyRun(
             estimate?.let { row[org.teslasoft.assistant.ui.adapters.chat.ChatAdapter.KEY_MESSAGE_TOKEN_ESTIMATE] = it.toString() }
         }
         recordTakenUsageSafely(row) { listOfNotNull(completePendingUsageRecord()) }
-        if (docError == null) recordLastSuccessfulConfig()
+        if (docError == null) {
+            recordPreferredStickyProvider()
+            recordLastSuccessfulConfig()
+        }
         try {
             org.teslasoft.assistant.preferences.ChatPreferences.getChatPreferences()
                 .putTimestampToChatById(app, state.chatId)
@@ -1986,6 +2068,7 @@ internal class ReplyRun(
             host.saveInBackground()
         }
         if (retired || fence.isStale()) return
+        recordPreferredStickyProvider()
         try {
             org.teslasoft.assistant.preferences.ChatPreferences.getChatPreferences()
                 .putTimestampToChatById(app, state.chatId)
@@ -2139,6 +2222,29 @@ internal class ReplyRun(
             }?.let { org.teslasoft.assistant.preferences.ChatModelRouting.storedOverride(it) }.orEmpty()
         }
         state.chatPreferences?.setLastSuccessfulConfig(endpointId, usedModel, routing, personaId, routingOverride)
+    }
+
+    internal fun recordPreferredStickyProvider(
+        observedServingProvider: String? = lastCompletedObservedProvider
+    ) {
+        if (retired || userStopped || fence.isStale()) return
+        val endpoint = state.endpoint?.takeIf { it.isOpenRouterRouting() } ?: return
+        val chatPrefs = state.chatPreferences ?: return
+        val usedModel = host.model.ifBlank { chatPrefs.getModel().orEmpty() }
+        if (usedModel.isBlank()) return
+        if (chatPrefs.getApiEndpointId() != endpoint.id || chatPrefs.getModel() != usedModel) return
+        val configured = org.teslasoft.assistant.preferences.ChatModelRouting.configured(
+            app, chatPrefs, endpoint.id, usedModel
+        ) ?: return
+        val names = org.teslasoft.assistant.providers.RecentOnlyProvidersStore.get(app).exportNames()
+        org.teslasoft.assistant.providers.PreferredStickyProvider.recordWorkingProvider(
+            chatPreferences = chatPrefs,
+            endpointId = endpoint.id,
+            modelId = usedModel,
+            routing = configured,
+            reportedProvider = observedServingProvider,
+            knownDisplayNames = names
+        )
     }
 
     private val scopeForBackground = CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)

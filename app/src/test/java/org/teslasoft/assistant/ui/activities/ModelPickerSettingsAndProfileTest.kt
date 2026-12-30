@@ -22,6 +22,7 @@ import android.widget.EditText
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.materialswitch.MaterialSwitch
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -121,6 +122,13 @@ class ModelPickerSettingsAndProfileTest {
         try {
             val activity = owner.get()
             assertEquals("gpt-4o", activity.findViewById<TextView>(R.id.activity_title).text.toString())
+            assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.section_thinking).visibility)
+            val thinkingRow = activity.findViewById<View>(R.id.row_thinking_level)
+            val thinkingDropdown = activity.findViewById<TextView>(R.id.dropdown_thinking_level)
+            assertEquals(View.VISIBLE, thinkingRow.visibility)
+            assertFalse(thinkingRow.isEnabled)
+            assertFalse(thinkingDropdown.isEnabled)
+            assertEquals("Not Supported", thinkingDropdown.text.toString())
             assertEquals(View.GONE, activity.findViewById<View>(R.id.section_providers).visibility)
             // Parameters are always displayed directly (never hidden inside an accordion).
             assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.temperature_slider).visibility)
@@ -302,7 +310,7 @@ class ModelPickerSettingsAndProfileTest {
                 endpointId = "or-ep",
                 routingType = FavoriteModelObject.ROUTING_ONLY,
                 selectedProvider = "anthropic",
-                favoriteProviders = listOf("anthropic", "together"),
+                favoriteProviders = listOf("anthropic", "together", "deepinfra"),
                 autoSwitchProvider = true
             )
         )
@@ -311,6 +319,16 @@ class ModelPickerSettingsAndProfileTest {
         val owner = Robolectric.buildActivity(FavoriteModelProfileActivity::class.java, intent).setup()
         try {
             val activity = owner.get()
+            // Active Only provider is separated above the backup list and non-draggable.
+            assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.row_only_provider).visibility)
+            assertEquals("anthropic", activity.findViewById<TextView>(R.id.text_only_provider_name).text.toString().lowercase())
+            assertEquals(
+                activity.getString(R.string.model_profile_backup_providers_title),
+                activity.findViewById<TextView>(R.id.text_provider_list_title).text.toString()
+            )
+            assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.text_provider_list_hint).visibility)
+            assertEquals(View.GONE, activity.findViewById<View>(R.id.row_retry_preferred).visibility)
+
             val recycler = activity.findViewById<RecyclerView>(R.id.list_profile_providers)
             fun layoutRecycler() {
                 recycler.measure(
@@ -320,21 +338,176 @@ class ModelPickerSettingsAndProfileTest {
                 recycler.layout(0, 0, 1080, 1000)
             }
             layoutRecycler()
+            assertEquals(2, recycler.adapter?.itemCount)
 
-            // Finding 4: drag move updates adapter backing list so rebinding after toggling auto-switch preserves order.
+            // Drag move updates backup list order without disturbing the active Only provider.
             assertTrue(activity.moveProvider(0, 1))
             activity.findViewById<MaterialSwitch>(R.id.switch_auto_switch_provider).isChecked = false
             layoutRecycler()
-            val firstDisplayed = recycler.findViewHolderForAdapterPosition(0)!!
+            val firstBackup = recycler.findViewHolderForAdapterPosition(0)!!
                 .itemView.findViewById<TextView>(R.id.text_provider_name).text.toString()
-            assertEquals("together", firstDisplayed.lowercase())
+            assertEquals("deepinfra", firstBackup.lowercase())
+            assertEquals("anthropic", activity.findViewById<TextView>(R.id.text_only_provider_name).text.toString().lowercase())
 
-            // Finding 5: Restore Defaults resets parameters without erasing unsaved provider/auto-switch dirty state.
+            // Restore Defaults resets parameters without erasing unsaved provider/auto-switch dirty state.
             assertTrue(activity.hasUnsavedChanges())
             activity.restoreDefaults()
             assertTrue(activity.hasUnsavedChanges())
         } finally {
             owner.pause().stop().destroy()
+        }
+    }
+
+    @Test
+    fun profileShowsPreferredTogglesAndAlwaysVisibleDragHandlesAndHidesTogglesInAutomaticMode() {
+        val context = RuntimeEnvironment.getApplication()
+        val endpoint = ApiEndpointObject(
+            label = "My OpenRouter",
+            host = "https://openrouter.ai/api/v1/",
+            apiKey = "",
+            id = "or-ep",
+            identity = ApiEndpointObject.IDENTITY_OPENROUTER
+        )
+        ApiEndpointPreferences.getApiEndpointPreferences(context).setApiEndpointDefinition(endpoint)
+        val chatFavs = FavoriteModelsPreferences.getPreferences(context, ModelPickerScope.CHAT)
+        chatFavs.addFavoriteModel(
+            FavoriteModelObject(
+                modelId = "claude-sonnet",
+                endpointId = "or-ep",
+                routingType = FavoriteModelObject.ROUTING_PREFERRED,
+                providerOrder = listOf("anthropic", "together"),
+                favoriteProviders = listOf("anthropic", "together"),
+                autoSwitchProvider = false
+            )
+        )
+
+        val intent = FavoriteModelProfileActivity.createIntent(context, "claude-sonnet", "or-ep", "")
+        val owner = Robolectric.buildActivity(FavoriteModelProfileActivity::class.java, intent).setup()
+        try {
+            val activity = owner.get()
+            assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.row_routing_type).visibility)
+            assertEquals(
+                activity.getString(R.string.choose_provider_routing_preferred),
+                activity.findViewById<TextView>(R.id.text_routing_type).text.toString()
+            )
+            assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.row_auto_switch_provider).visibility)
+            assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.row_retry_preferred).visibility)
+            assertEquals(View.GONE, activity.findViewById<View>(R.id.row_only_provider).visibility)
+            assertEquals(
+                activity.getString(R.string.model_profile_provider_list_title),
+                activity.findViewById<TextView>(R.id.text_provider_list_title).text.toString()
+            )
+
+            val retrySwitch = activity.findViewById<MaterialSwitch>(R.id.switch_retry_preferred)
+            assertFalse(retrySwitch.isChecked)
+
+            // Drag handles stay visible in Preferred mode even with auto-switch OFF.
+            val recycler = activity.findViewById<RecyclerView>(R.id.list_profile_providers)
+            recycler.measure(
+                View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.AT_MOST)
+            )
+            recycler.layout(0, 0, 1080, 1000)
+            assertEquals(
+                View.VISIBLE,
+                recycler.findViewHolderForAdapterPosition(0)!!.itemView.findViewById<View>(R.id.btn_drag_provider).visibility
+            )
+
+            retrySwitch.isChecked = true
+            activity.findViewById<View>(R.id.btn_save).performClick()
+            assertEquals(true, chatFavs.getFavorite("claude-sonnet", "or-ep")?.retryPreferredEachTurn)
+        } finally {
+            owner.pause().stop().destroy()
+        }
+    }
+
+    @Test
+    fun profileSwitchesEndpointToServiceTiersAndShowsChooseModelWhenMissing() {
+        val context = RuntimeEnvironment.getApplication()
+        val openRouter = ApiEndpointObject(
+            label = "OpenRouter",
+            host = "https://openrouter.ai/api/v1/",
+            apiKey = "",
+            id = "or-ep",
+            identity = ApiEndpointObject.IDENTITY_OPENROUTER
+        )
+        val google = ApiEndpointObject(
+            label = "Google AI Studio",
+            host = "https://generativelanguage.googleapis.com/v1beta/openai/",
+            apiKey = "",
+            id = "google-ep",
+            identity = ApiEndpointObject.IDENTITY_GENERIC
+        )
+        val epPrefs = ApiEndpointPreferences.getApiEndpointPreferences(context)
+        epPrefs.setApiEndpointDefinition(openRouter)
+        epPrefs.setApiEndpointDefinition(google)
+
+        val chatFavs = FavoriteModelsPreferences.getPreferences(context, ModelPickerScope.CHAT)
+        chatFavs.addFavoriteModel(
+            FavoriteModelObject(
+                modelId = "google/gemini-3.1-pro-preview",
+                endpointId = "or-ep",
+                routingType = FavoriteModelObject.ROUTING_AUTOMATIC
+            )
+        )
+        chatFavs.addFavoriteModel(
+            FavoriteModelObject(
+                modelId = "gemini-3.1-pro-preview",
+                endpointId = "google-ep",
+                serviceTier = org.teslasoft.assistant.providers.ServiceTier.FLEX.serialized
+            )
+        )
+        chatFavs.addFavoriteModel(
+            FavoriteModelObject(
+                modelId = "anthropic/claude-sonnet",
+                endpointId = "or-ep",
+                routingType = FavoriteModelObject.ROUTING_ONLY,
+                selectedProvider = "anthropic"
+            )
+        )
+
+        // Same Gemini model across OpenRouter ("google/gemini-3.1-pro-preview") and Google AI Studio
+        // ("gemini-3.1-pro-preview") switches live between Provider Routing and Service Tiers.
+        val intent = FavoriteModelProfileActivity.createIntent(context, "google/gemini-3.1-pro-preview", "or-ep", "")
+        val owner = Robolectric.buildActivity(FavoriteModelProfileActivity::class.java, intent).setup()
+        try {
+            val activity = owner.get()
+            assertEquals("OpenRouter", activity.findViewById<TextView>(R.id.dropdown_api_endpoint_profile).text.toString())
+            assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.section_providers).visibility)
+            assertEquals(View.GONE, activity.findViewById<View>(R.id.row_auto_switch_provider).visibility)
+            assertEquals(View.GONE, activity.findViewById<View>(R.id.row_retry_preferred).visibility)
+
+            activity.switchEndpoint(google)
+            assertEquals("Google AI Studio", activity.findViewById<TextView>(R.id.dropdown_api_endpoint_profile).text.toString())
+            assertEquals(View.GONE, activity.findViewById<View>(R.id.btn_choose_model).visibility)
+            assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.section_model_details).visibility)
+            assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.section_thinking).visibility)
+            assertTrue(activity.findViewById<View>(R.id.row_thinking_level).isEnabled)
+            assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.section_service_tier).visibility)
+            assertEquals("Flex", activity.findViewById<TextView>(R.id.dropdown_service_tier).text.toString())
+            assertEquals(View.GONE, activity.findViewById<View>(R.id.section_providers).visibility)
+        } finally {
+            owner.pause().stop().destroy()
+        }
+
+        // Model unavailable on Google AI Studio ("anthropic/claude-sonnet") hides details and shows
+        // Choose AI Model, and switching back to OpenRouter restores the original model cleanly.
+        val claudeIntent = FavoriteModelProfileActivity.createIntent(context, "anthropic/claude-sonnet", "or-ep", "")
+        val claudeOwner = Robolectric.buildActivity(FavoriteModelProfileActivity::class.java, claudeIntent).setup()
+        try {
+            val activity = claudeOwner.get()
+            activity.switchEndpoint(google)
+            assertEquals("Google AI Studio", activity.findViewById<TextView>(R.id.dropdown_api_endpoint_profile).text.toString())
+            assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.btn_choose_model).visibility)
+            assertEquals(View.GONE, activity.findViewById<View>(R.id.section_model_details).visibility)
+
+            activity.switchEndpoint(openRouter)
+            assertEquals("OpenRouter", activity.findViewById<TextView>(R.id.dropdown_api_endpoint_profile).text.toString())
+            assertEquals(View.GONE, activity.findViewById<View>(R.id.btn_choose_model).visibility)
+            assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.section_model_details).visibility)
+            assertEquals("anthropic/claude-sonnet", activity.findViewById<TextView>(R.id.activity_title).text.toString())
+        } finally {
+            claudeOwner.pause().stop().destroy()
         }
     }
 
@@ -683,5 +856,285 @@ class ModelPickerSettingsAndProfileTest {
         } finally {
             recreated.pause().stop().destroy()
         }
+    }
+
+    @Test
+    fun onlyModeAddProviderAppendsBackupWithoutOverwritingActiveOnlyProvider() {
+        val context = RuntimeEnvironment.getApplication()
+        val endpoint = ApiEndpointObject(
+            label = "My OpenRouter",
+            host = "https://openrouter.ai/api/v1/",
+            apiKey = "",
+            id = "or-ep",
+            identity = ApiEndpointObject.IDENTITY_OPENROUTER
+        )
+        ApiEndpointPreferences.getApiEndpointPreferences(context).setApiEndpointDefinition(endpoint)
+        val chatFavs = FavoriteModelsPreferences.getPreferences(context, ModelPickerScope.CHAT)
+        chatFavs.addFavoriteModel(
+            FavoriteModelObject(
+                modelId = "claude-sonnet",
+                endpointId = "or-ep",
+                routingType = FavoriteModelObject.ROUTING_ONLY,
+                selectedProvider = "deepinfra",
+                favoriteProviders = listOf("deepinfra"),
+                autoSwitchProvider = true
+            )
+        )
+
+        val intent = FavoriteModelProfileActivity.createIntent(context, "claude-sonnet", "or-ep", "")
+        val owner = Robolectric.buildActivity(FavoriteModelProfileActivity::class.java, intent).setup()
+        try {
+            val activity = owner.get()
+            val addBackupResult = android.content.Intent()
+                .putExtra(ChooseProviderActivity.EXTRA_MODEL, "claude-sonnet")
+                .putExtra(ChooseProviderActivity.EXTRA_ENDPOINT_ID, "or-ep")
+                .putExtra(ChooseProviderActivity.EXTRA_ADD_TO_PROFILE, true)
+                .putExtra(ChooseProviderActivity.EXTRA_ROUTING_TYPE, FavoriteModelObject.ROUTING_ONLY)
+                .putExtra(ChooseProviderActivity.EXTRA_SELECTED_PROVIDER, "crusoe")
+                .putStringArrayListExtra(ChooseProviderActivity.EXTRA_FAVORITE_PROVIDERS, arrayListOf("deepinfra"))
+                .putStringArrayListExtra(ChooseProviderActivity.EXTRA_ADDED_PROVIDERS, arrayListOf("crusoe"))
+            assertTrue(activity.applyChooseProviderResult(addBackupResult))
+
+            // Active Only provider remains "deepinfra", while "crusoe" appears in backup list.
+            assertEquals("deepinfra", activity.findViewById<TextView>(R.id.text_only_provider_name).text.toString().lowercase())
+            val recycler = activity.findViewById<RecyclerView>(R.id.list_profile_providers)
+            assertEquals(1, recycler.adapter?.itemCount)
+
+            activity.findViewById<View>(R.id.btn_save).performClick()
+            val saved = chatFavs.getFavorite("claude-sonnet", "or-ep")!!
+            assertEquals(FavoriteModelObject.ROUTING_ONLY, saved.routingType)
+            assertEquals("deepinfra", saved.selectedProvider)
+            assertEquals(listOf("deepinfra", "crusoe"), saved.favoriteProviders)
+        } finally {
+            owner.pause().stop().destroy()
+        }
+    }
+
+    @Test
+    fun preferredModeUncheckingProviderRemovesFromListAndDraggingStarredProviderPromotesIntoOrder() {
+        val context = RuntimeEnvironment.getApplication()
+        val endpoint = ApiEndpointObject(
+            label = "My OpenRouter",
+            host = "https://openrouter.ai/api/v1/",
+            apiKey = "",
+            id = "or-ep",
+            identity = ApiEndpointObject.IDENTITY_OPENROUTER
+        )
+        ApiEndpointPreferences.getApiEndpointPreferences(context).setApiEndpointDefinition(endpoint)
+        val chatFavs = FavoriteModelsPreferences.getPreferences(context, ModelPickerScope.CHAT)
+        chatFavs.addFavoriteModel(
+            FavoriteModelObject(
+                modelId = "claude-sonnet",
+                endpointId = "or-ep",
+                routingType = FavoriteModelObject.ROUTING_PREFERRED,
+                providerOrder = listOf("anthropic", "together"),
+                favoriteProviders = listOf("anthropic", "together", "fireworks")
+            )
+        )
+
+        val intent = FavoriteModelProfileActivity.createIntent(context, "claude-sonnet", "or-ep", "")
+        val owner = Robolectric.buildActivity(FavoriteModelProfileActivity::class.java, intent).setup()
+        try {
+            val activity = owner.get()
+            // Dragging starred "fireworks" (index 2 -> 1 -> 0) promotes it to #1 in preferredOrder.
+            assertTrue(activity.moveProvider(2, 1))
+            assertTrue(activity.moveProvider(1, 0))
+
+            // Unchecking "together" in ChooseProviderActivity removes it from Provider List too.
+            val uncheckedTogether = android.content.Intent()
+                .putExtra(ChooseProviderActivity.EXTRA_MODEL, "claude-sonnet")
+                .putExtra(ChooseProviderActivity.EXTRA_ENDPOINT_ID, "or-ep")
+                .putExtra(ChooseProviderActivity.EXTRA_ROUTING_TYPE, FavoriteModelObject.ROUTING_PREFERRED)
+                .putStringArrayListExtra(ChooseProviderActivity.EXTRA_PROVIDER_ORDER, arrayListOf("fireworks", "anthropic"))
+                .putStringArrayListExtra(
+                    ChooseProviderActivity.EXTRA_FAVORITE_PROVIDERS,
+                    arrayListOf("fireworks", "anthropic", "together")
+                )
+            assertTrue(activity.applyChooseProviderResult(uncheckedTogether))
+            val recycler = activity.findViewById<RecyclerView>(R.id.list_profile_providers)
+            assertEquals(2, recycler.adapter?.itemCount)
+
+            activity.findViewById<View>(R.id.btn_save).performClick()
+            val saved = chatFavs.getFavorite("claude-sonnet", "or-ep")!!
+            assertEquals(listOf("fireworks", "anthropic"), saved.providerOrder)
+            assertEquals(listOf("fireworks", "anthropic"), saved.favoriteProviders)
+        } finally {
+            owner.pause().stop().destroy()
+        }
+    }
+
+    @Test
+    fun nonFavoriteChatModelEditedViaProfilePreservesAutoSwitchRetryPreferredAndBackups() {
+        val context = RuntimeEnvironment.getApplication()
+        val endpoint = ApiEndpointObject(
+            label = "My OpenRouter",
+            host = "https://openrouter.ai/api/v1/",
+            apiKey = "",
+            id = "or-ep",
+            identity = ApiEndpointObject.IDENTITY_OPENROUTER
+        )
+        ApiEndpointPreferences.getApiEndpointPreferences(context).setApiEndpointDefinition(endpoint)
+
+        val chatId = "chat-non-fav-profile"
+        val chatPrefs = Preferences.getPreferences(context, chatId)
+        chatPrefs.setApiEndpointId("or-ep")
+        chatPrefs.setModel("non-fav-model")
+        org.teslasoft.assistant.preferences.ChatModelRouting.save(
+            context,
+            chatPrefs,
+            FavoriteModelObject(
+                modelId = "non-fav-model",
+                endpointId = "or-ep",
+                routingType = FavoriteModelObject.ROUTING_PREFERRED,
+                providerOrder = listOf("deepinfra", "crusoe")
+            )
+        )
+        org.teslasoft.assistant.preferences.ChatModelRouting.setFavoriteProviders(
+            context, "or-ep", "non-fav-model", listOf("deepinfra", "crusoe")
+        )
+
+        val intent = FavoriteModelProfileActivity.createIntent(context, "non-fav-model", "or-ep", chatId)
+        val owner = Robolectric.buildActivity(FavoriteModelProfileActivity::class.java, intent).setup()
+        try {
+            val activity = owner.get()
+            activity.findViewById<MaterialSwitch>(R.id.switch_auto_switch_provider).isChecked = true
+            activity.findViewById<MaterialSwitch>(R.id.switch_retry_preferred).isChecked = true
+            activity.findViewById<View>(R.id.btn_save).performClick()
+        } finally {
+            owner.pause().stop().destroy()
+        }
+
+        // Still not promoted to Favorites when opened from an active chat without switching target.
+        val chatFavs = FavoriteModelsPreferences.getPreferences(context, ModelPickerScope.CHAT)
+        assertFalse(chatFavs.isFavorite("non-fav-model", "or-ep"))
+
+        val effective = org.teslasoft.assistant.preferences.ChatModelRouting.effective(
+            context, chatPrefs, "or-ep", "non-fav-model"
+        )!!
+        assertEquals(FavoriteModelObject.ROUTING_PREFERRED, effective.routingType)
+        assertEquals(true, effective.autoSwitchProvider)
+        assertEquals(true, effective.retryPreferredEachTurn)
+        assertEquals(
+            listOf("deepinfra", "crusoe"),
+            org.teslasoft.assistant.preferences.ChatModelRouting.favoriteProviders(context, "or-ep", "non-fav-model")
+        )
+    }
+
+    @Test
+    fun retryPreferredEachTurnResetsBackToTopPreferredAfterAutoSwitchCompletes() {
+        val context = RuntimeEnvironment.getApplication()
+        val endpoint = ApiEndpointObject(
+            label = "My OpenRouter",
+            host = "https://openrouter.ai/api/v1/",
+            apiKey = "",
+            id = "or-ep",
+            identity = ApiEndpointObject.IDENTITY_OPENROUTER
+        )
+        ApiEndpointPreferences.getApiEndpointPreferences(context).setApiEndpointDefinition(endpoint)
+        val chatFavs = FavoriteModelsPreferences.getPreferences(context, ModelPickerScope.CHAT)
+        chatFavs.addFavoriteModel(
+            FavoriteModelObject(
+                modelId = "claude-sonnet",
+                endpointId = "or-ep",
+                routingType = FavoriteModelObject.ROUTING_PREFERRED,
+                providerOrder = listOf("anthropic", "together"),
+                favoriteProviders = listOf("anthropic", "together"),
+                autoSwitchProvider = true,
+                retryPreferredEachTurn = true
+            )
+        )
+
+        val chatId = "chat-retry-preferred-turn"
+        val chatPrefs = Preferences.getPreferences(context, chatId)
+        chatPrefs.setApiEndpointId("or-ep")
+        chatPrefs.setModel("claude-sonnet")
+
+        val state = org.teslasoft.assistant.conversation.reply.ChatRequestState().apply {
+            this.chatId = chatId
+            this.endpoint = endpoint
+            this.chatPreferences = chatPrefs
+            this.endpointPreferences = ApiEndpointPreferences.getApiEndpointPreferences(context)
+        }
+        val hooks = org.teslasoft.assistant.conversation.reply.ChatRequestHooks(context, state)
+        val fence = org.teslasoft.assistant.ui.chat.ConversationTurnFence()
+        val botRow = hashMapOf<String, Any>("isBot" to true, "message" to "")
+        org.teslasoft.assistant.preferences.MessageIdentity.ensure(listOf(botRow))
+
+        val host = object : org.teslasoft.assistant.conversation.reply.ReplyRunHost {
+            override val model: String = "claude-sonnet"
+            override val storageUnavailable: Boolean = false
+            override fun conversationSnapshot(): List<Map<String, Any>> = listOf(botRow)
+            override fun lastRow(): HashMap<String, Any>? = botRow
+            override fun containsRow(row: Map<String, Any>?): Boolean = row === botRow
+            override fun saveInBackground() {}
+            override fun usageCarrier(): HashMap<String, Any>? = botRow
+            override fun lifecycleTurnId(): String = "turn-retry-1"
+            override fun replyUpdated(text: String) {}
+            override fun replyFinished() {}
+            override fun saveRow(row: HashMap<String, Any>) {}
+            override fun removeRow(row: HashMap<String, Any>) {}
+            override fun reasoningObserved(
+                observation: org.teslasoft.assistant.conversation.reply.ReasoningObservationContext,
+                learnedCapability: ReasoningCapability?
+            ) {}
+        }
+
+        val run = org.teslasoft.assistant.conversation.reply.ReplyRun(context, state, hooks, fence, host)
+        run.claimRow(org.teslasoft.assistant.preferences.MessageIdentity.idOf(botRow))
+        run.dispatched = true
+
+        val attempts = java.util.concurrent.atomic.AtomicInteger(0)
+        val done = kotlinx.coroutines.CompletableDeferred<String>()
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
+        val flow = run.relayWithProviderAutoSwitch(
+            phase = org.teslasoft.assistant.preferences.ResponseLifecycle.PHASE_PRIMARY,
+            requestedMaxOutput = 512,
+            source = { _ ->
+                kotlinx.coroutines.flow.flow {
+                    val attempt = attempts.incrementAndGet()
+                    if (attempt == 1) {
+                        throw IllegalStateException("HTTP 503 Service Unavailable: provider is currently unavailable")
+                    }
+                    emit("Reply from together")
+                }
+            },
+            piece = { text ->
+                org.teslasoft.assistant.conversation.reply.ReplyPiece(
+                    content = text,
+                    contentLength = text.length,
+                    finishReason = "stop",
+                    id = "chunk-1",
+                    promptTokens = null,
+                    completionTokens = null,
+                    totalTokens = null
+                )
+            }
+        )
+        scope.launch {
+            try {
+                var last = ""
+                flow.collect { last = it }
+                done.complete(last)
+            } catch (t: Throwable) {
+                done.completeExceptionally(t)
+            }
+        }
+        val deadline = System.currentTimeMillis() + 10_000L
+        while (!done.isCompleted && System.currentTimeMillis() < deadline) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            Thread.sleep(10)
+        }
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertTrue("Expected auto-switch turn to complete", done.isCompleted)
+        run.recordPreferredStickyProvider("Together")
+
+        assertEquals(2, attempts.get())
+        // With Retry Preferred Each Turn ON, the next turn starts back on #1 preferred ("anthropic")
+        // in Preferred mode instead of staying pinned to Only("together").
+        val nextTurnEffective = org.teslasoft.assistant.preferences.ChatModelRouting.effective(
+            context, chatPrefs, "or-ep", "claude-sonnet"
+        )!!
+        assertEquals(FavoriteModelObject.ROUTING_PREFERRED, nextTurnEffective.routingType)
+        assertEquals(listOf("anthropic", "together"), nextTurnEffective.providerOrder)
     }
 }

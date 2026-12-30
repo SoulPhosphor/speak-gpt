@@ -6367,7 +6367,9 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         }
         prefs.setModel(selectedModel)
         org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(prefs)
+        org.teslasoft.assistant.providers.PreferredStickyProvider.clear(prefs)
         if (changed) {
+            prefs.setReasoningEffortOverride("")
             org.teslasoft.assistant.preferences.FavoriteModelParameters
                 .applyToChat(this, prefs, selectedModel, endpointId)
         }
@@ -8558,8 +8560,16 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             return
         }
         val names = org.teslasoft.assistant.providers.RecentOnlyProvidersStore.get(this)
-        val failedLabel = names.displayName(notice.failedProvider)
-        val activeLabel = names.displayName(notice.activeProvider)
+        val failedLabel = if (notice.failedProvider.equals(FavoriteModelObject.ROUTING_PREFERRED, ignoreCase = true)) {
+            getString(R.string.choose_provider_routing_preferred)
+        } else {
+            names.displayName(notice.failedProvider)
+        }
+        val activeLabel = if (notice.activeProvider.equals(FavoriteModelObject.ROUTING_AUTOMATIC, ignoreCase = true)) {
+            getString(R.string.choose_provider_routing_automatic)
+        } else {
+            names.displayName(notice.activeProvider)
+        }
         button.visibility = View.VISIBLE
         button.setOnClickListener {
             MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)

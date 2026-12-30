@@ -94,7 +94,12 @@ class FavoriteModelObject(
     /** First-party inference service tier ("standard", "flex", "priority") for
      *  endpoints such as Google AI Studio and OpenAI. Kept at the END of the
      *  constructor so existing positional callers stay valid. */
-    @SerializedName("serviceTier") var serviceTier: String = SERVICE_TIER_STANDARD
+    @SerializedName("serviceTier") var serviceTier: String = SERVICE_TIER_STANDARD,
+    /** Preferred mode: when true, if the #1 preferred provider failed earlier
+     *  in a chat, try it again on each turn. When false/null (default), the chat
+     *  stays on the last working provider for the rest of the calendar day.
+     *  Kept at the END of the constructor so existing positional callers stay valid. */
+    @SerializedName("retryPreferredEachTurn") var retryPreferredEachTurn: Boolean? = null
 ) {
     /** An independent copy, so a caller can change routing for one use
      *  without touching the stored favorite. */
@@ -112,7 +117,8 @@ class FavoriteModelObject(
         streaming, temperature, topP, frequencyPenalty, presencePenalty,
         (favoriteProviders as List<String>?)?.toList().orEmpty(),
         autoSwitchProvider, maxTokens,
-        (serviceTier as String?)?.takeIf { it.isNotBlank() } ?: SERVICE_TIER_STANDARD
+        (serviceTier as String?)?.takeIf { it.isNotBlank() } ?: SERVICE_TIER_STANDARD,
+        retryPreferredEachTurn
     )
 
     /** True when [slug] is one of this model's favorite providers. */

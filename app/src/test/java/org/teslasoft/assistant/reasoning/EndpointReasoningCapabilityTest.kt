@@ -186,4 +186,30 @@ class EndpointReasoningCapabilityTest {
         assertTrue(index.resolve("arcee-ai/trinity-large-thinking").isReasoningCapable)
     }
 
+    @Test
+    fun observedResponseDoesNotClobberGoogleAiStudioEffortLadder() {
+        val observed = EndpointReasoningCapability.learnFromObservedResponse(
+            ReasoningCapabilityStore.EMPTY,
+            "gemini-3.1-pro-preview"
+        )
+        val resolved = EndpointReasoningCapability.resolve(
+            reasoningCapabilityByModel = observed,
+            modelId = "gemini-3.1-pro-preview",
+            providerPath = ReasoningProviderPath.GEMINI_OPENAI_COMPATIBLE
+        )
+        assertTrue(resolved.effortConfigurable)
+        assertEquals(
+            listOf(ReasoningEffort.LOW, ReasoningEffort.MEDIUM, ReasoningEffort.HIGH),
+            resolved.supportedEfforts
+        )
+        assertTrue(resolved.canReturnVisibleReasoning)
+        assertEquals(CapabilitySource.PROVIDER_ADAPTER, resolved.source)
+
+        val indexed = EndpointReasoningCapability.index(
+            observed,
+            ReasoningProviderPath.GEMINI_OPENAI_COMPATIBLE
+        ).resolve("gemini-3.1-pro-preview")
+        assertEquals(resolved, indexed)
+    }
+
 }

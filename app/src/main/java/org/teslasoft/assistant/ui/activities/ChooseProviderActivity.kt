@@ -1480,6 +1480,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
         }
         data.putExtra(EXTRA_ENDPOINT_ID, endpointId)
         data.putExtra(EXTRA_MODEL, selectedModel)
+        data.putExtra(EXTRA_ADD_TO_PROFILE, addToProfile)
         data.putExtra(EXTRA_ROUTING_TYPE, selectedRoutingType)
         data.putExtra(EXTRA_SELECTED_PROVIDER, selectedProvider)
         data.putExtra(EXTRA_ALLOW_FALLBACKS, switchAllowFallbacks?.isChecked != false)

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Chat Favorite Model Profile screen.
-     Layout order: Model Title -> Automatic Thinking Level -> Providers -> Parameters (all visible). -->
+     Layout order: API Endpoint Profile -> (Choose AI Model when none selected) ->
+     Thinking Level -> Service Tiers / Provider Routing -> Parameters. -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/root"
@@ -63,212 +64,329 @@
 
         <LinearLayout style="@style/Widget.App.Page.Content">
 
-            <!-- Thinking Level section (hidden when model has no configurable thinking) -->
+            <!-- API Endpoint Profile row: always at the top -->
             <LinearLayout
-                android:id="@+id/section_thinking"
+                android:id="@+id/row_api_endpoint_profile"
+                style="@style/Widget.App.Page.ControlRow">
+
+                <TextView
+                    style="@style/Widget.App.Dropdown.CanonicalLabel"
+                    android:text="@string/model_profile_api_endpoint_label" />
+
+                <TextView
+                    android:id="@+id/dropdown_api_endpoint_profile"
+                    style="@style/Widget.App.Dropdown.CanonicalValue.Trailing.Fill" />
+            </LinearLayout>
+
+            <!-- Shown when switching endpoints leaves no matching model selected -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_choose_model"
+                style="@style/AppButton.Primary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone">
+                android:layout_marginTop="16dp"
+                android:text="@string/model_profile_choose_model_button"
+                android:visibility="gone" />
 
+            <!-- Everything beneath API Endpoint Profile stays hidden until a model is selected -->
+            <LinearLayout
+                android:id="@+id/section_model_details"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <!-- Thinking Level section: dropdown when configurable, grayed out Not Supported otherwise -->
                 <LinearLayout
-                    android:id="@+id/row_automatic_thinking"
-                    style="@style/Widget.App.Row.Toggle">
+                    android:id="@+id/section_thinking"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
 
-                    <LinearLayout style="@style/Widget.App.Row.TextColumn">
+                    <LinearLayout
+                        android:id="@+id/row_thinking_level"
+                        style="@style/Widget.App.Page.ControlRow">
+
                         <TextView
-                            style="@style/Widget.App.Row.Title"
-                            android:text="@string/model_profile_automatic_thinking_title" />
-                    </LinearLayout>
+                            style="@style/Widget.App.Dropdown.CanonicalLabel"
+                            android:text="@string/model_profile_thinking_level_label" />
 
-                    <com.google.android.material.materialswitch.MaterialSwitch
-                        android:id="@+id/switch_automatic_thinking"
-                        style="@style/Widget.App.Row.Switch" />
+                        <TextView
+                            android:id="@+id/dropdown_thinking_level"
+                            style="@style/Widget.App.Dropdown.CanonicalValue.Trailing" />
+                    </LinearLayout>
                 </LinearLayout>
 
+                <!-- Service Tiers section (Google AI Studio / OpenAI): inline dropdown on one line -->
                 <LinearLayout
-                    android:id="@+id/row_thinking_level"
-                    style="@style/Widget.App.Page.ControlRow"
+                    android:id="@+id/section_service_tier"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:id="@+id/row_service_tier"
+                        style="@style/Widget.App.Page.ControlRow">
+
+                        <TextView
+                            style="@style/Widget.App.Dropdown.CanonicalLabel"
+                            android:text="@string/model_profile_service_tiers_label" />
+
+                        <TextView
+                            android:id="@+id/dropdown_service_tier"
+                            style="@style/Widget.App.Dropdown.CanonicalValue.Trailing" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Provider Routing section (multi-provider endpoints such as OpenRouter) -->
+                <LinearLayout
+                    android:id="@+id/section_providers"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
                     android:visibility="gone">
 
                     <TextView
-                        style="@style/Widget.App.Dropdown.CanonicalLabel"
-                        android:text="@string/model_profile_thinking_level_label" />
+                        style="@style/Widget.App.Section.Title"
+                        android:text="@string/model_profile_providers_section" />
 
-                    <TextView
-                        android:id="@+id/dropdown_thinking_level"
-                        style="@style/Widget.App.Dropdown.CanonicalValue.Trailing" />
-                </LinearLayout>
-            </LinearLayout>
+                    <LinearLayout
+                        android:id="@+id/row_routing_type"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:orientation="vertical"
+                        android:paddingVertical="4dp">
 
-            <!-- Providers section (hidden for endpoints without multiple providers) -->
-            <LinearLayout
-                android:id="@+id/section_providers"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone">
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
 
-                <TextView
-                    style="@style/Widget.App.Section.Title"
-                    android:text="@string/model_profile_providers_section" />
+                            <TextView
+                                style="@style/Widget.App.Row.Title"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:text="@string/model_profile_routing_type_title" />
 
-                <LinearLayout
-                    android:id="@+id/row_routing_automatic"
-                    style="@style/Widget.App.ModelProfile.AutomaticRow">
+                            <TextView
+                                android:id="@+id/text_routing_type"
+                                style="@style/Widget.App.Row.Title"
+                                android:layout_width="wrap_content"
+                                android:layout_marginStart="16dp"
+                                android:textColor="?attr/colorPrimary" />
+                        </LinearLayout>
 
-                    <LinearLayout style="@style/Widget.App.Row.TextColumn">
-                        <TextView
-                            style="@style/Widget.App.Row.Title"
-                            android:text="@string/model_profile_routing_automatic" />
-                    </LinearLayout>
-
-                    <ImageButton
-                        android:id="@+id/btn_routing_automatic_cog"
-                        style="@style/Widget.App.Row.Cog"
-                        android:contentDescription="@string/endpoint_choose_provider_title" />
-                </LinearLayout>
-
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/list_profile_providers"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:nestedScrollingEnabled="false"
-                    android:visibility="gone" />
-
-                <LinearLayout style="@style/Widget.App.ModelProfile.TrailingButtonColumn">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_add_provider"
-                        style="@style/Widget.App.ModelProfile.AddProviderButton"
-                        android:text="@string/model_profile_add_provider" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_clear_unavailable_providers"
-                        style="@style/Widget.App.ModelProfile.ClearUnavailableButton"
-                        android:text="@string/model_profile_clear_unavailable_providers"
-                        android:visibility="gone" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/row_auto_switch_provider"
-                    style="@style/Widget.App.Row.Toggle">
-
-                    <LinearLayout style="@style/Widget.App.Row.TextColumn">
-                        <TextView
-                            style="@style/Widget.App.Row.Title"
-                            android:text="@string/model_picker_auto_switch_title" />
                         <TextView
                             style="@style/Widget.App.Row.Subtitle"
-                            android:text="@string/model_picker_auto_switch_profile_hint" />
+                            android:layout_width="match_parent"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/model_profile_routing_type_hint" />
                     </LinearLayout>
 
-                    <com.google.android.material.materialswitch.MaterialSwitch
-                        android:id="@+id/switch_auto_switch_provider"
-                        style="@style/Widget.App.Row.Switch" />
+                    <LinearLayout
+                        android:id="@+id/row_auto_switch_provider"
+                        style="@style/Widget.App.Row.Toggle"
+                        android:visibility="gone">
+
+                        <LinearLayout style="@style/Widget.App.Row.TextColumn">
+                            <TextView
+                                style="@style/Widget.App.Row.Title"
+                                android:text="@string/model_picker_auto_switch_title" />
+                            <TextView
+                                android:id="@+id/text_auto_switch_hint"
+                                style="@style/Widget.App.Row.Subtitle"
+                                android:text="@string/model_picker_auto_switch_profile_hint" />
+                        </LinearLayout>
+
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/switch_auto_switch_provider"
+                            style="@style/Widget.App.Row.Switch" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/row_retry_preferred"
+                        style="@style/Widget.App.Row.Toggle"
+                        android:visibility="gone">
+
+                        <LinearLayout style="@style/Widget.App.Row.TextColumn">
+                            <TextView
+                                style="@style/Widget.App.Row.Title"
+                                android:text="@string/model_profile_retry_preferred_title" />
+                            <TextView
+                                style="@style/Widget.App.Row.Subtitle"
+                                android:text="@string/model_profile_retry_preferred_hint" />
+                        </LinearLayout>
+
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/switch_retry_preferred"
+                            style="@style/Widget.App.Row.Switch" />
+                    </LinearLayout>
+
+                    <!-- Active Only provider card (shown only in Only mode, non-draggable) -->
+                    <LinearLayout
+                        android:id="@+id/row_only_provider"
+                        style="@style/Widget.App.ModelProfile.ProviderRow"
+                        android:layout_marginTop="12dp"
+                        android:visibility="gone">
+
+                        <ImageView
+                            android:id="@+id/icon_only_provider_unavailable"
+                            style="@style/Widget.App.ModelProfile.ProviderRow.Warning"
+                            android:contentDescription="@string/provider_unavailable_dialog_title"
+                            android:src="@drawable/ic_warning"
+                            android:visibility="gone" />
+
+                        <LinearLayout
+                            android:id="@+id/only_provider_content"
+                            style="@style/Widget.App.Row.TextColumn">
+
+                            <TextView
+                                android:id="@+id/text_only_api_profile_name"
+                                style="@style/Widget.App.ModelProfile.ProviderRow.ProfileName" />
+
+                            <TextView
+                                android:id="@+id/text_only_provider_name"
+                                style="@style/Widget.App.ModelProfile.ProviderRow.ProviderName" />
+                        </LinearLayout>
+
+                        <ImageButton
+                            android:id="@+id/btn_remove_only_provider"
+                            style="@style/Widget.App.ModelProfile.ProviderRow.Remove"
+                            android:src="@drawable/ic_close" />
+                    </LinearLayout>
+
+                    <!-- Provider List (Preferred/Automatic) or Add Backup Provider Preferences (Only) -->
+                    <TextView
+                        android:id="@+id/text_provider_list_title"
+                        style="@style/Widget.App.Section.Title"
+                        android:text="@string/model_profile_provider_list_title" />
+
+                    <TextView
+                        android:id="@+id/text_provider_list_hint"
+                        style="@style/Widget.App.Section.Hint"
+                        android:layout_marginBottom="8dp"
+                        android:text="@string/model_profile_backup_providers_hint"
+                        android:visibility="gone" />
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/list_profile_providers"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:nestedScrollingEnabled="false"
+                        android:visibility="gone" />
+
+                    <LinearLayout style="@style/Widget.App.ModelProfile.TrailingButtonColumn">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_add_provider"
+                            style="@style/Widget.App.ModelProfile.AddProviderButton"
+                            android:text="@string/model_profile_add_provider" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_clear_unavailable_providers"
+                            style="@style/Widget.App.ModelProfile.ClearUnavailableButton"
+                            android:text="@string/model_profile_clear_unavailable_providers"
+                            android:visibility="gone" />
+                    </LinearLayout>
                 </LinearLayout>
-            </LinearLayout>
 
-            <!-- Service Tier section (Google AI Studio / OpenAI; replaces Providers). -->
-            <LinearLayout
-                android:id="@+id/section_service_tier"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <TextView
-                    style="@style/Widget.App.Section.Title"
-                    android:text="@string/service_tier_section_title" />
-
-                <include layout="@layout/view_service_tier_selector" />
-            </LinearLayout>
-
-            <!-- Parameters section: always displayed directly at the bottom -->
-            <TextView
-                style="@style/Widget.App.Section.Title"
-                android:text="@string/model_profile_parameters_section" />
-
-            <org.teslasoft.assistant.ui.widgets.ParameterSectionHeader
-                style="@style/Widget.App.PlainParameter.Header"
-                app:parameterTitle="@string/streaming_title"
-                app:parameterInfo="@string/streaming_description" />
-
-            <LinearLayout
-                android:id="@+id/row_streaming"
-                style="@style/Widget.App.PlainParameter.CheckRow">
-
-                <com.google.android.material.checkbox.MaterialCheckBox
-                    android:id="@+id/check_streaming"
-                    android:layout_width="wrap_content"
+                <!-- Parameters section: always displayed directly at the bottom when a model is selected -->
+                <LinearLayout
+                    android:id="@+id/section_parameters"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:clickable="false" />
+                    android:orientation="vertical">
 
-                <TextView
-                    style="@style/Widget.App.CheckOption.Label"
-                    android:text="@string/streaming_title" />
-            </LinearLayout>
+                    <TextView
+                        style="@style/Widget.App.Section.Title"
+                        android:text="@string/model_profile_parameters_section" />
 
-            <org.teslasoft.assistant.ui.widgets.ParameterSectionHeader
-                style="@style/Widget.App.PlainParameter.Header"
-                app:parameterTitle="@string/sampling_label_temperature"
-                app:parameterInfo="@string/sampling_hint_temperature" />
+                    <org.teslasoft.assistant.ui.widgets.ParameterSectionHeader
+                        style="@style/Widget.App.PlainParameter.Header"
+                        app:parameterTitle="@string/streaming_title"
+                        app:parameterInfo="@string/streaming_description" />
 
-            <org.teslasoft.assistant.ui.widgets.SamplingParameterControl
-                android:id="@+id/temperature_slider"
-                style="@style/Widget.App.SamplingSlider.Container"
-                android:contentDescription="@string/set_temperature" />
+                    <LinearLayout
+                        android:id="@+id/row_streaming"
+                        style="@style/Widget.App.PlainParameter.CheckRow">
 
-            <org.teslasoft.assistant.ui.widgets.ParameterSectionHeader
-                style="@style/Widget.App.PlainParameter.Header"
-                app:parameterTitle="@string/sampling_label_top_p"
-                app:parameterInfo="@string/sampling_hint_top_p" />
+                        <com.google.android.material.checkbox.MaterialCheckBox
+                            android:id="@+id/check_streaming"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:clickable="false" />
 
-            <org.teslasoft.assistant.ui.widgets.SamplingParameterControl
-                android:id="@+id/top_p_slider"
-                style="@style/Widget.App.SamplingSlider.Container"
-                android:contentDescription="@string/set_top_p" />
+                        <TextView
+                            style="@style/Widget.App.CheckOption.Label"
+                            android:text="@string/streaming_title" />
+                    </LinearLayout>
 
-            <org.teslasoft.assistant.ui.widgets.ParameterSectionHeader
-                style="@style/Widget.App.PlainParameter.Header"
-                app:parameterTitle="@string/sampling_label_frequency_penalty"
-                app:parameterInfo="@string/sampling_hint_frequency_penalty" />
+                    <org.teslasoft.assistant.ui.widgets.ParameterSectionHeader
+                        style="@style/Widget.App.PlainParameter.Header"
+                        app:parameterTitle="@string/sampling_label_temperature"
+                        app:parameterInfo="@string/sampling_hint_temperature" />
 
-            <org.teslasoft.assistant.ui.widgets.SamplingParameterControl
-                android:id="@+id/frequency_penalty_slider"
-                style="@style/Widget.App.SamplingSlider.Container"
-                android:contentDescription="@string/set_frequency_penalty" />
+                    <org.teslasoft.assistant.ui.widgets.SamplingParameterControl
+                        android:id="@+id/temperature_slider"
+                        style="@style/Widget.App.SamplingSlider.Container"
+                        android:contentDescription="@string/set_temperature" />
 
-            <org.teslasoft.assistant.ui.widgets.ParameterSectionHeader
-                style="@style/Widget.App.PlainParameter.Header"
-                app:parameterTitle="@string/sampling_label_presence_penalty"
-                app:parameterInfo="@string/sampling_hint_presence_penalty" />
+                    <org.teslasoft.assistant.ui.widgets.ParameterSectionHeader
+                        style="@style/Widget.App.PlainParameter.Header"
+                        app:parameterTitle="@string/sampling_label_top_p"
+                        app:parameterInfo="@string/sampling_hint_top_p" />
 
-            <org.teslasoft.assistant.ui.widgets.SamplingParameterControl
-                android:id="@+id/presence_penalty_slider"
-                style="@style/Widget.App.SamplingSlider.Container"
-                android:contentDescription="@string/set_presence_penalty" />
+                    <org.teslasoft.assistant.ui.widgets.SamplingParameterControl
+                        android:id="@+id/top_p_slider"
+                        style="@style/Widget.App.SamplingSlider.Container"
+                        android:contentDescription="@string/set_top_p" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="18dp"
-                android:layout_marginEnd="24dp"
-                android:orientation="vertical">
+                    <org.teslasoft.assistant.ui.widgets.ParameterSectionHeader
+                        style="@style/Widget.App.PlainParameter.Header"
+                        app:parameterTitle="@string/sampling_label_frequency_penalty"
+                        app:parameterInfo="@string/sampling_hint_frequency_penalty" />
 
-                <TextView
-                    android:id="@+id/label_max_tokens"
-                    style="@style/Widget.App.Field.Label"
-                    android:text="@string/label_max_tokens" />
+                    <org.teslasoft.assistant.ui.widgets.SamplingParameterControl
+                        android:id="@+id/frequency_penalty_slider"
+                        style="@style/Widget.App.SamplingSlider.Container"
+                        android:contentDescription="@string/set_frequency_penalty" />
 
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/field_max_tokens"
-                    style="@style/Widget.App.Field.Box"
-                    android:hint="@string/label_max_tokens"
-                    android:inputType="number"
-                    android:singleLine="true"
-                    android:textColorHint="?attr/appSubtleTextColor" />
+                    <org.teslasoft.assistant.ui.widgets.ParameterSectionHeader
+                        style="@style/Widget.App.PlainParameter.Header"
+                        app:parameterTitle="@string/sampling_label_presence_penalty"
+                        app:parameterInfo="@string/sampling_hint_presence_penalty" />
+
+                    <org.teslasoft.assistant.ui.widgets.SamplingParameterControl
+                        android:id="@+id/presence_penalty_slider"
+                        style="@style/Widget.App.SamplingSlider.Container"
+                        android:contentDescription="@string/set_presence_penalty" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="24dp"
+                        android:layout_marginTop="18dp"
+                        android:layout_marginEnd="24dp"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/label_max_tokens"
+                            style="@style/Widget.App.Field.Label"
+                            android:text="@string/label_max_tokens" />
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/field_max_tokens"
+                            style="@style/Widget.App.Field.Box"
+                            android:hint="@string/label_max_tokens"
+                            android:inputType="number"
+                            android:singleLine="true"
+                            android:textColorHint="?attr/appSubtleTextColor" />
+                    </LinearLayout>
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>

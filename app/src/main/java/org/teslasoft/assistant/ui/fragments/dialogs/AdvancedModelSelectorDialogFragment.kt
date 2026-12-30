@@ -1407,9 +1407,35 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
         if (source == SavedModelPickerAdapter.Source.FAVORITES) {
             val favorites = favoriteModelsPreferences ?: return
             val favorite = favorites.getFavorite(target.modelId, target.endpointId) ?: return
-            favorite.routingType = FavoriteModelObject.ROUTING_ONLY
-            favorite.selectedProvider = slug
-            favorites.addFavoriteModel(favorite)
+            if (favorite.routingType == FavoriteModelObject.ROUTING_PREFERRED) {
+                val reordered = buildList {
+                    add(slug)
+                    favorite.providerOrder.forEach { existing ->
+                        if (existing.isNotBlank() && !existing.equals(slug, ignoreCase = true)) {
+                            add(existing)
+                        }
+                    }
+                }
+                favorite.providerOrder = reordered
+                favorites.addFavoriteModel(favorite, carryRecentRouting = false)
+            } else {
+                val previousOnly = favorite.selectedProvider
+                val updatedFavorites = buildList {
+                    add(slug)
+                    if (previousOnly.isNotBlank() && !previousOnly.equals(slug, ignoreCase = true)) {
+                        add(previousOnly)
+                    }
+                    favorite.favoriteProviders.forEach { existing ->
+                        if (existing.isNotBlank() && none { it.equals(existing, ignoreCase = true) }) {
+                            add(existing)
+                        }
+                    }
+                }
+                favorite.routingType = FavoriteModelObject.ROUTING_ONLY
+                favorite.selectedProvider = slug
+                favorites.addFavoriteModel(favorite, carryRecentRouting = false)
+                favorites.setFavoriteProviders(target.modelId, target.endpointId, updatedFavorites)
+            }
             reloadSavedModelRows()
             render()
             handleModelSelection(target.modelId, target.endpointId, RoutingChoice.Saved)
@@ -1457,7 +1483,12 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
                 when (settings.routingType) {
                     FavoriteModelObject.ROUTING_ONLY -> providerNames.displayName(settings.selectedProvider)
                         .ifBlank { getString(R.string.choose_provider_routing_only) }
-                    FavoriteModelObject.ROUTING_PREFERRED -> getString(R.string.choose_provider_routing_preferred)
+                    FavoriteModelObject.ROUTING_PREFERRED -> {
+                        val top = settings.providerOrder.firstOrNull().orEmpty()
+                        val topName = if (top.isNotBlank()) providerNames.displayName(top) else ""
+                        if (topName.isNotBlank()) "${getString(R.string.choose_provider_routing_preferred)} · $topName"
+                        else getString(R.string.choose_provider_routing_preferred)
+                    }
                     else -> getString(R.string.provider_filter_quant_any)
                 }
             }

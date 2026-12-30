@@ -4632,6 +4632,12 @@
         <item name="android:minHeight">@dimen/model_picker_card_height</item>
         <item name="android:padding">@dimen/model_picker_card_padding</item>
     </style>
+    <style name="Widget.App.ModelPicker.SavedCard" parent="Widget.App.ModelPicker.Card">
+        <item name="android:paddingStart">@dimen/model_picker_card_padding</item>
+        <item name="android:paddingTop">0dp</item>
+        <item name="android:paddingEnd">0dp</item>
+        <item name="android:paddingBottom">0dp</item>
+    </style>
     <style name="Widget.App.ModelPicker.ModelName" parent="Widget.App.Row.Title">
         <item name="android:textStyle">bold</item>
     </style>
@@ -4641,6 +4647,14 @@
         <item name="android:layout_marginEnd">0dp</item>
         <item name="android:padding">@dimen/model_picker_card_padding</item>
         <item name="android:tint">?attr/appRowSubtitleColor</item>
+    </style>
+    <style name="Widget.App.ModelPicker.Action.Menu">
+        <item name="android:layout_width">@dimen/model_picker_menu_width</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:minHeight">@dimen/model_picker_card_height</item>
+        <item name="android:layout_marginStart">4dp</item>
+        <item name="android:padding">0dp</item>
+        <item name="android:scaleType">center</item>
     </style>
     <style name="Widget.App.ModelPicker.Action.Pin">
         <item name="android:tint">?attr/colorPrimary</item>
@@ -4664,22 +4678,30 @@
     <style name="Widget.App.ModelPicker.SubtitleLine" parent="">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">2dp</item>
         <item name="android:gravity">center_vertical</item>
         <item name="android:orientation">horizontal</item>
     </style>
     <style name="Widget.App.ModelPicker.SubtitleText" parent="Widget.App.Row.Subtitle">
         <item name="android:layout_width">wrap_content</item>
     </style>
-    <!-- Compact provider dropdown (owner request, Nov 7 2026): the subtitle's
-         own text size and color with a small V chevron, no border or box, so
-         the card keeps its height. Opens the shared AppDropdown menu. -->
+    <!-- Thumb-friendly provider / service-tier pill dropdown on model picker cards. -->
     <style name="Widget.App.ModelPicker.ProviderDropdown" parent="Widget.App.ModelPicker.SubtitleText">
-        <item name="android:layout_width">0dp</item>
-        <item name="android:layout_weight">1</item>
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">34dp</item>
+        <item name="android:minWidth">48dp</item>
+        <item name="android:layout_marginStart">4dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:background">@drawable/bg_model_picker_provider_pill</item>
+        <item name="android:paddingStart">10dp</item>
+        <item name="android:paddingEnd">8dp</item>
+        <item name="android:paddingTop">4dp</item>
+        <item name="android:paddingBottom">4dp</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
         <item name="android:drawableEnd">@drawable/ic_chevron_down_compact</item>
-        <item name="android:drawablePadding">@dimen/model_picker_provider_chevron_gap</item>
+        <item name="android:drawablePadding">4dp</item>
         <item name="android:drawableTint">?attr/appRowSubtitleColor</item>
     </style>
     <style name="Widget.App.ModelPicker.CatalogControls" parent="Widget.App.ModelPicker.CardInset">

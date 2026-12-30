@@ -138,7 +138,8 @@ class ProviderUsageAttempt(
             ),
             providerCost = ProviderReportedCost(
                 inputCost, outputCost, totalCost, cachedInputCost
-            )
+            ),
+            observedResponseProvider = responseProvider
         )
     }
 
@@ -180,7 +181,8 @@ data class ProviderUsageSnapshot(
     val apiEndpoint: String,
     val counts: TokenCounts,
     val providerCost: ProviderReportedCost,
-    val attemptId: String? = null
+    val attemptId: String? = null,
+    val observedResponseProvider: String? = null
 )
 
 /** Reasoning is billed output. Whether a provider's completion count already

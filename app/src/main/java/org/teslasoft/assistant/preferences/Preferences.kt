@@ -718,6 +718,13 @@ class Preferences internal constructor(
         putString("chat_provider_fallback_notice", json)
     }
 
+    /** Per-chat same-day sticky working provider for Preferred routing (JSON from PreferredStickyProvider). */
+    fun getPreferredStickyProvider(): String = getString("chat_preferred_sticky_provider", "")
+
+    fun setPreferredStickyProvider(json: String) {
+        putString("chat_preferred_sticky_provider", json)
+    }
+
     /** The routing override of the last chat that got a successful reply, so a
      *  new chat starts with exactly the same provider. Empty = none. */
     fun getLastSuccessfulRoutingOverride(): String =
