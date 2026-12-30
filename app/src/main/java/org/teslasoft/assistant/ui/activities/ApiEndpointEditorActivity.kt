@@ -112,6 +112,7 @@ class ApiEndpointEditorActivity : SettingsPageActivity() {
     private var pendingAllowFallbacks: Boolean = true
     private var pendingProviderOrder: List<String> = emptyList()
     private var pendingIgnoredProviders: List<String> = emptyList()
+    private var pendingServiceTier: String = FavoriteModelObject.SERVICE_TIER_STANDARD
 
     /** Result from the Choose Provider screen: the chosen model becomes the
      *  endpoint's model (same value the Model box sets), and the routing type,
@@ -137,6 +138,8 @@ class ApiEndpointEditorActivity : SettingsPageActivity() {
             pendingAllowFallbacks = data.getBooleanExtra(ChooseProviderActivity.EXTRA_ALLOW_FALLBACKS, true)
             pendingProviderOrder = data.getStringArrayListExtra(ChooseProviderActivity.EXTRA_PROVIDER_ORDER) ?: emptyList()
             pendingIgnoredProviders = data.getStringArrayListExtra(ChooseProviderActivity.EXTRA_IGNORED_PROVIDERS) ?: emptyList()
+            pendingServiceTier = data.getStringExtra(ChooseProviderActivity.EXTRA_SERVICE_TIER)
+                ?: FavoriteModelObject.SERVICE_TIER_STANDARD
             val routeToolCapability = ToolCapability.fromKey(
                 data.getStringExtra(ChooseProviderActivity.EXTRA_ROUTE_TOOL_CAPABILITY)
             )
@@ -284,6 +287,18 @@ class ApiEndpointEditorActivity : SettingsPageActivity() {
                 attemptExit()
             }
         })
+
+        supportFragmentManager.setFragmentResultListener(
+            AdvancedModelSelectorDialogFragment.ENDPOINT_EDITOR_SELECTION_RESULT,
+            this
+        ) { _, result ->
+            val model = result.getString(AdvancedModelSelectorDialogFragment.SELECTED_MODEL).orEmpty()
+            if (model.isNotBlank()) {
+                if (model != selectedModel) fieldContextWindow?.setText("")
+                selectedModel = model
+                fieldModel?.setText(model)
+            }
+        }
     }
 
     private fun bindViews() {
@@ -575,12 +590,20 @@ class ApiEndpointEditorActivity : SettingsPageActivity() {
                     ?: FavoriteModelObject.ROUTING_AUTOMATIC
             else -> FavoriteModelObject.ROUTING_AUTOMATIC
         }
+        val serviceTier = when {
+            chooseProviderVisited -> pendingServiceTier
+            selectedModel.isNotBlank() ->
+                favoriteModelsPreferences?.getFavorite(selectedModel, endpointId)?.serviceTier
+                    ?: FavoriteModelObject.SERVICE_TIER_STANDARD
+            else -> FavoriteModelObject.SERVICE_TIER_STANDARD
+        }
         val intent = android.content.Intent(this, ChooseProviderActivity::class.java)
         intent.putExtra(ChooseProviderActivity.EXTRA_ENDPOINT_ID, endpointId)
         intent.putExtra(ChooseProviderActivity.EXTRA_EDITOR_LABEL,
             fieldLabel?.text?.toString()?.trim().orEmpty().ifBlank { activityTitle?.text?.toString().orEmpty() })
         intent.putExtra(ChooseProviderActivity.EXTRA_MODEL, selectedModel)
         intent.putExtra(ChooseProviderActivity.EXTRA_ROUTING_TYPE, routingType)
+        intent.putExtra(ChooseProviderActivity.EXTRA_SERVICE_TIER, serviceTier)
         // Connection details for the provider-discovery fetch, passed live from
         // the editor's fields so the screen works for an unsaved endpoint too.
         intent.putExtra(ChooseProviderActivity.EXTRA_HOST, fieldHost?.text.toString().trim())
@@ -595,17 +618,49 @@ class ApiEndpointEditorActivity : SettingsPageActivity() {
     }
 
     private fun showModelChooser() {
-        val modelDialog = AdvancedModelSelectorDialogFragment.newInstance(
-            selectedModel,
-            "",
-            endpointId
-        )
-        modelDialog.setModelSelectedListener { model ->
-            if (model != selectedModel) fieldContextWindow?.setText("")
-            selectedModel = model
-            fieldModel?.setText(model)
+        val host = fieldHost?.text.toString().trim()
+        if (host.isEmpty() || !isValidEndpointUrl(host)) {
+            showBaseUrlRequiredSnackbar()
+            focusBaseUrlField()
+            return
         }
+        val label = fieldLabel?.text?.toString()?.trim().orEmpty()
+        val modelDialog = AdvancedModelSelectorDialogFragment.newEndpointEditorModelPicker(
+            currentModel = selectedModel,
+            endpointId = endpointId,
+            host = host,
+            apiKey = effectiveApiKey(),
+            authType = selectedAuthType,
+            label = label,
+            identity = loadedIdentity
+        )
         modelDialog.show(supportFragmentManager, "ProfileModelSelector")
+    }
+
+    private fun showBaseUrlRequiredSnackbar() {
+        val root = findViewById<android.view.View>(R.id.root) ?: return
+        val snackbar = Snackbar.make(
+            root,
+            getString(R.string.api_endpoint_base_url_required_snackbar),
+            Snackbar.LENGTH_INDEFINITE
+        ).setAction(R.string.okay) { /* dismiss */ }
+        snackbar.view.findViewById<TextView>(com.google.android.material.R.id.snackbar_text)?.maxLines = 6
+        snackbar.show()
+    }
+
+    private fun focusBaseUrlField() {
+        val hostField = fieldHost ?: return
+        hostField.post {
+            val scroll = findViewById<ScrollView>(R.id.scroll)
+            if (scroll != null) {
+                val rect = android.graphics.Rect(0, 0, hostField.width, hostField.height)
+                hostField.requestRectangleOnScreen(rect, false)
+            }
+            hostField.requestFocus()
+            hostField.setSelection(hostField.text?.length ?: 0)
+            val imm = getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+            imm?.showSoftInput(hostField, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+        }
     }
 
     private fun normalizedChatEndpoint(): String {
@@ -687,11 +742,19 @@ class ApiEndpointEditorActivity : SettingsPageActivity() {
      * identity). Once saved as OPENROUTER, later URL edits do not hide them.
      */
     private fun updateOpenRouterSections() {
-        val isOpenRouter = loadedIdentity == ApiEndpointObject.IDENTITY_OPENROUTER ||
-            ApiEndpointObject.isRecognizedOpenRouterUrl(fieldHost?.text.toString())
-        val visibility = if (isOpenRouter) View.VISIBLE else View.GONE
-        rowChooseProvider?.visibility = visibility
-        sectionAdvancedOptions?.visibility = visibility
+        val host = fieldHost?.text.toString()
+        val isExplicitServiceTier = org.teslasoft.assistant.providers.ServiceTierProvider.forUrl(host) != null
+        val isOpenRouter = !isExplicitServiceTier && (loadedIdentity == ApiEndpointObject.IDENTITY_OPENROUTER ||
+            ApiEndpointObject.isRecognizedOpenRouterUrl(host))
+        val isServiceTier = !isOpenRouter && isExplicitServiceTier
+        rowChooseProvider?.visibility = if (isOpenRouter || isServiceTier) View.VISIBLE else View.GONE
+        findViewById<TextView>(R.id.row_choose_provider_title)?.setText(
+            if (isServiceTier) R.string.service_tier_title else R.string.endpoint_choose_provider_title
+        )
+        findViewById<TextView>(R.id.row_choose_provider_subtitle)?.setText(
+            if (isServiceTier) R.string.service_tier_endpoint_subtitle else R.string.endpoint_choose_provider_subtitle
+        )
+        sectionAdvancedOptions?.visibility = if (isOpenRouter) View.VISIBLE else View.GONE
     }
 
     private fun updateHostWarning() {
@@ -733,14 +796,6 @@ class ApiEndpointEditorActivity : SettingsPageActivity() {
         if (!isValidEndpointUrl(host)) {
             btnSave?.let { SaveIconFlash.flashError(it) }
             setFieldError(hostError, getString(R.string.label_error_api_endpoint_invalid_url))
-            return
-        }
-
-        // A preferred model is required; a new endpoint no longer defaults to
-        // one silently. Nothing is saved until the user chooses.
-        if (selectedModel.isBlank()) {
-            btnSave?.let { SaveIconFlash.flashError(it) }
-            showNoticeDialog(getString(R.string.api_endpoint_model_required_message))
             return
         }
 
@@ -828,7 +883,7 @@ class ApiEndpointEditorActivity : SettingsPageActivity() {
                     selectedModel, savedId, pendingRoutingType,
                     pendingSelectedProvider, pendingAllowFallbacks,
                     pendingProviderOrder, pendingIgnoredProviders
-                ),
+                ).apply { serviceTier = pendingServiceTier },
                 carryRecentRouting = false
             )
         }
@@ -942,7 +997,7 @@ class ApiEndpointEditorActivity : SettingsPageActivity() {
             // discard-changes guard offers to save them.
             if (chooseProviderVisited) {
                 "cp:$pendingRoutingType:$pendingSelectedProvider:" +
-                    "$pendingAllowFallbacks:$pendingProviderOrder:$pendingIgnoredProviders"
+                    "$pendingAllowFallbacks:$pendingProviderOrder:$pendingIgnoredProviders:$pendingServiceTier"
             } else {
                 "cp:none"
             }

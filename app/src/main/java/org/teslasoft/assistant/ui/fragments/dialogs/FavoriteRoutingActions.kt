@@ -102,13 +102,17 @@ object FavoriteRoutingActions {
         if (!endpoint.isOpenRouterRouting() && routingTypeOverride != null) return null
 
         val chat = chatId.takeIf { it.isNotBlank() }?.let { Preferences.getPreferences(context, it) }
+        val editing = if (scope.isDedicated) {
+            DedicatedModelRouting.of(scope).forEditing(context, endpointId, modelId)
+        } else {
+            chat?.let { ChatModelRouting.forEditing(context, it, endpointId, modelId) }
+        }
         val storedRoutingType = routingTypeOverride
-            ?: (if (scope.isDedicated) {
-                DedicatedModelRouting.of(scope).forEditing(context, endpointId, modelId)?.routingType
-            } else {
-                chat?.let { ChatModelRouting.forEditing(context, it, endpointId, modelId)?.routingType }
-            })
+            ?: editing?.routingType
             ?: favoriteModelsPreferences.getRoutingType(modelId, endpointId)
+        val storedServiceTier = editing?.serviceTier
+            ?: favoriteModelsPreferences.getFavorite(modelId, endpointId)?.serviceTier
+            ?: org.teslasoft.assistant.preferences.dto.FavoriteModelObject.SERVICE_TIER_STANDARD
         val routingType = if (
             routingTypeOverride == null &&
             scope == ModelPickerScope.CHAT &&
@@ -132,6 +136,7 @@ object FavoriteRoutingActions {
             .putExtra(ChooseProviderActivity.EXTRA_SCOPE, scope.name)
             .putExtra(ChooseProviderActivity.EXTRA_MODEL, modelId)
             .putExtra(ChooseProviderActivity.EXTRA_ROUTING_TYPE, routingType)
+            .putExtra(ChooseProviderActivity.EXTRA_SERVICE_TIER, storedServiceTier)
             .putExtra(ChooseProviderActivity.EXTRA_HOST, endpoint.host)
             .putExtra(ChooseProviderActivity.EXTRA_API_KEY, endpoint.apiKey)
             .putExtra(ChooseProviderActivity.EXTRA_AUTH_TYPE, endpoint.authType)

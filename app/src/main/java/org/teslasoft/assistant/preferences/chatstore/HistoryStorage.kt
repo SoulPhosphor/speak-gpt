@@ -2,6 +2,7 @@ package org.teslasoft.assistant.preferences.chatstore
 
 import android.content.Context
 import com.google.gson.Gson
+import com.google.gson.stream.JsonToken
 import org.teslasoft.assistant.preferences.*
 import org.teslasoft.assistant.preferences.ChatStorageHealth.ReadState
 import org.teslasoft.assistant.preferences.chatsearch.SearchableMessageProjection
@@ -121,9 +122,16 @@ internal object HistoryStorage {
                 }
                 val messages = arrayListOf<HashMap<String, Any>>()
                 val any = store.visitPayloads(id) { payload ->
-                    @Suppress("UNCHECKED_CAST")
-                    val message = gson.fromJson(payload, HashMap::class.java) as HashMap<String, Any>?
-                    messages.add(checkNotNull(message))
+                    // Legacy lists can contain explicit null elements. Skip only
+                    // those, never an empty, damaged or multi-value payload.
+                    val reader = gson.newJsonReader(payload)
+                    if (reader.peek() == JsonToken.NULL) reader.nextNull()
+                    else {
+                        @Suppress("UNCHECKED_CAST")
+                        val message = gson.fromJson(reader, HashMap::class.java) as HashMap<String, Any>?
+                        messages.add(checkNotNull(message))
+                    }
+                    check(reader.peek() == JsonToken.END_DOCUMENT)
                 }
                 if (store.revision(id) != row.revision) return@withInstalled empty(ReadState.FAILED)
                 val state = when {

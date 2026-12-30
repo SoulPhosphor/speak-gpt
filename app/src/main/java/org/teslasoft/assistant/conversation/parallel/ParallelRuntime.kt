@@ -52,7 +52,14 @@ internal object ParallelRuntime {
                 else -> error("snapshot_store")
             }
             File(dir, attachment.fileName).takeIf { it.isFile && it.length() == attachment.sizeBytes }?.readBytes()
-        }, { transport }, { request -> TokenPricingCatalogClient.load(endpoint(request.assignment), request.assignment.modelId) },
+        }, { transport }, { request ->
+            val capturedTier = runCatching {
+                val options = request.assignment.parameters[ParallelChatSnapshot.OPTIONS]
+                    ?.let { com.google.gson.JsonParser.parseString(it).asJsonObject }
+                options?.get("service_tier")?.takeUnless { it.isJsonNull }?.asString
+            }.getOrNull().let { org.teslasoft.assistant.providers.ServiceTier.fromSerialized(it) }
+            TokenPricingCatalogClient.load(endpoint(request.assignment), request.assignment.modelId, capturedTier)
+        },
             tools = ParallelImageTools({ ParallelImageRules.global(app) }, confirmImage, images::generate),
             keepAlive = { target ->
                 // The chat's conversation, so the notification's Hang Up reaches it and stops these requests.

@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Reusable Standard / Flex / Priority service tier card selector. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/service_tier_status"
+        style="@style/Widget.App.Section.Hint"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/card_tier_standard"
+        style="@style/Widget.App.ServiceTier.Card">
+
+        <com.google.android.material.radiobutton.MaterialRadioButton
+            android:id="@+id/radio_tier_standard"
+            style="@style/Widget.App.ServiceTier.Radio" />
+
+        <LinearLayout style="@style/Widget.App.Row.TextColumn">
+
+            <TextView
+                style="@style/Widget.App.Row.Title"
+                android:text="@string/service_tier_standard" />
+
+            <TextView
+                android:id="@+id/price_tier_standard"
+                style="@style/Widget.App.ServiceTier.Price"
+                android:text="@string/service_tier_price_loading" />
+
+            <TextView
+                style="@style/Widget.App.ServiceTier.Desc"
+                android:text="@string/service_tier_standard_desc" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/card_tier_flex"
+        style="@style/Widget.App.ServiceTier.Card">
+
+        <com.google.android.material.radiobutton.MaterialRadioButton
+            android:id="@+id/radio_tier_flex"
+            style="@style/Widget.App.ServiceTier.Radio" />
+
+        <LinearLayout style="@style/Widget.App.Row.TextColumn">
+
+            <TextView
+                style="@style/Widget.App.Row.Title"
+                android:text="@string/service_tier_flex" />
+
+            <TextView
+                android:id="@+id/price_tier_flex"
+                style="@style/Widget.App.ServiceTier.Price"
+                android:text="@string/service_tier_price_loading" />
+
+            <TextView
+                style="@style/Widget.App.ServiceTier.Desc"
+                android:text="@string/service_tier_flex_desc" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/card_tier_priority"
+        style="@style/Widget.App.ServiceTier.Card">
+
+        <com.google.android.material.radiobutton.MaterialRadioButton
+            android:id="@+id/radio_tier_priority"
+            style="@style/Widget.App.ServiceTier.Radio" />
+
+        <LinearLayout style="@style/Widget.App.Row.TextColumn">
+
+            <TextView
+                style="@style/Widget.App.Row.Title"
+                android:text="@string/service_tier_priority" />
+
+            <TextView
+                android:id="@+id/price_tier_priority"
+                style="@style/Widget.App.ServiceTier.Price"
+                android:text="@string/service_tier_price_priority_google" />
+
+            <TextView
+                style="@style/Widget.App.ServiceTier.Desc"
+                android:text="@string/service_tier_priority_desc" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

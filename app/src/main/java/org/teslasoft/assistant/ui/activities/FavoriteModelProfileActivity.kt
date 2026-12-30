@@ -32,6 +32,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.ItemTouchHelper
@@ -42,6 +43,7 @@ import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.snackbar.Snackbar
+import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -56,6 +58,8 @@ import org.teslasoft.assistant.preferences.dto.FavoriteModelObject
 import org.teslasoft.assistant.providers.OnlyProviderAvailabilityClient
 import org.teslasoft.assistant.providers.ProviderAvailabilityStore
 import org.teslasoft.assistant.providers.RecentOnlyProvidersStore
+import org.teslasoft.assistant.providers.ServiceTier
+import org.teslasoft.assistant.providers.ServiceTierProvider
 import org.teslasoft.assistant.reasoning.EndpointReasoningCapability
 import org.teslasoft.assistant.reasoning.ReasoningCapability
 import org.teslasoft.assistant.reasoning.ReasoningEffort
@@ -67,6 +71,7 @@ import org.teslasoft.assistant.ui.reasoning.ReasoningEffortLabels
 import org.teslasoft.assistant.ui.util.DiscardChangesDialog
 import org.teslasoft.assistant.ui.util.SaveIconFlash
 import org.teslasoft.assistant.ui.util.ScreenChrome
+import org.teslasoft.assistant.ui.util.ServiceTierSelectorController
 import org.teslasoft.assistant.ui.widgets.AppDropdown
 import org.teslasoft.assistant.ui.widgets.SamplingParameterControl
 import org.teslasoft.assistant.ui.widgets.SamplingParameterSpec
@@ -114,18 +119,24 @@ class FavoriteModelProfileActivity : FragmentActivity() {
     private var rowAutoSwitch: View? = null
     private var switchAutoSwitch: MaterialSwitch? = null
 
+    private var sectionServiceTier: View? = null
+    private var serviceTierController: ServiceTierSelectorController? = null
+
     private var rowStreaming: View? = null
     private var checkStreaming: MaterialCheckBox? = null
     private var temperatureControl: SamplingParameterControl? = null
     private var topPControl: SamplingParameterControl? = null
     private var frequencyPenaltyControl: SamplingParameterControl? = null
     private var presencePenaltyControl: SamplingParameterControl? = null
+    private var fieldMaxTokens: TextInputEditText? = null
 
     private var modelId: String = ""
     private var endpointId: String = ""
     private var chatId: String = ""
     private var endpoint: ApiEndpointObject = ApiEndpointObject("", "", "")
     private var supportsMultipleProviders: Boolean = false
+    private var supportsServiceTier: Boolean = false
+    private var selectedServiceTier: ServiceTier = ServiceTier.STANDARD
     private var capability: ReasoningCapability = ReasoningCapability.UNKNOWN
 
     private var favorite: FavoriteModelObject = FavoriteModelObject("", "")
@@ -261,11 +272,13 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         outState.putStringArrayList("state_preferred_order", ArrayList(preferredOrder))
         outState.putStringArrayList("state_providers", ArrayList(providers))
         outState.putBoolean("state_auto_switch", autoSwitchProvider)
+        outState.putString("state_service_tier", selectedServiceTier.serialized)
         outState.putBoolean("state_streaming", streaming)
         temperatureControl?.value?.let { outState.putFloat("state_temperature", it) }
         topPControl?.value?.let { outState.putFloat("state_top_p", it) }
         frequencyPenaltyControl?.value?.let { outState.putFloat("state_frequency_penalty", it) }
         presencePenaltyControl?.value?.let { outState.putFloat("state_presence_penalty", it) }
+        fieldMaxTokens?.text?.toString()?.let { outState.putString("state_max_tokens", it) }
         outState.putString("state_initial_non_param_snapshot", initialNonParameterSnapshot)
         outState.putString("state_initial_param_snapshot", initialParameterSnapshot)
         super.onSaveInstanceState(outState)
@@ -297,6 +310,7 @@ class FavoriteModelProfileActivity : FragmentActivity() {
 
         endpoint = ApiEndpointPreferences.getApiEndpointPreferences(this).getApiEndpoint(this, endpointId)
         supportsMultipleProviders = endpoint.isOpenRouterRouting()
+        supportsServiceTier = ServiceTierProvider.supportsServiceTier(endpoint)
 
         val favPrefs = FavoriteModelsPreferences.getPreferences(this, ModelPickerScope.CHAT)
         favorite = favPrefs.getFavorite(modelId, endpointId) ?: FavoriteModelObject(modelId, endpointId)
@@ -310,6 +324,7 @@ class FavoriteModelProfileActivity : FragmentActivity() {
 
         seedThinkingState()
         seedProviderState()
+        seedServiceTierState()
         seedParameterControls(FavoriteModelParameters.startingParameters(this, modelId, endpointId, ModelPickerScope.CHAT))
 
         if (savedInstanceState != null) {
@@ -350,6 +365,11 @@ class FavoriteModelProfileActivity : FragmentActivity() {
                 state.getFloat("state_presence_penalty")
             ) { onEdited() }
         }
+        if (state.containsKey("state_max_tokens")) {
+            bindingControls = true
+            fieldMaxTokens?.setText(state.getString("state_max_tokens").orEmpty())
+            bindingControls = false
+        }
     }
 
     private fun restoreDraftState(state: Bundle) {
@@ -384,6 +404,10 @@ class FavoriteModelProfileActivity : FragmentActivity() {
             bindingControls = false
             renderProviders()
         }
+        if (supportsServiceTier) {
+            selectedServiceTier = ServiceTier.fromSerialized(state.getString("state_service_tier"))
+            serviceTierController?.select(selectedServiceTier)
+        }
         streaming = state.getBoolean("state_streaming", streaming)
         checkStreaming?.isChecked = streaming
         restoreSamplingValues(state)
@@ -413,12 +437,34 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         rowAutoSwitch = findViewById(R.id.row_auto_switch_provider)
         switchAutoSwitch = findViewById(R.id.switch_auto_switch_provider)
 
+        sectionServiceTier = findViewById(R.id.section_service_tier)
+        serviceTierController = sectionServiceTier?.let { section ->
+            ServiceTierSelectorController(section) { tier ->
+                if (tier != selectedServiceTier) {
+                    selectedServiceTier = tier
+                    onEdited()
+                }
+            }
+        }
+
         rowStreaming = findViewById(R.id.row_streaming)
         checkStreaming = findViewById(R.id.check_streaming)
         temperatureControl = findViewById(R.id.temperature_slider)
         topPControl = findViewById(R.id.top_p_slider)
         frequencyPenaltyControl = findViewById(R.id.frequency_penalty_slider)
         presencePenaltyControl = findViewById(R.id.presence_penalty_slider)
+        fieldMaxTokens = findViewById(R.id.field_max_tokens)
+        fieldMaxTokens?.doAfterTextChanged {
+            if (!bindingControls) onEdited()
+        }
+    }
+
+    private fun seedServiceTierState() {
+        sectionServiceTier?.isVisible = supportsServiceTier
+        if (!supportsServiceTier) return
+        selectedServiceTier = ServiceTier.fromSerialized(favorite.serviceTier)
+        serviceTierController?.select(selectedServiceTier)
+        serviceTierController?.loadPricing(lifecycleScope, endpoint, modelId)
     }
 
     /* ------------------------------ Thinking Level ------------------------------ */
@@ -769,6 +815,11 @@ class FavoriteModelProfileActivity : FragmentActivity() {
             SamplingParameterSpec.PRESENCE_PENALTY,
             values.presencePenalty ?: defaults.presencePenalty ?: ApiEndpointObject.DEFAULT_PRESENCE_PENALTY
         ) { onEdited() }
+        bindingControls = true
+        fieldMaxTokens?.setText(
+            (values.maxTokens ?: defaults.maxTokens ?: ApiEndpointObject.DEFAULT_MAX_TOKENS).toString()
+        )
+        bindingControls = false
     }
 
     private fun currentChatPreferencesIfActiveModel(): Preferences? {
@@ -783,11 +834,12 @@ class FavoriteModelProfileActivity : FragmentActivity() {
 
     private fun nonParameterSnapshot(): String =
         "${selectedEffort.serialized}|$routingType|$selectedProvider|$allowFallbacks|" +
-            "${preferredOrder.joinToString(",")}|${providers.joinToString(",")}|${ignoredProviders.joinToString(",")}|$autoSwitchProvider"
+            "${preferredOrder.joinToString(",")}|${providers.joinToString(",")}|${ignoredProviders.joinToString(",")}|$autoSwitchProvider|${selectedServiceTier.serialized}"
 
     private fun parameterSnapshot(): String =
         "$streaming|${temperatureControl?.value}|${topPControl?.value}|" +
-            "${frequencyPenaltyControl?.value}|${presencePenaltyControl?.value}"
+            "${frequencyPenaltyControl?.value}|${presencePenaltyControl?.value}|" +
+            fieldMaxTokens?.text?.toString()?.trim().orEmpty()
 
     internal fun hasUnsavedChanges(): Boolean =
         nonParameterSnapshot() != initialNonParameterSnapshot ||
@@ -829,7 +881,9 @@ class FavoriteModelProfileActivity : FragmentActivity() {
             frequencyPenalty = frequencyPenaltyControl?.value,
             presencePenalty = presencePenaltyControl?.value,
             favoriteProviders = if (supportsMultipleProviders) providers.toList() else emptyList(),
-            autoSwitchProvider = if (supportsMultipleProviders) autoSwitchProvider else favorite.autoSwitchProvider
+            autoSwitchProvider = if (supportsMultipleProviders) autoSwitchProvider else favorite.autoSwitchProvider,
+            maxTokens = fieldMaxTokens?.text?.toString()?.trim()?.toIntOrNull()?.takeIf { it > 0 },
+            serviceTier = if (supportsServiceTier) selectedServiceTier.serialized else favorite.serviceTier
         )
 
         FavoriteModelsPreferences.getPreferences(this, ModelPickerScope.CHAT).saveChatProfile(updated)

@@ -148,7 +148,12 @@ internal object ParallelChatTitles {
         fun entry(record: TurnUsageRecord) = UsageLogEntry(request.requestId, UsageCategory.SUMMARIZING, null,
             started, record, UsageFunction.SUMMARIZING)
         check(UsageLogStore.putRequest(prefs, entry(unknown))) { "title_usage_commit_failed" }
-        val pricing = async { TokenPricingCatalogClient.load(selected, assignment.modelId) }
+        val titleServiceTier = runCatching {
+            request.assignment.parameters[ParallelChatSnapshot.OPTIONS]
+                ?.let { JsonParser.parseString(it).asJsonObject }
+                ?.get("service_tier")?.takeUnless { it.isJsonNull }?.asString
+        }.getOrNull().let { org.teslasoft.assistant.providers.ServiceTier.fromSerialized(it) }
+        val pricing = async { TokenPricingCatalogClient.load(selected, assignment.modelId, titleServiceTier) }
         val response = StringBuilder()
         var succeeded = false
         try {
@@ -163,7 +168,7 @@ internal object ParallelChatTitles {
         } finally {
             withContext(NonCancellable) {
                 val receipt = AuxiliaryUsage.record(request.usage, pricing, succeeded) { reported ->
-                    TokenPricingCatalogClient.load(selected, reported)
+                    TokenPricingCatalogClient.load(selected, reported, titleServiceTier)
                 }
                 if (receipt != null) {
                     val completed = entry(receipt.copy(requestId = request.requestId,

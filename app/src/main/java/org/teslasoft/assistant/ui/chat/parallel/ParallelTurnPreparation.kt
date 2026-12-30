@@ -119,9 +119,15 @@ internal object ParallelTurnPreparation {
                     else -> Unit
                 }
             }
+            val maxOutputTokens = if (FavoriteModelParameters.isEnabled(context)) {
+                settings.maxTokens?.takeIf { it > 0 }
+                    ?: FavoriteModelParameters.effectiveMaxTokens(context, selection.modelId, endpoint.id, endpointPreferences)
+            } else {
+                endpoint.maxTokens
+            }
             val root = JsonObject().apply {
                 addProperty("model", selection.modelId)
-                addProperty("max_tokens", endpoint.maxTokens)
+                addProperty("max_tokens", maxOutputTokens)
                 addProperty("stream", settings.streaming ?: true)
                 if (settings.streaming != false) add("stream_options", JsonObject().apply { addProperty("include_usage", true) })
                 val restricted = selection.modelId.let { it.contains("gpt-5") || it.contains("o1") || it.contains("o3") }
@@ -151,6 +157,11 @@ internal object ParallelTurnPreparation {
                     if (routing.providerJson != null) "provider object attached" else "no provider object (Automatic / no saved routing)"))
             if (routing.block != RoutingBlock.NONE) throw ParallelPreparationRefused(context.getString(R.string.experimental_setup_invalid))
             routing.providerJson?.let { root.add("provider", it) }
+            if (ServiceTierProvider.supportsServiceTier(endpoint)) {
+                ServiceTier.fromSerialized(settings.serviceTier).requestValue()?.let {
+                    root.addProperty("service_tier", it)
+                }
+            }
             val toolScope = ToolCapabilityScope.key(selection.modelId, endpoint.isOpenRouterRouting(), settings.routingType,
                 settings.selectedProvider, settings.allowFallbacks, settings.providerOrder, settings.ignoredProviders)
             if (setup.allowImages && ToolCapabilityStore.get(endpoint.toolCapabilityByModel, toolScope) != ToolCapability.UNSUPPORTED && CreateImageTool.shouldOfferTool(global.getAiCreateImagesEnabled(),
@@ -234,7 +245,7 @@ internal object ParallelTurnPreparation {
             slotInputs += ParallelSlotInput(assignment, prompt, base.attribution +
                 mapOf("responseModel" to selection.modelId) + (indicator?.let { mapOf("reasoningLevel" to it) } ?: emptyMap()))
             val capacity = ModelContextCapacity.decide(endpoint.contextWindowTokens.takeIf { endpoint.contextWindowModelId == selection.modelId },
-                RequestCapacity.approximateInputTokens(measurementPayload(base.payload, selection.modelId, messages, if (replay == null) nativeDocuments else base.payload.nativeDocuments)), base.payload.maximumResponseTokens)
+                RequestCapacity.approximateInputTokens(measurementPayload(base.payload, selection.modelId, messages, if (replay == null) nativeDocuments else base.payload.nativeDocuments)), maxOutputTokens)
             when (capacity) {
                 is ModelContextDecision.Block -> throw ParallelPreparationRefused(context.getString(R.string.parallel_context_block, selection.modelId))
                 is ModelContextDecision.WarnRange, is ModelContextDecision.WarnApproximate -> if (!confirm(context.getString(R.string.parallel_context_warning, selection.modelId))) throw kotlinx.coroutines.CancellationException()

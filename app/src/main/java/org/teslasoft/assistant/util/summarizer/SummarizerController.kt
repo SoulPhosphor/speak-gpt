@@ -2100,8 +2100,15 @@ class SummarizerController(
         onProgress: (suspend (Stage) -> Unit)?,
         retrying: Boolean
     ): String {
-        val text = withSummarizerUsage(prefs, endpoint, model, requestedProvider, function) { attempt ->
-            val client = buildClient(endpoint, providerJson, evidence, attempt, onProgress)
+        val serviceTier = if (org.teslasoft.assistant.providers.ServiceTierProvider.supportsServiceTier(endpoint)) {
+            org.teslasoft.assistant.providers.ServiceTier.fromSerialized(
+                DedicatedModelRouting.SUMMARIZER.effective(appContext, endpoint.id, model)?.serviceTier
+            )
+        } else {
+            org.teslasoft.assistant.providers.ServiceTier.STANDARD
+        }
+        val text = withSummarizerUsage(prefs, endpoint, model, requestedProvider, function, serviceTier) { attempt ->
+            val client = buildClient(endpoint, providerJson, evidence, attempt, onProgress, serviceTier)
             evidence.dispatched = true
             val request = ChatCompletionRequest(
                 model = ModelId(model),
@@ -2147,6 +2154,7 @@ class SummarizerController(
         model: String,
         requestedProvider: String,
         function: UsageFunction,
+        serviceTier: org.teslasoft.assistant.providers.ServiceTier = org.teslasoft.assistant.providers.ServiceTier.STANDARD,
         block: suspend (ProviderUsageAttempt) -> T
     ): T = coroutineScope {
         val attempt = ProviderUsageAttempt(
@@ -2158,7 +2166,7 @@ class SummarizerController(
         // The response observer runs beside the client; wait for it before
         // reading the attempt.
         attempt.beginObservation()
-        val pricing = async(Dispatchers.IO) { TokenPricingCatalogClient.load(endpoint, model) }
+        val pricing = async(Dispatchers.IO) { TokenPricingCatalogClient.load(endpoint, model, serviceTier) }
         var succeeded = false
         try {
             val result = block(attempt)
@@ -2167,7 +2175,7 @@ class SummarizerController(
         } finally {
             withContext(NonCancellable) {
                 val record = AuxiliaryUsage.record(attempt, pricing, succeeded) { reportedModel ->
-                    TokenPricingCatalogClient.load(endpoint, reportedModel)
+                    TokenPricingCatalogClient.load(endpoint, reportedModel, serviceTier)
                 }
                 if (record != null) {
                     withContext(Dispatchers.IO) {
@@ -2200,7 +2208,8 @@ class SummarizerController(
         // Usage capture: the provider's reported counts and charge for this
         // call, read from the same response body.
         usageAttempt: ProviderUsageAttempt? = null,
-        onProgress: (suspend (Stage) -> Unit)? = null
+        onProgress: (suspend (Stage) -> Unit)? = null,
+        serviceTier: org.teslasoft.assistant.providers.ServiceTier = org.teslasoft.assistant.providers.ServiceTier.STANDARD
     ): OpenAI {
         val isBearerAuth = endpoint.authType == ApiEndpointObject.AUTH_BEARER
         val extraHeaders: Map<String, String> = when (endpoint.authType) {
@@ -2261,20 +2270,27 @@ class SummarizerController(
                             }
                         }
                     }
-                    if (endpoint.isOpenRouterRouting() && providerRouting != null) {
+                    val attachRouting = endpoint.isOpenRouterRouting() && providerRouting != null
+                    val attachTier = org.teslasoft.assistant.providers.ServiceTierProvider.supportsServiceTier(endpoint) &&
+                        serviceTier.requestValue() != null
+                    if (attachRouting || attachTier) {
                         // Each fold-in call and size-split retry is built through
-                        // this client, so the selected Summarizer routing object
-                        // is attached to every outgoing request.
+                        // this client, so the selected Summarizer routing or service
+                        // tier is attached to every outgoing request.
                         install(createClientPlugin("SummarizerProviderRouting") {
                             on(Send) { request ->
                                 val content = request.body as? TextContent
                                 if (content?.contentType?.match(ContentType.Application.Json) == true) {
-                                    val augmented = ProviderRoutingSerializer.augmentBody(
-                                        content.text, providerRouting
-                                    )
+                                    var body = content.text
+                                    if (attachRouting) {
+                                        body = ProviderRoutingSerializer.augmentBody(body, providerRouting!!)
+                                    }
+                                    if (attachTier) {
+                                        body = org.teslasoft.assistant.providers.ServiceTierRequestSerializer.augmentChatBody(body, serviceTier)
+                                    }
                                     request.setBody(
                                         TextContent(
-                                            augmented,
+                                            body,
                                             content.contentType ?: ContentType.Application.Json
                                         )
                                     )
