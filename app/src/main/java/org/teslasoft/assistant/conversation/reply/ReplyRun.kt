@@ -730,6 +730,7 @@ internal class ReplyRun(
                         initialSnapshot = initialRoutingSnapshot,
                         initialStickyJson = initialStickyJson,
                         finalAttemptSnapshot = attemptRouting,
+                        finalAttemptContext = attemptContext,
                         completed = completedTurnAttempt
                     )
                 }
@@ -1036,77 +1037,109 @@ internal class ReplyRun(
         initialSnapshot: RoutingRevisionSnapshot,
         initialStickyJson: String,
         finalAttemptSnapshot: RoutingRevisionSnapshot?,
+        finalAttemptContext: GenerationRequestContext?,
         completed: Boolean
     ) {
         val attemptSnapshot = finalAttemptSnapshot ?: return
         kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable + Dispatchers.Main) {
-            if (retired || fence.isStale()) return@withContext
+            if (retired || org.teslasoft.assistant.preferences.backup.portable.PortableRestoreProcessGate.blocksCurrentProcess(app)) {
+                return@withContext
+            }
             val endpoint = state.endpoint?.takeIf { it.isOpenRouterRouting() } ?: return@withContext
             val chatPrefs = state.chatPreferences ?: return@withContext
             val usedModel = host.model.ifBlank { chatPrefs.getModel().orEmpty() }
             if (endpoint.id != initialSnapshot.endpointId || usedModel != initialSnapshot.modelId) {
                 return@withContext
             }
-            if (chatPrefs.getApiEndpointId() != endpoint.id || chatPrefs.getModel() != usedModel) {
-                return@withContext
-            }
-            // Do not overwrite a concurrent user edit to chat routing while the turn was running.
-            if (org.teslasoft.assistant.preferences.ChatModelRouting.storedOverride(chatPrefs) != attemptSnapshot.storedOverride) {
-                return@withContext
-            }
 
-            org.teslasoft.assistant.preferences.ChatModelRouting.restoreOverride(chatPrefs, initialSnapshot.storedOverride)
-            val configured = org.teslasoft.assistant.preferences.ChatModelRouting.configured(
-                app, chatPrefs, endpoint.id, usedModel
-            )
-            val currentSignature = configuredRoutingSignature(
-                endpoint.id, usedModel, configured, initialSnapshot.storedOverride
-            )
-            if (currentSignature != initialSnapshot.configuredSignature) {
-                // User edited this model's routing while the turn was in flight; do not overwrite it with stale sticky state.
-                org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(chatPrefs)
-                return@withContext
-            }
-            val retryEachTurn = configured?.retryPreferredEachTurn == true
             val fellBackToAutomatic =
                 attemptSnapshot.effectiveRouting?.routingType == FavoriteModelObject.ROUTING_AUTOMATIC
-            if (completed) {
-                if (retryEachTurn) {
-                    org.teslasoft.assistant.providers.PreferredStickyProvider.clear(chatPrefs)
+            // Capture the response-reported serving provider BEFORE finalizing reconciliation
+            // (finalizeLifecycleSuccess runs after relayWithProviderAutoSwitch returns).
+            val observedAutomaticProvider = if (completed && !fence.isStale() && fellBackToAutomatic) {
+                lastCompletedObservedProvider
+                    ?: (finalAttemptContext?.usageAttempt ?: state.currentUsageAttempt)
+                        ?.snapshot()?.observedResponseProvider
+            } else {
+                null
+            }
+
+            synchronized(org.teslasoft.assistant.preferences.ChatPreferences.CHAT_LIST_LOCK) {
+                // Re-verify chat lifecycle and revision after any suspension above so a deleted
+                // chat is never recreated and a newer concurrent routing edit is never overwritten.
+                if (retired || org.teslasoft.assistant.preferences.backup.portable.PortableRestoreProcessGate.blocksCurrentProcess(app)) {
+                    return@synchronized
+                }
+                if (attemptSnapshot.storedOverride.isBlank()) return@synchronized
+                if (org.teslasoft.assistant.preferences.ChatModelRouting.storedOverride(chatPrefs) != attemptSnapshot.storedOverride) {
+                    return@synchronized
+                }
+
+                // Message deletion retires the turn fence while keeping the chat alive:
+                // restore the pre-turn routing override cleanly and do not record sticky state.
+                if (fence.isStale()) {
+                    org.teslasoft.assistant.preferences.ChatModelRouting.restoreOverride(chatPrefs, initialSnapshot.storedOverride)
+                    chatPrefs.setPreferredStickyProvider(initialStickyJson)
+                    if (initialStickyJson.isBlank() || fellBackToAutomatic) {
+                        org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(chatPrefs)
+                    }
+                    return@synchronized
+                }
+
+                if (chatPrefs.getApiEndpointId() != endpoint.id || chatPrefs.getModel() != usedModel) {
+                    return@synchronized
+                }
+
+                org.teslasoft.assistant.preferences.ChatModelRouting.restoreOverride(chatPrefs, initialSnapshot.storedOverride)
+                val configured = org.teslasoft.assistant.preferences.ChatModelRouting.configured(
+                    app, chatPrefs, endpoint.id, usedModel
+                )
+                val currentSignature = configuredRoutingSignature(
+                    endpoint.id, usedModel, configured, initialSnapshot.storedOverride
+                )
+                if (currentSignature != initialSnapshot.configuredSignature) {
+                    // User edited this model's routing while the turn was in flight; do not overwrite it with stale sticky state.
                     org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(chatPrefs)
-                } else if (fellBackToAutomatic) {
-                    val observed = lastCompletedObservedProvider
-                    if (!observed.isNullOrBlank()) {
+                    return@synchronized
+                }
+                val retryEachTurn = configured?.retryPreferredEachTurn == true
+                if (completed) {
+                    if (retryEachTurn) {
+                        org.teslasoft.assistant.providers.PreferredStickyProvider.clear(chatPrefs)
+                        org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(chatPrefs)
+                    } else if (fellBackToAutomatic) {
+                        if (!observedAutomaticProvider.isNullOrBlank()) {
+                            val names = org.teslasoft.assistant.providers.RecentOnlyProvidersStore.get(app).exportNames()
+                            org.teslasoft.assistant.providers.PreferredStickyProvider.recordWorkingProvider(
+                                chatPreferences = chatPrefs,
+                                endpointId = endpoint.id,
+                                modelId = usedModel,
+                                routing = configured,
+                                reportedProvider = observedAutomaticProvider,
+                                knownDisplayNames = names
+                            )
+                        } else {
+                            // Keep Automatic fallback active for this chat when no specific serving provider was reported.
+                            org.teslasoft.assistant.preferences.ChatModelRouting.restoreOverride(
+                                chatPrefs, attemptSnapshot.storedOverride
+                            )
+                        }
+                    } else {
                         val names = org.teslasoft.assistant.providers.RecentOnlyProvidersStore.get(app).exportNames()
                         org.teslasoft.assistant.providers.PreferredStickyProvider.recordWorkingProvider(
                             chatPreferences = chatPrefs,
                             endpointId = endpoint.id,
                             modelId = usedModel,
                             routing = configured,
-                            reportedProvider = observed,
+                            reportedProvider = attemptSnapshot.activeSlug,
                             knownDisplayNames = names
-                        )
-                    } else {
-                        // Keep Automatic fallback active for this chat when no specific serving provider was reported.
-                        org.teslasoft.assistant.preferences.ChatModelRouting.restoreOverride(
-                            chatPrefs, attemptSnapshot.storedOverride
                         )
                     }
                 } else {
-                    val names = org.teslasoft.assistant.providers.RecentOnlyProvidersStore.get(app).exportNames()
-                    org.teslasoft.assistant.providers.PreferredStickyProvider.recordWorkingProvider(
-                        chatPreferences = chatPrefs,
-                        endpointId = endpoint.id,
-                        modelId = usedModel,
-                        routing = configured,
-                        reportedProvider = attemptSnapshot.activeSlug,
-                        knownDisplayNames = names
-                    )
-                }
-            } else {
-                chatPrefs.setPreferredStickyProvider(initialStickyJson)
-                if (retryEachTurn || fellBackToAutomatic || initialStickyJson.isBlank()) {
-                    org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(chatPrefs)
+                    chatPrefs.setPreferredStickyProvider(initialStickyJson)
+                    if (retryEachTurn || fellBackToAutomatic || initialStickyJson.isBlank()) {
+                        org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(chatPrefs)
+                    }
                 }
             }
         }

@@ -1894,4 +1894,231 @@ class ModelPickerSettingsAndProfileTest {
             owner.pause().stop().destroy()
         }
     }
+
+    @Test
+    fun automaticFallbackRecordsObservedServingProviderAsSameDayStickyWhenRetryEachTurnOff() {
+        val context = RuntimeEnvironment.getApplication()
+        val endpoint = ApiEndpointObject(
+            label = "My OpenRouter",
+            host = "https://openrouter.ai/api/v1/",
+            apiKey = "",
+            id = "or-ep",
+            identity = ApiEndpointObject.IDENTITY_OPENROUTER
+        )
+        ApiEndpointPreferences.getApiEndpointPreferences(context).setApiEndpointDefinition(endpoint)
+        val chatFavs = FavoriteModelsPreferences.getPreferences(context, ModelPickerScope.CHAT)
+        chatFavs.addFavoriteModel(
+            FavoriteModelObject(
+                modelId = "claude-sonnet",
+                endpointId = "or-ep",
+                routingType = FavoriteModelObject.ROUTING_PREFERRED,
+                allowFallbacks = true,
+                providerOrder = listOf("anthropic"),
+                favoriteProviders = listOf("anthropic"),
+                autoSwitchProvider = true,
+                retryPreferredEachTurn = false
+            )
+        )
+
+        val chatId = "chat-auto-sticky-observed"
+        val chatPrefs = Preferences.getPreferences(context, chatId)
+        chatPrefs.setApiEndpointId("or-ep")
+        chatPrefs.setModel("claude-sonnet")
+
+        val state = org.teslasoft.assistant.conversation.reply.ChatRequestState().apply {
+            this.chatId = chatId
+            this.endpoint = endpoint
+            this.chatPreferences = chatPrefs
+            this.endpointPreferences = ApiEndpointPreferences.getApiEndpointPreferences(context)
+        }
+        val hooks = org.teslasoft.assistant.conversation.reply.ChatRequestHooks(context, state)
+        val fence = org.teslasoft.assistant.ui.chat.ConversationTurnFence()
+        val botRow = hashMapOf<String, Any>("isBot" to true, "message" to "")
+        org.teslasoft.assistant.preferences.MessageIdentity.ensure(listOf(botRow))
+
+        val host = object : org.teslasoft.assistant.conversation.reply.ReplyRunHost {
+            override val model: String = "claude-sonnet"
+            override val storageUnavailable: Boolean = false
+            override fun conversationSnapshot(): List<Map<String, Any>> = listOf(botRow)
+            override fun lastRow(): HashMap<String, Any>? = botRow
+            override fun containsRow(row: Map<String, Any>?): Boolean = row === botRow
+            override fun saveInBackground() {}
+            override fun usageCarrier(): HashMap<String, Any>? = botRow
+            override fun lifecycleTurnId(): String = "turn-auto-sticky-1"
+            override fun replyUpdated(text: String) {}
+            override fun replyFinished() {}
+            override fun saveRow(row: HashMap<String, Any>) {}
+            override fun removeRow(row: HashMap<String, Any>) {}
+            override fun reasoningObserved(
+                observation: org.teslasoft.assistant.conversation.reply.ReasoningObservationContext,
+                learnedCapability: ReasoningCapability?
+            ) {}
+        }
+
+        val run = org.teslasoft.assistant.conversation.reply.ReplyRun(context, state, hooks, fence, host)
+        run.claimRow(org.teslasoft.assistant.preferences.MessageIdentity.idOf(botRow))
+        run.dispatched = true
+
+        val attempts = java.util.concurrent.atomic.AtomicInteger(0)
+        val done = kotlinx.coroutines.CompletableDeferred<String>()
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
+        val flow = run.relayWithProviderAutoSwitch(
+            phase = org.teslasoft.assistant.preferences.ResponseLifecycle.PHASE_PRIMARY,
+            requestedMaxOutput = 512,
+            source = { _ ->
+                kotlinx.coroutines.flow.flow {
+                    if (attempts.incrementAndGet() == 1) {
+                        throw IllegalStateException("HTTP 503 Service Unavailable: provider is currently unavailable")
+                    }
+                    // Simulate OpenRouter reporting the serving provider on the Automatic attempt before finalizeLifecycleSuccess runs.
+                    state.currentUsageAttempt?.noteProvider("novita")
+                    emit("Reply from novita")
+                }
+            },
+            piece = { text: String ->
+                org.teslasoft.assistant.conversation.reply.ReplyPiece(
+                    content = text, contentLength = text.length, finishReason = "stop",
+                    id = "chunk-1", promptTokens = null, completionTokens = null, totalTokens = null
+                )
+            }
+        )
+        scope.launch {
+            try {
+                var last = ""
+                flow.collect { last = it }
+                done.complete(last)
+            } catch (t: Throwable) {
+                done.completeExceptionally(t)
+            }
+        }
+        val deadline = System.currentTimeMillis() + 10_000L
+        while (!done.isCompleted && System.currentTimeMillis() < deadline) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            Thread.sleep(10)
+        }
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+
+        assertTrue(done.isCompleted)
+        // Base routing stays Preferred (no permanent Automatic override), while sticky records "novita" for today.
+        assertEquals("", org.teslasoft.assistant.preferences.ChatModelRouting.storedOverride(chatPrefs))
+        assertEquals("novita", org.teslasoft.assistant.providers.PreferredStickyProvider.read(chatPrefs)?.providerSlug)
+        val sameDay = org.teslasoft.assistant.preferences.ChatModelRouting.effective(
+            context, chatPrefs, "or-ep", "claude-sonnet"
+        )!!
+        assertEquals(FavoriteModelObject.ROUTING_PREFERRED, sameDay.routingType)
+        assertEquals(listOf("novita", "anthropic"), sameDay.providerOrder)
+    }
+
+    @Test
+    fun messageDeletionDuringPreferredRetryRestoresOriginalPreferredRouting() {
+        val context = RuntimeEnvironment.getApplication()
+        val endpoint = ApiEndpointObject(
+            label = "My OpenRouter",
+            host = "https://openrouter.ai/api/v1/",
+            apiKey = "",
+            id = "or-ep",
+            identity = ApiEndpointObject.IDENTITY_OPENROUTER
+        )
+        ApiEndpointPreferences.getApiEndpointPreferences(context).setApiEndpointDefinition(endpoint)
+        val chatFavs = FavoriteModelsPreferences.getPreferences(context, ModelPickerScope.CHAT)
+        chatFavs.addFavoriteModel(
+            FavoriteModelObject(
+                modelId = "claude-sonnet",
+                endpointId = "or-ep",
+                routingType = FavoriteModelObject.ROUTING_PREFERRED,
+                allowFallbacks = true,
+                providerOrder = listOf("anthropic", "together"),
+                favoriteProviders = listOf("anthropic", "together"),
+                autoSwitchProvider = true,
+                retryPreferredEachTurn = true
+            )
+        )
+
+        val chatId = "chat-deletion-cancel-retry"
+        val chatPrefs = Preferences.getPreferences(context, chatId)
+        chatPrefs.setApiEndpointId("or-ep")
+        chatPrefs.setModel("claude-sonnet")
+
+        val state = org.teslasoft.assistant.conversation.reply.ChatRequestState().apply {
+            this.chatId = chatId
+            this.endpoint = endpoint
+            this.chatPreferences = chatPrefs
+            this.endpointPreferences = ApiEndpointPreferences.getApiEndpointPreferences(context)
+        }
+        val hooks = org.teslasoft.assistant.conversation.reply.ChatRequestHooks(context, state)
+        val fence = org.teslasoft.assistant.ui.chat.ConversationTurnFence()
+        val botRow = hashMapOf<String, Any>("isBot" to true, "message" to "")
+        org.teslasoft.assistant.preferences.MessageIdentity.ensure(listOf(botRow))
+
+        val host = object : org.teslasoft.assistant.conversation.reply.ReplyRunHost {
+            override val model: String = "claude-sonnet"
+            override val storageUnavailable: Boolean = false
+            override fun conversationSnapshot(): List<Map<String, Any>> = listOf(botRow)
+            override fun lastRow(): HashMap<String, Any>? = botRow
+            override fun containsRow(row: Map<String, Any>?): Boolean = row === botRow
+            override fun saveInBackground() {}
+            override fun usageCarrier(): HashMap<String, Any>? = botRow
+            override fun lifecycleTurnId(): String = "turn-del-1"
+            override fun replyUpdated(text: String) {}
+            override fun replyFinished() {}
+            override fun saveRow(row: HashMap<String, Any>) {}
+            override fun removeRow(row: HashMap<String, Any>) {}
+            override fun reasoningObserved(
+                observation: org.teslasoft.assistant.conversation.reply.ReasoningObservationContext,
+                learnedCapability: ReasoningCapability?
+            ) {}
+        }
+
+        val run = org.teslasoft.assistant.conversation.reply.ReplyRun(context, state, hooks, fence, host)
+        run.claimRow(org.teslasoft.assistant.preferences.MessageIdentity.idOf(botRow))
+        run.dispatched = true
+
+        val attempts = java.util.concurrent.atomic.AtomicInteger(0)
+        val cancelled = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
+        val flow = run.relayWithProviderAutoSwitch(
+            phase = org.teslasoft.assistant.preferences.ResponseLifecycle.PHASE_PRIMARY,
+            requestedMaxOutput = 512,
+            source = { _ ->
+                kotlinx.coroutines.flow.flow {
+                    if (attempts.incrementAndGet() == 1) {
+                        throw IllegalStateException("HTTP 503 Service Unavailable: provider is currently unavailable")
+                    }
+                    // Simulate ChatSession.retireRunningWorkForDeletion() retiring the fence and cancelling retry B.
+                    fence.retire()
+                    throw kotlinx.coroutines.CancellationException("Message deleted")
+                }
+            },
+            piece = { text: String ->
+                org.teslasoft.assistant.conversation.reply.ReplyPiece(
+                    content = text, contentLength = text.length, finishReason = "stop",
+                    id = "chunk-1", promptTokens = null, completionTokens = null, totalTokens = null
+                )
+            }
+        )
+        scope.launch {
+            try {
+                flow.collect { }
+            } catch (_: Throwable) {
+                // Expected cancellation
+            } finally {
+                cancelled.complete(Unit)
+            }
+        }
+        val deadline = System.currentTimeMillis() + 10_000L
+        while (!cancelled.isCompleted && System.currentTimeMillis() < deadline) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            Thread.sleep(10)
+        }
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+
+        assertTrue(cancelled.isCompleted)
+        // Temporary Preferred ["together"] override must be restored so next turn starts back on ["anthropic", "together"].
+        assertEquals("", org.teslasoft.assistant.preferences.ChatModelRouting.storedOverride(chatPrefs))
+        val restored = org.teslasoft.assistant.preferences.ChatModelRouting.effective(
+            context, chatPrefs, "or-ep", "claude-sonnet"
+        )!!
+        assertEquals(FavoriteModelObject.ROUTING_PREFERRED, restored.routingType)
+        assertEquals(listOf("anthropic", "together"), restored.providerOrder)
+    }
 }
