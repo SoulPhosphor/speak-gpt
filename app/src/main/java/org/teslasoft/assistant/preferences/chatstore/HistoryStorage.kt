@@ -108,6 +108,7 @@ internal object HistoryStorage {
         fun empty(state: ReadState) = ChatPreferences.ChatHistoryResult(state, arrayListOf())
         return try {
             ChatSources.withInstalled(context) { store ->
+                Lab.mark("state")
                 var row = store.historyState(id) ?: return@withInstalled empty(ReadState.MISSING)
                 if (!row.readable) {
                     val state = importRecovered(context, store, checkNotNull(store.getChat(id)))
@@ -121,6 +122,7 @@ internal object HistoryStorage {
                     check(row.readable)
                 }
                 val messages = arrayListOf<HashMap<String, Any>>()
+                Lab.mark("rows")
                 val any = store.visitPayloads(id) { payload ->
                     // Legacy lists can contain explicit null elements. Skip only
                     // those, never an empty, damaged or multi-value payload.
@@ -133,6 +135,7 @@ internal object HistoryStorage {
                     }
                     check(reader.peek() == JsonToken.END_DOCUMENT)
                 }
+                Lab.mark("decoded")
                 if (store.revision(id) != row.revision) return@withInstalled empty(ReadState.FAILED)
                 val state = when {
                     any -> ReadState.OK
