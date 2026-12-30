@@ -18,7 +18,7 @@
 -->
 <!-- Thin subtle border for the BOTTOM tile of the Quick Settings container
      block (owner ruling, July 21 2026). Foreground overlay so the fill is
-     untouched: transparent fill + 1dp stroke, corners matching btn_accent_bottom
+     untouched: transparent fill + 1dp stroke, rounded corners
      (4dp top, 24dp bottom). See border_quick_tile_top for the shared rationale. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">

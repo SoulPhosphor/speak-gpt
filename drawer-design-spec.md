@@ -2,7 +2,7 @@
 
 **Status:** Owner-approved drawer/navigation/Search design, updated August 30, 2026.
 
-**Authority:** This file is the current product/UI authority for the drawer, folder organization, new-chat Chat/Playground mode selector, full-text Search, and related chat-list interactions. It supersedes conflicting drawer-specific details in `ui-redesign-plan.md` Section 5 and its Phase 3 summary, including the older no-header drawer, inline drawer search, hamburger control, last-chat startup, partial-width drawer assumptions, fixed-bottom Playground row, the earlier three-row New Chat/Search top block, and the legacy title-only arbitrary-substring Search behavior.
+**Authority:** This file is the current product/UI authority for the drawer, folder organization, new chat behavior, full-text Search, and related chat-list interactions. It supersedes conflicting drawer-specific details in `ui-redesign-plan.md` Section 5 and its Phase 3 summary, including the older no-header drawer, inline drawer search, hamburger control, last-chat startup, partial-width drawer assumptions, the earlier three-row New Chat/Search top block, and the legacy title-only arbitrary-substring Search behavior.
 
 The general repository safety, theme, voice, lifecycle, accessibility, and shared-style rules in `ui-redesign-plan.md`, `ui-style-guide.md`, `ui-style-adoption.md`, `image-gallery-spec.md`, and `CLAUDE.md` still apply. When this specification and `image-gallery-spec.md` overlap on image-safe chat/folder deletion, the image-safety rules remain binding.
 
@@ -20,7 +20,7 @@ Unless the owner explicitly specifies otherwise, icons referenced by this drawer
 - **Do not add an edge-swipe or drag gesture to open the drawer.** Navigation between Chat and the drawer is intentionally controlled by the two double-chevron buttons plus normal system Back behavior.
 - Returning from the drawer must preserve whichever chat state the user had before opening it: an existing saved chat if one was open, or the current blank/empty chat if that was open. Closing the drawer must not create, replace, or switch chats.
 - System Back while the drawer is open closes the drawer first and returns to the underlying chat state.
-- Opening or closing the drawer must not disturb mic state, voice/hands-free state, streaming state, draft text, keyboard/IME state, pending attachments, Includes, selected model/provider, Chat/Playground mode, or per-chat preferences.
+- Opening or closing the drawer must not disturb mic state, voice/hands-free state, streaming state, draft text, keyboard/IME state, pending attachments, Includes, selected model/provider, experimental setup, or per-chat preferences.
 
 ---
 
@@ -157,70 +157,14 @@ long-press Add Folder action.
 **New Chat** performs the behavior previously specified for the top-row New
 Chat button, unchanged apart from its position.
 
-### 2.6 Playground Is Removed From The Drawer
-
-**Do not show Playground as a drawer row.**
-
-Playground access moves to the new-chat mode selector in Section 3. Removing the drawer row does not authorize unrelated changes to Playground behavior.
-
 ---
 
-## 3. New Chat Chat / Playground Mode Selector
+## 3. New Chats and Experimental Mode
 
-Playground becomes a **new-conversation mode choice** rather than a permanent drawer destination.
-
-### 3.1 Where It Appears
-
-On a genuinely blank/new chat, place a large centered segmented selector **beneath the chat header and above the conversation content**.
-
-Visible labels, exact order:
-
-1. **Chat**
-2. **Playground**
-
-**Chat is always the default** for a newly created blank conversation, including ordinary app startup into a blank chat.
-
-The selector appears only before that conversation's first user message has been successfully committed/sent.
-
-- Opening an existing saved chat does not show it.
-- Once the first user message is successfully committed/sent, remove the selector from that conversation's UI.
-- If the first send fails before the message becomes a committed chat turn, the selector remains available.
-- Once a conversation has started, its chosen mode is durable and reopening the chat must not ask again.
-
-### 3.2 Visual Treatment
-
-The selector is a **large outer pill** containing both labels.
-
-- The selected mode sits inside a second, brighter **oblong/capsule** nested inside the outer pill.
-- The selected capsule visibly reads as the active choice through the shared selected/accent theme roles.
-- When the user switches modes, the selected capsule **slides** to the other label.
-- Because `Chat` and `Playground` have different word lengths, the selected capsule may expand/contract smoothly to fit the selected word rather than using two awkwardly oversized equal visual blocks.
-- The animation must be cosmetic and must not delay mode selection or interfere with accessibility.
-- Do not hard-code colors. The outer pill, selected capsule, selected/unselected text, corner radius, spacing, and animation-related dimensions must be centralized through shared styles/theme resources where practical.
-- Expose the control accessibly as two mutually exclusive choices with a clear selected state. Do not rely solely on color/position to communicate selection.
-
-If no reusable segmented/pill selector style exists when implementation begins, add a named shared style/pattern and document it in `ui-style-guide.md` rather than styling this locally in `ChatActivity`.
-
-### 3.3 Switching Before First Send
-
-Switching **Chat <-> Playground** while the conversation is still blank changes only the intended mode.
-
-It must **not** discard or reset:
-
-- typed draft text;
-- pending attachments;
-- persistent Includes;
-- selected model/provider;
-- current composer expansion state;
-- other unrelated new-chat settings/state.
-
-The mode selection itself must survive normal configuration/activity recreation while the blank chat is still being composed.
-
-### 3.4 Playground Semantics
-
-Selecting **Playground** uses the app's existing Playground behavior/semantics as they exist when implementation begins. The drawer redesign changes how the user enters that mode; it is not authorization to invent new Playground features or silently change provider/request semantics.
-
-The implementation plan should map the current Playground pathway into this new pre-send mode selection with the smallest safe architectural change.
+A new conversation opens in the standard chat screen with experimental mode off.
+Use the existing per-chat setup for Single Response, Parallel Responses and
+Last Message Only. Keep this setup available after the first send. The drawer
+and blank chat header have no separate mode selector.
 
 ---
 
@@ -692,7 +636,7 @@ Future storage paging is allowed only if global semantics stay correct. No visib
 
 ## 8. App Launch Behavior
 
-Ordinary app launch immediately presents a **blank chat using the current blank-chat presentation**, enhanced by the Section 3 Chat/Playground selector.
+Ordinary app launch immediately presents a **blank chat using the current blank-chat presentation**.
 
 - Default mode is **Chat**.
 - Do not reopen the previously viewed conversation on startup.
@@ -711,7 +655,7 @@ This drawer spec changes only the gallery's navigation placement:
 - Image Gallery is a scrollable-middle top-level row;
 - it appears above Folders;
 - it uses `ic_image`;
-- it is no longer grouped with Playground/Settings at the fixed bottom.
+- it is no longer grouped with Settings at the fixed bottom.
 
 Folder deletion must obey all image-safety rules described in Section 4.8 and `image-gallery-spec.md`.
 
@@ -719,7 +663,6 @@ Folder deletion must obey all image-safety rules described in Section 4.8 and `i
 
 ## 10. Lower Navigation And Parked Decisions
 
-- **Playground:** no permanent drawer destination. It is selected for a blank new conversation through the Section 3 Chat/Playground segmented selector. Preserve existing Playground semantics unless separately approved.
 - **Settings:** fixed bottom and always drawer-accessible. Future Settings transition/animation changes remain parked unless separately approved.
 - **Companions / Characters:** no permanent drawer destination. Existing approved access paths remain.
 - **Projects:** there is still no Projects behavior. Folders are deliberately not Projects and must not acquire memory/context isolation by implication.
@@ -768,7 +711,7 @@ Recommended dependency order for the implementation plan to evaluate:
 3. Folders accordion, folder rows, persistence, pin/sort behavior;
 4. chat Move to Folder + folder Add/Rename/Delete management and shared deletion coordinator integration;
 5. New Chat/Search compact fixed-top row;
-6. Chat/Playground pre-send mode selector and durable mode locking after first send;
+6. preserve per-chat experimental setup when switching conversations,
 7. Search/all-chat hierarchy integration and performance hardening;
 8. startup into blank Chat-mode conversation;
 9. retire old navigation only after all approved destinations remain reachable;
@@ -785,7 +728,7 @@ This is guidance for planning, not permission to skip a fresh inspection of curr
 - Drawer work must not add competing IME/inset listeners to ChatActivity.
 - Drawer must handle status/system-bar insets correctly while still meeting the approved 100% visual width requirement.
 - The removed `btn_debug_log` top-bar shortcut must not be restored. Logs remains available through the current chat overflow menu.
-- Drawer, folders, mode selector, dialogs, Search, and selection visuals must use theme/style attributes and preserve the future custom-theme architecture.
+- Drawer, folders, dialogs, Search, and selection visuals must use theme/style attributes and preserve the future custom-theme architecture.
 - Search/new drawer UI uses Title Caps for visible control/action labels and accessibility names according to `ui-style-guide.md`.
 - Folder organization must never alter memory, lorebook, Summarizer, Compact, Includes, attachment, model/provider, image-generation, or token-accounting behavior merely because a chat moved.
 
@@ -799,11 +742,11 @@ At minimum verify:
 2. Soul Phosphor + return chevron and the New Chat/Search row remain fixed while the middle scrolls.
 3. New Chat is a wide button using the Google Contract icon; Search is an adjacent icon-only magnifying-glass button with accessibility name Search.
 4. Scrollable middle begins with Image Gallery, then Folders, then Pinned Chats/unfiled chat content.
-5. Settings remains fixed bottom and Playground is absent from the drawer.
-6. A blank/new chat defaults to Chat and shows the centered Chat/Playground segmented pill beneath the header.
-7. The selected Chat/Playground capsule visibly slides and resizes appropriately without hard-coded palette values.
-8. Switching modes before first send preserves draft, attachments, Includes, model/provider, and unrelated composer state.
-9. First successfully committed user message hides the selector and durably fixes that conversation's chosen mode; failed pre-commit send does not hide it.
+5. Settings remains fixed at the bottom.
+6. A blank chat opens with experimental mode off.
+7. The blank chat header has no separate mode selector.
+8. Opening and closing the drawer preserves draft, attachments, Includes, model/provider and composer state.
+9. The first send preserves the selected experimental setup. That setup stays editable.
 10. Folders is an accordion: short press expands/collapses, right chevron becomes a downward V-shaped chevron, and state persists.
 11. Long press Folders opens the shared compact popup with Add Folder.
 12. Add Folder uses `Add Folder` / `Folder Name` / `Cancel` / `Okay` through the shared name-entry dialog style.
@@ -832,7 +775,7 @@ At minimum verify:
 35. Existing chats migrate as unfiled with no guessed folder membership.
 36. Folder rename/move/pin does not change chat last-used timestamps, transcript data, memory, Summarizer/Compact state, Includes, or provider settings.
 37. Ordinary app launch opens a blank Chat-mode conversation rather than the last viewed chat.
-38. Opening/closing drawer preserves voice/hands-free, streaming, draft, keyboard/IME, pending attachments, Includes, selected model/provider, and blank-chat mode state.
+38. Opening/closing drawer preserves voice/hands-free, streaming, draft, keyboard/IME, pending attachments, Includes, selected model/provider, and per-chat experimental setup.
 39. Search opens with the field focused, runs while typing, and keeps Whole Words and Match Case directly on the same screen with both Off by default.
 40. The four `search` truth-table combinations in Section 5.3 pass, including Unicode-aware word-boundary coverage and safe punctuation/query escaping.
 41. Title matches and individual message matches are ranked deterministically; message results show highlighted matching context and navigate to the verified message rather than merely opening the chat at an arbitrary location.

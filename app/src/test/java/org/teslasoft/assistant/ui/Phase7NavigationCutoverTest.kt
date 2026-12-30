@@ -23,6 +23,14 @@ class Phase7NavigationCutoverTest {
         assertFalse(launcher.contains("BottomNavigationView"))
     }
 
+    @Test fun chatOpensWithoutARetiredPanelOrSeparateSender() {
+        val chat = source("java/org/teslasoft/assistant/ui/activities/ChatActivity.kt")
+        val layout = source("res/layout/activity_chat.xml")
+        assertFalse(chat.contains("PlaygroundFragment"))
+        assertFalse(chat.contains("PlaygroundRunner"))
+        assertFalse(layout.contains("playground_panel"))
+    }
+
     @Test fun conversationNavigationReplacesTheTaskInsteadOfStackingOldSurfaces() {
         val chat = source("java/org/teslasoft/assistant/ui/activities/ChatActivity.kt")
         val drawer = source("java/org/teslasoft/assistant/ui/drawer/ChatDrawerController.kt")

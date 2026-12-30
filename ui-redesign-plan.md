@@ -39,9 +39,7 @@ the management screen, custom-theme storage, or a new palette catalog.
 > has no separate header/name area. Its first item is **New Chat**. The former
 > chat top-bar `btn_debug_log` shortcut has been removed and must **not** be
 > preserved or restored; Logs is reached through the current chat overflow
-> menu. The drawer's **Playground** item only links to the current Playground
-> destination; drawer work must not rehost, refactor, or otherwise change the
-> Playground implementation. Chat rows use a new drawer presentation rather
+> menu. Chat rows use a new drawer presentation rather
 > than copying the old chat-list appearance. **Show Companion Images in Chat
 > List** is a temporary Chat Settings toggle and defaults Off. App launch goes
 > directly to a blank chat using the current blank-chat presentation rather
@@ -100,7 +98,7 @@ These were decided explicitly by the owner. Do not re-litigate them.
 | Decision | Choice |
 |---|---|
 | UI technology | **Stay on classic Views/XML + Material 3 (MDC-Android).** No Jetpack Compose, not even for new screens. |
-| Navigation | **Left slide-out drawer** containing the chat list (New Chat, search) plus quick navigation (Characters hub, Playground, Settings). The chat screen becomes the effective home screen, like the ChatGPT/Claude apps. App launch opens a blank chat rather than reopening the last conversation. No right-side panel. |
+| Navigation | **Left slide-out drawer** containing the chat list (New Chat, search) plus quick navigation (Characters hub, Settings). The chat screen becomes the effective home screen, like the ChatGPT/Claude apps. App launch opens a blank chat rather than reopening the last conversation. No right-side panel. |
 | Theming | **Complete appearance palettes**, starting from one shared static dark base. No automatic system-mode, wallpaper, or legacy AMOLED override. New management UI and optional custom themes are separate future work. |
 | Style target | Clean, elegant, modern Material 3 — rounded surfaces, proper spacing, M3 type scale. |
 
@@ -342,8 +340,6 @@ and large-font checks must cover wrapping, clipping and reachable actions.
      row styling wholesale.
 4. **Divider**, then static nav rows: **Characters** (→ `CharactersActivity`
    hub: personas / activation prompts / system message / lorebooks),
-   **Playground** (→ link to the current Playground destination only; do not
-   rehost, refactor, or otherwise change Playground as part of drawer work),
    **Settings** (→ `SettingsActivity`).
 
 Implement as a `DrawerLayout` whose drawer pane is a **custom layout**
@@ -353,8 +349,7 @@ fight the framework.
 
 ### 5.2 Where the drawer lives, and the migration path
 
-Today: `MainActivity` (bottom tabs: Chats / Playground) → tap a chat →
-`ChatActivity`. The target: **opening the app immediately presents a blank
+The target in `ChatActivity` is that **opening the app immediately presents a blank
 chat using the same blank-chat presentation the app has now**, with the drawer
 available on the left. Do not reopen the previously viewed conversation on
 startup. Get there in three separately-shippable steps:
@@ -372,10 +367,9 @@ startup. Get there in three separately-shippable steps:
   root, its upper-left navigation control opens the drawer instead of
   finishing the activity.
 - **Step C — retire the bottom tab bar.** Once the drawer covers everything
-  (chats, Playground, settings), remove `BottomNavigationView` from
+  (chats and settings), remove `BottomNavigationView` from
   `MainActivity` and slim it down to a router + any still-required startup
-  host behavior. (The dead Tips/Tools fragments were already removed with
-  owner approval, July 2026 — only Chats and Playground remain to rehome.)
+  host behavior.
 
 Ship A, then B, then C — never as one PR.
 
@@ -610,8 +604,7 @@ flag being toggled.
   (**launch into a blank chat**), then Step C (retire bottom nav) — three PRs.
   Drawer starts directly with **New Chat**; there is no separate header/name
   area. Chat rows follow the Section 5.1 text-only / optional companion-image
-  design. Playground is linked as its current destination without rehosting
-  or refactoring it.
+  design.
 - **Phase 4 — Chat restyle**: input pill, bubbles, top bar. Single UI now —
   no `AssistantFragment` to mirror. The former `btn_debug_log` top-bar
   shortcut is removed and must not be restored; Logs is accessed through the
