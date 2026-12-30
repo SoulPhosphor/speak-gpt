@@ -23,6 +23,7 @@ import com.google.gson.Gson
 import net.zetetic.database.DatabaseErrorHandler
 import net.zetetic.database.sqlcipher.SQLiteDatabase
 import net.zetetic.database.sqlcipher.SQLiteOpenHelper
+import java.io.Reader
 import java.io.StringReader
 import java.util.UUID
 import org.teslasoft.assistant.preferences.memory.context.ContextAssistance
@@ -225,6 +226,15 @@ class ChatStore private constructor(
     fun generation(): Long =
         getMeta(META_REVISION_COUNTER)?.toLongOrNull() ?: error("revision counter missing")
 
+    internal class HistoryState(val readable: Boolean, val revision: Long, val historySaved: Boolean)
+
+    /** A history read needs neither the drawer entry nor the serialized preference map. */
+    internal fun historyState(chatId: String): HistoryState? = readableDatabase.rawQuery(
+        "SELECT readable, revision, history_saved FROM chats WHERE chat_id = ?", arrayOf(chatId)
+    ).use { c ->
+        if (c.moveToFirst()) HistoryState(c.getInt(0) != 0, c.getLong(1), c.getInt(2) != 0) else null
+    }
+
     fun getChat(chatId: String): StoredChat? =
         readableDatabase.rawQuery(
             "SELECT $CHAT_COLUMNS FROM chats WHERE chat_id = ?", arrayOf(chatId)
@@ -235,6 +245,15 @@ class ChatStore private constructor(
     internal fun unreadableRows(): List<StoredChat> = readableDatabase.rawQuery(
         "SELECT $CHAT_COLUMNS FROM chats WHERE readable = 0 AND list_order != -1", null
     ).use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.toChat()) } }
+
+    /** Navigation and document ownership need only the list, never chat settings. */
+    internal fun visitListRows(action: (String, String) -> Unit) {
+        readableDatabase.rawQuery(
+            "SELECT chat_id, list_row_json FROM chats WHERE list_order != -1 ORDER BY list_order, chat_id", null
+        ).use { c ->
+            while (c.moveToNext()) action(c.getString(0), c.getString(1))
+        }
+    }
 
     fun listChats(): List<StoredChat> =
         readableDatabase.rawQuery(
@@ -435,16 +454,19 @@ class ChatStore private constructor(
         val messageId: String?,
         val isBot: Boolean,
         private val rowId: Long,
-        private val split: Boolean
+        private val split: Boolean,
+        private val inlinePayload: String? = null
     ) {
         /** The whole payload as one string. */
         fun payloadJson(): String {
+            inlinePayload?.let { return it }
             val db = readableDatabase
             return if (split) readParts(db, rowId) else readInline(db, rowId)
         }
 
         /** Write the payload to [out], holding at most one part in memory. */
         fun copyPayloadTo(out: Appendable) {
+            inlinePayload?.let { out.append(it); return }
             val db = readableDatabase
             if (!split) {
                 out.append(readInline(db, rowId))
@@ -490,14 +512,24 @@ class ChatStore private constructor(
      * lookup within the chat, so verification never walks earlier messages. */
     internal fun insertStreamed(chatId: String, position: Long, message: ChatSource.Message) {
         val db = writableDatabase
+        insertPayload(db, chatId, position, message)
+        bumpRevision(db, chatId)
+    }
+
+    private fun insertPayload(db: SQLiteDatabase, chatId: String, position: Long, message: ChatSource.Message) {
         check(db.inTransaction())
-        val id = db.insertOrThrow("messages", null, ContentValues().apply {
+        // Most messages fit inline. Insert those once with the final payload.
+        // For split messages create the parent just before the first part.
+        fun insert(payload: String?) = db.insertOrThrow("messages", null, ContentValues().apply {
             put("chat_id", chatId)
             put("seq", position)
             put("message_id", message.messageId)
             put("is_bot", if (message.isBot) 1 else 0)
+            put("payload_json", payload)
         })
+        var parent: Long? = null
         fun save(index: Int, text: String, include: Boolean) {
+            val id = parent ?: insert(null).also { parent = it }
             db.insertOrThrow(if (include) "include_text_parts" else "message_parts", null, ContentValues().apply {
                 put("message_row", id)
                 put("part_index", index)
@@ -507,8 +539,7 @@ class ChatStore private constructor(
         }
         val sink = MessagePieces({ n, text -> save(n, text, false) }, { n, text -> save(n, text, true) })
         message.copyPayloadTo(sink)
-        sink.finish()?.let { db.execSQL("UPDATE messages SET payload_json = ? WHERE row_id = ?", arrayOf<Any>(it, id)) }
-        bumpRevision(db, chatId)
+        sink.finish()?.let { insert(it) }
     }
 
     internal fun compareStreamed(chatId: String, position: Long, message: ChatSource.Message) {
@@ -575,6 +606,74 @@ class ChatStore private constructor(
             }
             afterSeq = page.last().seq
         }
+    }
+
+    /**
+     * Reconcile a complete snapshot under the caller's transaction. Compare by
+     * position AND content, never just by ID or text. Keep the original row
+     * and all its parts when unchanged. Close the cursor before any mutation.
+     * The caller has already updated the chat metadata and its revision.
+     */
+    internal fun syncHistory(chatId: String, size: Int,
+                             matches: (Int, String?, Boolean, Reader) -> Boolean,
+                             message: (Int) -> ChatSource.Message) {
+        val db = writableDatabase
+        check(db.inTransaction())
+        val existing = BooleanArray(size)
+        val unchanged = BooleanArray(size)
+        db.rawQuery("SELECT $MESSAGE_COLUMNS FROM messages WHERE chat_id = ? AND seq < ? ORDER BY seq",
+            arrayOf(chatId, size.toString())).use { cursor ->
+            while (cursor.moveToNext()) {
+                check(cursor.getLong(1) >= 0)
+                val position = cursor.getInt(1)
+                existing[position] = true
+                val reader = payloadReader(db, cursor, 4)
+                unchanged[position] = matches(position, cursor.getString(2), cursor.getInt(3) != 0, reader)
+            }
+        }
+        db.delete("messages", "chat_id = ? AND seq >= ?", arrayOf(chatId, size.toString()))
+        for (index in unchanged.indices) {
+            if (unchanged[index]) continue
+            if (existing[index]) db.delete("messages", "chat_id = ? AND seq = ?", arrayOf(chatId, index.toString()))
+            insertPayload(db, chatId, index.toLong(), message(index))
+        }
+        // An explicitly saved empty history must still supersede MISSING.
+        db.execSQL("UPDATE chats SET history_saved = 1 WHERE chat_id = ? AND history_saved = 0", arrayOf<Any>(chatId))
+    }
+
+    private fun payloadReader(db: SQLiteDatabase, cursor: Cursor, column: Int): Reader =
+        if (cursor.isNull(column)) PieceReader(pieces(db, cursor.getLong(0)))
+        else StringReader(cursor.getString(column))
+
+    /** Exports consume every payload. Carry inline text with its metadata in
+     * one ordered query instead of looking up every row again under the lock.
+     * Split records still stream, and no reference holds the cursor. */
+    internal fun visitExport(chatId: String, action: (MessageRef) -> Boolean) {
+        readableDatabase.rawQuery(
+            "SELECT $MESSAGE_COLUMNS FROM messages WHERE chat_id = ? ORDER BY seq", arrayOf(chatId)
+        ).use { c ->
+            while (c.moveToNext()) {
+                val split = c.isNull(4)
+                val ref = MessageRef(c.getLong(1), if (c.isNull(2)) null else c.getString(2),
+                    c.getInt(3) != 0, c.getLong(0), split, if (split) null else c.getString(4))
+                if (!action(ref)) return
+            }
+        }
+    }
+
+    /** Consume each payload inside the callback. Inline messages need no
+     * further query. Decode split messages directly from the ordered parts. */
+    internal fun visitPayloads(chatId: String, action: (Reader) -> Unit): Boolean {
+        val db = readableDatabase
+        var any = false
+        db.rawQuery("SELECT row_id, payload_json FROM messages WHERE chat_id = ? ORDER BY seq",
+            arrayOf(chatId)).use { cursor ->
+            while (cursor.moveToNext()) {
+                any = true
+                action(payloadReader(db, cursor, 1))
+            }
+        }
+        return any
     }
 
     /* ------------------------------ messages: writes ------------------------------ */

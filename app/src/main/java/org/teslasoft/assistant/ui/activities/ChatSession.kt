@@ -4484,9 +4484,14 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
     }
     internal fun loadPendingIncludes() {
         val loaded = ChatInclude.listFromJson(preferences?.getPendingIncludes())
-        val sentIds = messages
-            .flatMap(::includesOf)
-            .mapTo(HashSet()) { it.id }
+        // With no pending draft there are no IDs to reconcile. Avoid parsing
+        // every attachment a second time while binding the screen.
+        if (loaded.isEmpty()) {
+            pendingIncludes = arrayListOf()
+            return
+        }
+        val sentIds = HashSet<String>()
+        for (message in messages) for (item in includesOf(message)) sentIds.add(item.id)
         pendingIncludes = ArrayList(
             loaded.filter { it.form != IncludeForm.ARTIFACT && it.id !in sentIds }
         )

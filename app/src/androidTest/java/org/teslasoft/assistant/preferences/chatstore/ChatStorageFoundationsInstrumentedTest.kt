@@ -24,6 +24,7 @@ import org.teslasoft.assistant.preferences.backup.readable.ReadableDataBackup
 import org.teslasoft.assistant.preferences.memory.MemoryExporter
 import android.content.SharedPreferences
 import org.teslasoft.assistant.preferences.backup.ChatMigration
+import org.teslasoft.assistant.preferences.backup.verifyExportDuringWrite
 import org.teslasoft.assistant.preferences.backup.BackupType
 import org.teslasoft.assistant.preferences.backup.DirectDatabaseRestoreCoordinator
 import org.teslasoft.assistant.preferences.backup.DirectDatabaseRestoreJournal
@@ -97,6 +98,7 @@ class ChatStorageFoundationsInstrumentedTest {
         } finally {
             ChatMigrationStartup.finish()
             DirectDatabaseRestoreJournal.root(context, BackupType.CHATS).deleteRecursively()
+            ChatSources.invalidateInstalled()
             context.deleteDatabase(ChatStore.DATABASE_NAME)
             DatabaseKeys.clearExisting(context, DatabaseKeys.KEY_CHATS)
             ChatStorageAuthority.clearForTest(context)
@@ -182,6 +184,39 @@ class ChatStorageFoundationsInstrumentedTest {
         assertTrue(ChatStorageAuthority.legacy(context))
         assertEquals(42L, history.getLong("content_modified_at", 0L))
         assertEquals(1, ChatMigration(context).run().copied)
+    }
+
+    @Test
+    fun migratedNullBetweenMessagesDoesNotHideTheConversation() = disposableMigration {
+        val history = """[{"message":"first","isBot":false},null,{"message":"last","isBot":true}]"""
+        check(SecurePrefs.get(context, "chat_fa1").edit().putString("chat", history).commit())
+        ChatMigration(context).run()
+        fun read() = HistoryStorage.read(context, "fa1", DamagedChatOperation.OPENING_A_CHAT)
+        val result = read()
+        assertEquals(ReadState.OK, result.state)
+        assertEquals(listOf("first", "last"), result.messages.map { it["message"] })
+        ChatSources.withInstalled(context) { store ->
+            assertEquals(3, store.messageCount("fa1"))
+            assertEquals("null", store.messageAt("fa1", 1)?.payloadJson)
+            store.writableDatabase.execSQL(
+                "UPDATE messages SET payload_json = 'null {}' WHERE chat_id = 'fa1' AND seq = 1")
+        }
+        assertEquals(ReadState.FAILED, read().state)
+    }
+
+    @Test
+    fun exportKeepsOneVersionWhileARealSaveWaits() = disposableMigration {
+        val cases = listOf("fa1" to 41, "fa2" to 4001)
+        for ((chat, count) in cases) {
+            val rows = (1..count).joinToString(prefix = "[", postfix = "]") { n ->
+                """{"message":"row $n 🌙","isBot":${n % 2 == 0},"message_id":"${java.util.UUID(count.toLong(), n.toLong())}","messageNumber":$n}"""
+            }
+            check(SecurePrefs.get(context, "chat_$chat").edit().putString("chat", rows).commit())
+        }
+        ChatMigration(context).run()
+        for ((chat, count) in cases) {
+            verifyExportDuringWrite(context, chat, "recovery_$count")
+        }
     }
 
     @Test

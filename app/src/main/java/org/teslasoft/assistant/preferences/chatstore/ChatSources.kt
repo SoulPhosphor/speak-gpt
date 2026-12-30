@@ -17,6 +17,9 @@
 package org.teslasoft.assistant.preferences.chatstore
 
 import android.content.Context
+import android.system.Os
+import java.security.MessageDigest
+import org.teslasoft.assistant.preferences.backup.BackupType
 import org.teslasoft.assistant.preferences.ChatHistoryWriteOrder
 import org.teslasoft.assistant.preferences.ChatSetSourceGeneration
 import org.teslasoft.assistant.preferences.backup.RecoveryBackupReceipt
@@ -25,31 +28,65 @@ import org.teslasoft.assistant.preferences.ChatPreferences
 import org.teslasoft.assistant.preferences.backup.DirectDatabaseRestoreCoordinator
 import org.teslasoft.assistant.preferences.memory.DatabaseKeys
 
-/** Borrow a source only for the duration of the operation. No open handle
- * survives a replacement, and a missing database never becomes an empty one. */
+/** Serialize installed-store operations on CHAT_LIST_LOCK. Reuse the keyed
+ * helper between ordinary operations, but close it before any physical swap. */
 object ChatSources {
     class Authoritative(val source: ChatSource, val receiptSource: RecoveryBackupReceipt.Source)
 
-    // Protected by CHAT_LIST_LOCK. Nested reads (for example, an editable
-    // document during backup) borrow the same handle until the outer call exits.
+    private class Installed(val path: String, val device: Long, val inode: Long,
+                            val key: ByteArray, val store: ChatStore)
+
+    // All access is protected by CHAT_LIST_LOCK. Nested reads share the
+    // operation's handle; recovery visits never leave a retained handle.
+    private var installed: Installed? = null
     private var borrowed: ChatStore? = null
+
+    internal fun invalidateInstalled() = synchronized(ChatPreferences.CHAT_LIST_LOCK) {
+        check(borrowed == null)
+        val old = installed ?: return@synchronized
+        installed = null
+        try { old.store.close() } finally { old.key.fill(0) }
+    }
 
     internal fun <T> withInstalled(context: Context, operation: (ChatStore) -> T): T =
         synchronized(ChatPreferences.CHAT_LIST_LOCK) {
             check(ChatStorageAuthority.current(context) == ChatStorageAuthority.Authority.DATABASE)
             borrowed?.let { return@synchronized operation(it) }
-            check(!DirectDatabaseRestoreCoordinator.hasPending(context))
-            val file = context.getDatabasePath(ChatStore.DATABASE_NAME)
-            check(file.isFile && file.length() > 0)
-            val key = checkNotNull(DatabaseKeys.readExisting(context, DatabaseKeys.KEY_CHATS))
             try {
-                val store = ChatStore.open(context, key, ChatStore.CloseOnCorruption)
-                borrowed = store
-                try { operation(store) } finally {
-                    borrowed = null
-                    store.close()
+                check(!DirectDatabaseRestoreCoordinator.hasPending(context))
+                check(!DirectDatabaseRestoreCoordinator.blocksStore(context, BackupType.CHATS))
+                val file = context.getDatabasePath(ChatStore.DATABASE_NAME)
+                check(file.isFile && file.length() > 0)
+                val stat = Os.stat(file.path)
+                val retain = !DirectDatabaseRestoreCoordinator.allowsRecoveryOpen(BackupType.CHATS)
+                val key = checkNotNull(DatabaseKeys.readExisting(context, DatabaseKeys.KEY_CHATS))
+                val handle = try {
+                    check(key.isNotEmpty())
+                    val old = installed
+                    if (retain && old != null && old.path == file.absolutePath &&
+                        old.device == stat.st_dev && old.inode == stat.st_ino &&
+                        MessageDigest.isEqual(old.key, key)) {
+                        old
+                    } else {
+                        invalidateInstalled()
+                        // SQLiteOpenHelper retains the supplied array. Transfer
+                        // ownership until close, also for nested borrowing.
+                        val store = ChatStore.open(context, key, ChatStore.CloseOnCorruption)
+                        Installed(file.absolutePath, stat.st_dev, stat.st_ino, key, store)
+                            .also { installed = it }
+                    }
+                } finally {
+                    if (installed?.key !== key) key.fill(0)
                 }
-            } finally { key.fill(0) }
+                borrowed = handle.store
+                try { operation(handle.store) } finally {
+                    borrowed = null
+                    if (!retain) invalidateInstalled()
+                }
+            } catch (failure: Throwable) {
+                invalidateInstalled()
+                throw failure
+            }
         }
 
     /** A queued deletion already supersedes disk. Refuse a stale export even if it

@@ -88,6 +88,30 @@ class ChatStoreInstrumentedTest {
     }
 
     @Test
+    fun historyStateAndExportPreserveSavedStateAndOrderedPayloads() {
+        val store = open()
+        val id = "complete"
+        assertNull(store.historyState(id))
+        store.putChat(chat(id).copy(historySaved = false, prefsJson = " ".repeat(100000) + "{}"))
+        assertFalse(checkNotNull(store.historyState(id)).historySaved)
+        val items = listOf(row("duplicate", id = "same"), row("🌙".repeat(ChatStore.PART_CHARS), true),
+            row("duplicate", id = "same"))
+        store.replaceAllMessages(id, items.asSequence())
+        val state = checkNotNull(store.historyState(id))
+        assertTrue(state.historySaved && state.readable)
+        assertEquals(store.revision(id), state.revision)
+        val rows = arrayListOf<ChatStore.MessageRef>()
+        store.visitExport(id) { rows.add(it); true }
+        assertEquals(items.map { it.payloadJson }, rows.map { it.payloadJson() })
+        assertEquals(items.map { it.payloadJson }, rows.map { ref -> buildString { ref.copyPayloadTo(this) } })
+        assertEquals(items.map { it.messageId }, rows.map { it.messageId })
+        assertEquals(items.map { it.isBot }, rows.map { it.isBot })
+        var visits = 0
+        store.visitExport(id) { visits++; false }
+        assertEquals(1, visits)
+    }
+
+    @Test
     fun appendAndRead_preservesOrderTextAndFields() {
         val store = open()
         store.putChat(chat("c"))

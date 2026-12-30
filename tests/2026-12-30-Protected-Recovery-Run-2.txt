@@ -1,0 +1,19 @@
+full_preferences ms=8995 start=5520848 peak=41642240 free=226793216 limit=268435456 native=11513472
+bytes_preferences size=680077
+full_database ms=4635 start=6451264 peak=24469824 free=243965632 limit=268435456 native=12705952
+bytes_database size=680078
+payload_row_0 raw=605 gzip=89 us=896
+payload_chat_0 raw=70237 gzip=4784 us=4803
+full_later_0 ms=10123 start=8552512 peak=22721344 free=245714112 limit=268435456 native=12662768
+bytes_later_0 size=680102
+payload_row_1 raw=605 gzip=89 us=110
+payload_chat_1 raw=70237 gzip=4784 us=347
+full_later_1 ms=4956 start=6340672 peak=22294592 free=246140864 limit=268435456 native=12659424
+bytes_later_1 size=680109
+payload_row_2 raw=605 gzip=89 us=316
+payload_chat_2 raw=70237 gzip=4784 us=656
+full_later_2 ms=3677 start=12152896 peak=33894720 free=234540736 limit=268435456 native=12561088
+bytes_later_2 size=680108
+permanent_loss failedRead=true closed=true unchanged=true backupRefused=true absent=true
+clean_protected_restore ms=6134 start=11484848 peak=71489040 free=196946416 limit=268435456 native=10405088
+clean_install wrongRejected=true chats=7 files=2 docs=2 outline=1 memory=1 companion=1 links=true laterExcluded=true

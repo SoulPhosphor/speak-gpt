@@ -1,5 +1,6 @@
 package org.teslasoft.assistant.preferences.chatnavigation
 
+import android.content.SharedPreferences
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -10,6 +11,26 @@ import org.teslasoft.assistant.preferences.FakeSharedPreferences
 class ChatNavigationRepositoryTest {
     private val firstId = "11111111-1111-4111-8111-111111111111"
     private val secondId = "22222222-2222-4222-8222-222222222222"
+
+    @Test fun readySnapshotReadsTheListAndFolderCatalogOnlyOnce() {
+        val saved = FakeSharedPreferences()
+        val reads = mutableListOf<String?>()
+        val counted = object : SharedPreferences by saved {
+            override fun getString(key: String?, defValue: String?): String? {
+                reads.add(key)
+                return saved.getString(key, defValue)
+            }
+        }
+        val repo = repository(rows = listOf(chatRow("chat-id", "Chat", 123)), chatStore = counted)
+        val folder = (repo.createFolder("Chats") as ChatNavigationResult.Success).value
+        reads.clear()
+        val snapshot = (repo.snapshot() as ChatNavigationResult.Success).value
+        assertFalse(snapshot.foldersUnavailable)
+        assertEquals(folder.id, snapshot.folders.single().folder.id)
+        assertEquals("chat-id", snapshot.allChats.single().id)
+        assertEquals(1, reads.count { it == "data" })
+        assertEquals(1, reads.count { it == ChatNavigationRepository.FOLDERS_KEY })
+    }
 
     @Test fun createUsesUniqueUuidAndRenameNeverChangesItOrMembership() {
         val repo = repository(

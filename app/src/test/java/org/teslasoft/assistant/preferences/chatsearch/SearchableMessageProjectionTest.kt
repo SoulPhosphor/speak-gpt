@@ -49,4 +49,25 @@ class SearchableMessageProjectionTest {
         assertNull(projected[0].messageId)
         assertNull(projected[1].messageId)
     }
+
+    @Test fun projectionBytesMatchAcrossSkippedRowsInvalidIdsAndUnicode() {
+        val id = "123E4567-E89B-12D3-A456-426614174000"
+        val rows = listOf(
+            mapOf("message" to "First 🌙", "message_id" to id),
+            mapOf("message" to "  ~file:skip", "message_id" to id),
+            mapOf("message" to "換行\n\u001e", "message_id" to id.lowercase(), "isBot" to true),
+            mapOf("message" to "Text", "message_id" to id.replace('E', 'G')),
+            mapOf("message" to "Other", "message_id" to id.replace('-', '5')),
+            mapOf("message" to "Hidden", "imageProgressCard" to true)
+        )
+        val projected = SearchableMessageProjection.project(rows)
+        assertEquals(listOf(null, id.lowercase(), null, null), projected.map { it.messageId })
+        val expected = projected.joinToString("\u001e") {
+            "${it.ordinal}\u001f${it.role}\u001f${it.messageId.orEmpty()}\u001f${it.fingerprint}"
+        }
+        assertEquals(SearchableMessageProjection.fingerprint(expected),
+            SearchableMessageProjection.projectionFingerprint(rows))
+        assertEquals(SearchableMessageProjection.fingerprint(""),
+            SearchableMessageProjection.projectionFingerprint(emptyList()))
+    }
 }

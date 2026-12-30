@@ -2,6 +2,7 @@ package org.teslasoft.assistant.preferences.chatstore
 
 import android.content.Context
 import com.google.gson.Gson
+import com.google.gson.stream.JsonToken
 import org.teslasoft.assistant.preferences.*
 import org.teslasoft.assistant.preferences.ChatStorageHealth.ReadState
 import org.teslasoft.assistant.preferences.chatsearch.SearchableMessageProjection
@@ -56,18 +57,23 @@ internal object HistoryStorage {
     @Suppress("UNCHECKED_CAST")
     fun list(context: Context, preview: Boolean): ChatPreferences.ChatListResult = try {
         ChatSources.withInstalled(context) { store ->
-            val rows = store.listChats().mapTo(arrayListOf<HashMap<String, String>>()) { row ->
-                val map = gson.fromJson(row.listRowJson, HashMap::class.java) as HashMap<String, String>
-                check(ChatPreferences.storedChatId(map) == row.chatId)
-                if (preview) {
+            val rows = arrayListOf<HashMap<String, String>>()
+            fun decode(id: String, json: String): HashMap<String, String> {
+                val map = gson.fromJson(json, HashMap::class.java) as HashMap<String, String>
+                check(ChatPreferences.storedChatId(map) == id)
+                rows.add(map)
+                return map
+            }
+            if (preview) {
+                for (row in store.listChats()) {
+                    val map = decode(row.chatId, row.listRowJson)
                     if (!row.readable) importRecovered(context, store, row)
                     val first = store.messageAt(row.chatId, 0)
                     map["first_message"] = if (first == null) "No messages yet."
                         else gson.fromJson(first.payloadJson, HashMap::class.java)?.get("message").toString()
                     map["no_good_reply"] = (store.getMeta("failedReplies.${row.chatId}") == "1").toString()
                 }
-                map
-            }
+            } else store.visitListRows { id, json -> decode(id, json) }
             ChatPreferences.ChatListResult(ChatStorageHealth.readStateFor(false, false, false,
                 rows.isNotEmpty() || store.listSaved(), rows.isNotEmpty()), rows)
         }
@@ -102,25 +108,38 @@ internal object HistoryStorage {
         fun empty(state: ReadState) = ChatPreferences.ChatHistoryResult(state, arrayListOf())
         return try {
             ChatSources.withInstalled(context) { store ->
-                val row = store.getChat(id) ?: return@withInstalled empty(ReadState.MISSING)
+                var row = store.historyState(id) ?: return@withInstalled empty(ReadState.MISSING)
                 if (!row.readable) {
-                    val state = importRecovered(context, store, row)
+                    val state = importRecovered(context, store, checkNotNull(store.getChat(id)))
                     if (!ChatStorageHealth.isAuthoritative(state)) {
                         if (state == ReadState.CORRUPT)
                             DamagedChatLog.record(context, id, operation, DamagedChatCause.CONTENTS_DAMAGED)
                         return@withInstalled empty(state)
                     }
                     ChatStorageHealth.clearReadFailure(context, "chat_$id")
+                    row = checkNotNull(store.historyState(id))
+                    check(row.readable)
                 }
                 val messages = arrayListOf<HashMap<String, Any>>()
-                val state = DatabaseChatSource(store, LegacyChatSource(context)).readHistory(id, operation) {
-                    @Suppress("UNCHECKED_CAST")
-                    val message = gson.fromJson(it.payloadJson, HashMap::class.java) as HashMap<String, Any>?
-                    if (message != null) messages.add(message)
-                    true
+                val any = store.visitPayloads(id) { payload ->
+                    // Legacy lists can contain explicit null elements. Skip only
+                    // those, never an empty, damaged or multi-value payload.
+                    val reader = gson.newJsonReader(payload)
+                    if (reader.peek() == JsonToken.NULL) reader.nextNull()
+                    else {
+                        @Suppress("UNCHECKED_CAST")
+                        val message = gson.fromJson(reader, HashMap::class.java) as HashMap<String, Any>?
+                        messages.add(checkNotNull(message))
+                    }
+                    check(reader.peek() == JsonToken.END_DOCUMENT)
                 }
-                if (ChatStorageHealth.isAuthoritative(state)) ChatPreferences.ChatHistoryResult(state, messages)
-                else empty(state)
+                if (store.revision(id) != row.revision) return@withInstalled empty(ReadState.FAILED)
+                val state = when {
+                    any -> ReadState.OK
+                    row.historySaved -> ReadState.EMPTY
+                    else -> ReadState.MISSING
+                }
+                ChatPreferences.ChatHistoryResult(state, messages)
             }
         } catch (_: Exception) { empty(ReadState.FAILED) }
     }
@@ -179,16 +198,29 @@ internal object HistoryStorage {
             if (pending) check(row.listOrder == PENDING)
             store.inTransaction {
                 store.putChat(row.copy(prefsJson = checkNotNull(TypedValueCodec.encodeMap(values)), readable = true))
-                store.replaceAllMessages(id, emptySequence())
-                messages.forEachIndexed { index, map ->
-                    val message = object : ChatSource.Message(
+                fun messageAt(index: Int): ChatSource.Message {
+                    val map = messages[index]
+                    return object : ChatSource.Message(
                         map[SearchableMessageProjection.MESSAGE_ID_KEY] as? String, map["isBot"].toString() == "true"
                     ) {
                         override val payloadJson get() = gson.toJson(map)
                         override fun copyPayloadTo(out: Appendable) = StreamingJson.writeMap(gson, map, out)
                     }
-                    store.insertStreamed(id, index.toLong(), message)
-                    if (repair) store.compareStreamed(id, index.toLong(), message)
+                }
+                if (repair) {
+                    store.replaceAllMessages(id, emptySequence())
+                    for (index in messages.indices) {
+                        val message = messageAt(index)
+                        store.insertStreamed(id, index.toLong(), message)
+                        store.compareStreamed(id, index.toLong(), message)
+                    }
+                } else {
+                    store.syncHistory(id, messages.size, { index, savedId, bot, reader ->
+                        val map = messages[index]
+                        savedId == (map[SearchableMessageProjection.MESSAGE_ID_KEY] as? String) &&
+                            bot == (map["isBot"].toString() == "true") &&
+                            map == gson.fromJson(reader, HashMap::class.java)
+                    }, ::messageAt)
                 }
                 store.setMeta("failedReplies.$id", if (MessageCompletionState.chatShowsErrorAvatar(messages)) "1" else "0")
                 if (repair) {

@@ -1,0 +1,2108 @@
+exportWithWriter_recovery_41 ms=4 start=13593808 peak=13692368 free=187634224 limit=201326592 native=7951040
+exportWriter_recovery_41 saveUs=17172 observedOverlapUs=296
+exportWithWriter_recovery_4001 ms=28 start=15242560 peak=15275376 free=186051216 limit=201326592 native=12913136
+exportWriter_recovery_4001 saveUs=178418 observedOverlapUs=22906
+migration ms=8128 start=44787008 peak=77623200 free=190812256 limit=268435456 native=12531648
+first_connection ms=532 start=32841760 peak=32907344 free=235528112 limit=268435456 native=7886560
+frames_LEGACY_4x80_-1 1668,379,8,0,433,147 1400,69,1,9,123,101 436,12,0,0,35,83 389,67,1,6,3,64 360,0,0,0,125,103 319,1,1,0,5,96
+open_LEGACY_4x80_-1 latest=1582 editable=1582 edited=3323 created=465 committed=2490 responsive=2535 mainUs=824142
+visit_LEGACY_4x80_-1 ms=5065 start=13664160 peak=27486848 free=240948608 limit=268435456 native=26280432
+frames_DATABASE_4x80_-1 567,132,0,0,4,60 503,133,2,0,14,44 290,74,3,0,10,118 334,14,1,3,34,74
+open_DATABASE_4x80_-1 latest=1962 editable=1962 edited=2512 created=737 committed=2229 responsive=2246 mainUs=242355
+visit_DATABASE_4x80_-1 ms=4020 start=23043888 peak=28990176 free=239445280 limit=268435456 native=29773520
+frames_LEGACY_40x200_0 190,39,0,0,37,23 495,102,3,0,14,49 290,103,1,0,6,85 227,12,1,2,51,82 391,8,0,0,112,101 388,0,0,0,5,57
+open_LEGACY_40x200_0 latest=1214 editable=1214 edited=2035 created=480 committed=1357 responsive=1373 mainUs=236786
+jump_LEGACY_40x200_0 ms=228
+visit_LEGACY_40x200_0 ms=3725 start=23335568 peak=30758816 free=237676640 limit=268435456 native=31483456
+frames_DATABASE_40x200_0 566,226,7,0,23,39 526,74,0,0,26,131 354,3,0,0,69,94 304,1,1,0,11,133 400,0,5,1,30,110
+open_DATABASE_40x200_0 latest=731 editable=731 edited=1713 created=170 committed=1057 responsive=1061 mainUs=217271
+jump_DATABASE_40x200_0 ms=187
+visit_DATABASE_40x200_0 ms=3453 start=23743520 peak=30790096 free=237645360 limit=268435456 native=32083600
+frames_DATABASE_400x200_0 352,36,0,0,47,29 544,134,1,0,9,63 293,114,0,0,29,86 218,7,0,0,8,99
+open_DATABASE_400x200_0 latest=1152 editable=1152 edited=1675 created=280 committed=1351 responsive=1355 mainUs=231263
+jump_DATABASE_400x200_0 ms=275
+visit_DATABASE_400x200_0 ms=3705 start=23804944 peak=32596304 free=235839152 limit=268435456 native=32364016
+frames_LEGACY_400x200_0 267,45,0,25,52,80 441,103,2,0,28,42 366,130,1,0,45,87 337,41,1,1,91,81 329,0,0,0,6,122 300,0,7,0,24,73
+open_LEGACY_400x200_0 latest=867 editable=867 edited=1683 created=190 committed=1098 responsive=1108 mainUs=223482
+jump_LEGACY_400x200_0 ms=269
+visit_LEGACY_400x200_0 ms=3847 start=24103968 peak=33034624 free=235400832 limit=268435456 native=32365440
+frames_LEGACY_400x2000_0 317,180,0,3,3,62 640,93,3,0,43,80 336,187,0,0,5,70 220,14,0,0,24,57
+open_LEGACY_400x2000_0 latest=1241 editable=1241 edited=1785 created=350 committed=1536 responsive=1543 mainUs=203432
+jump_LEGACY_400x2000_0 ms=214
+visit_LEGACY_400x2000_0 ms=3567 start=24099856 peak=46128816 free=222306640 limit=268435456 native=31731328
+frames_DATABASE_400x2000_0 433,33,1,0,53,83 521,258,2,0,42,60 400,119,0,0,11,80 284,1,2,0,88,81 280,15,5,0,17,94
+open_DATABASE_400x2000_0 latest=1027 editable=1027 edited=1615 created=54 committed=1253 responsive=1273 mainUs=215435
+jump_DATABASE_400x2000_0 ms=218
+visit_DATABASE_400x2000_0 ms=3628 start=24144336 peak=35282176 free=233153280 limit=268435456 native=30633232
+frames_DATABASE_4000x200_0 468,199,0,3,3,66 216,81,3,0,13,38 253,75,0,0,22,69 199,3,0,0,22,74 227,0,0,0,27,82 257,0,0,1,3,75
+open_DATABASE_4000x200_0 latest=1372 editable=1372 edited=2018 created=129 committed=1509 responsive=1523 mainUs=233769
+jump_DATABASE_4000x200_0 ms=297
+visit_DATABASE_4000x200_0 ms=3524 start=24099296 peak=48295728 free=220139728 limit=268435456 native=33164944
+frames_LEGACY_4000x200_0 350,107,0,0,58,43 519,71,2,0,35,61 250,53,0,0,31,66 218,8,3,0,30,75 270,0,0,1,26,86
+open_LEGACY_4000x200_0 latest=1187 editable=1187 edited=1644 created=112 committed=1330 responsive=1351 mainUs=249549
+jump_LEGACY_4000x200_0 ms=230
+visit_LEGACY_4000x200_0 ms=3697 start=26945728 peak=52458144 free=215977312 limit=268435456 native=30254080
+frames_LEGACY_mixed_0 467,343,0,0,58,58 316,57,2,0,41,66 238,27,0,0,5,92 272,1,0,0,12,80 214,0,2,0,32,92 286,0,0,0,9,65
+open_LEGACY_mixed_0 latest=1645 editable=1645 edited=2266 created=54 committed=1814 responsive=1860 mainUs=228572
+jump_LEGACY_mixed_0 ms=1551
+visit_LEGACY_mixed_0 ms=5352 start=27089008 peak=52055248 free=216380208 limit=268435456 native=36907504
+frames_DATABASE_mixed_0 424,128,0,0,25,148 669,51,2,0,400,118 595,20,0,0,6,44 766,5,3,0,51,95 328,0,0,0,75,90 358,0,0,3,2,61
+open_DATABASE_mixed_0 latest=1393 editable=1393 edited=2533 created=105 committed=2009 responsive=2019 mainUs=216853
+jump_DATABASE_mixed_0 ms=773
+visit_DATABASE_mixed_0 ms=5324 start=24750688 peak=42958432 free=225477024 limit=268435456 native=38377872
+frames_DATABASE_10000x200_0 360,78,0,0,9,54 216,67,2,0,6,36 183,28,0,0,14,78 218,4,0,0,12,73 175,0,0,0,8,81 299,0,0,0,13,61
+open_DATABASE_10000x200_0 latest=1201 editable=1201 edited=1763 created=55 committed=1368 responsive=1371 mainUs=230791
+jump_DATABASE_10000x200_0 ms=234
+visit_DATABASE_10000x200_0 ms=3707 start=24775168 peak=55287776 free=213147680 limit=268435456 native=37554320
+frames_LEGACY_10000x200_0 491,196,0,1,107,176 690,93,1,0,346,117 634,34,0,0,38,71 680,22,0,0,47,106 238,0,0,1,4,49
+open_LEGACY_10000x200_0 latest=996 editable=996 edited=1875 created=44 committed=1491 responsive=1533 mainUs=224113
+jump_LEGACY_10000x200_0 ms=158
+visit_LEGACY_10000x200_0 ms=3328 start=32607184 peak=78375168 free=190060288 limit=268435456 native=31426496
+frames_LEGACY_drafts_0 179,80,4,0,0,46 251,99,2,0,12,33 146,23,0,0,5,45 184,9,0,0,14,58
+open_LEGACY_drafts_0 latest=1345 editable=1345 edited=1689 created=162 committed=1475 responsive=1484 mainUs=195533
+jump_LEGACY_drafts_0 ms=349
+visit_LEGACY_drafts_0 ms=3674 start=32709584 peak=46098096 free=222337360 limit=268435456 native=36580352
+frames_DATABASE_drafts_0 354,61,0,0,3,67 175,62,2,0,10,36 150,23,0,0,7,47 198,38,0,0,6,75 302,1,0,2,90,93 322,0,0,0,7,62
+open_DATABASE_drafts_0 latest=1273 editable=1273 edited=1870 created=101 committed=1372 responsive=1378 mainUs=193489
+jump_DATABASE_drafts_0 ms=339
+visit_DATABASE_drafts_0 ms=3901 start=24490096 peak=34802560 free=233632896 limit=268435456 native=37430064
+frames_DATABASE_drafts_1 434,21,0,0,1,42 140,59,2,0,7,36 134,24,0,0,6,50 201,25,0,0,12,68 197,0,0,0,14,80 247,0,0,0,30,68
+open_DATABASE_drafts_1 latest=1485 editable=1485 edited=2086 created=81 committed=1611 responsive=1619 mainUs=195154
+jump_DATABASE_drafts_1 ms=381
+visit_DATABASE_drafts_1 ms=4254 start=24535216 peak=35126240 free=233309216 limit=268435456 native=37432144
+frames_LEGACY_drafts_1 338,169,0,0,45,25 161,60,2,0,8,36 136,30,1,0,4,53 185,16,0,0,4,64 233,0,0,0,37,107 323,0,0,0,29,88
+open_LEGACY_drafts_1 latest=1214 editable=1214 edited=1967 created=31 committed=1340 responsive=1346 mainUs=160700
+jump_LEGACY_drafts_1 ms=318
+visit_LEGACY_drafts_1 ms=3614 start=24539376 peak=37444640 free=230990816 limit=268435456 native=37352224
+frames_LEGACY_10000x200_1 225,170,0,0,0,35 302,74,1,0,5,38 166,31,0,0,4,52 169,4,0,0,24,70 277,0,0,6,44,90 315,0,0,0,12,76
+open_LEGACY_10000x200_1 latest=1415 editable=1415 edited=1947 created=423 committed=1485 responsive=1491 mainUs=230956
+jump_LEGACY_10000x200_1 ms=251
+visit_LEGACY_10000x200_1 ms=3816 start=24510704 peak=71168784 free=197266672 limit=268435456 native=36549184
+frames_DATABASE_10000x200_1 352,130,13,0,1,68 166,63,1,0,7,34 180,25,0,0,9,95 220,10,0,0,13,56 138,0,0,2,11,54 237,0,0,0,24,91
+open_DATABASE_10000x200_1 latest=1066 editable=1066 edited=1733 created=72 committed=1222 responsive=1241 mainUs=204052
+jump_DATABASE_10000x200_1 ms=213
+visit_DATABASE_10000x200_1 ms=3601 start=32685088 peak=62968496 free=205466960 limit=268435456 native=33244880
+frames_DATABASE_mixed_1 391,58,0,0,41,60 201,45,2,0,39,68 174,19,0,0,3,46 220,9,0,0,7,57 194,0,0,0,30,101 319,0,0,0,31,104
+open_DATABASE_mixed_1 latest=1408 editable=1408 edited=2177 created=112 committed=1573 responsive=1581 mainUs=174838
+jump_DATABASE_mixed_1 ms=1580
+visit_DATABASE_mixed_1 ms=5606 start=32607328 peak=42942464 free=225492992 limit=268435456 native=37249648
+frames_LEGACY_mixed_1 536,304,0,1,9,186 634,47,2,0,396,113 600,20,0,0,3,49 733,5,0,0,62,81 350,0,0,0,114,77 369,0,0,1,3,48
+open_LEGACY_mixed_1 latest=1268 editable=1268 edited=2386 created=58 committed=1870 responsive=1879 mainUs=147020
+jump_LEGACY_mixed_1 ms=866
+visit_LEGACY_mixed_1 ms=5194 start=24713776 peak=35806592 free=232628864 limit=268435456 native=38372464
+frames_LEGACY_4000x200_1 156,37,0,0,42,63 433,192,2,2,10,71 324,32,0,0,40,64 252,17,0,2,15,86
+open_LEGACY_4000x200_1 latest=1123 editable=1123 edited=1543 created=419 committed=1253 responsive=1263 mainUs=233159
+jump_LEGACY_4000x200_1 ms=231
+visit_LEGACY_4000x200_1 ms=3127 start=24816128 peak=51241968 free=217193488 limit=268435456 native=37602976
+frames_DATABASE_4000x200_1 234,16,0,0,6,37 371,128,5,0,15,65 289,59,3,0,15,86 327,17,3,0,84,93 319,0,0,1,21,84 387,0,0,0,14,88
+open_DATABASE_4000x200_1 latest=937 editable=937 edited=1669 created=284 committed=1143 responsive=1153 mainUs=226883
+jump_DATABASE_4000x200_1 ms=172
+visit_DATABASE_4000x200_1 ms=3537 start=27142320 peak=50138512 free=218296944 limit=268435456 native=35439776
+frames_DATABASE_400x2000_1 309,12,0,2,4,24 450,159,2,0,7,103 402,117,0,0,43,99 272,30,0,17,30,69
+open_DATABASE_400x2000_1 latest=790 editable=790 edited=1321 created=88 committed=945 responsive=989 mainUs=197992
+jump_DATABASE_400x2000_1 ms=276
+visit_DATABASE_400x2000_1 ms=2843 start=27438112 peak=38575760 free=229859696 limit=268435456 native=33269552
+frames_LEGACY_400x2000_1 265,64,0,0,98,44 635,87,5,0,27,93 316,152,0,0,9,80 218,45,1,0,56,68 251,0,0,1,12,67
+open_LEGACY_400x2000_1 latest=1061 editable=1061 edited=1606 created=227 committed=1264 responsive=1271 mainUs=197140
+jump_LEGACY_400x2000_1 ms=248
+visit_LEGACY_400x2000_1 ms=2753 start=24197520 peak=45611968 free=222823488 limit=268435456 native=32623952
+frames_LEGACY_400x200_1 434,226,0,0,31,163 983,88,3,0,550,121 791,50,3,0,4,66 889,8,4,0,82,110 300,0,0,0,12,90
+open_LEGACY_400x200_1 latest=1098 editable=1098 edited=2261 created=261 committed=1849 responsive=1860 mainUs=208822
+jump_LEGACY_400x200_1 ms=201
+visit_LEGACY_400x200_1 ms=3711 start=24189328 peak=33357520 free=235077936 limit=268435456 native=34278144
+frames_DATABASE_400x200_1 372,42,0,0,46,70 450,141,3,0,163,76 473,142,0,0,41,81 408,35,3,0,18,82 286,0,2,1,33,109
+open_DATABASE_400x200_1 latest=1168 editable=1168 edited=2037 created=571 committed=1564 responsive=1596 mainUs=193551
+jump_DATABASE_400x200_1 ms=230
+visit_DATABASE_400x200_1 ms=3728 start=24124512 peak=32266608 free=236168848 limit=268435456 native=37718288
+frames_DATABASE_40x200_1 414,106,5,2,14,70 500,94,0,0,91,61 287,9,4,1,22,72 524,0,0,0,258,136 502,0,0,1,8,42 510,0,0,0,16,84
+open_DATABASE_40x200_1 latest=864 editable=864 edited=1987 created=479 committed=1260 responsive=1279 mainUs=202961
+jump_DATABASE_40x200_1 ms=923
+visit_DATABASE_40x200_1 ms=4038 start=26694416 peak=33536016 free=234899440 limit=268435456 native=38565408
+frames_LEGACY_40x200_1 201,120,0,0,15,27 543,123,2,0,8,46 284,89,4,0,14,72 234,6,32,0,69,69 285,0,0,0,11,92
+open_LEGACY_40x200_1 latest=1267 editable=1267 edited=1919 created=577 committed=1408 responsive=1415 mainUs=217844
+jump_LEGACY_40x200_1 ms=251
+visit_LEGACY_40x200_1 ms=3790 start=24001552 peak=30875840 free=237559616 limit=268435456 native=37833504
+frames_LEGACY_40x200_2 203,52,0,0,71,77 498,128,2,0,11,55 302,25,1,0,27,105 306,15,0,0,26,103
+open_LEGACY_40x200_2 latest=722 editable=722 edited=1204 created=41 committed=844 responsive=847 mainUs=205986
+jump_LEGACY_40x200_2 ms=246
+visit_LEGACY_40x200_2 ms=2528 start=23845840 peak=30753024 free=237682432 limit=268435456 native=35421536
+frames_DATABASE_40x200_2 429,64,0,0,8,48 436,132,2,0,62,74 450,19,0,0,165,78 387,7,0,0,24,74
+open_DATABASE_40x200_2 latest=1272 editable=1272 edited=2028 created=478 committed=1506 responsive=1511 mainUs=217906
+jump_DATABASE_40x200_2 ms=261
+visit_DATABASE_40x200_2 ms=4062 start=23850096 peak=30796512 free=237638944 limit=268435456 native=37731024
+frames_DATABASE_400x200_2 408,26,0,0,15,71 533,99,2,0,156,106 501,81,0,0,40,108 425,4,2,0,19,72 220,0,4,0,44,87 330,0,0,0,28,82
+open_DATABASE_400x200_2 latest=1023 editable=1023 edited=1904 created=316 committed=1442 responsive=1451 mainUs=210944
+jump_DATABASE_400x200_2 ms=227
+visit_DATABASE_400x200_2 ms=3990 start=26051472 peak=34433376 free=234002080 limit=268435456 native=38582160
+frames_LEGACY_400x200_2 195,52,0,0,54,86 631,97,2,0,14,76 350,44,0,0,81,120 451,53,1,0,123,77
+open_LEGACY_400x200_2 latest=868 editable=868 edited=1538 created=93 committed=1114 responsive=1126 mainUs=215799
+jump_LEGACY_400x200_2 ms=284
+visit_LEGACY_400x200_2 ms=2797 start=24333408 peak=33231264 free=235204192 limit=268435456 native=37847744
+frames_LEGACY_400x2000_2 289,164,0,0,31,71 411,58,1,0,55,69 311,65,0,15,50,83 282,22,1,0,3,99 240,0,2,0,18,72
+open_LEGACY_400x2000_2 latest=1289 editable=1289 edited=1905 created=455 committed=1509 responsive=1524 mainUs=165701
+jump_LEGACY_400x2000_2 ms=262
+visit_LEGACY_400x2000_2 ms=3589 start=24210464 peak=45639328 free=222796128 limit=268435456 native=35267648
+frames_DATABASE_400x2000_2 257,70,0,0,6,29 322,85,2,2,82,68 352,0,0,0,74,67 290,121,0,1,23,84 228,0,0,0,11,105
+open_DATABASE_400x2000_2 latest=819 editable=819 edited=1677 created=379 committed=1037 responsive=1058 mainUs=139352
+jump_DATABASE_400x2000_2 ms=183
+visit_DATABASE_400x2000_2 ms=3642 start=26738832 peak=37831312 free=230604144 limit=268435456 native=35574832
+frames_DATABASE_4000x200_2 332,97,0,0,50,65 372,106,2,0,15,44 289,29,1,2,14,129 366,13,0,0,84,101
+open_DATABASE_4000x200_2 latest=1021 editable=1021 edited=1717 created=168 committed=1098 responsive=1106 mainUs=238074
+jump_DATABASE_4000x200_2 ms=272
+visit_DATABASE_4000x200_2 ms=2767 start=24324656 peak=47394672 free=221040784 limit=268435456 native=34298384
+frames_LEGACY_4000x200_2 260,153,0,0,20,45 467,231,1,0,9,50 345,103,0,0,7,70 177,5,0,3,27,58
+open_LEGACY_4000x200_2 latest=1336 editable=1336 edited=1791 created=394 committed=1463 responsive=1470 mainUs=243098
+jump_LEGACY_4000x200_2 ms=222
+visit_LEGACY_4000x200_2 ms=3597 start=27376656 peak=53778400 free=214657056 limit=268435456 native=34287472
+frames_LEGACY_mixed_2 383,151,0,0,15,162 633,50,2,0,403,117 622,26,0,0,2,77 749,4,0,0,41,109 335,0,0,0,104,77 420,0,0,5,18,71
+open_LEGACY_mixed_2 latest=1346 editable=1346 edited=2546 created=123 committed=1961 responsive=1970 mainUs=145908
+jump_LEGACY_mixed_2 ms=705
+visit_LEGACY_mixed_2 ms=4509 start=27269488 peak=38337744 free=230097712 limit=268435456 native=37189936
+frames_DATABASE_mixed_2 301,153,0,0,3,62 135,46,1,0,6,33 125,37,0,0,4,52 157,3,1,0,27,69 268,0,0,0,36,95 309,0,57,13,34,70
+open_DATABASE_mixed_2 latest=1242 editable=1242 edited=1902 created=85 committed=1308 responsive=1311 mainUs=174220
+jump_DATABASE_mixed_2 ms=712
+visit_DATABASE_mixed_2 ms=4150 start=24726016 peak=34987424 free=233448032 limit=268435456 native=38609024
+frames_DATABASE_10000x200_2 700,116,0,0,13,182 819,118,8,0,496,108 854,31,0,0,58,84 752,0,4,0,6,46
+open_DATABASE_10000x200_2 latest=1241 editable=1241 edited=2247 created=206 committed=1895 responsive=1913 mainUs=249067
+jump_DATABASE_10000x200_2 ms=268
+visit_DATABASE_10000x200_2 ms=3921 start=24775216 peak=62353472 free=206081984 limit=268435456 native=37782960
+frames_LEGACY_10000x200_2 185,82,0,0,48,52 341,105,4,0,16,53 262,47,1,0,33,71 270,12,33,0,86,64 413,0,0,0,111,104 416,0,0,0,4,61
+open_LEGACY_10000x200_2 latest=823 editable=823 edited=1594 created=132 committed=951 responsive=958 mainUs=249051
+jump_LEGACY_10000x200_2 ms=270
+visit_LEGACY_10000x200_2 ms=3370 start=32640128 peak=83814944 free=184620512 limit=268435456 native=32160560
+frames_LEGACY_drafts_2 169,64,0,55,9,24 171,60,2,1,13,32 151,20,0,0,4,65 183,4,1,0,6,47 206,0,0,0,46,93 277,0,0,0,6,95
+open_LEGACY_drafts_2 latest=1624 editable=1624 edited=2309 created=343 committed=1767 responsive=1769 mainUs=160794
+jump_LEGACY_drafts_2 ms=300
+visit_LEGACY_drafts_2 ms=4045 start=32713840 peak=45725696 free=222709760 limit=268435456 native=36761856
+frames_DATABASE_drafts_2 354,78,0,0,35,86 134,55,2,0,6,32 148,24,0,0,4,50 204,4,0,0,7,78 233,0,0,1,40,95 273,0,0,0,8,54
+open_DATABASE_drafts_2 latest=1701 editable=1701 edited=2348 created=333 committed=1840 responsive=1844 mainUs=173383
+jump_DATABASE_drafts_2 ms=229
+visit_DATABASE_drafts_2 ms=4261 start=24514752 peak=34892848 free=233542608 limit=268435456 native=37641312
+frames_DATABASE_drafts_3 230,36,0,0,16,27 200,59,2,0,8,33 128,23,0,0,5,53 168,14,0,0,10,48 200,0,0,4,35,80 296,0,0,0,49,88
+open_DATABASE_drafts_3 latest=1452 editable=1452 edited=2160 created=228 committed=1562 responsive=1573 mainUs=186082
+visit_DATABASE_drafts_3 ms=3567 start=24563904 peak=33462352 free=234973104 limit=268435456 native=36714688
+frames_LEGACY_drafts_3 275,207,0,0,2,29 242,103,2,0,6,35 183,27,0,0,4,62 225,10,0,0,15,67
+open_LEGACY_drafts_3 latest=1586 editable=1586 edited=1958 created=229 committed=1723 responsive=1727 mainUs=181593
+visit_LEGACY_drafts_3 ms=3642 start=23805488 peak=35198272 free=233237184 limit=268435456 native=34042864
+frames_LEGACY_10000x200_3 269,215,0,0,3,29 448,88,2,0,144,73 391,217,0,0,6,59 215,24,4,0,21,82 299,0,0,0,34,89 288,0,6,3,14,70
+open_LEGACY_10000x200_3 latest=890 editable=890 edited=1690 created=198 committed=1180 responsive=1193 mainUs=227653
+visit_LEGACY_10000x200_3 ms=2734 start=23727664 peak=73964384 free=194471072 limit=268435456 native=32616912
+frames_DATABASE_10000x200_3 337,23,0,0,2,112 266,68,2,0,6,37 148,43,2,0,3,52 150,4,0,0,6,81 232,0,0,0,44,105 323,0,0,0,19,72
+open_DATABASE_10000x200_3 latest=1362 editable=1362 edited=1932 created=352 committed=1471 responsive=1475 mainUs=243786
+visit_DATABASE_10000x200_3 ms=3306 start=32355024 peak=72155440 free=196280016 limit=268435456 native=32648480
+frames_DATABASE_mixed_3 234,120,0,0,1,45 202,47,2,0,40,73 227,35,0,0,6,79 288,14,0,0,19,87 246,0,0,0,23,78 367,0,0,0,10,69
+open_DATABASE_mixed_3 latest=1831 editable=1831 edited=2537 created=322 committed=1993 responsive=2025 mainUs=188104
+visit_DATABASE_mixed_3 ms=3494 start=32244368 peak=40146160 free=228289296 limit=268435456 native=32907312
+frames_LEGACY_mixed_3 108,36,0,0,0,66 166,46,2,0,7,34 150,24,0,0,3,61 186,15,0,0,16,60 285,0,22,0,3,62
+open_LEGACY_mixed_3 latest=1431 editable=1431 edited=2005 created=356 committed=1537 responsive=1549 mainUs=147386
+visit_LEGACY_mixed_3 ms=3595 start=23468432 peak=31964080 free=236471376 limit=268435456 native=32561584
+frames_LEGACY_4000x200_3 300,111,18,0,0,64 405,100,2,0,10,53 247,36,0,0,10,101 360,9,0,0,114,83
+open_LEGACY_4000x200_3 latest=1023 editable=1023 edited=1573 created=212 committed=1215 responsive=1224 mainUs=233295
+visit_LEGACY_4000x200_3 ms=2941 start=23476688 peak=48816960 free=219618496 limit=268435456 native=31954848
+frames_DATABASE_4000x200_3 502,120,0,1,0,68 266,90,5,0,7,36 150,35,0,0,5,54 208,3,0,0,15,87
+open_DATABASE_4000x200_3 latest=1388 editable=1388 edited=1725 created=423 committed=1525 responsive=1528 mainUs=230054
+visit_DATABASE_4000x200_3 ms=3255 start=26779536 peak=49118032 free=219317424 limit=268435456 native=33491616
+frames_DATABASE_400x2000_3 356,19,36,0,1,18 291,119,2,0,18,60 248,44,0,0,12,96 255,6,11,0,11,89 303,0,1,0,25,110
+open_DATABASE_400x2000_3 latest=729 editable=729 edited=1365 created=151 committed=837 responsive=851 mainUs=191088
+visit_DATABASE_400x2000_3 ms=2737 start=27022032 peak=37695856 free=230739600 limit=268435456 native=32597904
+frames_LEGACY_400x2000_3 500,314,0,0,9,165 984,64,3,8,617,105 829,61,0,0,3,46 966,12,2,0,77,108 383,0,3,0,60,104 387,0,0,0,10,41
+open_LEGACY_400x2000_3 latest=1058 editable=1058 edited=2502 created=301 committed=1878 responsive=1891 mainUs=174644
+visit_LEGACY_400x2000_3 ms=3742 start=24028640 peak=44852208 free=223583248 limit=268435456 native=31089696
+frames_LEGACY_400x200_3 217,137,0,2,5,34 417,106,2,0,41,67 352,0,0,0,62,83 370,9,1,0,65,62 272,0,0,0,45,92 270,0,0,2,7,64
+open_LEGACY_400x200_3 latest=804 editable=804 edited=1546 created=124 committed=1057 responsive=1059 mainUs=199830
+visit_LEGACY_400x200_3 ms=2774 start=23958848 peak=32305456 free=236130000 limit=268435456 native=32466880
+frames_DATABASE_400x200_3 683,185,0,0,42,130 971,93,6,0,688,109 947,260,0,0,10,64 823,11,1,0,74,113 373,0,5,0,113,71 401,10,0,0,5,42
+open_DATABASE_400x200_3 latest=1174 editable=1174 edited=3094 created=274 committed=2065 responsive=2077 mainUs=257087
+visit_DATABASE_400x200_3 ms=4288 start=23745392 peak=31264576 free=237170880 limit=268435456 native=33217888
+frames_DATABASE_40x200_3 428,21,0,0,3,72 386,176,5,0,17,57 200,48,0,0,6,44 261,5,0,0,97,90 301,0,3,9,9,80 353,0,5,0,19,74
+open_DATABASE_40x200_3 latest=1454 editable=1454 edited=2092 created=686 committed=1573 responsive=1580 mainUs=216347
+visit_DATABASE_40x200_3 ms=3396 start=23786208 peak=29970016 free=238465440 limit=268435456 native=33192064
+frames_LEGACY_40x200_3 305,139,0,0,81,41 440,110,2,0,19,75 300,99,0,0,20,78 272,14,0,0,82,71 345,0,0,1,27,75
+open_LEGACY_40x200_3 latest=1085 editable=1085 edited=1693 created=371 committed=1252 responsive=1258 mainUs=198077
+visit_LEGACY_40x200_3 ms=2742 start=23462624 peak=29548176 free=238887280 limit=268435456 native=33200112
+frames_LEGACY_40x200_4 174,71,0,0,0,30 866,352,2,0,26,120 656,143,0,0,118,63 303,7,2,0,9,61
+open_LEGACY_40x200_4 latest=1000 editable=1000 edited=1627 created=96 committed=1348 responsive=1386 mainUs=212703
+visit_LEGACY_40x200_4 ms=3144 start=23458528 peak=29576720 free=238858736 limit=268435456 native=33214128
+frames_DATABASE_40x200_4 883,211,6,0,406,133 1035,60,0,0,93,96 517,12,1,3,167,154 541,0,0,1,30,64 302,0,0,3,3,69 235,0,0,1,33,117
+open_DATABASE_40x200_4 latest=546 editable=546 edited=2384 created=71 committed=1230 responsive=1240 mainUs=211181
+visit_DATABASE_40x200_4 ms=3872 start=23462608 peak=29474336 free=238961120 limit=268435456 native=33196896
+frames_DATABASE_400x200_4 650,232,0,0,8,141 886,113,6,0,535,109 871,79,0,0,34,84 819,38,6,0,66,90 275,0,0,0,5,63
+open_DATABASE_400x200_4 latest=1116 editable=1116 edited=2206 created=209 committed=1834 responsive=1848 mainUs=207470
+visit_DATABASE_400x200_4 ms=4445 start=23466768 peak=31157840 free=237277616 limit=268435456 native=33184768
+frames_LEGACY_400x200_4 526,185,2,0,10,73 503,63,0,0,51,111 267,36,13,7,27,68 400,2,13,2,101,116
+open_LEGACY_400x200_4 latest=791 editable=791 edited=1803 created=252 committed=1041 responsive=1051 mainUs=190115
+visit_LEGACY_400x200_4 ms=3063 start=23790272 peak=32308880 free=236126576 limit=268435456 native=33231840
+frames_LEGACY_400x2000_4 253,36,0,0,20,67 372,99,2,0,13,87 355,151,0,0,28,96 266,85,1,2,57,76
+open_LEGACY_400x2000_4 latest=950 editable=950 edited=1540 created=302 committed=1148 responsive=1167 mainUs=181883
+visit_LEGACY_400x2000_4 ms=2874 start=23794480 peak=44851456 free=223584000 limit=268435456 native=31855568
+frames_DATABASE_400x2000_4 500,192,0,0,0,40 266,78,2,0,58,66 305,128,0,0,22,71 275,17,4,0,25,85 341,0,4,1,102,108 434,0,0,0,32,81
+open_DATABASE_400x2000_4 latest=1068 editable=1068 edited=1950 created=364 committed=1309 responsive=1336 mainUs=173589
+visit_DATABASE_400x2000_4 ms=3408 start=24003840 peak=34570864 free=233864592 limit=268435456 native=31175248
+frames_DATABASE_4000x200_4 650,195,0,0,12,128 850,90,2,1,548,106 775,230,0,1,4,43 859,3,1,0,169,124 488,0,1,0,107,94 585,0,0,0,6,87
+open_DATABASE_4000x200_4 latest=1201 editable=1201 edited=3276 created=309 committed=1913 responsive=1920 mainUs=228316
+visit_DATABASE_4000x200_4 ms=4236 start=23975152 peak=46321792 free=222113664 limit=268435456 native=32516848
+frames_LEGACY_4000x200_4 189,10,0,0,56,63 412,203,2,0,12,39 321,32,0,0,4,120 334,10,8,16,74,110 354,27,0,2,22,49
+open_LEGACY_4000x200_4 latest=1359 editable=1359 edited=1964 created=632 committed=1446 responsive=1453 mainUs=233337
+visit_LEGACY_4000x200_4 ms=3434 start=27005712 peak=53792704 free=214642752 limit=268435456 native=31806064
+frames_LEGACY_mixed_4 193,13,0,0,7,31 220,43,2,0,37,64 187,25,0,0,5,46 291,11,1,0,11,76 172,0,0,0,11,72 239,0,0,0,15,59
+open_LEGACY_mixed_4 latest=1270 editable=1270 edited=1950 created=205 committed=1460 responsive=1471 mainUs=141554
+visit_LEGACY_mixed_4 ms=3529 start=26742624 peak=35344704 free=233090752 limit=268435456 native=32671472
+frames_DATABASE_mixed_4 400,123,0,0,27,22 119,44,2,0,7,33 134,19,0,0,5,51 183,5,1,0,11,85 223,0,3,0,23,91 253,0,0,2,1,75
+open_DATABASE_mixed_4 latest=1320 editable=1320 edited=1845 created=61 committed=1396 responsive=1399 mainUs=144089
+visit_DATABASE_mixed_4 ms=3183 start=23484752 peak=31181808 free=237253648 limit=268435456 native=32691808
+frames_DATABASE_10000x200_4 424,54,0,4,43,31 165,66,1,0,8,37 186,33,0,0,12,88 213,3,0,0,8,46 166,0,0,0,13,100 269,0,0,0,29,89
+open_DATABASE_10000x200_4 latest=1068 editable=1068 edited=1746 created=50 committed=1263 responsive=1271 mainUs=222666
+visit_DATABASE_10000x200_4 ms=3029 start=23468464 peak=62951536 free=205483920 limit=268435456 native=32915552
+frames_LEGACY_10000x200_4 186,80,0,0,11,49 305,135,2,0,7,33 203,0,0,0,3,52 183,3,0,0,16,62
+open_LEGACY_10000x200_4 latest=1353 editable=1353 edited=1746 created=633 committed=1465 responsive=1466 mainUs=225570
+visit_LEGACY_10000x200_4 ms=3203 start=32277328 peak=75583600 free=192851856 limit=268435456 native=30457504
+frames_LEGACY_drafts_4 454,276,2,0,11,112 568,55,2,0,333,107 548,18,0,0,4,77 684,8,4,0,88,68 341,0,0,0,102,79 367,0,0,2,4,56
+open_LEGACY_drafts_4 latest=1639 editable=1639 edited=2745 created=365 committed=2145 responsive=2174 mainUs=152529
+visit_LEGACY_drafts_4 ms=3912 start=32379616 peak=43944560 free=224490896 limit=268435456 native=33386928
+frames_DATABASE_drafts_4 191,6,0,0,0,44 136,58,2,0,7,34 183,20,0,0,22,79 232,4,0,0,17,73 166,0,0,0,13,54 251,0,0,0,35,66
+open_DATABASE_drafts_4 latest=1800 editable=1800 edited=2367 created=512 committed=1962 responsive=1965 mainUs=191508
+visit_DATABASE_drafts_4 ms=3550 start=23760432 peak=32691696 free=235743760 limit=268435456 native=33548352
+frames_DATABASE_drafts_5 340,14,0,0,8,31 133,56,2,0,10,33 177,24,0,0,21,75 228,20,2,0,40,76 256,0,0,0,21,80 249,0,7,0,9,58
+open_DATABASE_drafts_5 latest=1267 editable=1267 edited=1925 created=48 committed=1366 responsive=1376 mainUs=184646
+visit_DATABASE_drafts_5 ms=3906 start=23752192 peak=32716272 free=235719184 limit=268435456 native=33540144
+frames_LEGACY_drafts_5 255,29,0,0,80,52 207,97,2,0,8,37 145,21,0,0,3,49 205,7,0,0,8,74
+open_LEGACY_drafts_5 latest=1368 editable=1368 edited=1717 created=120 committed=1497 responsive=1503 mainUs=172719
+visit_LEGACY_drafts_5 ms=2707 start=23756400 peak=35182064 free=233253392 limit=268435456 native=33426736
+frames_LEGACY_10000x200_5 229,71,1,0,0,41 207,61,1,0,8,34 170,19,0,0,13,69 187,5,0,0,4,52 188,0,0,0,39,79 301,0,0,0,30,93
+open_LEGACY_10000x200_5 latest=1269 editable=1269 edited=1952 created=396 committed=1403 responsive=1421 mainUs=184877
+visit_LEGACY_10000x200_5 ms=3428 start=23723584 peak=69147504 free=199287952 limit=268435456 native=32674480
+frames_DATABASE_10000x200_5 500,81,0,0,41,27 189,64,1,0,8,36 148,37,0,0,4,54 164,41,0,0,19,72 272,0,1,0,37,89 317,2,0,0,9,87
+open_DATABASE_10000x200_5 latest=1262 editable=1262 edited=1800 created=193 committed=1330 responsive=1334 mainUs=217357
+visit_DATABASE_10000x200_5 ms=2832 start=32350928 peak=71338160 free=197097296 limit=268435456 native=32703312
+frames_DATABASE_mixed_5 483,171,0,1,10,161 583,48,2,0,396,104 583,25,0,0,6,48 735,18,0,0,40,127 350,0,0,0,84,84
+open_DATABASE_mixed_5 latest=1914 editable=1914 edited=3052 created=637 committed=2487 responsive=2499 mainUs=173205
+visit_DATABASE_mixed_5 ms=4089 start=32281360 peak=40150480 free=228284976 limit=268435456 native=32952880
+frames_LEGACY_mixed_5 134,14,0,0,51,66 144,43,2,0,6,33 136,30,0,0,5,61 213,5,0,0,4,78 186,0,0,0,18,69
+open_LEGACY_mixed_5 latest=1452 editable=1452 edited=2025 created=236 committed=1585 responsive=1595 mainUs=144151
+visit_LEGACY_mixed_5 ms=3193 start=23497184 peak=32205776 free=236229680 limit=268435456 native=32613856
+frames_LEGACY_4000x200_5 66,30,0,0,0,31 747,283,4,0,12,46 462,111,1,4,10,103 283,1,0,0,67,85
+open_LEGACY_4000x200_5 latest=979 editable=979 edited=1578 created=204 committed=1153 responsive=1164 mainUs=258860
+visit_LEGACY_4000x200_5 ms=2777 start=23472544 peak=49936608 free=218498848 limit=268435456 native=31994016
+frames_DATABASE_4000x200_5 78,27,0,0,1,44 291,114,3,0,14,74 266,77,0,0,34,78 200,9,16,0,28,56
+open_DATABASE_4000x200_5 latest=1360 editable=1360 edited=1768 created=122 committed=1522 responsive=1543 mainUs=239962
+visit_DATABASE_4000x200_5 ms=2961 start=26771568 peak=49110112 free=219325344 limit=268435456 native=33253728
+frames_DATABASE_400x2000_5 569,186,0,0,18,156 918,58,9,1,652,106 919,89,0,0,30,78 929,14,32,2,88,80 415,3,0,0,118,83 437,0,0,0,7,50
+open_DATABASE_400x2000_5 latest=1227 editable=1227 edited=2677 created=417 committed=2042 responsive=2065 mainUs=181857
+visit_DATABASE_400x2000_5 ms=4233 start=27087760 peak=37728528 free=230706928 limit=268435456 native=32793856
+frames_LEGACY_400x2000_5 329,114,10,0,9,59 434,87,0,0,38,80 316,83,15,0,54,110 520,0,2,0,154,82 346,0,0,0,8,100
+open_LEGACY_400x2000_5 latest=543 editable=543 edited=1473 created=210 committed=798 responsive=804 mainUs=186874
+visit_LEGACY_400x2000_5 ms=3116 start=24028624 peak=44987248 free=223448208 limit=268435456 native=31201952
+frames_LEGACY_400x200_5 244,89,0,4,22,65 424,109,2,0,29,120 483,41,0,0,82,156 434,12,1,0,26,75 386,0,0,0,41,67
+open_LEGACY_400x200_5 latest=810 editable=810 edited=1461 created=217 committed=1018 responsive=1027 mainUs=195056
+visit_LEGACY_400x200_5 ms=2271 start=23995808 peak=32375136 free=236060320 limit=268435456 native=32507488
+frames_DATABASE_400x200_5 491,103,2,0,22,56 466,81,0,0,90,89 332,4,1,0,32,100 426,0,1,0,184,58
+open_DATABASE_400x200_5 latest=912 editable=912 edited=1850 created=491 committed=1228 responsive=1241 mainUs=204036
+visit_DATABASE_400x200_5 ms=3437 start=23815008 peak=31170112 free=237265344 limit=268435456 native=33235104
+frames_DATABASE_40x200_5 464,86,0,0,14,156 966,74,2,0,620,129 897,39,0,0,3,63 1006,19,1,7,49,160 416,0,2,2,109,82 436,0,1,0,4,46
+open_DATABASE_40x200_5 latest=828 editable=828 edited=2695 created=39 committed=1650 responsive=1659 mainUs=200852
+visit_DATABASE_40x200_5 ms=4002 start=23819040 peak=30002944 free=238432512 limit=268435456 native=33552896
+frames_LEGACY_40x200_5 468,282,0,0,31,122 1168,305,2,0,566,106 914,153,0,2,8,47 796,16,3,2,47,121
+open_LEGACY_40x200_5 latest=1386 editable=1386 edited=2512 created=364 committed=2148 responsive=2176 mainUs=230811
+visit_LEGACY_40x200_5 ms=4330 start=23495584 peak=29712224 free=238723232 limit=268435456 native=33292720
+frames_DATABASE_400x200_6 197,27,0,0,0,68 413,168,2,0,12,108 397,56,0,0,98,100 420,6,1,0,72,88
+open_DATABASE_400x200_6 latest=1102 editable=1102 edited=1704 created=510 committed=1249 responsive=1255 mainUs=205192
+visit_DATABASE_400x200_6 ms=3369 start=23495536 peak=31121232 free=237314224 limit=268435456 native=33218864
+frames_LEGACY_400x200_6 216,90,0,0,5,46 384,82,3,0,61,106 386,60,0,3,80,84 384,12,1,0,16,98 337,0,18,3,7,105
+open_LEGACY_400x200_6 latest=726 editable=726 edited=1404 created=248 committed=933 responsive=957 mainUs=198406
+visit_LEGACY_400x200_6 ms=2615 start=23823200 peak=32063120 free=236372336 limit=268435456 native=33250800
+frames_LEGACY_400x200_7 118,79,0,0,0,25 968,143,2,0,278,76 575,137,0,0,40,70 504,8,0,0,36,146
+open_LEGACY_400x200_7 latest=1014 editable=1014 edited=1879 created=269 committed=1404 responsive=1421 mainUs=227155
+visit_LEGACY_400x200_7 ms=3219 start=23823200 peak=32063328 free=236372128 limit=268435456 native=33252512
+frames_DATABASE_400x200_7 550,293,0,0,38,123 868,81,3,0,596,105 818,75,0,0,8,52 872,4,0,0,52,116 416,0,0,1,77,132 471,0,0,0,5,91
+open_DATABASE_400x200_7 latest=962 editable=962 edited=2389 created=252 committed=1692 responsive=1695 mainUs=192443
+visit_DATABASE_400x200_7 ms=3460 start=23855968 peak=31407808 free=237027648 limit=268435456 native=33264288
+frames_DATABASE_400x200_8 616,121,0,0,31,172 850,89,2,0,515,108 755,187,0,0,3,52 621,3,0,0,63,103 267,0,0,0,11,65
+open_DATABASE_400x200_8 latest=1515 editable=1515 edited=2493 created=571 committed=2162 responsive=2177 mainUs=220933
+visit_DATABASE_400x200_8 ms=3559 start=23827296 peak=31379232 free=237056224 limit=268435456 native=33237632
+frames_LEGACY_400x200_8 318,87,0,7,32,79 486,122,2,0,15,91 344,51,0,0,13,127 334,4,1,0,67,73 366,0,5,0,105,105 391,1,0,5,5,59
+open_LEGACY_400x200_8 latest=1008 editable=1008 edited=1909 created=246 committed=1193 responsive=1259 mainUs=203405
+visit_LEGACY_400x200_8 ms=3278 start=23827296 peak=32034624 free=236400832 limit=268435456 native=33280288
+frames_LEGACY_400x200_9 230,59,0,0,89,79 519,89,88,0,83,106 493,152,10,1,65,90 318,16,5,0,34,55 256,0,0,0,60,93 323,0,0,0,26,73
+open_LEGACY_400x200_9 latest=981 editable=981 edited=1963 created=415 committed=1399 responsive=1429 mainUs=205980
+visit_LEGACY_400x200_9 ms=3500 start=23827360 peak=32034608 free=236400848 limit=268435456 native=33262016
+frames_DATABASE_400x200_9 252,18,0,0,4,34 475,168,2,0,16,85 336,114,0,0,17,80 318,6,4,0,41,87
+open_DATABASE_400x200_9 latest=848 editable=848 edited=1462 created=111 committed=1121 responsive=1130 mainUs=213425
+visit_DATABASE_400x200_9 ms=2723 start=23831456 peak=31662032 free=236773424 limit=268435456 native=33254272
+frames_DATABASE_400x200_10 750,220,0,0,7,153 984,80,2,0,670,110 906,46,0,0,3,58 968,5,1,0,27,150 384,0,2,0,114,76 417,0,0,1,5,47
+open_DATABASE_400x200_10 latest=1244 editable=1244 edited=3155 created=249 committed=2094 responsive=2101 mainUs=204259
+visit_DATABASE_400x200_10 ms=4463 start=23823264 peak=31309568 free=237125888 limit=268435456 native=33256464
+frames_LEGACY_400x200_10 266,176,0,1,16,59 509,111,17,0,45,74 337,61,0,0,38,80 328,10,0,0,98,75
+open_LEGACY_400x200_10 latest=814 editable=814 edited=1405 created=154 committed=977 responsive=985 mainUs=205035
+visit_LEGACY_400x200_10 ms=2948 start=23847776 peak=32087760 free=236347696 limit=268435456 native=33238848
+frames_LEGACY_400x200_11 357,74,0,0,6,105 481,107,2,0,7,45 288,86,2,0,52,79 252,8,0,0,12,109
+open_LEGACY_400x200_11 latest=991 editable=991 edited=1619 created=311 committed=1142 responsive=1155 mainUs=196380
+visit_LEGACY_400x200_11 ms=3102 start=23847856 peak=32087776 free=236347680 limit=268435456 native=33243952
+frames_DATABASE_400x200_11 237,50,0,0,1,65 384,171,2,0,26,63 350,50,0,0,1,82 335,17,1,0,9,151
+open_DATABASE_400x200_11 latest=812 editable=812 edited=1455 created=245 committed=1017 responsive=1032 mainUs=212194
+visit_DATABASE_400x200_11 ms=3029 start=23815008 peak=31366832 free=237068624 limit=268435456 native=33239872
+export_ordered_0 ms=127 start=46427824 peak=48164576 free=220270880 limit=268435456 native=34708240
+cpu_export_ordered_0 us=30637
+export_lookup_0 ms=132 start=30213024 peak=34165712 free=234269744 limit=268435456 native=34723312
+cpu_export_lookup_0 us=114268
+export_lookup_1 ms=106 start=48092112 peak=51999744 free=216435712 limit=268435456 native=28755168
+cpu_export_lookup_1 us=103536
+export_ordered_1 ms=21 start=32812896 peak=34611088 free=233824368 limit=268435456 native=26343072
+cpu_export_ordered_1 us=19907
+export_ordered_2 ms=15 start=48582544 peak=50302912 free=218132544 limit=268435456 native=23248016
+cpu_export_ordered_2 us=15330
+export_lookup_2 ms=95 start=28680032 peak=32599952 free=235835504 limit=268435456 native=25349840
+cpu_export_lookup_2 us=93759
+export_lookup_3 ms=92 start=46526352 peak=50433984 free=218001472 limit=268435456 native=25347216
+cpu_export_lookup_3 us=91129
+export_ordered_3 ms=16 start=34594656 peak=36315024 free=232120432 limit=268435456 native=23245648
+cpu_export_ordered_3 us=15624
+export_ordered_4 ms=16 start=50286480 peak=52006848 free=216428608 limit=268435456 native=23247328
+cpu_export_ordered_4 us=15828
+export_lookup_4 ms=98 start=28114784 peak=32022416 free=236413040 limit=268435456 native=25347504
+cpu_export_lookup_4 us=95299
+export_lookup_5 ms=92 start=45993872 peak=49913792 free=218521664 limit=268435456 native=25347504
+cpu_export_lookup_5 us=90360
+export_ordered_5 ms=16 start=33623904 peak=35360656 free=233074800 limit=268435456 native=25330864
+cpu_export_ordered_5 us=15343
+frames_serial_DATABASE_400x200_0 487,149,2,1,22,42 478,54,0,0,45,132 308,33,11,0,48,88 371,0,0,1,31,110 401,0,2,1,75,68
+open_serial_DATABASE_400x200_0 latest=486 editable=486 edited=1298 created=50 committed=705 responsive=722 mainUs=191688
+jump_serial_DATABASE_400x200_0 ms=218
+visit_serial_DATABASE_400x200_0 ms=2797 start=23576416 peak=31753328 free=236682128 limit=268435456 native=31799328
+frames_overlap_DATABASE_400x200_0 560,172,9,0,25,62 656,97,1,0,164,65 417,5,0,0,40,83 328,0,9,0,2,70
+open_overlap_DATABASE_400x200_0 latest=961 editable=961 edited=1976 created=397 committed=1338 responsive=1351 mainUs=195270
+jump_overlap_DATABASE_400x200_0 ms=243
+visit_overlap_DATABASE_400x200_0 ms=3371 start=26614944 peak=34757136 free=233678320 limit=268435456 native=37873072
+frames_serial_DATABASE_4000x200_0 304,91,0,0,0,24 367,112,1,0,6,36 190,28,0,0,4,63 169,2,0,0,9,69 225,0,0,6,35,103 318,0,0,3,20,79
+open_serial_DATABASE_4000x200_0 latest=1212 editable=1212 edited=1894 created=317 committed=1330 responsive=1333 mainUs=202857
+jump_serial_DATABASE_4000x200_0 ms=185
+visit_serial_DATABASE_4000x200_0 ms=3077 start=29295504 peak=52438592 free=215996864 limit=268435456 native=40958096
+frames_overlap_DATABASE_4000x200_0 196,13,0,0,0,38 769,164,2,3,11,58 303,47,0,32,2,69 208,33,1,0,17,71
+open_overlap_DATABASE_4000x200_0 latest=1210 editable=1210 edited=1669 created=112 committed=1360 responsive=1369 mainUs=227575
+jump_overlap_DATABASE_4000x200_0 ms=243
+visit_overlap_DATABASE_4000x200_0 ms=3496 start=32703440 peak=55709936 free=212725520 limit=268435456 native=40933632
+frames_overlap_DATABASE_400x200_1 405,174,2,0,8,64 561,46,0,0,95,117 410,32,0,5,84,92 500,0,0,0,32,107 394,0,0,0,6,128
+open_overlap_DATABASE_400x200_1 latest=375 editable=375 edited=1392 created=57 committed=596 responsive=609 mainUs=201046
+jump_overlap_DATABASE_400x200_1 ms=247
+visit_overlap_DATABASE_400x200_1 ms=2667 start=35963856 peak=44214576 free=224220880 limit=268435456 native=40306016
+frames_serial_DATABASE_400x200_1 833,152,2,1,390,146 1100,166,0,0,56,188 708,15,1,18,299,155 688,0,0,0,22,62 410,0,0,0,1,75 168,0,0,0,32,63
+open_serial_DATABASE_400x200_1 latest=555 editable=555 edited=2513 created=195 committed=1363 responsive=1384 mainUs=206247
+jump_serial_DATABASE_400x200_1 ms=304
+visit_serial_DATABASE_400x200_1 ms=4324 start=26963120 peak=35039792 free=233395664 limit=268435456 native=37830752
+frames_overlap_DATABASE_4000x200_1 483,21,0,0,3,58 426,137,2,0,16,70 328,98,0,0,21,102 196,53,2,0,6,73
+open_overlap_DATABASE_4000x200_1 latest=1233 editable=1233 edited=1755 created=235 committed=1397 responsive=1416 mainUs=255136
+jump_overlap_DATABASE_4000x200_1 ms=176
+visit_overlap_DATABASE_4000x200_1 ms=3086 start=29299712 peak=52468144 free=215967312 limit=268435456 native=38586912
+frames_serial_DATABASE_4000x200_1 366,203,0,0,57,56 419,157,2,0,13,39 283,3,6,3,33,72 316,5,6,0,53,86
+open_serial_DATABASE_4000x200_1 latest=1037 editable=1037 edited=1493 created=159 committed=1217 responsive=1219 mainUs=236370
+jump_serial_DATABASE_4000x200_1 ms=276
+visit_serial_DATABASE_4000x200_1 ms=3040 start=30170432 peak=53228096 free=215207360 limit=268435456 native=37166368
+frames_serial_DATABASE_400x200_2 501,129,8,0,18,67 523,107,1,0,93,87 276,3,0,0,7,95 487,0,3,2,177,67
+open_serial_DATABASE_400x200_2 latest=878 editable=878 edited=1917 created=456 committed=1157 responsive=1166 mainUs=240724
+jump_serial_DATABASE_400x200_2 ms=202
+visit_serial_DATABASE_400x200_2 ms=3460 start=30014688 peak=38462048 free=229973408 limit=268435456 native=35577728
+frames_overlap_DATABASE_400x200_2 365,31,0,0,0,74 387,189,3,0,11,74 474,77,3,0,110,98 322,3,0,0,13,98
+open_overlap_DATABASE_400x200_2 latest=823 editable=823 edited=1422 created=69 committed=992 responsive=995 mainUs=229654
+jump_overlap_DATABASE_400x200_2 ms=211
+visit_overlap_DATABASE_400x200_2 ms=3189 start=26782880 peak=35090896 free=233344560 limit=268435456 native=35582160
+frames_serial_DATABASE_4000x200_2 266,30,0,0,24,71 413,116,2,0,10,66 355,92,4,0,50,97 288,43,6,0,10,126 446,0,3,0,129,133 488,0,0,0,14,98
+open_serial_DATABASE_4000x200_2 latest=1278 editable=1278 edited=2138 created=388 committed=1452 responsive=1502 mainUs=243642
+jump_serial_DATABASE_4000x200_2 ms=245
+visit_serial_DATABASE_4000x200_2 ms=3844 start=26782944 peak=49951232 free=218484224 limit=268435456 native=35579008
+frames_overlap_DATABASE_4000x200_2 380,123,0,0,34,85 366,110,2,0,6,53 328,72,0,0,16,160 329,17,1,0,4,121 303,1,0,0,6,90
+open_overlap_DATABASE_4000x200_2 latest=966 editable=966 edited=1611 created=65 committed=1138 responsive=1145 mainUs=231632
+jump_overlap_DATABASE_4000x200_2 ms=214
+visit_overlap_DATABASE_4000x200_2 ms=3204 start=30129376 peak=53330480 free=215104976 limit=268435456 native=35577248
+frames_overlap_DATABASE_400x200_3 400,164,1,0,5,39 469,64,0,0,28,165 356,6,1,1,54,98 392,0,0,0,95,121 471,0,0,0,35,79 325,0,5,0,7,96
+open_overlap_DATABASE_400x200_3 latest=678 editable=678 edited=1651 created=132 committed=951 responsive=1000 mainUs=212414
+visit_overlap_DATABASE_400x200_3 ms=3031 start=30026912 peak=37750896 free=230684560 limit=268435456 native=34952784
+frames_serial_DATABASE_400x200_3 137,71,0,0,1,50 507,110,2,0,10,65 426,207,0,0,8,106 237,9,0,6,20,81 271,0,0,0,18,112 318,0,0,0,13,71
+open_serial_DATABASE_400x200_3 latest=1009 editable=1009 edited=1859 created=340 committed=1304 responsive=1320 mainUs=231916
+visit_serial_DATABASE_400x200_3 ms=3226 start=26391456 peak=33877808 free=234557648 limit=268435456 native=33294464
+frames_overlap_DATABASE_4000x200_3 259,17,0,0,9,39 350,134,8,0,14,79 319,27,0,0,14,103 300,4,0,2,7,91
+open_overlap_DATABASE_4000x200_3 latest=853 editable=853 edited=1355 created=273 committed=1086 responsive=1090 mainUs=232458
+visit_overlap_DATABASE_4000x200_3 ms=3089 start=26403680 peak=48848624 free=219586832 limit=268435456 native=33245312
+frames_serial_DATABASE_4000x200_3 374,142,0,0,42,186 955,141,2,0,450,105 766,0,6,0,39,68 799,16,3,0,63,95 300,0,5,0,33,79
+open_serial_DATABASE_4000x200_3 latest=1044 editable=1044 edited=2068 created=134 committed=1642 responsive=1657 mainUs=237443
+visit_serial_DATABASE_4000x200_3 ms=3015 start=29610864 peak=51912512 free=216522944 limit=268435456 native=33237968
+frames_serial_DATABASE_400x200_4 540,276,0,1,10,177 1000,85,2,0,651,108 881,127,0,3,5,52 866,3,0,0,47,137 406,0,0,0,117,72 400,0,0,0,6,47
+open_serial_DATABASE_400x200_4 latest=1441 editable=1441 edited=2849 created=603 committed=2215 responsive=2223 mainUs=191100
+visit_serial_DATABASE_400x200_4 ms=3975 start=29606832 peak=37298208 free=231137248 limit=268435456 native=33281808
+frames_overlap_DATABASE_400x200_4 374,104,0,0,1,67 450,198,2,1,30,67 408,91,1,0,8,85 270,17,0,5,78,85 407,0,0,0,53,75
+open_overlap_DATABASE_400x200_4 latest=1374 editable=1374 edited=2061 created=526 committed=1512 responsive=1523 mainUs=232791
+visit_overlap_DATABASE_400x200_4 ms=3675 start=26371024 peak=33857344 free=234578112 limit=268435456 native=33245424
+frames_serial_DATABASE_4000x200_4 242,40,0,0,57,41 447,73,2,1,37,67 268,62,3,0,24,79 254,6,0,2,22,74 174,0,0,0,7,57 260,0,0,0,33,72
+open_serial_DATABASE_4000x200_4 latest=1056 editable=1056 edited=1677 created=246 committed=1277 responsive=1283 mainUs=219845
+visit_serial_DATABASE_4000x200_4 ms=2784 start=26375024 peak=48819984 free=219615472 limit=268435456 native=33245024
+frames_overlap_DATABASE_4000x200_4 490,55,4,17,43,60 490,107,2,0,247,64 486,171,0,0,11,100 288,18,0,0,7,69
+open_overlap_DATABASE_4000x200_4 latest=835 editable=835 edited=1548 created=90 committed=1168 responsive=1181 mainUs=224146
+visit_overlap_DATABASE_4000x200_4 ms=2597 start=29647712 peak=51920496 free=216514960 limit=268435456 native=33238784
+frames_overlap_DATABASE_400x200_5 684,177,0,0,7,150 852,106,2,0,517,123 784,142,0,0,5,56 802,3,1,0,77,148 466,0,5,1,117,118 351,0,0,1,3,56
+open_overlap_DATABASE_400x200_5 latest=1379 editable=1379 edited=3287 created=481 committed=2098 responsive=2106 mainUs=217754
+visit_overlap_DATABASE_400x200_5 ms=4109 start=29614944 peak=37240640 free=231194816 limit=268435456 native=33351296
+frames_serial_DATABASE_400x200_5 262,108,0,0,12,136 1616,217,2,4,572,110 850,30,0,0,4,58 946,4,4,0,60,149 305,0,0,1,24,55
+open_serial_DATABASE_400x200_5 latest=1386 editable=1386 edited=2575 created=153 committed=2149 responsive=2163 mainUs=217612
+visit_serial_DATABASE_400x200_5 ms=3734 start=26379104 peak=33931024 free=234504432 limit=268435456 native=33250240
+frames_overlap_DATABASE_4000x200_5 138,89,0,1,3,37 252,105,2,0,7,43 198,31,0,0,8,87 298,85,3,0,109,81 403,0,0,0,33,70
+open_overlap_DATABASE_4000x200_5 latest=1339 editable=1339 edited=1871 created=227 committed=1405 responsive=1408 mainUs=221031
+visit_overlap_DATABASE_4000x200_5 ms=3222 start=26375008 peak=48852800 free=219582656 limit=268435456 native=33344320
+frames_serial_DATABASE_4000x200_5 224,48,0,0,10,54 229,62,1,0,8,43 221,23,0,0,27,76 250,7,4,0,23,62 164,0,0,0,10,65 257,0,0,0,35,54
+open_serial_DATABASE_4000x200_5 latest=1123 editable=1123 edited=1664 created=202 committed=1294 responsive=1303 mainUs=196660
+visit_serial_DATABASE_4000x200_5 ms=3020 start=29619040 peak=52002496 free=216432960 limit=268435456 native=33257472
+frames_serial_DATABASE_400x200_6 267,140,0,0,4,24 433,120,9,1,15,119 456,135,1,0,104,87 386,4,0,0,16,127
+open_serial_DATABASE_400x200_6 latest=857 editable=857 edited=1589 created=221 committed=1219 responsive=1274 mainUs=217565
+visit_serial_DATABASE_400x200_6 ms=3269 start=29623216 peak=37281648 free=231153808 limit=268435456 native=33253264
+frames_overlap_DATABASE_400x200_6 296,33,0,0,74,78 474,233,2,0,28,66 408,34,1,0,3,113 387,17,1,0,94,85 276,0,0,0,6,69
+open_overlap_DATABASE_400x200_6 latest=743 editable=743 edited=1407 created=40 committed=954 responsive=988 mainUs=216499
+visit_overlap_DATABASE_400x200_6 ms=2297 start=26379168 peak=33931008 free=234504448 limit=268435456 native=33239968
+frames_serial_DATABASE_4000x200_6 516,252,0,6,47,200 983,102,1,0,488,105 759,69,36,0,21,82 789,7,1,0,54,82
+open_serial_DATABASE_4000x200_6 latest=1311 editable=1311 edited=2255 created=314 committed=1971 responsive=2018 mainUs=221415
+visit_serial_DATABASE_4000x200_6 ms=3941 start=26379104 peak=48791232 free=219644224 limit=268435456 native=33252128
+frames_overlap_DATABASE_4000x200_6 616,145,0,0,26,139 988,103,6,0,571,119 832,91,0,0,5,47 798,3,0,0,74,95 400,0,0,0,111,91 412,0,0,0,6,53
+open_overlap_DATABASE_4000x200_6 latest=1004 editable=1004 edited=2318 created=39 committed=1729 responsive=1744 mainUs=235438
+visit_overlap_DATABASE_4000x200_6 ms=3627 start=29623152 peak=52371328 free=216064128 limit=268435456 native=34129088
+frames_overlap_DATABASE_400x200_7 483,226,0,0,10,135 953,119,2,0,640,108 899,107,4,0,3,45 952,5,2,0,135,128 469,0,3,0,110,76 488,0,0,0,8,54
+open_overlap_DATABASE_400x200_7 latest=1044 editable=1044 edited=2464 created=282 committed=1820 responsive=1832 mainUs=219091
+visit_overlap_DATABASE_400x200_7 ms=4166 start=29656096 peak=37314656 free=231120800 limit=268435456 native=33284464
+frames_serial_DATABASE_400x200_7 253,122,0,0,30,75 651,115,2,0,77,106 458,84,0,0,70,109 333,7,1,7,65,77 393,3,0,0,25,68
+open_serial_DATABASE_400x200_7 latest=986 editable=986 edited=1691 created=193 committed=1237 responsive=1245 mainUs=203644
+visit_serial_DATABASE_400x200_7 ms=2874 start=26383280 peak=33902432 free=234533024 limit=268435456 native=33264416
+frames_overlap_DATABASE_4000x200_7 167,7,0,0,1,32 489,178,2,3,42,77 336,42,0,0,29,69 250,18,0,0,8,77
+open_overlap_DATABASE_4000x200_7 latest=1196 editable=1196 edited=1662 created=174 committed=1371 responsive=1378 mainUs=238872
+visit_overlap_DATABASE_4000x200_7 ms=3221 start=26387328 peak=48766736 free=219668720 limit=268435456 native=33260800
+frames_serial_DATABASE_4000x200_7 417,236,0,0,0,52 385,130,4,0,18,53 351,46,0,0,26,156 301,21,1,0,32,75 267,0,0,0,33,80
+open_serial_DATABASE_4000x200_7 latest=915 editable=915 edited=1439 created=79 committed=1123 responsive=1127 mainUs=228867
+visit_serial_DATABASE_4000x200_7 ms=2746 start=29660000 peak=51998480 free=216436976 limit=268435456 native=34689920
+frames_retained_DATABASE_drafts_0 516,88,0,0,38,190 733,98,2,0,451,108 669,60,5,2,5,52 852,15,1,0,166,110 397,0,0,0,41,69
+open_retained_DATABASE_drafts_0 latest=791 editable=791 edited=1910 created=69 committed=1415 responsive=1422 mainUs=224125
+jump_retained_DATABASE_drafts_0 ms=755
+visit_retained_DATABASE_drafts_0 ms=4047 start=29635504 peak=40087248 free=228348208 limit=268435456 native=36227840
+header_retained_0 ms=74 start=40120016 peak=40283904 free=228151552 limit=268435456 native=35458512
+frames_rekeyed_DATABASE_drafts_0 225,23,0,0,0,25 142,78,2,0,7,34 147,0,0,0,3,50 170,12,4,0,5,61 285,0,0,0,107,100 354,0,0,0,3,77
+open_rekeyed_DATABASE_drafts_0 latest=1223 editable=1223 edited=1997 created=136 committed=1334 responsive=1343 mainUs=177544
+jump_rekeyed_DATABASE_drafts_0 ms=332
+visit_rekeyed_DATABASE_drafts_0 ms=3805 start=27144512 peak=37555168 free=230880288 limit=268435456 native=37709600
+header_rekeyed_0 ms=652 start=37555168 peak=37719056 free=230716400 limit=268435456 native=36924048
+frames_rekeyed_DATABASE_drafts_1 197,9,0,0,0,18 143,58,2,0,8,38 154,34,0,0,3,60 172,12,4,4,6,62 204,0,0,0,42,72 265,0,0,0,6,86
+open_rekeyed_DATABASE_drafts_1 latest=1091 editable=1091 edited=1639 created=85 committed=1224 responsive=1231 mainUs=195237
+jump_rekeyed_DATABASE_drafts_1 ms=312
+visit_rekeyed_DATABASE_drafts_1 ms=3322 start=27185472 peak=37530688 free=230904768 limit=268435456 native=37701712
+header_rekeyed_1 ms=900 start=37563456 peak=37727344 free=230708112 limit=268435456 native=36927072
+frames_retained_DATABASE_drafts_1 350,53,0,0,3,61 385,117,2,1,108,64 376,24,0,0,31,70 321,16,1,0,83,65 277,0,12,0,11,63
+open_retained_DATABASE_drafts_1 latest=620 editable=620 edited=1212 created=41 committed=832 responsive=854 mainUs=204509
+jump_retained_DATABASE_drafts_1 ms=311
+visit_retained_DATABASE_drafts_1 ms=3237 start=27193664 peak=37538880 free=230896576 limit=268435456 native=37708112
+header_retained_1 ms=69 start=37538880 peak=37702768 free=230732688 limit=268435456 native=36936768
+frames_retained_DATABASE_drafts_2 361,63,0,0,3,65 418,175,2,0,13,77 463,82,5,0,72,120 334,2,0,0,8,83
+open_retained_DATABASE_drafts_2 latest=783 editable=783 edited=1427 created=93 committed=1130 responsive=1143 mainUs=199118
+jump_retained_DATABASE_drafts_2 ms=345
+visit_retained_DATABASE_drafts_2 ms=2888 start=27197760 peak=37543008 free=230892448 limit=268435456 native=37710368
+header_retained_2 ms=6 start=37543008 peak=37706896 free=230728560 limit=268435456 native=36946480
+frames_rekeyed_DATABASE_drafts_2 352,17,0,0,164,43 150,56,2,0,13,32 168,23,1,0,7,75 250,45,0,0,14,81 289,0,0,0,40,109 320,0,0,0,9,84
+open_rekeyed_DATABASE_drafts_2 latest=2020 editable=2020 edited=2659 created=445 committed=2137 responsive=2148 mainUs=172230
+jump_rekeyed_DATABASE_drafts_2 ms=324
+visit_rekeyed_DATABASE_drafts_2 ms=4582 start=27197856 peak=37410016 free=231025440 limit=268435456 native=40217568
+header_rekeyed_2 ms=945 start=37442784 peak=37606672 free=230828784 limit=268435456 native=39394672
+frames_rekeyed_DATABASE_drafts_3 130,28,0,0,10,87 150,74,2,0,6,32 192,0,0,0,13,90 207,32,1,0,7,67 172,0,0,0,16,73
+open_rekeyed_DATABASE_drafts_3 latest=1114 editable=1114 edited=1649 created=26 committed=1164 responsive=1248 mainUs=162731
+visit_rekeyed_DATABASE_drafts_3 ms=2881 start=29981936 peak=38913056 free=229522400 limit=268435456 native=39277856
+header_rekeyed_3 ms=1476 start=38913056 peak=39076944 free=229358512 limit=268435456 native=37966224
+frames_retained_DATABASE_drafts_3 540,116,0,0,36,145 902,89,2,0,605,106 864,0,16,2,12,78 1033,91,1,0,64,103 219,8,0,0,3,47
+open_retained_DATABASE_drafts_3 latest=776 editable=776 edited=2031 created=37 committed=1511 responsive=1567 mainUs=196510
+visit_retained_DATABASE_drafts_3 ms=3430 start=26574480 peak=35538816 free=232896640 limit=268435456 native=33581056
+header_retained_3 ms=31 start=35538816 peak=35702704 free=232732752 limit=268435456 native=32872736
+frames_retained_DATABASE_drafts_4 335,123,0,0,32,19 445,116,3,1,40,75 470,117,4,0,126,108 330,17,0,0,6,86 401,0,0,0,37,75
+open_retained_DATABASE_drafts_4 latest=1080 editable=1080 edited=1814 created=321 committed=1268 responsive=1283 mainUs=239945
+visit_retained_DATABASE_drafts_4 ms=3167 start=26390320 peak=35321584 free=233113872 limit=268435456 native=33917744
+header_retained_4 ms=60 start=35321584 peak=35485472 free=232949984 limit=268435456 native=32840288
+frames_rekeyed_DATABASE_drafts_4 507,139,0,0,66,56 129,59,2,0,8,34 159,22,0,0,3,75 219,11,3,0,7,59 300,0,7,0,108,103 325,0,0,0,7,58
+open_rekeyed_DATABASE_drafts_4 latest=1685 editable=1685 edited=2282 created=264 committed=1812 responsive=1815 mainUs=180045
+visit_rekeyed_DATABASE_drafts_4 ms=3473 start=26386256 peak=35252080 free=233183376 limit=268435456 native=33603808
+header_rekeyed_4 ms=1555 start=35252080 peak=35694528 free=232740928 limit=268435456 native=32847216
+frames_rekeyed_DATABASE_drafts_5 295,22,0,0,86,33 133,56,2,0,7,34 140,25,0,0,8,63 161,12,1,1,19,60 238,0,0,0,44,104 291,0,0,0,26,55
+open_rekeyed_DATABASE_drafts_5 latest=1175 editable=1175 edited=1777 created=55 committed=1274 responsive=1285 mainUs=181751
+visit_rekeyed_DATABASE_drafts_5 ms=3187 start=26353344 peak=35251920 free=233183536 limit=268435456 native=33588592
+header_rekeyed_5 ms=1243 start=35251920 peak=35415808 free=233019648 limit=268435456 native=32844800
+frames_retained_DATABASE_drafts_5 434,107,0,0,1,25 516,89,2,0,256,74 484,54,0,0,6,91 463,9,0,0,13,73
+open_retained_DATABASE_drafts_5 latest=679 editable=679 edited=1475 created=53 committed=1118 responsive=1124 mainUs=217373
+visit_retained_DATABASE_drafts_5 ms=2650 start=26357440 peak=35223184 free=233212272 limit=268435456 native=33559760
+header_retained_5 ms=4 start=35223184 peak=35387072 free=233048384 limit=268435456 native=32826928
+frames_retained_DATABASE_drafts_6 433,109,3,0,8,60 422,36,0,0,110,92 315,11,0,1,23,93 402,4,1,0,70,78
+open_retained_DATABASE_drafts_6 latest=572 editable=572 edited=1409 created=145 committed=796 responsive=800 mainUs=209528
+visit_retained_DATABASE_drafts_6 ms=2666 start=26382048 peak=35247664 free=233187792 limit=268435456 native=33552736
+header_retained_6 ms=15 start=35247664 peak=35411552 free=233023904 limit=268435456 native=32826448
+frames_rekeyed_DATABASE_drafts_6 415,6,0,0,3,51 129,54,2,0,7,35 114,22,0,0,4,47 194,14,0,1,11,77 227,0,0,0,43,88 284,0,0,0,10,62
+open_rekeyed_DATABASE_drafts_6 latest=1653 editable=1653 edited=2184 created=264 committed=1760 responsive=1773 mainUs=183199
+visit_rekeyed_DATABASE_drafts_6 ms=3517 start=26349312 peak=35247744 free=233187712 limit=268435456 native=33554368
+header_rekeyed_6 ms=1024 start=35247744 peak=35411632 free=233023824 limit=268435456 native=32813840
+frames_rekeyed_DATABASE_drafts_7 571,210,0,0,23,187 537,76,2,0,321,106 553,0,0,0,7,67 251,13,1,0,79,72 325,0,0,0,50,124 420,0,0,1,6,96
+open_rekeyed_DATABASE_drafts_7 latest=1145 editable=1145 edited=2219 created=24 committed=1658 responsive=1662 mainUs=162919
+visit_rekeyed_DATABASE_drafts_7 ms=3916 start=26349248 peak=35214928 free=233220528 limit=268435456 native=33564496
+header_rekeyed_7 ms=1060 start=35214928 peak=35378816 free=233056640 limit=268435456 native=32805568
+frames_retained_DATABASE_drafts_7 600,167,0,0,24,181 883,155,5,3,513,117 767,38,0,0,3,54 922,7,0,0,115,105 270,0,0,0,3,49
+open_retained_DATABASE_drafts_7 latest=894 editable=894 edited=2021 created=37 committed=1600 responsive=1632 mainUs=227517
+visit_retained_DATABASE_drafts_7 ms=3222 start=26349248 peak=35214928 free=233220528 limit=268435456 native=33564896
+header_retained_7 ms=4 start=35214928 peak=35378816 free=233056640 limit=268435456 native=32813344
+read_LEGACY_40x200_0 ms=2 start=41334000 peak=41579808 free=226855648 limit=268435456 native=18122688
+cpu_read_LEGACY_40x200_0 us=2091
+append_LEGACY_40x200_0 ms=9 start=41579808 peak=42349968 free=226085488 limit=268435456 native=18130576
+cpu_append_LEGACY_40x200_0 us=7475
+edit_LEGACY_40x200_0 ms=7 start=45146192 peak=45875392 free=222560064 limit=268435456 native=18205056
+cpu_edit_LEGACY_40x200_0 us=5684
+middle_LEGACY_40x200_0 ms=7 start=48618304 peak=49290160 free=219145296 limit=268435456 native=18283008
+cpu_middle_LEGACY_40x200_0 us=5672
+read_DATABASE_40x200_0 ms=2 start=26680176 peak=26844064 free=241591392 limit=268435456 native=18120576
+cpu_read_DATABASE_40x200_0 us=2293
+append_DATABASE_40x200_0 ms=6 start=27237280 peak=27708400 free=240727056 limit=268435456 native=18193472
+cpu_append_DATABASE_40x200_0 us=5842
+edit_DATABASE_40x200_0 ms=6 start=29898384 peak=30332640 free=238102816 limit=268435456 native=18269440
+cpu_edit_DATABASE_40x200_0 us=5353
+middle_DATABASE_40x200_0 ms=6 start=32997792 peak=33432048 free=235003408 limit=268435456 native=18326736
+cpu_middle_DATABASE_40x200_0 us=5294
+read_DATABASE_400x200_0 ms=8 start=38216304 peak=39756448 free=228679008 limit=268435456 native=18408112
+cpu_read_DATABASE_400x200_0 us=8094
+append_DATABASE_400x200_0 ms=19 start=41722528 peak=44180208 free=224255248 limit=268435456 native=18642336
+cpu_append_DATABASE_400x200_0 us=17740
+edit_DATABASE_400x200_0 ms=20 start=35066832 peak=37475360 free=230960096 limit=268435456 native=18447888
+cpu_edit_DATABASE_400x200_0 us=18781
+middle_DATABASE_400x200_0 ms=19 start=26061408 peak=28469936 free=239965520 limit=268435456 native=18447472
+cpu_middle_DATABASE_400x200_0 us=17643
+read_LEGACY_400x200_0 ms=5 start=40307312 peak=42379936 free=226055520 limit=268435456 native=18468880
+cpu_read_LEGACY_400x200_0 us=4363
+append_LEGACY_400x200_0 ms=23 start=42379936 peak=45734672 free=222700784 limit=268435456 native=18507376
+cpu_append_LEGACY_400x200_0 us=19908
+edit_LEGACY_400x200_0 ms=25 start=36938576 peak=40108992 free=228326464 limit=268435456 native=18484320
+cpu_edit_LEGACY_400x200_0 us=20088
+middle_LEGACY_400x200_0 ms=22 start=32033856 peak=35212464 free=233222992 limit=268435456 native=18480368
+cpu_middle_LEGACY_400x200_0 us=20291
+read_LEGACY_400x2000_0 ms=24 start=42269616 peak=57015264 free=211420192 limit=268435456 native=18486208
+cpu_read_LEGACY_400x2000_0 us=23068
+append_LEGACY_400x2000_0 ms=57 start=29913760 peak=48366352 free=220069104 limit=268435456 native=18468944
+cpu_append_LEGACY_400x2000_0 us=53669
+edit_LEGACY_400x2000_0 ms=55 start=34159552 peak=51698736 free=216736720 limit=268435456 native=18472608
+cpu_edit_LEGACY_400x2000_0 us=52245
+middle_LEGACY_400x2000_0 ms=55 start=31273440 peak=48775760 free=219659696 limit=268435456 native=18470480
+cpu_middle_LEGACY_400x2000_0 us=51846
+read_DATABASE_400x2000_0 ms=47 start=41015008 peak=46290704 free=222144752 limit=268435456 native=22470432
+cpu_read_DATABASE_400x2000_0 us=43100
+append_DATABASE_400x2000_0 ms=79 start=53401360 peak=57153376 free=211282080 limit=268435456 native=22502592
+cpu_append_DATABASE_400x2000_0 us=57968
+edit_DATABASE_400x2000_0 ms=50 start=32328000 peak=40802704 free=227632752 limit=268435456 native=22744928
+cpu_edit_DATABASE_400x2000_0 us=47677
+middle_DATABASE_400x2000_0 ms=58 start=29302624 peak=37842864 free=230592592 limit=268435456 native=23669728
+cpu_middle_DATABASE_400x2000_0 us=56462
+read_DATABASE_4000x200_0 ms=83 start=47804784 peak=57495328 free=210940128 limit=268435456 native=23964208
+cpu_read_DATABASE_4000x200_0 us=75537
+append_DATABASE_4000x200_0 ms=148 start=47669024 peak=55316336 free=213119120 limit=268435456 native=23972784
+cpu_append_DATABASE_4000x200_0 us=136846
+edit_DATABASE_4000x200_0 ms=173 start=54309536 peak=59028176 free=209407280 limit=268435456 native=23552816
+cpu_edit_DATABASE_4000x200_0 us=163464
+middle_DATABASE_4000x200_0 ms=169 start=47898560 peak=63197200 free=205238256 limit=268435456 native=23598256
+cpu_middle_DATABASE_4000x200_0 us=160124
+read_LEGACY_4000x200_0 ms=33 start=31686496 peak=51900304 free=216535152 limit=268435456 native=19347920
+cpu_read_LEGACY_4000x200_0 us=31718
+append_LEGACY_4000x200_0 ms=180 start=51945360 peak=54837184 free=213598272 limit=268435456 native=19358848
+cpu_append_LEGACY_4000x200_0 us=158503
+edit_LEGACY_4000x200_0 ms=171 start=54432512 peak=61784912 free=206650544 limit=268435456 native=19357824
+cpu_edit_LEGACY_4000x200_0 us=157652
+middle_LEGACY_4000x200_0 ms=152 start=61130960 peak=63756544 free=204678912 limit=268435456 native=19351712
+cpu_middle_LEGACY_4000x200_0 us=141425
+read_LEGACY_mixed_0 ms=6 start=34574144 peak=36863856 free=231571600 limit=268435456 native=19334752
+cpu_read_LEGACY_mixed_0 us=5397
+append_LEGACY_mixed_0 ms=42 start=36863856 peak=46206976 free=222228480 limit=268435456 native=19461136
+cpu_append_LEGACY_mixed_0 us=39015
+edit_LEGACY_mixed_0 ms=25 start=30762608 peak=34604768 free=233830688 limit=268435456 native=19358224
+cpu_edit_LEGACY_mixed_0 us=21967
+middle_LEGACY_mixed_0 ms=25 start=26065888 peak=29903952 free=238531504 limit=268435456 native=19356400
+cpu_middle_LEGACY_mixed_0 us=22637
+read_DATABASE_mixed_0 ms=11 start=39460432 peak=41078400 free=227357056 limit=268435456 native=19361376
+cpu_read_DATABASE_mixed_0 us=10406
+append_DATABASE_mixed_0 ms=35 start=43171456 peak=48291568 free=220143888 limit=268435456 native=19689840
+cpu_append_DATABASE_mixed_0 us=34459
+edit_DATABASE_mixed_0 ms=22 start=35904032 peak=38611568 free=229823888 limit=268435456 native=21750976
+cpu_edit_DATABASE_mixed_0 us=20385
+middle_DATABASE_mixed_0 ms=22 start=27763392 peak=30536464 free=237898992 limit=268435456 native=21758880
+cpu_middle_DATABASE_mixed_0 us=20694
+read_DATABASE_10000x200_0 ms=197 start=38369840 peak=54962784 free=213472672 limit=268435456 native=25794368
+cpu_read_DATABASE_10000x200_0 us=188832
+append_DATABASE_10000x200_0 ms=357 start=59199264 peak=64307024 free=204128432 limit=268435456 native=27875184
+cpu_append_DATABASE_10000x200_0 us=340969
+edit_DATABASE_10000x200_0 ms=398 start=62475424 peak=70188240 free=198247216 limit=268435456 native=26865888
+cpu_edit_DATABASE_10000x200_0 us=381639
+middle_DATABASE_10000x200_0 ms=400 start=50634560 peak=74055568 free=194379888 limit=268435456 native=24806224
+cpu_middle_DATABASE_10000x200_0 us=390013
+read_LEGACY_10000x200_0 ms=86 start=52917216 peak=79871776 free=188563680 limit=268435456 native=18377984
+cpu_read_LEGACY_10000x200_0 us=80803
+append_LEGACY_10000x200_0 ms=379 start=74452768 peak=92766064 free=175669392 limit=268435456 native=18382864
+cpu_append_LEGACY_10000x200_0 us=356725
+edit_LEGACY_10000x200_0 ms=371 start=62288832 peak=79707968 free=188727488 limit=268435456 native=18234592
+cpu_edit_LEGACY_10000x200_0 us=351650
+middle_LEGACY_10000x200_0 ms=353 start=51339072 peak=87846720 free=180588736 limit=268435456 native=18166560
+cpu_middle_LEGACY_10000x200_0 us=339826
+read_LEGACY_drafts_0 ms=5 start=45485888 peak=49139568 free=219295888 limit=268435456 native=18036016
+cpu_read_LEGACY_drafts_0 us=5073
+append_LEGACY_drafts_0 ms=20 start=49139568 peak=54140896 free=214294560 limit=268435456 native=18047840
+cpu_append_LEGACY_drafts_0 us=16976
+edit_LEGACY_drafts_0 ms=18 start=25219792 peak=30119616 free=238315840 limit=268435456 native=18038752
+cpu_edit_LEGACY_drafts_0 us=14421
+middle_LEGACY_drafts_0 ms=18 start=47927024 peak=52711264 free=215724192 limit=268435456 native=18146832
+cpu_middle_LEGACY_drafts_0 us=15317
+read_DATABASE_drafts_0 ms=11 start=53522640 peak=54874368 free=213561088 limit=268435456 native=18141024
+cpu_read_DATABASE_drafts_0 us=10446
+append_DATABASE_drafts_0 ms=16 start=57696512 peak=59367760 free=209067696 limit=268435456 native=18479744
+cpu_append_DATABASE_drafts_0 us=15302
+edit_DATABASE_drafts_0 ms=16 start=66768176 peak=68439424 free=199996032 limit=268435456 native=18577536
+cpu_edit_DATABASE_drafts_0 us=14788
+middle_DATABASE_drafts_0 ms=23 start=25397728 peak=27089456 free=241346000 limit=268435456 native=20523856
+cpu_middle_DATABASE_drafts_0 us=17236
+read_DATABASE_drafts_1 ms=7 start=42925248 peak=44276976 free=224158480 limit=268435456 native=18510640
+cpu_read_DATABASE_drafts_1 us=6653
+append_DATABASE_drafts_1 ms=15 start=47205648 peak=48876896 free=219558560 limit=268435456 native=18535584
+cpu_append_DATABASE_drafts_1 us=13321
+edit_DATABASE_drafts_1 ms=14 start=27312288 peak=28971248 free=239464208 limit=268435456 native=18418496
+cpu_edit_DATABASE_drafts_1 us=12917
+middle_DATABASE_drafts_1 ms=14 start=37756064 peak=39415024 free=229020432 limit=268435456 native=18487088
+cpu_middle_DATABASE_drafts_1 us=12771
+read_LEGACY_drafts_1 ms=6 start=25037280 peak=28543504 free=239891952 limit=268435456 native=18537520
+cpu_read_LEGACY_drafts_1 us=5641
+append_LEGACY_drafts_1 ms=16 start=28543504 peak=33512064 free=234923392 limit=268435456 native=18430784
+cpu_append_LEGACY_drafts_1 us=14874
+edit_LEGACY_drafts_1 ms=16 start=47154752 peak=51930800 free=216504656 limit=268435456 native=18516160
+cpu_edit_LEGACY_drafts_1 us=14430
+middle_LEGACY_drafts_1 ms=16 start=27039248 peak=31803008 free=236632448 limit=268435456 native=18422896
+cpu_middle_LEGACY_drafts_1 us=14790
+read_LEGACY_10000x200_1 ms=95 start=29087296 peak=60622480 free=207812976 limit=268435456 native=18546160
+cpu_read_LEGACY_10000x200_1 us=86324
+append_LEGACY_10000x200_1 ms=370 start=57081632 peak=78307216 free=190128240 limit=268435456 native=18434176
+cpu_append_LEGACY_10000x200_1 us=349347
+edit_LEGACY_10000x200_1 ms=371 start=68946976 peak=88555328 free=179880128 limit=268435456 native=18229376
+cpu_edit_LEGACY_10000x200_1 us=347772
+middle_LEGACY_10000x200_1 ms=375 start=52023104 peak=81170208 free=187265248 limit=268435456 native=18141280
+cpu_middle_LEGACY_10000x200_1 us=357744
+read_DATABASE_10000x200_1 ms=202 start=66817952 peak=66818000 free=201617456 limit=268435456 native=24464304
+cpu_read_DATABASE_10000x200_1 us=189405
+append_DATABASE_10000x200_1 ms=416 start=49336096 peak=67133328 free=201302128 limit=268435456 native=24468384
+cpu_append_DATABASE_10000x200_1 us=396684
+edit_DATABASE_10000x200_1 ms=409 start=44117824 peak=69668752 free=198766704 limit=268435456 native=24759008
+cpu_edit_DATABASE_10000x200_1 us=395846
+middle_DATABASE_10000x200_1 ms=418 start=55185216 peak=72413072 free=196022384 limit=268435456 native=24760080
+cpu_middle_DATABASE_10000x200_1 us=400024
+read_DATABASE_mixed_1 ms=10 start=52838208 peak=54456176 free=213979280 limit=268435456 native=18318480
+cpu_read_DATABASE_mixed_1 us=9827
+append_DATABASE_mixed_1 ms=49 start=56549232 peak=60550944 free=207884512 limit=268435456 native=20761824
+cpu_append_DATABASE_mixed_1 us=38510
+edit_DATABASE_mixed_1 ms=23 start=42052464 peak=44796864 free=223638592 limit=268435456 native=20757824
+cpu_edit_DATABASE_mixed_1 us=21492
+middle_DATABASE_mixed_1 ms=22 start=30710272 peak=33483344 free=234952112 limit=268435456 native=20743120
+cpu_middle_DATABASE_mixed_1 us=20228
+read_LEGACY_mixed_1 ms=6 start=38825712 peak=41144096 free=227291360 limit=268435456 native=18660544
+cpu_read_LEGACY_mixed_1 us=5821
+append_LEGACY_mixed_1 ms=45 start=41250624 peak=50565072 free=217870384 limit=268435456 native=18787488
+cpu_append_LEGACY_mixed_1 us=39490
+edit_LEGACY_mixed_1 ms=24 start=41557696 peak=45424432 free=223011024 limit=268435456 native=18687008
+cpu_edit_LEGACY_mixed_1 us=21303
+middle_LEGACY_mixed_1 ms=25 start=31795696 peak=35633760 free=232801696 limit=268435456 native=18660688
+cpu_middle_LEGACY_mixed_1 us=21870
+read_LEGACY_4000x200_1 ms=45 start=39460480 peak=57618096 free=210817360 limit=268435456 native=18672800
+cpu_read_LEGACY_4000x200_1 us=36224
+append_LEGACY_4000x200_1 ms=153 start=32826016 peak=62672720 free=205762736 limit=268435456 native=18671584
+cpu_append_LEGACY_4000x200_1 us=141709
+edit_LEGACY_4000x200_1 ms=146 start=39620576 peak=67809360 free=200626096 limit=268435456 native=18668528
+cpu_edit_LEGACY_4000x200_1 us=139044
+middle_LEGACY_4000x200_1 ms=147 start=61694768 peak=64058208 free=204377248 limit=268435456 native=18655456
+cpu_middle_LEGACY_4000x200_1 us=136525
+read_DATABASE_4000x200_1 ms=75 start=36885472 peak=51880976 free=216554480 limit=268435456 native=22884192
+cpu_read_DATABASE_4000x200_1 us=74530
+append_DATABASE_4000x200_1 ms=130 start=36630304 peak=59801488 free=208633968 limit=268435456 native=22900992
+cpu_append_DATABASE_4000x200_1 us=126295
+edit_DATABASE_4000x200_1 ms=151 start=34307904 peak=57143184 free=211292272 limit=268435456 native=23580592
+cpu_edit_DATABASE_4000x200_1 us=148681
+middle_DATABASE_4000x200_1 ms=160 start=34496320 peak=57298832 free=211136624 limit=268435456 native=23575968
+cpu_middle_DATABASE_4000x200_1 us=156337
+read_DATABASE_400x2000_1 ms=41 start=30764864 peak=36040560 free=232394896 limit=268435456 native=23340864
+cpu_read_DATABASE_400x2000_1 us=39431
+append_DATABASE_400x2000_1 ms=46 start=43151216 peak=51654592 free=216780864 limit=268435456 native=23367968
+cpu_append_DATABASE_400x2000_1 us=45016
+edit_DATABASE_400x2000_1 ms=54 start=51254352 peak=54912160 free=213523296 limit=268435456 native=23389728
+cpu_edit_DATABASE_400x2000_1 us=45497
+middle_DATABASE_400x2000_1 ms=44 start=30615232 peak=39155472 free=229279984 limit=268435456 native=23394736
+cpu_middle_DATABASE_400x2000_1 us=42714
+read_LEGACY_400x2000_1 ms=18 start=32812032 peak=46746672 free=221688784 limit=268435456 native=21297600
+cpu_read_LEGACY_400x2000_1 us=17497
+append_LEGACY_400x2000_1 ms=63 start=46746672 peak=63081600 free=205353856 limit=268435456 native=21327856
+cpu_append_LEGACY_400x2000_1 us=54099
+edit_LEGACY_400x2000_1 ms=58 start=35459200 peak=52998384 free=215437072 limit=268435456 native=21311664
+cpu_edit_LEGACY_400x2000_1 us=54490
+middle_LEGACY_400x2000_1 ms=56 start=36022720 peak=53525040 free=214910416 limit=268435456 native=21311664
+cpu_middle_LEGACY_400x2000_1 us=52475
+read_LEGACY_400x200_1 ms=4 start=40512864 peak=42622352 free=225813104 limit=268435456 native=21292400
+cpu_read_LEGACY_400x200_1 us=4345
+append_LEGACY_400x200_1 ms=21 start=42622352 peak=45977088 free=222458368 limit=268435456 native=21330896
+cpu_append_LEGACY_400x200_1 us=18564
+edit_LEGACY_400x200_1 ms=19 start=31151568 peak=34321984 free=234113472 limit=268435456 native=21299200
+cpu_edit_LEGACY_400x200_1 us=17607
+middle_LEGACY_400x200_1 ms=20 start=25966432 peak=29145040 free=239290416 limit=268435456 native=21297552
+cpu_middle_LEGACY_400x200_1 us=18196
+read_DATABASE_400x200_1 ms=9 start=44122352 peak=45629728 free=222805728 limit=268435456 native=21322208
+cpu_read_DATABASE_400x200_1 us=8957
+append_DATABASE_400x200_1 ms=18 start=47628576 peak=50069872 free=218365584 limit=268435456 native=21607376
+cpu_append_DATABASE_400x200_1 us=16919
+edit_DATABASE_400x200_1 ms=17 start=37624368 peak=40032896 free=228402560 limit=268435456 native=21612480
+cpu_edit_DATABASE_400x200_1 us=16499
+middle_DATABASE_400x200_1 ms=21 start=29944544 peak=32353072 free=236082384 limit=268435456 native=21646256
+cpu_middle_DATABASE_400x200_1 us=18643
+read_DATABASE_40x200_1 ms=2 start=39882288 peak=40046176 free=228389280 limit=268435456 native=21650496
+cpu_read_DATABASE_40x200_1 us=1847
+append_DATABASE_40x200_1 ms=6 start=40439392 peak=40877744 free=227557712 limit=268435456 native=21690704
+cpu_append_DATABASE_40x200_1 us=5822
+edit_DATABASE_40x200_1 ms=5 start=43133232 peak=43567488 free=224867968 limit=268435456 native=21733936
+cpu_edit_DATABASE_40x200_1 us=5088
+middle_DATABASE_40x200_1 ms=6 start=45954048 peak=46388304 free=222047152 limit=268435456 native=21779280
+cpu_middle_DATABASE_40x200_1 us=4913
+read_LEGACY_40x200_1 ms=2 start=24733264 peak=25011840 free=243423616 limit=268435456 native=21744864
+cpu_read_LEGACY_40x200_1 us=1537
+append_LEGACY_40x200_1 ms=10 start=25011840 peak=25732848 free=242702608 limit=268435456 native=21682928
+cpu_append_LEGACY_40x200_1 us=7594
+edit_LEGACY_40x200_1 ms=8 start=28262800 peak=28983808 free=239451648 limit=268435456 native=21756624
+cpu_edit_LEGACY_40x200_1 us=5584
+middle_LEGACY_40x200_1 ms=6 start=31866032 peak=32537888 free=235897568 limit=268435456 native=21835488
+cpu_middle_LEGACY_40x200_1 us=5430
+read_LEGACY_40x200_2 ms=1 start=38051280 peak=38329856 free=230105600 limit=268435456 native=21963616
+cpu_read_LEGACY_40x200_2 us=1367
+append_LEGACY_40x200_2 ms=9 start=38329856 peak=39050864 free=229384592 limit=268435456 native=21969808
+cpu_append_LEGACY_40x200_2 us=7457
+edit_LEGACY_40x200_2 ms=10 start=41838896 peak=42559904 free=225875552 limit=268435456 native=22045808
+cpu_edit_LEGACY_40x200_2 us=7895
+middle_LEGACY_40x200_2 ms=6 start=45302832 peak=45974688 free=222460768 limit=268435456 native=22123872
+cpu_middle_LEGACY_40x200_2 us=5078
+read_DATABASE_40x200_2 ms=1 start=24690176 peak=24854064 free=243581392 limit=268435456 native=22176160
+cpu_read_DATABASE_40x200_2 us=1627
+append_DATABASE_40x200_2 ms=7 start=25419344 peak=25857696 free=242577760 limit=268435456 native=21690752
+cpu_append_DATABASE_40x200_2 us=5505
+edit_DATABASE_40x200_2 ms=6 start=28113280 peak=28547536 free=239887920 limit=268435456 native=21734032
+cpu_edit_DATABASE_40x200_2 us=4870
+middle_DATABASE_40x200_2 ms=6 start=30934096 peak=31372448 free=237063008 limit=268435456 native=21771088
+cpu_middle_DATABASE_40x200_2 us=4887
+read_DATABASE_400x200_2 ms=5 start=36365664 peak=37905808 free=230529648 limit=268435456 native=21845024
+cpu_read_DATABASE_400x200_2 us=5688
+append_DATABASE_400x200_2 ms=17 start=39871888 peak=42345952 free=226089504 limit=268435456 native=21852640
+cpu_append_DATABASE_400x200_2 us=16466
+edit_DATABASE_400x200_2 ms=17 start=32554928 peak=34963456 free=233472000 limit=268435456 native=21685280
+cpu_edit_DATABASE_400x200_2 us=16540
+middle_DATABASE_400x200_2 ms=19 start=25756384 peak=28164912 free=240270544 limit=268435456 native=21685904
+cpu_middle_DATABASE_400x200_2 us=17882
+read_LEGACY_400x200_2 ms=5 start=39767728 peak=41877216 free=226558240 limit=268435456 native=21703072
+cpu_read_LEGACY_400x200_2 us=4438
+append_LEGACY_400x200_2 ms=22 start=41877216 peak=45236048 free=223199408 limit=268435456 native=21741632
+cpu_append_LEGACY_400x200_2 us=20539
+edit_LEGACY_400x200_2 ms=21 start=36772016 peak=39942432 free=228493024 limit=268435456 native=21688528
+cpu_edit_LEGACY_400x200_2 us=18119
+middle_LEGACY_400x200_2 ms=19 start=31915040 peak=35093648 free=233341808 limit=268435456 native=21686352
+cpu_middle_LEGACY_400x200_2 us=17316
+read_LEGACY_400x2000_2 ms=27 start=47390592 peak=61095856 free=207339600 limit=268435456 native=21722752
+cpu_read_LEGACY_400x2000_2 us=19615
+append_LEGACY_400x2000_2 ms=60 start=29004448 peak=47452944 free=220982512 limit=268435456 native=21702704
+cpu_append_LEGACY_400x2000_2 us=55671
+edit_LEGACY_400x2000_2 ms=58 start=38089024 peak=55628208 free=212807248 limit=268435456 native=21714576
+cpu_edit_LEGACY_400x2000_2 us=52626
+middle_LEGACY_400x2000_2 ms=63 start=49772576 peak=65173616 free=203261840 limit=268435456 native=21712064
+cpu_middle_LEGACY_400x2000_2 us=55438
+read_DATABASE_400x2000_2 ms=42 start=37907104 peak=43182800 free=225252656 limit=268435456 native=25630704
+cpu_read_DATABASE_400x2000_2 us=41276
+append_DATABASE_400x2000_2 ms=58 start=50293456 peak=55705376 free=212730080 limit=268435456 native=25653408
+cpu_append_DATABASE_400x2000_2 us=50299
+edit_DATABASE_400x2000_2 ms=44 start=29499920 peak=37974624 free=230460832 limit=268435456 native=23976992
+cpu_edit_DATABASE_400x2000_2 us=43009
+middle_DATABASE_400x2000_2 ms=47 start=28571712 peak=37111952 free=231323504 limit=268435456 native=23972368
+cpu_middle_DATABASE_400x2000_2 us=44946
+read_DATABASE_4000x200_2 ms=76 start=34264992 peak=49260496 free=219174960 limit=268435456 native=24211712
+cpu_read_DATABASE_4000x200_2 us=74403
+append_DATABASE_4000x200_2 ms=131 start=33468192 peak=56606608 free=211828848 limit=268435456 native=24222832
+cpu_append_DATABASE_4000x200_2 us=127411
+edit_DATABASE_4000x200_2 ms=167 start=35655488 peak=58458000 free=209977456 limit=268435456 native=23566736
+cpu_edit_DATABASE_4000x200_2 us=161349
+middle_DATABASE_4000x200_2 ms=171 start=41219984 peak=60778464 free=207656992 limit=268435456 native=23566880
+cpu_middle_DATABASE_4000x200_2 us=161792
+read_LEGACY_4000x200_2 ms=33 start=32247648 peak=52944784 free=215490672 limit=268435456 native=19322224
+cpu_read_LEGACY_4000x200_2 us=33000
+append_LEGACY_4000x200_2 ms=160 start=52944784 peak=56057632 free=212377824 limit=268435456 native=19332784
+cpu_append_LEGACY_4000x200_2 us=142011
+edit_LEGACY_4000x200_2 ms=180 start=49468064 peak=77279040 free=191156416 limit=268435456 native=19346928
+cpu_edit_LEGACY_4000x200_2 us=155068
+middle_LEGACY_4000x200_2 ms=149 start=59640416 peak=65182352 free=203253104 limit=268435456 native=19325696
+cpu_middle_LEGACY_4000x200_2 us=138682
+read_LEGACY_mixed_2 ms=5 start=31293248 peak=33582960 free=234852496 limit=268435456 native=19308928
+cpu_read_LEGACY_mixed_2 us=5376
+append_LEGACY_mixed_2 ms=42 start=33582960 peak=42926080 free=225509376 limit=268435456 native=19435248
+cpu_append_LEGACY_mixed_2 us=39593
+edit_LEGACY_mixed_2 ms=25 start=30136288 peak=33978448 free=234457008 limit=268435456 native=19334192
+cpu_edit_LEGACY_mixed_2 us=23195
+middle_LEGACY_mixed_2 ms=23 start=26031968 peak=29870032 free=238565424 limit=268435456 native=19339568
+cpu_middle_LEGACY_mixed_2 us=21474
+read_DATABASE_mixed_2 ms=10 start=45698800 peak=47316768 free=221118688 limit=268435456 native=19355568
+cpu_read_DATABASE_mixed_2 us=10148
+append_DATABASE_mixed_2 ms=45 start=49401632 peak=54517648 free=213917808 limit=268435456 native=21801584
+cpu_append_DATABASE_mixed_2 us=42735
+edit_DATABASE_mixed_2 ms=21 start=38051536 peak=40804128 free=227631328 limit=268435456 native=19638896
+cpu_edit_DATABASE_mixed_2 us=20217
+middle_DATABASE_mixed_2 ms=22 start=28723008 peak=31496080 free=236939376 limit=268435456 native=21733056
+cpu_middle_DATABASE_mixed_2 us=20298
+read_DATABASE_10000x200_2 ms=201 start=40795856 peak=57224960 free=211210496 limit=268435456 native=27862304
+cpu_read_DATABASE_10000x200_2 us=190710
+append_DATABASE_10000x200_2 ms=356 start=59666208 peak=64347984 free=204087472 limit=268435456 native=25740480
+cpu_append_DATABASE_10000x200_2 us=335090
+edit_DATABASE_10000x200_2 ms=406 start=63920192 peak=71567472 free=196867984 limit=268435456 native=24754912
+cpu_edit_DATABASE_10000x200_2 us=387588
+middle_DATABASE_10000x200_2 ms=403 start=49024832 peak=75100048 free=193335408 limit=268435456 native=24732112
+cpu_middle_DATABASE_10000x200_2 us=394407
+read_LEGACY_10000x200_2 ms=94 start=62769424 peak=86458144 free=181977312 limit=268435456 native=18294560
+cpu_read_LEGACY_10000x200_2 us=86327
+append_LEGACY_10000x200_2 ms=395 start=72613664 peak=90840864 free=177594592 limit=268435456 native=18305936
+cpu_append_LEGACY_10000x200_2 us=372274
+edit_LEGACY_10000x200_2 ms=370 start=56069952 peak=74686272 free=193749184 limit=268435456 native=18140976
+cpu_edit_LEGACY_10000x200_2 us=346831
+middle_LEGACY_10000x200_2 ms=363 start=68510656 peak=94150464 free=174284992 limit=268435456 native=18078160
+cpu_middle_LEGACY_10000x200_2 us=342616
+read_LEGACY_drafts_2 ms=5 start=48926528 peak=52399984 free=216035472 limit=268435456 native=18000592
+cpu_read_LEGACY_drafts_2 us=4938
+append_LEGACY_drafts_2 ms=17 start=52399984 peak=57368544 free=211066912 limit=268435456 native=18012016
+cpu_append_LEGACY_drafts_2 us=15693
+edit_LEGACY_drafts_2 ms=15 start=28452752 peak=33220608 free=235214848 limit=268435456 native=18016080
+cpu_edit_LEGACY_drafts_2 us=13996
+middle_LEGACY_drafts_2 ms=17 start=50934688 peak=55718928 free=212716528 limit=268435456 native=18113664
+cpu_middle_LEGACY_drafts_2 us=15283
+read_DATABASE_drafts_2 ms=11 start=44676448 peak=46130608 free=222304848 limit=268435456 native=18074080
+cpu_read_DATABASE_drafts_2 us=10348
+append_DATABASE_drafts_2 ms=14 start=48960944 peak=50648576 free=217786880 limit=268435456 native=18418096
+cpu_append_DATABASE_drafts_2 us=13075
+edit_DATABASE_drafts_2 ms=15 start=24771264 peak=26462992 free=241972464 limit=268435456 native=18448784
+cpu_edit_DATABASE_drafts_2 us=14426
+middle_DATABASE_drafts_2 ms=15 start=35252000 peak=36910960 free=231524496 limit=268435456 native=18422656
+cpu_middle_DATABASE_drafts_2 us=13772
+read_DATABASE_drafts_3 ms=6 start=25107584 peak=26418352 free=242017104 limit=268435456 native=18362784
+cpu_read_DATABASE_drafts_3 us=6293
+append_DATABASE_drafts_3 ms=14 start=29240496 peak=30911744 free=237523712 limit=268435456 native=18391008
+cpu_append_DATABASE_drafts_3 us=12712
+edit_DATABASE_drafts_3 ms=14 start=38099088 peak=39770336 free=228665120 limit=268435456 native=18450496
+cpu_edit_DATABASE_drafts_3 us=12777
+middle_DATABASE_drafts_3 ms=15 start=48592000 peak=50250960 free=218184496 limit=268435456 native=18519152
+cpu_middle_DATABASE_drafts_3 us=13694
+read_LEGACY_drafts_3 ms=5 start=39679072 peak=43164816 free=225270640 limit=268435456 native=18443200
+cpu_read_LEGACY_drafts_3 us=5406
+append_LEGACY_drafts_3 ms=18 start=43164816 peak=48178432 free=220257024 limit=268435456 native=18454512
+cpu_append_LEGACY_drafts_3 us=15655
+edit_LEGACY_drafts_3 ms=17 start=26733312 peak=31533952 free=236901504 limit=268435456 native=18490192
+cpu_edit_LEGACY_drafts_3 us=14599
+middle_LEGACY_drafts_3 ms=20 start=50190128 peak=54974368 free=213461088 limit=268435456 native=18473712
+cpu_middle_LEGACY_drafts_3 us=15524
+read_LEGACY_10000x200_3 ms=101 start=53548400 peak=84944288 free=183491168 limit=268435456 native=18481616
+cpu_read_LEGACY_10000x200_3 us=91456
+append_LEGACY_10000x200_3 ms=380 start=47387328 peak=79892256 free=188543200 limit=268435456 native=18381744
+cpu_append_LEGACY_10000x200_3 us=360783
+edit_LEGACY_10000x200_3 ms=354 start=49807168 peak=84516672 free=183918784 limit=268435456 native=18160688
+cpu_edit_LEGACY_10000x200_3 us=338015
+middle_LEGACY_10000x200_3 ms=368 start=68510656 peak=85991232 free=182444224 limit=268435456 native=18110848
+cpu_middle_LEGACY_10000x200_3 us=345452
+read_DATABASE_10000x200_3 ms=200 start=43593568 peak=67137424 free=201298032 limit=268435456 native=24445824
+cpu_read_DATABASE_10000x200_3 us=191113
+append_DATABASE_10000x200_3 ms=412 start=52506400 peak=65896272 free=202539184 limit=268435456 native=24441632
+cpu_append_DATABASE_10000x200_3 us=393572
+edit_DATABASE_10000x200_3 ms=422 start=54476608 peak=67370864 free=201064592 limit=268435456 native=24716320
+cpu_edit_DATABASE_10000x200_3 us=402607
+middle_DATABASE_10000x200_3 ms=418 start=67372944 peak=76462016 free=191973440 limit=268435456 native=24748688
+cpu_middle_DATABASE_10000x200_3 us=397018
+read_DATABASE_mixed_3 ms=12 start=52839360 peak=54457328 free=213978128 limit=268435456 native=18319552
+cpu_read_DATABASE_mixed_3 us=11672
+append_DATABASE_mixed_3 ms=46 start=56550384 peak=61666400 free=206769056 limit=268435456 native=21095216
+cpu_append_DATABASE_mixed_3 us=35149
+edit_DATABASE_mixed_3 ms=22 start=41323376 peak=44075968 free=224359488 limit=268435456 native=20754400
+cpu_edit_DATABASE_mixed_3 us=20110
+middle_DATABASE_mixed_3 ms=22 start=30590384 peak=33363456 free=235072000 limit=268435456 native=20744688
+cpu_middle_DATABASE_mixed_3 us=20449
+read_LEGACY_mixed_3 ms=5 start=41053968 peak=43372352 free=225063104 limit=268435456 native=18660000
+cpu_read_LEGACY_mixed_3 us=5119
+append_LEGACY_mixed_3 ms=42 start=43372352 peak=52686800 free=215748656 limit=268435456 native=18786064
+cpu_append_LEGACY_mixed_3 us=39767
+edit_LEGACY_mixed_3 ms=25 start=39459360 peak=43326096 free=225109360 limit=268435456 native=18668816
+cpu_edit_LEGACY_mixed_3 us=21982
+middle_LEGACY_mixed_3 ms=30 start=30629568 peak=34467632 free=233967824 limit=268435456 native=18652080
+cpu_middle_LEGACY_mixed_3 us=26736
+read_LEGACY_4000x200_3 ms=43 start=42651216 peak=60776064 free=207659392 limit=268435456 native=18680896
+cpu_read_LEGACY_4000x200_3 us=36773
+append_LEGACY_4000x200_3 ms=160 start=35725984 peak=65549120 free=202886336 limit=268435456 native=18664496
+cpu_append_LEGACY_4000x200_3 us=144142
+edit_LEGACY_4000x200_3 ms=151 start=35163968 peak=57143184 free=211292272 limit=268435456 native=18662656
+cpu_edit_LEGACY_4000x200_3 us=142349
+middle_LEGACY_4000x200_3 ms=152 start=59943104 peak=64547056 free=203888400 limit=268435456 native=18652272
+cpu_middle_LEGACY_4000x200_3 us=141253
+read_DATABASE_4000x200_3 ms=76 start=36885472 peak=51880976 free=216554480 limit=268435456 native=22881104
+cpu_read_DATABASE_4000x200_3 us=74748
+append_DATABASE_4000x200_3 ms=141 start=36945696 peak=60100496 free=208334960 limit=268435456 native=22898560
+cpu_append_DATABASE_4000x200_3 us=136448
+edit_DATABASE_4000x200_3 ms=156 start=34344768 peak=57180048 free=211255408 limit=268435456 native=23590768
+cpu_edit_DATABASE_4000x200_3 us=152933
+middle_DATABASE_4000x200_3 ms=157 start=34332480 peak=57134992 free=211300464 limit=268435456 native=23577312
+cpu_middle_DATABASE_4000x200_3 us=153215
+read_DATABASE_400x2000_3 ms=44 start=33288000 peak=38563696 free=229871760 limit=268435456 native=23342304
+cpu_read_DATABASE_400x2000_3 us=42752
+append_DATABASE_400x2000_3 ms=47 start=45674352 peak=54177728 free=214257728 limit=268435456 native=23369472
+cpu_append_DATABASE_400x2000_3 us=45290
+edit_DATABASE_400x2000_3 ms=42 start=26926912 peak=35401616 free=233033840 limit=268435456 native=23386800
+cpu_edit_DATABASE_400x2000_3 us=41296
+middle_DATABASE_400x2000_3 ms=43 start=31446128 peak=39986368 free=228449088 limit=268435456 native=23396048
+cpu_middle_DATABASE_400x2000_3 us=41446
+read_LEGACY_400x2000_3 ms=23 start=48619376 peak=62554016 free=205881440 limit=268435456 native=21303344
+cpu_read_LEGACY_400x2000_3 us=22453
+append_LEGACY_400x2000_3 ms=55 start=30789408 peak=49274768 free=219160688 limit=268435456 native=21311904
+cpu_append_LEGACY_400x2000_3 us=51641
+edit_LEGACY_400x2000_3 ms=54 start=36042704 peak=53581888 free=214853568 limit=268435456 native=21317104
+cpu_edit_LEGACY_400x2000_3 us=51227
+middle_LEGACY_400x2000_3 ms=55 start=34981744 peak=52484064 free=215951392 limit=268435456 native=21313936
+cpu_middle_LEGACY_400x2000_3 us=52142
+read_LEGACY_400x200_3 ms=5 start=39274048 peak=41383536 free=227051920 limit=268435456 native=21294176
+cpu_read_LEGACY_400x200_3 us=4357
+append_LEGACY_400x200_3 ms=23 start=41383536 peak=44738272 free=223697184 limit=268435456 native=21332672
+cpu_append_LEGACY_400x200_3 us=20290
+edit_LEGACY_400x200_3 ms=20 start=33206384 peak=36376800 free=232058656 limit=268435456 native=21296752
+cpu_edit_LEGACY_400x200_3 us=18081
+middle_LEGACY_400x200_3 ms=24 start=28374416 peak=31553024 free=236882432 limit=268435456 native=21322816
+cpu_middle_LEGACY_400x200_3 us=21706
+read_DATABASE_400x200_3 ms=8 start=43487744 peak=44995120 free=223440336 limit=268435456 native=21324000
+cpu_read_DATABASE_400x200_3 us=8396
+append_DATABASE_400x200_3 ms=17 start=46993968 peak=49435264 free=219000192 limit=268435456 native=21581600
+cpu_append_DATABASE_400x200_3 us=16753
+edit_DATABASE_400x200_3 ms=20 start=37222960 peak=39631488 free=228803968 limit=268435456 native=21578240
+cpu_edit_DATABASE_400x200_3 us=18577
+middle_DATABASE_400x200_3 ms=18 start=29503760 peak=31912288 free=236523168 limit=268435456 native=21586304
+cpu_middle_DATABASE_400x200_3 us=17244
+read_DATABASE_40x200_3 ms=2 start=27514384 peak=27678272 free=240757184 limit=268435456 native=21604352
+cpu_read_DATABASE_40x200_3 us=1829
+append_DATABASE_40x200_3 ms=6 start=28071488 peak=28509840 free=239925616 limit=268435456 native=21644336
+cpu_append_DATABASE_40x200_3 us=5437
+edit_DATABASE_40x200_3 ms=5 start=30765344 peak=31199600 free=237235856 limit=268435456 native=21687680
+cpu_edit_DATABASE_40x200_3 us=5097
+middle_DATABASE_40x200_3 ms=6 start=33586160 peak=34024512 free=234410944 limit=268435456 native=21728976
+cpu_middle_DATABASE_40x200_3 us=5121
+read_LEGACY_40x200_3 ms=2 start=39157024 peak=39468368 free=228967088 limit=268435456 native=21813040
+cpu_read_LEGACY_40x200_3 us=1979
+append_LEGACY_40x200_3 ms=9 start=39468368 peak=40189376 free=228246080 limit=268435456 native=21819232
+cpu_append_LEGACY_40x200_3 us=7809
+edit_LEGACY_40x200_3 ms=7 start=42756160 peak=43477168 free=224958288 limit=268435456 native=21893456
+cpu_edit_LEGACY_40x200_3 us=5470
+middle_LEGACY_40x200_3 ms=7 start=46433136 peak=47104992 free=221330464 limit=268435456 native=21973296
+cpu_middle_LEGACY_40x200_3 us=5209
+switch_LEGACY_400x200_0 ms=2223
+switch_DATABASE_400x200_0 ms=1904
+switch_DATABASE_400x200_1 ms=1920
+switch_LEGACY_400x200_1 ms=2162
+switch_LEGACY_400x200_2 ms=1715
+switch_DATABASE_400x200_2 ms=1932
+switch_DATABASE_400x200_3 ms=1594
+switch_LEGACY_400x200_3 ms=1860
+exportWithWriter_40x200 ms=10 start=39440656 peak=39506384 free=228929072 limit=268435456 native=49901904
+exportWriter_40x200 saveUs=31221 observedOverlapUs=518
+exportWithWriter_4000x200 ms=22 start=59497616 peak=61422928 free=207012528 limit=268435456 native=53936112
+exportWriter_4000x200 saveUs=195267 observedOverlapUs=16585
+config 400x200 android 3.44.3 journal_mode=wal synchronous=1 page_size=4096 foreign_keys=1 cache_size=-2000 SEARCH messages USING INDEX sqlite_autoindex_messages_1 (chat_id=?)
+config 400x200 plain 3.53.3 journal_mode=wal synchronous=1 page_size=4096 foreign_keys=1 cache_size=-2000 SEARCH messages USING INDEX sqlite_autoindex_messages_1 (chat_id=?)
+config 400x200 cipher 3.53.3 journal_mode=wal synchronous=1 page_size=4096 foreign_keys=1 cache_size=-2000 SEARCH messages USING INDEX sqlite_autoindex_messages_1 (chat_id=?)
+engine 400x200 -1 common encode 7356 7007 974848 1424
+engine 400x200 -1 common fingerprint 5272 5106 901120 1440
+engine 400x200 -1 common previous 20880 20221 1908736 84752
+engine 400x200 -1 cipher open 492084 485453 32768 103824
+engine 400x200 -1 cipher first 8485 8288 1736704 203488
+engine 400x200 -1 cipher raw 1205 1157 262144 0
+engine 400x200 -1 cipher adapter 5258 5195 1736704 0
+engine 400x200 -1 cipher warm 5940 5736 1736704 0
+engine 400x200 -1 cipher append 1972 1028 0 22752
+engine 400x200 -1 cipher edit 355 360 0 -400
+engine 400x200 -1 prefs open 20367 11401 3063808 -93184
+engine 400x200 -1 prefs first 4201 3995 2539520 5632
+engine 400x200 -1 prefs raw 1980 1612 1671168 5120
+engine 400x200 -1 prefs warm 3861 3845 2162688 5120
+engine 400x200 -1 prefs append 5235 4289 1818656 6064
+engine 400x200 -1 prefs edit 5026 4067 1568800 5808
+engine 400x200 -1 android open 1613 1618 0 214784
+engine 400x200 -1 android first 6828 6355 1769472 189616
+engine 400x200 -1 android raw 1542 1547 262144 0
+engine 400x200 -1 android adapter 5999 5827 1769472 0
+engine 400x200 -1 android warm 6243 5983 1769472 0
+engine 400x200 -1 android append 1325 555 0 45392
+engine 400x200 -1 android edit 358 363 0 4656
+engine 400x200 -1 plain open 1292 1297 0 103968
+engine 400x200 -1 plain first 18676 10831 0 167296
+engine 400x200 -1 plain raw 1546 1553 0 0
+engine 400x200 -1 plain adapter 5966 5344 3833856 -32736
+engine 400x200 -1 plain warm 5845 5527 1769472 0
+engine 400x200 -1 plain append 2961 912 0 22752
+engine 400x200 -1 plain edit 348 316 0 0
+engine 400x200 0 common encode 8516 8200 966656 1536
+engine 400x200 0 common previous 21084 20265 1908736 84752
+engine 400x200 0 common fingerprint 5205 4871 892928 1440
+engine 400x200 0 prefs open 10986 6917 708608 10272
+engine 400x200 0 prefs first 4044 3941 2506752 5632
+engine 400x200 0 prefs raw 1694 1653 1638400 5120
+engine 400x200 0 prefs warm 4061 3914 2162688 5120
+engine 400x200 0 prefs append 4886 4045 1785888 6064
+engine 400x200 0 prefs edit 4909 4001 1536032 5808
+engine 400x200 0 android open 5959 3064 32672 196832
+engine 400x200 0 android first 7854 7123 0 189616
+engine 400x200 0 android raw 1627 1576 262144 -75984
+engine 400x200 0 android warm 6554 6151 1769472 0
+engine 400x200 0 android adapter 6176 5701 1769472 0
+engine 400x200 0 android append 2015 772 0 45392
+engine 400x200 0 android edit 288 292 0 4656
+engine 400x200 0 plain open 1202 1206 32768 103824
+engine 400x200 0 plain first 6047 5751 1736704 189616
+engine 400x200 0 plain raw 1059 1063 262144 0
+engine 400x200 0 plain warm 5369 5306 1736704 0
+engine 400x200 0 plain adapter 5432 5279 1736704 0
+engine 400x200 0 plain append 1175 536 0 22752
+engine 400x200 0 plain edit 332 336 0 0
+engine 400x200 0 cipher open 487458 482171 0 103824
+engine 400x200 0 cipher first 8410 8230 1769472 203488
+engine 400x200 0 cipher raw 1461 1441 262144 0
+engine 400x200 0 cipher warm 6484 6409 1736704 0
+engine 400x200 0 cipher adapter 5461 5344 1736704 0
+engine 400x200 0 cipher append 2500 1389 0 22752
+engine 400x200 0 cipher edit 366 371 0 0
+engine 400x200 1 common encode 6914 6598 3293184 -3312
+engine 400x200 1 common fingerprint 5260 4898 892928 1440
+engine 400x200 1 common previous 20170 19453 1937408 84752
+engine 400x200 1 android open 1879 1883 0 214784
+engine 400x200 1 android first 9128 8625 1769472 189616
+engine 400x200 1 android raw 1872 1639 262144 0
+engine 400x200 1 android adapter 6239 6088 1736704 0
+engine 400x200 1 android warm 7201 7148 1736704 0
+engine 400x200 1 android append 1438 627 0 45392
+engine 400x200 1 android edit 270 274 0 4656
+engine 400x200 1 plain open 1672 1594 0 103824
+engine 400x200 1 plain first 5986 5910 1769472 189616
+engine 400x200 1 plain raw 1085 1089 262144 0
+engine 400x200 1 plain adapter 5674 5422 1736704 0
+engine 400x200 1 plain warm 5653 5533 1736704 0
+engine 400x200 1 plain append 1803 916 0 22752
+engine 400x200 1 plain edit 264 268 0 0
+engine 400x200 1 cipher open 501156 493953 0 103824
+engine 400x200 1 cipher first 8566 8409 1769472 203488
+engine 400x200 1 cipher raw 1099 1102 262144 0
+engine 400x200 1 cipher adapter 14380 7021 0 464
+engine 400x200 1 cipher warm 5961 5638 0 0
+engine 400x200 1 cipher append 2582 1043 3604480 -65408
+engine 400x200 1 cipher edit 326 331 0 0
+engine 400x200 1 prefs open 13132 8123 671744 9856
+engine 400x200 1 prefs first 4849 4712 2539520 5632
+engine 400x200 1 prefs raw 1577 1582 1638400 5120
+engine 400x200 1 prefs warm 4228 4026 2162688 5120
+engine 400x200 1 prefs append 5858 4848 1785888 6064
+engine 400x200 1 prefs edit 5248 4282 1536032 5808
+engine 400x200 2 common encode 7112 7055 974848 1536
+engine 400x200 2 common previous 18661 18219 1904640 84688
+engine 400x200 2 common fingerprint 5149 4975 860160 1440
+engine 400x200 2 plain open 1147 1148 32768 103824
+engine 400x200 2 plain first 6351 6041 1736704 190208
+engine 400x200 2 plain raw 1202 1223 262144 0
+engine 400x200 2 plain warm 8992 5936 1769376 4512
+engine 400x200 2 plain adapter 6737 6077 0 0
+engine 400x200 2 plain append 1431 635 0 22752
+engine 400x200 2 plain edit 250 255 0 0
+engine 400x200 2 cipher open 491633 485108 0 103824
+engine 400x200 2 cipher first 7713 7577 1769472 203488
+engine 400x200 2 cipher raw 1432 1225 262144 0
+engine 400x200 2 cipher warm 5667 5597 1736704 0
+engine 400x200 2 cipher adapter 5588 5304 1736704 0
+engine 400x200 2 cipher append 1642 878 0 22752
+engine 400x200 2 cipher edit 322 327 0 0
+engine 400x200 2 prefs open 12760 7625 671744 9632
+engine 400x200 2 prefs first 4592 4292 2539520 5632
+engine 400x200 2 prefs raw 1518 1498 1638400 5120
+engine 400x200 2 prefs warm 4117 4034 2162688 5120
+engine 400x200 2 prefs append 5171 4234 1785888 6064
+engine 400x200 2 prefs edit 4786 3971 1536032 5168
+engine 400x200 2 android open 2080 2085 0 214784
+engine 400x200 2 android first 9706 9335 0 -499168
+engine 400x200 2 android raw 2811 2598 0 0
+engine 400x200 2 android warm 6060 5961 1769472 0
+engine 400x200 2 android adapter 5965 5858 1769472 0
+engine 400x200 2 android append 1181 532 0 45392
+engine 400x200 2 android edit 359 363 0 4656
+engine 400x200 3 common encode 6698 6516 966656 1536
+engine 400x200 3 common fingerprint 5062 4964 901120 1440
+engine 400x200 3 common previous 18447 18023 1908736 84688
+engine 400x200 3 cipher open 488215 485385 32768 103824
+engine 400x200 3 cipher first 7953 7780 1736704 203488
+engine 400x200 3 cipher raw 1171 1176 262144 0
+engine 400x200 3 cipher adapter 5221 5189 1736704 0
+engine 400x200 3 cipher warm 5116 5094 1736704 0
+engine 400x200 3 cipher append 1582 889 0 22752
+engine 400x200 3 cipher edit 338 342 0 0
+engine 400x200 3 prefs open 11255 6965 671744 9632
+engine 400x200 3 prefs first 4633 4558 2539520 6080
+engine 400x200 3 prefs raw 1503 1507 1638400 5120
+engine 400x200 3 prefs warm 4251 4169 2162688 5600
+engine 400x200 3 prefs append 14531 5336 0 -6752
+engine 400x200 3 prefs edit 6065 4153 5308480 -99648
+engine 400x200 3 android open 2545 2510 0 214784
+engine 400x200 3 android first 11109 6622 1835008 191424
+engine 400x200 3 android raw 1547 1552 262144 0
+engine 400x200 3 android adapter 6128 6013 1769472 64
+engine 400x200 3 android warm 7930 6651 1769472 -176
+engine 400x200 3 android append 1723 581 0 45392
+engine 400x200 3 android edit 254 257 0 4656
+engine 400x200 3 plain open 968 972 0 103824
+engine 400x200 3 plain first 5569 5452 1769472 189616
+engine 400x200 3 plain raw 1033 1037 262144 0
+engine 400x200 3 plain adapter 4581 4552 1769472 0
+engine 400x200 3 plain warm 5734 5487 1769472 -96
+engine 400x200 3 plain append 1270 582 0 22752
+engine 400x200 3 plain edit 229 233 0 0
+engine 400x200 4 common encode 7952 7614 966656 1344
+engine 400x200 4 common previous 32163 22693 2109472 49856
+engine 400x200 4 common fingerprint 5118 5085 892928 1440
+engine 400x200 4 prefs open 14533 8950 671744 9856
+engine 400x200 4 prefs first 4219 4194 2412544 5376
+engine 400x200 4 prefs raw 1625 1630 1638400 5120
+engine 400x200 4 prefs warm 4044 3983 2162688 5120
+engine 400x200 4 prefs append 6457 5308 1785888 6064
+engine 400x200 4 prefs edit 5256 4207 1536032 5808
+engine 400x200 4 android open 1675 1680 32768 214784
+engine 400x200 4 android first 6975 6357 1736704 189616
+engine 400x200 4 android raw 1755 1675 262144 0
+engine 400x200 4 android warm 5857 5674 1736704 64
+engine 400x200 4 android adapter 5886 5708 1736704 768
+engine 400x200 4 android append 1083 549 0 45392
+engine 400x200 4 android edit 566 386 0 4784
+engine 400x200 4 plain open 1010 1014 32768 -5968
+engine 400x200 4 plain first 5752 5400 1769472 189616
+engine 400x200 4 plain raw 1030 1034 262144 0
+engine 400x200 4 plain warm 5335 5146 1769472 0
+engine 400x200 4 plain adapter 4547 4527 1769472 0
+engine 400x200 4 plain append 1048 524 0 22752
+engine 400x200 4 plain edit 297 301 0 0
+engine 400x200 4 cipher open 491333 485398 0 103824
+engine 400x200 4 cipher first 8086 7951 1769472 203488
+engine 400x200 4 cipher raw 1035 1039 262144 0
+engine 400x200 4 cipher warm 5595 5507 1769472 0
+engine 400x200 4 cipher adapter 4790 4761 1769472 0
+engine 400x200 4 cipher append 1628 939 0 22752
+engine 400x200 4 cipher edit 496 504 0 0
+engine 400x200 5 common encode 6655 6503 966656 1536
+engine 400x200 5 common fingerprint 4896 4866 901120 1440
+engine 400x200 5 common previous 21065 20678 1908736 84688
+engine 400x200 5 android open 2189 2042 32768 214784
+engine 400x200 5 android first 6978 6774 1736704 190128
+engine 400x200 5 android raw 1531 1539 262144 0
+engine 400x200 5 android adapter 5629 5549 1736704 800
+engine 400x200 5 android warm 13744 7250 0 -4352
+engine 400x200 5 android append 1443 579 0 45392
+engine 400x200 5 android edit 259 263 0 4656
+engine 400x200 5 plain open 908 913 0 103824
+engine 400x200 5 plain first 5685 5466 1769472 189616
+engine 400x200 5 plain raw 1219 1154 262144 0
+engine 400x200 5 plain adapter 6696 6609 1769472 0
+engine 400x200 5 plain warm 8672 8353 1769472 0
+engine 400x200 5 plain append 2405 1020 0 22752
+engine 400x200 5 plain edit 456 464 0 0
+engine 400x200 5 cipher open 486262 483577 0 103824
+engine 400x200 5 cipher first 10080 9463 1769472 203488
+engine 400x200 5 cipher raw 1168 1173 262144 0
+engine 400x200 5 cipher adapter 4860 4784 1769472 0
+engine 400x200 5 cipher warm 5950 5802 1769472 0
+engine 400x200 5 cipher append 2031 1295 0 22752
+engine 400x200 5 cipher edit 288 293 0 0
+engine 400x200 5 prefs open 11309 6999 671744 9856
+engine 400x200 5 prefs first 4756 4242 2539520 5632
+engine 400x200 5 prefs raw 1620 1623 1671168 5120
+engine 400x200 5 prefs warm 6130 6076 2162688 10096
+engine 400x200 5 prefs append 14846 8340 0 -8288
+engine 400x200 5 prefs edit 6746 5362 5275712 -12608
+engine 400x200 6 common encode 6483 6434 970752 1536
+engine 400x200 6 common previous 19052 18611 1937408 84752
+engine 400x200 6 common fingerprint 5050 4828 901120 1440
+engine 400x200 6 plain open 2176 2158 0 103824
+engine 400x200 6 plain first 7520 7266 1769472 189616
+engine 400x200 6 plain raw 1093 1098 262144 0
+engine 400x200 6 plain warm 5501 5442 1769472 0
+engine 400x200 6 plain adapter 4903 4773 1769472 0
+engine 400x200 6 plain append 1312 578 0 22752
+engine 400x200 6 plain edit 346 303 0 0
+engine 400x200 6 cipher open 494255 485803 0 103824
+engine 400x200 6 cipher first 8310 7983 1769472 203488
+engine 400x200 6 cipher raw 1117 1121 262144 0
+engine 400x200 6 cipher warm 5803 5612 1769472 0
+engine 400x200 6 cipher adapter 5877 5574 1769472 0
+engine 400x200 6 cipher append 1682 903 0 22752
+engine 400x200 6 cipher edit 318 322 0 0
+engine 400x200 6 prefs open 10379 6988 2998272 -92912
+engine 400x200 6 prefs first 5514 5254 2539520 5632
+engine 400x200 6 prefs raw 1677 1682 1638400 5120
+engine 400x200 6 prefs warm 4341 4205 2162688 5120
+engine 400x200 6 prefs append 5642 4321 1818656 6064
+engine 400x200 6 prefs edit 4786 4039 1568800 5808
+engine 400x200 6 android open 1654 1659 0 214784
+engine 400x200 6 android first 6227 6024 1769472 189616
+engine 400x200 6 android raw 1397 1371 262144 0
+engine 400x200 6 android warm 5560 5478 1736704 0
+engine 400x200 6 android adapter 4801 4783 1736704 0
+engine 400x200 6 android append 1841 761 0 45392
+engine 400x200 6 android edit 268 272 0 4656
+engine 400x200 7 common encode 12871 7956 0 -24832
+engine 400x200 7 common fingerprint 5071 4940 1859680 -31072
+engine 400x200 7 common previous 18029 17896 1937408 84688
+engine 400x200 7 cipher open 490718 486369 0 103824
+engine 400x200 7 cipher first 8414 8069 1769472 203488
+engine 400x200 7 cipher raw 1272 1244 262144 0
+engine 400x200 7 cipher adapter 4785 4641 1736704 0
+engine 400x200 7 cipher warm 5644 5411 1736704 0
+engine 400x200 7 cipher append 1653 1015 0 22752
+engine 400x200 7 cipher edit 301 306 0 0
+engine 400x200 7 prefs open 12201 7224 671744 9632
+engine 400x200 7 prefs first 4463 4265 2539520 5632
+engine 400x200 7 prefs raw 1626 1581 1638400 5120
+engine 400x200 7 prefs warm 5414 5172 2162688 5120
+engine 400x200 7 prefs append 7102 5650 1785888 6064
+engine 400x200 7 prefs edit 6956 6059 1536032 5808
+engine 400x200 7 android open 5825 2576 32672 215984
+engine 400x200 7 android first 13802 8262 0 168880
+engine 400x200 7 android raw 1958 1963 0 0
+engine 400x200 7 android adapter 4733 4710 1769472 -109952
+engine 400x200 7 android warm 5458 5357 1736704 0
+engine 400x200 7 android append 1328 569 0 45392
+engine 400x200 7 android edit 272 275 0 4656
+engine 400x200 7 plain open 1015 1019 0 103824
+engine 400x200 7 plain first 5737 5450 1769472 189616
+engine 400x200 7 plain raw 1126 1099 262144 0
+engine 400x200 7 plain adapter 4637 4515 1736704 0
+engine 400x200 7 plain warm 5376 5261 1736704 0
+engine 400x200 7 plain append 1210 471 0 22752
+engine 400x200 7 plain edit 233 237 0 0
+config 400x2000 android 3.44.3 journal_mode=wal synchronous=1 page_size=4096 foreign_keys=1 cache_size=-2000 SEARCH messages USING INDEX sqlite_autoindex_messages_1 (chat_id=?)
+config 400x2000 plain 3.53.3 journal_mode=wal synchronous=1 page_size=4096 foreign_keys=1 cache_size=-2000 SEARCH messages USING INDEX sqlite_autoindex_messages_1 (chat_id=?)
+config 400x2000 cipher 3.53.3 journal_mode=wal synchronous=1 page_size=4096 foreign_keys=1 cache_size=-2000 SEARCH messages USING INDEX sqlite_autoindex_messages_1 (chat_id=?)
+engine 400x2000 -1 common encode 23414 23021 6066176 2304
+engine 400x2000 -1 common fingerprint 14012 13788 5488640 1440
+engine 400x2000 -1 common previous 25832 25434 6426624 84688
+engine 400x2000 -1 cipher open 488530 486462 32768 103824
+engine 400x2000 -1 cipher first 41312 40235 10637312 1874640
+engine 400x2000 -1 cipher raw 4691 4513 0 0
+engine 400x2000 -1 cipher adapter 16806 16485 10629120 0
+engine 400x2000 -1 cipher warm 17749 17219 10641408 0
+engine 400x2000 -1 cipher append 2126 1162 0 27376
+engine 400x2000 -1 cipher edit 672 678 0 0
+engine 400x2000 -1 prefs open 11916 7034 671744 9856
+engine 400x2000 -1 prefs first 26058 25702 19861504 10544
+engine 400x2000 -1 prefs raw 9310 9133 11096064 -8176
+engine 400x2000 -1 prefs warm 20744 20513 17297408 5184
+engine 400x2000 -1 prefs append 29553 21841 11440160 -10560
+engine 400x2000 -1 prefs edit 21844 20263 9699360 5808
+engine 400x2000 -1 android open 1769 1786 0 214784
+engine 400x2000 -1 android first 19507 19129 10678272 1870144
+engine 400x2000 -1 android raw 5432 4652 1843200 0
+engine 400x2000 -1 android adapter 17479 17258 10670080 0
+engine 400x2000 -1 android warm 19854 19257 10674176 4848
+engine 400x2000 -1 android append 1692 788 0 54640
+engine 400x2000 -1 android edit 294 299 0 4656
+engine 400x2000 -1 plain open 2017 2021 0 103824
+engine 400x2000 -1 plain first 22420 21897 27664384 1866352
+engine 400x2000 -1 plain raw 4103 4071 1843200 0
+engine 400x2000 -1 plain adapter 16827 16430 10637312 0
+engine 400x2000 -1 plain warm 18303 17728 10641408 752
+engine 400x2000 -1 plain append 1730 983 0 27376
+engine 400x2000 -1 plain edit 302 308 0 0
+engine 400x2000 0 common encode 24651 22838 23089152 -2096
+engine 400x2000 0 common previous 25578 24951 6459392 84688
+engine 400x2000 0 common fingerprint 12005 11750 5455872 1440
+engine 400x2000 0 prefs open 11633 7136 671744 9856
+engine 400x2000 0 prefs first 31422 22710 0 304
+engine 400x2000 0 prefs raw 8139 7626 11030528 -87600
+engine 400x2000 0 prefs warm 20358 19664 17321984 5248
+engine 400x2000 0 prefs append 23055 20901 11472928 -3904
+engine 400x2000 0 prefs edit 23609 21588 9699360 5808
+engine 400x2000 0 android open 1777 1751 0 214784
+engine 400x2000 0 android first 20061 19291 10678272 1870144
+engine 400x2000 0 android raw 4646 4612 1843200 0
+engine 400x2000 0 android warm 18540 18310 10674176 4112
+engine 400x2000 0 android adapter 22908 19108 0 -3184
+engine 400x2000 0 android append 1429 713 0 54640
+engine 400x2000 0 android edit 313 318 0 4656
+engine 400x2000 0 plain open 2073 2039 0 103824
+engine 400x2000 0 plain first 19198 18573 27664384 1866256
+engine 400x2000 0 plain raw 3816 3788 1843200 0
+engine 400x2000 0 plain warm 17088 16950 10641408 0
+engine 400x2000 0 plain adapter 22816 19509 10674176 4832
+engine 400x2000 0 plain append 1682 770 0 27376
+engine 400x2000 0 plain edit 349 328 0 0
+engine 400x2000 0 cipher open 490342 487265 17022976 99424
+engine 400x2000 0 cipher first 37820 37448 10641408 1870656
+engine 400x2000 0 cipher raw 4033 3981 1843200 0
+engine 400x2000 0 cipher warm 17667 17215 10641408 4112
+engine 400x2000 0 cipher adapter 22743 21988 10637312 800
+engine 400x2000 0 cipher append 2160 1356 65536 22976
+engine 400x2000 0 cipher edit 350 356 0 0
+engine 400x2000 1 common encode 21999 21582 23121920 -2096
+engine 400x2000 1 common fingerprint 11685 11608 5455872 1440
+engine 400x2000 1 common previous 29288 28936 6426624 84688
+engine 400x2000 1 android open 1954 1924 32768 214784
+engine 400x2000 1 android first 19912 19721 10641408 1870272
+engine 400x2000 1 android raw 9508 5627 0 -4992
+engine 400x2000 1 android adapter 17530 17265 10629120 0
+engine 400x2000 1 android warm 17930 17797 10641408 0
+engine 400x2000 1 android append 2540 929 0 54640
+engine 400x2000 1 android edit 481 486 0 4656
+engine 400x2000 1 plain open 1066 1042 0 103824
+engine 400x2000 1 plain first 18730 18556 10641408 1871168
+engine 400x2000 1 plain raw 11468 4866 0 3664
+engine 400x2000 1 plain adapter 19412 19261 10637312 0
+engine 400x2000 1 plain warm 17855 17762 10674176 4112
+engine 400x2000 1 plain append 1499 643 0 27376
+engine 400x2000 1 plain edit 1537 1471 0 0
+engine 400x2000 1 cipher open 490008 482851 0 103824
+engine 400x2000 1 cipher first 37468 36706 10641408 1875344
+engine 400x2000 1 cipher raw 8393 5175 0 -368
+engine 400x2000 1 cipher adapter 16754 16471 10629120 0
+engine 400x2000 1 cipher warm 17745 17287 10641408 0
+engine 400x2000 1 cipher append 2002 1126 0 27376
+engine 400x2000 1 cipher edit 675 680 0 0
+engine 400x2000 1 prefs open 11126 6841 671744 9856
+engine 400x2000 1 prefs first 30302 22578 0 5168
+engine 400x2000 1 prefs raw 7894 7611 11030528 -896
+engine 400x2000 1 prefs warm 20184 19436 17321984 5248
+engine 400x2000 1 prefs append 24113 21445 11472928 -3904
+engine 400x2000 1 prefs edit 21109 19800 9699360 5808
+engine 400x2000 2 common encode 21606 21070 6107136 2304
+engine 400x2000 2 common previous 25379 24906 6430720 84752
+engine 400x2000 2 common fingerprint 12034 11953 5451776 1440
+engine 400x2000 2 plain open 1226 1230 32768 103824
+engine 400x2000 2 plain first 19613 19200 10637312 1874832
+engine 400x2000 2 plain raw 4578 4471 0 0
+engine 400x2000 2 plain warm 17142 16823 10637312 0
+engine 400x2000 2 plain adapter 16396 16091 10641408 0
+engine 400x2000 2 plain append 1901 940 0 27376
+engine 400x2000 2 plain edit 660 643 0 0
+engine 400x2000 2 cipher open 489043 483546 0 103824
+engine 400x2000 2 cipher first 41339 40397 10641408 1874768
+engine 400x2000 2 cipher raw 5185 5117 1843200 192
+engine 400x2000 2 cipher warm 17973 17663 10706944 -4400
+engine 400x2000 2 cipher adapter 16497 16312 10670080 0
+engine 400x2000 2 cipher append 2032 1145 0 27376
+engine 400x2000 2 cipher edit 777 776 0 0
+engine 400x2000 2 prefs open 11288 7011 671744 9856
+engine 400x2000 2 prefs first 19911 19646 19861504 6240
+engine 400x2000 2 prefs raw 8798 8323 11063296 -8176
+engine 400x2000 2 prefs warm 19361 19123 17321984 5120
+engine 400x2000 2 prefs append 32059 21625 0 3696
+engine 400x2000 2 prefs edit 21693 19898 9732128 5808
+engine 400x2000 2 android open 1738 1744 0 214784
+engine 400x2000 2 android first 19921 19061 10678272 1870144
+engine 400x2000 2 android raw 4278 4236 1843200 0
+engine 400x2000 2 android warm 19610 19232 10674176 0
+engine 400x2000 2 android adapter 28147 20434 0 560
+engine 400x2000 2 android append 1800 637 0 54640
+engine 400x2000 2 android edit 294 321 0 4656
+engine 400x2000 3 common encode 22010 21680 23146496 -2096
+engine 400x2000 3 common fingerprint 11681 11522 5455872 1440
+engine 400x2000 3 common previous 24611 24145 6426624 84752
+engine 400x2000 3 cipher open 488450 484396 32768 103728
+engine 400x2000 3 cipher first 39480 38528 10637312 1870784
+engine 400x2000 3 cipher raw 8361 4948 0 -4288
+engine 400x2000 3 cipher adapter 17372 17088 10629120 0
+engine 400x2000 3 cipher warm 20796 20462 10641408 4112
+engine 400x2000 3 cipher append 2211 1281 0 27376
+engine 400x2000 3 cipher edit 811 791 0 0
+engine 400x2000 3 prefs open 12752 8026 671744 9856
+engine 400x2000 3 prefs first 23414 20237 12636160 1488
+engine 400x2000 3 prefs raw 8316 7730 18280448 -8176
+engine 400x2000 3 prefs warm 23075 22622 17330176 5184
+engine 400x2000 3 prefs append 31189 22188 11440160 -10560
+engine 400x2000 3 prefs edit 22929 21269 9699360 5808
+engine 400x2000 3 android open 1750 1755 0 214784
+engine 400x2000 3 android first 22148 21843 10678272 1870144
+engine 400x2000 3 android raw 4595 4542 1843200 0
+engine 400x2000 3 android adapter 17480 17325 10670080 0
+engine 400x2000 3 android warm 24639 23015 10674176 4848
+engine 400x2000 3 android append 5115 906 0 54640
+engine 400x2000 3 android edit 292 297 0 4656
+engine 400x2000 3 plain open 1813 1818 0 103824
+engine 400x2000 3 plain first 19710 19275 27664384 1866256
+engine 400x2000 3 plain raw 3768 3679 1843200 0
+engine 400x2000 3 plain adapter 16223 16103 10637312 4112
+engine 400x2000 3 plain warm 17732 17549 10641408 128
+engine 400x2000 3 plain append 1732 998 0 27376
+engine 400x2000 3 plain edit 297 302 0 0
+engine 400x2000 4 common encode 31673 24857 0 688
+engine 400x2000 4 common previous 24846 24397 6463488 84688
+engine 400x2000 4 common fingerprint 14658 14419 5455872 1440
+engine 400x2000 4 prefs open 10354 6335 671744 9856
+engine 400x2000 4 prefs first 20967 20357 19861504 6384
+engine 400x2000 4 prefs raw 9668 9051 11063296 -92000
+engine 400x2000 4 prefs warm 19336 19047 17297408 5120
+engine 400x2000 4 prefs append 30258 22286 0 3744
+engine 400x2000 4 prefs edit 21011 19805 9732128 5808
+engine 400x2000 4 android open 1666 1672 0 214784
+engine 400x2000 4 android first 22368 21919 10678272 1870144
+engine 400x2000 4 android raw 5042 4823 1843200 0
+engine 400x2000 4 android warm 18495 18284 10674176 0
+engine 400x2000 4 android adapter 26999 22712 0 736
+engine 400x2000 4 android append 1430 697 0 54640
+engine 400x2000 4 android edit 307 312 0 4656
+engine 400x2000 4 plain open 1890 1845 0 103824
+engine 400x2000 4 plain first 19242 18603 27664384 1866256
+engine 400x2000 4 plain raw 3568 3510 1843200 0
+engine 400x2000 4 plain warm 17109 16807 10641408 0
+engine 400x2000 4 plain adapter 16869 16699 10641408 512
+engine 400x2000 4 plain append 1567 966 0 27376
+engine 400x2000 4 plain edit 307 312 0 0
+engine 400x2000 4 cipher open 490946 484662 0 103824
+engine 400x2000 4 cipher first 47998 39933 0 1870832
+engine 400x2000 4 cipher raw 3612 3518 1843200 0
+engine 400x2000 4 cipher warm 17452 17052 10674176 0
+engine 400x2000 4 cipher adapter 16358 16146 10670080 4112
+engine 400x2000 4 cipher append 1877 1155 0 27376
+engine 400x2000 4 cipher edit 447 450 0 0
+engine 400x2000 5 common encode 21862 21429 6098944 2304
+engine 400x2000 5 common fingerprint 12537 12007 5455872 5968
+engine 400x2000 5 common previous 37029 29852 6496256 77136
+engine 400x2000 5 android open 2599 1990 32768 214784
+engine 400x2000 5 android first 19545 19015 10637312 1870144
+engine 400x2000 5 android raw 4269 4147 1843200 0
+engine 400x2000 5 android adapter 17946 17623 10637312 -64
+engine 400x2000 5 android warm 22687 19144 10665984 -90000
+engine 400x2000 5 android append 1233 592 0 54640
+engine 400x2000 5 android edit 292 297 0 4656
+engine 400x2000 5 plain open 1790 1688 0 103824
+engine 400x2000 5 plain first 18834 18564 27631616 1866256
+engine 400x2000 5 plain raw 3563 3532 1843200 0
+engine 400x2000 5 plain adapter 16671 16451 10637312 4112
+engine 400x2000 5 plain warm 27344 20419 0 288
+engine 400x2000 5 plain append 1515 625 32768 27376
+engine 400x2000 5 plain edit 289 293 0 0
+engine 400x2000 5 cipher open 498512 490129 17047552 91312
+engine 400x2000 5 cipher first 40390 39538 10641408 1870656
+engine 400x2000 5 cipher raw 4042 4013 1843200 0
+engine 400x2000 5 cipher adapter 16896 16653 10637312 0
+engine 400x2000 5 cipher warm 32052 25277 0 4400
+engine 400x2000 5 cipher append 2645 1497 0 23088
+engine 400x2000 5 cipher edit 369 375 0 0
+engine 400x2000 5 prefs open 11476 8108 17694720 5456
+engine 400x2000 5 prefs first 19230 18982 19861504 5632
+engine 400x2000 5 prefs raw 9188 9107 10997760 5248
+engine 400x2000 5 prefs warm 26195 20711 17330176 -17776
+engine 400x2000 5 prefs append 23901 21000 11407392 6064
+engine 400x2000 5 prefs edit 29356 21788 9732160 -15856
+engine 400x2000 6 common encode 32211 24640 0 -2368
+engine 400x2000 6 common previous 23151 23045 6430720 84688
+engine 400x2000 6 common fingerprint 11598 11542 5451776 1440
+engine 400x2000 6 plain open 1492 1498 32768 103824
+engine 400x2000 6 plain first 20296 19851 10637312 1870656
+engine 400x2000 6 plain raw 3660 3625 1843200 0
+engine 400x2000 6 plain warm 29485 22327 0 1072
+engine 400x2000 6 plain adapter 16557 16437 21368832 -88224
+engine 400x2000 6 plain append 2080 983 0 27376
+engine 400x2000 6 plain edit 320 326 0 0
+engine 400x2000 6 cipher open 493238 484525 0 103824
+engine 400x2000 6 cipher first 40617 39377 10641408 1870656
+engine 400x2000 6 cipher raw 3395 3402 1843200 0
+engine 400x2000 6 cipher warm 17520 17076 10641408 0
+engine 400x2000 6 cipher adapter 31429 24313 0 4400
+engine 400x2000 6 cipher append 2132 1376 0 27376
+engine 400x2000 6 cipher edit 376 382 0 0
+engine 400x2000 6 prefs open 16576 8455 17694720 5456
+engine 400x2000 6 prefs first 19441 18952 19861504 5632
+engine 400x2000 6 prefs raw 8488 8314 10997760 5248
+engine 400x2000 6 prefs warm 28074 22736 17330176 -15728
+engine 400x2000 6 prefs append 22152 20702 11407392 6064
+engine 400x2000 6 prefs edit 29027 21686 9732160 -15600
+engine 400x2000 6 android open 1641 1646 0 214784
+engine 400x2000 6 android first 28444 21222 0 1866656
+engine 400x2000 6 android raw 4377 4305 12587008 -8496
+engine 400x2000 6 android warm 18316 17950 10641408 0
+engine 400x2000 6 android adapter 18800 18253 10670080 0
+engine 400x2000 6 android append 1461 639 0 54640
+engine 400x2000 6 android edit 299 302 0 4656
+engine 400x2000 7 common encode 23821 23241 6098944 2304
+engine 400x2000 7 common fingerprint 13127 12531 5455872 1856
+engine 400x2000 7 common previous 34873 27746 6496256 81024
+engine 400x2000 7 cipher open 492365 485539 32768 103824
+engine 400x2000 7 cipher first 37625 37159 10637312 1870656
+engine 400x2000 7 cipher raw 4089 4063 1843200 0
+engine 400x2000 7 cipher adapter 19360 18979 10637312 4112
+engine 400x2000 7 cipher warm 18109 17843 10735616 -88016
+engine 400x2000 7 cipher append 2677 1557 0 27376
+engine 400x2000 7 cipher edit 396 401 0 0
+engine 400x2000 7 prefs open 10596 6602 17661952 5456
+engine 400x2000 7 prefs first 19078 18784 19869696 5632
+engine 400x2000 7 prefs raw 8461 8241 10997760 5248
+engine 400x2000 7 prefs warm 20701 20047 17362944 -10736
+engine 400x2000 7 prefs append 21525 19808 11407392 6064
+engine 400x2000 7 prefs edit 29034 21135 9732160 -15600
+engine 400x2000 7 android open 2068 1871 0 214784
+engine 400x2000 7 android first 28216 21632 0 1866752
+engine 400x2000 7 android raw 4474 4355 1843200 0
+engine 400x2000 7 android adapter 17452 17185 10637312 0
+engine 400x2000 7 android warm 18534 17963 10674176 0
+engine 400x2000 7 android append 1465 702 0 54640
+engine 400x2000 7 android edit 318 323 0 4656
+engine 400x2000 7 plain open 991 995 0 103824
+engine 400x2000 7 plain first 19163 18783 10641408 1874896
+engine 400x2000 7 plain raw 4361 3952 0 0
+engine 400x2000 7 plain adapter 18728 18452 10629120 0
+engine 400x2000 7 plain warm 17935 17515 10641408 0
+engine 400x2000 7 plain append 1608 850 0 27376
+engine 400x2000 7 plain edit 584 588 0 0
+config 4000x200 android 3.44.3 journal_mode=wal synchronous=1 page_size=4096 foreign_keys=1 cache_size=-2000 SEARCH messages USING INDEX sqlite_autoindex_messages_1 (chat_id=?)
+config 4000x200 plain 3.53.3 journal_mode=wal synchronous=1 page_size=4096 foreign_keys=1 cache_size=-2000 SEARCH messages USING INDEX sqlite_autoindex_messages_1 (chat_id=?)
+config 4000x200 cipher 3.53.3 journal_mode=wal synchronous=1 page_size=4096 foreign_keys=1 cache_size=-2000 SEARCH messages USING INDEX sqlite_autoindex_messages_1 (chat_id=?)
+engine 4000x200 -1 common encode 67850 67077 8269824 2304
+engine 4000x200 -1 common fingerprint 48254 46914 9375744 2464
+engine 4000x200 -1 common previous 175046 166337 19894272 494512
+engine 4000x200 -1 cipher open 495398 486381 32768 103824
+engine 4000x200 -1 cipher first 76794 75198 17539072 1958352
+engine 4000x200 -1 cipher raw 8266 8156 0 0
+engine 4000x200 -1 cipher adapter 45620 44725 17547264 0
+engine 4000x200 -1 cipher warm 63895 56228 0 4336
+engine 4000x200 -1 cipher append 1817 1007 0 22752
+engine 4000x200 -1 cipher edit 360 366 0 0
+engine 4000x200 -1 prefs open 9765 6422 704512 9984
+engine 4000x200 -1 prefs first 44925 37528 0 4144
+engine 4000x200 -1 prefs raw 11242 11154 16228352 5120
+engine 4000x200 -1 prefs warm 44178 37041 0 5120
+engine 4000x200 -1 prefs append 33056 30976 16797728 6064
+engine 4000x200 -1 prefs edit 30648 29275 33058848 -4144
+engine 4000x200 -1 android open 1833 1835 0 214784
+engine 4000x200 -1 android first 59708 59079 50638880 1774400
+engine 4000x200 -1 android raw 8986 8915 2629632 0
+engine 4000x200 -1 android adapter 57182 49423 17596416 -1456
+engine 4000x200 -1 android warm 57437 56976 17530880 0
+engine 4000x200 -1 android append 1776 977 0 45392
+engine 4000x200 -1 android edit 321 327 0 9280
+engine 4000x200 -1 plain open 1492 1496 0 103824
+engine 4000x200 -1 plain first 62253 55270 17580032 1783312
+engine 4000x200 -1 plain raw 7985 7890 2629632 0
+engine 4000x200 -1 plain adapter 45804 45233 17547264 4240
+engine 4000x200 -1 plain warm 52986 52361 17776640 -4304
+engine 4000x200 -1 plain append 1386 598 32768 22752
+engine 4000x200 -1 plain edit 278 282 0 0
+engine 4000x200 0 common encode 73692 66078 8302592 -3088
+engine 4000x200 0 common previous 179169 176746 19881984 834512
+engine 4000x200 0 common fingerprint 59891 52259 9408512 -834144
+engine 4000x200 0 prefs open 9658 6329 671744 9856
+engine 4000x200 0 prefs first 36280 35657 25006080 6384
+engine 4000x200 0 prefs raw 11903 11332 16457728 -8592
+engine 4000x200 0 prefs warm 44061 37372 0 4336
+engine 4000x200 0 prefs append 30421 29092 16797728 6064
+engine 4000x200 0 prefs edit 31871 30144 33058848 -4144
+engine 4000x200 0 android open 1793 1796 0 214784
+engine 4000x200 0 android first 60394 55932 17547264 1786912
+engine 4000x200 0 android raw 8940 8899 2629632 0
+engine 4000x200 0 android warm 74451 65580 17620992 -2224
+engine 4000x200 0 android adapter 45790 44854 17530880 4112
+engine 4000x200 0 android append 1293 680 0 45392
+engine 4000x200 0 android edit 292 298 0 9280
+engine 4000x200 0 plain open 2014 1989 0 103824
+engine 4000x200 0 plain first 56090 54090 40329216 1783024
+engine 4000x200 0 plain raw 8089 7959 2609152 4112
+engine 4000x200 0 plain warm 62371 54917 0 288
+engine 4000x200 0 plain adapter 45014 44330 17530880 4112
+engine 4000x200 0 plain append 1692 949 0 22752
+engine 4000x200 0 plain edit 296 302 0 0
+engine 4000x200 0 cipher open 488275 485767 0 103824
+engine 4000x200 0 cipher first 84440 76223 17604608 1949776
+engine 4000x200 0 cipher raw 8971 8187 2629632 0
+engine 4000x200 0 cipher warm 87934 54171 17539072 1104
+engine 4000x200 0 cipher adapter 79191 51320 17604608 -672
+engine 4000x200 0 cipher append 2160 1040 0 22752
+engine 4000x200 0 cipher edit 378 383 0 0
+engine 4000x200 1 common encode 102497 73012 31072256 -2096
+engine 4000x200 1 common fingerprint 46234 45628 9375744 2464
+engine 4000x200 1 common previous 180512 172722 19894272 258352
+engine 4000x200 1 android open 2050 1947 32768 214784
+engine 4000x200 1 android first 53893 52962 17539072 1787360
+engine 4000x200 1 android raw 14417 9542 0 1312
+engine 4000x200 1 android adapter 44203 43949 17547264 4112
+engine 4000x200 1 android warm 61801 54969 0 160
+engine 4000x200 1 android append 1435 623 0 45392
+engine 4000x200 1 android edit 297 303 0 9280
+engine 4000x200 1 plain open 1106 1111 32768 103824
+engine 4000x200 1 plain first 53235 52327 17539072 1787424
+engine 4000x200 1 plain raw 8749 8666 2629632 512
+engine 4000x200 1 plain adapter 46153 44980 17563648 -4400
+engine 4000x200 1 plain warm 65841 58085 0 4288
+engine 4000x200 1 plain append 1454 626 0 22752
+engine 4000x200 1 plain edit 280 285 0 0
+engine 4000x200 1 cipher open 488671 483047 0 103824
+engine 4000x200 1 cipher first 72116 71324 17547264 1958000
+engine 4000x200 1 cipher raw 8594 8491 2629632 208
+engine 4000x200 1 cipher adapter 45124 44754 17563648 -4400
+engine 4000x200 1 cipher warm 62082 54946 0 4288
+engine 4000x200 1 cipher append 1787 989 0 22752
+engine 4000x200 1 cipher edit 442 436 0 0
+engine 4000x200 1 prefs open 12047 7242 671744 9856
+engine 4000x200 1 prefs first 44362 37145 0 4144
+engine 4000x200 1 prefs raw 10799 10617 16261120 5120
+engine 4000x200 1 prefs warm 44282 37016 21270528 272
+engine 4000x200 1 prefs append 31458 29834 16797728 6064
+engine 4000x200 1 prefs edit 30636 29161 33058848 -4144
+engine 4000x200 2 common encode 62501 61346 8269824 2304
+engine 4000x200 2 common previous 197156 195402 19881984 834384
+engine 4000x200 2 common fingerprint 59971 52642 9408512 -835584
+engine 4000x200 2 plain open 1425 1396 0 103824
+engine 4000x200 2 plain first 52034 51688 17530880 1791536
+engine 4000x200 2 plain raw 9742 9585 2629632 0
+engine 4000x200 2 plain warm 52260 51826 17563648 -4816
+engine 4000x200 2 plain adapter 58888 51916 0 4336
+engine 4000x200 2 plain append 1911 890 0 22752
+engine 4000x200 2 plain edit 334 339 0 0
+engine 4000x200 2 cipher open 486956 482311 0 103824
+engine 4000x200 2 cipher first 73321 72295 17547264 1958000
+engine 4000x200 2 cipher raw 9424 8826 2629632 576
+engine 4000x200 2 cipher warm 56110 53919 17563648 -4400
+engine 4000x200 2 cipher adapter 54818 47409 0 4288
+engine 4000x200 2 cipher append 1689 959 0 22752
+engine 4000x200 2 cipher edit 385 391 0 0
+engine 4000x200 2 prefs open 11027 6702 671744 9920
+engine 4000x200 2 prefs first 44081 37326 0 4144
+engine 4000x200 2 prefs raw 11280 11156 16261120 5120
+engine 4000x200 2 prefs warm 43444 36597 0 5120
+engine 4000x200 2 prefs append 30725 29314 16797728 6064
+engine 4000x200 2 prefs edit 31022 29276 33058848 -4144
+engine 4000x200 2 android open 2674 2032 33091616 202272
+engine 4000x200 2 android first 53305 52251 17547264 1786912
+engine 4000x200 2 android raw 8863 8775 2629632 0
+engine 4000x200 2 android warm 63018 55174 17620992 -1456
+engine 4000x200 2 android adapter 44714 43987 17530880 0
+engine 4000x200 2 android append 1550 630 0 45392
+engine 4000x200 2 android edit 353 359 0 9280
+engine 4000x200 3 common encode 83216 76042 8302592 -3088
+engine 4000x200 3 common fingerprint 50107 49659 9375744 2464
+engine 4000x200 3 common previous 196618 186293 19894272 235744
+engine 4000x200 3 cipher open 496512 491020 0 103824
+engine 4000x200 3 cipher first 76377 75595 17539072 1954400
+engine 4000x200 3 cipher raw 13871 8728 0 1360
+engine 4000x200 3 cipher adapter 46097 45764 17547264 0
+engine 4000x200 3 cipher warm 65544 58580 17596416 -128
+engine 4000x200 3 cipher append 2064 1187 0 22752
+engine 4000x200 3 cipher edit 374 380 0 0
+engine 4000x200 3 prefs open 12072 7443 704512 9856
+engine 4000x200 3 prefs first 45021 38147 0 4144
+engine 4000x200 3 prefs raw 11011 10861 16261120 5120
+engine 4000x200 3 prefs warm 45448 38388 0 5120
+engine 4000x200 3 prefs append 30718 29245 16797728 6064
+engine 4000x200 3 prefs edit 31422 29883 33058848 -4144
+engine 4000x200 3 android open 1730 1735 0 214784
+engine 4000x200 3 android first 52008 51561 50638880 1774400
+engine 4000x200 3 android raw 8877 8837 2629632 0
+engine 4000x200 3 android adapter 54634 47900 17596416 -1456
+engine 4000x200 3 android warm 57212 56033 17530880 4112
+engine 4000x200 3 android append 1645 730 0 45392
+engine 4000x200 3 android edit 319 323 0 9280
+engine 4000x200 3 plain open 1407 1411 0 103824
+engine 4000x200 3 plain first 67756 60481 17604608 1783312
+engine 4000x200 3 plain raw 7859 7802 2629632 0
+engine 4000x200 3 plain adapter 45888 45492 17547264 4240
+engine 4000x200 3 plain warm 56257 55758 17776640 -4496
+engine 4000x200 3 plain append 1883 1036 32768 22752
+engine 4000x200 3 plain edit 301 307 0 0
+engine 4000x200 4 common encode 71969 65449 8302592 -3088
+engine 4000x200 4 common previous 169289 168107 19890176 834512
+engine 4000x200 4 common fingerprint 65777 57728 9408512 -834144
+engine 4000x200 4 prefs open 9589 6175 704512 9856
+engine 4000x200 4 prefs first 36187 35819 25010176 6432
+engine 4000x200 4 prefs raw 11822 11690 16293888 -3104
+engine 4000x200 4 prefs warm 44242 37137 0 5104
+engine 4000x200 4 prefs append 30397 28758 16797728 6064
+engine 4000x200 4 prefs edit 31890 29873 33058848 -4144
+engine 4000x200 4 android open 1975 1982 0 214784
+engine 4000x200 4 android first 52946 52427 17530880 1786912
+engine 4000x200 4 android raw 9086 9049 2629632 0
+engine 4000x200 4 android warm 61618 54410 17571840 -7088
+engine 4000x200 4 android adapter 44600 43892 17547264 0
+engine 4000x200 4 android append 2208 1072 32768 45392
+engine 4000x200 4 android edit 306 311 0 9280
+engine 4000x200 4 plain open 2064 2068 0 103824
+engine 4000x200 4 plain first 55293 53392 40333312 1783024
+engine 4000x200 4 plain raw 7793 7758 2629632 0
+engine 4000x200 4 plain warm 62473 55471 0 4400
+engine 4000x200 4 plain adapter 45119 44853 17547264 0
+engine 4000x200 4 plain append 1491 655 32768 22752
+engine 4000x200 4 plain edit 327 333 0 0
+engine 4000x200 4 cipher open 485478 482529 0 103824
+engine 4000x200 4 cipher first 84387 77227 17563648 1949776
+engine 4000x200 4 cipher raw 7822 7787 2629632 0
+engine 4000x200 4 cipher warm 53806 53506 17539072 4240
+engine 4000x200 4 cipher adapter 46506 46009 17801216 -4400
+engine 4000x200 4 cipher append 1709 1018 0 22752
+engine 4000x200 4 cipher edit 641 647 0 0
+engine 4000x200 5 common encode 74621 67241 8302592 1024
+engine 4000x200 5 common fingerprint 46046 45431 9408512 2464
+engine 4000x200 5 common previous 185866 177590 19894272 30768
+engine 4000x200 5 android open 1792 1795 0 214784
+engine 4000x200 5 android first 56983 56202 17539072 1786912
+engine 4000x200 5 android raw 8824 8756 2609152 0
+engine 4000x200 5 android adapter 55837 48574 17580032 -33984
+engine 4000x200 5 android warm 52264 51826 17530880 0
+engine 4000x200 5 android append 1587 633 0 45392
+engine 4000x200 5 android edit 303 307 0 9280
+engine 4000x200 5 plain open 2060 1918 0 103824
+engine 4000x200 5 plain first 53996 53119 40329216 1783024
+engine 4000x200 5 plain raw 8034 7982 2609152 0
+engine 4000x200 5 plain adapter 55579 48356 0 4400
+engine 4000x200 5 plain warm 51363 50818 17530880 0
+engine 4000x200 5 plain append 2126 631 0 22752
+engine 4000x200 5 plain edit 310 314 0 0
+engine 4000x200 5 cipher open 485478 482556 0 103824
+engine 4000x200 5 cipher first 84488 77256 17580032 1953888
+engine 4000x200 5 cipher raw 8184 8043 2629632 0
+engine 4000x200 5 cipher adapter 46908 46236 17547264 4240
+engine 4000x200 5 cipher warm 53156 52207 17727488 -4400
+engine 4000x200 5 cipher append 1872 994 0 22752
+engine 4000x200 5 cipher edit 377 382 0 0
+engine 4000x200 5 prefs open 11135 6886 671744 10048
+engine 4000x200 5 prefs first 44105 37319 25022464 -8832
+engine 4000x200 5 prefs raw 11079 11011 16261120 5120
+engine 4000x200 5 prefs warm 43909 36767 21245952 -5168
+engine 4000x200 5 prefs append 30872 29086 16797728 6064
+engine 4000x200 5 prefs edit 31051 29452 33058848 -4144
+engine 4000x200 6 common encode 63165 62482 41361440 -10112
+engine 4000x200 6 common previous 162099 160810 19881984 834736
+engine 4000x200 6 common fingerprint 56182 48997 9441280 -836096
+engine 4000x200 6 plain open 1214 1185 0 103824
+engine 4000x200 6 plain first 52666 52217 17547264 1787424
+engine 4000x200 6 plain raw 8843 8258 2629632 0
+engine 4000x200 6 plain warm 52529 52094 17563648 -4816
+engine 4000x200 6 plain adapter 55706 47425 0 4336
+engine 4000x200 6 plain append 1477 571 0 22752
+engine 4000x200 6 plain edit 261 266 0 0
+engine 4000x200 6 cipher open 490495 486483 32768 103824
+engine 4000x200 6 cipher first 80194 79266 17547264 1958000
+engine 4000x200 6 cipher raw 9646 9448 2629632 576
+engine 4000x200 6 cipher warm 58882 56287 17563648 -4400
+engine 4000x200 6 cipher adapter 54751 47621 0 4288
+engine 4000x200 6 cipher append 1752 1028 0 22752
+engine 4000x200 6 cipher edit 344 349 0 0
+engine 4000x200 6 prefs open 10050 6590 671744 9856
+engine 4000x200 6 prefs first 43607 36888 0 4144
+engine 4000x200 6 prefs raw 13311 13166 16261120 5120
+engine 4000x200 6 prefs warm 43284 36470 21303296 272
+engine 4000x200 6 prefs append 31301 29846 16797728 6064
+engine 4000x200 6 prefs edit 31505 29695 33058848 -4144
+engine 4000x200 6 android open 1673 1645 0 214784
+engine 4000x200 6 android first 52634 51789 17530880 1786912
+engine 4000x200 6 android raw 9477 9345 2629632 4400
+engine 4000x200 6 android warm 54463 52411 17563648 -7392
+engine 4000x200 6 android adapter 47260 46380 17547264 4848
+engine 4000x200 6 android append 1169 573 0 45392
+engine 4000x200 6 android edit 298 302 0 9280
+engine 4000x200 7 common encode 66140 65049 8273920 2304
+engine 4000x200 7 common fingerprint 50030 49108 9424896 2464
+engine 4000x200 7 common previous 175879 167237 19894272 471216
+engine 4000x200 7 cipher open 567241 512697 65536 103824
+engine 4000x200 7 cipher first 77191 76107 17547264 1958064
+engine 4000x200 7 cipher raw 8778 8564 0 0
+engine 4000x200 7 cipher adapter 45078 44457 17547264 0
+engine 4000x200 7 cipher warm 66699 58797 17612800 -64
+engine 4000x200 7 cipher append 1831 1005 32768 22752
+engine 4000x200 7 cipher edit 382 388 0 0
+engine 4000x200 7 prefs open 17850 6812 671744 342848
+engine 4000x200 7 prefs first 45396 36729 0 -328592
+engine 4000x200 7 prefs raw 11143 11075 16228352 5120
+engine 4000x200 7 prefs warm 43596 36707 0 5056
+engine 4000x200 7 prefs append 31487 29045 16797728 6064
+engine 4000x200 7 prefs edit 30709 29175 33058848 -4144
+engine 4000x200 7 android open 2278 2244 0 214784
+engine 4000x200 7 android first 52729 52045 50638880 1774400
+engine 4000x200 7 android raw 9101 9005 2629632 0
+engine 4000x200 7 android adapter 56202 48929 17596416 -1456
+engine 4000x200 7 android warm 55492 54651 17530880 0
+engine 4000x200 7 android append 1467 664 0 45392
+engine 4000x200 7 android edit 351 355 0 9280
+engine 4000x200 7 plain open 1035 1039 0 103824
+engine 4000x200 7 plain first 64301 56826 17580032 1783312
+engine 4000x200 7 plain raw 8310 8170 2629632 0
+engine 4000x200 7 plain adapter 46565 45869 17547264 4240
+engine 4000x200 7 plain warm 55052 53200 17768448 -4400
+engine 4000x200 7 plain append 1696 814 0 22752
+engine 4000x200 7 plain edit 375 381 0 0
+config 10000x200 android 3.44.3 journal_mode=wal synchronous=1 page_size=4096 foreign_keys=1 cache_size=-2000 SEARCH messages USING INDEX sqlite_autoindex_messages_1 (chat_id=?)
+config 10000x200 plain 3.53.3 journal_mode=wal synchronous=1 page_size=4096 foreign_keys=1 cache_size=-2000 SEARCH messages USING INDEX sqlite_autoindex_messages_1 (chat_id=?)
+config 10000x200 cipher 3.53.3 journal_mode=wal synchronous=1 page_size=4096 foreign_keys=1 cache_size=-2000 SEARCH messages USING INDEX sqlite_autoindex_messages_1 (chat_id=?)
+engine 10000x200 -1 common encode 181234 173471 28213248 -5808
+engine 10000x200 -1 common fingerprint 118228 116985 22614016 4176
+engine 10000x200 -1 common previous 437907 421733 48967680 661920
+engine 10000x200 -1 cipher open 487475 483884 0 103888
+engine 10000x200 -1 cipher first 200710 192819 43974656 1559840
+engine 10000x200 -1 cipher raw 77232 76295 6643712 4864
+engine 10000x200 -1 cipher adapter 192915 183866 43925504 -64
+engine 10000x200 -1 cipher warm 207145 199060 43958272 0
+engine 10000x200 -1 cipher append 1957 1075 0 8880
+engine 10000x200 -1 cipher edit 520 527 0 0
+engine 10000x200 -1 prefs open 11260 7143 22900736 5520
+engine 10000x200 -1 prefs first 99771 91763 59400192 -8448
+engine 10000x200 -1 prefs raw 27798 27556 37457920 5520
+engine 10000x200 -1 prefs warm 94172 86991 50049024 192
+engine 10000x200 -1 prefs append 79559 72765 41865248 1968
+engine 10000x200 -1 prefs edit 78674 72214 35586080 1456
+engine 10000x200 -1 android open 2763 2572 0 214784
+engine 10000x200 -1 android first 145670 136438 43950080 2214608
+engine 10000x200 -1 android raw 24654 24370 6643712 4112
+engine 10000x200 -1 android adapter 126947 118782 44048384 -32288
+engine 10000x200 -1 android warm 149658 139460 43991040 4112
+engine 10000x200 -1 android append 1677 646 0 59264
+engine 10000x200 -1 android edit 343 347 0 27776
+engine 10000x200 -1 plain open 1032 1036 0 103824
+engine 10000x200 -1 plain first 153242 144940 43991040 2222080
+engine 10000x200 -1 plain raw 31933 31260 6643712 752
+engine 10000x200 -1 plain adapter 140658 132714 43925504 -64
+engine 10000x200 -1 plain warm 163506 154267 43991040 0
+engine 10000x200 -1 plain append 1645 603 0 8880
+engine 10000x200 -1 plain edit 349 354 0 0
+engine 10000x200 0 common encode 167965 166673 28151808 2928
+engine 10000x200 0 common previous 424601 414884 48971776 718784
+engine 10000x200 0 common fingerprint 132744 123479 22679552 -722048
+engine 10000x200 0 prefs open 10957 6826 671744 9856
+engine 10000x200 0 prefs first 96397 88093 59453440 -9568
+engine 10000x200 0 prefs raw 27883 27305 37457920 5616
+engine 10000x200 0 prefs warm 96295 88633 50081792 192
+engine 10000x200 0 prefs append 77432 71641 41865248 1968
+engine 10000x200 0 prefs edit 80080 73440 35586080 1456
+engine 10000x200 0 android open 1943 1908 0 214784
+engine 10000x200 0 android first 152665 143882 43950080 2218576
+engine 10000x200 0 android raw 24963 24599 6643712 0
+engine 10000x200 0 android warm 142254 134264 43950080 -4112
+engine 10000x200 0 android adapter 129447 120657 43974656 4112
+engine 10000x200 0 android append 1673 713 0 59264
+engine 10000x200 0 android edit 331 337 0 27776
+engine 10000x200 0 plain open 1111 1115 0 103824
+engine 10000x200 0 plain first 154211 145300 43958272 2222080
+engine 10000x200 0 plain raw 26788 26505 6643712 0
+engine 10000x200 0 plain warm 151534 143697 43974656 4064
+engine 10000x200 0 plain adapter 137449 127958 43958272 0
+engine 10000x200 0 plain append 1532 614 0 8880
+engine 10000x200 0 plain edit 295 299 0 0
+engine 10000x200 0 cipher open 485698 482976 0 103824
+engine 10000x200 0 cipher first 210680 201708 43966464 2226192
+engine 10000x200 0 cipher raw 79108 78458 6643712 608
+engine 10000x200 0 cipher warm 213449 200254 43925504 -64
+engine 10000x200 0 cipher adapter 185078 175743 43982848 0
+engine 10000x200 0 cipher append 2547 1448 0 8880
+engine 10000x200 0 cipher edit 511 517 0 0
+engine 10000x200 1 common encode 156728 155583 50532352 -1472
+engine 10000x200 1 common fingerprint 123912 122724 22614016 2720
+engine 10000x200 1 common previous 447432 429675 48959488 381632
+engine 10000x200 1 android open 1895 1899 0 214784
+engine 10000x200 1 android first 143002 135232 43999232 1836336
+engine 10000x200 1 android raw 25184 24914 6643712 128
+engine 10000x200 1 android adapter 125935 118495 43925504 -64
+engine 10000x200 1 android warm 142941 135275 43958272 0
+engine 10000x200 1 android append 1470 626 0 59264
+engine 10000x200 1 android edit 338 342 0 27776
+engine 10000x200 1 plain open 1042 1046 32768 103824
+engine 10000x200 1 plain first 156018 147258 43974656 2222080
+engine 10000x200 1 plain raw 27109 26819 6643712 0
+engine 10000x200 1 plain adapter 137623 129477 43982848 -48
+engine 10000x200 1 plain warm 156531 147777 43991040 4112
+engine 10000x200 1 plain append 2279 1054 0 8880
+engine 10000x200 1 plain edit 419 436 0 0
+engine 10000x200 1 cipher open 487075 482273 0 103824
+engine 10000x200 1 cipher first 210129 200303 43991040 2226192
+engine 10000x200 1 cipher raw 78727 77622 6643712 752
+engine 10000x200 1 cipher adapter 185329 176433 43958272 -64
+engine 10000x200 1 cipher warm 201988 192556 43958272 0
+engine 10000x200 1 cipher append 1907 1119 0 8880
+engine 10000x200 1 cipher edit 678 600 0 0
+engine 10000x200 1 prefs open 10213 6320 671744 9856
+engine 10000x200 1 prefs first 100418 92184 59453440 -8384
+engine 10000x200 1 prefs raw 27247 26956 37457920 5616
+engine 10000x200 1 prefs warm 94439 86934 50073600 192
+engine 10000x200 1 prefs append 86845 77903 41865248 1968
+engine 10000x200 1 prefs edit 79240 73120 35586080 1520
+engine 10000x200 2 common encode 168549 158850 28348448 -6096
+engine 10000x200 2 common previous 418556 405241 48922624 1241136
+engine 10000x200 2 common fingerprint 140254 129761 22679552 -1239104
+engine 10000x200 2 plain open 1249 1253 0 103824
+engine 10000x200 2 plain first 156883 148415 43974656 2219280
+engine 10000x200 2 plain raw 32552 32094 6643712 4864
+engine 10000x200 2 plain warm 152113 143853 43925504 -160
+engine 10000x200 2 plain adapter 135464 127012 43982848 96
+engine 10000x200 2 plain append 1532 662 0 8880
+engine 10000x200 2 plain edit 311 316 0 0
+engine 10000x200 2 cipher open 488474 482771 0 103824
+engine 10000x200 2 cipher first 214419 203445 43991040 2222080
+engine 10000x200 2 cipher raw 74099 73385 6643712 0
+engine 10000x200 2 cipher warm 214749 204686 43950080 4064
+engine 10000x200 2 cipher adapter 183854 175259 43982848 -4112
+engine 10000x200 2 cipher append 1784 1055 0 8880
+engine 10000x200 2 cipher edit 551 555 0 0
+engine 10000x200 2 prefs open 10852 6601 671744 9920
+engine 10000x200 2 prefs first 94823 89398 56352768 -7808
+engine 10000x200 2 prefs raw 27342 26972 37457920 5552
+engine 10000x200 2 prefs warm 95761 87986 50073600 192
+engine 10000x200 2 prefs append 81227 75541 41865248 1968
+engine 10000x200 2 prefs edit 85869 80193 35586080 1456
+engine 10000x200 2 android open 1874 1848 0 214784
+engine 10000x200 2 android first 149275 140957 43950080 2214464
+engine 10000x200 2 android raw 24674 24527 6643712 0
+engine 10000x200 2 android warm 157244 149239 43950080 4112
+engine 10000x200 2 android adapter 128817 121313 43974656 -4112
+engine 10000x200 2 android append 1553 715 0 59264
+engine 10000x200 2 android edit 291 295 0 27776
+engine 10000x200 3 common encode 179986 171373 28184576 768
+engine 10000x200 3 common fingerprint 127920 123933 22646784 7648
+engine 10000x200 3 common previous 419944 406410 48939008 661408
+engine 10000x200 3 cipher open 488002 485049 0 103824
+engine 10000x200 3 cipher first 211303 203204 43974656 1557856
+engine 10000x200 3 cipher raw 81242 80301 6643712 752
+engine 10000x200 3 cipher adapter 180826 173173 43925504 -64
+engine 10000x200 3 cipher warm 199505 190876 43958272 0
+engine 10000x200 3 cipher append 1894 1107 0 8880
+engine 10000x200 3 cipher edit 567 571 0 0
+engine 10000x200 3 prefs open 9173 5806 704512 9856
+engine 10000x200 3 prefs first 94901 87595 59453440 -8384
+engine 10000x200 3 prefs raw 27943 27549 37457920 5664
+engine 10000x200 3 prefs warm 98581 90415 50049024 -64
+engine 10000x200 3 prefs append 79579 73867 41865248 1968
+engine 10000x200 3 prefs edit 78634 72920 35586080 1456
+engine 10000x200 3 android open 1743 1748 0 214784
+engine 10000x200 3 android first 143644 135604 43982848 2214464
+engine 10000x200 3 android raw 24286 24180 6643712 0
+engine 10000x200 3 android adapter 145616 136933 43982848 4112
+engine 10000x200 3 android warm 156273 148612 43991040 -4048
+engine 10000x200 3 android append 1616 690 0 59264
+engine 10000x200 3 android edit 316 321 0 27776
+engine 10000x200 3 plain open 1038 1042 0 103824
+engine 10000x200 3 plain first 157113 149257 43958272 2222080
+engine 10000x200 3 plain raw 27144 26899 6643712 0
+engine 10000x200 3 plain adapter 141286 131535 43982848 4064
+engine 10000x200 3 plain warm 154129 145378 43991040 0
+engine 10000x200 3 plain append 1653 644 0 8880
+engine 10000x200 3 plain edit 296 300 0 0
+engine 10000x200 4 common encode 169437 161098 28184576 -3088
+engine 10000x200 4 common previous 437460 418883 48951296 559328
+engine 10000x200 4 common fingerprint 118017 116552 22614016 -430992
+engine 10000x200 4 prefs open 11395 7649 671744 10480
+engine 10000x200 4 prefs first 97470 89897 59478016 -9904
+engine 10000x200 4 prefs raw 27122 26720 37490688 6192
+engine 10000x200 4 prefs warm 95709 87820 50077696 -384
+engine 10000x200 4 prefs append 90384 83711 41865248 1968
+engine 10000x200 4 prefs edit 78659 72852 35586080 1392
+engine 10000x200 4 android open 1737 1742 0 214784
+engine 10000x200 4 android first 150274 142093 43982848 2214464
+engine 10000x200 4 android raw 25330 25190 6643712 0
+engine 10000x200 4 android warm 148143 139747 43982848 4112
+engine 10000x200 4 android adapter 125819 118318 43950080 0
+engine 10000x200 4 android append 1532 657 0 59264
+engine 10000x200 4 android edit 308 312 0 27776
+engine 10000x200 4 plain open 1034 1038 0 103824
+engine 10000x200 4 plain first 158140 150367 43991040 2222080
+engine 10000x200 4 plain raw 26956 26787 6643712 0
+engine 10000x200 4 plain warm 152252 144631 43974656 4064
+engine 10000x200 4 plain adapter 140101 132145 43958272 0
+engine 10000x200 4 plain append 1707 654 0 8880
+engine 10000x200 4 plain edit 297 302 0 0
+engine 10000x200 4 cipher open 486173 483438 0 103824
+engine 10000x200 4 cipher first 205852 198019 43966464 2222080
+engine 10000x200 4 cipher raw 75470 74608 6643712 4864
+engine 10000x200 4 cipher warm 206394 198756 43925504 -64
+engine 10000x200 4 cipher adapter 188279 178879 43950080 0
+engine 10000x200 4 cipher append 2006 1085 0 8880
+engine 10000x200 4 cipher edit 601 589 0 0
+engine 10000x200 5 common encode 161103 159882 49168384 -1568
+engine 10000x200 5 common fingerprint 112667 111737 22614016 2720
+engine 10000x200 5 common previous 432145 416164 48967680 397232
+engine 10000x200 5 android open 2067 2037 0 214784
+engine 10000x200 5 android first 143100 134215 43991040 1816624
+engine 10000x200 5 android raw 25277 24910 6643712 4240
+engine 10000x200 5 android adapter 127735 119396 43958272 -64
+engine 10000x200 5 android warm 144751 136134 43958272 0
+engine 10000x200 5 android append 1589 715 0 59264
+engine 10000x200 5 android edit 478 485 0 27776
+engine 10000x200 5 plain open 1013 1017 32768 103824
+engine 10000x200 5 plain first 154100 145598 43941888 2222080
+engine 10000x200 5 plain raw 27110 26779 6643712 0
+engine 10000x200 5 plain adapter 141053 131289 43950080 4064
+engine 10000x200 5 plain warm 154420 145721 43991040 -4112
+engine 10000x200 5 plain append 1562 661 0 8880
+engine 10000x200 5 plain edit 303 309 0 0
+engine 10000x200 5 cipher open 485599 481976 0 103824
+engine 10000x200 5 cipher first 201943 193806 43991040 2222144
+engine 10000x200 5 cipher raw 74541 74054 6643712 0
+engine 10000x200 5 cipher adapter 182400 174551 43974656 4000
+engine 10000x200 5 cipher warm 207333 198462 43991040 0
+engine 10000x200 5 cipher append 2005 1107 0 8880
+engine 10000x200 5 cipher edit 552 557 0 0
+engine 10000x200 5 prefs open 11588 6001 671744 429136
+engine 10000x200 5 prefs first 99341 87160 59453440 -344976
+engine 10000x200 5 prefs raw 27527 27227 37457920 5600
+engine 10000x200 5 prefs warm 95099 87509 50081792 192
+engine 10000x200 5 prefs append 80458 74609 41865248 2064
+engine 10000x200 5 prefs edit 78690 72933 35586080 1456
+engine 10000x200 6 common encode 157666 156158 28143616 2928
+engine 10000x200 6 common previous 425962 413823 48906240 731344
+engine 10000x200 6 common fingerprint 133178 122970 22679552 -730224
+engine 10000x200 6 plain open 1290 1295 0 103824
+engine 10000x200 6 plain first 150601 142768 43982848 2224752
+engine 10000x200 6 plain raw 26638 26459 6643712 0
+engine 10000x200 6 plain warm 164950 156797 43974656 4864
+engine 10000x200 6 plain adapter 134662 127216 43925504 -64
+engine 10000x200 6 plain append 1996 915 0 8880
+engine 10000x200 6 plain edit 363 369 0 0
+engine 10000x200 6 cipher open 509770 501013 65536 103824
+engine 10000x200 6 cipher first 211809 202171 43974656 2222832
+engine 10000x200 6 cipher raw 77671 76680 6631424 0
+engine 10000x200 6 cipher warm 205249 195381 43982848 -64
+engine 10000x200 6 cipher adapter 190059 181148 43950080 4112
+engine 10000x200 6 cipher append 2079 1152 0 8880
+engine 10000x200 6 cipher edit 531 536 0 0
+engine 10000x200 6 prefs open 10611 6684 671744 9856
+engine 10000x200 6 prefs first 97571 90149 59453440 -8384
+engine 10000x200 6 prefs raw 27212 27003 37457920 5616
+engine 10000x200 6 prefs warm 95215 87217 50073600 192
+engine 10000x200 6 prefs append 80186 74214 41865248 1968
+engine 10000x200 6 prefs edit 78488 72741 35586080 1456
+engine 10000x200 6 android open 1691 1695 0 214784
+engine 10000x200 6 android first 146673 136305 43982848 2214464
+engine 10000x200 6 android raw 24876 24532 6643712 0
+engine 10000x200 6 android warm 142319 133273 43950080 4112
+engine 10000x200 6 android adapter 125991 117865 43974656 -4112
+engine 10000x200 6 android append 2048 969 0 59264
+engine 10000x200 6 android edit 402 405 0 27776
+engine 10000x200 7 common encode 187816 179179 28217344 -3088
+engine 10000x200 7 common fingerprint 130856 123252 22646784 432
+engine 10000x200 7 common previous 430637 419180 48906240 1399680
+engine 10000x200 7 cipher open 492121 486876 65536 -1296816
+engine 10000x200 7 cipher first 218118 205114 9277440 2225840
+engine 10000x200 7 cipher raw 80691 79736 6643712 0
+engine 10000x200 7 cipher adapter 192156 182772 43982848 0
+engine 10000x200 7 cipher warm 207573 198983 43991040 4112
+engine 10000x200 7 cipher append 2639 1421 0 8880
+engine 10000x200 7 cipher edit 521 526 0 0
+engine 10000x200 7 prefs open 10063 6041 671744 9856
+engine 10000x200 7 prefs first 94929 87374 59482112 -8384
+engine 10000x200 7 prefs raw 30330 30086 37457920 5616
+engine 10000x200 7 prefs warm 94921 87492 50032640 192
+engine 10000x200 7 prefs append 81294 72955 41865248 1968
+engine 10000x200 7 prefs edit 79343 72992 35586080 1456
+engine 10000x200 7 android open 1750 1722 0 214784
+engine 10000x200 7 android first 143254 135311 43982848 2214464
+engine 10000x200 7 android raw 24402 24255 6643712 0
+engine 10000x200 7 android adapter 127624 119941 43982848 4112
+engine 10000x200 7 android warm 143914 136297 43991040 -4208
+engine 10000x200 7 android append 1916 674 0 59264
+engine 10000x200 7 android edit 446 449 0 27776
+engine 10000x200 7 plain open 1000 1003 0 103824
+engine 10000x200 7 plain first 156966 146892 43958272 2222080
+engine 10000x200 7 plain raw 32113 31757 6643712 4864
+engine 10000x200 7 plain adapter 142437 134390 43925504 -64
+engine 10000x200 7 plain warm 159790 151322 43958272 0
+engine 10000x200 7 plain append 1728 643 0 8880
+engine 10000x200 7 plain edit 332 338 0 0
+seed ms=15783 start=10342064 peak=78236368 free=190199088 limit=268435456 native=9374784
+legacy decoded=71906842 package=781351
+legacy_backup ms=71454 start=43814752 peak=58432992 free=210002464 limit=268435456 native=10720368
+migration ms=34136 start=12173152 peak=60915568 free=207519888 limit=268435456 native=14157712
+migration_compare ms=31827 start=15802352 peak=32685936 free=235749520 limit=268435456 native=13296448
+interruption ms=61 start=10772336 peak=13796656 free=254638800 limit=268435456 native=11003776
+database decoded=71906842 package=781350
+database_backup ms=57102 start=13796656 peak=19884688 free=248550768 limit=268435456 native=13634848
+older_packages ms=14436 start=11485072 peak=12472256 free=255963200 limit=268435456 native=11572288
+pre_migration_restore ms=110786 start=7610416 peak=29990768 free=238444688 limit=268435456 native=13930832
+clean_database_restore ms=112458 start=19222480 peak=32591728 free=235843728 limit=268435456 native=13905600
+existing_preferences_restore ms=220210 start=14327664 peak=67465168 free=200970288 limit=268435456 native=18964464

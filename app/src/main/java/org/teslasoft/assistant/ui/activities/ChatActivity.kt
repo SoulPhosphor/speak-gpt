@@ -2305,6 +2305,13 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
 
     private fun openedAtLaunch(): Boolean = intent.getBooleanExtra(EXTRA_OPENED_AT_LAUNCH, false)
 
+    // Detached views are built on main while the worker reads storage.
+    // Attach only after recovery, authority and reply revision checks pass.
+    private var startupLayout: View? = null
+    private var startupConfig: Configuration? = null
+    internal var measureSerialLayout = false
+    internal var measuredOverlap = false
+
     // Opened from the drawer: the previous chat screen stays visible behind this one
     // until this screen's drawer is in place. Its window background is held back
     // until then so it does not dim the previous screen.
@@ -2423,6 +2430,19 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             return ChatStartupResult(storageLocked = true)
         }
 
+        if (!session.resumedWithoutReload &&
+            org.teslasoft.assistant.preferences.chatstore.ChatStorageAuthority.current(this) ==
+            org.teslasoft.assistant.preferences.chatstore.ChatStorageAuthority.Authority.DATABASE) {
+            runOnUiThread {
+                if (!measureSerialLayout && !isFinishing && !isDestroyed && startupLayout == null &&
+                    !chatStartupComplete && supportFragmentManager.fragments.isEmpty()) {
+                    startupConfig = Configuration(resources.configuration)
+                    startupLayout = layoutInflater.inflate(
+                        R.layout.activity_chat, findViewById<ViewGroup>(android.R.id.content), false
+                    )
+                }
+            }
+        }
         if (session.resumedWithoutReload && !session.closed) {
             val live = session
             DefaultUsernameFill.markOpen(live.chatId)
@@ -2618,7 +2638,13 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             })
         }
 
-        setContentView(R.layout.activity_chat)
+        val layout = startupLayout
+        if (layout != null && startupConfig == resources.configuration) {
+            measuredOverlap = true
+            setContentView(layout, layout.layoutParams)
+        } else setContentView(R.layout.activity_chat)
+        startupLayout = null
+        startupConfig = null
         if (openedAtLaunch()) window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(com.google.android.material.color.MaterialColors.getColor(this, R.attr.appLaunchScrimColor, "appLaunchScrimColor")))
         drawerController = ChatDrawerController.install(
             this,
@@ -3065,8 +3091,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                 loadPendingIncludes()
                 // A kept snapshot can omit files still needed by the last disk history.
                 if (!org.teslasoft.assistant.preferences.ChatHistoryWriteOrder.shared.hasPending(chatId)) {
-                    reconcileChatImages()
-                    reconcileChatPdfs()
+                    reconcileChatMedia()
                 }
             }
 
@@ -4155,41 +4180,26 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
 
     private fun pdfBytesStillReferenced(hash: String, excludingId: String): Boolean = this.session.pdfBytesStillReferenced(hash = hash, excludingId = excludingId)
 
-    private fun reconcileChatPdfs() {
-        val retained = org.teslasoft.assistant.conversation.responsegroups.ResponseGroupAttachments.retainedHashes(messages, "pdf") ?: return
-        val referenced = buildSet {
-            addAll(retained)
-            pendingIncludes.filter { it.hasLivePdfBytes() }.mapNotNullTo(this) { it.pdfFileHash }
-            messages.flatMap(::includesOf).filter { it.hasLivePdfBytes() }
-                .mapNotNullTo(this) { it.pdfFileHash }
+    private fun reconcileChatMedia() {
+        // Decode each group and include once. Unknown ownership preserves all
+        // files. Capture immutable-by-convention sets before dispatching IO.
+        val retained = org.teslasoft.assistant.conversation.responsegroups.ResponseGroupAttachments
+            .retainedMedia(messages) ?: return
+        val images = HashSet(retained.first)
+        val pdfs = HashSet(retained.second)
+        fun collect(include: ChatInclude) {
+            if (include.hasLiveImageBytes()) include.imageFileHash?.let(images::add)
+            if (include.hasLivePdfBytes()) include.pdfFileHash?.let(pdfs::add)
         }
-        val cid = chatId
-        CoroutineScope(Dispatchers.IO).launch {
-            PdfAttachmentStore.reconcileChatPdfs(this@ChatActivity, cid, referenced)
-        }
-    }
-
-    /**
-     * One-shot sweep on chat load: delete any file in this chat's image
-     * directory that no live FULL image include references. Covers an import
-     * that wrote its file but never persisted its include (the screen died in
-     * the gap) and any bytes a prior rename move could not carry over.
-     */
-    private fun reconcileChatImages() {
-        val retained = org.teslasoft.assistant.conversation.responsegroups.ResponseGroupAttachments.retainedHashes(messages, "image") ?: return
-        val referenced = HashSet<String>(retained)
-        for (include in pendingIncludes) {
-            if (include.hasLiveImageBytes()) include.imageFileHash?.let(referenced::add)
-        }
-        for (message in messages) {
-            for (include in includesOf(message)) {
-                if (include.hasLiveImageBytes()) include.imageFileHash?.let(referenced::add)
-            }
-        }
+        for (include in pendingIncludes) collect(include)
+        for (message in messages) for (include in includesOf(message)) collect(include)
         val chat = chatId
         CoroutineScope(Dispatchers.IO).launch {
+            PdfAttachmentStore.reconcileChatPdfs(this@ChatActivity, chat, pdfs)
+        }
+        CoroutineScope(Dispatchers.IO).launch {
             try {
-                ImageImporter.reconcileChatImages(this@ChatActivity, chat, referenced)
+                ImageImporter.reconcileChatImages(this@ChatActivity, chat, images)
             } catch (_: Exception) { /* best-effort cleanup */ }
         }
     }

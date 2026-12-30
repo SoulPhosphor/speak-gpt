@@ -54,14 +54,14 @@ class DatabaseChatSource(
         action: (ChatSource.Message) -> Boolean
     ): ReadState {
         val chat = try {
-            store.getChat(chatId)
+            store.historyState(chatId)
         } catch (_: Exception) {
             return ReadState.FAILED
         } ?: return ReadState.MISSING
         if (!chat.readable) return unmovedChats.readHistory(chatId, detectedDuring, action)
         return try {
             var any = false
-            store.forEachMessageRef(chatId) { ref ->
+            store.visitExport(chatId) { ref ->
                 any = true
                 action(RefMessage(ref))
             }
@@ -119,7 +119,7 @@ class DatabaseChatSource(
         null
     }
 
-    /** Payload read from the database only when asked, part by part if split. */
+    /** Inline payload from the current row, or a streamed split payload. */
     private class RefMessage(private val ref: ChatStore.MessageRef) :
         ChatSource.Message(ref.messageId, ref.isBot) {
         override val payloadJson: String get() = ref.payloadJson()
