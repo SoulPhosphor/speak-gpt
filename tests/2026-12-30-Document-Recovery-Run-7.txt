@@ -1,0 +1,18 @@
+automatic missingAndUnconfirmedRefused=true overdueKind=SUCCESS
+auto_db_0 ms=8018 start=7693296 peak=19136720 free=249298736 limit=268435456 native=13368864
+verified_auto_0 bytes=680078 retained=1
+auto_db_1 ms=11225 start=12145760 peak=19670272 free=248765184 limit=268435456 native=13720048
+verified_auto_1 bytes=680080 retained=2
+auto_db_2 ms=5881 start=8746080 peak=21190192 free=247245264 limit=268435456 native=13688192
+verified_auto_2 bytes=680079 retained=3
+auto_db_3 ms=5120 start=9315424 peak=17794272 free=250641184 limit=268435456 native=13463808
+verified_auto_3 bytes=680075 retained=4
+unreadable_document rejected=true unchanged=true sameReceipt=true
+saved_auto count=4 liveDocument=true
+clean_protected_restore ms=8107 start=11628240 peak=64935040 free=203500416 limit=268435456 native=10157872
+before_restart blocked=true cachedRows=0 publishedRows=7
+clean_install wrongRejected=true chats=7 files=2 docs=2 outline=1 memory=1 companion=1 links=true restoredFromAuto=true
+after_restart rows=7 state=OK
+rehydrated documentStore=true stagedBefore=true versions=2 relationships=true
+after_restart rows=7 state=OK
+rehydrated documentStore=true stagedBefore=false versions=2 relationships=true

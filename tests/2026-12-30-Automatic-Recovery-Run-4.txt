@@ -1,0 +1,7 @@
+automatic missingAndUnconfirmedRefused=true overdueKind=SUCCESS
+real_automatic ms=9551 start=38168592 peak=40092688 free=228342768 limit=268435456 native=11175152
+saved_auto bytes=680081
+master_removed true
+locked_without_original locked=true credentials=UNAVAILABLE memoryUnavailable=true unchanged=true
+clean_protected_restore ms=8383 start=11456768 peak=71362160 free=197073296 limit=268435456 native=10404432
+clean_install wrongRejected=true chats=7 files=2 docs=2 outline=1 memory=1 companion=1 links=true restoredFromAuto=true

@@ -1,0 +1,12 @@
+automatic missingAndUnconfirmedRefused=true overdueKind=SUCCESS
+auto_db_0 ms=6229 start=6103408 peak=17645696 free=250789760 limit=268435456 native=12821552
+verified_auto_0 bytes=680079 retained=1
+auto_db_1 ms=9559 start=5440560 peak=25429264 free=243006192 limit=268435456 native=13640368
+verified_auto_1 bytes=680080 retained=2
+auto_db_2 ms=5217 start=9122864 peak=24655024 free=243780432 limit=268435456 native=12824048
+verified_auto_2 bytes=680080 retained=3
+auto_db_3 ms=4438 start=8389680 peak=21406864 free=247028592 limit=268435456 native=12743120
+verified_auto_3 bytes=680082 retained=4
+unreadable_document rejected=true unchanged=true sameReceipt=true
+saved_auto count=4 liveDocument=true
+clean_protected_restore ms=6032 start=11615952 peak=71587376 free=196848080 limit=268435456 native=10385920

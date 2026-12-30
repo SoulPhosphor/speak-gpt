@@ -104,8 +104,8 @@ The long recording comparison remains unverified on a phone. Punctuation work me
 | C3c | Restore Compatibility | **[Implemented](https://github.com/SoulPhosphor/speak-gpt/pull/385)** | Route restore transactions and verify replacement and rollback on both stores. |
 | C4 | Migration and Recovery | **[Implemented](https://github.com/SoulPhosphor/speak-gpt/pull/387)** | Startup, writer gating, publication and rollback verified with activation off. [Results](tests/2026-12-27-Large-Posts-and-Backup-Recovery.md#c4-migration-and-recovery--december-28-2026) |
 | C5 | Readable Export | **[Implemented](https://github.com/SoulPhosphor/speak-gpt/pull/389)** | [Viewer format](docs/readable-chat-format.md) · [Results](tests/2026-12-27-Large-Posts-and-Backup-Recovery.md#c5-readable-export--december-28-2026) |
-| D | Verification and Activation | **Original Checks Passed** | Verify the retained chat connection against the [activation checklist](#chat-storage-activation-checklist). [Original recovery results](tests/2026-12-27-Large-Posts-and-Backup-Recovery.md#d-verification-and-activation-readiness) apply to the earlier implementation. |
-| E | Open and Send Without Loading the Entire Chat | **Screen Changes Deferred** | Keep continuous scrolling and complete histories. Revisit the existing paging tools only if representative chats show a serious need. |
+| D | Verification and Activation | **Activation on Hold** | [PR #400](https://github.com/SoulPhosphor/speak-gpt/pull/400) · [Opening and input](tests/2026-12-30-Chat-Opening-and-Input.md) · [Data loss and recovery](tests/2026-12-30-Data-Loss-and-Recovery.md) · [Activation checklist](#chat-storage-activation-checklist) |
+| E | Open and Send Without Loading the Entire Chat | **Deferred** | Preserve complete histories and continuous scrolling. No pagination, selective loading or new chat limits. |
 | F | Limit History Reads in Search, Lists and Summaries | **Partially Implemented** | Search revision tracking is implemented. Replace remaining full history reads with smaller batches. Verify matching results. |
 | G | Load Document Text Only When Needed | **Partially Implemented** | Separate document text storage is implemented. Connect the screen and request builder so opening a chat skips unused document text. Verify included text reaches the request. |
 | H | Retire Original Storage Files | **Pending** | Require a verified recovery backup from the active database and a matching receipt before removal. Preserve damaged files and verify interrupted cleanup resumes safely. |
@@ -114,7 +114,7 @@ The long recording comparison remains unverified on a phone. Punctuation work me
 
 Future features should reuse an existing appropriate encrypted database by default. A new database requires a documented architectural justification, a managed connection lifecycle and measured startup performance. Existing databases should remain separate unless consolidation offers a demonstrated benefit.
 
-Keep SQLCipher and WAL. Defer raw-key conversion and preserve key interpretation. Keep complete histories and continuous scrolling. Defer selective loading and new limits. Next, investigate [editable document header startup](tests/2026-12-27-Large-Posts-and-Backup-Recovery.md#100-message-comparison-with-attachments-and-editable-documents) in a separate PR after the chat connection change merges. This is independent of E and G.
+Keep SQLCipher, WAL and current key interpretation. Raw-key conversion remains deferred. [Earlier readiness](tests/2026-12-27-Large-Posts-and-Backup-Recovery.md#d-verification-and-activation-readiness) · [Connection and document header work](tests/2026-12-29-Chat-Database-Performance.md).
 
 #### Chat Storage Activation Checklist
 
