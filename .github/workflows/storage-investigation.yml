@@ -82,7 +82,7 @@ jobs:
             ~/.gradle/wrapper
             ~/.m2/repository/org/robolectric
           key: libraries-${{ runner.os }}-${{ github.job }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}-${{ github.run_id }}-${{ github.run_attempt }}
-  run:
+  recovery-audit:
     needs: build-x86
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -146,19 +146,33 @@ jobs:
           adb install -t app/build/outputs/apk/debug/app-debug.apk
           adb install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 
-      - name: Run Matched Chat Screens on Android 15
+      - name: Reinstall From Only Protected Backup and Code
         run: |
           set -euo pipefail
+          pkg=com.soulphosphor.phosphorshines
           suite=.github/scripts/emulator-suite.sh
           "$suite" audit-prepare
-          adb -e shell settings put secure show_ime_with_hard_keyboard 1
-          adb -e shell settings get secure default_input_method
-          timeout 1800 adb -e shell am instrument -w -r -e disposableStorage true -e class org.teslasoft.assistant.preferences.backup.ScreenPairsTest com.soulphosphor.phosphorshines.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/screen.txt"
-          test -z "$("$suite" check-output "$RUNNER_TEMP/screen.txt")"
-          test "$(grep -c 'storage_d=open_warm_' "$RUNNER_TEMP/screen.txt")" = 90
-          test "$(grep -c 'storage_d=open_cold_' "$RUNNER_TEMP/screen.txt")" = 12
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: screen-pairs
-          path: ${{ runner.temp }}/screen.txt
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -rf "$dir"' EXIT
+          phase() {
+            timeout 600 adb -e shell am instrument -w -r -e disposableStorage true -e class "org.teslasoft.assistant.preferences.backup.IndependentRecoveryTest#$1" "$pkg.test/androidx.test.runner.AndroidJUnitRunner" | tee "$dir/result"
+            test -z "$("$suite" check-output "$dir/result")"
+            grep -q "storage_d=$2" "$dir/result" && grep -Eq '^OK \([0-9]+ test' "$dir/result"
+          }
+          phase automatic saved_auto
+          for item in saved.code saved.sgbak; do
+            adb -e exec-out run-as "$pkg" cat "files/$item" > "$dir/$item"
+            test -s "$dir/$item"
+          done
+          adb -e uninstall "$pkg.test" | grep Success
+          adb -e uninstall "$pkg" | grep Success
+          adb -e install -t app/build/outputs/apk/debug/app-debug.apk
+          adb -e install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          "$suite" audit-prepare
+          adb -e shell run-as "$pkg" mkdir -p files
+          for item in saved.code saved.sgbak; do
+            adb -e shell -T "run-as $pkg sh -c 'cat > files/$item'" < "$dir/$item"
+            adb -e exec-out run-as "$pkg" cat "files/$item" | cmp "$dir/$item" -
+          done
+          phase clean clean_install

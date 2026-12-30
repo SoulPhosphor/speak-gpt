@@ -628,11 +628,7 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
         when (holder) {
             is ImageConfirmationViewHolder -> holder.bind(dataArray[position])
             is ImageProgressViewHolder -> holder.bind()
-            is ViewHolder -> {
-                org.teslasoft.assistant.preferences.chatstore.Lab.mark("bind")
-                holder.bind(dataArray[position], position)
-                org.teslasoft.assistant.preferences.chatstore.Lab.mark("boundRow")
-            }
+            is ViewHolder -> holder.bind(dataArray[position], position)
         }
     }
 
@@ -652,9 +648,8 @@ class ChatAdapter(private val dataArray: ArrayList<HashMap<String, Any>>, privat
             TYPE_USER -> R.layout.view_assistant_user_message
             else -> error("Unsupported chat message view type: $viewType")
         }
-        org.teslasoft.assistant.preferences.chatstore.Lab.mark("row")
         val view = LayoutInflater.from(parent.context).inflate(layoutId, parent, false)
-        return ViewHolder(view).also { org.teslasoft.assistant.preferences.chatstore.Lab.mark("rowDone") }
+        return ViewHolder(view)
     }
 
     override fun onViewRecycled(holder: RecyclerView.ViewHolder) {
