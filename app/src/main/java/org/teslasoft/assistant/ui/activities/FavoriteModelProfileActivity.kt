@@ -195,6 +195,7 @@ class FavoriteModelProfileActivity : FragmentActivity() {
 
     private var providerAdapter: ProfileProviderAdapter? = null
     private var itemTouchHelper: ItemTouchHelper? = null
+    private var activeUndoSnackbar: Snackbar? = null
     private val configurationResult by lazy { ModelConfigurationResult(this) }
 
     private val chooseProviderLauncher = registerForActivityResult(
@@ -599,7 +600,13 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         }
     }
 
+    private fun dismissPendingUndoSnackbar() {
+        activeUndoSnackbar?.dismiss()
+        activeUndoSnackbar = null
+    }
+
     internal fun switchEndpoint(targetEndpoint: ApiEndpointObject) {
+        dismissPendingUndoSnackbar()
         endpointModelCheckJob?.cancel()
         providerAvailabilityJob?.cancel()
         reasoningRefreshJob?.cancel()
@@ -775,6 +782,7 @@ class FavoriteModelProfileActivity : FragmentActivity() {
     }
 
     private fun showNoModelSelectedState() {
+        dismissPendingUndoSnackbar()
         reasoningRefreshJob?.cancel()
         userChangedThinkingLevel = false
         modelId = ""
@@ -791,6 +799,7 @@ class FavoriteModelProfileActivity : FragmentActivity() {
     }
 
     private fun loadModelForCurrentEndpoint(newModelId: String, resetSnapshots: Boolean) {
+        dismissPendingUndoSnackbar()
         reasoningRefreshJob?.cancel()
         userChangedThinkingLevel = false
         modelId = newModelId
@@ -805,9 +814,8 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         val storedFavorite = favPrefs.getFavorite(modelId, endpointId)
         val activeChatPrefs = currentChatPreferencesIfActiveModel()
         favorite = storedFavorite ?: run {
-            val base = activeChatPrefs?.let {
-                ChatModelRouting.configured(this, it, endpointId, modelId)?.copy()
-            } ?: FavoriteModelObject(modelId, endpointId)
+            val base = ChatModelRouting.forEditing(this, activeChatPrefs, endpointId, modelId)?.copy()
+                ?: FavoriteModelObject(modelId, endpointId)
             if (base.favoriteProviders.isEmpty()) {
                 base.favoriteProviders = ChatModelRouting.favoriteProviders(this, endpointId, modelId)
             }
@@ -1180,8 +1188,11 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         // Automatically Switch to Next Provider applies only to Only or Preferred routing.
         rowAutoSwitch?.isVisible = isOnly || isPreferred
         textAutoSwitchHint?.setText(
-            if (isPreferred) R.string.model_picker_auto_switch_preferred_hint
-            else R.string.model_picker_auto_switch_profile_hint
+            when {
+                isPreferred && allowFallbacks -> R.string.model_picker_auto_switch_preferred_hint
+                isPreferred -> R.string.model_picker_auto_switch_preferred_strict_hint
+                else -> R.string.model_picker_auto_switch_profile_hint
+            }
         )
 
         // Retry Preferred Each Turn appears only in Preferred mode.
@@ -1218,6 +1229,9 @@ class FavoriteModelProfileActivity : FragmentActivity() {
     private fun removeOnlyProvider() {
         if (routingType != FavoriteModelObject.ROUTING_ONLY || selectedProvider.isBlank()) return
         val removed = selectedProvider
+        val undoEndpointId = endpointId
+        val undoModelId = modelId
+        val undoGeneration = endpointSwitchGeneration
         val previousProviders = providers.toList()
         val previousPreferredOrder = preferredOrder.toList()
         val previousSelected = selectedProvider
@@ -1235,8 +1249,12 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         onEdited()
 
         val rootView = findViewById<View>(R.id.root) ?: return
-        Snackbar.make(rootView, R.string.model_profile_provider_removed, Snackbar.LENGTH_LONG)
+        dismissPendingUndoSnackbar()
+        activeUndoSnackbar = Snackbar.make(rootView, R.string.model_profile_provider_removed, Snackbar.LENGTH_LONG)
             .setAction(R.string.model_profile_provider_undo) {
+                if (endpointId != undoEndpointId || modelId != undoModelId || endpointSwitchGeneration != undoGeneration) {
+                    return@setAction
+                }
                 providers.clear()
                 providers.addAll(previousProviders)
                 preferredOrder.clear()
@@ -1246,13 +1264,16 @@ class FavoriteModelProfileActivity : FragmentActivity() {
                 renderProviders()
                 onEdited()
             }
-            .show()
+            .also { it.show() }
     }
 
     private fun removeProviderAt(position: Int) {
         val visible = displayedProviders()
         if (position !in visible.indices) return
         val removed = visible[position]
+        val undoEndpointId = endpointId
+        val undoModelId = modelId
+        val undoGeneration = endpointSwitchGeneration
         val previousProviders = providers.toList()
         val previousPreferredOrder = preferredOrder.toList()
         val previousSelected = selectedProvider
@@ -1275,8 +1296,12 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         onEdited()
 
         val rootView = findViewById<View>(R.id.root) ?: return
-        Snackbar.make(rootView, R.string.model_profile_provider_removed, Snackbar.LENGTH_LONG)
+        dismissPendingUndoSnackbar()
+        activeUndoSnackbar = Snackbar.make(rootView, R.string.model_profile_provider_removed, Snackbar.LENGTH_LONG)
             .setAction(R.string.model_profile_provider_undo) {
+                if (endpointId != undoEndpointId || modelId != undoModelId || endpointSwitchGeneration != undoGeneration) {
+                    return@setAction
+                }
                 providers.clear()
                 providers.addAll(previousProviders)
                 preferredOrder.clear()
@@ -1286,7 +1311,7 @@ class FavoriteModelProfileActivity : FragmentActivity() {
                 renderProviders()
                 onEdited()
             }
-            .show()
+            .also { it.show() }
     }
 
     private fun confirmClearUnavailableProviders() {
@@ -1518,6 +1543,9 @@ class FavoriteModelProfileActivity : FragmentActivity() {
             )
             if (supportsMultipleProviders) {
                 ChatModelRouting.setFavoriteProviders(this, endpointId, modelId, finalFavoriteProviders)
+            }
+            if ((supportsMultipleProviders || supportsServiceTier) && currentChatPreferencesIfActiveModel() == null) {
+                ChatModelRouting.recordRecent(this, updated)
             }
         }
         favorite = updated

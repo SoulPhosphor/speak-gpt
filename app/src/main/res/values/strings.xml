@@ -4660,7 +4660,8 @@
     <string name="model_picker_auto_switch_title">Automatically Switch to Next Provider</string>
     <string name="model_picker_auto_switch_global_hint">Changes the default setting for when a provider is unavailable during a chat, client will automatically switch to the next available provider.</string>
     <string name="model_picker_auto_switch_profile_hint">If your active provider is unavailable during a chat, the client switches to the next provider in your backup provider list for the rest of that chat. Drag backup providers below to set the fallback order.</string>
-    <string name="model_picker_auto_switch_preferred_hint">If all of your preferred providers are unavailable during a chat, the app falls back to Automatic routing for that chat instead of failing.</string>
+    <string name="model_picker_auto_switch_preferred_hint">Steps through your preferred providers when one is unavailable, and falls back to Automatic routing if all of them fail (because Allow Other Providers if Preferred Fail is on).</string>
+    <string name="model_picker_auto_switch_preferred_strict_hint">Steps through your preferred providers when one is unavailable, then stops with an error if all of them fail (because Allow Other Providers if Preferred Fail is off).</string>
     <string name="model_profile_retry_preferred_title">Retry Preferred Each Turn</string>
     <string name="model_profile_retry_preferred_hint">When turned on, if your top preferred provider fails, the client tries it again on the next turn to see if it\'s available. When turned off, the chat keeps using the last working provider.</string>
     <string name="model_picker_default_routing_title">Default Routing Setting</string>

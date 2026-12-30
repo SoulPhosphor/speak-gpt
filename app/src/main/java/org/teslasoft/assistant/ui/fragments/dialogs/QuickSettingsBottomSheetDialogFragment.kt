@@ -1205,7 +1205,8 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
         val endpointId = preferences?.getApiEndpointId() ?: return
         val model = preferences?.getModel() ?: return
         if (model.isBlank()) return
-        val routing = chatRouting(model, endpointId) ?: FavoriteModelObject(model, endpointId)
+        val routing = ChatModelRouting.configured(requireContext(), preferences, endpointId, model)?.copy()
+            ?: FavoriteModelObject(model, endpointId)
         if (routing.routingType != mode) {
             routing.routingType = mode
             ChatModelRouting.save(requireContext(), preferences, routing)

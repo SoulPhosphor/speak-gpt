@@ -166,10 +166,21 @@ object ChatModelRouting {
             favorites.addFavoriteModel(favorite, carryRecentRouting = false)
             if (overrideFor(chat, routing.endpointId, routing.modelId) != null) clear(chat)
         } else {
-            use(chat, routing)
-            if (routing.routingType == FavoriteModelObject.ROUTING_ONLY) {
+            val existingOverride = overrideFor(chat, routing.endpointId, routing.modelId)
+            val merged = if (existingOverride != null &&
+                (routing.autoSwitchProvider == null || routing.retryPreferredEachTurn == null)
+            ) {
+                routing.copy().apply {
+                    if (autoSwitchProvider == null) autoSwitchProvider = existingOverride.autoSwitchProvider
+                    if (retryPreferredEachTurn == null) retryPreferredEachTurn = existingOverride.retryPreferredEachTurn
+                }
+            } else {
+                routing
+            }
+            use(chat, merged)
+            if (merged.routingType == FavoriteModelObject.ROUTING_ONLY) {
                 RecentOnlyProvidersStore.get(context)
-                    .record(routing.endpointId, routing.modelId, routing.selectedProvider)
+                    .record(merged.endpointId, merged.modelId, merged.selectedProvider)
             }
         }
         recordRecent(context, routing)

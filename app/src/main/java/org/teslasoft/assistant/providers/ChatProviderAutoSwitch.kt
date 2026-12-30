@@ -110,12 +110,24 @@ object ChatProviderAutoSwitch {
             ) {
                 return null
             }
+            // "Allow Other Providers if Preferred Fail" (allowFallbacks) is the single
+            // master switch controlling whether unlisted/random providers or Automatic
+            // mode may ever be used after preferred providers fail.
+            val allowOtherProviders = effectiveRouting?.allowFallbacks ?: favorite.allowFallbacks
+            val explicitPreferred = favorite.providerOrder
+                .filter { it.isNotBlank() }
+                .distinctBy { it.lowercase() }
+            val explicitPreferredLower = explicitPreferred.mapTo(HashSet()) { it.lowercase() }
             val ordered = buildList {
                 if (activeMode == FavoriteModelObject.ROUTING_PREFERRED) {
-                    addAll(effectiveRouting?.providerOrder.orEmpty())
+                    val activeOrder = effectiveRouting?.providerOrder.orEmpty()
+                    if (allowOtherProviders || explicitPreferredLower.isEmpty()) {
+                        addAll(activeOrder)
+                    } else {
+                        addAll(activeOrder.filter { it.lowercase() in explicitPreferredLower })
+                    }
                 }
-                addAll(favorite.providerOrder)
-                addAll(favorite.favoriteProviders)
+                addAll(explicitPreferred)
             }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }
             val nextPreferred = nextProvider(ordered, currentSlug, tried)
             if (nextPreferred != null) {
@@ -135,7 +147,7 @@ object ChatProviderAutoSwitch {
                     endpointId = favorite.endpointId,
                     routingType = FavoriteModelObject.ROUTING_PREFERRED,
                     selectedProvider = "",
-                    allowFallbacks = favorite.allowFallbacks,
+                    allowFallbacks = allowOtherProviders,
                     providerOrder = remainingOrder,
                     ignoredProviders = favorite.ignoredProviders.toList(),
                     autoSwitchProvider = favorite.autoSwitchProvider,
@@ -143,7 +155,12 @@ object ChatProviderAutoSwitch {
                 )
                 return SwitchPlan(failedSlug, nextPreferred, nextRouting)
             }
-            // All preferred providers are unavailable -> fall back to Automatic for this chat.
+            // When "Allow Other Providers if Preferred Fail" is OFF, never fall back
+            // to Automatic mode or any unlisted/random provider.
+            if (!allowOtherProviders) {
+                return null
+            }
+            // All preferred providers are unavailable and fallbacks are allowed -> Automatic for this chat.
             val failedSlug = currentSlug.ifBlank { ordered.firstOrNull().orEmpty() }
                 .ifBlank { FavoriteModelObject.ROUTING_PREFERRED }
             val automaticRouting = FavoriteModelObject(
