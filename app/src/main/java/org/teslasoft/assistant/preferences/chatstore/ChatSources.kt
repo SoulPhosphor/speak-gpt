@@ -55,15 +55,11 @@ object ChatSources {
             try {
                 check(!DirectDatabaseRestoreCoordinator.hasPending(context))
                 check(!DirectDatabaseRestoreCoordinator.blocksStore(context, BackupType.CHATS))
-                val name = Lab.file ?: ChatStore.DATABASE_NAME
-                if (Lab.file != null) check(name.startsWith("bench-") && name.endsWith(".db"))
-                val file = context.getDatabasePath(name)
+                val file = context.getDatabasePath(ChatStore.DATABASE_NAME)
                 check(file.isFile && file.length() > 0)
                 val stat = Os.stat(file.path)
                 val retain = !DirectDatabaseRestoreCoordinator.allowsRecoveryOpen(BackupType.CHATS)
-                Lab.mark("key")
                 val key = checkNotNull(DatabaseKeys.readExisting(context, DatabaseKeys.KEY_CHATS))
-                Lab.mark("keyEnd")
                 val handle = try {
                     check(key.isNotEmpty())
                     val old = installed
@@ -75,10 +71,7 @@ object ChatSources {
                         invalidateInstalled()
                         // SQLiteOpenHelper retains the supplied array. Transfer
                         // ownership until close, also for nested borrowing.
-                        Lab.mark("helper")
-                        val store = ChatStore.open(context, if (Lab.file != null && Lab.plain) byteArrayOf() else key,
-                            ChatStore.CloseOnCorruption, name)
-                        Lab.mark("helperEnd")
+                        val store = ChatStore.open(context, key, ChatStore.CloseOnCorruption)
                         Installed(file.absolutePath, stat.st_dev, stat.st_ino, key, store)
                             .also { installed = it }
                     }
