@@ -202,7 +202,9 @@ class IndependentRecoveryTest {
         check(plan is UnifiedPortableRestore.BuildResult.Ready) { plan.toString() }
         check(plan.categoryFailures.isEmpty()) { plan.categoryFailures.toString() }
         check(UnifiedPortableRestore.sourceGenerationsMatch(app, plan, work))
-        val outcome = UnifiedPortableRestore.execute(File(work, "journal"), plan)
+        check(PortableRestoreProcessGate.mark(app, PortableRestoreProcessGate.Phase.APPLYING))
+        val outcome = UnifiedPortableRestore.execute(UnifiedPortableRestore.journalRoot(app), plan,
+            beforeCleanup = { PortableRestoreProcessGate.mark(app, PortableRestoreProcessGate.Phase.RESTART_PENDING) })
         check(outcome == SelectedCategoryRestoreTransaction.Result.Success) {
             "$outcome ${plan.chatParticipant?.failureDetail()}"
         }
@@ -301,9 +303,44 @@ class IndependentRecoveryTest {
         decoded.secret.fill(0)
         checkProfile()
         check(DatabaseKeys.readState(app, DatabaseKeys.KEY_CHATS) === DatabaseKeys.StoredKeyState.Absent)
-        check(LocalDocuments.withChat(app, ids.first()) { db, key -> db.snapshot(key) } == docs)
-        check(LocalDocuments.headerForChat(app, ids.first()).size == 1)
-        StorageRehearsal.report("rehydrated documentStore=true")
+        check(PortableRestoreProcessGate.blocksCurrentProcess(app))
+        val inProcess = org.teslasoft.assistant.preferences.ChatPreferences.getChatPreferences().getChatListResult(app,false)
+        StorageRehearsal.report("before_restart blocked=true cachedRows=${inProcess.chats.size} publishedRows=7")
         StorageRehearsal.report("clean_install wrongRejected=true chats=${ids.size} files=${assets().size} docs=2 outline=1 memory=1 companion=1 links=true restoredFromAuto=true")
+    }
+
+    @Test fun reopened() {
+        check(InstrumentationRegistry.getArguments().getString("disposableStorage") == "true")
+        check(android.os.Build.SUPPORTED_ABIS.first() == "x86_64")
+        app = StorageRehearsal.runner.targetContext.applicationContext
+        check(app.packageName == "com.soulphosphor.phosphorshines")
+        check(File(app.filesDir, "saved.sgbak").isFile)
+        check(PortableRestoreProcessGate.awaitStartupRecovery())
+        check(!PortableRestoreProcessGate.blocksCurrentProcess(app))
+        val storage = org.teslasoft.assistant.preferences.ChatPreferences.getChatPreferences()
+        val list = storage.getChatListResult(app,false)
+        StorageRehearsal.report("after_restart rows=${list.chats.size} state=${list.state}")
+        check(list.chats.map { it["id"] } == ids)
+        checkProfile()
+        check(memory.memorySources(memoryId) == listOf(link))
+        assets().forEach { (file, bytes) -> assertArrayEquals(bytes, file.readBytes()) }
+        val newOwner = checkNotNull(list.chats.first()[LocalDocuments.OWNER])
+        check(newOwner != owner)
+        val staged = LocalDocuments.stagedKey(newOwner)
+        val pending = ChatListStorage.get(app).getString(staged,null)
+        check(pending == null || pending == docs)
+        ids.forEachIndexed { n,id ->
+            val actual = storage.getChatByIdResult(app,id,org.teslasoft.assistant.preferences.damaged.DamagedChatOperation.OPENING_A_CHAT)
+            val expected = history(n)
+            check(actual.messages.size == (expected?.length() ?: 0))
+            actual.messages.forEachIndexed { i,msg ->
+                check(msg["message_id"] == expected!!.getJSONObject(i).getString("message_id"))
+            }
+        }
+        val opened = LocalDocuments.withChat(app, ids.first()) { db, key -> db.snapshot(key) }
+        check(opened == docs)
+        check(LocalDocuments.headerForChat(app, ids.first()).size == 1)
+        check(ChatListStorage.get(app).getString(staged,null) == null)
+        StorageRehearsal.report("rehydrated documentStore=true stagedBefore=${pending!=null} versions=2 relationships=true")
     }
 }

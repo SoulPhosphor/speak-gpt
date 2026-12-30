@@ -176,3 +176,7 @@ jobs:
             adb -e exec-out run-as "$pkg" cat "files/$item" | cmp "$dir/$item" -
           done
           phase clean clean_install
+          adb -e shell am force-stop "$pkg"
+          phase reopened rehydrated
+          adb -e shell am force-stop "$pkg"
+          phase reopened rehydrated
