@@ -494,6 +494,7 @@ MODE="${1:-}"
 trap 'status=$?; if [ "$status" -ne 0 ] && [ "$MODE" = "run-suite" ]; then collect_diagnostics "suite-exit-$status" >/dev/null; fi' EXIT
 
 case "$MODE" in
+  audit-prepare) prepare_storage_rehearsal ;;
   start) shift; cmd_start "$@" ;;
   run-suite) shift; cmd_run_suite "$@" ;;
   diagnostics) shift; collect_diagnostics "${1:-manual}" ;;

@@ -65,7 +65,11 @@ object TokenPricingCatalogClient {
 
     @Volatile private var publicCatalogCache: Pair<Long, String>? = null
 
-    suspend fun load(endpoint: ApiEndpointObject?, model: String): TokenPricingCatalog =
+    suspend fun load(
+        endpoint: ApiEndpointObject?,
+        model: String,
+        serviceTier: org.teslasoft.assistant.providers.ServiceTier = org.teslasoft.assistant.providers.ServiceTier.STANDARD
+    ): TokenPricingCatalog =
         withContext(Dispatchers.IO) {
             if (endpoint == null || model.isBlank()) {
                 return@withContext TokenPricingCatalog(model)
@@ -74,8 +78,9 @@ object TokenPricingCatalogClient {
                 if (endpoint.isOpenRouterRouting()) {
                     loadOpenRouter(endpoint, model)
                 } else {
-                    when (PricingSource.forEndpoint(endpoint)) {
+                    val base = when (PricingSource.forEndpoint(endpoint)) {
                         PricingSource.OPENAI -> loadFirstParty("openai", model)
+                        PricingSource.GOOGLE -> loadFirstParty("google", model)
                         PricingSource.ANTHROPIC -> loadFirstParty("anthropic", model)
                         PricingSource.XAI -> XaiRegionalPricing.applyToCatalog(
                             endpoint.host,
@@ -86,12 +91,27 @@ object TokenPricingCatalogClient {
                         PricingSource.FEATHERLESS -> loadFeatherless(endpoint, model)
                         null -> loadGeneric(endpoint, model)
                     }
+                    applyServiceTierPricing(endpoint, base, serviceTier)
                 }
             } catch (_: Exception) {
                 null
             }
             remote ?: TokenPricingCatalog(model)
         }
+
+    internal fun applyServiceTierPricing(
+        endpoint: ApiEndpointObject?,
+        catalog: TokenPricingCatalog?,
+        serviceTier: org.teslasoft.assistant.providers.ServiceTier
+    ): TokenPricingCatalog? {
+        if (catalog == null || !org.teslasoft.assistant.providers.ServiceTierProvider.supportsServiceTier(endpoint)) {
+            return catalog
+        }
+        val multiplier = serviceTier.pricingMultiplier()
+            ?: return catalog.copy(modelPricing = null)
+        if (multiplier == 1.0) return catalog
+        return catalog.copy(modelPricing = catalog.modelPricing?.scaled(multiplier))
+    }
 
     /** OpenAI, Anthropic and xAI publish no prices through their model lists.
      * Their models are priced from OpenRouter's public catalog, fetched without
@@ -211,6 +231,7 @@ object TokenPricingCatalogClient {
  * recognized by their official API host. */
 internal enum class PricingSource(val hosts: Set<String>) {
     OPENAI(setOf("api.openai.com")),
+    GOOGLE(setOf("generativelanguage.googleapis.com")),
     ANTHROPIC(setOf("api.anthropic.com")),
     XAI(setOf("api.x.ai", "us.api.x.ai")),
     NANOGPT(setOf("nano-gpt.com", "api.nano-gpt.com")),
@@ -279,7 +300,8 @@ internal object FirstPartyPricing {
 
     fun match(catalogJson: String, author: String, model: String): TokenPricingSnapshot? {
         val data = catalogData(catalogJson) ?: return null
-        val wanted = "$author/${model.trim()}"
+        val normalizedModel = if (author == "google") model.trim().removePrefix("models/") else model.trim()
+        val wanted = "$author/$normalizedModel"
         var bySlug: TokenPricingSnapshot? = null
         data.forEach { element ->
             val item = element.takeIf { it.isJsonObject }?.asJsonObject ?: return@forEach

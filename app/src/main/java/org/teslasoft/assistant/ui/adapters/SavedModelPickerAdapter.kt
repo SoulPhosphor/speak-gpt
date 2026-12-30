@@ -57,7 +57,8 @@ internal class SavedModelPickerAdapter(
         val providerOptions: List<String> = emptyList(),
         /** Display names for [providerOptions]. */
         val providerNames: List<String> = emptyList(),
-        val defaultProviderUnavailable: Boolean = false
+        val defaultProviderUnavailable: Boolean = false,
+        val supportsServiceTier: Boolean = false
     ) {
         val identity = ModelIdentity(settings.endpointId, settings.modelId)
 
@@ -100,8 +101,12 @@ internal class SavedModelPickerAdapter(
         val settings = row.settings
         val target = row.identity
         val capability = row.reasoning.resolve(target.modelId)
-        val routingConfigured = settings.routingType != FavoriteModelObject.ROUTING_AUTOMATIC ||
-            settings.ignoredProviders.isNotEmpty()
+        val routingConfigured = if (row.supportsServiceTier) {
+            settings.serviceTier != FavoriteModelObject.SERVICE_TIER_STANDARD
+        } else {
+            settings.routingType != FavoriteModelObject.ROUTING_AUTOMATIC ||
+                settings.ignoredProviders.isNotEmpty()
+        }
 
         holder.card.isActivated = isSelected?.invoke(target) ?: (target == selected)
         org.teslasoft.assistant.theme.PaletteEdge.markModel(holder.card, target == selected && holder.card.isActivated)
@@ -111,7 +116,7 @@ internal class SavedModelPickerAdapter(
         holder.subtitle.isVisible = !catalog
         holder.profile.text = if (catalog) null
             else context.getString(R.string.model_picker_profile_prefix, row.profileName)
-        // The provider part is a dropdown when the row has providers to pick.
+        // The provider part is a dropdown when the row has providers (or service tiers) to pick.
         val hasProviderChoice = providerControls && !catalog && row.providerOptions.isNotEmpty()
         holder.route.isVisible = providerControls && !catalog && !hasProviderChoice
         holder.route.text = row.routingLabel
@@ -120,9 +125,13 @@ internal class SavedModelPickerAdapter(
         holder.providerDropdown.contentDescription =
             context.getString(R.string.model_picker_provider_desc, target.modelId)
         holder.providerDropdown.setOnClickListener {
-            val current = row.providerOptions.indexOfFirst {
-                settings.routingType == FavoriteModelObject.ROUTING_ONLY &&
-                    it.equals(settings.selectedProvider, ignoreCase = true)
+            val current = if (row.supportsServiceTier) {
+                row.providerOptions.indexOfFirst { it.equals(settings.serviceTier, ignoreCase = true) }
+            } else {
+                row.providerOptions.indexOfFirst {
+                    settings.routingType == FavoriteModelObject.ROUTING_ONLY &&
+                        it.equals(settings.selectedProvider, ignoreCase = true)
+                }
             }
             AppDropdown.show(holder.providerDropdown, row.providerNames, current, outlineAnchor = false) { position ->
                 onProvider(row, source, row.providerOptions[position])

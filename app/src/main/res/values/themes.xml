@@ -4891,6 +4891,48 @@
         <item name="android:layout_marginTop">@dimen/model_picker_section_gap</item>
     </style>
 
+    <style name="Widget.App.ModelPicker.SearchRow" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">@dimen/model_picker_section_gap</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+    </style>
+
+    <style name="Widget.App.ModelPicker.SearchPillInRow" parent="Widget.App.SearchPill">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginTop">0dp</item>
+    </style>
+
+    <style name="Widget.App.ModelPicker.ManualToggle" parent="Widget.App.ModelPicker.Action">
+        <item name="android:layout_marginStart">8dp</item>
+    </style>
+
+    <style name="Widget.App.ModelPicker.ManualRow" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">@dimen/model_picker_section_gap</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:visibility">gone</item>
+    </style>
+
+    <style name="Widget.App.ModelPicker.ManualField" parent="Widget.App.Field.Box">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:imeOptions">actionDone</item>
+        <item name="android:inputType">textNoSuggestions</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:textColorHint">?attr/appSubtleTextColor</item>
+    </style>
+
+    <style name="Widget.App.ModelPicker.ManualEnterButton" parent="AppButton.Primary.Inline">
+        <item name="android:layout_marginStart">8dp</item>
+        <item name="android:layout_marginTop">0dp</item>
+        <item name="android:layout_marginBottom">0dp</item>
+    </style>
+
     <!-- Memory Search Test screen (owner request, Nov 8 2026). Result cards
          show memories, so they inherit the memory browser card's look and
          change only placement inside the page gutter. -->
@@ -5177,5 +5219,30 @@
     <style name="Widget.App.ModelProfile.ClearUnavailableButton" parent="AppButton.Destructive.Inline">
         <item name="android:layout_gravity">end</item>
         <item name="android:layout_marginTop">8dp</item>
+    </style>
+
+    <!-- Service Tier selectable cards (Google AI Studio / OpenAI): reuse
+         Widget.App.ModelProfile.AutomaticRow card surface and theme typography. -->
+    <style name="Widget.App.ServiceTier.Card" parent="Widget.App.ModelProfile.AutomaticRow">
+        <item name="android:layout_marginTop">8dp</item>
+        <item name="android:layout_marginBottom">0dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+    </style>
+
+    <style name="Widget.App.ServiceTier.Radio" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:clickable">false</item>
+        <item name="android:focusable">false</item>
+    </style>
+
+    <style name="Widget.App.ServiceTier.Price" parent="Widget.App.Row.Subtitle">
+        <item name="android:layout_marginTop">2dp</item>
+        <item name="android:textColor">?attr/colorPrimary</item>
+    </style>
+
+    <style name="Widget.App.ServiceTier.Desc" parent="Widget.App.Row.Subtitle">
+        <item name="android:layout_marginTop">2dp</item>
     </style>
 </resources>

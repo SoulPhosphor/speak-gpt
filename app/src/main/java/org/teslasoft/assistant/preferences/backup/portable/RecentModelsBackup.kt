@@ -131,12 +131,15 @@ object RecentModelsBackup {
             model.topP?.let { put("topP", it.toDouble()) }
             model.frequencyPenalty?.let { put("frequencyPenalty", it.toDouble()) }
             model.presencePenalty?.let { put("presencePenalty", it.toDouble()) }
+            model.maxTokens?.takeIf { it > 0 }?.let { put("maxTokens", it) }
+            model.serviceTier.takeIf { it.isNotBlank() && it != FavoriteModelObject.SERVICE_TIER_STANDARD }
+                ?.let { put("serviceTier", it) }
         }
 
     private val MODEL_KEYS = setOf(
         "modelId", "endpointId", "routingType", "selectedProvider", "allowFallbacks", "providerOrder",
         "ignoredProviders", "reasoningEffort", "showReasoning", "favoriteProviders",
-        "streaming", "temperature", "topP", "frequencyPenalty", "presencePenalty"
+        "streaming", "temperature", "topP", "frequencyPenalty", "presencePenalty", "maxTokens", "serviceTier"
     )
 
     private fun decodeModel(item: JSONObject): FavoriteModelObject {
@@ -163,7 +166,11 @@ object RecentModelsBackup {
             topP = float("topP"),
             frequencyPenalty = float("frequencyPenalty"),
             presencePenalty = float("presencePenalty"),
-            favoriteProviders = list("favoriteProviders")
+            favoriteProviders = list("favoriteProviders"),
+            maxTokens = if (item.has("maxTokens")) item.getInt("maxTokens").takeIf { it > 0 } else null,
+            serviceTier = if (item.has("serviceTier")) {
+                org.teslasoft.assistant.providers.ServiceTier.fromSerialized(item.getString("serviceTier")).serialized
+            } else FavoriteModelObject.SERVICE_TIER_STANDARD
         )
     }
 

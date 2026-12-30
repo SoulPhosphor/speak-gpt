@@ -181,6 +181,9 @@ class RecentModelsPreferences internal constructor(
         if ((model.routingType as String?) == null) model.routingType = FavoriteModelObject.ROUTING_AUTOMATIC
         if ((model.selectedProvider as String?) == null) model.selectedProvider = ""
         if ((model.reasoningEffort as String?) == null) model.reasoningEffort = FavoriteModelObject.REASONING_AUTO
+        if ((model.serviceTier as String?) == null || model.serviceTier.isBlank()) {
+            model.serviceTier = FavoriteModelObject.SERVICE_TIER_STANDARD
+        }
     }
 
     private fun writeModels(models: List<FavoriteModelObject>) {
@@ -220,6 +223,7 @@ class RecentModelsPreferences internal constructor(
         model.topP = null
         model.frequencyPenalty = null
         model.presencePenalty = null
+        model.maxTokens = null
     }
 
     companion object {

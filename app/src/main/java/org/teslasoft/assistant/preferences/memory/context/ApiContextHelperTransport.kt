@@ -95,7 +95,8 @@ class ApiContextHelperTransport(context: Context) : ApiContextAssistant.HelperTr
         val endpoint: ApiEndpointObject,
         val model: String,
         val providerRouting: com.google.gson.JsonObject?,
-        val requestedProvider: String?
+        val requestedProvider: String?,
+        val serviceTier: org.teslasoft.assistant.providers.ServiceTier = org.teslasoft.assistant.providers.ServiceTier.STANDARD
     )
 
     @Volatile private var target: Target? = null
@@ -115,7 +116,8 @@ class ApiContextHelperTransport(context: Context) : ApiContextAssistant.HelperTr
         if (endpoint == null || endpoint.id != endpointId || endpoint.host.isBlank()) {
             throw ApiContextAssistant.HelperUnavailable(HelperFailure.Local.ProfileGone)
         }
-        val favorite = if (endpoint.isOpenRouterRouting()) routing.effective(appContext, endpointId, model) else null
+        val effectiveRouting = routing.effective(appContext, endpointId, model)
+        val favorite = if (endpoint.isOpenRouterRouting()) effectiveRouting else null
         if (favorite != null && DedicatedModelRoutingPolicy.needsSetup(favorite.routingType, favorite)) {
             throw ApiContextAssistant.HelperUnavailable(HelperFailure.Local.RoutingNotSetUp)
         }
@@ -123,7 +125,12 @@ class ApiContextHelperTransport(context: Context) : ApiContextAssistant.HelperTr
         if (resolution.block != RoutingBlock.NONE) {
             throw ApiContextAssistant.HelperUnavailable(HelperFailure.Local.RoutingNotSetUp)
         }
-        return Target(endpoint, model, resolution.providerJson, favorite?.selectedProvider?.takeIf { it.isNotBlank() })
+        val serviceTier = if (org.teslasoft.assistant.providers.ServiceTierProvider.supportsServiceTier(endpoint)) {
+            org.teslasoft.assistant.providers.ServiceTier.fromSerialized(effectiveRouting?.serviceTier)
+        } else {
+            org.teslasoft.assistant.providers.ServiceTier.STANDARD
+        }
+        return Target(endpoint, model, resolution.providerJson, favorite?.selectedProvider?.takeIf { it.isNotBlank() }, serviceTier)
             .also { target = it }
     }
 
@@ -156,7 +163,7 @@ class ApiContextHelperTransport(context: Context) : ApiContextAssistant.HelperTr
         attempt.beginObservation()
         // The price list loads beside the request and is read only afterwards,
         // in the background, so it never adds to the helper's time.
-        val pricing = background.async { TokenPricingCatalogClient.load(t.endpoint, t.model) }
+        val pricing = background.async { TokenPricingCatalogClient.load(t.endpoint, t.model, t.serviceTier) }
         val client = buildClient(t, attempt, request.cacheKey)
         val chatRequest = ChatCompletionRequest(
             model = ModelId(t.model),
@@ -234,7 +241,7 @@ class ApiContextHelperTransport(context: Context) : ApiContextAssistant.HelperTr
         }
         background.launch(NonCancellable) {
             val record = AuxiliaryUsage.record(attempt, pricing, succeeded) { reportedModel ->
-                TokenPricingCatalogClient.load(t.endpoint, reportedModel)
+                TokenPricingCatalogClient.load(t.endpoint, reportedModel, t.serviceTier)
             } ?: return@launch
             try {
                 UsageLogStore.append(
@@ -287,22 +294,26 @@ class ApiContextHelperTransport(context: Context) : ApiContextAssistant.HelperTr
                         }
                     }
                     val providerRouting = t.providerRouting
-                    if (endpoint.isOpenRouterRouting()) {
-                        // The helper's provider routing, and the chat's
-                        // stable cache key so OpenRouter can send it where its
-                        // earlier requests may be cached. No explicit cache
-                        // marker: short helper requests rarely reach a
-                        // provider's caching minimum, and some providers
-                        // charge to write one (Owner, 2026-11-16).
+                    val attachTier = org.teslasoft.assistant.providers.ServiceTierProvider.supportsServiceTier(endpoint) &&
+                        t.serviceTier.requestValue() != null
+                    if (endpoint.isOpenRouterRouting() || attachTier) {
+                        // The helper's provider routing (and cache key for OpenRouter),
+                        // or first-party service_tier for Google AI Studio / OpenAI.
                         install(createClientPlugin("MemoryContextHelperRequest") {
                             on(Send) { request ->
                                 val content = request.body as? TextContent
                                 if (content?.contentType?.match(ContentType.Application.Json) == true) {
                                     var body = content.text
-                                    if (providerRouting != null) {
-                                        body = ProviderRoutingSerializer.augmentBody(body, providerRouting)
+                                    if (endpoint.isOpenRouterRouting()) {
+                                        if (providerRouting != null) {
+                                            body = ProviderRoutingSerializer.augmentBody(body, providerRouting)
+                                        }
+                                        body = PromptCachingRequestSerializer.augmentOpenRouterChatBody(body, cacheKey)
                                     }
-                                    body = PromptCachingRequestSerializer.augmentOpenRouterChatBody(body, cacheKey)
+                                    if (attachTier) {
+                                        body = org.teslasoft.assistant.providers.ServiceTierRequestSerializer
+                                            .augmentChatBody(body, t.serviceTier)
+                                    }
                                     request.setBody(
                                         TextContent(body, content.contentType ?: ContentType.Application.Json)
                                     )

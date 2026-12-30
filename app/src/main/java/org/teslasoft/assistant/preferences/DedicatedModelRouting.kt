@@ -267,6 +267,9 @@ class DedicatedModelRouting private constructor(val scope: ModelPickerScope) {
             if ((it.ignoredProviders as List<String>?) == null) it.ignoredProviders = emptyList()
             if ((it.favoriteProviders as List<String>?) == null) it.favoriteProviders = emptyList()
             if ((it.reasoningEffort as String?) == null) it.reasoningEffort = FavoriteModelObject.REASONING_AUTO
+            if ((it.serviceTier as String?) == null || it.serviceTier.isBlank()) {
+                it.serviceTier = FavoriteModelObject.SERVICE_TIER_STANDARD
+            }
         }
     } catch (_: Exception) {
         null

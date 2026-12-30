@@ -55,6 +55,8 @@ android {
     testOptions {
         unitTests.includeAndroidResources = true
         unitTests.all {
+            // 5,500+ Robolectric tests exceed Gradle's 512m default test worker heap.
+            maxHeapSize = '2g'
             // Keep framework regression failures diagnosable in CI logs.
             testLogging.exceptionFormat = 'full'
         }

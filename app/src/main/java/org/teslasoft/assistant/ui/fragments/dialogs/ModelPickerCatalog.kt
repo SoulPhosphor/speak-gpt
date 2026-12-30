@@ -37,7 +37,9 @@ internal class ModelPickerCatalog(
     private val preferences: ApiEndpointPreferences,
     private val onCatalogReceived: (ApiEndpointObject, ApiEndpointPreferences.CatalogResult) -> Unit,
     private val rawCatalog: Boolean = false,
-    private val imageModels: Boolean = false
+    private val imageModels: Boolean = false,
+    private val persistCatalogCapabilities: Boolean = true,
+    private val onManualModelSubmitted: ((ApiEndpointObject, String) -> Unit)? = null
 ) {
     private enum class Filter { ALL, NEW, FREE }
 
@@ -52,6 +54,10 @@ internal class ModelPickerCatalog(
     private val searchScope = header.findViewById<TextView>(R.id.model_browser_search_scope)
     private val searchDivider = header.findViewById<View>(R.id.model_browser_search_divider)
     private val searchField = header.findViewById<TextInputEditText>(R.id.model_browser_search)
+    private val manualToggle = header.findViewById<View>(R.id.model_browser_manual_toggle)
+    private val manualRow = header.findViewById<View>(R.id.model_browser_manual_row)
+    private val manualField = header.findViewById<TextInputEditText>(R.id.model_browser_manual_field)
+    private val manualEnter = header.findViewById<View>(R.id.model_browser_manual_enter)
     private val filterRow = header.findViewById<SegmentedPill>(R.id.model_browser_filters)
     private val filterButtons = Filter.entries.zip(
         listOf(R.id.model_browser_all, R.id.model_browser_new, R.id.model_browser_free).map {
@@ -108,6 +114,39 @@ internal class ModelPickerCatalog(
             query = it.toString().trim()
             searchChanged()
         }
+        val submitManual = {
+            val typed = manualField.text?.toString()?.trim().orEmpty()
+            val selected = profile
+            if (typed.isNotBlank() && selected != null) {
+                onManualModelSubmitted?.invoke(selected, typed)
+            }
+        }
+        manualToggle.isVisible = onManualModelSubmitted != null
+        manualToggle.setOnClickListener {
+            val opening = !manualRow.isVisible
+            manualRow.isVisible = opening
+            val imm = header.context.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+            if (opening) {
+                manualField.post {
+                    manualField.requestFocus()
+                    manualField.setSelection(manualField.text?.length ?: 0)
+                    imm?.showSoftInput(manualField, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+                }
+            } else {
+                manualField.clearFocus()
+                imm?.hideSoftInputFromWindow(manualField.windowToken, 0)
+            }
+        }
+        manualField.doAfterTextChanged {
+            manualEnter.isEnabled = !it.isNullOrBlank()
+        }
+        manualField.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) {
+                submitManual()
+                true
+            } else false
+        }
+        manualEnter.setOnClickListener { submitManual() }
         filterButtons.forEach { (choice, button) ->
             button.setOnClickListener {
                 filter = choice
@@ -284,7 +323,8 @@ internal class ModelPickerCatalog(
         val newestFirst = sort == Sort.NEWEST || filter == Filter.NEW
         pageLoading = true
         pageJob = scope.launch {
-            val request = if (page == 1 && transport.supportsProviderDirectory)
+            val request = if (page == 1 && transport.supportsProviderDirectory &&
+                persistCatalogCapabilities && selected.id.isNotBlank())
                 preferences.beginCatalog(selected) else null
             try {
                 if (debounce) delay(SEARCH_DELAY_MS)

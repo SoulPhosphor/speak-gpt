@@ -187,6 +187,24 @@ class ChatStorageFoundationsInstrumentedTest {
     }
 
     @Test
+    fun migratedNullBetweenMessagesDoesNotHideTheConversation() = disposableMigration {
+        val history = """[{"message":"first","isBot":false},null,{"message":"last","isBot":true}]"""
+        check(SecurePrefs.get(context, "chat_fa1").edit().putString("chat", history).commit())
+        ChatMigration(context).run()
+        fun read() = HistoryStorage.read(context, "fa1", DamagedChatOperation.OPENING_A_CHAT)
+        val result = read()
+        assertEquals(ReadState.OK, result.state)
+        assertEquals(listOf("first", "last"), result.messages.map { it["message"] })
+        ChatSources.withInstalled(context) { store ->
+            assertEquals(3, store.messageCount("fa1"))
+            assertEquals("null", store.messageAt("fa1", 1)?.payloadJson)
+            store.writableDatabase.execSQL(
+                "UPDATE messages SET payload_json = 'null {}' WHERE chat_id = 'fa1' AND seq = 1")
+        }
+        assertEquals(ReadState.FAILED, read().state)
+    }
+
+    @Test
     fun exportKeepsOneVersionWhileARealSaveWaits() = disposableMigration {
         val cases = listOf("fa1" to 41, "fa2" to 4001)
         for ((chat, count) in cases) {
