@@ -7334,7 +7334,10 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             mergePendingRetryVariants()
             // This chat just produced a successful reply, so its complete
             // model-and-companion snapshot may qualify for the next new chat.
-            if (failureMessage == null) recordLastSuccessfulConfig()
+            if (failureMessage == null) {
+                replyRun.recordPreferredStickyProvider()
+                recordLastSuccessfulConfig()
+            }
             refreshCompanionAvatar()
         }
     }
@@ -7350,12 +7353,14 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
             // As before: with no carrier the pending record is taken and not kept.
             replyRun.completePendingUsageRecord()
             if (replyRun.handedOff) throw CancellationException("Reply continued without this screen")
+            replyRun.recordPreferredStickyProvider()
             return
         }
         replyRun.recordTakenUsageSafely(carrier, mirrorCompactMetadata = false) {
             listOfNotNull(replyRun.completePendingUsageRecord())
         }
         if (replyRun.handedOff) throw CancellationException("Reply continued without this screen")
+        replyRun.recordPreferredStickyProvider()
     }
     /** Runs one attachment-processing request and attributes it to its owner. */
     internal suspend fun <T> withAttachmentUsage(

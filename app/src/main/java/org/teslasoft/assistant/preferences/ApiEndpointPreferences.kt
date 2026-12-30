@@ -282,6 +282,46 @@ class ApiEndpointPreferences private constructor(
             else endpoint.copy(reasoningCapabilityByModel = updated) to updated
         }
 
+    /** Persist updated reasoning capabilities only when the target endpoint
+     * still has the exact same id, host, auth type, identity, and API key that
+     * were verified before an asynchronous metadata fetch. */
+    internal fun updateReasoningCapabilityForVerifiedEndpoint(
+        expected: ApiEndpointObject,
+        transform: (String) -> String
+    ): String? {
+        val id = expected.id
+        if (id.isBlank()) return null
+        if (secrets.get(id + "_api_key") != expected.apiKey) return null
+        var result: String? = null
+        val updated = state.update { current ->
+            if (secrets.get(id + "_api_key") != expected.apiKey) return@update current
+            var changed = false
+            val endpoints = current.endpoints.map { endpoint ->
+                if (endpoint.id != id ||
+                    endpoint.host != expected.host ||
+                    endpoint.authType != expected.authType ||
+                    endpoint.identity != expected.identity
+                ) {
+                    endpoint
+                } else {
+                    val next = transform(endpoint.reasoningCapabilityByModel).takeUnless {
+                        it.isBlank() || it == ReasoningCapabilityStore.EMPTY
+                    }.orEmpty()
+                    if (next == endpoint.reasoningCapabilityByModel) {
+                        endpoint
+                    } else {
+                        changed = true
+                        result = next
+                        endpoint.copy(reasoningCapabilityByModel = next)
+                    }
+                }
+            }
+            if (changed) current.copy(endpoints = endpoints) else current
+        }
+        if (updated && result != null) notifyChanged()
+        return if (updated) result else null
+    }
+
     internal fun updateImageAndReasoningCapabilities(
         id: String,
         transform: (image: String, reasoning: String) -> Pair<String, String>
@@ -362,12 +402,17 @@ class ApiEndpointPreferences private constructor(
             profile: ModelEndpointPortableCodec.Endpoint,
             generation: String,
             changed: Boolean
-        ) = CatalogResult(
-            profile.toObject(key),
-            EndpointReasoningCapability.index(profile.reasoningCapabilityByModel,
-                ReasoningProviderPath.forEndpoint(host, true)),
-            generation, changed
-        )
+        ): CatalogResult {
+            val endpointObject = profile.toObject(key)
+            return CatalogResult(
+                endpointObject,
+                EndpointReasoningCapability.index(
+                    profile.reasoningCapabilityByModel,
+                    ReasoningProviderPath.forEndpoint(host, endpointObject.hasOpenRouterCatalogAuthority())
+                ),
+                generation, changed
+            )
+        }
 
         suspend fun refresh(body: String, parameters: ModelSupportedParametersStore): CatalogResult? {
             val result = withContext(Dispatchers.IO) {
@@ -402,6 +447,51 @@ class ApiEndpointPreferences private constructor(
                 }
                 // A racing edit or failed activation must never put speculative
                 // capabilities on screen. Use the verified winner if still ours.
+                if (!valid()) return@withContext null
+                if (published != null) resultFor(updated, published, published != snapshot.id)
+                else {
+                    val active = state.catalogSnapshot() ?: return@withContext null
+                    val winner = active.data.endpoints.firstOrNull(::matches) ?: return@withContext null
+                    resultFor(winner, active.id, false)
+                }
+            } ?: return null
+            if (!accepts(result)) return null
+            if (result.changed) notifyChanged()
+            return result
+        }
+
+        suspend fun refreshFirstPartyReasoning(
+            updates: Map<String, org.teslasoft.assistant.reasoning.ReasoningCapability>,
+            liveModelIds: Set<String>? = null
+        ): CatalogResult? {
+            if (updates.isEmpty() && liveModelIds == null) return null
+            val result = withContext(Dispatchers.IO) {
+                val valid = { isActive && catalogs[id] === token && secrets.get(id + "_api_key") == key }
+                if (!valid()) return@withContext null
+                val snapshot = state.catalogSnapshot() ?: return@withContext null
+                val original = snapshot.data.endpoints.firstOrNull(::matches) ?: return@withContext null
+                val endpointObject = original.toObject(key)
+                if (endpointObject.hasOpenRouterCatalogAuthority()) return@withContext null
+                if (!org.teslasoft.assistant.reasoning.FirstPartyReasoningCatalogClient.supportsServerDiscovery(endpointObject)) {
+                    return@withContext null
+                }
+
+                val merged = ReasoningCapabilityStore.setAll(original.reasoningCapabilityByModel, updates)
+                val finalJson = if (liveModelIds != null) {
+                    ReasoningCapabilityStore.retainOnly(merged, liveModelIds)
+                } else {
+                    merged
+                }
+                val normalized = finalJson.takeUnless { it == ReasoningCapabilityStore.EMPTY }.orEmpty()
+                val updated = if (normalized == original.reasoningCapabilityByModel) {
+                    original
+                } else {
+                    original.copy(reasoningCapabilityByModel = normalized)
+                }
+                val desired = snapshot.data.copy(endpoints = snapshot.data.endpoints.map {
+                    if (it.id == id) updated else it
+                })
+                val published = state.publishCatalog(snapshot, desired, valid) {}
                 if (!valid()) return@withContext null
                 if (published != null) resultFor(updated, published, published != snapshot.id)
                 else {

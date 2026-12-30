@@ -125,13 +125,18 @@ internal class SavedModelPickerAdapter(
         holder.providerDropdown.contentDescription =
             context.getString(R.string.model_picker_provider_desc, target.modelId)
         holder.providerDropdown.setOnClickListener {
-            val current = if (row.supportsServiceTier) {
-                row.providerOptions.indexOfFirst { it.equals(settings.serviceTier, ignoreCase = true) }
-            } else {
-                row.providerOptions.indexOfFirst {
-                    settings.routingType == FavoriteModelObject.ROUTING_ONLY &&
-                        it.equals(settings.selectedProvider, ignoreCase = true)
-                }
+            val current = when {
+                row.supportsServiceTier ->
+                    row.providerOptions.indexOfFirst { it.equals(settings.serviceTier, ignoreCase = true) }
+                settings.routingType == FavoriteModelObject.ROUTING_PREFERRED ->
+                    row.providerOptions.indexOfFirst {
+                        it.equals(settings.providerOrder.firstOrNull().orEmpty(), ignoreCase = true)
+                    }
+                else ->
+                    row.providerOptions.indexOfFirst {
+                        settings.routingType == FavoriteModelObject.ROUTING_ONLY &&
+                            it.equals(settings.selectedProvider, ignoreCase = true)
+                    }
             }
             AppDropdown.show(holder.providerDropdown, row.providerNames, current, outlineAnchor = false) { position ->
                 onProvider(row, source, row.providerOptions[position])

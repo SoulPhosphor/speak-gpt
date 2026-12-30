@@ -44,24 +44,37 @@ object ChatModelRouting {
         return stored.takeIf { it.endpointId == endpointId && it.modelId == modelId }
     }
 
-    /** The routing the chat actually uses for this model: its own routing
-     *  when it has one, otherwise the favorite's. Null when neither exists
-     *  (the provider chooses automatically). Other favorite values, such as
-     *  reasoning, always come from the favorite. */
-    fun effective(context: Context, chat: Preferences?, endpointId: String, modelId: String): FavoriteModelObject? {
+    /** The chat's configured routing for this model (its own override when set,
+     *  else the stored favorite), before any temporary same-day sticky provider
+     *  promotion is applied. */
+    fun configured(context: Context, chat: Preferences?, endpointId: String, modelId: String): FavoriteModelObject? {
         if (endpointId.isBlank() || modelId.isBlank()) return null
         val favorite = FavoriteModelsPreferences.getPreferences(context).getFavorite(modelId, endpointId)
         val own = chat?.let { overrideFor(it, endpointId, modelId) } ?: return favorite
         val result = favorite?.copy() ?: FavoriteModelObject(modelId, endpointId)
         own.copyRoutingTo(result)
+        if (own.autoSwitchProvider != null) result.autoSwitchProvider = own.autoSwitchProvider
+        if (own.retryPreferredEachTurn != null) result.retryPreferredEachTurn = own.retryPreferredEachTurn
         return result
     }
 
+    /** The routing the chat actually uses for this model: its own routing
+     *  when it has one, otherwise the favorite's, with any active same-day
+     *  sticky Preferred provider promoted first. Null when neither exists
+     *  (the provider chooses automatically). Other favorite values, such as
+     *  reasoning, always come from the favorite. */
+    fun effective(context: Context, chat: Preferences?, endpointId: String, modelId: String): FavoriteModelObject? {
+        val base = configured(context, chat, endpointId, modelId) ?: return null
+        return org.teslasoft.assistant.providers.PreferredStickyProvider.applyForRequest(
+            base, chat, endpointId, modelId
+        )
+    }
+
     /** The routing to show when editing this model's providers: what the
-     *  chat uses (its own, else the favorite's), else what the model last used
-     *  from its Recent entry. Only for editing; requests use [effective]. */
+     *  chat has configured (its own, else the favorite's), else what the model
+     *  last used from its Recent entry. Only for editing; requests use [effective]. */
     fun forEditing(context: Context, chat: Preferences?, endpointId: String, modelId: String): FavoriteModelObject? {
-        effective(context, chat, endpointId, modelId)?.let { return it }
+        configured(context, chat, endpointId, modelId)?.let { return it }
         if (endpointId.isBlank() || modelId.isBlank()) return null
         val recent = RecentModelsPreferences(context).entry(ModelIdentity(endpointId, modelId)) ?: return null
         return FavoriteModelObject(modelId, endpointId).also { recent.copyRoutingTo(it) }
@@ -88,11 +101,13 @@ object ChatModelRouting {
     /** The chat goes back to the favorite's routing (or Automatic). */
     fun clear(chat: Preferences) {
         chat.setChatRoutingOverride("")
+        org.teslasoft.assistant.providers.PreferredStickyProvider.clear(chat)
     }
 
     /** The chat uses [routing] without changing any favorite. */
     fun use(chat: Preferences, routing: FavoriteModelObject) {
         chat.setChatRoutingOverride(encode(routing))
+        org.teslasoft.assistant.providers.PreferredStickyProvider.clear(chat)
     }
 
     /** The raw stored override, for carrying into a new chat. */
@@ -142,6 +157,7 @@ object ChatModelRouting {
             favorites.addFavoriteModel(target, carryRecentRouting = false)
             return
         }
+        org.teslasoft.assistant.providers.PreferredStickyProvider.clear(chat)
         if (favorite != null && !isTrial(favorite, routing)) {
             routing.copyRoutingTo(favorite)
             if (favorite.autoSwitchProvider == null && routing.autoSwitchProvider != null) {
@@ -150,10 +166,21 @@ object ChatModelRouting {
             favorites.addFavoriteModel(favorite, carryRecentRouting = false)
             if (overrideFor(chat, routing.endpointId, routing.modelId) != null) clear(chat)
         } else {
-            use(chat, routing)
-            if (routing.routingType == FavoriteModelObject.ROUTING_ONLY) {
+            val existingOverride = overrideFor(chat, routing.endpointId, routing.modelId)
+            val merged = if (existingOverride != null &&
+                (routing.autoSwitchProvider == null || routing.retryPreferredEachTurn == null)
+            ) {
+                routing.copy().apply {
+                    if (autoSwitchProvider == null) autoSwitchProvider = existingOverride.autoSwitchProvider
+                    if (retryPreferredEachTurn == null) retryPreferredEachTurn = existingOverride.retryPreferredEachTurn
+                }
+            } else {
+                routing
+            }
+            use(chat, merged)
+            if (merged.routingType == FavoriteModelObject.ROUTING_ONLY) {
                 RecentOnlyProvidersStore.get(context)
-                    .record(routing.endpointId, routing.modelId, routing.selectedProvider)
+                    .record(merged.endpointId, merged.modelId, merged.selectedProvider)
             }
         }
         recordRecent(context, routing)
@@ -169,6 +196,8 @@ object ChatModelRouting {
     private fun encode(routing: FavoriteModelObject): String {
         val stored = FavoriteModelObject(routing.modelId, routing.endpointId)
         routing.copyRoutingTo(stored)
+        stored.autoSwitchProvider = routing.autoSwitchProvider
+        stored.retryPreferredEachTurn = routing.retryPreferredEachTurn
         return gson.toJson(stored)
     }
 

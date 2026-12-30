@@ -423,7 +423,8 @@ internal class ChatRequestHooks(context: Context, val state: ChatRequestState) {
             null
         } ?: return
 
-        val resolution = ProviderRoutingResolver.resolve(true, favorite(model))
+        val effectiveRouting = favorite(model)
+        val resolution = ProviderRoutingResolver.resolve(true, effectiveRouting)
 
         // Block BEFORE dispatch — deliberately thrown so the send fails cleanly
         // through the existing error path rather than going out unrestricted.

@@ -290,6 +290,8 @@ class FavoriteModelsPreferences private constructor(
             providers?.let { entry["favoriteProviders"] = it }
             (model.autoSwitchProvider?.toString() ?: existing?.get("autoSwitchProvider"))
                 ?.let { entry["autoSwitchProvider"] = it }
+            (model.retryPreferredEachTurn?.toString() ?: existing?.get("retryPreferredEachTurn"))
+                ?.let { entry["retryPreferredEachTurn"] = it }
             val tier = org.teslasoft.assistant.providers.ServiceTier.fromSerialized(model.serviceTier).serialized
             if (tier != FavoriteModelObject.SERVICE_TIER_STANDARD) entry["serviceTier"] = tier
             else if (existing != null && model.serviceTier == FavoriteModelObject.SERVICE_TIER_STANDARD && carryRecentRouting) {
@@ -374,7 +376,8 @@ class FavoriteModelsPreferences private constructor(
             favoriteProviders = parseStringList(entry["favoriteProviders"]),
             autoSwitchProvider = entry["autoSwitchProvider"]?.toBooleanStrictOrNull(),
             maxTokens = entry["maxTokens"]?.toIntOrNull()?.takeIf { it > 0 },
-            serviceTier = org.teslasoft.assistant.providers.ServiceTier.fromSerialized(entry["serviceTier"]).serialized
+            serviceTier = org.teslasoft.assistant.providers.ServiceTier.fromSerialized(entry["serviceTier"]).serialized,
+            retryPreferredEachTurn = entry["retryPreferredEachTurn"]?.toBooleanStrictOrNull()
         )
 
     private fun isDefaultRouting(model: FavoriteModelObject): Boolean =
@@ -423,12 +426,20 @@ class FavoriteModelsPreferences private constructor(
                         put("showReasoning", updated.showReasoning.toString())
                         if (cleanedProviders.isEmpty()) remove("favoriteProviders")
                         else put("favoriteProviders", Gson().toJson(cleanedProviders))
-                        updated.autoSwitchProvider?.let { put("autoSwitchProvider", it.toString()) }
-                        updated.streaming?.let { put("streaming", it.toString()) }
-                        updated.temperature?.let { put("temperature", it.toString()) }
-                        updated.topP?.let { put("topP", it.toString()) }
-                        updated.frequencyPenalty?.let { put("frequencyPenalty", it.toString()) }
-                        updated.presencePenalty?.let { put("presencePenalty", it.toString()) }
+                        val autoSwitch = updated.autoSwitchProvider
+                        if (autoSwitch != null) put("autoSwitchProvider", autoSwitch.toString()) else remove("autoSwitchProvider")
+                        val retryPreferred = updated.retryPreferredEachTurn
+                        if (retryPreferred != null) put("retryPreferredEachTurn", retryPreferred.toString()) else remove("retryPreferredEachTurn")
+                        val streaming = updated.streaming
+                        if (streaming != null) put("streaming", streaming.toString()) else remove("streaming")
+                        val temperature = updated.temperature
+                        if (temperature != null) put("temperature", temperature.toString()) else remove("temperature")
+                        val topP = updated.topP
+                        if (topP != null) put("topP", topP.toString()) else remove("topP")
+                        val frequencyPenalty = updated.frequencyPenalty
+                        if (frequencyPenalty != null) put("frequencyPenalty", frequencyPenalty.toString()) else remove("frequencyPenalty")
+                        val presencePenalty = updated.presencePenalty
+                        if (presencePenalty != null) put("presencePenalty", presencePenalty.toString()) else remove("presencePenalty")
                         val maxTokens = updated.maxTokens?.takeIf { it > 0 }
                         if (maxTokens != null) put("maxTokens", maxTokens.toString()) else remove("maxTokens")
                     }

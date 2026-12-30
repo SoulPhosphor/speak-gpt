@@ -194,12 +194,17 @@ object FavoriteModelParameters {
      *  is one, otherwise on its Recent entry. False when nothing was saved. */
     fun save(
         context: Context, modelId: String, endpointId: String, values: FavoriteModelObject,
-        scope: ModelPickerScope = ModelPickerScope.CHAT
+        scope: ModelPickerScope = ModelPickerScope.CHAT,
+        preserveExistingMaxTokensWhenNull: Boolean = true
     ): Boolean {
         val favorites = FavoriteModelsPreferences.getPreferences(context, scope)
         val favorite = favorites.getFavorite(modelId, endpointId)
         if (favorite != null) {
-            val preservedMaxTokens = values.maxTokens ?: favorite.maxTokens
+            val preservedMaxTokens = if (preserveExistingMaxTokensWhenNull) {
+                values.maxTokens ?: favorite.maxTokens
+            } else {
+                values.maxTokens
+            }
             values.copySamplingTo(favorite)
             favorite.maxTokens = preservedMaxTokens
             favorites.addFavoriteModel(favorite)
@@ -207,7 +212,7 @@ object FavoriteModelParameters {
         }
         val recents = RecentModelsPreferences(context, scope)
         val target = ModelIdentity(endpointId, modelId)
-        val toSave = if (values.maxTokens != null) values else values.copy().apply {
+        val toSave = if (values.maxTokens != null || !preserveExistingMaxTokensWhenNull) values else values.copy().apply {
             maxTokens = recents.savedParameters(target)?.maxTokens
         }
         recents.setSavedParameters(target, toSave)

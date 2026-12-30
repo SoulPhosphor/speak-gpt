@@ -9,6 +9,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
@@ -323,14 +325,37 @@ internal class ModelPickerCatalog(
         val newestFirst = sort == Sort.NEWEST || filter == Filter.NEW
         pageLoading = true
         pageJob = scope.launch {
-            val request = if (page == 1 && transport.supportsProviderDirectory &&
-                persistCatalogCapabilities && selected.id.isNotBlank())
-                preferences.beginCatalog(selected) else null
+            val supportsFirstPartyDiscovery = !transport.supportsProviderDirectory &&
+                org.teslasoft.assistant.reasoning.FirstPartyReasoningCatalogClient.supportsServerDiscovery(selected)
+            val request = if (page == 1 &&
+                (transport.supportsProviderDirectory || supportsFirstPartyDiscovery) &&
+                persistCatalogCapabilities && selected.id.isNotBlank()
+            ) {
+                preferences.beginCatalog(selected)
+            } else {
+                null
+            }
             try {
                 if (debounce) delay(SEARCH_DELAY_MS)
-                val body = transport.models(page, search, newestFirst)
+                val (body, preloaded) = coroutineScope {
+                    val modelsDeferred = async {
+                        transport.models(page, search, newestFirst)
+                    }
+                    val preloadDeferred: kotlinx.coroutines.Deferred<org.teslasoft.assistant.reasoning.FirstPartyReasoningCatalogClient.Preload>? =
+                        if (request != null && supportsFirstPartyDiscovery) {
+                            async {
+                                org.teslasoft.assistant.reasoning.FirstPartyReasoningCatalogClient.preload(
+                                    selected,
+                                    forceNativeRefresh = true
+                                )
+                            }
+                        } else {
+                            null
+                        }
+                    modelsDeferred.await() to preloadDeferred?.await()
+                }
                 val response = withContext(Dispatchers.Default) { ModelBrowserCatalog.parse(body, page, includeAllModels = rawCatalog) }
-                if (request != null) {
+                if (request != null && transport.supportsProviderDirectory) {
                     val app = header.context.applicationContext
                     val parameters = withContext(Dispatchers.IO) { ModelSupportedParametersStore.get(app) }
                     val result = request.refresh(body, parameters)
@@ -341,6 +366,20 @@ internal class ModelPickerCatalog(
                         return@launch
                     }
                     onCatalogReceived(selected, result)
+                } else if (request != null && supportsFirstPartyDiscovery && preloaded != null) {
+                    val liveIds = response.entries.mapTo(LinkedHashSet()) { it.id }
+                    val updates = org.teslasoft.assistant.reasoning.FirstPartyReasoningCatalogClient
+                        .resolveWithPreload(selected, liveIds, preloaded)
+                    val pruneIds = if (response.nextPage == null && search.isBlank() && updates.isNotEmpty()) {
+                        liveIds
+                    } else {
+                        null
+                    }
+                    val result = request.refreshFirstPartyReasoning(updates, pruneIds)
+                    if (client !== transport || profile !== selected) return@launch
+                    if (result != null && request.accepts(result)) {
+                        onCatalogReceived(selected, result)
+                    }
                 }
                 response.entries.forEach { entries[it.id] = it }
                 paginated = paginated || response.nextPage != null

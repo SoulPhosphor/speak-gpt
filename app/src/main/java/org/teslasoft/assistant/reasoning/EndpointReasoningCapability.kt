@@ -66,12 +66,51 @@ object EndpointReasoningCapability {
 
         // 2. Metadata previously recorded for this exact model on this endpoint.
         if (!modelId.isNullOrBlank()) {
-            val stored = ReasoningCapabilityStore.get(reasoningCapabilityByModel, modelId)
-            if (stored.support != ReasoningSupport.UNKNOWN) return stored
+            val stored = storedCapabilityFor(reasoningCapabilityByModel, modelId, providerPath)
+            if (stored.support != ReasoningSupport.UNKNOWN) {
+                return mergeObservedWithProviderAdapter(stored, modelId, providerPath)
+            }
         }
 
         // 3. Id-based knowledge and markers, then Unknown.
         return ReasoningCapabilityResolver.resolve(modelId, null, providerPath)
+    }
+
+    internal fun alternateGeminiModelKey(modelId: String): String {
+        val trimmed = modelId.trim()
+        return if (trimmed.startsWith("models/")) trimmed.removePrefix("models/") else "models/$trimmed"
+    }
+
+    internal fun storedCapabilityFor(
+        reasoningCapabilityByModel: String?,
+        modelId: String?,
+        providerPath: ReasoningProviderPath
+    ): ReasoningCapability {
+        if (modelId.isNullOrBlank()) return ReasoningCapability.UNKNOWN
+        val exact = ReasoningCapabilityStore.get(reasoningCapabilityByModel, modelId)
+        if (providerPath != ReasoningProviderPath.GEMINI_OPENAI_COMPATIBLE) {
+            return exact
+        }
+        if (exact.source == CapabilitySource.PROVIDER_METADATA) return exact
+        val alternate = ReasoningCapabilityStore.get(
+            reasoningCapabilityByModel,
+            alternateGeminiModelKey(modelId)
+        )
+        if (alternate.source == CapabilitySource.PROVIDER_METADATA) return alternate
+        return if (exact.support != ReasoningSupport.UNKNOWN) exact else alternate
+    }
+
+    internal fun mergeObservedWithProviderAdapter(
+        stored: ReasoningCapability,
+        modelId: String?,
+        providerPath: ReasoningProviderPath
+    ): ReasoningCapability {
+        if (stored.source != CapabilitySource.OBSERVED_RESPONSE) return stored
+        val adapter = DirectProviderReasoningKnowledge.fromModelId(modelId, providerPath)
+            ?: return stored
+        return adapter.copy(
+            canReturnVisibleReasoning = adapter.canReturnVisibleReasoning || stored.canReturnVisibleReasoning
+        )
     }
 
     /**
@@ -182,6 +221,10 @@ object EndpointReasoningCapability {
         if (current.source == CapabilitySource.PROVIDER_METADATA) {
             return currentJson
         }
+        val altGemini = ReasoningCapabilityStore.get(currentJson, alternateGeminiModelKey(modelId))
+        if (altGemini.source == CapabilitySource.PROVIDER_METADATA) {
+            return currentJson
+        }
         val observed = if (current.support == ReasoningSupport.KNOWN) {
             current.copy(
                 canReturnVisibleReasoning = true,
@@ -218,8 +261,25 @@ class EndpointReasoningCapabilityIndex internal constructor(
 ) {
     fun resolve(modelId: String?): ReasoningCapability {
         if (!modelId.isNullOrBlank()) {
-            storedByModel[modelId]?.let { stored ->
-                if (stored.support != ReasoningSupport.UNKNOWN) return stored
+            val exact = storedByModel[modelId]
+            val stored = if (providerPath == ReasoningProviderPath.GEMINI_OPENAI_COMPATIBLE) {
+                if (exact?.source == CapabilitySource.PROVIDER_METADATA) {
+                    exact
+                } else {
+                    val alternate = storedByModel[EndpointReasoningCapability.alternateGeminiModelKey(modelId)]
+                    when {
+                        alternate?.source == CapabilitySource.PROVIDER_METADATA -> alternate
+                        exact != null && exact.support != ReasoningSupport.UNKNOWN -> exact
+                        else -> alternate
+                    }
+                }
+            } else {
+                exact
+            }
+            if (stored != null && stored.support != ReasoningSupport.UNKNOWN) {
+                return EndpointReasoningCapability.mergeObservedWithProviderAdapter(
+                    stored, modelId, providerPath
+                )
             }
         }
         return ReasoningCapabilityResolver.resolve(modelId, null, providerPath)

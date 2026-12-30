@@ -351,7 +351,7 @@ internal class ModelEndpointStateGenerationStore private constructor(
             "modelId", "endpointId", "routingType", "selectedProvider", "allowFallbacks",
             "providerOrder", "ignoredProviders", "reasoningEffort", "showReasoning", "streaming",
             "temperature", "topP", "frequencyPenalty", "presencePenalty", "maxTokens", "pinned", "favoriteProviders",
-            "autoSwitchProvider", "serviceTier"
+            "autoSwitchProvider", "serviceTier", "retryPreferredEachTurn"
         )
 
         fun get(context: Context): ModelEndpointStateGenerationStore {

@@ -3,7 +3,7 @@
     style="@style/Widget.App.ModelPicker.CardInset">
     <LinearLayout
         android:id="@+id/model_picker_card"
-        style="@style/Widget.App.ModelPicker.Card">
+        style="@style/Widget.App.ModelPicker.SavedCard">
 
         <ImageButton
             android:id="@+id/model_picker_pin"
@@ -18,7 +18,10 @@
             android:contentDescription="@string/provider_unavailable_dialog_title"
             android:visibility="gone" />
 
-        <LinearLayout style="@style/Widget.App.Row.TextColumn">
+        <LinearLayout
+            style="@style/Widget.App.Row.TextColumn"
+            android:paddingTop="@dimen/model_picker_card_padding"
+            android:paddingBottom="@dimen/model_picker_card_padding">
             <TextView
                 android:id="@+id/model_picker_model_name"
                 style="@style/Widget.App.ModelPicker.ModelName" />
@@ -70,7 +73,7 @@
 
         <ImageButton
             android:id="@+id/model_picker_menu"
-            style="@style/Widget.App.ModelPicker.Action"
+            style="@style/Widget.App.ModelPicker.Action.Menu"
             android:src="@drawable/ic_more_vert"
             android:contentDescription="@string/model_picker_actions" />
     </LinearLayout>

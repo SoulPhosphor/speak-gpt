@@ -113,26 +113,70 @@ object TokenPricingCatalogClient {
         return catalog.copy(modelPricing = catalog.modelPricing?.scaled(multiplier))
     }
 
+    /** Shared unauthenticated fetch of OpenRouter's public `/api/v1/models` directory.
+     * Used by first-party pricing and reasoning-capability discovery so the user's
+     * first-party API key never leaves its own host and the catalog is fetched at most
+     * once per TTL window. */
+    internal fun fetchOpenRouterPublicCatalog(forceRefresh: Boolean = false): String? {
+        val now = System.currentTimeMillis()
+        val cached = publicCatalogCache
+        if (!forceRefresh && cached != null && now - cached.first < PUBLIC_CATALOG_TTL_MS) {
+            return cached.second
+        }
+        val request = Request.Builder()
+            .url(OPENROUTER_PUBLIC_MODELS_URL)
+            .header("Accept", "application/json")
+            .get()
+            .build()
+        val fetched = try {
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) null else response.body?.string()
+            }
+        } catch (_: Exception) {
+            null
+        }?.takeIf { FirstPartyPricing.isCatalog(it) } ?: return null
+        publicCatalogCache = now to fetched
+        return fetched
+    }
+
+    internal suspend fun fetchOpenRouterPublicCatalogAsync(forceRefresh: Boolean = false): String? {
+        val now = System.currentTimeMillis()
+        val cached = publicCatalogCache
+        if (!forceRefresh && cached != null && now - cached.first < PUBLIC_CATALOG_TTL_MS) {
+            return cached.second
+        }
+        val request = Request.Builder()
+            .url(OPENROUTER_PUBLIC_MODELS_URL)
+            .header("Accept", "application/json")
+            .get()
+            .build()
+        val fetched = kotlinx.coroutines.suspendCancellableCoroutine<String?> { continuation ->
+            val call = client.newCall(request)
+            continuation.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : okhttp3.Callback {
+                override fun onFailure(call: okhttp3.Call, e: java.io.IOException) {
+                    if (continuation.isActive) continuation.resumeWith(Result.success(null))
+                }
+
+                override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
+                    val body = try {
+                        response.use { if (!it.isSuccessful) null else it.body?.string() }
+                    } catch (_: Exception) {
+                        null
+                    }
+                    if (continuation.isActive) continuation.resumeWith(Result.success(body))
+                }
+            })
+        }?.takeIf { FirstPartyPricing.isCatalog(it) } ?: return null
+        publicCatalogCache = System.currentTimeMillis() to fetched
+        return fetched
+    }
+
     /** OpenAI, Anthropic and xAI publish no prices through their model lists.
      * Their models are priced from OpenRouter's public catalog, fetched without
      * credentials so the user's first-party API key never leaves its own host. */
     private fun loadFirstParty(author: String, model: String): TokenPricingCatalog? {
-        val now = System.currentTimeMillis()
-        val cached = publicCatalogCache
-        val body = if (cached != null && now - cached.first < PUBLIC_CATALOG_TTL_MS) {
-            cached.second
-        } else {
-            val request = Request.Builder()
-                .url(OPENROUTER_PUBLIC_MODELS_URL)
-                .header("Accept", "application/json")
-                .get()
-                .build()
-            val fetched = client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) null else response.body?.string()
-            }?.takeIf { FirstPartyPricing.isCatalog(it) } ?: return null
-            publicCatalogCache = now to fetched
-            fetched
-        }
+        val body = fetchOpenRouterPublicCatalog() ?: return null
         val pricing = FirstPartyPricing.match(body, author, model) ?: return null
         return TokenPricingCatalog(model, modelPricing = pricing)
     }

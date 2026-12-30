@@ -192,6 +192,8 @@ internal class ReplyRun(
     var pendingPricingCatalogCompletedAtElapsedMs: AtomicLong? = null
     var pendingPricingCatalogServiceTier: org.teslasoft.assistant.providers.ServiceTier =
         org.teslasoft.assistant.providers.ServiceTier.STANDARD
+    @Volatile var lastCompletedObservedProvider: String? = null
+    @Volatile private var dispatchedConfiguredRoutingSignature: String? = null
 
     /** True once the request reached the provider (the pre-dispatch boundary). */
     @Volatile var dispatched: Boolean = false
@@ -673,46 +675,64 @@ internal class ReplyRun(
         beginReceiving()
         val initialContext = state.requestContext.get()
         val initialRoutingSnapshot = currentRoutingSnapshot()
+        dispatchedConfiguredRoutingSignature = initialRoutingSnapshot?.configuredSignature
+        val initialStickyJson = state.chatPreferences?.getPreferredStickyProvider().orEmpty()
         val retryable = kotlinx.coroutines.flow.flow {
             val triedFallbackProviders = HashSet<String>()
             var initialFailedProvider: String? = null
             var attemptContext = initialContext
             var attemptRequest = initialRequest
             var attemptRouting = initialRoutingSnapshot
-            while (true) {
-                try {
-                    kotlinx.coroutines.flow.flow {
-                        state.generationRequestActive = true
-                        try {
-                            source(attemptRequest).collect { item ->
-                                accept(piece(item))
-                                emit(item)
-                            }
-                        } finally {
-                            if (handedOff && !retired && !fence.isStale()) {
-                                state.generationRequestActive = false
+            var completedTurnAttempt = false
+            try {
+                while (true) {
+                    try {
+                        kotlinx.coroutines.flow.flow {
+                            state.generationRequestActive = true
+                            try {
+                                source(attemptRequest).collect { item ->
+                                    accept(piece(item))
+                                    emit(item)
+                                }
+                            } finally {
+                                if (handedOff && !retired && !fence.isStale()) {
+                                    state.generationRequestActive = false
+                                }
                             }
                         }
+                            .flowOn(state.requestContext.asContextElement(attemptContext))
+                            .collect { item -> emit(item) }
+                        completedTurnAttempt = true
+                        break
+                    } catch (e: Throwable) {
+                        val switchResult = tryAutoSwitchProvider(
+                            e,
+                            phase,
+                            requestedMaxOutput,
+                            attemptContext,
+                            attemptRequest,
+                            attemptRouting,
+                            triedFallbackProviders,
+                            initialFailedProvider
+                        ) ?: throw e
+                        initialFailedProvider = switchResult.initialFailedProvider
+                        attemptContext = switchResult.nextContext
+                        attemptRequest = switchResult.nextRequest
+                        attemptRouting = switchResult.nextRoutingSnapshot
+                        beginReceiving()
                     }
-                        .flowOn(state.requestContext.asContextElement(attemptContext))
-                        .collect { item -> emit(item) }
-                    break
-                } catch (e: Throwable) {
-                    val switchResult = tryAutoSwitchProvider(
-                        e,
-                        phase,
-                        requestedMaxOutput,
-                        attemptContext,
-                        attemptRequest,
-                        attemptRouting,
-                        triedFallbackProviders,
-                        initialFailedProvider
-                    ) ?: throw e
-                    initialFailedProvider = switchResult.initialFailedProvider
-                    attemptContext = switchResult.nextContext
-                    attemptRequest = switchResult.nextRequest
-                    attemptRouting = switchResult.nextRoutingSnapshot
-                    beginReceiving()
+                }
+            } finally {
+                if (initialFailedProvider != null &&
+                    initialRoutingSnapshot?.effectiveRouting?.routingType == FavoriteModelObject.ROUTING_PREFERRED
+                ) {
+                    reconcilePreferredAutoSwitchOverride(
+                        initialSnapshot = initialRoutingSnapshot,
+                        initialStickyJson = initialStickyJson,
+                        finalAttemptSnapshot = attemptRouting,
+                        finalAttemptContext = attemptContext,
+                        completed = completedTurnAttempt
+                    )
                 }
             }
         }
@@ -742,7 +762,8 @@ internal class ReplyRun(
         val modelId: String,
         val effectiveRouting: FavoriteModelObject?,
         val storedOverride: String,
-        val activeSlug: String
+        val activeSlug: String,
+        val configuredSignature: String
     )
 
     private data class AutoSwitchAttempt(
@@ -751,6 +772,23 @@ internal class ReplyRun(
         val nextRequest: ChatCompletionRequest?,
         val nextRoutingSnapshot: RoutingRevisionSnapshot?
     )
+
+    private fun configuredRoutingSignature(
+        endpointId: String,
+        modelId: String,
+        configured: FavoriteModelObject?,
+        storedOverride: String
+    ): String = buildString {
+        append(endpointId).append('|').append(modelId).append('|')
+        append(storedOverride).append('|')
+        append(configured?.routingType.orEmpty()).append('|')
+        append(configured?.selectedProvider.orEmpty()).append('|')
+        append(configured?.allowFallbacks).append('|')
+        append(configured?.providerOrder.orEmpty().joinToString(",")).append('|')
+        append(configured?.ignoredProviders.orEmpty().joinToString(",")).append('|')
+        append(configured?.autoSwitchProvider).append('|')
+        append(configured?.retryPreferredEachTurn)
+    }
 
     private fun currentRoutingSnapshot(): RoutingRevisionSnapshot? {
         val endpoint = state.endpoint ?: return null
@@ -763,12 +801,16 @@ internal class ReplyRun(
         val fav = org.teslasoft.assistant.preferences.FavoriteModelsPreferences.getPreferences(
             app, org.teslasoft.assistant.preferences.ModelPickerScope.CHAT
         ).getFavorite(usedModel, endpointId)
+        val configured = org.teslasoft.assistant.preferences.ChatModelRouting.configured(
+            app, chatPrefs, endpointId, usedModel
+        )
         val effective = org.teslasoft.assistant.preferences.ChatModelRouting.effective(
             app, chatPrefs, endpointId, usedModel
         )
         val storedOverride = org.teslasoft.assistant.preferences.ChatModelRouting.storedOverride(chatPrefs)
         val activeSlug = org.teslasoft.assistant.providers.ChatProviderAutoSwitch.activeProviderSlug(effective, fav)
-        return RoutingRevisionSnapshot(endpointId, usedModel, effective, storedOverride, activeSlug)
+        val signature = configuredRoutingSignature(endpointId, usedModel, configured, storedOverride)
+        return RoutingRevisionSnapshot(endpointId, usedModel, effective, storedOverride, activeSlug, signature)
     }
 
     @OptIn(com.aallam.openai.api.BetaOpenAI::class)
@@ -928,6 +970,7 @@ internal class ReplyRun(
                 return now.endpointId == attemptDispatched.endpointId &&
                     now.modelId == attemptDispatched.modelId &&
                     now.storedOverride == attemptDispatched.storedOverride &&
+                    now.configuredSignature == attemptDispatched.configuredSignature &&
                     now.activeSlug.equals(attemptDispatched.activeSlug, ignoreCase = true)
             }
             if (!routingStillMatchesDispatched()) return@withContext null
@@ -935,8 +978,14 @@ internal class ReplyRun(
             val fav = org.teslasoft.assistant.preferences.FavoriteModelsPreferences.getPreferences(
                 app, org.teslasoft.assistant.preferences.ModelPickerScope.CHAT
             ).getFavorite(usedModel, endpointId)
+            val routingSource = fav ?: attemptDispatched.effectiveRouting?.copy()?.apply {
+                if (favoriteProviders.isEmpty()) {
+                    favoriteProviders = org.teslasoft.assistant.preferences.ChatModelRouting
+                        .favoriteProviders(app, endpointId, usedModel)
+                }
+            }
             val switchPlan = org.teslasoft.assistant.providers.ChatProviderAutoSwitch.resolveSwitch(
-                fav, attemptDispatched.effectiveRouting, triedFallbackProviders
+                routingSource, attemptDispatched.effectiveRouting, triedFallbackProviders
             ) ?: return@withContext null
 
             // Revalidate private request content (recall, saved memories, documents)
@@ -981,6 +1030,109 @@ internal class ReplyRun(
             host.providerAutoSwitched(switchPlan.failedProvider, switchPlan.nextProvider)
             screenObserver?.providerAutoSwitched(switchPlan.failedProvider, switchPlan.nextProvider)
             AutoSwitchAttempt(firstFailed, nextContext, nextRequest, nextRoutingSnapshot)
+        }
+    }
+
+    private suspend fun reconcilePreferredAutoSwitchOverride(
+        initialSnapshot: RoutingRevisionSnapshot,
+        initialStickyJson: String,
+        finalAttemptSnapshot: RoutingRevisionSnapshot?,
+        finalAttemptContext: GenerationRequestContext?,
+        completed: Boolean
+    ) {
+        val attemptSnapshot = finalAttemptSnapshot ?: return
+        kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable + Dispatchers.Main) {
+            if (retired || org.teslasoft.assistant.preferences.backup.portable.PortableRestoreProcessGate.blocksCurrentProcess(app)) {
+                return@withContext
+            }
+            val endpoint = state.endpoint?.takeIf { it.isOpenRouterRouting() } ?: return@withContext
+            val chatPrefs = state.chatPreferences ?: return@withContext
+            val usedModel = host.model.ifBlank { chatPrefs.getModel().orEmpty() }
+            if (endpoint.id != initialSnapshot.endpointId || usedModel != initialSnapshot.modelId) {
+                return@withContext
+            }
+
+            val fellBackToAutomatic =
+                attemptSnapshot.effectiveRouting?.routingType == FavoriteModelObject.ROUTING_AUTOMATIC
+            // Capture the response-reported serving provider BEFORE finalizing reconciliation
+            // (finalizeLifecycleSuccess runs after relayWithProviderAutoSwitch returns).
+            val observedAutomaticProvider = if (completed && !fence.isStale() && fellBackToAutomatic) {
+                lastCompletedObservedProvider
+                    ?: (finalAttemptContext?.usageAttempt ?: state.currentUsageAttempt)
+                        ?.snapshot()?.observedResponseProvider
+            } else {
+                null
+            }
+
+            synchronized(org.teslasoft.assistant.preferences.ChatPreferences.CHAT_LIST_LOCK) {
+                // Re-verify chat lifecycle and revision after any suspension above so a deleted
+                // chat is never recreated and a newer concurrent routing edit is never overwritten.
+                if (retired || org.teslasoft.assistant.preferences.backup.portable.PortableRestoreProcessGate.blocksCurrentProcess(app)) {
+                    return@synchronized
+                }
+                if (attemptSnapshot.storedOverride.isBlank()) return@synchronized
+                if (org.teslasoft.assistant.preferences.ChatModelRouting.storedOverride(chatPrefs) != attemptSnapshot.storedOverride) {
+                    return@synchronized
+                }
+
+                if (chatPrefs.getApiEndpointId() != endpoint.id || chatPrefs.getModel() != usedModel) {
+                    return@synchronized
+                }
+
+                org.teslasoft.assistant.preferences.ChatModelRouting.restoreOverride(chatPrefs, initialSnapshot.storedOverride)
+                val configured = org.teslasoft.assistant.preferences.ChatModelRouting.configured(
+                    app, chatPrefs, endpoint.id, usedModel
+                )
+                val currentSignature = configuredRoutingSignature(
+                    endpoint.id, usedModel, configured, initialSnapshot.storedOverride
+                )
+                if (currentSignature != initialSnapshot.configuredSignature) {
+                    // User edited this model's routing while the turn was in flight; do not overwrite it with stale sticky state.
+                    org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(chatPrefs)
+                    return@synchronized
+                }
+                val retryEachTurn = configured?.retryPreferredEachTurn == true
+                // Deleting a message retires the turn but keeps the chat. Treat it as
+                // cancellation only after validating the restored routing revision.
+                if (completed && !fence.isStale()) {
+                    if (retryEachTurn) {
+                        org.teslasoft.assistant.providers.PreferredStickyProvider.clear(chatPrefs)
+                        org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(chatPrefs)
+                    } else if (fellBackToAutomatic) {
+                        if (!observedAutomaticProvider.isNullOrBlank()) {
+                            val names = org.teslasoft.assistant.providers.RecentOnlyProvidersStore.get(app).exportNames()
+                            org.teslasoft.assistant.providers.PreferredStickyProvider.recordWorkingProvider(
+                                chatPreferences = chatPrefs,
+                                endpointId = endpoint.id,
+                                modelId = usedModel,
+                                routing = configured,
+                                reportedProvider = observedAutomaticProvider,
+                                knownDisplayNames = names
+                            )
+                        } else {
+                            // With no provider identity to reuse, keep the restored Preferred
+                            // order. Neither Automatic nor the previous failed provider should stick.
+                            org.teslasoft.assistant.providers.PreferredStickyProvider.clear(chatPrefs)
+                            org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(chatPrefs)
+                        }
+                    } else {
+                        val names = org.teslasoft.assistant.providers.RecentOnlyProvidersStore.get(app).exportNames()
+                        org.teslasoft.assistant.providers.PreferredStickyProvider.recordWorkingProvider(
+                            chatPreferences = chatPrefs,
+                            endpointId = endpoint.id,
+                            modelId = usedModel,
+                            routing = configured,
+                            reportedProvider = attemptSnapshot.activeSlug,
+                            knownDisplayNames = names
+                        )
+                    }
+                } else {
+                    chatPrefs.setPreferredStickyProvider(initialStickyJson)
+                    if (retryEachTurn || fellBackToAutomatic || initialStickyJson.isBlank()) {
+                        org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(chatPrefs)
+                    }
+                }
+            }
         }
     }
 
@@ -1039,6 +1191,10 @@ internal class ReplyRun(
         state.lastRoutingAttachment = null
         state.lastReasoningAttachment = null
         state.lastReasoningInbound = null
+        lastCompletedObservedProvider = null
+        if (!allowDetached) {
+            dispatchedConfiguredRoutingSignature = currentRoutingSnapshot()?.configuredSignature
+        }
         // Reset the dispatch boundary for THIS attempt regardless of whether
         // lifecycle logging is on, because the Provider Failure Log gate also
         // depends on it.
@@ -1119,7 +1275,9 @@ internal class ReplyRun(
             }
         }
         usageAttempt?.let {
-            pendingUsageSnapshot = it.snapshot()
+            val snap = it.snapshot()
+            pendingUsageSnapshot = snap
+            lastCompletedObservedProvider = snap.observedResponseProvider
             pendingPricingCatalog = pricingCatalog
             pendingPricingCatalogEndpointFingerprint =
                 pricingCatalogEndpointFingerprint
@@ -1930,7 +2088,10 @@ internal class ReplyRun(
             estimate?.let { row[org.teslasoft.assistant.ui.adapters.chat.ChatAdapter.KEY_MESSAGE_TOKEN_ESTIMATE] = it.toString() }
         }
         recordTakenUsageSafely(row) { listOfNotNull(completePendingUsageRecord()) }
-        if (docError == null) recordLastSuccessfulConfig()
+        if (docError == null) {
+            recordPreferredStickyProvider()
+            recordLastSuccessfulConfig()
+        }
         try {
             org.teslasoft.assistant.preferences.ChatPreferences.getChatPreferences()
                 .putTimestampToChatById(app, state.chatId)
@@ -1986,6 +2147,7 @@ internal class ReplyRun(
             host.saveInBackground()
         }
         if (retired || fence.isStale()) return
+        recordPreferredStickyProvider()
         try {
             org.teslasoft.assistant.preferences.ChatPreferences.getChatPreferences()
                 .putTimestampToChatById(app, state.chatId)
@@ -2139,6 +2301,39 @@ internal class ReplyRun(
             }?.let { org.teslasoft.assistant.preferences.ChatModelRouting.storedOverride(it) }.orEmpty()
         }
         state.chatPreferences?.setLastSuccessfulConfig(endpointId, usedModel, routing, personaId, routingOverride)
+    }
+
+    internal fun recordPreferredStickyProvider(
+        observedServingProvider: String? = lastCompletedObservedProvider
+    ) {
+        if (retired || userStopped || fence.isStale()) return
+        val endpoint = state.endpoint?.takeIf { it.isOpenRouterRouting() } ?: return
+        val chatPrefs = state.chatPreferences ?: return
+        val usedModel = host.model.ifBlank { chatPrefs.getModel().orEmpty() }
+        if (usedModel.isBlank()) return
+        if (chatPrefs.getApiEndpointId() != endpoint.id || chatPrefs.getModel() != usedModel) return
+        val configured = org.teslasoft.assistant.preferences.ChatModelRouting.configured(
+            app, chatPrefs, endpoint.id, usedModel
+        ) ?: return
+        val expectedSignature = dispatchedConfiguredRoutingSignature
+        if (expectedSignature != null) {
+            val currentSignature = configuredRoutingSignature(
+                endpoint.id,
+                usedModel,
+                configured,
+                org.teslasoft.assistant.preferences.ChatModelRouting.storedOverride(chatPrefs)
+            )
+            if (currentSignature != expectedSignature) return
+        }
+        val names = org.teslasoft.assistant.providers.RecentOnlyProvidersStore.get(app).exportNames()
+        org.teslasoft.assistant.providers.PreferredStickyProvider.recordWorkingProvider(
+            chatPreferences = chatPrefs,
+            endpointId = endpoint.id,
+            modelId = usedModel,
+            routing = configured,
+            reportedProvider = observedServingProvider,
+            knownDisplayNames = names
+        )
     }
 
     private val scopeForBackground = CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
