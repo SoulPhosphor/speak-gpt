@@ -103,7 +103,6 @@
     <string name="cat_entertainment">Intrattenimento</string>
     <string name="safety_warning">Segui i principi di sicurezza di OpenAI. Non pubblicare informazioni inappropriate o sensibili. Tutti i prompt sono moderati. I prompt inappropriati verranno rimossi senza ulteriore preavviso.</string>
     <string name="btn_post_your_prompt">Pubblica il tuo prompt</string>
-    <string name="title_prompts_store">Negozio di prompt</string>
     <string name="hint_search">Cerca</string>
     <string name="title_select_language">Seleziona lingua</string>
     <string name="btn_copy">Copia</string>
@@ -183,7 +182,6 @@
     <string name="ds_require_collection">Dati richiesti che raccogliamo</string>
     <string name="ds_name">• Nome</string>
     <string name="ds_user_generated_content">• Contenuto generato dall\'utente**</string>
-    <string name="dsnote_required_1">Questi dati sono richiesti per la funzione "Negozio di prompt". Non raccogliamo questi dati a meno che non pubblichi un prompt. Puoi ancora eliminare questi dati segnalando un prompt o contattandoci tramite admin@teslasoft.org. Questi dati sono memorizzati permanentemente a meno che non richiedi l\'eliminazione dei tuoi dati. Questi dati possono essere accessibili ad altri utenti.</string>
     <string name="ds_footnote_1">* Quando installi questa app verrà creato un ID di installazione. Questo ID è una stringa UUID casuale e non appartiene all\'ID Android o a qualsiasi ID hardware. Puoi reimpostare o eliminare l\'ID di installazione. In questo caso smetteremo di raccogliere dati associati all\'ID di installazione.</string>
     <string name="ds_footnote_2">** Il contenuto generato dall\'utente è tutto il contenuto creato e pubblicato dagli utenti utilizzando questa app. Possiamo rivedere il contenuto pubblico per violazioni e rimuovere contenuti inappropriati. Non abbiamo accesso al contenuto privato (come lista chat, conversazioni, ecc)</string>
     <string name="data_safety">Sicurezza dei dati</string>
@@ -333,15 +331,7 @@
     <string name="msg_audio_error">Impossibile inizializzare il microfono</string>
     <string name="label_record_error">Registrazione audio fallita</string>
     <string name="prompt_rejected">Il tuo prompt contiene contenuti inappropriati e non può essere elaborato. Ci impegniamo a rendere l\'AI sicura e pertinente per tutti.</string>
-    <string name="prompt_offline">Al momento sei offline. Controlla la tua connessione e riprova.</string>
-    <string name="prompt_key_invalid"><![CDATA[La tua chiave API è errata. Cambiala in Impostazioni > Modifica chiave OpenAI. Se pensi che sia un errore, controlla se la tua chiave API è stata ruotata. Se hai pubblicato accidentalmente la tua chiave, potrebbe essere revocata automaticamente.]]></string>
     <string name="prompt_error_unknown">Si è verificato un errore durante la generazione della risposta. Potrebbe essere dovuto a una connessione debole o alta richiesta. Riprova più tardi.</string>
-    <string name="prompt_quota_reached">Hai superato la tua quota attuale. Se hai utilizzato la prova gratuita, aggiungi le informazioni di pagamento. Inoltre, controlla i tuoi limiti di utilizzo. Puoi modificare i tuoi limiti nelle impostazioni dell\'account.</string>
-    <string name="prompt_model_not_available">Sembra che questo modello (%s) non sia disponibile per te in questo momento. Può essere dovuto ad alta domanda o a questo modello attualmente in beta limitata. Se stai utilizzando un modello adattato, assicurati di aver inserito il nome corretto del modello.</string>
-    <string name="prompt_timed_out">Impossibile connettersi al server. Può accadere quando la velocità di Internet è lenta o troppi utenti stanno usando questo modello contemporaneamente. Prova a passare a un altro modello.</string>
-    <string name="prompt_max_tokens_error">Troppi token. È un errore interno, segnalalo. Prova anche a troncare il tuo input. A volte può aiutare.</string>
-    <string name="prompt_no_model">Nessun modello valido è impostato nelle impostazioni. Cambia il modello e riprova.</string>
-    <string name="prompt_show_error">Si è verificato un errore durante la generazione. Vedi i dettagli dell\'errore qui sotto:</string>
     <string name="label_debug">Debug</string>
     <string name="label_permission_denied">Permesso negato</string>
     <string name="label_use_camera">Usa fotocamera</string>

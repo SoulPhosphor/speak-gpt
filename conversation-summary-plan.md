@@ -379,8 +379,8 @@ reduction, more the longer the chat runs.
     button, and replies inside a section offer Summary Section in their
     menu. Compact is unchanged and keeps its own single summary.
 
-12. **Scope (owner, July 29 2026).** Regular chat requests only. The
-    Playground, image-generation commands, and the function-calling /
+12. **Scope (owner, July 29 2026).** Regular chat requests only.
+    Image-generation commands and the function-calling /
     fine-tuned-model paths are excluded — they keep today's full-history
     behavior. No pinning of individual messages (not now).
 

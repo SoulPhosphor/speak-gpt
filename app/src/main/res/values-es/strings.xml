@@ -104,7 +104,6 @@
     <string name="cat_entertainment">Entretenimiento</string>
     <string name="safety_warning">Sigue los principios de seguridad de OpenAI. No publiques ninguna información inapropiada o sensible. Todas las sugerencias están siendo moderadas. Las sugerencias inapropiadas serán eliminadas sin previo aviso.</string>
     <string name="btn_post_your_prompt">Publicar tu sugerencia</string>
-    <string name="title_prompts_store">Tienda de sugerencias</string>
     <string name="hint_search">Buscar</string>
     <string name="title_select_language">Seleccionar idioma</string>
     <string name="btn_copy">Copiar</string>
@@ -184,7 +183,6 @@
     <string name="ds_require_collection">Datos requeridos que recopilamos</string>
     <string name="ds_name">• Nombre</string>
     <string name="ds_user_generated_content">• Contenido generado por usuarios**</string>
-    <string name="dsnote_required_1">Estos datos son necesarios para la función "Tienda de sugerencias". No recogemos estos datos a menos que hayas publicado una sugerencia. Aún puedes eliminar estos datos informando sobre una sugerencia o contactándonos a través de admin@teslasoft.org. Estos datos se guardan permanentemente a menos que solicites que se eliminen. Otros usuarios pueden acceder a estos datos.</string>
     <string name="ds_footnote_1">* Al instalar esta aplicación se creará un ID de instalación. Este ID es una cadena UUID aleatoria y no está relacionada con el ID de Android ni con ningún ID de hardware. Puedes restablecer o eliminar el ID de instalación. En este caso, dejaremos de recopilar datos asociados con el ID de instalación.</string>
     <string name="ds_footnote_2">** El contenido generado por los usuarios es todo el contenido creado y publicado por los usuarios utilizando esta aplicación. Podemos revisar contenido público en busca de infracciones y eliminar contenido inapropiado. No tenemos acceso a contenido privado (como listas de chats, conversaciones, etc.)</string>
     <string name="data_safety">Seguridad de los datos</string>
@@ -336,15 +334,7 @@
     <string name="msg_audio_error">Error al iniciar el micrófono</string>
     <string name="label_record_error">Error al grabar audio</string>
     <string name="prompt_rejected">Tu solicitud contiene contenido inapropiado y no puede ser procesada. Nos esforzamos por hacer que la IA sea segura y relevante para todos.</string>
-    <string name="prompt_offline">Actualmente estás desconectado. Por favor revisa tu conexión e inténtalo de nuevo.</string>
-    <string name="prompt_key_invalid"><![CDATA[Tu clave API es incorrecta. Cambiala en Ajustes > Cambiar clave de OpenAI. Si crees que esto es un error, verifica si tu clave API no ha sido rotada. Si publicaste accidentalmente tu clave, podría ser revocada automáticamente.]]></string>
     <string name="prompt_error_unknown">Ocurrió un error al generar la respuesta. Puede deberse a una conexión débil o alta demanda. Intenta de nuevo más tarde.</string>
-    <string name="prompt_quota_reached">Has excedido tu cuota actual. Si utilizabas un uso de prueba gratuito, por favor añade información de pago. También verifica tus límites de uso. Puedes cambiar tus límites en la configuración de la cuenta.</string>
-    <string name="prompt_model_not_available">Parece que este modelo (%s) no está disponible para ti en este momento. Puede ser debido a alta demanda o porque este modelo está actualmente en beta limitada. Si estás utilizando un modelo ajustado, por favor asegúrate de haber ingresado el nombre del modelo correcto.</string>
-    <string name="prompt_timed_out">No se pudo conectar al servidor. Esto puede suceder cuando tu velocidad de Internet es lenta o demasiados usuarios están utilizando este modelo al mismo tiempo. Intenta cambiar a otro modelo.</string>
-    <string name="prompt_max_tokens_error">Demasiados tokens. Es un error interno, por favor repórtalo. También intenta truncar tu entrada. A veces puede ayudar.</string>
-    <string name="prompt_no_model">No se ha configurado un modelo válido en los ajustes. Por favor cambia el modelo y vuelve a intentarlo.</string>
-    <string name="prompt_show_error">Ha ocurrido un error durante la generación. Mira los detalles del error a continuación:</string>
     <string name="label_debug">Depurar</string>
     <string name="label_permission_denied">Permiso denegado</string>
     <string name="label_use_camera">Usar cámara</string>

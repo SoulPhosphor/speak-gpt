@@ -2,7 +2,7 @@
 
 **Status:** Owner-approved product/UI design, August 23, 2026.
 
-**Scope:** Generated-image gallery, image persistence/deletion behavior, image-safe chat deletion, and the related drawer/chat actions. This specification extends `drawer-design-spec.md` and `legacy/image-generation-rebuild-plan.md` for these areas. It does **not** redesign image generation providers, prompt generation, Playground semantics, Companions, or unrelated chat behavior.
+**Scope:** Generated-image gallery, image persistence/deletion behavior, image-safe chat deletion, and the related drawer/chat actions. This specification extends `drawer-design-spec.md` and `legacy/image-generation-rebuild-plan.md` for these areas. It does **not** redesign image generation providers, prompt generation, Companions, or unrelated chat behavior.
 
 The repository safety, shared-style, theme, lifecycle, and accessibility rules in `CLAUDE.md`, `ui-style-guide.md`, `ui-style-adoption.md`, `drawer-design-spec.md`, and `legacy/image-generation-rebuild-plan.md` still apply.
 
@@ -52,7 +52,6 @@ Add **Image Gallery** to the drawer navigation according to the current hierarch
 - Place Image Gallery at the **top of the scrollable middle region**, immediately below the fixed New Chat/Search row and immediately above **Folders**.
 - Image Gallery is **not** a fixed-bottom navigation item in the current drawer design.
 - **Settings** is the fixed-bottom drawer destination.
-- **Playground** is not a drawer row; its navigation placement is governed by the blank-chat Chat/Playground mode selector in `drawer-design-spec.md`.
 
 This specification defers to `drawer-design-spec.md` for the exact drawer hierarchy while remaining the authority for what happens after Image Gallery is opened.
 

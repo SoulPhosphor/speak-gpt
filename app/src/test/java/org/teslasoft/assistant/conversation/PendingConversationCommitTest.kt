@@ -13,7 +13,7 @@ class PendingConversationCommitTest {
     }
 
     @Test
-    fun firstCommitJournalsThenWritesPayloadModeAndVisibleRow() {
+    fun firstCommitJournalsThenWritesPayloadSettingsAndVisibleRow() {
         val body = source.substringAfter("fun commitPendingConversation(")
             .substringBefore("fun checkDuplicate(")
         val storage = java.io.File("src/main/java/org/teslasoft/assistant/preferences/chatstore/ChatListStorage.kt")
@@ -21,7 +21,7 @@ class PendingConversationCommitTest {
         assertOrdered(list, "changes[\"data\"] = Gson().toJson(it)", "editor.putString(key, value)", "return editor.commit()")
         assertOrdered(body, "journal.edit().putString(chatId, journalPayload).commit()",
             "HistoryStorage.save(context, chatId, messages", "SEARCH_REVISION_KEY to searchRevision",
-            "pending = true", "if (!historyCommitted)", "ConversationMode.MODE_KEY", "if (!settingsCommitted)",
+            "pending = true", "if (!historyCommitted)", "putBoolean(PendingConversationState.PENDING_KEY, false)", "if (!settingsCommitted)",
             "HistoryStorage.publish(context, row, listResult.chats.size)", "if (!listCommitted)",
             "journal.edit().remove(chatId).commit()")
         assertOrdered(
@@ -29,7 +29,7 @@ class PendingConversationCommitTest {
             "pending_conversation_journal",
             "putString(\"chat\", Gson().toJson(messages))",
             "ChatSearchIndexManager.SEARCH_REVISION_KEY",
-            "ConversationMode.MODE_KEY",
+            "putBoolean(PendingConversationState.PENDING_KEY, false)",
             "if (!settingsCommitted)",
             "ChatListStorage.get(context).edit().rows(listResult.chats + listOf(row)).commit()",
             "if (!listCommitted)",
@@ -43,7 +43,7 @@ class PendingConversationCommitTest {
             .substringBefore("fun checkDuplicate(")
         assertTrue(body.contains("firstOrNull { storedChatId(it) == chatId }"))
         assertTrue(body.contains("PendingConversationCommitResult.AlreadyCommitted"))
-        assertTrue(body.contains("putBoolean(ConversationMode.PENDING_KEY, true)"))
+        assertTrue(body.contains("putBoolean(PendingConversationState.PENDING_KEY, true)"))
     }
 
     private fun assertOrdered(text: String, vararg markers: String) {

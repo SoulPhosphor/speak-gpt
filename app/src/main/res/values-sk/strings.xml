@@ -103,7 +103,6 @@
     <string name="cat_entertainment">Zábava</string>
     <string name="safety_warning">Dodržiavajte bezpečnostné princípy OpenAI. Nezverejňujte žiadne nevhodné alebo citlivé informácie. Všetky príkazy sú moderované. Nevhodné príkazy budú odstránené bez ďalšieho upozornenia.</string>
     <string name="btn_post_your_prompt">Zverejni svoj príkaz</string>
-    <string name="title_prompts_store">Obchod s príkazmi</string>
     <string name="hint_search">Hľadanie</string>
     <string name="title_select_language">Vybrať jazyk</string>
     <string name="btn_copy">Kopírovať</string>
@@ -181,7 +180,6 @@
     <string name="ds_require_collection">Povinné údaje, ktoré zbierame</string>
     <string name="ds_name">• Meno</string>
     <string name="ds_user_generated_content">• Používateľom vytvorený obsah**</string>
-    <string name="dsnote_required_1">Tieto údaje sú potrebné pre funkciu \"Obchod s podnetmi\". Tieto údaje nezbierame, pokiaľ ste nepublikovali podnet. Tieto údaje môžete zmazať nahlásením podnetu alebo nás kontaktovať na admin@teslasoft.org. Tieto údaje sú uložené trvalo, pokiaľ nežiadate o vymazanie svojich údajov. K týmto údajom majú prístup aj iní používatelia.</string>
     <string name="ds_footnote_1">* Keď si nainštalujete túto aplikáciu, vytvorí sa ID inštalácie. Toto ID je náhodný reťazec UUID a nejedná sa o ID Androidu ani o žiadne z ID hardvéru. ID inštalácie môžete buď resetovať alebo zmazať. V takom prípade prestaneme zbierať údaje spojené s ID inštalácie.</string>
     <string name="ds_footnote_2">** Používateľom vytvorený obsah je všetok obsah, ktorý vytvorili a publikovali používatelia pomocou tejto aplikácie. Môžeme kontrolovať verejný obsah na porušenia a odstrániť nevhodný obsah. Nemáme prístup k súkromnému obsahu (ako zoznamy chatov, konverzácie atď.)</string>
     <string name="data_safety">Bezpečnosť údajov</string>
@@ -329,15 +327,7 @@
     <string name="msg_audio_error">Zlyhalo inicializovanie mikrofónu</string>
     <string name="label_record_error">Nahrávanie zvuku zlyhalo</string>
     <string name="prompt_rejected">Váš príspevok obsahuje nevhodný obsah a nemôže byť spracovaný. Snažíme sa o bezpečnú a relevantnú AI pre každého.</string>
-    <string name="prompt_offline">Momentálne ste offline. Skontrolujte prosím svoje pripojenie a skúste to znova.</string>
-    <string name="prompt_key_invalid"><![CDATA[Váš API kľúč je nesprávny. Zmeňte ho v Nastaveniach > Zmeniť kľúč OpenAI. Ak si myslíte, že ide o chybu, skontrolujte, či váš API kľúč nebol obnovený. Ak ste svoj kľúč náhodne zverejnili, mohol byť automaticky zrušený.]]></string>
     <string name="prompt_error_unknown">Počas generovania odpovede došlo k chybe. Môže to byť spôsobené slabým pripojením alebo veľkým dopytom. Skúste to znova neskôr.</string>
-    <string name="prompt_quota_reached">Prekročili ste svoj aktuálny limit. Ak ste využívali bezplatnú skúšobnú verziu, pridajte informácie o platbe. Taktiež si prosím skontrolujte svoje limity používania. Limity môžete zmeniť v nastaveniach účtu.</string>
-    <string name="prompt_model_not_available">Zdá sa, že tento model (%s) nie je momentálne dostupný. Môže to byť kvôli veľkému dopytu alebo tento model je momentálne v obmedzenej beta verzií. Ak používate špecificky upravený model, prosím, uistite sa, že ste zadali správne meno modelu.</string>
-    <string name="prompt_timed_out">Nedá sa pripojiť k serveru. Môže sa to stať, keď je vaša rýchlosť Internetu pomalá alebo príliš veľa používateľov používa tento model súčasne. Skúste prepnúť na iný model.</string>
-    <string name="prompt_max_tokens_error">Príliš veľa tokenov. Je to interná chyba, prosím nahláste ju. Skúste tiež skrátiť vstup. Niekedy to môže pomôcť.</string>
-    <string name="prompt_no_model">V nastaveniach nie je nastavený žiadny platný model. Zmeňte model a skúste to znova.</string>
-    <string name="prompt_show_error">Počas generovania došlo k chybe. Pozrite si podrobnosti chyby nižšie:</string>
     <string name="label_debug">Ladenie</string>
     <string name="label_permission_denied">Povolenie zamietnuté</string>
     <string name="label_use_camera">Použiť kameru</string>

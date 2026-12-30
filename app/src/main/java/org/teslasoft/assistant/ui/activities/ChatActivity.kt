@@ -171,7 +171,6 @@ import org.teslasoft.assistant.conversation.parallel.ParallelChatTitles
 import org.teslasoft.assistant.conversation.responsegroups.*
 import org.teslasoft.assistant.conversation.setup.ExperimentalSetup
 import org.teslasoft.assistant.R
-import org.teslasoft.assistant.conversation.ConversationMode
 import org.teslasoft.assistant.conversation.CompanionSelectionPolicy
 import org.teslasoft.assistant.conversation.NewConversationCoordinator
 import org.teslasoft.assistant.conversation.PendingConversationState
@@ -344,7 +343,6 @@ import org.teslasoft.assistant.ui.chat.ChatExportBuilder
 import org.teslasoft.assistant.ui.drawer.ChatDrawerController
 import org.teslasoft.assistant.ui.fragments.dialogs.EditApiEndpointDialogFragment
 import org.teslasoft.assistant.ui.fragments.dialogs.QuickSettingsBottomSheetDialogFragment
-import org.teslasoft.assistant.ui.fragments.tabs.PlaygroundFragment
 import org.teslasoft.assistant.ui.onboarding.WelcomeActivity
 import org.teslasoft.assistant.ui.permission.CameraPermissionActivity
 import org.teslasoft.assistant.ui.permission.MicrophonePermissionActivity
@@ -422,7 +420,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.asContextElement
 
 class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
-    ImageGenerationJobRegistry.Listener, PlaygroundFragment.PendingCommitHost {
+    ImageGenerationJobRegistry.Listener {
     /** The conversation this screen shows (see [ChatSession]). */
     internal lateinit var session: ChatSession
     private val handsFreeMode: Boolean get() = session.handsFreeMode
@@ -585,10 +583,6 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
     private var actionBar: ConstraintLayout? = null
     private var btnBack: ImageButton? = null
     private var drawerController: ChatDrawerController? = null
-    private var playgroundPanel: View? = null
-    private var conversationMode: ConversationMode
-        get() = this.session.conversationMode
-        set(value) { this.session.conversationMode = value }
     private var pendingConversation: Boolean
         get() = this.session.pendingConversation
         set(value) { this.session.pendingConversation = value }
@@ -898,7 +892,6 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         val apiEndpointObject: ApiEndpointObject,
         val historyResult: ChatPreferences.ChatHistoryResult,
         val pendingConversation: Boolean,
-        val conversationMode: ConversationMode,
         /** The reply that was being received with no screen when the history was read. */
         val replyRunAtRead: org.teslasoft.assistant.conversation.reply.ReplyRun? = null,
         val replyReadStamp: org.teslasoft.assistant.conversation.reply.ReplyRunRegistry.ReadStamp,
@@ -966,7 +959,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             messages.add(user); messages.add(ResponseGroupEdits.install(assistant, group))
             val firstTurn = pendingConversation
             val committed = if (firstTurn) NewConversationCoordinator(this@ChatActivity).commitPendingConversation(
-                PendingConversationState(chatId, chatName, ConversationMode.CHAT), ArrayList(messages)).succeeded
+                PendingConversationState(chatId, chatName), ArrayList(messages)).succeeded
                 else session.saveAttachedTurn(user, manual) == ChatStorageHealth.WriteOutcome.OK
             if (!committed) { messages.clear(); messages.addAll(before); saveSettings(synchronous = true); return false }
             if (pendingConversation) finishPendingCommit()
@@ -2422,7 +2415,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                 live.chatId, live.chatName, live.preferences!!, live.apiEndpointPreferences!!,
                 live.logitBiasPreferences!!, live.apiEndpointObject!!,
                 ChatPreferences.ChatHistoryResult(ChatStorageHealth.ReadState.OK, live.messages),
-                live.pendingConversation, live.conversationMode, null,
+                live.pendingConversation, null,
                 org.teslasoft.assistant.conversation.reply.ReplyRunRegistry.capture(live.chatId),
                 documentActions.loadHeader(live.chatId)))
         }
@@ -2459,7 +2452,6 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
         val coordinator = NewConversationCoordinator(this)
         var preparedPending = intent.getBooleanExtra("pendingConversation", false) ||
             coordinator.isPending(preparedChatId)
-        val preparedMode = coordinator.readMode(preparedChatId)
         // If the process died after the first payload/settings commit but
         // before (or immediately after) the chat-list commit, finish the
         // journal idempotently. Never append or dispatch the turn again.
@@ -2467,7 +2459,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             historyResult.messages.isNotEmpty()
         ) {
             preparedPending = !coordinator.commitPendingConversation(
-                PendingConversationState(preparedChatId, preparedChatName, preparedMode),
+                PendingConversationState(preparedChatId, preparedChatName),
                 historyResult.messages
             ).succeeded
         }
@@ -2517,7 +2509,6 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                 preparedEndpoint,
                 historyResult,
                 preparedPending,
-                preparedMode,
                 replyRunAtRead,
                 replyReadStamp,
                 documentActions.loadHeader(preparedChatId)
@@ -2554,7 +2545,6 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             logitBiasPreferences = prepared.logitBiasPreferences
             apiEndpointObject = prepared.apiEndpointObject
             pendingConversation = prepared.pendingConversation
-            conversationMode = prepared.conversationMode
         }
         ResizeTrace.enabled = preferences?.getKeyboardChatInteractionDebugging() == true
         title = chatName
@@ -3310,7 +3300,12 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             healthBannerDismissed = true
             healthBanner?.visibility = View.GONE
         }
-        initializeConversationModeUi()
+        chat?.visibility = View.VISIBLE
+        keyboardInput?.visibility = View.VISIBLE
+        summarizerOperationChip?.visibility = View.GONE
+        visionActions?.visibility = View.GONE
+        updateHealthBanner(allowAudioCue = false)
+        refreshIncludeStrip()
 
         val radius = resources.getDimension(R.dimen.chat_action_menu_blur_radius)
         val decorView = window.decorView
@@ -5124,7 +5119,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
      * sends the summary as its own system message plus every message after
      * the fold-in bookmark, so a failing summarizer only ever makes requests
      * temporarily larger — never blocks or drops content. Scope is regular
-     * chat requests only (decision 12): the Playground, image generation,
+     * chat requests only (decision 12). Image generation
      * and the function-calling / fine-tuned-model paths keep full history.
      */
 
@@ -6315,7 +6310,7 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                     // The sheet saved the selection and reconciled lorebooks. The first
                     // request reads the companion from this chat's preferences. Keep the
                     // existing composer, focus and window when there are no rows to rebind.
-                    if (pendingConversation && conversationMode == ConversationMode.CHAT &&
+                    if (pendingConversation &&
                         messages.isEmpty() && !chatStorageUnavailable && !deletingChat
                     ) {
                         refreshCompanionAvatar()
@@ -6527,40 +6522,6 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
 
     private fun loadModel() { this.session.loadModel() }
 
-    private fun initializeConversationModeUi() {
-        playgroundPanel = findViewById(R.id.playground_panel)
-
-        val tag = "embedded-playground-$chatId"
-        if (supportFragmentManager.findFragmentByTag(tag) == null) {
-            supportFragmentManager.beginTransaction()
-                .add(
-                    R.id.playground_panel,
-                    PlaygroundFragment.embedded(chatId, pendingConversation),
-                    tag
-                )
-                .commitNow()
-        }
-        renderConversationMode()
-    }
-
-    private fun renderConversationMode() {
-        val playground = conversationMode == ConversationMode.PLAYGROUND
-        playgroundPanel?.visibility = if (playground) View.VISIBLE else View.GONE
-        chat?.visibility = if (playground) View.GONE else View.VISIBLE
-        keyboardInput?.visibility = if (playground) View.GONE else View.VISIBLE
-        summarizerOperationChip?.visibility = View.GONE
-        visionActions?.visibility = View.GONE
-        includeStrip?.visibility = if (playground) View.GONE
-            else if (pendingIncludes.isEmpty()) View.GONE else View.VISIBLE
-        memoryAttachments.setChatMode(!playground)
-        if (playground) {
-            healthBanner?.visibility = View.GONE
-        } else {
-            updateHealthBanner(allowAudioCue = false)
-            refreshIncludeStrip()
-        }
-    }
-
     private fun finishPendingCommit() { this.session.finishPendingCommit() }
 
     internal fun showPendingCommitFailure(onDismiss: () -> Unit = {}) {
@@ -6571,28 +6532,6 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
             .setPositiveButton(R.string.btn_ok) { _, _ -> onDismiss() }
             .setOnCancelListener { onDismiss() }
             .show().also { trackHeldDialog(it) }
-    }
-
-    override fun commitPendingPlaygroundTurn(input: String): Boolean {
-        if (!pendingConversation) return true
-        val first = hashMapOf<String, Any>(
-            "message" to input,
-            "isBot" to false,
-            ChatAdapter.KEY_MESSAGE_TIME to System.currentTimeMillis().toString()
-        )
-        stampUserIdentity(first)
-        val payload = arrayListOf(first)
-        val result = NewConversationCoordinator(this).commitPendingConversation(
-            PendingConversationState(chatId, chatName, ConversationMode.PLAYGROUND),
-            payload
-        )
-        if (!result.succeeded) {
-            showPendingCommitFailure()
-            return false
-        }
-        conversationMode = ConversationMode.PLAYGROUND
-        finishPendingCommit()
-        return true
     }
 
     /** SYSTEM INITIALIZATION END **/

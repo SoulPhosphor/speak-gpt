@@ -40,7 +40,7 @@ import org.teslasoft.assistant.util.Hash
 import java.lang.Exception
 import java.lang.reflect.Type
 import androidx.core.content.edit
-import org.teslasoft.assistant.conversation.ConversationMode
+import org.teslasoft.assistant.conversation.PendingConversationState
 import org.teslasoft.assistant.conversation.PendingConversationCommitResult
 
 class ChatPreferences private constructor() {
@@ -399,7 +399,7 @@ class ChatPreferences private constructor() {
             val matches = result.chats.filter { storedChatId(it) == chatId }
             if (matches.isEmpty()) {
                 val settings = SecurePrefs.get(context, "settings.$chatId")
-                if (!settings.getBoolean(ConversationMode.PENDING_KEY, false)) return@synchronized null
+                if (!settings.getBoolean(PendingConversationState.PENDING_KEY, false)) return@synchronized null
                 val key = LocalDocuments.draftKey(chatId)
                 val existing = settings.getString(key, null)
                 if (existing != null) return@synchronized existing.takeIf { value ->
@@ -937,7 +937,7 @@ class ChatPreferences private constructor() {
     /**
      * Phase 5's one first-user-action transaction. The provisional history and
      * per-chat settings already exist, but the conversation is not discoverable
-     * until this method synchronously commits the first payload, durable mode,
+     * until this method synchronously commits the first payload, pending flag,
      * and chat-list row. The journal makes retries/process-death recovery
      * idempotent; a row with the same stable UUID is never appended twice.
      */
@@ -945,7 +945,6 @@ class ChatPreferences private constructor() {
         context: Context,
         chatId: String,
         chatName: String,
-        mode: ConversationMode,
         messages: ArrayList<HashMap<String, Any>>,
         documentOwnerToSave: String? = null
     ): PendingConversationCommitResult {
@@ -984,7 +983,7 @@ class ChatPreferences private constructor() {
                 // The pending history is already initialized. Never overwrite it
                 // with an empty array or create an empty first-turn journal.
                 if (draftOwner != documentOwnerToSave || messages.isNotEmpty() ||
-                    !settings.getBoolean(ConversationMode.PENDING_KEY, false) ||
+                    !settings.getBoolean(PendingConversationState.PENDING_KEY, false) ||
                     !HistoryStorage.emptyPending(context, chatId) ||
                     SecurePrefs.get(context, "pending_conversation_journal").contains(chatId)
                 ) return PendingConversationCommitResult.CommitFailed
@@ -996,8 +995,6 @@ class ChatPreferences private constructor() {
                     "name" to title, "id" to chatId, "timestamp" to now, "created_at" to now,
                     CHAT_CONTENT_MODIFIED_AT_KEY to now, "pinned" to "false",
                     "search_title_revision" to ChatSearchIndexManager.newRevision(),
-                    ConversationMode.MODE_KEY to mode.storedValue,
-                    ConversationMode.MODE_VERSION_KEY to ConversationMode.SCHEMA_VERSION.toString(),
                     LocalDocuments.OWNER to documentOwnerToSave
                 )
                 val published = if (ChatStorageAuthority.legacy(context))
@@ -1005,8 +1002,8 @@ class ChatPreferences private constructor() {
                 else HistoryStorage.publish(context, row, listResult.chats.size)
                 if (!published)
                     return PendingConversationCommitResult.CommitFailed
-                settings.edit().putBoolean(ConversationMode.PENDING_KEY, false)
-                    .remove(ConversationMode.PENDING_NAME_KEY).remove(draftKey).commit()
+                settings.edit().putBoolean(PendingConversationState.PENDING_KEY, false)
+                    .remove(PendingConversationState.PENDING_NAME_KEY).remove(draftKey).commit()
                 ChatListIndex.chatCreated(context, chatId)
                 org.teslasoft.assistant.conversation.index.ConversationIndexHooks.chatSaved(context, chatId)
                 return PendingConversationCommitResult.Ok
@@ -1023,7 +1020,7 @@ class ChatPreferences private constructor() {
 
             val journal = SecurePrefs.get(context, "pending_conversation_journal")
             val journalPayload = Gson().toJson(
-                mapOf("id" to chatId, "name" to committedName, "mode" to mode.storedValue)
+                mapOf("id" to chatId, "name" to committedName)
             )
             if (!journal.edit().putString(chatId, journalPayload).commit()) {
                 return PendingConversationCommitResult.CommitFailed
@@ -1050,10 +1047,8 @@ class ChatPreferences private constructor() {
             if (!historyCommitted) return PendingConversationCommitResult.CommitFailed
 
             val settingsCommitted = settings.edit()
-                .putString(ConversationMode.MODE_KEY, mode.storedValue)
-                .putInt(ConversationMode.MODE_VERSION_KEY, ConversationMode.SCHEMA_VERSION)
-                .putBoolean(ConversationMode.PENDING_KEY, false)
-                .remove(ConversationMode.PENDING_NAME_KEY)
+                .putBoolean(PendingConversationState.PENDING_KEY, false)
+                .remove(PendingConversationState.PENDING_NAME_KEY)
                 .commit()
             if (!settingsCommitted) return PendingConversationCommitResult.CommitFailed
 
@@ -1065,9 +1060,7 @@ class ChatPreferences private constructor() {
                 "created_at" to createdAt,
                 CHAT_CONTENT_MODIFIED_AT_KEY to createdAt,
                 "pinned" to "false",
-                "search_title_revision" to ChatSearchIndexManager.newRevision(),
-                ConversationMode.MODE_KEY to mode.storedValue,
-                ConversationMode.MODE_VERSION_KEY to ConversationMode.SCHEMA_VERSION.toString()
+                "search_title_revision" to ChatSearchIndexManager.newRevision()
             )
             if (draftOwner != null) row[LocalDocuments.OWNER] = draftOwner
             val listCommitted = if (legacy)
@@ -1076,7 +1069,7 @@ class ChatPreferences private constructor() {
             if (!listCommitted) {
                 // Keep the payload/settings for a safe retry, but make the
                 // provisional state explicit again because no visible row exists.
-                settings.edit().putBoolean(ConversationMode.PENDING_KEY, true).commit()
+                settings.edit().putBoolean(PendingConversationState.PENDING_KEY, true).commit()
                 return PendingConversationCommitResult.CommitFailed
             }
 

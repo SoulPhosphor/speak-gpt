@@ -8,7 +8,6 @@ import org.junit.Test
 
 class FirstTurnEntryPointContractTest {
     private val chat = source("ui/activities/ChatActivity.kt")
-    private val playground = source("ui/fragments/tabs/PlaygroundFragment.kt")
 
     @Test
     fun typedAndImagineCommitBeforeUiClearOrDispatch() {
@@ -31,18 +30,6 @@ class FirstTurnEntryPointContractTest {
         assertTrue(voice.contains("prepareTypedTurn(recognizedText)"))
         assertTrue(voice.indexOf("messageInput?.setText(recognizedText)") <
             voice.indexOf("prepareTypedTurn(recognizedText)"))
-    }
-
-    @Test
-    fun playgroundRunCommitsBeforeBusyUiAndRequest() {
-        val runClick = playground.substringAfter("btnRun?.setOnClickListener")
-            .substringBefore("btnReport?.setOnClickListener")
-        assertOrdered(
-            runClick,
-            "commitPendingPlaygroundTurn(input)",
-            "runLoader?.visibility = View.VISIBLE",
-            "runAIRequest()"
-        )
     }
 
     private fun assertOrdered(text: String, vararg markers: String) {

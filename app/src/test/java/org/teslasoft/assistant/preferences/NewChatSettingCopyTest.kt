@@ -102,7 +102,7 @@ class NewChatSettingCopyTest {
         val createBody = source.substringAfter("fun createPendingConversation(")
             .substringBefore("fun commitPendingConversation(")
         val initialize = createBody.indexOf("initializeSettings(chatId, request)")
-        val pendingMarker = createBody.indexOf("ConversationMode.PENDING_KEY")
+        val pendingMarker = createBody.indexOf("PendingConversationState.PENDING_KEY")
         val open = createBody.indexOf("return PendingConversationState")
 
         val initializeBody = source.substringAfter("private fun initializeSettings(")
