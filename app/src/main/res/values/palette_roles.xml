@@ -71,7 +71,6 @@
         <item name="appDropdownBorderColor">?attr/colorOutlineVariant</item>
         <item name="appDropdownDisabledBorderColor">?attr/colorOutlineVariant</item>
         <item name="android:statusBarColor">?attr/appSurfaceLevel4OverlayColor</item>
-        <item name="appSurfaceLevel1OverlayColor">?attr/appSurfaceLevel4OverlayColor</item>
         <item name="appSurfaceLevel5OverlayColor">?attr/appSurfaceLevel4OverlayColor</item>
     </style>
     <style name="Palette.Vivid" parent="Palette">

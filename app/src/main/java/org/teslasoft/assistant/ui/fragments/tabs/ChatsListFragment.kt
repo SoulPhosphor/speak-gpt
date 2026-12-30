@@ -64,7 +64,6 @@ import org.teslasoft.assistant.ui.activities.ChatActivity
 import org.teslasoft.assistant.ui.activities.SettingsActivity
 import org.teslasoft.assistant.ui.adapters.ChatListAdapter
 import org.teslasoft.assistant.ui.fragments.dialogs.AddChatDialogFragment
-import org.teslasoft.assistant.conversation.ConversationMode
 import org.teslasoft.assistant.conversation.NewConversationCoordinator
 import org.teslasoft.assistant.conversation.PendingConversationState
 import org.teslasoft.assistant.ui.util.ChatDeletePrompt
@@ -141,7 +140,7 @@ class ChatsListFragment : Fragment(), ChatListAdapter.OnInteractionListener {
                 launchPending = history.isEmpty()
                 val committed = imported && (history.isEmpty() ||
                     NewConversationCoordinator(context).commitPendingConversation(
-                        PendingConversationState(id, name, ConversationMode.CHAT),
+                        PendingConversationState(id, name),
                         history
                     ).succeeded)
                 if (!committed) {

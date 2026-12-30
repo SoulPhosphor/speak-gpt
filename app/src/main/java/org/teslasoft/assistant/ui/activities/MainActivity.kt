@@ -37,7 +37,7 @@ import org.teslasoft.assistant.ui.onboarding.WelcomeActivity
 /**
  * Exported launcher and startup gate only.
  *
- * The retired Chats/Playground tab surface must never be inflated here. Once
+ * The retired tab surface must never be inflated here. Once
  * onboarding, storage and provider migration are settled, the task is replaced
  * by one provisional Chat-mode conversation owned by [ChatActivity].
  */

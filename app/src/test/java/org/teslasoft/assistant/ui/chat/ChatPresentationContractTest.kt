@@ -46,9 +46,6 @@ class ChatPresentationContractTest {
         val preferences = source(
             "src/main/java/org/teslasoft/assistant/preferences/Preferences.kt"
         )
-        val reportSheet = source(
-            "src/main/java/org/teslasoft/assistant/ui/fragments/dialogs/ReportAIContentBottomSheet.kt"
-        )
 
         assertFalse(adapter.contains("TYPE_CLASSIC"))
         assertFalse(adapter.contains("view_message"))
@@ -57,7 +54,9 @@ class ChatPresentationContractTest {
         assertFalse(adapter.contains("ReportAIContentBottomSheet"))
         assertFalse(preferences.contains("fun getLayout()"))
         assertFalse(preferences.contains("fun setLayout("))
-        assertFalse(reportSheet.contains("reportFromChat"))
+        assertFalse(listOf("", "app/", "../").any { prefix ->
+            File(prefix + "src/main/java/org/teslasoft/assistant/ui/fragments/dialogs/ReportAIContentBottomSheet.kt").exists()
+        })
         assertFalse(
             listOf(
                 File("src/main/res/layout/view_message.xml"),

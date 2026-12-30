@@ -7,9 +7,13 @@ package org.teslasoft.assistant.conversation
 
 data class PendingConversationState(
     val id: String,
-    val name: String,
-    val mode: ConversationMode = ConversationMode.CHAT
-)
+    val name: String
+) {
+    companion object {
+        const val PENDING_KEY = "conversation_pending"
+        const val PENDING_NAME_KEY = "conversation_pending_name"
+    }
+}
 
 sealed class PendingConversationCommitResult {
     data object Ok : PendingConversationCommitResult()

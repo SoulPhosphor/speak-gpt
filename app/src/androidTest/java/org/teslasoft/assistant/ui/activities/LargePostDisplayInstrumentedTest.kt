@@ -30,7 +30,6 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import org.teslasoft.assistant.conversation.ConversationMode
 import org.teslasoft.assistant.preferences.chatnavigation.ChatNavigationRepository
 import org.teslasoft.assistant.preferences.chatnavigation.ChatNavigationResult
 import android.os.SystemClock
@@ -722,7 +721,7 @@ class LargePostDisplayInstrumentedTest {
         for (chat in listOf(from, to)) {
             val rows = storage.getChatByIdResult(app, chat.id, DamagedChatOperation.OPENING_A_CHAT)
             assertEquals(ChatStorageHealth.ReadState.OK, rows.state)
-            check(storage.commitPendingConversation(app, chat.id, title(chat), ConversationMode.CHAT, rows.messages).succeeded)
+            check(storage.commitPendingConversation(app, chat.id, title(chat), rows.messages).succeeded)
             listed += chat.id
         }
         assertEquals(ChatStorageHealth.ReadState.OK, storage.getChatListResult(app, includeFirstMessage = true).state)

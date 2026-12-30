@@ -80,7 +80,6 @@
         <item name="appRippleColor">@color/ripple</item>
         <item name="appButtonBackgroundColor">@color/button</item>
         <item name="appSelectedBackgroundColor">@color/accent_900</item>
-        <item name="appSurfaceLevel1OverlayColor">@color/surface_level1_overlay</item>
         <item name="appSurfaceLevel4OverlayColor">@color/surface_level4_overlay</item>
         <item name="appSurfaceLevel5OverlayColor">@color/surface_level5_overlay</item>
         <item name="appTipBackgroundColor">@color/tip</item>
@@ -2604,14 +2603,6 @@
         <item name="android:background">@color/transparent</item>
     </style>
 
-    <!-- Phase 5 shared blank-conversation selector. Palette comes from
-         Material roles in ConversationModeSelector; geometry is centralized. -->
-    <style name="Widget.App.ConversationModeSelector" parent="">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">@dimen/conversation_mode_selector_height</item>
-        <item name="android:layout_gravity">center_horizontal</item>
-    </style>
-
     <!-- Chat composer surface: the editor and control row use the same
          theme-resolved surface as the incoming AI bubble. -->
     <style name="Widget.App.Chat.ComposerSurface" parent="">
@@ -3695,7 +3686,6 @@
         <item name="appRippleColor">@color/ripple</item>
         <item name="appButtonBackgroundColor">@color/button</item>
         <item name="appSelectedBackgroundColor">@color/accent_900</item>
-        <item name="appSurfaceLevel1OverlayColor">@color/surface_level1_overlay</item>
         <item name="appSurfaceLevel4OverlayColor">@color/surface_level4_overlay</item>
         <item name="appSurfaceLevel5OverlayColor">@color/surface_level5_overlay</item>
         <item name="appTipBackgroundColor">@color/tip</item>
@@ -4098,7 +4088,6 @@
         <item name="appRippleColor">@color/ripple</item>
         <item name="appButtonBackgroundColor">@color/button</item>
         <item name="appSelectedBackgroundColor">@color/accent_900</item>
-        <item name="appSurfaceLevel1OverlayColor">@color/surface_level1_overlay</item>
         <item name="appSurfaceLevel4OverlayColor">@color/surface_level4_overlay</item>
         <item name="appSurfaceLevel5OverlayColor">@color/surface_level5_overlay</item>
         <item name="appTipBackgroundColor">@color/tip</item>
@@ -4860,9 +4849,7 @@
         <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
-    <!-- One-choice words in a pill; the chosen word sits on a highlight
-         capsule that slides to the next choice (owner request, Nov 14 2026,
-         in the look of the blank chat's Chat / Playground selector). -->
+    <!-- The selected option uses a sliding highlight. -->
     <style name="Widget.App.SegmentedPill" parent="">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">@dimen/segmented_pill_height</item>

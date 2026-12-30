@@ -96,7 +96,7 @@ class NewConversationCoordinator(private val context: Context) {
                 .chats.any { ChatPreferences.storedChatId(it) == id }
             val history = ChatPreferences.getChatPreferences().getChatByIdResult(app, id, DamagedChatOperation.NEW_CHAT)
             if (!saved && ChatStorageHealth.isAuthoritative(history.state)) {
-                if (resumeBlank(id, history)) return PendingConversationState(id, name, readMode(id))
+                if (resumeBlank(id, history)) return PendingConversationState(id, name)
                 if (history.messages.isNotEmpty()) {
                     // The retained blank session ended up holding real turns (its
                     // first commit never ran, or failed). Releasing the pointer here
@@ -104,7 +104,7 @@ class NewConversationCoordinator(private val context: Context) {
                     // and no way back to it. Finish its commit instead, then open a
                     // genuinely new blank chat.
                     commitPendingConversation(
-                        PendingConversationState(id, name, readMode(id)),
+                        PendingConversationState(id, name),
                         history.messages
                     )
                 }
@@ -114,7 +114,7 @@ class NewConversationCoordinator(private val context: Context) {
         pendingConversationIds().firstOrNull { hasDraft(it) }?.let { draft ->
             val history = ChatPreferences.getChatPreferences().getChatByIdResult(app, draft, DamagedChatOperation.NEW_CHAT)
             if (resumeBlank(draft, history))
-                return PendingConversationState(draft, retainedName(draft), readMode(draft))
+                return PendingConversationState(draft, retainedName(draft))
         }
         session.edit().clear().commit()
         return createDefaultPendingConversation().also { pending ->
@@ -142,20 +142,18 @@ class NewConversationCoordinator(private val context: Context) {
             val chatId = allocateUniqueId()
             initializeSettings(chatId, request)
             val initialized = SecurePrefs.get(app, "settings.$chatId").edit()
-                .putString(ConversationMode.MODE_KEY, ConversationMode.CHAT.storedValue)
-                .putInt(ConversationMode.MODE_VERSION_KEY, ConversationMode.SCHEMA_VERSION)
-                .putBoolean(ConversationMode.PENDING_KEY, true)
+                .putBoolean(PendingConversationState.PENDING_KEY, true)
                 // Stored with the chat, not only in the launching Intent, so a
                 // recovery pass can still finish this conversation's first commit
                 // under its real title after the screen and its Intent are gone.
-                .putString(ConversationMode.PENDING_NAME_KEY, request.name)
+                .putString(PendingConversationState.PENDING_NAME_KEY, request.name)
                 .commit()
             check(initialized) { "Unable to initialize pending conversation settings" }
             indexPendingConversation(chatId, request.name)
             check(
                 HistoryStorage.initialize(app, chatId)
             ) { "Unable to initialize pending conversation history" }
-            return PendingConversationState(chatId, request.name, ConversationMode.CHAT)
+            return PendingConversationState(chatId, request.name)
         }
     }
 
@@ -168,7 +166,6 @@ class NewConversationCoordinator(private val context: Context) {
             app,
             state.id,
             state.name,
-            state.mode,
             messages,
             documentOwnerToSave
         )
@@ -179,23 +176,12 @@ class NewConversationCoordinator(private val context: Context) {
         return result
     }
 
-    fun setPendingMode(chatId: String, mode: ConversationMode): Boolean =
-        SecurePrefs.get(app, "settings.$chatId").edit()
-            .putString(ConversationMode.MODE_KEY, mode.storedValue)
-            .putInt(ConversationMode.MODE_VERSION_KEY, ConversationMode.SCHEMA_VERSION)
-            .commit()
-
-    fun readMode(chatId: String): ConversationMode = ConversationMode.fromStored(
-        SecurePrefs.get(app, "settings.$chatId")
-            .getString(ConversationMode.MODE_KEY, ConversationMode.CHAT.storedValue)
-    )
-
     private fun hasDraft(chatId: String) = SecurePrefs.get(app, "settings.$chatId")
         .contains(LocalDocuments.draftKey(chatId))
 
     fun isPending(chatId: String): Boolean =
         SecurePrefs.get(app, "settings.$chatId")
-            .getBoolean(ConversationMode.PENDING_KEY, false)
+            .getBoolean(PendingConversationState.PENDING_KEY, false)
 
     fun hasCommitJournal(chatId: String): Boolean =
         SecurePrefs.get(app, "pending_conversation_journal").contains(chatId)
@@ -329,7 +315,7 @@ class NewConversationCoordinator(private val context: Context) {
                 return@forEach
             }
             commitPendingConversation(
-                PendingConversationState(entry.id, entry.name, ConversationMode.fromStored(entry.mode)),
+                PendingConversationState(entry.id, entry.name),
                 history.messages
             )
         }
@@ -360,7 +346,7 @@ class NewConversationCoordinator(private val context: Context) {
             }
             val name = retainedName(chatId).ifBlank { nextPlaceholderName() }
             commitPendingConversation(
-                PendingConversationState(chatId, name, readMode(chatId)),
+                PendingConversationState(chatId, name),
                 history.messages
             )
         }
@@ -402,7 +388,7 @@ class NewConversationCoordinator(private val context: Context) {
         }
         if (indexed.isNotBlank()) return indexed
         return SecurePrefs.get(app, "$SETTINGS_PREFIX$chatId")
-            .getString(ConversationMode.PENDING_NAME_KEY, "").orEmpty()
+            .getString(PendingConversationState.PENDING_NAME_KEY, "").orEmpty()
     }
 
     /**
@@ -419,7 +405,7 @@ class NewConversationCoordinator(private val context: Context) {
             .filter { it.isNotBlank() && isPending(it) }
             .forEach { chatId ->
                 val name = SecurePrefs.get(app, "$SETTINGS_PREFIX$chatId")
-                    .getString(ConversationMode.PENDING_NAME_KEY, "").orEmpty()
+                    .getString(PendingConversationState.PENDING_NAME_KEY, "").orEmpty()
                 indexPendingConversation(chatId, name)
             }
         try { index.edit().putBoolean(INDEX_BACKFILLED_KEY, true).commit() } catch (_: Exception) { }
@@ -461,7 +447,7 @@ class NewConversationCoordinator(private val context: Context) {
         if (stored.messages.isNotEmpty()) {
             val name = chatName.ifBlank { retainedName(chatId) }.ifBlank { nextPlaceholderName() }
             commitPendingConversation(
-                PendingConversationState(chatId, name, readMode(chatId)),
+                PendingConversationState(chatId, name),
                 stored.messages
             )
             return false
@@ -491,8 +477,7 @@ class NewConversationCoordinator(private val context: Context) {
 
     private data class PendingJournalEntry(
         val id: String = "",
-        val name: String = "",
-        val mode: String = ConversationMode.CHAT.storedValue
+        val name: String = ""
     )
 
     /**
@@ -505,9 +490,7 @@ class NewConversationCoordinator(private val context: Context) {
         val json = JsonParser.parseString(raw).asJsonObject
         PendingJournalEntry(
             id = json.get("id")?.takeUnless { it.isJsonNull }?.asString.orEmpty(),
-            name = json.get("name")?.takeUnless { it.isJsonNull }?.asString.orEmpty(),
-            mode = json.get("mode")?.takeUnless { it.isJsonNull }?.asString
-                ?: ConversationMode.CHAT.storedValue
+            name = json.get("name")?.takeUnless { it.isJsonNull }?.asString.orEmpty()
         )
     }.getOrNull()
 

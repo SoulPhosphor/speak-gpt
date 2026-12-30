@@ -12,7 +12,7 @@ class NewConversationCoordinatorTest {
     @Test
     fun coordinatorOwnsStableProvisionalUuidAndDoesNotSaveAListRow() {
         assertTrue(source.contains("UUID.randomUUID().toString()"))
-        assertTrue(source.contains("ConversationMode.PENDING_KEY, true"))
+        assertTrue(source.contains("PendingConversationState.PENDING_KEY, true"))
         assertTrue(source.contains("HistoryStorage.initialize(app, chatId)"))
         val initialize = source("preferences/chatstore/HistoryStorage.kt")
             .substringAfter("fun initialize(").substringBefore("fun resumeBlank(")
@@ -32,7 +32,7 @@ class NewConversationCoordinatorTest {
     @Test
     fun launcherSessionCanBeRestoredWithoutCreatingAnotherBlankConversation() {
         assertTrue(source.contains("fun createOrRestoreStartupPendingConversation()"))
-        assertTrue(source.contains("return PendingConversationState(id, name, readMode(id))"))
+        assertTrue(source.contains("return PendingConversationState(id, name)"))
         assertTrue(source.contains("clearStartupSession(state.id)"))
         assertTrue(source.contains("clearStartupSession(chatId)"))
     }
