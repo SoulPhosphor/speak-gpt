@@ -18,6 +18,7 @@ package org.teslasoft.assistant.preferences.backup.portable
 
 import android.content.Context
 import org.json.JSONArray
+import org.teslasoft.assistant.preferences.models.ModelIdentity
 import org.json.JSONObject
 import org.teslasoft.assistant.preferences.ModelPickerScope
 import org.teslasoft.assistant.preferences.RecentModelsPreferences
@@ -37,25 +38,27 @@ object RecentModelsBackup {
         val limit: Int,
         val models: List<FavoriteModelObject>,
         val providers: List<Triple<String, String, List<String>>>,
-        val names: Map<String, String>
+        val names: Map<String, String>,
+        val additionOrder: List<ModelIdentity> = emptyList()
     )
 
     private const val MAX_LIMIT = 99
 
     fun capture(context: Context, scope: ModelPickerScope = ModelPickerScope.CHAT): Snapshot {
-        val recents = RecentModelsPreferences(context, scope)
+        val recents = RecentModelsPreferences(context, scope).history()
         val providerStore = RecentOnlyProvidersStore.get(context, scope)
-        return Snapshot(recents.limit(), recents.models(), providerStore.exportRecents(), providerStore.exportNames())
+        return Snapshot(recents.limit, recents.models, providerStore.exportRecents(), providerStore.exportNames(), recents.additionOrder)
     }
 
     fun apply(context: Context, snapshot: Snapshot, scope: ModelPickerScope = ModelPickerScope.CHAT) {
-        RecentModelsPreferences(context, scope).replaceAll(snapshot.limit, snapshot.models)
+        RecentModelsPreferences(context, scope).replaceAll(snapshot.limit, snapshot.models, snapshot.additionOrder)
         RecentOnlyProvidersStore.get(context, scope).replaceAll(snapshot.providers, snapshot.names)
     }
 
     /** Only entries whose API profile is part of the same data. */
     fun forEndpoints(snapshot: Snapshot, endpointIds: Set<String>): Snapshot = snapshot.copy(
         models = snapshot.models.filter { it.endpointId in endpointIds },
+        additionOrder = snapshot.additionOrder.filter { it.endpointId in endpointIds },
         providers = snapshot.providers.filter { it.first in endpointIds }
     )
 
@@ -76,13 +79,23 @@ object RecentModelsBackup {
             current.limit,
             models,
             byModel.map { (id, slugs) -> Triple(id.first, id.second, slugs) },
-            incoming.names + current.names
+            incoming.names + current.names,
+            (current.additionOrder + incoming.additionOrder).distinct().filter { id ->
+                models.any { it.endpointId == id.endpointId && it.modelId == id.modelId }
+            }
         )
     }
 
     fun encode(snapshot: Snapshot): JSONObject = JSONObject()
         .put("limit", snapshot.limit)
         .put("models", JSONArray().apply { snapshot.models.forEach { put(encodeModel(it)) } })
+        .apply {
+            val positions = snapshot.models.mapIndexed { index, model ->
+                ModelIdentity(model.endpointId, model.modelId) to index
+            }.toMap()
+            val order = snapshot.additionOrder.mapNotNull { positions[it] }
+            if (order.isNotEmpty()) put("additionOrder", JSONArray(order))
+        }
         .put("providers", JSONArray().apply {
             snapshot.providers.forEach { (endpointId, modelId, slugs) ->
                 put(JSONObject().put("endpointId", endpointId).put("modelId", modelId).put("slugs", JSONArray(slugs)))
@@ -92,7 +105,7 @@ object RecentModelsBackup {
 
     /** Null when the section is malformed. */
     fun parse(json: JSONObject): Snapshot? = try {
-        require(json.keys().asSequence().toSet() == setOf("limit", "models", "providers", "names"))
+        require(json.keys().asSequence().toSet() - "additionOrder" == setOf("limit", "models", "providers", "names"))
         val limit = json.getInt("limit").also { require(it in 0..MAX_LIMIT) }
         val modelsJson = json.getJSONArray("models")
         val models = (0 until modelsJson.length()).map { decodeModel(modelsJson.getJSONObject(it)) }
@@ -109,7 +122,15 @@ object RecentModelsBackup {
         }
         val namesJson = json.getJSONObject("names")
         val names = namesJson.keys().asSequence().associateWith { namesJson.getString(it).also(::requireText) }
-        Snapshot(limit, models, providers, names)
+        val order = if (json.has("additionOrder")) {
+            val indices = json.getJSONArray("additionOrder")
+            require(indices.length() <= models.size)
+            List(indices.length()) { index ->
+                val model = models[indices.get(index) as Int]
+                ModelIdentity(model.endpointId, model.modelId)
+            }.also { require(it.distinct().size == it.size) }
+        } else emptyList()
+        Snapshot(limit, models, providers, names, order)
     } catch (_: Exception) {
         null
     }

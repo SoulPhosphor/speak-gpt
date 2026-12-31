@@ -35,6 +35,19 @@ class ModelEndpointPortableCodecTest {
     }
 
     @Test
+    fun endpointPresetsAndAdditionTimeRoundTripWithoutAModel() {
+        val original = fixture()
+        val data = original.copy(
+            endpoints = original.endpoints.map {
+                it.copy(model = "", contextWindowModelId = "", streamingDefault = false)
+            },
+            favorites = original.favorites.map { it + ("addedAt" to "123456789") }
+        )
+        val result = ModelEndpointPortableCodec.parse(ModelEndpointPortableCodec.encode(data))
+        assertEquals(data, (result as ModelEndpointPortableCodec.Result.Ok).data)
+    }
+
+    @Test
     fun parserRejectsAnInjectedCredentialField() {
         val root = JSONObject(ModelEndpointPortableCodec.encode(fixture()))
         root.getJSONArray("endpoints").getJSONObject(0).put("api_key", "secret-value")

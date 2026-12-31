@@ -20,7 +20,7 @@
 
     <!-- One pill: the search scope dropdown, a divider, then the search
          field (Widget.App.SearchPill.*), shortened to leave room for the
-         manual-entry pencil toggle at the trailing end. -->
+         manual entry pencil at the trailing end. -->
     <LinearLayout
         android:id="@+id/model_browser_search_row"
         style="@style/Widget.App.ModelPicker.SearchRow">
@@ -87,37 +87,39 @@
             android:text="@string/model_browser_manual_enter" />
     </LinearLayout>
 
-    <org.teslasoft.assistant.ui.widgets.SegmentedPill
-        android:id="@+id/model_browser_filters"
-        style="@style/Widget.App.ModelPicker.FilterPill">
-
-        <TextView
-            android:id="@+id/model_browser_all"
-            style="@style/Widget.App.ModelPicker.FilterOption"
-            android:text="@string/cat_all" />
-
-        <TextView
-            android:id="@+id/model_browser_new"
-            style="@style/Widget.App.ModelPicker.FilterOption"
-            android:text="@string/model_browser_new" />
-
-        <TextView
-            android:id="@+id/model_browser_free"
-            style="@style/Widget.App.ModelPicker.FilterOption"
-            android:text="@string/model_browser_free" />
-    </org.teslasoft.assistant.ui.widgets.SegmentedPill>
-
     <LinearLayout
         android:id="@+id/model_browser_sort_row"
-        style="@style/Widget.App.ModelPicker.ControlRow">
+        style="@style/Widget.App.ModelPicker.FilterRow">
 
-        <TextView
-            style="@style/Widget.App.Dropdown.CanonicalLabel"
-            android:labelFor="@id/model_browser_sort"
-            android:text="@string/image_gallery_sort" />
+        <org.teslasoft.assistant.ui.widgets.SegmentedPill
+            android:id="@+id/model_browser_filters"
+            style="@style/Widget.App.ModelPicker.FilterPill">
 
-        <TextView
+            <TextView
+                android:id="@+id/model_browser_all"
+                style="@style/Widget.App.ModelPicker.FilterOption"
+                android:text="@string/cat_all" />
+
+            <TextView
+                android:id="@+id/model_browser_new"
+                style="@style/Widget.App.ModelPicker.FilterOption"
+                android:text="@string/model_browser_new" />
+
+            <TextView
+                android:id="@+id/model_browser_free"
+                style="@style/Widget.App.ModelPicker.FilterOption"
+                android:text="@string/model_browser_free" />
+        </org.teslasoft.assistant.ui.widgets.SegmentedPill>
+
+        <ImageButton
             android:id="@+id/model_browser_sort"
-            style="@style/Widget.App.Dropdown.CanonicalValue.Trailing.Fill" />
+            style="@style/Widget.App.ModelPicker.Sort" />
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/model_browser_sort_pending"
+        style="@style/Widget.App.ModelPicker.EmptyText"
+        android:visibility="gone"
+        android:accessibilityLiveRegion="polite"
+        android:text="@string/model_browser_sort_pending" />
 </LinearLayout>

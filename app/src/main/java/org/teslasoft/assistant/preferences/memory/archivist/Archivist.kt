@@ -900,9 +900,7 @@ object Archivist {
         val earlierBudget = EarlierBudget(
             prefs.getMemoryScannerEarlierAverageTokens(), prefs.getMemoryScannerEarlierMaximumTokens()
         )
-        val verifiedContextTokens = endpoint.contextWindowTokens?.takeIf {
-            endpoint.contextWindowModelId == model
-        }
+        val verifiedContextTokens = endpoint.contextWindowTokens
         // Each analysis type sends its OWN editable prompt (Step 1.7).
         val basePrompt = if (lorebookMode)
             prefs.getArchivistLorebookPrompt().ifBlank { ArchivistPrompt.LOREBOOK_SYSTEM }

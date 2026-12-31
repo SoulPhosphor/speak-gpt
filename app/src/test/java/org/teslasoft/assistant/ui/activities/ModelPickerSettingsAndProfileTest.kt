@@ -37,17 +37,23 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 import org.teslasoft.assistant.R
+import org.teslasoft.assistant.ui.fragments.dialogs.AdvancedModelSelectorDialogFragment
 import org.teslasoft.assistant.preferences.ApiEndpointPreferences
 import org.teslasoft.assistant.preferences.FavoriteModelParameters
 import org.teslasoft.assistant.preferences.FavoriteModelsPreferences
 import org.teslasoft.assistant.preferences.ModelPickerScope
 import org.teslasoft.assistant.preferences.Preferences
 import org.teslasoft.assistant.preferences.RecentModelsPreferences
+import org.teslasoft.assistant.preferences.backup.portable.RecentModelsBackup
 import org.teslasoft.assistant.preferences.SecurePrefs
 import org.teslasoft.assistant.preferences.dto.ApiEndpointObject
 import org.teslasoft.assistant.preferences.dto.FavoriteModelObject
 import org.teslasoft.assistant.providers.ProviderAvailabilityStore
 import org.teslasoft.assistant.reasoning.ReasoningCapability
+import org.teslasoft.assistant.reasoning.EndpointReasoningCapability
+import org.teslasoft.assistant.reasoning.ReasoningProviderPath
+import org.teslasoft.assistant.preferences.models.ModelIdentity
+import org.teslasoft.assistant.ui.adapters.SavedModelPickerAdapter
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [28])
@@ -59,6 +65,377 @@ class ModelPickerSettingsAndProfileTest {
         SecurePrefs.clearCacheForTest()
         ApiEndpointPreferences.resetForTest()
         FavoriteModelsPreferences.resetForTest()
+    }
+
+    @Test
+    fun catalogHoldsServerOrderAndShowsNoticeUntilLastPageArrives() {
+        val owner = Robolectric.buildActivity(ModelPickerSettingsActivity::class.java).setup()
+        try {
+            val activity = owner.get()
+            val header = activity.layoutInflater.inflate(R.layout.view_model_browser_controls, null)
+            activity.setContentView(header)
+            val picker = org.teslasoft.assistant.ui.fragments.dialogs.ModelPickerCatalog(
+                header, emptyList(), "", kotlinx.coroutines.MainScope(), {}, { _, _ -> },
+                ApiEndpointPreferences.getApiEndpointPreferences(activity), { _, _ -> })
+            fun entry(name: String) = org.teslasoft.assistant.providers.ModelBrowserEntry(
+                name, name, null, false, emptyList(), false)
+            val entries = linkedMapOf("zulu" to entry("zulu"), "bravo" to entry("bravo"))
+            org.robolectric.util.ReflectionHelpers.setField(picker, "entries", entries)
+            org.robolectric.util.ReflectionHelpers.setField(picker, "pageLoading", true)
+            org.robolectric.util.ReflectionHelpers.setField(picker, "hasModels", true)
+            val search = header.findViewById<EditText>(R.id.model_browser_search)
+            search.setText(" ")
+            header.findViewById<View>(R.id.model_browser_sort).performClick()
+            val menu = org.robolectric.shadows.ShadowPopupMenu.getLatestPopupMenu()
+            menu.menu.performIdentifierAction(menu.menu.getItem(1).itemId, 0)
+            menu.dismiss()
+            val message = header.findViewById<TextView>(R.id.model_browser_sort_pending)
+            assertTrue(message.isShown)
+            assertEquals(listOf("zulu", "bravo"), picker.visibleEntries().map { it.id })
+            entries["alpha"] = entry("alpha")
+            org.robolectric.util.ReflectionHelpers.setField(picker, "pageLoading", false)
+            search.setText("")
+            assertFalse(message.isShown)
+            assertEquals(listOf("alpha", "bravo", "zulu"), picker.visibleEntries().map { it.id })
+        } finally {
+            owner.pause().stop().destroy()
+        }
+    }
+
+    @Test
+    fun pencilFocusesSeparateManualFieldAndPreservesSearch() {
+        val owner = Robolectric.buildActivity(ModelPickerSettingsActivity::class.java).setup()
+        try {
+            val activity = owner.get()
+            val header = activity.layoutInflater.inflate(R.layout.view_model_browser_controls, null)
+            activity.setContentView(header)
+            val endpoint = ApiEndpointObject("Test", "https://example.org/", "", model = "", id = "ep")
+            var submitted = ""
+            org.teslasoft.assistant.ui.fragments.dialogs.ModelPickerCatalog(
+                header, listOf(endpoint), endpoint.id, kotlinx.coroutines.MainScope(),
+                onChanged = {}, onFailure = { _, _ -> },
+                preferences = ApiEndpointPreferences.getApiEndpointPreferences(activity),
+                onCatalogReceived = { _, _ -> },
+                onManualModelSubmitted = { _, model -> submitted = model }
+            )
+            val search = header.findViewById<android.widget.EditText>(R.id.model_browser_search)
+            val pencil = header.findViewById<View>(R.id.model_browser_manual_toggle)
+            val manual = header.findViewById<android.widget.EditText>(R.id.model_browser_manual_field)
+            search.requestFocus()
+            search.setText("query")
+            assertTrue(pencil.isShown)
+            assertFalse(manual.isShown)
+            pencil.performClick()
+            assertTrue(manual.isShown)
+            assertTrue(manual.hasFocus())
+            manual.setText("custom/model")
+            manual.setSelection(0)
+            pencil.performClick()
+            assertFalse(manual.isShown)
+            pencil.performClick()
+            assertTrue(manual.hasFocus())
+            assertEquals(manual.length(), manual.selectionStart)
+            assertEquals("query", search.text.toString())
+            header.findViewById<View>(R.id.model_browser_manual_enter).performClick()
+            assertEquals("custom/model", submitted)
+        } finally {
+            owner.pause().stop().destroy()
+        }
+    }
+
+    @Test
+    fun endpointPresetsFollowLaterEditsExceptForOverriddenFields() {
+        val context = RuntimeEnvironment.getApplication()
+        val endpoints = ApiEndpointPreferences.getApiEndpointPreferences(context)
+        val endpoint = ApiEndpointObject("Test", "https://example.org/", "", id = "preset",
+            model = "", temperature = 0.5f, topP = 0.8f, streamingDefault = false, maxTokens = 1234, contextWindowTokens = 65536)
+        endpoints.setApiEndpointDefinition(endpoint)
+        val chat = Preferences.getPreferences(context, "preset-chat")
+        chat.setApiEndpointId(endpoint.id)
+        chat.setModel("test-model")
+        val favorites = FavoriteModelsPreferences.getPreferences(context, ModelPickerScope.CHAT)
+        val original = FavoriteModelParameters.apiDefaults(context, "test-model", endpoint.id)
+        original.temperature = 0.2f
+        FavoriteModelParameters.retainInheritedFields(context, original)
+        favorites.addFavoriteModel(original)
+        FavoriteModelParameters.applyToChat(context, chat, "test-model", endpoint.id)
+        assertEquals(0.8f, chat.getTopP(), 0.001f)
+        assertFalse(chat.getStreaming())
+        endpoint.streamingDefault = true
+        endpoint.topP = 0.4f
+        endpoint.temperature = 1.1f
+        endpoint.maxTokens = 5678
+        endpoints.setApiEndpointDefinition(endpoint)
+        assertTrue(chat.getStreaming())
+        assertEquals(0.2f, chat.getTemperature(), 0.001f)
+        assertEquals(0.4f, chat.getTopP(), 0.001f)
+        assertEquals(5678, FavoriteModelParameters.effectiveMaxTokens(context, "test-model", endpoint.id))
+        chat.setTemperature(0.3f)
+        assertEquals(0.3f, chat.getTemperature(), 0.001f)
+        chat.setModel("another")
+        FavoriteModelParameters.applyToChat(context, chat, "another", endpoint.id)
+        assertEquals(1.1f, chat.getTemperature(), 0.001f)
+        assertEquals(65536, endpoints.getApiEndpoint(context, endpoint.id).contextWindowTokens)
+    }
+
+    @Test
+    fun favoriteAdditionDatesSurviveEditingAndReaddingGetsANewPosition() {
+        val context = RuntimeEnvironment.getApplication()
+        val endpoint = ApiEndpointObject("Test", "https://example.org/", "", id = "added")
+        ApiEndpointPreferences.getApiEndpointPreferences(context).setApiEndpointDefinition(endpoint)
+        val favorites = FavoriteModelsPreferences.getPreferences(context, ModelPickerScope.CHAT)
+        val first = FavoriteModelObject("zulu", endpoint.id)
+        favorites.addFavoriteModel(first)
+        favorites.addFavoriteModel(FavoriteModelObject("alpha", endpoint.id))
+        fun dates() = favorites.getFavoriteModels(endpoint.id).associate {
+            it.getValue("modelId") to it.getValue("addedAt").toLong()
+        }
+        val before = dates()
+        assertTrue(before.getValue("zulu") < before.getValue("alpha"))
+        favorites.addFavoriteModel(first.apply { temperature = 0.4f })
+        assertEquals(before, dates())
+        favorites.removeFavoriteModel(first.modelId, first.endpointId)
+        favorites.addFavoriteModel(first)
+        assertTrue(dates().getValue("zulu") > before.getValue("alpha"))
+    }
+
+    @Test
+    fun recentReuseChangesLastUsedButKeepsInsertionOrderUntilRemoved() {
+        val prefs = RecentModelsPreferences(RuntimeEnvironment.getApplication())
+        prefs.setLimit(3)
+        val first = FavoriteModelObject("alpha", "one")
+        val second = FavoriteModelObject("alpha", "two")
+        prefs.replaceAll(3, listOf(second, first))
+        prefs.record(first)
+        assertEquals(listOf("one", "two"), prefs.models().map { it.endpointId })
+        assertEquals(listOf("two", "one"), prefs.insertionOrder().map { it.endpointId })
+        val context = RuntimeEnvironment.getApplication()
+        val snapshot = RecentModelsBackup.capture(context)
+        val encoded = RecentModelsBackup.encode(snapshot)
+        val restored = requireNotNull(RecentModelsBackup.parse(encoded))
+        prefs.replaceAll(3, emptyList())
+        RecentModelsBackup.apply(context, restored)
+        assertEquals(listOf("two", "one"), prefs.insertionOrder().map { it.endpointId })
+        assertEquals(listOf("one", "two"), prefs.models().map { it.endpointId })
+        encoded.remove("additionOrder")
+        val legacy = requireNotNull(RecentModelsBackup.parse(encoded))
+        assertTrue(legacy.additionOrder.isEmpty())
+        assertEquals(restored.additionOrder, RecentModelsBackup.merge(restored, legacy)?.additionOrder)
+        prefs.remove(ModelIdentity("one", "alpha"))
+        prefs.record(first)
+        assertEquals(listOf("one", "two"), prefs.insertionOrder().map { it.endpointId })
+    }
+
+    @Test
+    fun savedSortKeepsIndependentPinnedAndUnpinnedGroups() {
+        val index = EndpointReasoningCapability.index(null, ReasoningProviderPath.OPENAI)
+        val rows = listOf("zulu", "delta", "alpha", "Bravo").mapIndexed { i, name ->
+            SavedModelPickerAdapter.Row(FavoriteModelObject(name, "ep"), "Profile", "", false,
+                index, saved = true, pinned = i % 2 == 0)
+        }
+        val added = rows.withIndex().associate { it.value.identity to it.index }
+        val used = mapOf(rows[2].identity to 0, rows[1].identity to 1)
+        fun sorted(sort: SavedModelPickerAdapter.Sort) = sort.ordered(rows, added, used).map { it.identity.modelId }
+        val forward = listOf("alpha", "zulu", "Bravo", "delta")
+        val reverse = listOf("zulu", "alpha", "delta", "Bravo")
+        assertEquals(forward, sorted(SavedModelPickerAdapter.Sort.A_Z))
+        assertEquals(reverse, sorted(SavedModelPickerAdapter.Sort.Z_A))
+        assertEquals(forward, sorted(SavedModelPickerAdapter.Sort.OLDEST))
+        assertEquals(reverse, sorted(SavedModelPickerAdapter.Sort.NEWEST))
+        assertEquals(listOf("alpha", "zulu", "delta", "Bravo"), sorted(SavedModelPickerAdapter.Sort.LAST_USED))
+    }
+
+    @Test
+    fun favoritesUseRecentHistoryThenAlphabeticalOrderWithinEachPinGroup() {
+        val index = EndpointReasoningCapability.index(null, ReasoningProviderPath.OPENAI)
+        fun row(model: String, endpoint: String, pinned: Boolean = false) =
+            SavedModelPickerAdapter.Row(FavoriteModelObject(model, endpoint), endpoint, "", false,
+                index, saved = true, pinned = pinned)
+        val rows = listOf(row("Zulu", "other"), row("camel", "two"), row("Bravo", "one"),
+            row("Zulu", "one"), row("alpha", "two"), row("Yeti", "two", true),
+            row("apple", "one", true), row("Zebra", "one", true))
+        val used = mapOf(rows[3].identity to 0, rows[2].identity to 1, rows[7].identity to 2)
+        val sort = SavedModelPickerAdapter.Sort.savedOptions.first()
+        fun ordered(history: Map<ModelIdentity, Int>) =
+            sort.ordered(rows, emptyMap(), history).map { it.identity }
+        assertEquals(listOf(7, 6, 5, 3, 2, 4, 1, 0).map { rows[it].identity }, ordered(used))
+        assertEquals(listOf(6, 5, 7, 4, 2, 1, 3, 0).map { rows[it].identity }, ordered(emptyMap()))
+    }
+
+    @Test
+    fun favoriteProviderChangesStayInPickerUntilCardTap() {
+        val owner = Robolectric.buildActivity(ModelPickerSettingsActivity::class.java).setup()
+        try {
+            val activity = owner.get()
+            val endpoint = ApiEndpointObject("Router", "https://openrouter.ai/api/v1/", "",
+                id = "provider-choice", identity = ApiEndpointObject.IDENTITY_OPENROUTER)
+            ApiEndpointPreferences.getApiEndpointPreferences(activity).setApiEndpointDefinition(endpoint)
+            val favorites = FavoriteModelsPreferences.getPreferences(activity, ModelPickerScope.CHAT)
+            favorites.addFavoriteModel(FavoriteModelObject("test-model", endpoint.id,
+                routingType = FavoriteModelObject.ROUTING_PREFERRED,
+                providerOrder = listOf("deepinfra", "crusoe")))
+            val manager = activity.supportFragmentManager
+            val results = mutableListOf<String>()
+            manager.setFragmentResultListener(AdvancedModelSelectorDialogFragment.CHAT_SELECTION_RESULT, activity) { _, result ->
+                results.add(result.getString(AdvancedModelSelectorDialogFragment.SELECTED_MODEL).orEmpty())
+            }
+            val picker = AdvancedModelSelectorDialogFragment.newChatEndpointPicker("provider-test", endpoint.id)
+            picker.showNow(manager, "provider-picker")
+            val list = picker.requireView().findViewById<android.widget.ListView>(R.id.voices_list)
+            val root = android.widget.FrameLayout(activity)
+            activity.setContentView(root)
+            fun bind(): View {
+                root.removeAllViews()
+                return list.adapter.getView(0, null, list).also { root.addView(it) }
+            }
+            val first = bind()
+            first.findViewById<View>(R.id.model_picker_provider_dropdown).performClick()
+            val popup = org.robolectric.shadows.ShadowPopupMenu.getLatestPopupMenu()
+            popup.menu.performIdentifierAction(popup.menu.getItem(0).itemId, 0)
+            popup.dismiss()
+            assertEquals(listOf("crusoe", "deepinfra"), favorites.getFavorite("test-model", endpoint.id)?.providerOrder)
+            assertTrue(results.isEmpty())
+            assertTrue(picker.requireDialog().isShowing)
+            val refreshed = bind()
+            assertTrue(refreshed.findViewById<TextView>(R.id.model_picker_provider_dropdown)
+                .text.toString().contains("crusoe", ignoreCase = true))
+            refreshed.findViewById<View>(R.id.model_picker_card).performClick()
+            assertEquals(listOf("test-model"), results)
+        } finally {
+            owner.pause().stop().destroy()
+        }
+    }
+
+    @Test
+    fun modelMenuOffersBothDirectionsWithoutRemovingRecentWhenUnfavoriting() {
+        val owner = Robolectric.buildActivity(ModelPickerSettingsActivity::class.java).setup()
+        try {
+            val activity = owner.get()
+            val root = android.widget.FrameLayout(activity)
+            activity.setContentView(root)
+            val target = ModelIdentity("ep", "test-model")
+            val settings = FavoriteModelObject(target.modelId, target.endpointId)
+            val index = EndpointReasoningCapability.index(null, ReasoningProviderPath.OPENAI)
+            var action = ""
+            val adapter = SavedModelPickerAdapter(
+                activity, "", target, emptySet(),
+                onSelect = { _, _ -> action = "select" },
+                onProvider = { _, _, slug -> action = slug }, onRoute = {},
+                onPin = { _, pin -> action = if (pin) "pin" else "unpin" },
+                onFavorite = { action = "favorite" },
+                onDelete = { _, source -> action = "remove-$source" }
+            )
+            val only = settings.copy().apply {
+                routingType = FavoriteModelObject.ROUTING_ONLY
+                selectedProvider = "deepinfra"
+            }
+            val onlyRow = SavedModelPickerAdapter.Row(only, "Long API Endpoint Name", "DeepInfra", true,
+                index, saved = true, pinned = false, providerOptions = listOf("deepinfra", "crusoe"),
+                providerNames = listOf("DeepInfra", "Crusoe"))
+            adapter.submit(listOf(onlyRow), "", SavedModelPickerAdapter.Source.FAVORITES)
+            val favorite = adapter.getView(0, null, root)
+            root.addView(favorite)
+            val pill = favorite.findViewById<View>(R.id.model_picker_provider_dropdown)
+            assertEquals(View.VISIBLE, pill.visibility)
+            pill.performClick()
+            val choices = org.robolectric.shadows.ShadowPopupMenu.getLatestPopupMenu()
+            assertEquals(1, choices.menu.size())
+            assertEquals("Crusoe", choices.menu.getItem(0).title.toString())
+            choices.menu.performIdentifierAction(choices.menu.getItem(0).itemId, 0)
+            assertEquals("crusoe", action)
+            choices.dismiss()
+            adapter.submit(listOf(onlyRow.copy(providerOptions = listOf("deepinfra"),
+                providerNames = listOf("DeepInfra"))), "", SavedModelPickerAdapter.Source.FAVORITES)
+            adapter.getView(0, favorite, root)
+            assertEquals(View.GONE, pill.visibility)
+
+            fun tap(source: SavedModelPickerAdapter.Source, saved: Boolean, pinned: Boolean, label: Int, expected: String) {
+                val row = SavedModelPickerAdapter.Row(settings, "Profile", "", false, index, saved, pinned)
+                adapter.submit(listOf(row), "", source)
+                root.removeAllViews()
+                val card = adapter.getView(0, null, root)
+                root.addView(card)
+                action = ""
+                card.findViewById<View>(R.id.model_picker_menu).performClick()
+                val popup = org.robolectric.shadows.ShadowPopupMenu.getLatestPopupMenu()
+                val menu = popup.menu
+                val item = (0 until menu.size()).map { menu.getItem(it) }
+                    .single { it.title.toString() == activity.getString(label) }
+                assertTrue(item.isEnabled)
+                menu.performIdentifierAction(item.itemId, 0)
+                assertEquals(expected, action)
+                popup.dismiss()
+            }
+            for (source in SavedModelPickerAdapter.Source.values()) {
+                if (source != SavedModelPickerAdapter.Source.FAVORITES) {
+                    tap(source, false, false, R.string.model_picker_favorite, "favorite")
+                }
+                tap(source, true, false, R.string.chat_menu_pin, "pin")
+                tap(source, true, true, R.string.chat_menu_unpin, "unpin")
+                tap(source, true, false, R.string.model_picker_unfavorite, "remove-FAVORITES")
+            }
+        } finally {
+            owner.destroy()
+        }
+    }
+
+    @Test
+    fun endpointEditorSavesDefaultsWithoutSelectingAModelOrChangingFavorites() {
+        val context = RuntimeEnvironment.getApplication()
+        val endpoints = ApiEndpointPreferences.getApiEndpointPreferences(context)
+        // Keep the real endpoint and favorite stores, replacing only the device keystore.
+        val credentials = object : ApiEndpointPreferences.SecretStore {
+            private val keys = mutableMapOf<String, String>()
+            override fun get(key: String): String = keys[key].orEmpty()
+            override fun set(key: String, value: String) { keys[key] = value }
+        }
+        try {
+            org.robolectric.util.ReflectionHelpers.setField(endpoints, "secrets", credentials)
+            exerciseEndpointEditor(context, endpoints)
+        } finally {
+            ApiEndpointPreferences.resetForTest()
+        }
+    }
+
+    private fun exerciseEndpointEditor(context: Application, endpoints: ApiEndpointPreferences) {
+        val owner = Robolectric.buildActivity(ApiEndpointEditorActivity::class.java).setup()
+        try {
+            val editor = owner.get()
+            editor.findViewById<EditText>(R.id.field_label).setText("Studio")
+            editor.findViewById<EditText>(R.id.field_host).setText("https://generativelanguage.googleapis.com/v1beta/openai/")
+            editor.findViewById<EditText>(R.id.field_max_tokens).setText("2048")
+            editor.findViewById<EditText>(R.id.field_context_window).setText("65536")
+            val appDefault = Preferences.getPreferences(context, "").getStreaming()
+            editor.findViewById<View>(R.id.row_streaming).performClick()
+            editor.findViewById<View>(R.id.btn_save).performClick()
+            val saved = endpoints.getApiEndpointsList(context).single { it.label == "Studio" }
+            assertTrue(saved.model.isBlank())
+            assertEquals(2048, saved.maxTokens)
+            assertEquals(65536, saved.contextWindowTokens)
+            assertEquals(!appDefault, saved.streamingDefault)
+            assertEquals(appDefault, Preferences.getPreferences(context, "").getStreaming())
+        } finally {
+            owner.destroy()
+        }
+
+        val endpoint = ApiEndpointObject("Router", "https://openrouter.ai/api/v1/", "", model = "google/gemini-test", id = "router")
+        endpoints.setApiEndpointDefinition(endpoint)
+        val favorites = FavoriteModelsPreferences.getPreferences(context, ModelPickerScope.CHAT)
+        favorites.addFavoriteModel(FavoriteModelObject(endpoint.model, endpoint.id,
+            routingType = FavoriteModelObject.ROUTING_ONLY, selectedProvider = "deepinfra"))
+        val intent = android.content.Intent(context, ApiEndpointEditorActivity::class.java)
+            .putExtra("position", 0).putExtra("id", endpoint.id)
+        val edit = Robolectric.buildActivity(ApiEndpointEditorActivity::class.java, intent).setup()
+        try {
+            edit.get().findViewById<EditText>(R.id.field_max_tokens).setText("4096")
+            edit.get().findViewById<View>(R.id.btn_save).performClick()
+            val saved = endpoints.getApiEndpoint(context, endpoint.id)
+            assertEquals(4096, saved.maxTokens)
+            assertEquals(endpoint.model, saved.model)
+            assertEquals("deepinfra", favorites.getFavorite(endpoint.model, endpoint.id)?.selectedProvider)
+        } finally {
+            edit.destroy()
+        }
     }
 
     @Test

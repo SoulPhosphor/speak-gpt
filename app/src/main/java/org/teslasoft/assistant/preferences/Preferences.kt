@@ -1316,7 +1316,7 @@ class Preferences internal constructor(
      * @return frequency penalty
      * */
     fun getFrequencyPenalty() : Float {
-        return getString("frequency_penalty", "0.0").toFloat()
+        return samplingValue("frequency_penalty", 0f)
     }
 
     /**
@@ -1334,7 +1334,7 @@ class Preferences internal constructor(
      * @return presence penalty
      * */
     fun getPresencePenalty() : Float {
-        return getString("presence_penalty", "0.0").toFloat()
+        return samplingValue("presence_penalty", 0f)
     }
 
     /**
@@ -1342,15 +1342,36 @@ class Preferences internal constructor(
      *
      * @return temperature
      * */
-    fun getTemperature() : Float {
-        return getString("temperature", "0.7").toFloat()
+    fun getTemperature() : Float = samplingValue("temperature", 0.7f)
+
+    private fun samplingValue(key: String, fallback: Float): Float {
+        preferences.getString(key, null)?.toFloatOrNull()?.let { return it }
+        val context = diagnosticContext ?: return fallback
+        if (chatId.isBlank()) return fallback
+        return ApiEndpointPreferences.getApiEndpointPreferences(context)
+            .samplingDefault(getApiEndpointId(), key) ?: fallback
+    }
+
+    /** A missing field follows the endpoint until the user overrides it. */
+    internal fun applyModelSampling(
+        values: org.teslasoft.assistant.preferences.dto.FavoriteModelObject?, streaming: Boolean?
+    ) {
+        preferences.edit {
+            if (streaming == null) remove("streaming") else putBoolean("streaming", streaming)
+            fun field(key: String, value: Float?) {
+                if (value == null) remove(key) else putString(key, value.toString())
+            }
+            field("temperature", values?.temperature)
+            field("topP", values?.topP)
+            field("frequency_penalty", values?.frequencyPenalty)
+            field("presence_penalty", values?.presencePenalty)
+        }
     }
 
     /**
      * Whether replies for this settings file use the streaming Chat Completions
-     * path. The empty-chat settings file is the default copied into new chats;
-     * an existing chat always reads its own stored value. Streaming has always
-     * been the app's behavior, so missing values remain enabled.
+     * path. An explicit chat value wins. A selected model may instead
+     * inherit its endpoint's streaming preset.
      */
     fun setStreaming(streaming: Boolean) {
         // Persist even the ON value so every newly-created chat has an
@@ -1359,6 +1380,10 @@ class Preferences internal constructor(
     }
 
     fun getStreaming(): Boolean {
+        if (!preferences.contains("streaming") && chatId.isNotBlank() && diagnosticContext != null) {
+            ApiEndpointPreferences.getApiEndpointPreferences(diagnosticContext)
+                .streamingDefault(getApiEndpointId())?.let { return it }
+        }
         return getBoolean("streaming", true)
     }
 
@@ -1377,7 +1402,7 @@ class Preferences internal constructor(
      * @return top P
      * */
     fun getTopP() : Float {
-        return getString("topP", "1").toFloat()
+        return samplingValue("topP", 1f)
     }
 
     /**

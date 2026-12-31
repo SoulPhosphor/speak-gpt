@@ -299,13 +299,27 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
             val data: Intent? = result.data
             if (data?.getBooleanExtra("deleted", false) == true) {
                 val fallback = apiEndpointPreferences?.getApiEndpointsList(requireContext())?.firstOrNull()
-                if (fallback != null) applyApiEndpoint(fallback)
+                // The old endpoint no longer exists. Require an explicit model selection.
+                preferences?.setModel("")
+                preferences?.setApiEndpointId(fallback?.id.orEmpty())
+                preferences?.setReasoningEffortOverride("")
+                ChatModelRouting.clear(preferences ?: return@registerForActivityResult)
+                org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(preferences)
+                apiEndpoint = fallback
+                textHost?.text = fallback?.label?.ifBlank { fallback.host } ?: getString(R.string.label_tap_to_set)
+                textModel?.text = getString(R.string.label_tap_to_set)
+                refreshEndpointControls()
+                if (fallback != null) chooseModelForEndpoint(fallback)
                 return@registerForActivityResult
             }
             val apiEndpointId = data?.getStringExtra("apiEndpointId")
             if (apiEndpointId != null) {
-                apiEndpointPreferences?.getApiEndpoint(requireContext(), apiEndpointId)
-                    ?.let(::applyApiEndpoint)
+                if (apiEndpointId != preferences?.getApiEndpointId()) return@registerForActivityResult
+                val saved = apiEndpointPreferences?.getApiEndpoint(requireContext(), apiEndpointId)
+                    ?: return@registerForActivityResult
+                apiEndpoint = saved
+                textHost?.text = saved.label.ifBlank { saved.host }
+                refreshEndpointControls()
             }
         }
     }
@@ -1153,31 +1167,19 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
             val activeId = preferences?.getApiEndpointId().orEmpty()
             val current = endpoints.indexOfFirst { it.id == activeId }.coerceAtLeast(0)
             AppDropdown.show(dropdown, labels, current) { position ->
-                applyApiEndpoint(endpoints[position])
+                val target = endpoints[position]
+                if (target.id != preferences?.getApiEndpointId()) chooseModelForEndpoint(target)
             }
         }
     }
 
-    private fun applyApiEndpoint(endpoint: ApiEndpointObject) {
-        val previousEndpoint = preferences?.getApiEndpointId()
-        val previousModel = preferences?.getModel()
-        preferences?.setApiEndpointId(endpoint.id)
-        apiEndpoint = endpoint
-        textHost?.text = endpoint.label.takeIf(String::isNotBlank)
-            ?: getString(R.string.label_tap_to_set)
-        endpoint.model.takeIf(String::isNotBlank)?.let { endpointModel ->
-            preferences?.setModel(endpointModel)
-            textModel?.text = endpointModel
-        }
-        // Only a real change of API profile or model resets the chat's
-        // parameters; reselecting the same one keeps any live adjustments.
-        val model = preferences?.getModel().orEmpty()
-        if (model.isNotBlank() && (endpoint.id != previousEndpoint || model != previousModel)) {
-            preferences?.setReasoningEffortOverride("")
-            org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(preferences)
-            org.teslasoft.assistant.providers.PreferredStickyProvider.clear(preferences)
-            applyFavoriteParametersForCurrentModel(model)
-        }
+    private fun chooseModelForEndpoint(endpoint: ApiEndpointObject) {
+        AdvancedModelSelectorDialogFragment.newChatEndpointPicker(chatId, endpoint.id)
+            .show(parentFragmentManager, "AdvancedModelSelectorDialogFragment")
+    }
+
+    private fun refreshEndpointControls() {
+        refreshSamplingControlsFromPreferences()
         saveParametersLink?.refresh()
         shouldForceUpdate = true
         updateListener?.onUpdate()
@@ -1445,7 +1447,7 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
         fieldSeed?.setText(preferences?.getSeed())
         switchStreaming?.isChecked = preferences?.getStreaming() ?: true
         switchStreaming?.setOnCheckedChangeListener { _, checked ->
-            preferences?.setStreaming(checked)
+            preferences?.let { if (it.getStreaming() != checked) it.setStreaming(checked) }
         }
 
         val model = preferences?.getModel().orEmpty()

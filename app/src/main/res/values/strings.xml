@@ -514,7 +514,9 @@
     <string name="chat_model_required_title">AI Model Required to Chat</string>
     <string name="chat_model_required_message">Please select an AI model in order to chat. Once you select a model it will be remembered between chats, but you can always change it in the chat Summoning Circle.</string>
     <string name="chat_model_required_action">AI Model Selector</string>
-    <string name="model_browser_manual_toggle_desc">Enter model name manually</string>
+    <string name="model_browser_manual_toggle_desc">Enter Model Name Manually</string>
+    <string name="model_browser_hide_manual">Hide Manual Entry</string>
+    <string name="model_picker_last_used">Last Used</string>
     <string name="model_browser_manual_hint">Enter model name</string>
     <string name="model_browser_manual_enter">Enter</string>
     <string name="service_tier_title">Choose Service Tier</string>
@@ -4640,6 +4642,10 @@
     <string name="model_picker_recent">Recent</string>
     <string name="model_picker_favorite">Favorite</string>
     <string name="model_picker_unfavorite">Unfavorite</string>
+    <string name="model_picker_favorited">%1$s Favorited</string>
+    <string name="model_picker_unfavorited">%1$s Unfavorited</string>
+    <string name="model_picker_pinned">%1$s Pinned</string>
+    <string name="model_picker_unpinned">%1$s Unpinned</string>
     <string name="model_picker_actions">Model actions</string>
     <string name="model_picker_routing_subtitle">%1$s · %2$s</string>
     <string name="model_picker_profile_prefix">%1$s ·\u0020</string>
@@ -4650,6 +4656,7 @@
     <string name="model_browser_search_providers">Search providers</string>
     <string name="model_browser_new">New</string>
     <string name="model_browser_free">Free</string>
+    <string name="model_browser_sort_pending">Catalog is still loading. Sorting will apply when finished.</string>
     <string name="model_browser_catalog_order">Catalog Order</string>
     <string name="model_browser_alphabetical">A–Z</string>
     <string name="model_settings_enabled_title">Enable Model Settings</string>

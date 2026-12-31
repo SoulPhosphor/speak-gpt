@@ -4687,9 +4687,12 @@
     </style>
     <!-- Thumb-friendly provider / service-tier pill dropdown on model picker cards. -->
     <style name="Widget.App.ModelPicker.ProviderDropdown" parent="Widget.App.ModelPicker.SubtitleText">
-        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1.4</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:minHeight">34dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:ellipsize">end</item>
         <item name="android:minWidth">48dp</item>
         <item name="android:layout_marginStart">4dp</item>
         <item name="android:gravity">center_vertical</item>
@@ -4898,11 +4901,18 @@
         <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
-    <!-- The full model list's All / New / Free filter. -->
+    <style name="Widget.App.ModelPicker.ManualToggle" parent="Widget.App.ModelPicker.Action">
+        <item name="android:layout_marginStart">8dp</item>
+        <item name="android:visibility">gone</item>
+    </style>
+    <style name="Widget.App.ModelPicker.FilterRow" parent="Widget.App.ModelPicker.SearchRow">
+        <item name="android:gravity">end|center_vertical</item>
+    </style>
     <!-- All / New / Free: the capsule and chosen word match the chosen
          Favorites / Recent / View All tab (colorPrimaryContainer). -->
     <style name="Widget.App.ModelPicker.FilterPill" parent="Widget.App.SegmentedPill">
-        <item name="android:layout_marginTop">@dimen/model_picker_section_gap</item>
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
         <item name="segmentThumbColor">?attr/colorPrimaryContainer</item>
     </style>
     <style name="Widget.App.ModelPicker.FilterOption" parent="Widget.App.SegmentedPill.Option">
@@ -4927,8 +4937,23 @@
         <item name="android:layout_marginTop">0dp</item>
     </style>
 
-    <style name="Widget.App.ModelPicker.ManualToggle" parent="Widget.App.ModelPicker.Action">
-        <item name="android:layout_marginStart">8dp</item>
+    <style name="Widget.App.ModelPicker.Sort" parent="Widget.App.ModelPicker.Action">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:src">@drawable/ic_sort</item>
+        <item name="android:contentDescription">@string/mem_filter_sort</item>
+        <item name="android:tooltipText">@string/mem_filter_sort</item>
+    </style>
+    <style name="Widget.App.ModelPicker.Sort.Saved">
+        <item name="android:visibility">gone</item>
+        <item name="android:layout_marginEnd">@dimen/model_picker_gutter</item>
+    </style>
+    <style name="Widget.App.ModelPicker.ProfileName" parent="Widget.App.ModelPicker.SubtitleText">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:maxLines">2</item>
     </style>
 
     <style name="Widget.App.ModelPicker.ManualRow" parent="">

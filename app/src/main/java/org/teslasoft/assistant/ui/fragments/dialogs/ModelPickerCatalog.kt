@@ -47,7 +47,9 @@ internal class ModelPickerCatalog(
 
     private enum class Sort(val label: Int) {
         CATALOG(R.string.model_browser_catalog_order),
-        ALPHABETICAL(R.string.model_browser_alphabetical),
+        ALPHABETICAL(R.string.provider_filter_a_to_z),
+        REVERSE(R.string.provider_filter_z_to_a),
+        OLDEST(R.string.mem_filter_sort_oldest),
         NEWEST(R.string.mem_filter_sort_newest)
     }
 
@@ -67,7 +69,8 @@ internal class ModelPickerCatalog(
         }
     )
     private val sortRow = header.findViewById<View>(R.id.model_browser_sort_row)
-    private val sortValue = header.findViewById<TextView>(R.id.model_browser_sort)
+    private val pendingSortNotice = header.findViewById<View>(R.id.model_browser_sort_pending)
+    private val sortValue = header.findViewById<View>(R.id.model_browser_sort)
     private var client: ModelBrowserCatalogClient? = null
     private var pageJob: Job? = null
     private var directoryJob: Job? = null
@@ -80,6 +83,7 @@ internal class ModelPickerCatalog(
     private var sort = Sort.CATALOG
     private var searchProviders = false
     private var query = ""
+    private val waitingForSort get() = sort != Sort.CATALOG && (loading || nextPage != null)
     private var paginated = false
     private var hasModels = false
     private var hasDates = false
@@ -126,13 +130,15 @@ internal class ModelPickerCatalog(
         manualToggle.isVisible = onManualModelSubmitted != null
         manualToggle.setOnClickListener {
             val opening = !manualRow.isVisible
-            manualRow.isVisible = opening
+            setManualEntryVisible(opening)
             val imm = header.context.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
             if (opening) {
+                manualField.requestFocus()
+                manualField.setSelection(manualField.text?.length ?: 0)
                 manualField.post {
-                    manualField.requestFocus()
-                    manualField.setSelection(manualField.text?.length ?: 0)
-                    imm?.showSoftInput(manualField, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+                    if (manualField.isShown && manualField.hasFocus()) {
+                        imm?.showSoftInput(manualField, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+                    }
                 }
             } else {
                 manualField.clearFocus()
@@ -153,25 +159,41 @@ internal class ModelPickerCatalog(
             button.setOnClickListener {
                 filter = choice
                 if (client?.supportsServerSearch == true) {
-                    if (choice == Filter.NEW) sort = Sort.NEWEST
                     reloadPage()
                 } else update()
             }
         }
         sortValue.setOnClickListener {
             val options = sortOptions()
-            AppDropdown.show(sortValue, options.map { text(it.label) }, options.indexOf(sort)) { index ->
-                sort = options[index]
-                if (client?.supportsServerSearch == true) reloadPage()
-                else update()
+            val popup = org.teslasoft.assistant.ui.util.CompactActionPopup(header.context, sortValue)
+            options.forEachIndexed { index, option ->
+                popup.add(index + 1, index, text(option.label))
             }
+            popup.onAction { id ->
+                val chosen = options[id - 1]
+                if (chosen != sort) {
+                    sort = chosen
+                    if (waitingForSort && !pageLoading && nextPage != null) loadMore() else update()
+                }
+                true
+            }.show()
         }
         renderControls()
     }
 
+    private fun setManualEntryVisible(visible: Boolean) {
+        manualRow.isVisible = visible
+        val label = text(if (visible) R.string.model_browser_hide_manual else R.string.model_browser_manual_toggle_desc)
+        manualToggle.contentDescription = label
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(manualToggle, label)
+    }
+
     fun restart() {
         stop()
+        sort = Sort.CATALOG
         val selected = profile ?: return
+        manualField.text?.clear()
+        setManualEntryVisible(false)
         entries.clear()
         providerDirectory = emptyList()
         providerMatches = emptySet()
@@ -186,7 +208,6 @@ internal class ModelPickerCatalog(
         query = ""
         if (searchField.text?.isNotEmpty() == true) searchField.setText("")
         if (imageModels) {
-            sort = Sort.CATALOG
             pageLoading = true
             pageJob = scope.launch {
                 try {
@@ -219,7 +240,6 @@ internal class ModelPickerCatalog(
         client = transport
         // Featherless is paged, so request its newest page before deciding
         // whether the catalog has any entries recent enough for the New chip.
-        sort = if (transport.supportsServerSearch) Sort.NEWEST else Sort.CATALOG
         reloadPage()
         if (transport.supportsProviderDirectory) {
             directoryJob = scope.launch {
@@ -266,11 +286,13 @@ internal class ModelPickerCatalog(
                 Filter.FREE -> entry.isFree
             }
         }
+        if (waitingForSort) return visible
         return when (sort) {
             Sort.CATALOG -> visible
             Sort.ALPHABETICAL -> visible.sortedBy { it.id.lowercase() }
-            Sort.NEWEST -> if (client?.supportsServerSearch == true) visible
-                else visible.sortedWith(compareByDescending { it.created })
+            Sort.REVERSE -> visible.sortedByDescending { it.id.lowercase() }
+            Sort.OLDEST -> visible.sortedWith(compareBy<ModelBrowserEntry> { it.created == null }.thenBy { it.created }.thenBy { it.id.lowercase() })
+            Sort.NEWEST -> visible.sortedWith(compareByDescending<ModelBrowserEntry> { it.created }.thenBy { it.id.lowercase() })
         }
     }
 
@@ -322,7 +344,9 @@ internal class ModelPickerCatalog(
         val transport = client ?: return
         val selected = profile ?: return
         val search = if (searchProviders) "" else query
-        val newestFirst = sort == Sort.NEWEST || filter == Filter.NEW
+        // Keep the same transport order across pages, including Featherless's
+        // initial newest-first discovery. Apply the requested order locally.
+        val newestFirst = transport.supportsServerSearch
         pageLoading = true
         pageJob = scope.launch {
             val supportsFirstPartyDiscovery = !transport.supportsProviderDirectory &&
@@ -390,12 +414,14 @@ internal class ModelPickerCatalog(
                 }
                 updateCapabilities(response.entries)
                 pageLoading = false
-                update()
+                // Catalog browsing remains lazy. A requested sort needs the full result.
+                if (sort != Sort.CATALOG && nextPage != null) loadMore() else update()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
                 ensureActive()
                 nextPage = null
+                sort = Sort.CATALOG
                 pageLoading = false
                 update()
                 onFailure(selected, failure)
@@ -417,13 +443,13 @@ internal class ModelPickerCatalog(
     }
 
     private fun sortOptions(): List<Sort> = buildList {
-        if (filter == Filter.NEW && client?.supportsServerSearch == true) {
-            add(Sort.NEWEST)
-            return@buildList
-        }
         add(Sort.CATALOG)
-        if (!paginated) add(Sort.ALPHABETICAL)
-        if (hasDates && (!paginated || client?.supportsServerSearch == true)) add(Sort.NEWEST)
+        add(Sort.ALPHABETICAL)
+        add(Sort.REVERSE)
+        if (hasDates || client?.supportsServerSearch == true) {
+            add(Sort.NEWEST)
+            add(Sort.OLDEST)
+        }
     }
 
     private fun renderControls() {
@@ -444,8 +470,9 @@ internal class ModelPickerCatalog(
             }
         }
         filterButtons.firstOrNull { it.first == filter }?.second?.let { filterRow.select(it, animate = true) }
-        sortRow.isVisible = hasModels && sortOptions().size > 1
-        sortValue.setText(sort.label)
+        sortRow.isVisible = hasModels || pageLoading
+        pendingSortNotice.isVisible = waitingForSort
+        sortValue.contentDescription = text(R.string.mem_filter_sort) + ", " + text(sort.label)
     }
 
     private fun update() {

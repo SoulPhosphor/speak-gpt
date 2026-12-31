@@ -218,6 +218,7 @@ class ModelParametersActivity : FragmentActivity() {
             presencePenalty = presencePenaltyControl?.value
         }
         // On the favorite when the model is one, otherwise on its Recent entry.
+        if (scope == ModelPickerScope.CHAT) FavoriteModelParameters.retainInheritedFields(this, values)
         FavoriteModelParameters.save(this, modelId, endpointId, values, scope)
 
         // When this is the chat's active model, the saved parameters take effect

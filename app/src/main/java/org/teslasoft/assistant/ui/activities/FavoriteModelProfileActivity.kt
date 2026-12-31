@@ -1523,6 +1523,7 @@ class FavoriteModelProfileActivity : FragmentActivity() {
             retryPreferredEachTurn = if (supportsMultipleProviders) retryPreferredEachTurn else favorite.retryPreferredEachTurn
         )
 
+        FavoriteModelParameters.retainInheritedFields(this, updated)
         val previousReasoningEffort = favorite.reasoningEffort
         val previousServiceTier = favorite.serviceTier
 
@@ -1572,11 +1573,7 @@ class FavoriteModelProfileActivity : FragmentActivity() {
                     }
                 }
             } else {
-                chatPrefs.setStreaming(updated.streaming ?: true)
-                updated.temperature?.let { chatPrefs.setTemperature(it) }
-                updated.topP?.let { chatPrefs.setTopP(it) }
-                updated.frequencyPenalty?.let { chatPrefs.setFrequencyPenalty(it) }
-                updated.presencePenalty?.let { chatPrefs.setPresencePenalty(it) }
+                FavoriteModelParameters.applyToChat(this, chatPrefs, modelId, endpointId)
                 if (capability.thinkingChoices().isNotEmpty()) {
                     chatPrefs.setReasoningEffortOverride(updated.reasoningEffort)
                 }

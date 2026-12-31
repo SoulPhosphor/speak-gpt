@@ -222,6 +222,33 @@ class ApiEndpointPreferences private constructor(
         }
     )
 
+    private data class SamplingDefaults(
+        val generation: String, val endpointId: String, val values: Map<String, Float>, val streaming: Boolean?
+    )
+
+    // Resolve missing chat fields against a verified snapshot without reading a
+    // credential or decoding the entire generation for each of the four controls.
+    @Volatile private var samplingDefaults: SamplingDefaults? = null
+
+    internal fun samplingDefault(id: String, key: String): Float? = defaultsFor(id)?.values?.get(key)
+
+    internal fun streamingDefault(id: String): Boolean? = defaultsFor(id)?.streaming
+
+    private fun defaultsFor(id: String): SamplingDefaults? {
+        samplingDefaults?.let {
+            if (it.endpointId == id && state.isActive(it.generation)) return it
+        }
+        val snapshot = state.catalogSnapshot() ?: return null
+        val endpoint = snapshot.data.endpoints.firstOrNull { it.id == id } ?: return null
+        val values = mapOf(
+            "temperature" to endpoint.temperature.toFloat(),
+            "topP" to endpoint.topP.toFloat(),
+            "frequency_penalty" to endpoint.frequencyPenalty.toFloat(),
+            "presence_penalty" to endpoint.presencePenalty.toFloat()
+        )
+        return SamplingDefaults(snapshot.id, id, values, endpoint.streamingDefault).also { samplingDefaults = it }
+    }
+
     fun getMaxTokens(context: Context, id: String): Int = getMaxTokens(id)
 
     internal fun getMaxTokens(id: String): Int =
@@ -541,6 +568,7 @@ class ApiEndpointPreferences private constructor(
         reasoningCapabilityByModel = reasoningCapabilityByModel,
         reasoningRejectedLevelsByModel = reasoningRejectedLevelsByModel,
         speechEndpoint = speechEndpoint,
+        streamingDefault = streamingDefault,
         pdfCapabilityByModel = pdfCapabilityByModel
     )
 
@@ -549,7 +577,7 @@ class ApiEndpointPreferences private constructor(
         rejectedVoices: List<String>
     ): ModelEndpointPortableCodec.Endpoint {
         val contextWindow = contextWindowTokens?.takeIf {
-            it > 0 && contextWindowModelId == model && model.isNotBlank()
+            it > 0
         }
         return ModelEndpointPortableCodec.Endpoint(
             id = id,
@@ -570,7 +598,7 @@ class ApiEndpointPreferences private constructor(
             connectTimeoutSeconds = ApiEndpointObject.coerceConnectTimeoutSeconds(connectTimeoutSeconds),
             responseTimeoutSeconds = ApiEndpointObject.coerceResponseTimeoutSeconds(responseTimeoutSeconds),
             contextWindowTokens = contextWindow,
-            contextWindowModelId = if (contextWindow == null) "" else model,
+            contextWindowModelId = "",
             imageCapabilityByModel = imageCapabilityByModel.takeUnless {
                 it.isBlank() || it == ImageCapabilityStore.EMPTY
             }.orEmpty(),
@@ -588,6 +616,7 @@ class ApiEndpointPreferences private constructor(
             }.orEmpty(),
             providerDiscoveryPath = providerDiscoveryPath,
             identity = storedIdentity,
+            streamingDefault = streamingDefault,
             rejectedTtsVoices = rejectedVoices
         )
     }

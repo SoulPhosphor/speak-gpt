@@ -24,7 +24,7 @@
         style="@style/Widget.App.ModelPicker.SearchBox"
         app:layout_constraintTop_toBottomOf="@id/action_bar"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
+        app:layout_constraintEnd_toStartOf="@+id/model_picker_sort">
 
         <ImageView
             android:id="@+id/model_picker_search_icon"
@@ -45,6 +45,13 @@
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <ImageButton
+        android:id="@id/model_picker_sort"
+        style="@style/Widget.App.ModelPicker.Sort.Saved"
+        app:layout_constraintTop_toTopOf="@id/field_search"
+        app:layout_constraintBottom_toBottomOf="@id/field_search"
+        app:layout_constraintEnd_toEndOf="parent" />
 
     <LinearLayout
         android:id="@+id/model_picker_tabs"

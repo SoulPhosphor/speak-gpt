@@ -91,7 +91,7 @@ class ApiEndpointStableIdTest {
         assertEquals("glm-4-plus", store.getApiEndpoint(id).model)
     }
 
-    @Test fun contextWindowBelongsToTheExactStoredModelId() {
+    @Test fun contextWindowFollowsTheEndpointAcrossModelChanges() {
         val endpoint = sample("z.ai").apply {
             model = "glm-4-plus"
             contextWindowTokens = 128_000
@@ -100,12 +100,12 @@ class ApiEndpointStableIdTest {
         val id = store.setApiEndpoint(endpoint)
         assertEquals(128_000, store.getApiEndpoint(id).contextWindowTokens)
 
-        // A model change cannot inherit the old model's capacity.
+        // The endpoint preset survives switching models.
         val changed = store.getApiEndpoint(id).apply {
             model = "glm-5"
         }
         store.setApiEndpoint(changed)
-        assertEquals(null, store.getApiEndpoint(id).contextWindowTokens)
+        assertEquals(128_000, store.getApiEndpoint(id).contextWindowTokens)
         assertEquals("", store.getApiEndpoint(id).contextWindowModelId)
     }
 

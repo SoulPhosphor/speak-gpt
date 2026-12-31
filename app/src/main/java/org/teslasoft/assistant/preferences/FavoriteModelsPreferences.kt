@@ -297,6 +297,12 @@ class FavoriteModelsPreferences private constructor(
             else if (existing != null && model.serviceTier == FavoriteModelObject.SERVICE_TIER_STANDARD && carryRecentRouting) {
                 existing["serviceTier"]?.takeIf { it != FavoriteModelObject.SERVICE_TIER_STANDARD }?.let { entry["serviceTier"] = it }
             }
+            // Only a new favorite gets a position. Editing an older, undated one
+            // must not manufacture a date or move it ahead of known additions.
+            if (existing == null) {
+                val latest = current.maxOfOrNull { it["addedAt"]?.toLongOrNull() ?: 0L } ?: 0L
+                entry["addedAt"] = maxOf(System.currentTimeMillis(), latest + 1L).toString()
+            } else existing["addedAt"]?.let { entry["addedAt"] = it }
             if (pin || existing?.get("pinned") == "true") entry["pinned"] = "true"
             if (existingIndex >= 0) {
                 models[existingIndex] = entry

@@ -136,7 +136,7 @@ class ApiContextHelperTransport(context: Context) : ApiContextAssistant.HelperTr
 
     override fun contextWindowTokens(): Int? {
         val t = resolve()
-        return t.endpoint.contextWindowTokens?.takeIf { t.endpoint.contextWindowModelId == t.model }
+        return t.endpoint.contextWindowTokens
     }
 
     override fun profileAndModel(): Pair<String?, String?> {

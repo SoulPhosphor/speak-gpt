@@ -182,10 +182,8 @@ class EditApiEndpointDialogFragment : DialogFragment() {
         sliderPresencePenalty?.setLabelFormatter { "${it / 10.0}" }
 
         fieldMaxTokens?.setText(requireArguments().getInt("maxTokens", ApiEndpointObject.DEFAULT_MAX_TOKENS).toString())
-        val contextModel = requireArguments().getString("contextWindowModelId").orEmpty()
         fieldContextWindow?.setText(
-            if (requireArguments().containsKey("contextWindowTokens") &&
-                contextModel == selectedModel
+            if (requireArguments().containsKey("contextWindowTokens")
             ) {
                 requireArguments().getInt("contextWindowTokens").toString()
             } else {
@@ -253,7 +251,6 @@ class EditApiEndpointDialogFragment : DialogFragment() {
             requireArguments().getString("id").orEmpty()
         )
         modelDialog.setModelSelectedListener { model ->
-            if (model != selectedModel) fieldContextWindow?.setText("")
             selectedModel = model
             fieldModel?.setText(model)
         }
@@ -289,11 +286,8 @@ class EditApiEndpointDialogFragment : DialogFragment() {
                 .trim()
                 .toIntOrNull()
                 ?.takeIf { it > 0 },
-            contextWindowModelId = if (fieldContextWindow?.text.toString().isBlank()) {
-                ""
-            } else {
-                selectedModel
-            },
+            contextWindowModelId = "",
+            streamingDefault = current.streamingDefault,
             provider = current.provider,
             connectTimeoutSeconds = current.connectTimeoutSeconds,
             responseTimeoutSeconds = current.responseTimeoutSeconds,
