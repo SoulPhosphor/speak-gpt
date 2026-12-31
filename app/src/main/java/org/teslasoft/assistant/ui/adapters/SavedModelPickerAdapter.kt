@@ -37,7 +37,8 @@ internal class SavedModelPickerAdapter(
     private val onParameters: ((ModelIdentity) -> Unit)? = null,
     private val onReasoning: ((ModelIdentity) -> Unit)? = null,
     /** False where only the model is chosen: no provider label, dropdown or routing gear. */
-    private val providerControls: Boolean = true
+    private val providerControls: Boolean = true,
+    private val savedEntry: ((ModelIdentity) -> Map<String, String>?)? = null
 ) : BaseAdapter() {
 
     enum class Source { FAVORITES, RECENT, CATALOG }
@@ -154,11 +155,14 @@ internal class SavedModelPickerAdapter(
         val hasProviderChoice = providerControls && !catalog && alternatives.isNotEmpty()
         holder.route.isVisible = providerControls && !catalog && !hasProviderChoice
         holder.route.text = row.routingLabel
-        holder.providerDropdown.isVisible = hasProviderChoice
-        holder.providerDropdown.text = row.routingLabel
-        holder.providerDropdown.contentDescription =
+        val compact = source == Source.FAVORITES
+        holder.favoriteProviderSlot.isVisible = compact && hasProviderChoice
+        holder.providerDropdown.isVisible = !compact && hasProviderChoice
+        val dropdown = if (compact) holder.favoriteProvider else holder.providerDropdown
+        dropdown.text = row.routingLabel
+        dropdown.contentDescription =
             context.getString(R.string.model_picker_provider_desc, target.modelId)
-        holder.providerDropdown.setOnClickListener { anchor ->
+        dropdown.setOnClickListener { anchor ->
             // Size the menu to provider names, even when the active name is short.
             val popup = CompactActionPopup(context, anchor)
             alternatives.forEachIndexed { order, index -> popup.add(index + 1, order, row.providerNames[index]) }
@@ -215,17 +219,22 @@ internal class SavedModelPickerAdapter(
         }
 
         holder.menu.setOnClickListener { anchor ->
+            // Read actions at tap time. The visible list keeps its original order
+            // and membership until the user leaves the tab or explicitly sorts.
+            val entry = savedEntry?.invoke(target)
+            val pinned = if (savedEntry == null) row.pinned else entry?.get("pinned") == "true"
+            val saved = if (savedEntry == null) row.saved else entry != null
             val popup = CompactActionPopup(context, anchor)
-            popup.add(PIN, 0, context.getString(if (row.pinned) R.string.chat_menu_unpin else R.string.chat_menu_pin))
-            popup.add(FAVORITE, 1, context.getString(if (row.saved) R.string.model_picker_unfavorite else R.string.model_picker_favorite))
+            popup.add(PIN, 0, context.getString(if (pinned) R.string.chat_menu_unpin else R.string.chat_menu_pin))
+            popup.add(FAVORITE, 1, context.getString(if (saved) R.string.model_picker_unfavorite else R.string.model_picker_favorite))
             if (!profileGear && !catalog && modelSettingsEnabled && scope != ModelPickerScope.IMAGE_GENERATION) {
                 popup.add(MODEL_SETTINGS, 2, context.getString(R.string.model_picker_model_settings))
             }
             if (source == Source.RECENT) popup.add(DELETE, 3, context.getString(R.string.btn_delete))
             popup.onAction { action ->
                 when (action) {
-                    PIN -> onPin(settings, !row.pinned)
-                    FAVORITE -> if (row.saved) {
+                    PIN -> onPin(settings, !pinned)
+                    FAVORITE -> if (saved) {
                         // Unfavorite removes saved routing, never the Recent entry.
                         onDelete(target, Source.FAVORITES)
                     } else onFavorite(settings)
@@ -260,6 +269,8 @@ internal class SavedModelPickerAdapter(
         val profile: TextView = view.findViewById(R.id.model_picker_profile)
         val route: TextView = view.findViewById(R.id.model_picker_route)
         val providerDropdown: TextView = view.findViewById(R.id.model_picker_provider_dropdown)
+        val favoriteProviderSlot: View = view.findViewById(R.id.favorite_provider_slot)
+        val favoriteProvider: TextView = view.findViewById(R.id.favorite_provider_dropdown)
         val pin: ImageButton = view.findViewById(R.id.model_picker_pin)
         val warning: View = view.findViewById(R.id.model_picker_unavailable)
         val reasoningIndicator: View = view.findViewById(R.id.model_picker_reasoning_indicator)
