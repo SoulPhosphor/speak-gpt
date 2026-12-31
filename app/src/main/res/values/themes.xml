@@ -4679,9 +4679,9 @@
         <!-- Center the glyph in the first 36dp. The last 12dp still opens the menu. -->
         <item name="android:layout_marginStart">0dp</item>
         <item name="android:padding">@null</item>
-        <item name="android:paddingStart">0dp</item>
-        <item name="android:paddingEnd">12dp</item>
-        <item name="android:scaleType">center</item>
+        <item name="android:paddingStart">@dimen/model_picker_card_padding</item>
+        <item name="android:paddingEnd">20dp</item>
+        <item name="android:scaleType">fitCenter</item>
     </style>
     <style name="Widget.App.ModelPicker.Action.Pin">
         <item name="android:tint">?attr/colorPrimary</item>
