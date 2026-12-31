@@ -4702,6 +4702,7 @@
     <string name="provider_auto_switch_warning_desc">Provider Switched Notice</string>
     <string name="model_picker_model_settings">Model Settings</string>
     <string name="model_picker_provider_desc">Provider for %1$s</string>
+    <string name="quick_save_profile">Save Profile</string>
     <string name="quick_save_parameters_favorite">Save Parameters to Favorite Model Settings</string>
     <string name="quick_save_parameters_recent">Save Parameters to Recent Model Settings</string>
     <string name="quick_save_parameters_saved">Saved %1$s New Parameters</string>
