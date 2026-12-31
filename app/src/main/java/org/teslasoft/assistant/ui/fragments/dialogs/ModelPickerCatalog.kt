@@ -1,6 +1,7 @@
 package org.teslasoft.assistant.ui.fragments.dialogs
 
 import android.view.View
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
@@ -56,7 +57,8 @@ internal class ModelPickerCatalog(
     private val profileRow = header.findViewById<View>(R.id.model_browser_profile_row)
     private val profileValue = header.findViewById<TextView>(R.id.model_browser_profile)
     private val searchScope = header.findViewById<TextView>(R.id.model_browser_search_scope)
-    private val searchDivider = header.findViewById<View>(R.id.model_browser_search_divider)
+    private val scopeChevron = searchScope.compoundDrawablesRelative[2]
+    private val searchRow = header.findViewById<LinearLayout>(R.id.model_browser_search_row)
     private val searchField = header.findViewById<TextInputEditText>(R.id.model_browser_search)
     private val manualToggle = header.findViewById<View>(R.id.model_browser_manual_toggle)
     private val manualRow = header.findViewById<View>(R.id.model_browser_manual_row)
@@ -68,7 +70,7 @@ internal class ModelPickerCatalog(
             header.findViewById<TextView>(it)
         }
     )
-    private val sortRow = header.findViewById<View>(R.id.model_browser_sort_row)
+    private val sortRow = header.findViewById<LinearLayout>(R.id.model_browser_sort_row)
     private val pendingSortNotice = header.findViewById<View>(R.id.model_browser_sort_pending)
     private val sortValue = header.findViewById<View>(R.id.model_browser_sort)
     private var client: ModelBrowserCatalogClient? = null
@@ -455,8 +457,15 @@ internal class ModelPickerCatalog(
     private fun renderControls() {
         profileRow.isVisible = profiles.size > 1
         profileValue.text = profile?.let(::profileLabel)
-        searchScope.isVisible = hasInlineProviders || providerDirectory.size > 1
-        searchDivider.isVisible = searchScope.isVisible
+        // Keep the label and divider even when AI Models is the only scope.
+        val canSwitchScope = hasInlineProviders || providerDirectory.size > 1
+        if (searchScope.isClickable != canSwitchScope) {
+            searchScope.isClickable = canSwitchScope
+            searchScope.isFocusable = canSwitchScope
+            searchScope.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                null, null, if (canSwitchScope) scopeChevron else null, null
+            )
+        }
         searchScope.setText(if (searchProviders) R.string.provider_col_provider else R.string.model_browser_ai_models)
         searchField.setHint(if (searchProviders) R.string.model_browser_search_providers else R.string.label_search_models)
         val showNew = hasNew && (!paginated || client?.supportsServerSearch == true)
@@ -470,7 +479,15 @@ internal class ModelPickerCatalog(
             }
         }
         filterButtons.firstOrNull { it.first == filter }?.second?.let { filterRow.select(it, animate = true) }
-        sortRow.isVisible = hasModels || pageLoading
+        // Keep a single sort button and popup anchor as catalog capabilities load.
+        val destination = if (filterRow.isVisible) sortRow else searchRow
+        if (sortValue.parent !== destination) {
+            (sortValue.parent as LinearLayout).removeView(sortValue)
+            if (destination === searchRow) searchRow.addView(sortValue, searchRow.indexOfChild(manualToggle))
+            else sortRow.addView(sortValue)
+        }
+        sortValue.isVisible = hasModels || pageLoading
+        sortRow.isVisible = filterRow.isVisible && sortValue.isVisible
         pendingSortNotice.isVisible = waitingForSort
         sortValue.contentDescription = text(R.string.mem_filter_sort) + ", " + text(sort.label)
     }
