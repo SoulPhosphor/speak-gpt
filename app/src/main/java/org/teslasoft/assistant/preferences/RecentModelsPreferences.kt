@@ -56,7 +56,7 @@ class RecentModelsPreferences internal constructor(
      *  removes them, so the model returns to its API profile's defaults. */
     fun setSavedParameters(target: ModelIdentity, parameters: FavoriteModelObject?) {
         synchronized(lock) {
-            if (limit() == 0 || target.modelId.isBlank() || target.endpointId.isBlank()) return
+            if (target.modelId.isBlank() || target.endpointId.isBlank()) return
             val models = readModels()
             if (models.none { it.matches(target) }) {
                 writeModels((listOf(FavoriteModelObject(target.modelId, target.endpointId)) + models).take(limit()))
@@ -82,7 +82,7 @@ class RecentModelsPreferences internal constructor(
      *  the model is not listed yet. */
     fun setFavoriteProviders(target: ModelIdentity, providers: List<String>): Boolean {
         synchronized(lock) {
-            if (limit() == 0 || target.modelId.isBlank() || target.endpointId.isBlank()) return false
+            if (target.modelId.isBlank() || target.endpointId.isBlank()) return false
             val cleaned = providers.filter { it.isNotBlank() }.distinctBy { it.lowercase() }
             val models = readModels()
             val existing = models.firstOrNull { it.matches(target) }
@@ -102,9 +102,9 @@ class RecentModelsPreferences internal constructor(
     fun recordRouting(model: FavoriteModelObject) = record(model)
 
     fun setLimit(newLimit: Int) {
-        require(newLimit in 0..MAX_LIMIT)
+        require(newLimit in 1..MAX_LIMIT)
         synchronized(lock) {
-            limitPreferences.edit().putInt("limit", newLimit.coerceAtLeast(1)).apply()
+            limitPreferences.edit().putInt("limit", newLimit).apply()
             trimToLimit()
         }
     }
@@ -147,7 +147,7 @@ class RecentModelsPreferences internal constructor(
     fun record(model: FavoriteModelObject) {
         synchronized(lock) {
             val limit = limit()
-            if (limit == 0 || model.modelId.isBlank() || model.endpointId.isBlank()) return
+            if (model.modelId.isBlank() || model.endpointId.isBlank()) return
             val all = readModels()
             val earlier = all.firstOrNull { it.modelId == model.modelId && it.endpointId == model.endpointId }
             val previous = all.filterNot { it === earlier }
@@ -168,8 +168,8 @@ class RecentModelsPreferences internal constructor(
         additionOrder: List<ModelIdentity> = models.map { ModelIdentity(it.endpointId, it.modelId) }
     ) {
         synchronized(lock) {
-            // Legacy backups may disable history. Keep their empty list, with room for the next save.
-            val kept = limit.coerceIn(1, MAX_LIMIT)
+            require(limit in 1..MAX_LIMIT)
+            val kept = limit
             val list = models.filter { it.modelId.isNotBlank() && it.endpointId.isNotBlank() }
                 .distinctBy { key(it) }.take(kept)
             val saved = list.filter { it.hasSamplingParameters() }.associate { model ->
