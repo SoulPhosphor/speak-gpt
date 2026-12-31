@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One saved provider entry inside Favorite Model Profile.
-     Drag handle (::) appears only while Automatically Switch to Next Provider is on. -->
+<!-- Ordered lists show the grip once two providers can trade places. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/profile_provider_row"
     style="@style/Widget.App.ModelProfile.ProviderRow">
@@ -22,9 +21,6 @@
         android:id="@+id/profile_provider_content"
         style="@style/Widget.App.Row.TextColumn">
 
-        <TextView
-            android:id="@+id/text_api_profile_name"
-            style="@style/Widget.App.ModelProfile.ProviderRow.ProfileName" />
 
         <TextView
             android:id="@+id/text_provider_name"
