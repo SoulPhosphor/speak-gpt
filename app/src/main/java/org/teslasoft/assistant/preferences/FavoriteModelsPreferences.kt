@@ -319,10 +319,10 @@ class FavoriteModelsPreferences private constructor(
             }
             models
         }
-        if (saved && previous == null && isFavorite(model.modelId, model.endpointId)) {
+        if (saved && isFavorite(model.modelId, model.endpointId)) {
             val target = ModelIdentity(model.endpointId, model.modelId)
-            usage?.touch(target)
-            history?.remove(target)
+            if (previous == null || (!pin && !preserveExisting)) usage?.touch(target)
+            if (previous == null) history?.remove(target)
         }
         if (!saved || ((pin || preserveExisting) && previous != null)) return
         val existing = previous
@@ -426,6 +426,7 @@ class FavoriteModelsPreferences private constructor(
             }
             if (found) updated else current
         }
+        if (saved && found) usage?.touch(ModelIdentity(endpointId, modelId))
         return saved && found
     }
 
