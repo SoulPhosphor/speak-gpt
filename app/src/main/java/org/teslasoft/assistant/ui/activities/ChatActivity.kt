@@ -6419,7 +6419,17 @@ class ChatActivity : FragmentActivity(), ChatAdapter.OnUpdateListener,
                     // re-reading them here the conversation keeps sending the
                     // model it started with (commonly the older per-chat
                     // default) while Quick Settings shows the new one.
+                    val previousConnection = endpointConnection(apiEndpointObject)
+                    preferences?.getApiEndpointId()?.let { id ->
+                        apiEndpointObject = ApiEndpointPreferences.getApiEndpointPreferences(this@ChatActivity)
+                            .getApiEndpoint(this@ChatActivity, id)
+                        key = apiEndpointObject?.apiKey
+                        openAIKey = key
+                    }
                     loadModel()
+                    if (apiEndpointObject != null && endpointConnection(apiEndpointObject) != previousConnection) {
+                        initAI(refreshOnly = true)
+                    }
                     experimentalModeHint?.refresh()
                     refreshProviderFallbackWarning()
                 }
