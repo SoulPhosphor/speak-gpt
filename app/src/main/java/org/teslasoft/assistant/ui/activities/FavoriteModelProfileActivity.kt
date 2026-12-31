@@ -802,22 +802,9 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         btnSave?.isVisible = true
         btnRestoreDefaults?.isVisible = true
 
-        val favPrefs = FavoriteModelsPreferences.getPreferences(this, ModelPickerScope.CHAT)
-        val storedFavorite = favPrefs.getFavorite(modelId, endpointId)
-        val activeChatPrefs = currentChatPreferencesIfActiveModel()
-        val recent = if (storedFavorite == null) {
-            RecentModelsPreferences(this).entry(ModelIdentity(endpointId, modelId))
-        } else null
-        favorite = storedFavorite ?: recent ?: run {
-            val base = ChatModelRouting.forEditing(this, activeChatPrefs, endpointId, modelId)?.copy()
-                ?: FavoriteModelObject(modelId, endpointId)
-            if (base.favoriteProviders.isEmpty()) {
-                base.favoriteProviders = ChatModelRouting.favoriteProviders(this, endpointId, modelId)
-            }
-            val chatEffort = activeChatPrefs?.getReasoningEffortOverride().orEmpty()
-            if (chatEffort.isNotBlank()) base.reasoningEffort = chatEffort
-            base
-        }
+        // Conversation overrides become profile defaults only through Save Profile.
+        favorite = FavoriteModelParameters.profile(this, modelId, endpointId)
+            ?: FavoriteModelObject(modelId, endpointId)
 
         capability = EndpointReasoningCapability.resolveWithLearnedRejections(
             endpoint.reasoningCapabilityByModel,
