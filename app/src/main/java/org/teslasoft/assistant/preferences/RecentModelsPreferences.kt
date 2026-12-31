@@ -27,7 +27,7 @@ class RecentModelsPreferences internal constructor(
         context.applicationContext.getSharedPreferences(fileFor(ModelPickerScope.CHAT), Context.MODE_PRIVATE)
     )
 
-    fun limit(): Int = limitPreferences.getInt("limit", DEFAULT_LIMIT)
+    fun limit(): Int = limitPreferences.getInt("limit", DEFAULT_LIMIT).coerceIn(1, MAX_LIMIT)
 
     /** The entries, newest first, each carrying its saved parameters (all
      *  null when none were saved). */
@@ -104,7 +104,7 @@ class RecentModelsPreferences internal constructor(
     fun setLimit(newLimit: Int) {
         require(newLimit in 0..MAX_LIMIT)
         synchronized(lock) {
-            limitPreferences.edit().putInt("limit", newLimit).apply()
+            limitPreferences.edit().putInt("limit", newLimit.coerceAtLeast(1)).apply()
             trimToLimit()
         }
     }
@@ -168,7 +168,8 @@ class RecentModelsPreferences internal constructor(
         additionOrder: List<ModelIdentity> = models.map { ModelIdentity(it.endpointId, it.modelId) }
     ) {
         synchronized(lock) {
-            val kept = limit.coerceIn(0, MAX_LIMIT)
+            // Legacy backups may disable history. Keep their empty list, with room for the next save.
+            val kept = limit.coerceIn(1, MAX_LIMIT)
             val list = models.filter { it.modelId.isNotBlank() && it.endpointId.isNotBlank() }
                 .distinctBy { key(it) }.take(kept)
             val saved = list.filter { it.hasSamplingParameters() }.associate { model ->
