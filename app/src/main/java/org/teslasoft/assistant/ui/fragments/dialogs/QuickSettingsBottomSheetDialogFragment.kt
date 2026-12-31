@@ -421,7 +421,9 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
         val values = ChatModelRouting.configured(requireContext(), prefs, endpoint, model)?.copy()
             ?: FavoriteModelObject(model, endpoint)
         if (mode != null) values.routingType = mode
-        chooseProviderLauncher.launch(ParallelPickerRouting.prepare(intent, values))
+        chooseProviderLauncher.launch(
+            ParallelPickerRouting.prepare(intent, values).putExtra(ChooseProviderActivity.EXTRA_CHAT_ROUTE, true)
+        )
     }
 
     private val chooseProviderLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
