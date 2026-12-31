@@ -36,7 +36,7 @@ class RecentModelsPreferences internal constructor(
     fun models(): List<FavoriteModelObject> =
         synchronized(lock) {
             val saved = readSavedParameters()
-            readModels().take(limit()).map { model ->
+            readModels().let { limitPerEndpoint(it, limit()) }.map { model ->
                 model.also { saved[key(it)]?.copySamplingTo(it) ?: clearSampling(it) }
             }
         }
@@ -49,7 +49,7 @@ class RecentModelsPreferences internal constructor(
 
     /** The parameters saved for this Recent entry, or null. */
     fun savedParameters(target: ModelIdentity): FavoriteModelObject? = synchronized(lock) {
-        if (readModels().take(limit()).none { it.matches(target) }) return null
+        if (readModels().let { limitPerEndpoint(it, limit()) }.none { it.matches(target) }) return null
         readSavedParameters()[key(target.endpointId, target.modelId)]
     }
 
@@ -62,7 +62,7 @@ class RecentModelsPreferences internal constructor(
             val models = readModels()
             val current = models.firstOrNull { it.matches(target) }
                 ?: FavoriteModelObject(target.modelId, target.endpointId)
-            val rows = (listOf(current) + models.filterNot { it.matches(target) }).take(limit())
+            val rows = (listOf(current) + models.filterNot { it.matches(target) }).let { limitPerEndpoint(it, limit()) }
             val saved = readSavedParameters().toMutableMap()
             val id = key(target.endpointId, target.modelId)
             if (parameters == null || !parameters.hasSamplingParameters()) {
@@ -77,7 +77,7 @@ class RecentModelsPreferences internal constructor(
 
     /** The providers the user marked Favorite for this Recent model. */
     fun favoriteProviders(target: ModelIdentity): List<String> = synchronized(lock) {
-        readModels().take(limit()).firstOrNull { it.matches(target) }?.favoriteProviders.orEmpty()
+        readModels().let { limitPerEndpoint(it, limit()) }.firstOrNull { it.matches(target) }?.favoriteProviders.orEmpty()
     }
 
     /** Replaces this Recent model's favorite providers, adding the entry when
@@ -92,7 +92,7 @@ class RecentModelsPreferences internal constructor(
                 listOf(existing.also { it.favoriteProviders = cleaned }) + models.filterNot { it === existing }
             } else {
                 (listOf(FavoriteModelObject(target.modelId, target.endpointId, favoriteProviders = cleaned)) + models)
-                    .take(limit())
+                    .let { limitPerEndpoint(it, limit()) }
             }
             writeModels(updated)
             return true
@@ -117,7 +117,7 @@ class RecentModelsPreferences internal constructor(
         return synchronized(lock) {
             val id = key(model)
             val entry = model.copy().also(::clearSampling)
-            val rows = (listOf(entry) + readModels().filterNot { key(it) == id }).take(limit())
+            val rows = (listOf(entry) + readModels().filterNot { key(it) == id }).let { limitPerEndpoint(it, limit()) }
             val saved = readSavedParameters().toMutableMap()
             if (model.hasSamplingParameters()) saved[id] = model.copy() else saved.remove(id)
             writeModels(rows, saved)
@@ -138,7 +138,9 @@ class RecentModelsPreferences internal constructor(
     fun trimToLimit() {
         synchronized(lock) {
             val limit = limit()
-            if (limit < readModels().size) writeModels(readModels().take(limit))
+            val rows = readModels()
+            val kept = limitPerEndpoint(rows, limit)
+            if (kept.size < rows.size) writeModels(kept)
         }
     }
 
@@ -157,7 +159,7 @@ class RecentModelsPreferences internal constructor(
     }
 
     internal fun insertionOrder(): List<ModelIdentity> = synchronized(lock) {
-        insertionOrder(readModels().take(limit())).map { ModelIdentity(it.endpointId, it.modelId) }
+        insertionOrder(readModels().let { limitPerEndpoint(it, limit()) }).map { ModelIdentity(it.endpointId, it.modelId) }
     }
 
     private fun insertionOrder(models: List<FavoriteModelObject>): List<FavoriteModelObject> {
@@ -176,7 +178,7 @@ class RecentModelsPreferences internal constructor(
             val rows = readModels()
             if (rows.firstOrNull()?.matches(target) == true) return
             val entry = rows.firstOrNull { it.matches(target) } ?: FavoriteModelObject(modelId, endpointId)
-            writeModels((listOf(entry) + rows.filterNot { it.matches(target) }).take(limit()))
+            writeModels((listOf(entry) + rows.filterNot { it.matches(target) }).let { limitPerEndpoint(it, limit()) })
         }
     }
 
@@ -194,7 +196,7 @@ class RecentModelsPreferences internal constructor(
             // favorite providers change only through setFavoriteProviders.
             val entry = model.copy().also(::clearSampling)
             entry.favoriteProviders = earlier?.favoriteProviders.orEmpty()
-            writeModels((listOf(entry) + previous).take(limit))
+            writeModels((listOf(entry) + previous).let { limitPerEndpoint(it, limit) })
         }
     }
 
@@ -210,7 +212,7 @@ class RecentModelsPreferences internal constructor(
             require(limit in 1..MAX_LIMIT)
             val kept = limit
             val list = models.filter { it.modelId.isNotBlank() && it.endpointId.isNotBlank() }
-                .distinctBy { key(it) }.take(kept)
+                .distinctBy { key(it) }.let { limitPerEndpoint(it, kept) }
             val saved = list.filter { it.hasSamplingParameters() }.associate { model ->
                 key(model) to FavoriteModelObject(model.modelId, model.endpointId).also { model.copySamplingTo(it) }
             }
@@ -302,6 +304,15 @@ class RecentModelsPreferences internal constructor(
     }
 
     companion object {
+        internal fun limitPerEndpoint(rows: List<FavoriteModelObject>, capacity: Int): List<FavoriteModelObject> {
+            val counts = mutableMapOf<String, Int>()
+            return rows.filter { row ->
+                val count = counts.getOrDefault(row.endpointId, 0)
+                counts[row.endpointId] = count + 1
+                count < capacity
+            }
+        }
+
         private fun fileFor(scope: ModelPickerScope): String = scope.filePrefix + "model_picker_recents"
 
         private const val DEFAULT_LIMIT = 20
