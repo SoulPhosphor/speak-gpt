@@ -70,7 +70,7 @@
             <!-- API Endpoint Profile row: always at the top -->
             <LinearLayout
                 android:id="@+id/row_api_endpoint_profile"
-                style="@style/Widget.App.Page.ControlRow">
+                style="@style/Widget.App.Dropdown.Row.Horizontal">
 
                 <TextView
                     style="@style/Widget.App.Dropdown.CanonicalLabel"
@@ -78,7 +78,7 @@
 
                 <TextView
                     android:id="@+id/dropdown_api_endpoint_profile"
-                    style="@style/Widget.App.Dropdown.CanonicalValue.Trailing.Fill" />
+                    style="@style/Widget.App.Dropdown.Inline.Fill" />
             </LinearLayout>
 
             <!-- Shown when switching endpoints leaves no matching model selected -->
@@ -107,7 +107,7 @@
 
                     <LinearLayout
                         android:id="@+id/row_thinking_level"
-                        style="@style/Widget.App.Page.ControlRow">
+                        style="@style/Widget.App.Dropdown.Row.Horizontal">
 
                         <TextView
                             style="@style/Widget.App.Dropdown.CanonicalLabel"
@@ -115,7 +115,7 @@
 
                         <TextView
                             android:id="@+id/dropdown_thinking_level"
-                            style="@style/Widget.App.Dropdown.CanonicalValue.Trailing" />
+                            style="@style/Widget.App.Dropdown.Inline.Fill" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -129,7 +129,7 @@
 
                     <LinearLayout
                         android:id="@+id/row_service_tier"
-                        style="@style/Widget.App.Page.ControlRow">
+                        style="@style/Widget.App.Dropdown.Row.Horizontal">
 
                         <TextView
                             style="@style/Widget.App.Dropdown.CanonicalLabel"
@@ -137,7 +137,7 @@
 
                         <TextView
                             android:id="@+id/dropdown_service_tier"
-                            style="@style/Widget.App.Dropdown.CanonicalValue.Trailing" />
+                            style="@style/Widget.App.Dropdown.Inline.Fill" />
                     </LinearLayout>
                 </LinearLayout>
 
