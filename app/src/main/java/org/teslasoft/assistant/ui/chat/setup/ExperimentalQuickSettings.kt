@@ -24,7 +24,7 @@ internal object ExperimentalQuickSettings {
                 null -> R.string.experimental_setup_invalid
             })
             val parallel = setup?.mode == ExperimentalSetup.Mode.PARALLEL
-            listOf(R.id.btn_select_model, R.id.row_api_endpoint).forEach {
+            listOf(R.id.btn_select_model, R.id.row_api_endpoint, R.id.quick_profile_actions).forEach {
                 root.findViewById<View>(it).isVisible = !parallel
             }
             if (parallel) listOf(R.id.provider_mode_tile, R.id.provider_tile, R.id.row_reasoning).forEach {
