@@ -860,6 +860,8 @@ class FavoriteModelProfileActivity : FragmentActivity() {
 
     private fun seedThinkingState() {
         val choices = capability.thinkingChoices()
+        val labels = choices.map { ReasoningEffortLabels.label(this, it) }
+        dropdownThinkingLevel?.let { AppDropdown.fitEndAlignedOptions(it, labels) }
         showReasoning = favorite.showReasoning
         sectionThinking?.isVisible = true
         rowThinkingLevel?.isVisible = true
@@ -891,9 +893,8 @@ class FavoriteModelProfileActivity : FragmentActivity() {
 
         val openDropdown = View.OnClickListener {
             val anchor = dropdownThinkingLevel ?: return@OnClickListener
-            val labels = choices.map { ReasoningEffortLabels.label(this, it) }
             val current = choices.indexOf(selectedEffort).coerceAtLeast(0)
-            AppDropdown.show(anchor, labels, current) { index ->
+            AppDropdown.showEndAligned(anchor, labels, current) { index ->
                 userChangedThinkingLevel = true
                 selectedEffort = choices[index]
                 renderThinkingLevel()
