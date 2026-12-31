@@ -24,6 +24,9 @@
 
         <TextView
             android:id="@+id/activity_title"
+            android:maxLines="1"
+            android:autoSizeMinTextSize="@dimen/typography_metadata"
+            android:ellipsize="end"
             style="@style/Widget.App.ActionBar.Title.NearBack"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@+id/btn_restore_defaults"
