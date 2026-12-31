@@ -229,8 +229,8 @@ internal class SavedModelPickerAdapter(
             val popup = CompactActionPopup(context, anchor)
             popup.add(PIN, 0, context.getString(if (pinned) R.string.chat_menu_unpin else R.string.chat_menu_pin))
             popup.add(FAVORITE, 1, context.getString(if (saved) R.string.model_picker_unfavorite else R.string.model_picker_favorite))
-            val catalogProfile = catalog && providerControls && scope == ModelPickerScope.CHAT && onParameters == null
-            if (catalogProfile || (!catalog && !profileGear && modelSettingsEnabled && scope != ModelPickerScope.IMAGE_GENERATION)) {
+            val fullProfile = (catalog || source == Source.RECENT) && providerControls && scope == ModelPickerScope.CHAT && onParameters == null
+            if (fullProfile || (!catalog && !profileGear && modelSettingsEnabled && scope != ModelPickerScope.IMAGE_GENERATION)) {
                 popup.add(MODEL_SETTINGS, 2, context.getString(R.string.model_picker_model_settings))
             }
             if (source == Source.RECENT) popup.add(DELETE, 3, context.getString(R.string.btn_delete))
@@ -243,7 +243,7 @@ internal class SavedModelPickerAdapter(
                     } else onFavorite(settings)
                     MODEL_SETTINGS -> if (onParameters != null) {
                         onParameters.invoke(target)
-                    } else if (catalogProfile || (scope == ModelPickerScope.CHAT && source == Source.FAVORITES)) {
+                    } else if (fullProfile || (scope == ModelPickerScope.CHAT && source == Source.FAVORITES)) {
                         context.startActivity(
                             org.teslasoft.assistant.ui.activities.FavoriteModelProfileActivity.createIntent(
                                 context, target.modelId, target.endpointId, chatId
