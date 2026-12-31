@@ -4638,6 +4638,7 @@
     <string name="model_picker_title">Select AI Model</string>
     <string name="summarizer_model_picker_title">Select Summarizer Model</string>
     <string name="memory_scanner_model_picker_title">Select Memory Scanner Model</string>
+    <string name="model_picker_clear_search">Clear Search</string>
     <string name="model_picker_search">Search models or providers</string>
     <string name="model_picker_recent">Recent</string>
     <string name="model_picker_favorite">Favorite</string>
