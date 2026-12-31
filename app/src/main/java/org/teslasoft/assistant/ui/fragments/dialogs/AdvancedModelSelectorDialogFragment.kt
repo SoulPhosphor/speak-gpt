@@ -1591,9 +1591,11 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
             val options = configured(favorite)
             row.copy(providerOptions = options, providerNames = options.map(providerNames::displayName))
         }
-        val recents = runCatching { RecentModelsPreferences(context, scope).history() }.getOrNull()
+        val history = RecentModelsPreferences(context, scope)
+        val recents = runCatching { history.history() }.getOrNull()
         recentAdditionRanks = recents?.additionOrder.orEmpty().withIndex().associate { it.value to it.index }
         recentRows = recents?.models.orEmpty()
+            .filterNot { ModelIdentity(it.endpointId, it.modelId) in saved }
             .mapNotNull { recent ->
                 row(recent)?.let { row ->
                     if (row.supportsServiceTier) return@let row
@@ -1677,7 +1679,8 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
             }
             when (pickerTab) {
                 PickerTab.FAVORITES -> {
-                    val used = recentRows.withIndex().associate { it.value.identity to it.index }
+                    val used = RecentModelsPreferences(context, scope).favoriteOrder()
+                        .withIndex().associate { it.value to it.index }
                     adapter.submit(favoriteSort.ordered(favoriteRows, favoriteAdditionRanks, used), query, SavedModelPickerAdapter.Source.FAVORITES)
                 }
                 PickerTab.RECENT -> adapter.submit(recentSort.ordered(recentRows, recentAdditionRanks,
