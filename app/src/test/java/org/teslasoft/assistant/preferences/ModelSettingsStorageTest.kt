@@ -121,6 +121,27 @@ class ModelSettingsStorageTest {
     }
 
     @Test
+    fun oldFavoritesNeverEvictRecentSettingsOnUpgradeOrRestore() {
+        val state = FakeSharedPreferences()
+        installEndpoint(state)
+        val favorites = FavoriteModelsPreferences.createForTest(state)
+        val favorite = FavoriteModelObject("model-a", "ep-1")
+        favorites.addFavoriteIfAbsent(favorite)
+        val file = FakeSharedPreferences()
+        val saved = FavoriteModelObject("model-b", "ep-1").apply { temperature = 0.4f }
+        val added = FavoriteModelObject("model-c", "ep-1")
+        RecentModelsPreferences(file).replaceAll(2, listOf(favorite, saved))
+        val recents = RecentModelsPreferences(file, favorites = { favorites })
+        recents.recordUse(added.modelId, added.endpointId)
+        assertEquals(listOf("model-c", "model-b"), recents.models().map { it.modelId })
+        assertEquals(0.4f, recents.models().last().temperature)
+        recents.replaceAll(2, listOf(favorite, added, saved))
+        assertEquals(listOf("model-c", "model-b"), recents.models().map { it.modelId })
+        assertEquals(0.4f, recents.models().last().temperature)
+        assertEquals(true, favorites.isFavorite("model-a", "ep-1"))
+    }
+
+    @Test
     fun loweringTheRecentLimitDropsSavedSettingsWithTheModels() {
         val recents = RecentModelsPreferences(FakeSharedPreferences())
         recents.setSavedParameters(identity, FavoriteModelObject("model-a", "ep-1").apply { temperature = 0.4f })
