@@ -142,6 +142,23 @@ class ModelPickerSettingsAndProfileTest {
     }
 
     @Test
+    fun favoritesUseRecentHistoryThenAlphabeticalOrderWithinEachPinGroup() {
+        val index = EndpointReasoningCapability.index(null, ReasoningProviderPath.OPENAI)
+        fun row(model: String, endpoint: String, pinned: Boolean = false) =
+            SavedModelPickerAdapter.Row(FavoriteModelObject(model, endpoint), endpoint, "", false,
+                index, saved = true, pinned = pinned)
+        val rows = listOf(row("Zulu", "other"), row("camel", "two"), row("Bravo", "one"),
+            row("Zulu", "one"), row("alpha", "two"), row("Yeti", "two", true),
+            row("apple", "one", true), row("Zebra", "one", true))
+        val used = mapOf(rows[3].identity to 0, rows[2].identity to 1, rows[7].identity to 2)
+        val sort = SavedModelPickerAdapter.Sort.favoriteOptions.first()
+        fun ordered(history: Map<ModelIdentity, Int>) =
+            sort.ordered(rows, emptyMap(), history).map { it.identity }
+        assertEquals(listOf(7, 6, 5, 3, 2, 4, 1, 0).map { rows[it].identity }, ordered(used))
+        assertEquals(listOf(6, 5, 7, 4, 2, 1, 3, 0).map { rows[it].identity }, ordered(emptyMap()))
+    }
+
+    @Test
     fun favoriteProviderChangesStayInPickerUntilCardTap() {
         val owner = Robolectric.buildActivity(ModelPickerSettingsActivity::class.java).setup()
         try {

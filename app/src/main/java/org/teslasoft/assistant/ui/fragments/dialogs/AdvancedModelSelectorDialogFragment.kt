@@ -316,7 +316,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
      *  View All picker in a background job's scope). */
     private val dedicatedPicker: Boolean
         get() = chatPicker && scope.isDedicated && !providerScreenPicker && !endpointEditorPicker
-    private var favoriteSort = SavedModelPickerAdapter.Sort.OLDEST
+    private var favoriteSort = SavedModelPickerAdapter.Sort.LAST_USED
     private var recentSort = SavedModelPickerAdapter.Sort.LAST_USED
     private var recentAdditionRanks = emptyMap<ModelIdentity, Int>()
     private var pickerTab = PickerTab.FAVORITES
@@ -413,7 +413,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
                 pendingConfigurationKind = savedInstanceState.getString("parallelConfigurationKind")
             }
         }
-        favoriteSort = SavedModelPickerAdapter.Sort.entries.firstOrNull {
+        favoriteSort = SavedModelPickerAdapter.Sort.favoriteOptions.firstOrNull {
             it.name == savedInstanceState?.getString("favoriteSort")
         } ?: favoriteSort
         recentSort = SavedModelPickerAdapter.Sort.entries.firstOrNull {
@@ -1091,7 +1091,8 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
         if (chatPicker) {
             view.findViewById<View>(R.id.model_picker_sort).setOnClickListener { anchor ->
                 val tab = pickerTab
-                val options = SavedModelPickerAdapter.Sort.entries
+                val options = if (tab == PickerTab.FAVORITES) SavedModelPickerAdapter.Sort.favoriteOptions
+                    else SavedModelPickerAdapter.Sort.entries
                 val popup = org.teslasoft.assistant.ui.util.CompactActionPopup(ctx, anchor)
                 options.forEachIndexed { index, option -> popup.add(index + 1, index, getString(option.label)) }
                 popup.onAction { id ->
@@ -1663,9 +1664,8 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
             }
             when (pickerTab) {
                 PickerTab.FAVORITES -> {
-                    val added = favoriteRows.asReversed().withIndex().associate { it.value.identity to it.index }
                     val used = recentRows.withIndex().associate { it.value.identity to it.index }
-                    adapter.submit(favoriteSort.ordered(favoriteRows, added, used), query, SavedModelPickerAdapter.Source.FAVORITES)
+                    adapter.submit(favoriteSort.ordered(favoriteRows, emptyMap(), used), query, SavedModelPickerAdapter.Source.FAVORITES)
                 }
                 PickerTab.RECENT -> adapter.submit(recentSort.ordered(recentRows, recentAdditionRanks,
                     recentRows.withIndex().associate { it.value.identity to it.index }),
