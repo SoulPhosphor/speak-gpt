@@ -684,7 +684,8 @@ class ChooseProviderActivity : SettingsPageActivity() {
         showProviderMenu = selectedModel.isNotBlank() &&
             (stored != null || chatPreferences != null || scope.isDedicated)
         favoriteProviders = if (selectedModel.isBlank()) emptyList()
-            else favoriteProvidersFor(selectedModel)
+            else ParallelPickerRouting.initial(intent, endpointId, selectedModel)?.favoriteProviders
+                ?: favoriteProvidersFor(selectedModel)
         // A chat (or the Summarizer) shows the routing it actually uses, which
         // may be its own.
         val favorite = ParallelPickerRouting.initial(intent, endpointId, selectedModel)
