@@ -2888,6 +2888,19 @@
 
     <!-- Save Parameters link above Streaming: the shared text link, aligned
          with the card segments. -->
+    <style name="Widget.App.QuickSettings.ProfileAction" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">?attr/colorPrimary</item>
+        <item name="android:textSize">@dimen/typography_body_small</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
     <style name="Widget.App.QuickSettings.TextLink" parent="Widget.App.TextLink">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_marginStart">@dimen/quick_settings_horizontal_margin</item>
