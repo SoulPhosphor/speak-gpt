@@ -29,12 +29,32 @@ class RecentModelsPreferences internal constructor(
         { FavoriteModelsPreferences.getPreferences(context.applicationContext, scope) }
     )
 
+    private fun favoriteKeys(): Set<String> = favorites?.invoke()?.getFavoriteModels()
+        ?.mapTo(HashSet()) { key(it["endpointId"].orEmpty(), it["modelId"].orEmpty()) }.orEmpty()
+
+    // Older installs stored favorites in both lists. Read the favorite store before
+    // taking the history lock, just as promotion does, and clean each scope once.
+    private inline fun <T> withHistory(block: () -> T): T {
+        if (favorites != null && !preferences.getBoolean("favorites_separated", false)) {
+            val owned = favoriteKeys()
+            synchronized(lock) {
+                if (!preferences.getBoolean("favorites_separated", false)) {
+                    val rows = readModels()
+                    val remaining = rows.filterNot { key(it) in owned }
+                    if (rows.size != remaining.size) writeModels(remaining)
+                    preferences.edit().putBoolean("favorites_separated", true).apply()
+                }
+            }
+        }
+        return synchronized(lock) { block() }
+    }
+
     fun limit(): Int = limitPreferences.getInt("limit", DEFAULT_LIMIT).coerceIn(1, MAX_LIMIT)
 
     /** The entries, newest first, each carrying its saved parameters (all
      *  null when none were saved). */
     fun models(): List<FavoriteModelObject> =
-        synchronized(lock) {
+        withHistory {
             val saved = readSavedParameters()
             readModels().let { limitPerEndpoint(it, limit()) }.map { model ->
                 model.also { saved[key(it)]?.copySamplingTo(it) ?: clearSampling(it) }
@@ -43,12 +63,12 @@ class RecentModelsPreferences internal constructor(
 
     /** This model's Recent entry (routing, favorite providers and saved
      *  parameters), or null when it is not listed. */
-    fun entry(target: ModelIdentity): FavoriteModelObject? = synchronized(lock) {
+    fun entry(target: ModelIdentity): FavoriteModelObject? = withHistory {
         models().firstOrNull { it.matches(target) }
     }
 
     /** The parameters saved for this Recent entry, or null. */
-    fun savedParameters(target: ModelIdentity): FavoriteModelObject? = synchronized(lock) {
+    fun savedParameters(target: ModelIdentity): FavoriteModelObject? = withHistory {
         if (readModels().let { limitPerEndpoint(it, limit()) }.none { it.matches(target) }) return null
         readSavedParameters()[key(target.endpointId, target.modelId)]
     }
@@ -57,7 +77,7 @@ class RecentModelsPreferences internal constructor(
      *  [target], adding the entry when the model is not listed yet. Null
      *  removes them, so the model returns to its API profile's defaults. */
     fun setSavedParameters(target: ModelIdentity, parameters: FavoriteModelObject?) {
-        synchronized(lock) {
+        withHistory {
             if (target.modelId.isBlank() || target.endpointId.isBlank()) return
             val models = readModels()
             val current = models.firstOrNull { it.matches(target) }
@@ -76,14 +96,14 @@ class RecentModelsPreferences internal constructor(
     }
 
     /** The providers the user marked Favorite for this Recent model. */
-    fun favoriteProviders(target: ModelIdentity): List<String> = synchronized(lock) {
+    fun favoriteProviders(target: ModelIdentity): List<String> = withHistory {
         readModels().let { limitPerEndpoint(it, limit()) }.firstOrNull { it.matches(target) }?.favoriteProviders.orEmpty()
     }
 
     /** Replaces this Recent model's favorite providers, adding the entry when
      *  the model is not listed yet. */
     fun setFavoriteProviders(target: ModelIdentity, providers: List<String>): Boolean {
-        synchronized(lock) {
+        withHistory {
             if (target.modelId.isBlank() || target.endpointId.isBlank()) return false
             val cleaned = providers.filter { it.isNotBlank() }.distinctBy { it.lowercase() }
             val models = readModels()
@@ -114,7 +134,7 @@ class RecentModelsPreferences internal constructor(
     internal fun saveProfile(model: FavoriteModelObject): Boolean {
         if (model.endpointId.isBlank() || model.modelId.isBlank()) return false
         if (favorites?.invoke()?.isFavorite(model.modelId, model.endpointId) == true) return false
-        return synchronized(lock) {
+        return withHistory {
             val id = key(model)
             val entry = model.copy().also(::clearSampling)
             val rows = (listOf(entry) + readModels().filterNot { key(it) == id }).let { limitPerEndpoint(it, limit()) }
@@ -127,7 +147,7 @@ class RecentModelsPreferences internal constructor(
 
     fun setLimit(newLimit: Int) {
         require(newLimit in 1..MAX_LIMIT)
-        synchronized(lock) {
+        withHistory {
             limitPreferences.edit().putInt("limit", newLimit).apply()
             trimToLimit()
         }
@@ -136,7 +156,7 @@ class RecentModelsPreferences internal constructor(
     /** Drops the models that no longer fit the list size, with their saved
      *  settings. */
     fun trimToLimit() {
-        synchronized(lock) {
+        withHistory {
             val limit = limit()
             val rows = readModels()
             val kept = limitPerEndpoint(rows, limit)
@@ -153,12 +173,12 @@ class RecentModelsPreferences internal constructor(
     )
 
     // A backup and a picker refresh both need the two orders from the same read.
-    internal fun history(): History = synchronized(lock) {
+    internal fun history(): History = withHistory {
         val models = models()
         History(limit(), models, insertionOrder(models).map { ModelIdentity(it.endpointId, it.modelId) })
     }
 
-    internal fun insertionOrder(): List<ModelIdentity> = synchronized(lock) {
+    internal fun insertionOrder(): List<ModelIdentity> = withHistory {
         insertionOrder(readModels().let { limitPerEndpoint(it, limit()) }).map { ModelIdentity(it.endpointId, it.modelId) }
     }
 
@@ -174,7 +194,7 @@ class RecentModelsPreferences internal constructor(
         if (modelId.isBlank() || endpointId.isBlank()) return
         val target = ModelIdentity(endpointId, modelId)
         if (favorites?.invoke()?.recordUseIfFavorite(target) == true) return
-        synchronized(lock) {
+        withHistory {
             val rows = readModels()
             if (rows.firstOrNull()?.matches(target) == true) return
             val entry = rows.firstOrNull { it.matches(target) } ?: FavoriteModelObject(modelId, endpointId)
@@ -186,7 +206,7 @@ class RecentModelsPreferences internal constructor(
         // Resolve ownership before taking the history lock. Promotion reads
         // history while holding the favorites store lock.
         if (favorites?.invoke()?.recordUseIfFavorite(ModelIdentity(model.endpointId, model.modelId)) == true) return
-        synchronized(lock) {
+        withHistory {
             val limit = limit()
             if (model.modelId.isBlank() || model.endpointId.isBlank()) return
             val all = readModels()
@@ -208,10 +228,11 @@ class RecentModelsPreferences internal constructor(
         limit: Int, models: List<FavoriteModelObject>,
         additionOrder: List<ModelIdentity> = models.map { ModelIdentity(it.endpointId, it.modelId) }
     ) {
-        synchronized(lock) {
+        val owned = favoriteKeys()
+        withHistory {
             require(limit in 1..MAX_LIMIT)
             val kept = limit
-            val list = models.filter { it.modelId.isNotBlank() && it.endpointId.isNotBlank() }
+            val list = models.filter { it.modelId.isNotBlank() && it.endpointId.isNotBlank() && key(it) !in owned }
                 .distinctBy { key(it) }.let { limitPerEndpoint(it, kept) }
             val saved = list.filter { it.hasSamplingParameters() }.associate { model ->
                 key(model) to FavoriteModelObject(model.modelId, model.endpointId).also { model.copySamplingTo(it) }
@@ -235,7 +256,7 @@ class RecentModelsPreferences internal constructor(
     fun removeEndpoint(endpointId: String) = removeMatching { it.endpointId == endpointId }
 
     private fun removeMatching(matches: (FavoriteModelObject) -> Boolean) {
-        synchronized(lock) {
+        withHistory {
             val models = readModels()
             val kept = models.filterNot(matches)
             if (kept.size != models.size) writeModels(kept)
