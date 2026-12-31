@@ -1456,7 +1456,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
             } else {
                 val routing = row.settings.copy().apply { serviceTier = tier.serialized }
                 if (dedicatedPicker) DedicatedModelRouting.of(scope).recordRecent(requireContext(), routing)
-                else ChatModelRouting.recordRecent(requireContext(), routing)
+                else RecentModelsPreferences(requireContext(), scope).recordUse(target.modelId, target.endpointId)
                 handleModelSelection(target.modelId, target.endpointId, RoutingChoice.Use(routing))
             }
             return
@@ -1514,7 +1514,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
             }
             RecentOnlyProvidersStore.get(requireContext(), scope).record(target.endpointId, target.modelId, slug)
             if (dedicatedPicker) DedicatedModelRouting.of(scope).recordRecent(requireContext(), routing)
-            else ChatModelRouting.recordRecent(requireContext(), routing)
+            else RecentModelsPreferences(requireContext(), scope).recordUse(target.modelId, target.endpointId)
             handleModelSelection(target.modelId, target.endpointId, RoutingChoice.Use(routing))
         }
     }
