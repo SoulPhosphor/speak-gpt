@@ -1194,7 +1194,7 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
             val options = RecentOnlyProviders.quickSettingsOptions(
                 routing.selectedProvider,
                 favorites,
-                recents.recents(endpointId, model)
+                recents.recents(endpointId, model), routing.ignoredProviders
             )
             if (options.isEmpty()) return@setOnClickListener
             val labels = options.map { slug ->
@@ -1210,10 +1210,15 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
         }
     }
 
-    private fun applyOnlyProvider(routing: FavoriteModelObject, slug: String) {
-        if (slug.equals(routing.selectedProvider, ignoreCase = true)) return
+    private fun applyOnlyProvider(original: FavoriteModelObject, slug: String) {
+        val prefs = preferences ?: return
+        if (prefs.getApiEndpointId() != original.endpointId || prefs.getModel() != original.modelId) return
+        val routing = chatRouting(original.modelId, original.endpointId) ?: return
+        if (routing.routingType != FavoriteModelObject.ROUTING_ONLY ||
+            org.teslasoft.assistant.providers.ProviderRoutingEnforcer.excluded(slug, routing.ignoredProviders) ||
+            slug.equals(routing.selectedProvider, ignoreCase = true)) return
         routing.selectedProvider = slug
-        preferences?.let { ChatModelRouting.useQuickSettings(it, routing) }
+        ChatModelRouting.useQuickSettings(prefs, routing)
         org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(preferences)
         updateListener?.onUpdate()
         refreshProviderModeDisplay()
@@ -1226,7 +1231,8 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
         val favorite = chatRouting(model, endpointId)
         val needsSetup = when (mode) {
             FavoriteModelObject.ROUTING_PREFERRED -> favorite == null || favorite.providerOrder.isEmpty()
-            FavoriteModelObject.ROUTING_ONLY -> favorite == null || favorite.selectedProvider.isBlank()
+            FavoriteModelObject.ROUTING_ONLY -> favorite == null || favorite.selectedProvider.isBlank() ||
+                org.teslasoft.assistant.providers.ProviderRoutingEnforcer.excluded(favorite.selectedProvider, favorite.ignoredProviders)
             else -> false
         }
         if (needsSetup) showProviderModeSetupDialog(mode) else applyProviderMode(mode)
